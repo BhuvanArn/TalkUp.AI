@@ -54,7 +54,7 @@ export const ForgotPasswordForm = ({
   });
 
   return (
-    <div className="flex flex-col w-full gap-3 max-w-96">
+    <div className="flex flex-col w-full gap-6 max-w-96">
       <header className="flex flex-col gap-1 items-start">
         <h2 className="text-h3 text-idle">{t('forgotPasswordForm.title')}</h2>
         <p className="text-body-l text-idle">
@@ -62,7 +62,7 @@ export const ForgotPasswordForm = ({
         </p>
       </header>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -87,6 +87,7 @@ export const ForgotPasswordForm = ({
                   setServerError(null);
                 }}
                 onBlur={field.handleBlur}
+                label={t('forgotPasswordForm.emailLabel')}
                 placeholder={t('forgotPasswordForm.emailPlaceholder')}
               />
               <FieldErrors errors={field.state.meta.errors} />
@@ -99,9 +100,11 @@ export const ForgotPasswordForm = ({
           </div>
         )}
 
+        {/* Figma A1: 32px before the primary button (16px gap + 16px). */}
         <Button
           color="accent"
           type="submit"
+          className="mt-4"
           disabled={passwordResetRequest.isPending}
         >
           <Icon icon="arrow-right" color="inherit" />
