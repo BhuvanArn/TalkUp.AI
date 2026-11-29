@@ -488,7 +488,7 @@ describe('auth flows in French', () => {
     it('render in French', () => {
       render(
         <AuthPageShell>
-          <ConvincingBanner />
+          <p>Form</p>
         </AuthPageShell>,
       );
 

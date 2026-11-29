@@ -146,7 +146,7 @@ export const RegisterForm = ({
                 onBlur={field.handleBlur}
                 label={t('registerForm.passwordLabel')}
                 placeholder={t('registerForm.passwordPlaceholder')}
-                hint={t('registerForm.passwordHint')}
+                hint={t('passwordField.hint')}
                 autoComplete="new-password"
                 showStrength
               />

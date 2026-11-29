@@ -191,7 +191,7 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
                 onBlur={field.handleBlur}
                 label={t('resetPasswordForm.newPasswordLabel')}
                 placeholder={t('resetPasswordForm.newPasswordPlaceholder')}
-                hint={t('resetPasswordForm.passwordHint')}
+                hint={t('passwordField.hint')}
                 autoComplete="new-password"
                 showStrength
               />

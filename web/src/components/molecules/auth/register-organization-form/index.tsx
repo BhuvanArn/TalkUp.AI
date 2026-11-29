@@ -143,7 +143,7 @@ export const RegisterOrganizationForm = () => {
                 onBlur={field.handleBlur}
                 label={t('registerOrganizationForm.passwordLabel')}
                 placeholder={t('registerOrganizationForm.passwordPlaceholder')}
-                hint={t('registerOrganizationForm.passwordHint')}
+                hint={t('passwordField.hint')}
                 autoComplete="new-password"
                 showStrength
               />
