@@ -17,7 +17,7 @@ const AuthPageShell = ({ children }: AuthPageShellProps) => {
     // panel. The panel hides itself below md (768px); the columns split the
     // width evenly up to lg, then the panel takes its 512px column.
     <div className="grid min-h-screen md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]">
-      <div className="relative flex flex-col items-center justify-center w-full min-h-screen px-4 gap-8">
+      <div className="relative flex flex-col items-center justify-center w-full min-h-screen px-4 pt-20 pb-8 gap-8">
         <Link
           to="/"
           className="absolute top-6 left-6 inline-flex items-center gap-1 text-body-m text-text-weak hover:text-accent transition-colors"

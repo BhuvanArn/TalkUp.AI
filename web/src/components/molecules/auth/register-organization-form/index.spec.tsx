@@ -38,8 +38,14 @@ vi.mock('@tanstack/react-router', () => ({
 describe('RegisterOrganizationForm (F12)', () => {
   it('renders org name, email and password fields', () => {
     render(<RegisterOrganizationForm />);
-    expect(screen.getByLabelText('Organization name')).toBeInTheDocument();
-    expect(screen.getByLabelText('Admin email')).toBeInTheDocument();
+    // getByRole computes the real accessible name: it fails if aria-label={name}
+    // overrides the visible label, which getByLabelText would not notice.
+    expect(
+      screen.getByRole('textbox', { name: 'Organization name' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'Admin email' }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
   });
 
