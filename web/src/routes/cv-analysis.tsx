@@ -160,7 +160,7 @@ function CVAnalysisPage() {
         </div>
       ) : (
         <>
-          <div className="mx-auto grid max-w-[1100px] grid-cols-[repeat(auto-fit,minmax(350px,1fr))] gap-8">
+          <div className="mx-auto grid max-w-[1100px] grid-cols-[repeat(auto-fit,minmax(min(350px,100%),1fr))] gap-8">
             {/* Column 1: CV Upload & Deadline */}
             <section className="flex flex-col gap-4">
               <h2 className="text-h6 text-text">{t('cv.steps.cv')}</h2>

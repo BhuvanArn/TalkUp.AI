@@ -368,6 +368,7 @@
       "simulation": "Simulations"
     },
     "floating": {
+      "clear": "Effacer les notes",
       "placeholder": "Écrivez ici…",
       "save": "Enregistrer",
       "title": "Notes"

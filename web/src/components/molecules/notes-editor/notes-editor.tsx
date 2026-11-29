@@ -84,6 +84,8 @@ const NotesEditor = ({ interviewID }: NotesEditorProps) => {
                     color="error"
                     size="sm"
                     onClick={handleClearNotes}
+                    aria-label={t('notes.floating.clear')}
+                    title={t('notes.floating.clear')}
                   >
                     <Icon icon="delete" />
                   </Button>
