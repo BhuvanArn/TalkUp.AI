@@ -14,7 +14,9 @@ function ResetPasswordPage() {
   const { email } = Route.useSearch();
 
   return (
-    <div className="grid grid-cols-[1fr_512px] min-h-screen">
+    // Testimonial panel: hidden below md (768px), half the width up to lg,
+    // then the 512px column of Figma A1/A2.
+    <div className="grid min-h-screen md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]">
       <AuthPageShell>
         <ResetPasswordForm initialEmail={email} />
       </AuthPageShell>

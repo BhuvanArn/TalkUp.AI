@@ -65,11 +65,11 @@ export const RegisterOrganizationForm = () => {
 
   return (
     <div className="flex flex-col w-full gap-6 max-w-96">
-      <header className="flex items-center justify-start gap-4">
+      <header className="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4">
         <h2 className="text-h3 text-idle">
           {t('registerOrganizationForm.title')}
         </h2>
-        <p className="text-body-l text-idle mt-1">
+        <p className="text-body-l text-idle lg:mt-1">
           {t('registerOrganizationForm.subtitle')}
         </p>
       </header>
