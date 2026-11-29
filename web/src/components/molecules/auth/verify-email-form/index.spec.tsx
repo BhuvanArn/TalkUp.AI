@@ -46,7 +46,10 @@ describe('VerifyEmailForm', () => {
     expect(
       screen.getByRole('heading', { name: /Verify your email/i }),
     ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/000000/i)).toBeInTheDocument();
+    // The visible label is the accessible name (no aria-label={name} override).
+    expect(
+      screen.getByRole('textbox', { name: 'Verification code' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Verify and continue/i }),
     ).toBeInTheDocument();
