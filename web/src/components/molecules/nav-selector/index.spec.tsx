@@ -40,11 +40,21 @@ describe('NavSelector Component', () => {
 
     it('pins the status word apart from the name', () => {
       render(<NavSelector {...mockProps} />);
-      expect(screen.getByText('Sent')).toHaveClass('text-label-s', 'text-weaker');
-      expect(screen.getByText('My Application')).toHaveClass('truncate');
+      const button = screen.getByRole('button', {
+        name: 'My Application, Sent',
+      });
+      const name = screen.getByText('My Application');
+      const word = screen.getByText('Sent');
+      const cluster = word.parentElement;
+
+      expect(word).toHaveClass('text-label-s', 'text-weaker');
+      expect(name).toHaveClass('truncate');
+      expect(name.parentElement).toBe(button);
+      expect(cluster).toBe(button.lastElementChild);
+      expect(cluster?.querySelector('svg')).not.toBeNull();
       expect(
-        screen.getByRole('button', { name: 'My Application, Sent' }),
-      ).toBeInTheDocument();
+        name.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it('renders toggle button', () => {
