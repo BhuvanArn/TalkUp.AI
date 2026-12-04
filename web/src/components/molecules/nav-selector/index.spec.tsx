@@ -15,7 +15,8 @@ describe('NavSelector Component', () => {
 
   const mockProps = {
     label: 'My Application',
-    color: '#3B82F6',
+    statusClassName: 'bg-status-sent',
+    statusLabel: 'Sent',
     isExpanded: false,
     onToggle: vi.fn(),
   };
@@ -30,12 +31,20 @@ describe('NavSelector Component', () => {
       expect(screen.getByText('My Application')).toBeInTheDocument();
     });
 
-    it('renders color indicator with correct color', () => {
+    it('renders the status mark with its token class, not a hex fade', () => {
       const { container } = render(<NavSelector {...mockProps} />);
-      const colorIndicator = container.querySelector('[style*="background"]');
-      expect(colorIndicator).toHaveStyle({
-        background: `${mockProps.color}CC`,
-      });
+      const colorIndicator = container.querySelector('.rounded-full');
+      expect(colorIndicator).toHaveClass('bg-status-sent');
+      expect(colorIndicator).not.toHaveAttribute('style');
+    });
+
+    it('pins the status word apart from the name', () => {
+      render(<NavSelector {...mockProps} />);
+      expect(screen.getByText('Sent')).toHaveClass('text-weaker');
+      expect(screen.getByText('My Application')).toHaveClass('truncate');
+      expect(
+        screen.getByRole('button', { name: 'My Application, Sent' }),
+      ).toBeInTheDocument();
     });
 
     it('renders toggle button', () => {
@@ -60,23 +69,24 @@ describe('NavSelector Component', () => {
    * Tests the compact collapsed state.
    */
   describe('Collapsed View', () => {
-    it('renders collapsed view without label text', () => {
+    it('renders collapsed view without the name or the status word', () => {
       render(<NavSelector {...mockProps} isCollapsed={true} />);
       expect(screen.queryByText('My Application')).not.toBeInTheDocument();
+      expect(screen.queryByText('Sent')).not.toBeInTheDocument();
     });
 
-    it('renders button with title attribute in collapsed view', () => {
+    it('names the company and the status on the collapsed control', () => {
       render(<NavSelector {...mockProps} isCollapsed={true} />);
-      const button = screen.getByRole('button');
-      expect(button).toHaveAttribute('title', 'My Application');
-    });
-
-    it('applies correct color in collapsed view', () => {
-      render(<NavSelector {...mockProps} isCollapsed={true} />);
-      const button = screen.getByRole('button');
-      expect(button).toHaveStyle({
-        backgroundColor: `${mockProps.color}CC`,
+      const button = screen.getByRole('button', {
+        name: 'My Application, Sent',
       });
+      expect(button).toHaveAttribute('title', 'My Application, Sent');
+    });
+
+    it('paints the collapsed control with the status token', () => {
+      render(<NavSelector {...mockProps} isCollapsed={true} />);
+      const button = screen.getByRole('button');
+      expect(button).toHaveClass('bg-status-sent');
     });
 
     it('shows caret icon in collapsed view', () => {
@@ -150,29 +160,17 @@ describe('NavSelector Component', () => {
    * Tests different color props.
    */
   describe('Color Variations', () => {
-    it('renders with blue color', () => {
-      const { container } = render(
-        <NavSelector {...mockProps} color="#3B82F6" />,
-      );
-      const colorIndicator = container.querySelector('[style*="background"]');
-      expect(colorIndicator).toHaveStyle({ background: '#3B82F6CC' });
-    });
-
-    it('renders with red color', () => {
-      const { container } = render(
-        <NavSelector {...mockProps} color="#EF4444" />,
-      );
-      const colorIndicator = container.querySelector('[style*="background"]');
-      expect(colorIndicator).toHaveStyle({ background: '#EF4444CC' });
-    });
-
-    it('renders with green color', () => {
-      const { container } = render(
-        <NavSelector {...mockProps} color="#10B981" />,
-      );
-      const colorIndicator = container.querySelector('[style*="background"]');
-      expect(colorIndicator).toHaveStyle({ background: '#10B981CC' });
-    });
+    it.each([['bg-status-sent'], ['bg-warning'], ['bg-success'], ['bg-error']])(
+      'renders the %s status mark',
+      (statusClassName) => {
+        const { container } = render(
+          <NavSelector {...mockProps} statusClassName={statusClassName} />,
+        );
+        expect(container.querySelector('.rounded-full')).toHaveClass(
+          statusClassName,
+        );
+      },
+    );
   });
 
   /**
@@ -189,7 +187,7 @@ describe('NavSelector Component', () => {
     it('has title attribute in collapsed mode for accessibility', () => {
       render(<NavSelector {...mockProps} isCollapsed={true} />);
       const button = screen.getByRole('button');
-      expect(button).toHaveAttribute('title', mockProps.label);
+      expect(button).toHaveAttribute('title', 'My Application, Sent');
     });
   });
 
@@ -201,7 +199,7 @@ describe('NavSelector Component', () => {
     it('has correct flex layout in expanded view', () => {
       render(<NavSelector {...mockProps} />);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('flex', 'justify-between', 'items-center');
+      expect(button).toHaveClass('flex', 'items-center', 'gap-3');
     });
 
     it('has correct dimensions in collapsed view', () => {

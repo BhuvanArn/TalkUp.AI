@@ -88,8 +88,9 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 | Warning | `#8a6a17` (5.05:1) | `#f2d488` | `#3b3a2e` |
 | Error | `#c8322a` (5.32:1) | `#f4a093` | `#3f2c3a` |
 | Neutral | `#383850` | `#c8d0e0` | `#2f3f63` |
+| Sent (dot only, `--color-status-sent`) | `#2b70c9` | `#8fb8f4` | — |
 
-Never signal status by colour alone (add an icon or a label).
+`--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. Never signal status by colour alone (add an icon or a label).
 
 ### Organization view
 
