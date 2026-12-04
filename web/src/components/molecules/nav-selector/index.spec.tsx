@@ -40,7 +40,7 @@ describe('NavSelector Component', () => {
 
     it('pins the status word apart from the name', () => {
       render(<NavSelector {...mockProps} />);
-      expect(screen.getByText('Sent')).toHaveClass('text-weaker');
+      expect(screen.getByText('Sent')).toHaveClass('text-label-s', 'text-weaker');
       expect(screen.getByText('My Application')).toHaveClass('truncate');
       expect(
         screen.getByRole('button', { name: 'My Application, Sent' }),

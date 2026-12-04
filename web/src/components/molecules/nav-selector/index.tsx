@@ -59,7 +59,7 @@ export const NavSelector = ({
       </span>
       <span className="flex shrink-0 items-center gap-2">
         {statusLabel ? (
-          <span className="text-label-m text-weaker">{statusLabel}</span>
+          <span className="text-label-s text-weaker">{statusLabel}</span>
         ) : null}
         <Icon
           icon={isExpanded ? 'caret-down' : 'caret-right'}
