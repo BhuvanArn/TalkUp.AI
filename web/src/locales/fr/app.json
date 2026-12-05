@@ -164,6 +164,7 @@
       "currentDetailNoDate": "CV enregistré sur votre profil",
       "dropTitle": "Glissez-déposez votre CV ici, ou <browse>parcourez vos fichiers</browse>",
       "error": "Nous n’avons pas pu lire ce CV. Utilisez un PDF au texte sélectionnable (pas un scan ni une photo).",
+      "errorKept": "L’offre d’emploi, la date d’entretien et votre consentement sont conservés.",
       "legend": "Quel CV TalkUp doit-il utiliser ?",
       "loading": "Vérification de votre CV enregistré…",
       "statusError": "Impossible de vérifier si un CV est enregistré. Importez votre CV en PDF pour continuer.",
@@ -228,6 +229,7 @@
     },
     "start": "Lancer l’analyse TalkUp",
     "steps": {
+      "attention": "à revoir",
       "cv": "Votre CV",
       "date": "Date de l’entretien (facultatif)",
       "done": "terminée",
