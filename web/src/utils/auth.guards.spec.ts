@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   checkAuthStatus,
   createAuthGuard,
-  createAuthRedirectGuard,
   createPublicRouteGuard,
 } from './auth.guards';
 
@@ -58,9 +57,8 @@ describe('auth.guards', () => {
       getRouteConfigMock.mockReturnValue({ requiresAuth: true });
       // Authed guards redirect by design; the assertion is about the request shape.
       await createAuthGuard('/dashboard')();
-      await createAuthRedirectGuard('/applications')().catch(() => undefined);
       await createPublicRouteGuard('/login')().catch(() => undefined);
-      expect(axiosGet).toHaveBeenCalledTimes(3);
+      expect(axiosGet).toHaveBeenCalledTimes(2);
       for (const call of axiosGet.mock.calls) {
         expect(call[1]?.anonymousAllowed).toBeUndefined();
       }
@@ -146,35 +144,6 @@ describe('auth.guards', () => {
       expect(spy).not.toHaveBeenCalled();
       expect(emitAuthMock).toHaveBeenCalledWith(false);
       spy.mockRestore();
-    });
-  });
-
-  describe('createAuthRedirectGuard', () => {
-    it('redirects to target when authenticated', async () => {
-      axiosGet.mockResolvedValue({ data: { authenticated: true } });
-      await expect(createAuthRedirectGuard('/simulations')()).rejects.toThrow(
-        'REDIRECT',
-      );
-      expect(redirectMock).toHaveBeenCalledWith({ to: '/simulations' });
-      expect(emitAuthMock).toHaveBeenCalledWith(true);
-    });
-
-    it('resolves without redirect when not authenticated', async () => {
-      axiosGet.mockResolvedValue({ data: { authenticated: false } });
-      await expect(
-        createAuthRedirectGuard('/simulations')(),
-      ).resolves.toBeUndefined();
-      expect(redirectMock).not.toHaveBeenCalled();
-      expect(emitAuthMock).toHaveBeenCalledWith(false);
-    });
-
-    it('resolves without redirect when auth status request fails', async () => {
-      axiosGet.mockRejectedValue(new Error('network'));
-      await expect(
-        createAuthRedirectGuard('/simulations')(),
-      ).resolves.toBeUndefined();
-      expect(redirectMock).not.toHaveBeenCalled();
-      expect(emitAuthMock).toHaveBeenCalledWith(false);
     });
   });
 
