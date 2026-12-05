@@ -36,7 +36,12 @@ describe('Privacy route', () => {
       screen.getByRole('heading', { level: 1, name: 'Privacy Policy' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Last updated: October 26, 2026'),
+      screen.getByText('Last updated: December 5, 2026'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Simulation data: audio and transcripts from voice simulations, and verbal analysis of your speech (clarity, politeness, vocabulary, register, and verbal tics). The camera is a local preview only; video is not sent to our servers.',
+      ),
     ).toBeInTheDocument();
     const sections = screen.getAllByRole('heading', { level: 2 });
     expect(sections).toHaveLength(14);
@@ -63,7 +68,7 @@ describe('Privacy route', () => {
     ).toBeInTheDocument();
     // Text matchers collapse the no-break space before the colon.
     expect(
-      screen.getByText('Dernière mise à jour : 26 octobre 2026'),
+      screen.getByText('Dernière mise à jour : 5 décembre 2026'),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(14);
     expect(
@@ -71,6 +76,11 @@ describe('Privacy route', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText('créer et gérer votre compte ;'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Données de simulation : audio et transcriptions des simulations vocales, et analyse verbale de votre parole (clarté, politesse, vocabulaire, registre et tics de langage). La caméra est un aperçu local uniquement ; la vidéo n’est pas envoyée à nos serveurs.',
+      ),
     ).toBeInTheDocument();
   });
 });
