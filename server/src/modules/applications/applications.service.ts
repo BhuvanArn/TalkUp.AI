@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
+import { isDeepStrictEqual } from "node:util";
 import { Repository } from "typeorm";
 import { QueryDeepPartialEntity } from "typeorm/query-builder/QueryPartialEntity";
 
@@ -148,7 +149,14 @@ export class ApplicationsService {
       interviewAt,
     );
     if (uploadedCv && saveCv) {
-      await this.saveProfileCv(userId, uploadedCv);
+      // Best effort: the application already exists, so failing the request
+      // here would invite a retry that creates a duplicate (offer PDFs never
+      // dedup) and pays the LLM calls twice.
+      await this.saveProfileCv(userId, uploadedCv).catch((error: unknown) => {
+        this.logger.warn(
+          `Profile CV not saved for user ID: ${userId}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
     }
     return saved;
   }
@@ -164,15 +172,21 @@ export class ApplicationsService {
       // Dedup hit: refresh the CV snapshot and the date the user just set,
       // returning the row untouched would show stale data. The cached roadmap
       // was built from the previous CV, so a different CV invalidates it.
+      // Only these columns are written: the row was read before the LLM calls,
+      // and a full save would put back a status or roadmap changed meanwhile.
       const { row } = offer;
-      if (JSON.stringify(row.cv_details) !== JSON.stringify(cvSnapshot)) {
-        row.roadmap = null;
+      const changes: Partial<application> = { cv_details: cvSnapshot };
+      if (!isDeepStrictEqual(row.cv_details, cvSnapshot)) {
+        changes.roadmap = null;
       }
-      row.cv_details = cvSnapshot;
       if (interviewAt !== undefined) {
-        row.interview_at = interviewAt ? new Date(interviewAt) : null;
+        changes.interview_at = interviewAt ? new Date(interviewAt) : null;
       }
-      return this.applicationRepo.save(row);
+      await this.applicationRepo.update(
+        { application_id: row.application_id },
+        changes as QueryDeepPartialEntity<application>,
+      );
+      return Object.assign(row, changes);
     }
 
     const { data, offerUrl } = offer;
