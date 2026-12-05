@@ -1100,6 +1100,43 @@
           <figcaption>Après : lien illisible, EN</figcaption>
         </figure>
       </section>
+
+      <section class="decision" aria-labelledby="decision-218-title">
+        <h2 id="decision-218-title">Suite (#218) : étape à revoir</h2>
+        <p>Retours du smoke de #217, ajustés sans pistes (petit changement, accord de Bhuvan le 2026-12-05) :</p>
+        <ul>
+          <li>Une étape déjà visitée reste cliquable dans le stepper. Si le serveur n’a pas pu lire son contenu, elle prend l’état « à revoir » : icône d’erreur (celle de <code>FieldError</code>) dans un cercle <code>bg-error-weaker border-error text-error</code>, suffixe « (à revoir) » pour les lecteurs d’écran. Elle n’est jamais marquée « terminée ». Mesures : icône 4,63:1 (clair) et 7,18:1 (sombre) sur son fond, bordure 5,32:1 et 7,49:1, cible 100&nbsp;×&nbsp;32&nbsp;px.</li>
+          <li>Une étape visitée mais seulement incomplète (lien effacé) reste cliquable avec son numéro, sans icône d’erreur : l’utilisateur n’a rien fait de faux.</li>
+          <li>Après une erreur sur le CV, la note verte dit aussi ce qui est conservé : « L’offre d’emploi, la date d’entretien et votre consentement sont conservés. »</li>
+        </ul>
+      </section>
+
+      <section class="avant" aria-label="Avant et après #218">
+        <figure>
+          <img src="218-avant-offer-light-1440-en.png" alt="Before: offer error seen from step 3, step 1 not clickable, light, 1440 px" />
+          <figcaption>Avant : erreur d’offre vue depuis l’étape 3</figcaption>
+        </figure>
+        <figure>
+          <img src="218-apres-offer-light-1440-en.png" alt="After: step 1 shows the error icon and can be reopened, light, 1440 px" />
+          <figcaption>Après : étape 1 « à revoir »</figcaption>
+        </figure>
+        <figure>
+          <img src="218-avant-cv-dark-1440-en.png" alt="Before: CV error on step 2, no kept note, dark, 1440 px" />
+          <figcaption>Avant : erreur de CV, sombre</figcaption>
+        </figure>
+        <figure>
+          <img src="218-apres-cv-dark-1440-en.png" alt="After: CV error on step 2 with the kept note, dark, 1440 px" />
+          <figcaption>Après : erreur de CV et note, sombre</figcaption>
+        </figure>
+        <figure>
+          <img src="218-apres-offer-light-390-fr.png" alt="Étape 1 à revoir vue depuis l’étape 3, clair, 390 px" />
+          <figcaption>Après : 390 px, FR</figcaption>
+        </figure>
+        <figure>
+          <img src="218-apres-cv-light-390-fr.png" alt="Erreur de CV et note, clair, 390 px" />
+          <figcaption>Après : erreur de CV, 390 px, FR</figcaption>
+        </figure>
+      </section>
     </main>
 
     <script>
