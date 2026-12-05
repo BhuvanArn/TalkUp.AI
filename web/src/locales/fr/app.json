@@ -151,22 +151,65 @@
     }
   },
   "cv": {
+    "actions": {
+      "back": "Retour",
+      "next": "Suivant"
+    },
     "consent": {
       "helper": "Vos données sont stockées de façon sécurisée. Vous pouvez y accéder, les exporter ou les supprimer à tout moment.",
       "label": "J’accepte que TalkUp traite mes données personnelles (y compris mon CV) pour réaliser cette analyse de compatibilité."
     },
+    "cvStep": {
+      "currentDetail": "CV enregistré sur votre profil, mis à jour le {{date}}",
+      "currentDetailNoDate": "CV enregistré sur votre profil",
+      "dropTitle": "Glissez-déposez votre CV ici",
+      "error": "Nous n’avons pas pu lire ce CV. Utilisez un PDF au texte sélectionnable (pas un scan ni une photo).",
+      "legend": "Quel CV TalkUp doit-il utiliser ?",
+      "useCurrent": "Utiliser mon CV actuel",
+      "useNew": "Importer un nouveau CV"
+    },
+    "date": {
+      "clear": "Effacer la date",
+      "hint": "Laissez vide si vous ne la connaissez pas encore.",
+      "label": "Date de l’entretien (facultatif)",
+      "pastDate": "Cette date est déjà passée.",
+      "urgency": {
+        "daysLeft_one": "{{count}} jour restant",
+        "daysLeft_other": "{{count}} jours restants",
+        "overdue": "Dépassée",
+        "today": "Aujourd’hui !",
+        "tomorrow": "Demain !"
+      }
+    },
+    "dropZone": {
+      "browse": ", ou <browse>parcourez vos fichiers</browse>",
+      "errors": {
+        "format": "Fichier non pris en charge : importez un PDF.",
+        "size": "Fichier trop volumineux. Taille maximale : {{max}} Mo."
+      },
+      "formats": "PDF · {{max}} Mo max"
+    },
     "file": {
-      "ready": "{{size}} Mo • Prêt",
-      "remove": "Retirer"
+      "ready": "{{size}} Mo • Prêt",
+      "remove": "Retirer",
+      "removeLabel": "Retirer {{name}}"
     },
     "offer": {
+      "disabledHint": "Retirez le PDF pour utiliser un lien.",
+      "errors": {
+        "kept": "Votre CV, la date d’entretien et votre consentement sont conservés.",
+        "link": "Nous n’avons pas pu lire cette page. Vérifiez le lien ou importez l’offre en PDF.",
+        "pdf": "Nous n’avons pas pu lire ce PDF. Utilisez un PDF au texte sélectionnable, ou collez le lien de l’offre."
+      },
       "helper": "TalkUp extraira automatiquement les informations de l’annonce.",
+      "invalid": "Saisissez le lien complet de l’offre, commençant par https://",
       "label": "Lien de l’offre d’emploi",
+      "pdfTitle": "Importer l’offre en PDF",
       "placeholder": "https://www.linkedin.com/jobs/view/…"
     },
+    "or": "ou",
     "processing": {
-      "cv": "Analyse de votre CV…",
-      "offer": "Extraction de l’offre d’emploi…",
+      "message": "Lecture de l’offre et de votre CV…",
       "title": "Analyse TalkUp.AI en cours"
     },
     "result": {
@@ -177,43 +220,24 @@
       "targetRole": "Votre poste visé",
       "title": "Analyse terminée !"
     },
+    "saveCv": {
+      "helper": "La prochaine fois, vous n’aurez pas à le redéposer.",
+      "label": "Enregistrer ce CV dans mon profil pour mes prochaines analyses",
+      "replaces": "Il remplace le CV enregistré sur votre profil."
+    },
     "start": "Lancer l’analyse TalkUp",
-    "stepper": {
-      "analysis": "Analyse",
-      "confirmation": "Confirmation",
-      "upload": "Import"
-    },
     "steps": {
-      "cv": "1. Votre CV",
-      "offer": "2. Offre d’emploi (lien)"
+      "cv": "Votre CV",
+      "date": "Date d’entretien (facultatif)",
+      "done": "terminée",
+      "label": "Étapes de l’analyse",
+      "offer": "Offre d’emploi"
     },
-    "subtitle": "Importez votre CV et collez le lien de l’offre d’emploi pour commencer.",
+    "subtitle": "Ajoutez l’offre et votre CV : TalkUp les compare pour vous.",
     "title": "Analyse de compatibilité",
     "toasts": {
-      "cvSaved": "Votre CV a été enregistré dans votre profil.",
-      "offerFailed": "L’analyse de l’offre a échoué. Vérifiez le lien et réessayez.",
-      "throttled": "Trop de tentatives. Réessayez dans une minute.",
-      "uploadFailed": "L’import du CV a échoué. Réessayez avec un PDF de meilleure qualité (texte sélectionnable)."
-    },
-    "uploader": {
-      "browse": "ou <browse>parcourez vos fichiers</browse>",
-      "clearDate": "Effacer la date",
-      "dateHelper": "Facultatif : quand avez-vous votre entretien avec cette entreprise ?",
-      "dropTitle": "Glissez-déposez votre CV ici",
-      "errors": {
-        "format": "Format de fichier non pris en charge. Utilisez un fichier PDF, DOC ou DOCX.",
-        "size": "Fichier trop volumineux. Taille maximale : {{max}} Mo."
-      },
-      "interviewDate": "Date de l’entretien",
-      "maxSize": "Taille maximale : {{max}} Mo",
-      "pastDate": "Cette date est déjà passée.",
-      "urgency": {
-        "daysLeft_one": "{{count}} jour restant",
-        "daysLeft_other": "{{count}} jours restants",
-        "overdue": "Dépassée",
-        "today": "Aujourd’hui !",
-        "tomorrow": "Demain !"
-      }
+      "failed": "L’analyse a échoué. Réessayez dans un instant.",
+      "throttled": "Trop de tentatives. Réessayez dans une minute."
     }
   },
   "diary": {

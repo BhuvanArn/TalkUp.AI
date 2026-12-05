@@ -34,7 +34,9 @@ export const CheckboxInput: React.FC<CheckboxInputProps> = ({
       id={id}
       name={name}
       type="checkbox"
-      aria-label={name}
+      // A checkbox with an id is named by its <label htmlFor>; the field name
+      // is only a last-resort accessible name for an unlabelled one.
+      aria-label={rest['aria-label'] ?? (id ? undefined : name)}
       className={cn(
         'w-4 h-4 text-accent border-border-input rounded focus:ring-accent focus:ring-2 disabled:cursor-not-allowed disabled:bg-disabled',
         className,
