@@ -11,7 +11,8 @@ import toast from 'react-hot-toast';
 const authService = new AuthService();
 
 /**
- * Role/org for UI gating (B4). Guards fetch their own copy; this one is for rendering.
+ * Role/org for UI gating (B4). Guards fetch their own copy; this one is for rendering
+ * and also drives the `/` redirect.
  *
  * Set `anonymousAllowed` when the caller renders for logged-out visitors, so a 401 resolves
  * to ANONYMOUS instead of bouncing the browser to /login. See `checkAuthStatus`.

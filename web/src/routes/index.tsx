@@ -1,41 +1,23 @@
 import LandingPage from '@/components/organisms/landing-page';
 import { APP_HOME } from '@/config/routes.config';
 import { useAuthStatus } from '@/hooks/auth/useServices';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { Navigate, createFileRoute } from '@tanstack/react-router';
 
 /**
  * Paint the landing immediately. A `beforeLoad` guard used to await
- * `/auth/status` (outside the React Query cache) before anything rendered, so
- * logged-out visitors saw a blank page for the whole round trip.
+ * `/auth/status` before anything rendered, so logged-out visitors saw a
+ * blank page for the whole round trip.
  *
- * Signed-in visitors are sent to the app home once `useAuthStatus` resolves.
- * That is the same `['auth', 'status']` query the root layout already runs, so
- * this adds no request — leave `anonymousAllowed` off or the cache key splits
- * and the status is fetched twice. A pending or failed status leaves the page
- * up: only a positive authenticated result redirects.
- *
- * Trade-off: on a cold load a signed-in visitor can see the landing until the
- * response arrives. The page unmounts on the render that learns they are
- * signed in (nothing left to click), then this replaces the history entry. A
- * warm cache already holds the status, so the first render skips the landing.
+ * A signed-in visitor is sent to the app home once `useAuthStatus` resolves,
+ * through `<Navigate replace>`. That is the same `['auth', 'status']` query
+ * the root layout already runs — leave `anonymousAllowed` off or the cache
+ * key splits and the status is fetched twice. A pending or failed status
+ * leaves the landing up. On a cold load a signed-in visitor can see the
+ * landing until the response arrives; a warm cache redirects on first render.
  */
 const LandingRoute = () => {
-  const navigate = useNavigate();
   const { data } = useAuthStatus();
-  const isAuthenticated = data?.isAuthenticated === true;
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      return;
-    }
-    void navigate({ to: APP_HOME, replace: true });
-  }, [isAuthenticated, navigate]);
-
-  if (isAuthenticated) {
-    return null;
-  }
-
+  if (data?.isAuthenticated) return <Navigate to={APP_HOME} replace />;
   return <LandingPage />;
 };
 
