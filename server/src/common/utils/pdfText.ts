@@ -43,15 +43,16 @@ export function pdfJsFolder(name: string): string {
 
 /**
  * Opens a PDF with pdf.js, for its text or to render it. The folders let it
- * decode what a scanner writes (JBIG2 and JPEG 2000 images, ICC colours, in
- * `wasm/`), draw the standard fonts and read CJK text: without them, such
- * images are dropped and a scan renders blank.
+ * decode what a scanner writes (JBIG2 and JPEG 2000 images in `wasm/`, CMYK
+ * colours in `iccs/`), draw the standard fonts and read CJK text: without
+ * them, such images are dropped and a scan renders blank.
  */
 export function openPdf(buffer: Buffer): PdfJs.PDFDocumentLoadingTask {
   return loadPdfJs().getDocument({
     // pdf.js takes ownership of the bytes it is given: pass a copy.
     data: new Uint8Array(buffer),
     wasmUrl: pdfJsFolder("wasm"),
+    iccUrl: pdfJsFolder("iccs"),
     standardFontDataUrl: pdfJsFolder("standard_fonts"),
     cMapUrl: pdfJsFolder("cmaps"),
     cMapPacked: true,

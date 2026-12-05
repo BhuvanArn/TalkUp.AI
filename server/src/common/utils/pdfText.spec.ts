@@ -84,6 +84,7 @@ describe("readPdfText", () => {
     ["wasm", "openjpeg.wasm"],
     ["standard_fonts", "LiberationSans-Regular.ttf"],
     ["cmaps", "UniJIS-UTF16-H.bcmap"],
+    ["iccs", "CGATS001Compat-v2-micro.icc"],
   ])("finds pdf.js's %s/%s", (folder, file) => {
     const url = pdfJsFolder(folder);
     expect(url.endsWith("/")).toBe(true);

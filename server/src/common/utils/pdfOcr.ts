@@ -1,11 +1,12 @@
 import { createCanvas } from "@napi-rs/canvas";
-import { copyFile, mkdtemp } from "fs/promises";
+import { access, copyFile, mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { dirname, join } from "path";
 import { OEM, Worker, createWorker } from "tesseract.js";
 
 import { MAX_LLM_INPUT_CHARS } from "./groqExtraction";
 import { openPdf } from "./pdfText";
+import type { PDFDocumentLoadingTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 /** Pages read by OCR at most: a CV or a job offer holds on the first ones. */
 export const MAX_OCR_PAGES = 3;
@@ -32,26 +33,54 @@ const MIN_LINE_CONFIDENCE = 50;
 /** French and English models, shipped with the server: nothing is downloaded. */
 const LANGUAGES = ["fra", "eng"];
 
+const modelFile = (lang: string) => `${lang}.traineddata.gz`;
+
 let tessdata: Promise<string> | undefined;
 
 /**
  * Tesseract.js reads every model from one folder, but each model comes in its
- * own npm package: copy them side by side, once per process, into a fresh
- * private folder (a fixed name could be planted or cleaned by someone else).
+ * own npm package: copy them side by side into a fresh private folder (a fixed
+ * name could be planted by someone else).
  */
-function tessdataDir(): Promise<string> {
-  tessdata ??= (async () => {
-    const dir = await mkdtemp(join(tmpdir(), "talkup-tessdata-"));
-    for (const lang of LANGUAGES) {
-      const pkg = dirname(
-        require.resolve(`@tesseract.js-data/${lang}/package.json`),
-      );
-      const file = `${lang}.traineddata.gz`;
-      // best_int: the LSTM model alone, which is all LSTM_ONLY loads.
-      await copyFile(join(pkg, "4.0.0_best_int", file), join(dir, file));
+async function copyModels(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "talkup-tessdata-"));
+  for (const lang of LANGUAGES) {
+    const pkg = dirname(
+      require.resolve(`@tesseract.js-data/${lang}/package.json`),
+    );
+    // best_int: the LSTM model alone, which is all LSTM_ONLY loads.
+    await copyFile(
+      join(pkg, "4.0.0_best_int", modelFile(lang)),
+      join(dir, modelFile(lang)),
+    );
+  }
+  return dir;
+}
+
+/**
+ * The folder of models, copied once per process, and again if a file went
+ * missing (a tmp cleaner): tesseract.js does not report a missing model, it
+ * throws outside any promise and never finishes starting.
+ */
+async function tessdataDir(): Promise<string> {
+  const current = tessdata;
+  if (current) {
+    const dir = await current;
+    const present = await Promise.all(
+      LANGUAGES.map((lang) =>
+        access(join(dir, modelFile(lang))).then(
+          () => true,
+          () => false,
+        ),
+      ),
+    );
+    if (present.every(Boolean)) return dir;
+    if (tessdata === current) {
+      tessdata = undefined;
+      await rm(dir, { recursive: true, force: true });
     }
-    return dir;
-  })().catch((error: unknown) => {
+  }
+  tessdata ??= copyModels().catch((error: unknown) => {
     tessdata = undefined;
     throw error;
   });
@@ -76,115 +105,109 @@ function acquireSlot(): Promise<() => void> {
 }
 
 async function recognizePages(
-  buffer: Buffer,
+  task: PDFDocumentLoadingTask,
   worker: Worker,
   stopped: () => boolean,
 ): Promise<string> {
-  const task = openPdf(buffer);
-  try {
-    const doc = await task.promise;
-    const pages = Math.min(doc.numPages, MAX_OCR_PAGES);
-    let text = "";
-    for (
-      let n = 1;
-      n <= pages && !stopped() && text.length < MAX_LLM_INPUT_CHARS;
-      n++
-    ) {
-      const page = await doc.getPage(n);
-      const { width, height } = page.getViewport({ scale: 1 });
-      const scale = Math.min(
-        RENDER_SCALE,
-        MAX_RENDER_SIDE_PX / Math.max(width, height),
-      );
-      const viewport = page.getViewport({ scale });
-      const canvas = createCanvas(
-        Math.ceil(viewport.width),
-        Math.ceil(viewport.height),
-      );
-      await page.render({
-        // pdf.js draws on @napi-rs/canvas in Node, which its DOM types miss.
-        canvas: canvas as unknown as HTMLCanvasElement,
-        canvasContext: canvas.getContext(
-          "2d",
-        ) as unknown as CanvasRenderingContext2D,
-        viewport,
-      }).promise;
-      page.cleanup();
-      const { data } = await worker.recognize(
-        await canvas.encode("png"),
-        {},
-        { text: false, blocks: true },
-      );
-      for (const block of data.blocks ?? []) {
-        for (const paragraph of block.paragraphs) {
-          for (const line of paragraph.lines) {
-            if (line.confidence >= MIN_LINE_CONFIDENCE) {
-              text += line.text.trim() + "\n";
-            }
+  const doc = await task.promise;
+  const pages = Math.min(doc.numPages, MAX_OCR_PAGES);
+  let text = "";
+  for (let n = 1; n <= pages && text.length < MAX_LLM_INPUT_CHARS; n++) {
+    const page = await doc.getPage(n);
+    const { width, height } = page.getViewport({ scale: 1 });
+    const scale = Math.min(
+      RENDER_SCALE,
+      MAX_RENDER_SIDE_PX / Math.max(width, height),
+    );
+    const viewport = page.getViewport({ scale });
+    const canvas = createCanvas(
+      Math.ceil(viewport.width),
+      Math.ceil(viewport.height),
+    );
+    await page.render({
+      // pdf.js draws on @napi-rs/canvas in Node, which its DOM types miss.
+      canvas: canvas as unknown as HTMLCanvasElement,
+      canvasContext: canvas.getContext(
+        "2d",
+      ) as unknown as CanvasRenderingContext2D,
+      viewport,
+    }).promise;
+    page.cleanup();
+    const image = await canvas.encode("png");
+    // Checked right before the call: a terminated worker would throw outside
+    // any promise.
+    if (stopped()) break;
+    const { data } = await worker.recognize(
+      image,
+      {},
+      { text: false, blocks: true },
+    );
+    for (const block of data.blocks ?? []) {
+      for (const paragraph of block.paragraphs) {
+        for (const line of paragraph.lines) {
+          if (line.confidence >= MIN_LINE_CONFIDENCE) {
+            text += line.text.trim() + "\n";
           }
         }
       }
     }
-    return text.trim();
-  } finally {
-    await task.destroy();
   }
+  return text.trim();
 }
 
 /**
  * Reads the text of a PDF by OCR, for a scan or a photo with no text layer.
  * Runs locally (Tesseract, French and English): the pages never leave the
  * server. Reads at most {@link MAX_OCR_PAGES} pages and rejects after
- * {@link OCR_TIMEOUT_MS}. Lines Tesseract is unsure of are left out, so a
- * page it cannot read gives a short or empty text.
+ * `timeoutMs` ({@link OCR_TIMEOUT_MS} by default), waiting for a slot
+ * included. Lines Tesseract is unsure of are left out, so a page it cannot
+ * read gives a short or empty text.
  */
 export async function ocrPdf(
   buffer: Buffer,
   timeoutMs = OCR_TIMEOUT_MS,
 ): Promise<string> {
   let stopped = false;
-  let worker: Worker | undefined;
-  let timer: NodeJS.Timeout | undefined;
-  const slot = acquireSlot();
+  let timeUp!: (error: Error) => void;
+  // Every wait below races this, so a timeout settles them all at once:
+  // a terminated tesseract.js worker never settles its pending job.
+  const stop = new Promise<never>((_, reject) => (timeUp = reject));
+  stop.catch(() => undefined);
+  const timer = setTimeout(
+    () => timeUp(new Error(`OCR timed out after ${timeoutMs} ms`)),
+    timeoutMs,
+  );
+  const untilStopped = <T>(promise: Promise<T>) =>
+    Promise.race([promise, stop]);
 
-  const work = slot.then(async () => {
-    const langPath = await tessdataDir();
-    if (stopped) throw new Error("OCR stopped");
-    const created = await createWorker(LANGUAGES, OEM.LSTM_ONLY, {
+  const slot = acquireSlot();
+  let worker: Worker | undefined;
+  let task: PDFDocumentLoadingTask | undefined;
+  try {
+    await untilStopped(slot);
+    const langPath = await untilStopped(tessdataDir());
+    const starting = createWorker(LANGUAGES, OEM.LSTM_ONLY, {
       langPath,
       cacheMethod: "none",
       gzip: true,
-    }).catch((error: unknown) => {
-      // The models may be gone (a tmp cleaner): copy them again next time.
-      tessdata = undefined;
-      throw error;
+      // Without it, a worker error is thrown outside any promise.
+      errorHandler: () => undefined,
     });
-    if (stopped) {
-      // Timed out while the worker started: nobody else will end it.
-      await created.terminate();
-      throw new Error("OCR stopped");
-    }
-    worker = created;
-    return recognizePages(buffer, created, () => stopped);
-  });
-  // After a timeout the work is abandoned: keep its rejection from going
-  // unhandled (a terminated worker's pending job never settles anyway).
-  work.catch(() => undefined);
-
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`OCR timed out after ${timeoutMs} ms`)),
-      timeoutMs,
+    // Stopped while it starts: end it once started, as nobody else will.
+    starting.then(
+      (started) => (stopped ? started.terminate() : undefined),
+      () => undefined,
     );
-  });
-
-  try {
-    return await Promise.race([work, timeout]);
+    worker = await untilStopped(starting);
+    task = openPdf(buffer);
+    return await untilStopped(recognizePages(task, worker, () => stopped));
   } finally {
     stopped = true;
     clearTimeout(timer);
     await worker?.terminate();
-    // Released here, not by the work: a terminated worker never settles.
+    await task?.destroy();
+    // A worker still starting is ended by the hook above, a moment after
+    // this slot is handed on: the cap can be passed by one, briefly.
     void slot.then((release) => release());
   }
 }
