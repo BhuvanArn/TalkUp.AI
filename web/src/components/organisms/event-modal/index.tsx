@@ -125,6 +125,7 @@ const CalendarModal = () => {
                 >
                   <BaseInput
                     type="date"
+                    aria-label={t('agenda.eventModal.startDate')}
                     value={startDate}
                     onChange={(e) => handleChange('startDate', e.target.value)}
                   />
@@ -147,6 +148,7 @@ const CalendarModal = () => {
                 >
                   <BaseInput
                     type="date"
+                    aria-label={t('agenda.eventModal.endDate')}
                     value={endDate}
                     onChange={(e) => handleChange('endDate', e.target.value)}
                   />

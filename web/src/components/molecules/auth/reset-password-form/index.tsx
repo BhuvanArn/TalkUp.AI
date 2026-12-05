@@ -185,6 +185,8 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
             <div className="flex flex-col gap-2">
               <PasswordField
                 id="reset-new-password"
+                name="newPassword"
+                aria-label={t('resetPasswordForm.newPasswordLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -202,6 +204,8 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
             <div className="flex flex-col gap-2">
               <PasswordField
                 id="reset-confirm-password"
+                name="confirmPassword"
+                aria-label={t('resetPasswordForm.confirmPasswordLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}

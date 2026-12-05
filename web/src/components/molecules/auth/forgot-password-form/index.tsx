@@ -81,6 +81,8 @@ export const ForgotPasswordForm = ({
                 id="forgot-password-email"
                 inputType="base"
                 type="email"
+                name="email"
+                aria-label={t('forgotPasswordForm.emailLabel')}
                 value={field.state.value}
                 onChange={(e) => {
                   field.handleChange(e.target.value);

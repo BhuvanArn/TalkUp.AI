@@ -148,6 +148,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
             onChange={(e) => onFontFamilyChange(e.target.value)}
             className="px-2 py-1 rounded border-0 text-sm hover:bg-gray-100 bg-transparent max-w-[180px] shrink-0"
             title={t('editor.fontFamily')}
+            aria-label={t('editor.fontFamily')}
             value={fontFamily ?? 'mixed'}
           />
         </div>
@@ -175,6 +176,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
             onChange={(e) => onFontSizeChange(parseInt(e.target.value))}
             className="px-2 py-1 rounded border-0 text-sm hover:bg-gray-100 bg-transparent w-14 text-center"
             title={t('editor.fontSize')}
+            aria-label={t('editor.fontSize')}
           />
           <Button
             onClick={onIncreaseFontSize}
@@ -362,6 +364,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
                   onChange={(e) => onFontFamilyChange(e.target.value)}
                   className="w-full px-2 py-1 rounded border text-sm"
                   title={t('editor.fontFamily')}
+                  aria-label={t('editor.fontFamily')}
                   value={fontFamily ?? 'mixed'}
                 />
               </div>
@@ -388,6 +391,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
                     hideCaret
                     className="px-2 py-1 rounded border-0 text-sm hover:bg-gray-100 bg-transparent w-14 text-center"
                     title={t('editor.fontSize')}
+                    aria-label={t('editor.fontSize')}
                   />
                   <Button
                     onClick={onIncreaseFontSize}

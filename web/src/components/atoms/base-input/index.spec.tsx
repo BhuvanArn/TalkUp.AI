@@ -72,10 +72,12 @@ describe('BaseInput', () => {
       expect(input).toHaveAttribute('aria-required', 'true');
     });
 
-    it('should have proper aria-label from name prop', () => {
+    it('keeps the field name off the accessible name', () => {
       render(<BaseInput name="email" />);
       const input = screen.getByRole('textbox');
-      expect(input).toHaveAttribute('aria-label', 'email');
+      expect(input).toHaveAttribute('name', 'email');
+      expect(input).not.toHaveAttribute('aria-label');
+      expect(input).not.toHaveAccessibleName('email');
     });
   });
 
@@ -200,10 +202,45 @@ describe('BaseInput', () => {
       expect(input).toBeInTheDocument();
     });
 
-    it('should have aria-label from name prop', () => {
-      render(<BaseInput name="username" />);
-      const input = screen.getByRole('textbox');
-      expect(input).toHaveAccessibleName('username');
+    it('uses a caller aria-label instead of the field name or a visible label', () => {
+      render(
+        <>
+          <label htmlFor="email">Email address</label>
+          <BaseInput id="email" name="email" aria-label="Work email" />
+        </>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Work email' });
+      expect(input).toHaveAttribute('aria-label', 'Work email');
+      expect(input).toHaveAttribute('name', 'email');
+      expect(
+        screen.queryByRole('textbox', { name: 'Email address' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('uses a caller aria-labelledby instead of the field name', () => {
+      render(
+        <>
+          <span id="email-label">Work email</span>
+          <label htmlFor="email">Email address</label>
+          <BaseInput id="email" name="email" aria-labelledby="email-label" />
+        </>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Work email' });
+      expect(input).toHaveAttribute('aria-labelledby', 'email-label');
+      expect(input).not.toHaveAttribute('aria-label');
+      expect(input).not.toHaveAccessibleName('email');
+    });
+
+    it('uses an associated visible label when no aria name is passed', () => {
+      render(
+        <>
+          <label htmlFor="email">Email address</label>
+          <BaseInput id="email" name="email" />
+        </>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Email address' });
+      expect(input).not.toHaveAttribute('aria-label');
+      expect(input).toHaveAttribute('name', 'email');
     });
 
     it('should have aria-required when required', () => {
@@ -226,7 +263,7 @@ describe('BaseInput', () => {
 
     it('renders as required when required prop is true', () => {
       render(<BaseInput required />);
-      const inputElement = screen.getByRole('textbox', { name: 'input' });
+      const inputElement = screen.getByRole('textbox');
       expect(inputElement).toHaveAttribute('required');
       expect(inputElement).toHaveAttribute('aria-required', 'true');
     });

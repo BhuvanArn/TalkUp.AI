@@ -15,7 +15,7 @@ export type { BaseInputProps };
  * @param {string} [props.id] - The unique ID for the input element.
  * @param {string} [props.type='text'] - The type of the input (e.g., 'text', 'password').
  * @param {string} [props.placeholder='Enter text'] - The placeholder text.
- * @param {string} [props.name='input'] - The name of the input field. This also defaults the accessible name if no other label is provided.
+ * @param {string} [props.name='input'] - Form field name. Never the accessible name.
  * @param {string} [props.value=''] - The value of the input.
  * @param {function} [props.onChange] - Function called when input value changes.
  * @param {boolean} [props.disabled=false] - Whether the input is disabled.
@@ -37,9 +37,8 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
       required = false,
       onChange = () => {},
       className,
-      hasVisibleLabel = false,
       ...rest
-    } = props as BaseInputProps;
+    } = props;
     const { t } = useTranslation();
     const generatedId = useId();
     const inputId = id || generatedId;
@@ -60,7 +59,6 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
         readOnly={readOnly}
         aria-readonly={readOnly}
         required={required}
-        aria-label={hasVisibleLabel ? undefined : name}
         aria-required={required}
         className={cn(
           'p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled ',

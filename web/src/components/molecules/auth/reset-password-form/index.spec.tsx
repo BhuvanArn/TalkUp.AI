@@ -46,7 +46,15 @@ describe('ResetPasswordForm', () => {
     expect(
       screen.getByRole('heading', { name: /Reset your password/i }),
     ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/000000/i)).toBeInTheDocument();
+    const code = screen.getByRole('textbox', { name: 'Verification code' });
+    expect(code).not.toHaveAttribute('aria-label');
+    expect(code).toHaveAttribute('name', 'otpCode');
+    expect(
+      screen.getByRole('textbox', { name: 'New password' }),
+    ).toHaveAttribute('aria-label', 'New password');
+    expect(
+      screen.getByRole('textbox', { name: 'Confirm new password' }),
+    ).toHaveAttribute('aria-label', 'Confirm new password');
     expect(
       screen.getByRole('button', { name: /Update password/i }),
     ).toBeInTheDocument();

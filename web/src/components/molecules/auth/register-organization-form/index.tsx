@@ -94,6 +94,8 @@ export const RegisterOrganizationForm = () => {
                 id="organizationName"
                 inputType="base"
                 type="text"
+                name="organizationName"
+                aria-label={t('registerOrganizationForm.organizationNameLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -117,6 +119,8 @@ export const RegisterOrganizationForm = () => {
                 id="email"
                 inputType="base"
                 type="email"
+                name="email"
+                aria-label={t('registerOrganizationForm.emailLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -136,6 +140,8 @@ export const RegisterOrganizationForm = () => {
             <div className="flex flex-col gap-2">
               <PasswordField
                 id="password"
+                name="password"
+                aria-label={t('registerOrganizationForm.passwordLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
