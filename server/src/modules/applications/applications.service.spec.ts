@@ -16,15 +16,11 @@ jest.mock("groq-sdk", () => ({
   })),
 }));
 
-const mockPdfParse = jest.fn();
-// The util binds this CommonJS package as a callable via require(), so the
-// mocked module export must itself be the function.
-jest.mock(
-  "pdf-parse-debugging-disabled",
-  () =>
-    (...args: unknown[]) =>
-      mockPdfParse(...args),
-);
+const mockReadPdfText = jest.fn();
+// The PDF reader is mocked; its own spec runs pdf.js on real files.
+jest.mock("../../common/utils/pdfText", () => ({
+  readPdfText: (...args: unknown[]) => mockReadPdfText(...args),
+}));
 
 jest.mock("../../common/utils/JobOfferExtraction", () => ({
   scrapeLinkedin: jest.fn(),
@@ -79,7 +75,7 @@ describe("ApplicationsService", () => {
     mockGroqCreate.mockReset();
     mockScrapeLinkedin.mockReset();
     mockScrapeAxios.mockReset();
-    mockPdfParse.mockReset();
+    mockReadPdfText.mockReset();
 
     applicationRepo = {
       create: jest.fn(
@@ -339,9 +335,9 @@ describe("ApplicationsService", () => {
     });
 
     it("creates an application from an offer PDF, without a url", async () => {
-      mockPdfParse.mockResolvedValue({
-        text: "Backend engineer at Qonto. ".repeat(10),
-      });
+      mockReadPdfText.mockResolvedValue(
+        "Backend engineer at Qonto. ".repeat(10),
+      );
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: validOfferResponse } }],
       });
@@ -357,7 +353,7 @@ describe("ApplicationsService", () => {
     });
 
     it("rejects an offer PDF without enough text, tagged with the offer field", async () => {
-      mockPdfParse.mockResolvedValue({ text: "short" });
+      mockReadPdfText.mockResolvedValue("short");
       await expect(
         service.create("u1", { offerPdf: { buffer: Buffer.from("%PDF") } }),
       ).rejects.toMatchObject({
@@ -367,7 +363,7 @@ describe("ApplicationsService", () => {
     });
 
     it("rejects an offer file that is not a PDF, tagged with the offer field", async () => {
-      mockPdfParse.mockRejectedValue(new Error("bad XRef"));
+      mockReadPdfText.mockRejectedValue(new Error("Invalid PDF structure"));
       await expect(
         service.create("u1", { offerPdf: { buffer: Buffer.from("nope") } }),
       ).rejects.toMatchObject({
@@ -387,9 +383,9 @@ describe("ApplicationsService", () => {
 
       beforeEach(() => {
         mockScrapeAxios.mockResolvedValue("some job offer text");
-        mockPdfParse.mockResolvedValue({
-          text: "Camille, backend developer. ".repeat(10),
-        });
+        mockReadPdfText.mockResolvedValue(
+          "Camille, backend developer. ".repeat(10),
+        );
         // First LLM call reads the offer, the second reads the CV.
         mockGroqCreate
           .mockResolvedValueOnce({
@@ -499,7 +495,7 @@ describe("ApplicationsService", () => {
         mockGroqCreate.mockResolvedValue({
           choices: [{ message: { content: validOfferResponse } }],
         });
-        mockPdfParse.mockResolvedValue({ text: "cv" });
+        mockReadPdfText.mockResolvedValue("cv");
 
         await expect(
           service.create("u1", {

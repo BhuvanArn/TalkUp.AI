@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 
-jest.mock("pdf-parse-debugging-disabled", () => jest.fn());
+jest.mock("./pdfText", () => ({ readPdfText: jest.fn() }));
 
 import { pdfFileFilter } from "./pdfExtraction";
 
