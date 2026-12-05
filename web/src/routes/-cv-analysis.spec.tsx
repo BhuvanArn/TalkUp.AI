@@ -362,15 +362,61 @@ describe('CV analysis page (C3, three steps)', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Interview date \(optional\)/ }),
     );
-    const offerStep = screen.getByRole('button', {
-      name: 'Job offer (needs attention)',
-    });
-    expect(offerStep).not.toHaveAccessibleName(/completed/);
-    fireEvent.click(offerStep);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Job offer (needs attention)' }),
+    );
     expect(screen.getByLabelText('Job offer link')).toHaveValue(URL);
     expect(screen.getByRole('alert')).toHaveTextContent(
       'We couldn’t read this page.',
     );
+  });
+
+  it('marks the offer step completed again once the link is fixed', async () => {
+    mutateAsync.mockRejectedValue(fieldError('offer'));
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    fillLink(`${URL}?v=2`);
+    fireEvent.click(
+      screen.getByRole('button', { name: /Interview date \(optional\)/ }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Job offer (completed)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('clears an offer error when a retry fails on the CV instead', async () => {
+    // Same link, read on the second try (page briefly down); the CV is not.
+    mutateAsync
+      .mockRejectedValueOnce(fieldError('offer'))
+      .mockRejectedValueOnce(fieldError('cv'));
+    await renderPage();
+    fillLink();
+    next();
+    fireEvent.click(screen.getByRole('radio', { name: 'Upload a new CV' }));
+    chooseFile(
+      'Drag and drop your CV here, or browse your files',
+      pdf('photo.pdf'),
+    );
+    next();
+    await consentAndStart();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+      );
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We couldn’t read this CV.',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Job offer (completed)' }),
+    ).toBeInTheDocument();
+    // Everything else is done: Start is still the action on step 2.
+    expect(
+      screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+    ).toBeEnabled();
   });
 
   it('reopens a CV step with an error from the stepper', async () => {
@@ -601,5 +647,40 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Saisissez le lien complet',
     );
+  });
+
+  it('names a step to fix and what is kept in French', async () => {
+    mutateAsync.mockRejectedValue(fieldError('cv'));
+    await act(() => changeLanguage('fr'));
+    await renderPage();
+    fireEvent.change(screen.getByLabelText('Lien de l’offre d’emploi'), {
+      target: { value: URL },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    fireEvent.click(
+      screen.getByRole('radio', { name: 'Importer un nouveau CV' }),
+    );
+    chooseFile(
+      'Glissez-déposez votre CV ici, ou parcourez vos fichiers',
+      pdf('photo.pdf'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    fireEvent.click(screen.getByLabelText(/J’accepte que TalkUp/));
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Lancer l’analyse TalkUp' }),
+      );
+    });
+    expect(
+      screen.getByText(
+        'L’offre d’emploi, la date d’entretien et votre consentement sont conservés.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Date de l’entretien/ }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Votre CV (à revoir)' }),
+    ).toBeInTheDocument();
   });
 });

@@ -163,6 +163,9 @@ export function CVAnalysisPage() {
         setOfferError(offerFile ? 'pdf' : 'link');
         goTo('offer');
       } else if (field === 'cv') {
+        // The server reads the offer before the CV: a CV error means the
+        // offer was read this time, so an earlier offer error no longer holds.
+        setOfferError(null);
         setCvError(true);
         goTo('cv');
       } else {
