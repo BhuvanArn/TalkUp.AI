@@ -31,7 +31,7 @@ TalkUp.AI addresses the growing need for effective communication training in bot
 
 - Prepare for a role from their CV and a job offer, with a match score, a roadmap, and talking points
 - Practice out loud in voice simulations, in a safe AI-guided environment, and receive verbal feedback
-- Keep an application board, notes, an agenda, and an AI assistant that knows the application you are working on.
+- Keep an application board, notes, an agenda, and an AI assistant that knows the application they are working on
 - Use organizations so schools and career services can follow how members prepare
 
 ## B2B Business Focus
@@ -56,7 +56,7 @@ TalkUp.AI addresses the growing need for effective communication training in bot
 - **Gain confidence**: Practice in a judgment-free AI environment
 - **Improve employability**: Enhanced communication skills increase job prospects
 - **Personalized preparation**: Roadmaps and talking points start from the candidate's CV and a real job offer
-- **Verbal feedback**: Voice simulations score clarity, politeness and vocabulary.
+- **Verbal feedback**: Voice simulations score clarity, politeness and vocabulary
 
 **For Employment Success:**
 - **Higher placement rates**: Better-prepared candidates perform better in interviews
@@ -105,7 +105,7 @@ The project follows a microservices architecture with:
 - Web client for user interaction
 - API server for business logic
 - AI core server for orchestrating analysis services
-- A verbal-analysis service
+- A speech-to-speech service (transcription and spoken replies), which calls a verbal-analysis service
 
 Each component is containerized and can be deployed independently, ensuring scalability and maintainability.
 
