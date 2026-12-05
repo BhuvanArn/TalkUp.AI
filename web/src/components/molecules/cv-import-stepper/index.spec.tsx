@@ -10,8 +10,14 @@ const renderStepper = (
   done: AnalysisStep[] = [],
   onSelect = vi.fn(),
 ) => {
+  // In the page, done steps are always visited steps.
   render(
-    <Stepper current={current} done={new Set(done)} onSelect={onSelect} />,
+    <Stepper
+      current={current}
+      done={new Set(done)}
+      reachable={new Set(done)}
+      onSelect={onSelect}
+    />,
   );
   return onSelect;
 };
