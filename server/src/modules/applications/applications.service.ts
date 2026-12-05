@@ -281,10 +281,14 @@ export class ApplicationsService {
    * on, so every PDF creates a new application.
    */
   private async readOfferPdf(file: UploadedPdf): Promise<ResolvedOffer> {
-    const text = await extractPdfText(file, this.logger);
+    const text = await extractPdfText(
+      file,
+      this.logger,
+      MIN_OFFER_PDF_TEXT_CHARS,
+    );
     if (text.length < MIN_OFFER_PDF_TEXT_CHARS) {
       throw new BadRequestException(
-        "Could not read text from this PDF. Use a PDF with selectable text, or paste the offer link.",
+        "Could not read text from this PDF. If it is a scan or a photo, use a sharper copy, or paste the offer link.",
       );
     }
     return { kind: "new", offerUrl: null, data: await this.extractOffer(text) };

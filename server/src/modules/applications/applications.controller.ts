@@ -58,7 +58,7 @@ export class ApplicationsController {
     summary:
       "Create an application from a job offer (link or PDF) and a CV (new PDF or the saved one)",
     description:
-      "The offer is read first, then the CV; nothing is written unless both succeed. A new CV is saved to the profile only with saveCv=true. 400s raised while reading the inputs carry a `field` (offer | cv) naming the input at fault; the upload checks (declared file type, size) run before and answer without it.",
+      "The offer is read first, then the CV; nothing is written unless both succeed. A new CV is saved to the profile only with saveCv=true. 400s raised while reading the inputs carry a `field` (offer | cv) naming the input at fault; the upload checks (declared file type, size) run before and answer without it. A PDF without a text layer (a scan, a photo) is read by OCR, on its first 3 pages, in French and English.",
   })
   @ApiConsumes("application/json", "multipart/form-data")
   @ApiBody({
@@ -90,7 +90,7 @@ export class ApplicationsController {
   })
   @ApiBadRequestResponse({
     description:
-      "Offer missing, given twice, invalid, blocked or unreadable (field: offer); CV unreadable (field: cv); a file whose declared type is not PDF (no field); an empty or malformed field (no field: omit empty fields)",
+      "Offer missing, given twice, invalid, blocked or unreadable, even by OCR (field: offer); CV unreadable, even by OCR (field: cv); a file whose declared type is not PDF (no field); an empty or malformed field (no field: omit empty fields)",
   })
   @ApiPayloadTooLargeResponse({ description: "A file is over 5 MB" })
   @ApiUnauthorizedResponse()
