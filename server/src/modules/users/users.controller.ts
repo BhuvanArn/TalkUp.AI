@@ -30,11 +30,11 @@ import { CurrentUser } from "@common/decorators/currentUser.decorator";
 
 import { user } from "@entities/user.entity";
 
-import { pdfFileFilter } from "@common/utils/pdfExtraction";
+import { UploadedPdf, pdfFileFilter } from "@common/utils/pdfExtraction";
 
 import { GetCvStatusDto } from "./dto/getCvStatus.dto";
 import { UpdateProfileDto } from "./dto/updateProfile.dto";
-import { UploadedPdf, UsersService } from "./users.service";
+import { UsersService } from "./users.service";
 
 @ApiTags("Users")
 @Controller("users")

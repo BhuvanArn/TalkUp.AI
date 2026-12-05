@@ -29,7 +29,7 @@ docs {
   Offer: send `url` (JSON or multipart), or an `offer` PDF (multipart, not both).
   CV: an optional `cv` PDF (multipart); without it the CV saved on the profile is used.
   `saveCv=true` also saves the uploaded CV to the profile.
-  A 400 body carries `field` (offer | cv) naming the input at fault.
+  A 400 raised while reading the inputs carries `field` (offer | cv) naming the input at fault. The upload checks run first and answer without it: 400 for a file whose declared type is not PDF, 413 for a file over 5 MB. A file that is declared as PDF but does not parse carries the field. Omit empty fields rather than sending "".
   Switch the body mode to multipart-form to send files.
 }
 

@@ -18,13 +18,17 @@ import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { FileFieldsInterceptor } from "@nestjs/platform-express";
 import {
   ApiBadRequestResponse,
+  ApiBody,
   ApiConsumes,
+  ApiExtraModels,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiPayloadTooLargeResponse,
   ApiTags,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from "@nestjs/swagger";
 
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
@@ -44,6 +48,7 @@ import { GetApplicationDto } from "./dto/getApplication.dto";
 import { GetRoadmapDto } from "./dto/getRoadmap.dto";
 
 @ApiTags("Applications")
+@ApiExtraModels(CreateApplicationDto)
 @UseGuards(AccessTokenGuard)
 @Controller("applications")
 export class ApplicationsController {
@@ -53,17 +58,41 @@ export class ApplicationsController {
     summary:
       "Create an application from a job offer (link or PDF) and a CV (new PDF or the saved one)",
     description:
-      "The offer is read first, then the CV; nothing is written unless both succeed. A new CV is saved to the profile only with saveCv=true. 400 bodies carry a `field` (offer | cv) naming the input at fault.",
+      "The offer is read first, then the CV; nothing is written unless both succeed. A new CV is saved to the profile only with saveCv=true. 400s raised while reading the inputs carry a `field` (offer | cv) naming the input at fault; the upload checks (declared file type, size) run before and answer without it.",
   })
   @ApiConsumes("application/json", "multipart/form-data")
+  @ApiBody({
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(CreateApplicationDto) },
+        {
+          type: "object",
+          properties: {
+            offer: {
+              type: "string",
+              format: "binary",
+              description: "Job offer PDF (multipart only), instead of url",
+            },
+            cv: {
+              type: "string",
+              format: "binary",
+              description:
+                "CV PDF for this analysis (multipart only); without it the saved profile CV is used",
+            },
+          },
+        },
+      ],
+    },
+  })
   @ApiOkResponse({
     description: "The created application",
     type: GetApplicationDto,
   })
   @ApiBadRequestResponse({
     description:
-      "Offer missing, given twice, invalid, blocked or unreadable (field: offer); CV unreadable (field: cv)",
+      "Offer missing, given twice, invalid, blocked or unreadable (field: offer); CV unreadable (field: cv); a file whose declared type is not PDF (no field); an empty or malformed field (no field: omit empty fields)",
   })
+  @ApiPayloadTooLargeResponse({ description: "A file is over 5 MB" })
   @ApiUnauthorizedResponse()
   @UsePipes(new PostValidationPipe())
   // The class-level AccessTokenGuard runs before this route guard, so req.userId
@@ -76,7 +105,11 @@ export class ApplicationsController {
         { name: "offer", maxCount: 1 },
         { name: "cv", maxCount: 1 },
       ],
-      { limits: { fileSize: MAX_PDF_UPLOAD_BYTES }, fileFilter: pdfFileFilter },
+      {
+        // Two files and a few text fields at most: bounds the multipart parsing.
+        limits: { fileSize: MAX_PDF_UPLOAD_BYTES, files: 2, fields: 10 },
+        fileFilter: pdfFileFilter,
+      },
     ),
   )
   @Post()
