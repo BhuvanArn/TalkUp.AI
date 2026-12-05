@@ -100,6 +100,7 @@ describe("ApplicationsService", () => {
       save: jest.fn(
         async (v) => v as user_cv,
       ) as unknown as Repository<user_cv>["save"],
+      update: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -432,12 +433,27 @@ describe("ApplicationsService", () => {
           saveCv: true,
         });
 
-        expect(cvRepo.save).toHaveBeenCalledWith(
-          expect.objectContaining({
-            cv_id: "c1",
-            desired_job: "Backend developer",
-          }),
+        expect(cvRepo.update).toHaveBeenCalledWith(
+          { user_id: "u1" },
+          expect.objectContaining({ desired_job: "Backend developer" }),
         );
+        expect(cvRepo.save).not.toHaveBeenCalled();
+      });
+
+      it("leaves the profile untouched when the application cannot be saved", async () => {
+        applicationRepo.save = jest
+          .fn()
+          .mockRejectedValue(new Error("db down"));
+
+        await expect(
+          service.create("u1", {
+            url: "https://example.com/job",
+            cvPdf: { buffer: Buffer.from("%PDF") },
+            saveCv: true,
+          }),
+        ).rejects.toThrow("db down");
+        expect(cvRepo.save).not.toHaveBeenCalled();
+        expect(cvRepo.update).not.toHaveBeenCalled();
       });
 
       it("writes nothing when the offer fails", async () => {
@@ -496,6 +512,48 @@ describe("ApplicationsService", () => {
           expect.objectContaining({ desired_job: "Backend developer" }),
         );
       });
+
+      it("drops the cached roadmap when a dedup hit gets another CV", async () => {
+        const existing = {
+          application_id: "a1",
+          user_id: "u1",
+          offer_url: "https://example.com/job",
+          interview_at: null,
+          cv_details: { desired_job: "Designer" },
+          roadmap: { topics: [] },
+        } as unknown as application;
+        applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
+        mockGroqCreate.mockReset();
+        mockGroqCreate.mockResolvedValue({
+          choices: [{ message: { content: cvJson } }],
+        });
+
+        const row = await service.create("u1", {
+          url: "https://example.com/job",
+          cvPdf: { buffer: Buffer.from("%PDF") },
+        });
+
+        expect(row.roadmap).toBeNull();
+      });
+    });
+
+    it("keeps the cached roadmap when a dedup hit has the same CV", async () => {
+      const roadmap = { topics: [] };
+      const existing = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_url: "https://example.com/job",
+        interview_at: null,
+        cv_details: null,
+        roadmap,
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
+
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
+
+      expect(row.roadmap).toBe(roadmap);
     });
 
     it("lets a non-400 error through untagged", async () => {

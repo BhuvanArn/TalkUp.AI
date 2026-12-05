@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DeepPartial, Repository } from "typeorm";
+import { Repository } from "typeorm";
+import { QueryDeepPartialEntity } from "typeorm/query-builder/QueryPartialEntity";
 
 import { application } from "@entities/application.entity";
 import { user_cv } from "@entities/userCV.entity";
@@ -33,6 +34,7 @@ import {
   canonicalizeOfferUrl,
   isSafeFetchUrl,
 } from "../../common/utils/urlGuard";
+import { upsertByUser } from "../../common/utils/upsertByUser";
 
 /** Minimum text a job-offer PDF must yield before it is worth an LLM call. */
 const MIN_OFFER_PDF_TEXT_CHARS = 80;
@@ -103,7 +105,8 @@ export class ApplicationsService {
    * Creates an application from a job offer (link or PDF) and a CV (a new PDF
    * or the one saved on the profile). The offer is read first, then the CV,
    * and nothing is written until both succeed: a failure leaves the profile
-   * untouched. A new CV goes to the profile only when `saveCv` is set.
+   * untouched. A new CV goes to the profile only when `saveCv` is set, and
+   * only once the application itself is saved.
    */
   async create(
     userId: string,
@@ -136,15 +139,35 @@ export class ApplicationsService {
     const uploadedCv = cvPdf
       ? await tagField("cv", () => extractCvFromPdf(cvPdf, this.logger, userId))
       : null;
+    const cvSnapshot = uploadedCv ?? (await this.buildCvSnapshot(userId));
+
+    const saved = await this.saveApplication(
+      userId,
+      offer,
+      cvSnapshot,
+      interviewAt,
+    );
     if (uploadedCv && saveCv) {
       await this.saveProfileCv(userId, uploadedCv);
     }
-    const cvSnapshot = uploadedCv ?? (await this.buildCvSnapshot(userId));
+    return saved;
+  }
 
+  /** Writes the application for a resolved offer: refreshes a dedup hit or inserts a new row. */
+  private async saveApplication(
+    userId: string,
+    offer: ResolvedOffer,
+    cvSnapshot: application["cv_details"],
+    interviewAt: string | undefined,
+  ): Promise<application> {
     if (offer.kind === "existing") {
       // Dedup hit: refresh the CV snapshot and the date the user just set,
-      // returning the row untouched would show stale data.
+      // returning the row untouched would show stale data. The cached roadmap
+      // was built from the previous CV, so a different CV invalidates it.
       const { row } = offer;
+      if (JSON.stringify(row.cv_details) !== JSON.stringify(cvSnapshot)) {
+        row.roadmap = null;
+      }
       row.cv_details = cvSnapshot;
       if (interviewAt !== undefined) {
         row.interview_at = interviewAt ? new Date(interviewAt) : null;
@@ -261,16 +284,10 @@ export class ApplicationsService {
 
   /** Saves a freshly extracted CV as the user's profile CV. */
   private async saveProfileCv(userId: string, cv: NormalizedCv): Promise<void> {
-    const existing = await this.userCvRepo.findOne({
-      where: { user_id: userId },
-    });
-    await this.userCvRepo.save(
-      existing
-        ? Object.assign(existing, cv)
-        : this.userCvRepo.create({
-            user_id: userId,
-            ...cv,
-          } as DeepPartial<user_cv>),
+    await upsertByUser(
+      this.userCvRepo,
+      userId,
+      cv as QueryDeepPartialEntity<user_cv>,
     );
     this.logger.log(`Profile CV saved from an analysis for user ID: ${userId}`);
   }
