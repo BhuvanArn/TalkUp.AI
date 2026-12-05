@@ -81,8 +81,14 @@ describe('LoginForm', () => {
         screen.getByRole('heading', { name: /Login/i }),
       ).toBeInTheDocument();
       expect(screen.getByText(/Get back to your account/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^email$/i)).toHaveAttribute(
+        'name',
+        'email',
+      );
+      expect(screen.getByLabelText(/^password$/i)).toHaveAttribute(
+        'name',
+        'password',
+      );
       expect(
         screen.getByRole('button', { name: /Log In/i }),
       ).toBeInTheDocument();
