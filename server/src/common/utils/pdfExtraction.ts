@@ -9,16 +9,7 @@ import {
   extractWithGroq,
   isCvExtractionEmpty,
 } from "./groqExtraction";
-
-// `pdf-parse-debugging-disabled` is an untyped CommonJS module whose entire
-// export IS the parse function (`module.exports = Pdf`). With `esModuleInterop`
-// off (see server/tsconfig.json) a default import compiles to `.default`, which
-// is undefined at runtime, so we bind the CJS export directly via `require` and
-// give it a local call signature.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const pdfParse: (
-  buffer: Buffer,
-) => Promise<{ text: string }> = require("pdf-parse-debugging-disabled");
+import { readPdfText } from "./pdfText";
 
 /** Minimal shape of the multer file we consume (avoids depending on the global
  * Express.Multer namespace, which is not in this project's tsconfig `types`). */
@@ -55,19 +46,20 @@ export function pdfFileFilter(
 
 /**
  * Returns the trimmed text of a PDF. A buffer that is not a PDF (the upload
- * filter accepts by extension, so one can get here) becomes a clean 400.
+ * filter accepts by extension, so one can get here) becomes a clean 400. A
+ * valid PDF without a text layer (a scan) returns "": callers turn a text
+ * that is too short into their own "unreadable" 400.
  */
 export async function extractPdfText(
   file: UploadedPdf,
   logger: Logger,
 ): Promise<string> {
   try {
-    const { text } = await pdfParse(file.buffer);
-    return (text ?? "").trim();
+    return await readPdfText(file.buffer);
   } catch (error) {
     // Most failures are a non-PDF upload, but a genuine library fault lands
     // here too: log it so it stays visible instead of a silent 400.
-    logger.warn(`pdfParse failed: ${error}`);
+    logger.warn(`PDF text extraction failed: ${error}`);
     throw new BadRequestException(
       "The file is not a valid PDF or could not be parsed.",
     );

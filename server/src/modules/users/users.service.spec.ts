@@ -24,17 +24,12 @@ import {
   CV_UNREADABLE_PDF_MESSAGE,
 } from "../../common/utils/groqExtraction";
 
-const mockPdfParse = jest.fn();
+const mockReadPdfText = jest.fn();
 // Lazy wrappers: the service now imports these at module-load time, so the mock
 // factory must not touch the `mock*` consts until call time (avoids TDZ).
-// The service consumes this package as a CommonJS callable (`const pdfParse =
-// require(...)`), so the mock's module export must itself BE the function.
-jest.mock(
-  "pdf-parse-debugging-disabled",
-  () =>
-    (...args: unknown[]) =>
-      mockPdfParse(...args),
-);
+jest.mock("../../common/utils/pdfText", () => ({
+  readPdfText: (...args: unknown[]) => mockReadPdfText(...args),
+}));
 
 jest.mock("groq-sdk", () => ({
   __esModule: true,
@@ -161,7 +156,7 @@ describe("UsersService", () => {
 
     service = module.get<UsersService>(UsersService);
 
-    mockPdfParse.mockReset();
+    mockReadPdfText.mockReset();
     mockGroqCreate.mockReset();
   });
 
@@ -413,7 +408,7 @@ describe("UsersService", () => {
     });
 
     it("throws BadRequest when the PDF text is empty", async () => {
-      mockPdfParse.mockResolvedValue({ text: "" });
+      mockReadPdfText.mockResolvedValue("");
 
       await expect(service.uploadCV(USER_ID, pdfFile())).rejects.toThrow(
         CV_UNREADABLE_PDF_MESSAGE,
@@ -421,7 +416,7 @@ describe("UsersService", () => {
     });
 
     it("throws BadRequest when the PDF text is too short to analyze", async () => {
-      mockPdfParse.mockResolvedValue({ text: "cv" });
+      mockReadPdfText.mockResolvedValue("cv");
 
       await expect(service.uploadCV(USER_ID, pdfFile())).rejects.toThrow(
         CV_UNREADABLE_PDF_MESSAGE,
@@ -430,7 +425,7 @@ describe("UsersService", () => {
     });
 
     it("throws InternalServerError on an empty AI response", async () => {
-      mockPdfParse.mockResolvedValue({ text: SAMPLE_CV_TEXT });
+      mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: null } }],
       });
@@ -441,7 +436,7 @@ describe("UsersService", () => {
     });
 
     it("throws InternalServerError on invalid JSON", async () => {
-      mockPdfParse.mockResolvedValue({ text: SAMPLE_CV_TEXT });
+      mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: "not valid json }{" } }],
       });
@@ -452,7 +447,7 @@ describe("UsersService", () => {
     });
 
     it("creates a new CV and returns the created message", async () => {
-      mockPdfParse.mockResolvedValue({ text: SAMPLE_CV_TEXT });
+      mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: validCvGroqResponse } }],
       });
@@ -471,7 +466,7 @@ describe("UsersService", () => {
     });
 
     it("updates an existing CV and returns the updated message", async () => {
-      mockPdfParse.mockResolvedValue({ text: SAMPLE_CV_TEXT });
+      mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: validCvGroqResponse } }],
       });
@@ -487,7 +482,7 @@ describe("UsersService", () => {
     });
 
     it("falls back to update when a concurrent insert wins the unique race", async () => {
-      mockPdfParse.mockResolvedValue({ text: SAMPLE_CV_TEXT });
+      mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: validCvGroqResponse } }],
       });
@@ -510,7 +505,7 @@ describe("UsersService", () => {
     });
 
     it("rethrows non-unique-violation save errors", async () => {
-      mockPdfParse.mockResolvedValue({ text: SAMPLE_CV_TEXT });
+      mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: validCvGroqResponse } }],
       });
@@ -523,7 +518,7 @@ describe("UsersService", () => {
     });
 
     it("strips markdown fences before parsing JSON", async () => {
-      mockPdfParse.mockResolvedValue({ text: SAMPLE_CV_TEXT });
+      mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [
           { message: { content: "```json\n" + validCvGroqResponse + "\n```" } },
@@ -537,7 +532,7 @@ describe("UsersService", () => {
     });
 
     it("throws BadRequest when Groq returns an empty extraction", async () => {
-      mockPdfParse.mockResolvedValue({ text: SAMPLE_CV_TEXT });
+      mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: "{}" } }],
       });
@@ -551,7 +546,7 @@ describe("UsersService", () => {
     });
 
     it("truncates the CV text before sending it to the LLM", async () => {
-      mockPdfParse.mockResolvedValue({ text: "a".repeat(20000) });
+      mockReadPdfText.mockResolvedValue("a".repeat(20000));
       mockGroqCreate.mockResolvedValue({
         choices: [{ message: { content: validCvGroqResponse } }],
       });
@@ -567,9 +562,9 @@ describe("UsersService", () => {
 
     it("returns a 400 when the buffer is not a parseable PDF", async () => {
       // The upload filter accepts by extension / generic mimetype, so a non-PDF
-      // buffer can reach the service and make pdfParse throw; that must surface
+      // buffer can reach the service and make the PDF reader throw; that must surface
       // as a clean BadRequest, not an unhandled 500.
-      mockPdfParse.mockRejectedValue(new Error("Invalid PDF structure"));
+      mockReadPdfText.mockRejectedValue(new Error("Invalid PDF structure"));
 
       await expect(service.uploadCV(USER_ID, pdfFile())).rejects.toThrow(
         "The file is not a valid PDF or could not be parsed.",
