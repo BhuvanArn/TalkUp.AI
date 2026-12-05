@@ -1,5 +1,6 @@
 import { Button } from '@/components/atoms/button';
 import { CheckboxInput } from '@/components/atoms/checkbox-input';
+import { FieldError } from '@/components/atoms/field-error';
 import { InterviewDateField } from '@/components/molecules/cv-import-interview-date';
 import { PdfDropZone } from '@/components/molecules/cv-import-pdf-drop-zone';
 import { SelectedFile } from '@/components/molecules/cv-import-selected-file';
@@ -28,7 +29,6 @@ import { AIProcessingOverlay } from '../components/organisms/cv-import-ai-proces
 import { AnalysisResultCard } from '../components/organisms/cv-import-analysis-result-card';
 
 const LinkIcon = iconMap.link;
-const AlertIcon = iconMap.warning;
 const CheckIcon = iconMap.check;
 const BackIcon = iconMap['arrow-left'];
 
@@ -262,7 +262,7 @@ export function CVAnalysisPage() {
                   className={cn(
                     'text-body-m text-text rounded-button h-12 w-full border pr-4 pl-11 outline-none',
                     'focus-visible:border-accent focus-visible:ring-accent focus-visible:ring-2',
-                    'disabled:bg-surface-raised disabled:border-border disabled:text-text-weak',
+                    'disabled:bg-disabled disabled:border-border disabled:text-text-disabled',
                     offerError === 'link' || showInvalidUrl
                       ? 'border-error ring-error ring-1'
                       : 'bg-surface border-border-input',
@@ -302,7 +302,7 @@ export function CVAnalysisPage() {
                 />
               ) : (
                 <PdfDropZone
-                  title={t('cv.offer.pdfTitle')}
+                  titleKey="cv.offer.pdfTitle"
                   onFileSelect={(file) => {
                     setOfferFile(file);
                     setOfferError(null);
@@ -355,7 +355,7 @@ export function CVAnalysisPage() {
                     />
                   ) : (
                     <PdfDropZone
-                      title={t('cv.cvStep.dropTitle')}
+                      titleKey="cv.cvStep.dropTitle"
                       onFileSelect={(file) => {
                         setCvFile(file);
                         setPickedCv('new');
@@ -437,16 +437,6 @@ export function CVAnalysisPage() {
     </div>
   );
 }
-
-const FieldError = ({ message }: { message: string }) => (
-  <p
-    role="alert"
-    className="text-body-s text-error mt-2 flex items-start gap-2"
-  >
-    <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-    {message}
-  </p>
-);
 
 const OrDivider = () => {
   const { t } = useTranslation('app');

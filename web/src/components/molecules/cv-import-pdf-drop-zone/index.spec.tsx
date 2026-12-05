@@ -9,18 +9,15 @@ const pdf = (name = 'cv.pdf', size = 1024) => {
   return file;
 };
 
-const setup = (props: { disabled?: boolean } = {}) => {
+const setup = () => {
   const onFileSelect = vi.fn();
   render(
-    <PdfDropZone
-      title="Upload the offer as a PDF"
-      onFileSelect={onFileSelect}
-      {...props}
-    />,
+    <PdfDropZone titleKey="cv.offer.pdfTitle" onFileSelect={onFileSelect} />,
   );
-  const input = screen.getByLabelText('Upload the offer as a PDF', {
-    selector: 'input',
-  });
+  const input = screen.getByLabelText(
+    'Drop the offer PDF here, or browse your files',
+    { selector: 'input' },
+  );
   return { onFileSelect, input };
 };
 
@@ -88,15 +85,5 @@ describe('PdfDropZone', () => {
     const file = pdf();
     fireEvent.drop(zone, { dataTransfer: { files: [file] } });
     expect(onFileSelect).toHaveBeenCalledWith(file);
-  });
-
-  it('ignores drops and hides the browse link when disabled', () => {
-    const { onFileSelect, input } = setup({ disabled: true });
-    expect(input).toBeDisabled();
-    expect(screen.queryByText('browse your files')).not.toBeInTheDocument();
-    fireEvent.drop(screen.getByTestId('pdf-drop-zone'), {
-      dataTransfer: { files: [pdf()] },
-    });
-    expect(onFileSelect).not.toHaveBeenCalled();
   });
 });

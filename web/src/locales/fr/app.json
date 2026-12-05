@@ -162,7 +162,7 @@
     "cvStep": {
       "currentDetail": "CV enregistré sur votre profil, mis à jour le {{date}}",
       "currentDetailNoDate": "CV enregistré sur votre profil",
-      "dropTitle": "Glissez-déposez votre CV ici",
+      "dropTitle": "Glissez-déposez votre CV ici, ou <browse>parcourez vos fichiers</browse>",
       "error": "Nous n’avons pas pu lire ce CV. Utilisez un PDF au texte sélectionnable (pas un scan ni une photo).",
       "legend": "Quel CV TalkUp doit-il utiliser ?",
       "useCurrent": "Utiliser mon CV actuel",
@@ -182,7 +182,6 @@
       }
     },
     "dropZone": {
-      "browse": ", ou <browse>parcourez vos fichiers</browse>",
       "errors": {
         "format": "Fichier non pris en charge : importez un PDF.",
         "size": "Fichier trop volumineux. Taille maximale : {{max}} Mo."
@@ -204,7 +203,7 @@
       "helper": "TalkUp extraira automatiquement les informations de l’annonce.",
       "invalid": "Saisissez le lien complet de l’offre, commençant par https://",
       "label": "Lien de l’offre d’emploi",
-      "pdfTitle": "Importer l’offre en PDF",
+      "pdfTitle": "Déposez le PDF de l’offre ici, ou <browse>parcourez vos fichiers</browse>",
       "placeholder": "https://www.linkedin.com/jobs/view/…"
     },
     "or": "ou",
@@ -228,7 +227,7 @@
     "start": "Lancer l’analyse TalkUp",
     "steps": {
       "cv": "Votre CV",
-      "date": "Date d’entretien (facultatif)",
+      "date": "Date de l’entretien (facultatif)",
       "done": "terminée",
       "label": "Étapes de l’analyse",
       "offer": "Offre d’emploi"

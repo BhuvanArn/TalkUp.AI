@@ -1,3 +1,4 @@
+import { FieldError } from '@/components/atoms/field-error';
 import { cn } from '@/utils/cn';
 import React, { useCallback, useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -11,11 +12,13 @@ export const MAX_PDF_SIZE_MB = 5;
 const MAX_PDF_SIZE_BYTES = MAX_PDF_SIZE_MB * 1024 * 1024;
 
 interface PdfDropZoneProps {
-  /** Main line, e.g. "Upload the offer as a PDF". */
-  title: string;
+  /**
+   * Key of the whole drop sentence, with a `<browse>` tag around the words
+   * that open the file picker (one key per sentence, see I18N.md).
+   */
+  titleKey: 'cv.offer.pdfTitle' | 'cv.cvStep.dropTitle';
   /** Called with a PDF under the size limit. */
   onFileSelect: (file: File) => void;
-  disabled?: boolean;
 }
 
 const isPdf = (file: File) =>
@@ -43,13 +46,10 @@ const BrowseLabel = ({
  * drag and drop or browse, PDF only, 5 MB. The check is a client-side
  * courtesy; the server parses the file and has the last word.
  */
-export const PdfDropZone = ({
-  title,
-  onFileSelect,
-  disabled = false,
-}: PdfDropZoneProps) => {
+export const PdfDropZone = ({ titleKey, onFileSelect }: PdfDropZoneProps) => {
   const { t } = useTranslation('app');
   const inputId = useId();
+  const titleId = `${inputId}-title`;
   const errorId = `${inputId}-error`;
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<'format' | 'size' | null>(null);
@@ -67,7 +67,6 @@ export const PdfDropZone = ({
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (disabled) return;
     setIsDragging(e.type === 'dragenter' || e.type === 'dragover');
   };
 
@@ -76,7 +75,7 @@ export const PdfDropZone = ({
     e.stopPropagation();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    if (!disabled && file) accept(file);
+    if (file) accept(file);
   };
 
   return (
@@ -90,29 +89,19 @@ export const PdfDropZone = ({
         className={cn(
           'rounded-card focus-within:ring-accent flex items-center gap-4 border border-dashed p-4 transition-colors focus-within:ring-2',
           isDragging ? 'border-accent bg-surface' : 'border-border-input',
-          // Readable when disabled (no opacity): a tinted surface says it.
-          disabled && 'bg-surface-raised',
         )}
       >
         <span className="bg-surface-raised text-accent rounded-button flex h-10 w-10 shrink-0 items-center justify-center">
           <UploadIcon size={18} aria-hidden="true" />
         </span>
-        <p
-          className={cn(
-            'text-body-m m-0',
-            disabled ? 'text-text-weak' : 'text-text',
-          )}
-        >
-          {title}
-          {!disabled && (
-            <>
-              <Trans
-                ns="app"
-                i18nKey="cv.dropZone.browse"
-                components={{ browse: <BrowseLabel htmlFor={inputId} /> }}
-              />
-            </>
-          )}
+        <p className="text-body-m text-text m-0">
+          <span id={titleId}>
+            <Trans
+              ns="app"
+              i18nKey={titleKey}
+              components={{ browse: <BrowseLabel htmlFor={inputId} /> }}
+            />
+          </span>
           <br />
           <span className="text-body-s text-text-weaker">
             {t('cv.dropZone.formats', { max: MAX_PDF_SIZE_MB })}
@@ -123,8 +112,9 @@ export const PdfDropZone = ({
           type="file"
           accept=".pdf,application/pdf"
           className="sr-only"
-          aria-label={title}
-          disabled={disabled}
+          // The whole sentence names the input: it holds the visible
+          // "browse" words (WCAG 2.5.3) and says what the file is for.
+          aria-labelledby={titleId}
           aria-describedby={error ? errorId : undefined}
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -134,11 +124,14 @@ export const PdfDropZone = ({
         />
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-body-s text-error mt-2">
-          {error === 'format'
-            ? t('cv.dropZone.errors.format')
-            : t('cv.dropZone.errors.size', { max: MAX_PDF_SIZE_MB })}
-        </p>
+        <FieldError
+          id={errorId}
+          message={
+            error === 'format'
+              ? t('cv.dropZone.errors.format')
+              : t('cv.dropZone.errors.size', { max: MAX_PDF_SIZE_MB })
+          }
+        />
       )}
     </div>
   );
