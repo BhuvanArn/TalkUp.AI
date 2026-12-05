@@ -54,7 +54,10 @@ export const NavSelector = ({
         aria-hidden="true"
         className={`w-4 h-4 shrink-0 rounded-full ${statusClassName}`}
       />
-      <span className="min-w-0 flex-1 truncate text-left text-button-s text-idle">
+      <span
+        className="min-w-0 flex-1 truncate text-left text-button-s text-idle"
+        title={label}
+      >
         {label}
       </span>
       <span className="flex shrink-0 items-center gap-2">

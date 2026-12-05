@@ -57,6 +57,17 @@ describe('NavSelector Component', () => {
       ).toBeTruthy();
     });
 
+    it('shows the full name, without the status, when it is truncated', () => {
+      render(<NavSelector {...mockProps} />);
+      expect(screen.getByText('My Application')).toHaveAttribute(
+        'title',
+        'My Application',
+      );
+      expect(
+        screen.getByRole('button', { name: 'My Application, Sent' }),
+      ).not.toHaveAttribute('title');
+    });
+
     it('renders toggle button', () => {
       render(<NavSelector {...mockProps} />);
       const button = screen.getByRole('button');
