@@ -18,7 +18,7 @@ export interface CheckboxInputProps
  *
  * @param {Props} props - The component's properties. All standard HTML attributes for <input type="checkbox"> are supported.
  * @param {string} [props.id] - The unique ID of the checkbox input element. Essential for label association.
- * @param {string} props.name - The name of the checkbox field.
+ * @param {string} [props.name='checkbox'] - Form field name. Never the accessible name.
  * @param {string} [props.className] - Additional CSS classes to apply to the checkbox.
  * @returns {JSX.Element} The rendered <input type="checkbox"> element with the provided props and styles.
  */
@@ -34,7 +34,6 @@ export const CheckboxInput: React.FC<CheckboxInputProps> = ({
       id={id}
       name={name}
       type="checkbox"
-      aria-label={name}
       className={cn(
         'w-4 h-4 text-accent border-border-input rounded focus:ring-accent focus:ring-2 disabled:cursor-not-allowed disabled:bg-disabled',
         className,

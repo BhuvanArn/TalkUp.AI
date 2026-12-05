@@ -23,7 +23,7 @@ export interface SelectorInputProps
  *
  * @param {Props} props - The component properties. All standard HTML attributes for <select> are supported.
  * @param {string} [props.id] - The unique ID for the select element. Essential for label association.
- * @param {string} props.name - The name of the select field. This also defaults the accessible name if no other label is provided.
+ * @param {string} [props.name='select'] - Form field name. Never the accessible name.
  * @param {string} [props.value=''] - The current value of the select.
  * @param {SelectorOption[]} props.options - An array of options to display in the select dropdown.
  * @param {boolean} [props.disabled=false] - Indicates if the select is disabled.
@@ -53,7 +53,6 @@ export const SelectorInput: React.FC<SelectorInputProps> = ({
       onChange={onChange}
       disabled={disabled}
       required={required}
-      aria-label={name}
       className={cn(
         'px-4 py-2 text-sm font-normal transition-colors duration-200 ease-in-out border rounded-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent cursor-pointer disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled border-border-input',
         hideCaret ? 'appearance-none' : '',

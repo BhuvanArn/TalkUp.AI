@@ -62,7 +62,8 @@ describe('InputMolecule', () => {
       />,
     );
 
-    const select = screen.getByLabelText('Select Fruit');
+    const select = screen.getByRole('combobox', { name: 'Select Fruit' });
+    expect(select).not.toHaveAttribute('aria-label');
     expect(select).toBeInTheDocument();
     expect(select).toHaveValue('banana');
 
@@ -86,7 +87,8 @@ describe('InputMolecule', () => {
       />,
     );
 
-    const textarea = screen.getByLabelText('Description');
+    const textarea = screen.getByRole('textbox', { name: 'Description' });
+    expect(textarea).not.toHaveAttribute('aria-label');
     expect(textarea).toBeInTheDocument();
     expect(textarea).toHaveValue('initial');
 
@@ -106,7 +108,8 @@ describe('InputMolecule', () => {
       />,
     );
 
-    const checkbox = screen.getByRole('checkbox');
+    const checkbox = screen.getByRole('checkbox', { name: 'Accept terms' });
+    expect(checkbox).not.toHaveAttribute('aria-label');
     expect(checkbox).toBeInTheDocument();
     expect(checkbox).toBeChecked();
 
@@ -125,5 +128,63 @@ describe('InputMolecule', () => {
     );
     const input = screen.getByRole('textbox', { name: 'Email' });
     expect(input).not.toHaveAttribute('aria-label');
+  });
+
+  it('forwards a caller aria-label and aria-labelledby', () => {
+    const { rerender } = render(
+      <InputMolecule
+        inputType="base"
+        name="phoneInput"
+        aria-label="Phone number"
+      />,
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'Phone number' }),
+    ).toHaveAttribute('name', 'phoneInput');
+
+    rerender(
+      <InputMolecule
+        inputType="selector"
+        name="fontFamily"
+        aria-label="Font family"
+        options={[{ value: 'inter', label: 'Inter' }]}
+      />,
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Font family' }),
+    ).toHaveAttribute('name', 'fontFamily');
+
+    rerender(
+      <InputMolecule inputType="textarea" name="notes" aria-label="Notes" />,
+    );
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveAttribute(
+      'name',
+      'notes',
+    );
+
+    rerender(
+      <InputMolecule
+        inputType="checkbox"
+        name="dataConsent"
+        aria-label="Data consent"
+      />,
+    );
+    expect(
+      screen.getByRole('checkbox', { name: 'Data consent' }),
+    ).toHaveAttribute('name', 'dataConsent');
+
+    rerender(
+      <>
+        <span id="phone-label">Phone number</span>
+        <InputMolecule
+          inputType="base"
+          name="phoneInput"
+          aria-labelledby="phone-label"
+        />
+      </>,
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'Phone number' }),
+    ).toHaveAttribute('aria-labelledby', 'phone-label');
   });
 });

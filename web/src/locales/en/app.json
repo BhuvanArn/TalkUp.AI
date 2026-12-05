@@ -45,6 +45,7 @@
       "descriptionPlaceholder": "Add description",
       "editTitle": "Edit Event",
       "end": "End",
+      "endDate": "End date",
       "errors": {
         "endBeforeStart": "The end time must be after the start time.",
         "invalidDate": "Invalid date or time.",
@@ -52,6 +53,7 @@
         "titleRequired": "Please provide a title for your event."
       },
       "start": "Start",
+      "startDate": "Start date",
       "titleLabel": "Event Title",
       "titlePlaceholder": "Add title",
       "update": "Update"
@@ -245,6 +247,7 @@
     },
     "phone": {
       "helper": "Your phone number, including country code (e.g., +1234567890).",
+      "label": "Phone number",
       "placeholder": "+1234567890"
     },
     "project": {

@@ -45,6 +45,7 @@
       "descriptionPlaceholder": "Ajouter une description",
       "editTitle": "Modifier l’événement",
       "end": "Fin",
+      "endDate": "Date de fin",
       "errors": {
         "endBeforeStart": "L’heure de fin doit être postérieure à l’heure de début.",
         "invalidDate": "Date ou heure invalide.",
@@ -52,6 +53,7 @@
         "titleRequired": "Veuillez saisir un titre pour votre événement."
       },
       "start": "Début",
+      "startDate": "Date de début",
       "titleLabel": "Titre de l’événement",
       "titlePlaceholder": "Ajouter un titre",
       "update": "Mettre à jour"
@@ -245,6 +247,7 @@
     },
     "phone": {
       "helper": "Votre numéro de téléphone, indicatif du pays compris (par exemple +33612345678).",
+      "label": "Numéro de téléphone",
       "placeholder": "+33612345678"
     },
     "project": {

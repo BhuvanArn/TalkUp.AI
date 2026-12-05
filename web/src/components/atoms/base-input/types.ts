@@ -9,14 +9,8 @@ export interface BaseInputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
   /* The unique ID for the input element. */
   id?: string;
-  /* The name of the input field. This also defaults the accessible name if no other label is provided. */
+  /* Form field name. Never the accessible name: use aria-label, aria-labelledby, or a <label>. */
   name?: string;
-  /**
-   * Set when a visible <label> points at this input. The `name` fallback
-   * `aria-label` is then omitted, because an `aria-label` would override the
-   * visible label as the accessible name.
-   */
-  hasVisibleLabel?: boolean;
   /* The value of the input. */
   value?: string;
   /* The type of the input (e.g., 'text', 'password'). */

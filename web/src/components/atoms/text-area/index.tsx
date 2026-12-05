@@ -25,7 +25,7 @@ export interface TextAreaProps
  * @param {Props} props - The props for the TextArea component.
  * @param {string} [props.id] - The id of the textarea element.
  * @param {string} [props.value=''] - The current value of the textarea.
- * @param {string} [props.name='textarea'] - The name attribute of the textarea.
+ * @param {string} [props.name='textarea'] - Form field name. Never the accessible name.
  * @param {string} [props.placeholder='Enter text'] - Placeholder text for the textarea.
  * @param {number} [props.rows=3] - Number of visible text lines.
  * @param {number} [props.cols] - Number of visible columns.
@@ -74,7 +74,6 @@ export const TextArea: React.FC<TextAreaProps> = ({
       required={required}
       rows={rows}
       cols={cols}
-      aria-label={name}
       role="textbox"
       aria-multiline="true"
       aria-disabled={disabled}

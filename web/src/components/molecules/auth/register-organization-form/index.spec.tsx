@@ -39,10 +39,15 @@ describe('RegisterOrganizationForm (F12)', () => {
   it('renders org name, email and password fields', () => {
     render(<RegisterOrganizationForm />);
     expect(
-      screen.getByPlaceholderText(/organization name/i),
-    ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/email/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/password/i)).toBeInTheDocument();
+      screen.getByRole('textbox', { name: 'Organization name' }),
+    ).toHaveAttribute('aria-label', 'Organization name');
+    expect(
+      screen.getByRole('textbox', { name: 'Admin email address' }),
+    ).toHaveAttribute('aria-label', 'Admin email address');
+    expect(screen.getByRole('textbox', { name: 'Password' })).toHaveAttribute(
+      'aria-label',
+      'Password',
+    );
   });
 
   it('submits organizationName, email and password', async () => {
