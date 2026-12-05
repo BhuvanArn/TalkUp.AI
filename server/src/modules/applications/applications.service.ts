@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { DeepPartial, Repository } from "typeorm";
 
 import { application } from "@entities/application.entity";
 import { user_cv } from "@entities/userCV.entity";
@@ -24,9 +24,59 @@ import {
   scrapeAxios,
 } from "../../common/utils/JobOfferExtraction";
 import {
+  NormalizedCv,
+  UploadedPdf,
+  extractCvFromPdf,
+  extractPdfText,
+} from "../../common/utils/pdfExtraction";
+import {
   canonicalizeOfferUrl,
   isSafeFetchUrl,
 } from "../../common/utils/urlGuard";
+
+/** Minimum text a job-offer PDF must yield before it is worth an LLM call. */
+const MIN_OFFER_PDF_TEXT_CHARS = 80;
+
+/** Which input of the analysis form a 400 is about, so the client can send
+ * the user back to the right step. */
+export type CreateApplicationField = "offer" | "cv";
+
+export interface CreateApplicationInput {
+  /** Public URL of the job offer. Exactly one of `url` / `offerPdf`. */
+  url?: string;
+  /** The job offer as a PDF, when its page cannot be read. */
+  offerPdf?: UploadedPdf;
+  /** A new CV. Without it, the CV saved on the profile is used. */
+  cvPdf?: UploadedPdf;
+  /** Also save `cvPdf` to the profile for later analyses. */
+  saveCv?: boolean;
+  /** Optional interview date/time (ISO 8601). */
+  interviewAt?: string;
+}
+
+/** The offer side of a creation, resolved before anything is written. */
+type ResolvedOffer =
+  | { kind: "existing"; row: application }
+  | { kind: "new"; offerUrl: string | null; data: JobOfferExtraction };
+
+/** Re-throws a 400 with the form field it concerns; other errors pass. */
+async function tagField<T>(
+  field: CreateApplicationField,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof BadRequestException) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: error.message,
+        field,
+      });
+    }
+    throw error;
+  }
+}
 
 @Injectable()
 export class ApplicationsService {
@@ -49,11 +99,101 @@ export class ApplicationsService {
     private readonly userCvRepo: Repository<user_cv>,
   ) {}
 
-  async createFromUrl(
+  /**
+   * Creates an application from a job offer (link or PDF) and a CV (a new PDF
+   * or the one saved on the profile). The offer is read first, then the CV,
+   * and nothing is written until both succeed: a failure leaves the profile
+   * untouched. A new CV goes to the profile only when `saveCv` is set.
+   */
+  async create(
+    userId: string,
+    input: CreateApplicationInput,
+  ): Promise<application> {
+    const { url, offerPdf, cvPdf, saveCv = false, interviewAt } = input;
+
+    if (url && offerPdf) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: "Give the job offer as a link or as a PDF, not both.",
+        field: "offer",
+      });
+    }
+    if (!url && !offerPdf) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: "Add the job offer link or its PDF.",
+        field: "offer",
+      });
+    }
+
+    // One of the two is set (checked above).
+    const offer = await tagField("offer", () =>
+      url
+        ? this.resolveOfferFromUrl(userId, url)
+        : this.readOfferPdf(offerPdf as UploadedPdf),
+    );
+
+    const uploadedCv = cvPdf
+      ? await tagField("cv", () => extractCvFromPdf(cvPdf, this.logger, userId))
+      : null;
+    if (uploadedCv && saveCv) {
+      await this.saveProfileCv(userId, uploadedCv);
+    }
+    const cvSnapshot = uploadedCv ?? (await this.buildCvSnapshot(userId));
+
+    if (offer.kind === "existing") {
+      // Dedup hit: refresh the CV snapshot and the date the user just set,
+      // returning the row untouched would show stale data.
+      const { row } = offer;
+      row.cv_details = cvSnapshot;
+      if (interviewAt !== undefined) {
+        row.interview_at = interviewAt ? new Date(interviewAt) : null;
+      }
+      return this.applicationRepo.save(row);
+    }
+
+    const { data, offerUrl } = offer;
+    const row = this.applicationRepo.create({
+      user_id: userId,
+      company_name: data.company_name ?? null,
+      job_title: data.job_title ?? null,
+      status: ApplicationStatus.SENT,
+      offer_url: offerUrl,
+      interview_at: interviewAt ? new Date(interviewAt) : null,
+      offer_details: {
+        job_title: data.job_title ?? null,
+        company_name: data.company_name ?? null,
+        company_description: data.company_description ?? null,
+        sector: data.sector ?? null,
+        contract_type: data.contract_type ?? null,
+        location: data.location ?? null,
+        required_skills: data.required_skills ?? [],
+        preferred_skills: data.preferred_skills ?? [],
+        required_experience: data.required_experience ?? null,
+        required_education: data.required_education ?? null,
+        missions: data.missions ?? [],
+        soft_skills: data.soft_skills ?? [],
+        languages_required: data.languages_required ?? [],
+        salary_range: data.salary_range ?? null,
+        company_values: data.company_values ?? [],
+        team_description: data.team_description ?? null,
+      },
+      cv_details: cvSnapshot,
+    } as Partial<application>);
+
+    const saved = await this.applicationRepo.save(row);
+    this.logger.log(`Application created for user ID: ${userId}`);
+    return saved;
+  }
+
+  /**
+   * Validates and scrapes an offer URL, or finds the user's application that
+   * already has it. Writes nothing.
+   */
+  private async resolveOfferFromUrl(
     userId: string,
     url: string,
-    interviewAt?: string,
-  ): Promise<application> {
+  ): Promise<ResolvedOffer> {
     try {
       new URL(url);
     } catch {
@@ -74,20 +214,11 @@ export class ApplicationsService {
     // Per-user dedup: a repeated submission of the same job URL (double-submit,
     // or a retry after a request that actually succeeded) reuses the existing
     // application instead of creating a duplicate card. Checked before scraping
-    // so a known URL also skips the scrape + LLM cost. On a hit we still refresh
-    // the CV snapshot and interview date, because the primary flow re-uploads
-    // the CV right before this call — returning the row untouched would show a
-    // stale snapshot and drop the date the user just set.
+    // so a known URL also skips the scrape + LLM cost.
     const existing = await this.applicationRepo.findOne({
       where: { user_id: userId, offer_url: canonicalUrl },
     });
-    if (existing) {
-      existing.cv_details = await this.buildCvSnapshot(userId);
-      if (interviewAt !== undefined) {
-        existing.interview_at = interviewAt ? new Date(interviewAt) : null;
-      }
-      return this.applicationRepo.save(existing);
-    }
+    if (existing) return { kind: "existing", row: existing };
 
     let pageText = "";
     const isLinkedIn = url.toLowerCase().includes("linkedin.com/jobs");
@@ -101,43 +232,47 @@ export class ApplicationsService {
       );
     }
 
-    pageText = pageText.substring(0, MAX_LLM_INPUT_CHARS);
+    return {
+      kind: "new",
+      offerUrl: canonicalUrl,
+      data: await this.extractOffer(pageText),
+    };
+  }
 
-    const data = await extractWithGroq<JobOfferExtraction>(
-      this.buildOfferPrompt(pageText),
+  /**
+   * Reads a job offer from a PDF. Without a URL there is nothing to dedup
+   * on, so every PDF creates a new application.
+   */
+  private async readOfferPdf(file: UploadedPdf): Promise<ResolvedOffer> {
+    const text = await extractPdfText(file, this.logger);
+    if (text.length < MIN_OFFER_PDF_TEXT_CHARS) {
+      throw new BadRequestException(
+        "Could not read text from this PDF. Use a PDF with selectable text, or paste the offer link.",
+      );
+    }
+    return { kind: "new", offerUrl: null, data: await this.extractOffer(text) };
+  }
+
+  private extractOffer(text: string): Promise<JobOfferExtraction> {
+    return extractWithGroq<JobOfferExtraction>(
+      this.buildOfferPrompt(text.substring(0, MAX_LLM_INPUT_CHARS)),
     );
+  }
 
-    const row = this.applicationRepo.create({
-      user_id: userId,
-      company_name: data.company_name ?? null,
-      job_title: data.job_title ?? null,
-      status: ApplicationStatus.SENT,
-      offer_url: canonicalUrl,
-      interview_at: interviewAt ? new Date(interviewAt) : null,
-      offer_details: {
-        job_title: data.job_title ?? null,
-        company_name: data.company_name ?? null,
-        company_description: data.company_description ?? null,
-        sector: data.sector ?? null,
-        contract_type: data.contract_type ?? null,
-        location: data.location ?? null,
-        required_skills: data.required_skills ?? [],
-        preferred_skills: data.preferred_skills ?? [],
-        required_experience: data.required_experience ?? null,
-        required_education: data.required_education ?? null,
-        missions: data.missions ?? [],
-        soft_skills: data.soft_skills ?? [],
-        languages_required: data.languages_required ?? [],
-        salary_range: data.salary_range ?? null,
-        company_values: data.company_values ?? [],
-        team_description: data.team_description ?? null,
-      },
-      cv_details: await this.buildCvSnapshot(userId),
-    } as Partial<application>);
-
-    const saved = await this.applicationRepo.save(row);
-    this.logger.log(`Application created for user ID: ${userId}`);
-    return saved;
+  /** Saves a freshly extracted CV as the user's profile CV. */
+  private async saveProfileCv(userId: string, cv: NormalizedCv): Promise<void> {
+    const existing = await this.userCvRepo.findOne({
+      where: { user_id: userId },
+    });
+    await this.userCvRepo.save(
+      existing
+        ? Object.assign(existing, cv)
+        : this.userCvRepo.create({
+            user_id: userId,
+            ...cv,
+          } as DeepPartial<user_cv>),
+    );
+    this.logger.log(`Profile CV saved from an analysis for user ID: ${userId}`);
   }
 
   /** Snapshot the user's current profile CV for storage on an application. */
