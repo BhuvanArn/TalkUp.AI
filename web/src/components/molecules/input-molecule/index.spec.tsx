@@ -113,6 +113,15 @@ describe('InputMolecule', () => {
     fireEvent.click(checkbox);
     expect(handleChange).toHaveBeenCalledTimes(1);
   });
+  it('names a checkbox by its visible label, or by its field name without one', () => {
+    const { rerender } = render(
+      <InputMolecule inputType="checkbox" name="agree" label="Accept terms" />,
+    );
+    expect(screen.getByRole('checkbox')).toHaveAccessibleName('Accept terms');
+
+    rerender(<InputMolecule inputType="checkbox" name="agree" />);
+    expect(screen.getByRole('checkbox')).toHaveAccessibleName('agree');
+  });
   it('uses the visible label as the accessible name (no name fallback)', () => {
     render(
       <InputMolecule
