@@ -13,9 +13,13 @@ export type AnalysisStep = (typeof ANALYSIS_STEPS)[number];
 interface StepperProps {
   /** The step on screen. */
   current: AnalysisStep;
-  /** Steps whose input is valid; they show a check and can be reopened. */
+  /** Steps whose input is valid; they show a check. */
   done: ReadonlySet<AnalysisStep>;
-  /** Opens a done step again. */
+  /** Steps whose input the server could not read; they show the error icon. */
+  attention?: ReadonlySet<AnalysisStep>;
+  /** Steps the user can open again: done ones, and any step already visited. */
+  reachable?: ReadonlySet<AnalysisStep>;
+  /** Opens a reachable step again. */
   onSelect: (step: AnalysisStep) => void;
 }
 
@@ -23,9 +27,16 @@ interface StepperProps {
  * Stepper Molecule
  * @description The compatibility analysis steps are the user's three inputs
  * (offer, CV, interview date). The current step is marked for assistive tech
- * with `aria-current="step"`; done steps are buttons that reopen them.
+ * with `aria-current="step"`; done and visited steps are buttons that reopen
+ * them, so a step with an error stays reachable without being marked done.
  */
-export const Stepper = ({ current, done, onSelect }: StepperProps) => {
+export const Stepper = ({
+  current,
+  done,
+  attention,
+  reachable,
+  onSelect,
+}: StepperProps) => {
   const { t } = useTranslation('app');
 
   return (
@@ -36,13 +47,23 @@ export const Stepper = ({ current, done, onSelect }: StepperProps) => {
       <ol className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {ANALYSIS_STEPS.map((step, index) => {
           const status: StepStatus =
-            step === current ? 'current' : done.has(step) ? 'done' : 'todo';
+            step === current
+              ? 'current'
+              : attention?.has(step)
+                ? 'attention'
+                : done.has(step)
+                  ? 'done'
+                  : 'todo';
+          const canOpen =
+            step !== current &&
+            (done.has(step) || Boolean(reachable?.has(step)));
           const indicator = (
             <StepIndicator
               number={index + 1}
               label={t(`cv.steps.${step}`)}
               status={status}
               doneLabel={t('cv.steps.done')}
+              attentionLabel={t('cv.steps.attention')}
             />
           );
           return (
@@ -54,7 +75,7 @@ export const Stepper = ({ current, done, onSelect }: StepperProps) => {
                 />
               )}
               <li aria-current={status === 'current' ? 'step' : undefined}>
-                {status === 'done' ? (
+                {canOpen ? (
                   <button
                     type="button"
                     onClick={() => onSelect(step)}

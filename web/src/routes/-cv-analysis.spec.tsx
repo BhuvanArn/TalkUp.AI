@@ -342,10 +342,60 @@ describe('CV analysis page (C3, three steps)', () => {
       'We couldn’t read this CV.',
     );
     expect(screen.getByText('photo.pdf')).toBeInTheDocument();
+    expect(
+      screen.getByText('The job offer, interview date and consent are kept.'),
+    ).toBeInTheDocument();
     // Everything else is done: relaunch from step 2 without walking on.
     expect(
       screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
     ).toBeEnabled();
+  });
+
+  it('reopens a step with an error from the stepper without marking it done', async () => {
+    mutateAsync.mockRejectedValue(fieldError('offer'));
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    // Walk away from the offer step, then come back through the stepper.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Interview date \(optional\)/ }),
+    );
+    const offerStep = screen.getByRole('button', {
+      name: 'Job offer (needs attention)',
+    });
+    expect(offerStep).not.toHaveAccessibleName(/completed/);
+    fireEvent.click(offerStep);
+    expect(screen.getByLabelText('Job offer link')).toHaveValue(URL);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We couldn’t read this page.',
+    );
+  });
+
+  it('reopens a CV step with an error from the stepper', async () => {
+    mutateAsync.mockRejectedValue(fieldError('cv'));
+    await renderPage();
+    fillLink();
+    next();
+    fireEvent.click(screen.getByRole('radio', { name: 'Upload a new CV' }));
+    chooseFile(
+      'Drag and drop your CV here, or browse your files',
+      pdf('photo.pdf'),
+    );
+    next();
+    await consentAndStart();
+    fireEvent.click(
+      screen.getByRole('button', { name: /Interview date \(optional\)/ }),
+    );
+    // The kept note belongs to the step with the error, not to step 3.
+    expect(
+      screen.queryByText('The job offer, interview date and consent are kept.'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Your CV (needs attention)' }),
+    );
+    expect(screen.getByText('photo.pdf')).toBeInTheDocument();
   });
 
   it('shows a toast for errors that are not about one input', async () => {
