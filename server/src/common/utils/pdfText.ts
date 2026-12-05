@@ -5,7 +5,7 @@ import { MAX_LLM_INPUT_CHARS } from "./groqExtraction";
 /** Pages read at most: a CV or a job offer fits in far fewer. */
 export const MAX_PDF_TEXT_PAGES = 20;
 
-type PdfJsModule = typeof PdfJs;
+export type PdfJsModule = typeof PdfJs;
 let pdfjs: PdfJsModule | undefined;
 
 /**
@@ -14,7 +14,7 @@ let pdfjs: PdfJsModule | undefined;
  * `require` and `node:module` with its own loader, which cannot. Node's own
  * `createRequire`, reached through `process.getBuiltinModule`, works in both.
  */
-function loadPdfJs(): PdfJsModule {
+export function loadPdfJs(): PdfJsModule {
   if (!pdfjs) {
     const { createRequire } = process.getBuiltinModule(
       "node:module",

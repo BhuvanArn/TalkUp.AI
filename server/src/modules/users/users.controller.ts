@@ -84,6 +84,8 @@ export class UsersController {
 
   @ApiOperation({
     summary: "Upload a CV PDF and extract structured profile info",
+    description:
+      "A PDF without a text layer (a scan, a photo) is read by OCR, on its first 3 pages, in French and English.",
   })
   @ApiOkResponse({
     description: "The CV has successfully uploaded",
@@ -91,7 +93,7 @@ export class UsersController {
   })
   @ApiBadRequestResponse({
     description:
-      "Invalid request data in body (e.g., missing file or incorrect format)",
+      "Invalid request data in body (e.g., missing file or incorrect format), or a CV unreadable even by OCR",
   })
   @ApiUnauthorizedResponse()
   @UsePipes(new PostValidationPipe())

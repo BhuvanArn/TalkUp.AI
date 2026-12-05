@@ -19,14 +19,14 @@ export interface CvExtraction {
   languages?: unknown[];
 }
 
-/** Minimum extractable PDF text length before we reject low-quality scans. */
+/** Shortest CV text worth sending to the LLM, after OCR if it ran. */
 export const MIN_CV_EXTRACTABLE_TEXT_CHARS = 80;
 
 export const CV_UNREADABLE_PDF_MESSAGE =
-  "Could not extract text from your CV. Use a good-quality PDF with selectable text (not a blurry scan or a photo).";
+  "Could not read your CV. If it is a scan or a photo, use a sharper, straight and well-lit copy.";
 
 export const CV_LOW_QUALITY_MESSAGE =
-  "Could not analyze your CV. The document is unreadable or low quality. Use a digitally exported PDF (Word, LinkedIn, etc.) with selectable text.";
+  "Could not analyze your CV. Check that the file is your CV and that it is legible, or export it again as a PDF from your editor.";
 
 function hasNonEmptyString(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0;
