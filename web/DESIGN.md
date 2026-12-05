@@ -73,8 +73,8 @@ Figma keeps light `text-weakest` at `#a4a4b2` (2.46:1); the code uses the closes
 | Role | Token | Light | Dark |
 | --- | --- | --- | --- |
 | Hairline / card border | `--color-border` | `#d9dbeb` | `#2f3f63` |
-| Strong (decorative, dashed drop zones) | `--color-border-strong` | `#c8c8d4` | `#3e5079` |
-| **Input boundary** (inputs, selects, text areas, checkboxes) | `--color-border-input` | `#8f8fa7` (3.16:1) | `#5e76ad` (3.4:1) |
+| Strong (decorative) | `--color-border-strong` | `#c8c8d4` | `#3e5079` |
+| **Input boundary** (inputs, selects, text areas, checkboxes, dashed file drop zones) | `--color-border-input` | `#8f8fa7` (3.16:1) | `#5e76ad` (3.4:1) |
 | Hover | `--color-border-hover` | `#5f5f77` | `#b4bdd0` |
 | Icons | `--color-icon`, `--color-icon-hover` | `#5f5f77`, `#24242d` | `#b4bdd0`, `#e8e8e8` |
 
@@ -169,9 +169,9 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - Boundary `border-border-input`, focus ring `ring-accent`, disabled `bg-disabled text-text-disabled`, placeholder `text-text-weakest`.
 - Labels stay visible above fields (`label` prop of `InputMolecule` / `PasswordField`: `text-label-m text-text-weak`, 8 px above the field); placeholders hold **examples** (`you@example.com`, `e.g. camille_dev`), never the label. An optional field says so in its label ("Organization code (optional)"); a rule goes in a hint under the field (`hint` prop of `PasswordField`: `text-label-s text-text-weaker`, linked with `aria-describedby`), never in the placeholder, which gets cut off and disappears on typing. Reference: login and register (Figma A1/A2).
-- Errors use `text-error` (`#c8322a` light, `#f4a093` dark): field errors via `FieldErrors`, the form-level server error as `text-label-m text-error` with `role="alert"`. No `text-red-*`: it ignores the theme and drops to 3.2:1 on the dark page.
+- Errors use `text-error` (`#c8322a` light, `#f4a093` dark): field errors via `FieldErrors` in TanStack forms and the `FieldError` atom elsewhere (icon + `text-body-s`), the form-level server error as `text-label-m text-error` with `role="alert"`. No `text-red-*`: it ignores the theme and drops to 3.2:1 on the dark page.
 - Rhythm: 16 px between fields, 32 px before the primary button (`gap-4` + `mt-4` on the button).
-- A borderless input inside a decorated wrapper (icon + input, e.g. the CV job link): the wrapper carries `border-border-input` and the focus ring, the input carries the vertical padding so the label stays 8 px above it.
+- An input with a leading icon (e.g. the CV job link): the input keeps its own border and focus ring and makes room with left padding; the icon is positioned over it, `aria-hidden`.
 - Always label controls (`htmlFor` / `id`).
 
 ### Cards and panels
