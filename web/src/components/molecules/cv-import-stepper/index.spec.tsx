@@ -45,11 +45,11 @@ describe('Stepper', () => {
     expect(current[0]).toHaveTextContent('Your CV');
   });
 
-  it('turns done steps into buttons that reopen them', () => {
+  it('turns visited steps into buttons that reopen them', () => {
     const onSelect = renderStepper('date', ['offer', 'cv']);
     fireEvent.click(screen.getByRole('button', { name: /Job offer/ }));
     expect(onSelect).toHaveBeenCalledWith('offer');
-    // The step on screen and the ones not done yet are not buttons.
+    // The step on screen is not a button.
     expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 
@@ -97,7 +97,7 @@ describe('Stepper', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
-  it('keeps a step that is not done as plain text', () => {
+  it('keeps a step never visited as plain text', () => {
     renderStepper('offer', []);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
