@@ -91,6 +91,7 @@ describe("ApplicationsService", () => {
       find: jest.fn(),
       findOne: jest.fn(),
       remove: jest.fn(),
+      update: jest.fn(),
     };
     cvRepo = {
       findOne: jest.fn().mockResolvedValue(null),
@@ -213,7 +214,15 @@ describe("ApplicationsService", () => {
         expect.objectContaining({ desired_job: "new role" }),
       );
       expect(row.interview_at).toEqual(new Date("2026-07-15T00:00:00.000Z"));
-      expect(applicationRepo.save).toHaveBeenCalledWith(existing);
+      // Only the refreshed columns are written, not the whole (stale) row.
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: existing.application_id },
+        expect.objectContaining({
+          cv_details: expect.objectContaining({ desired_job: "new role" }),
+          interview_at: new Date("2026-07-15T00:00:00.000Z"),
+        }),
+      );
+      expect(applicationRepo.save).not.toHaveBeenCalled();
     });
 
     it("dedups on the canonical url, ignoring tracking params, and stores the canonical form", async () => {
@@ -440,6 +449,21 @@ describe("ApplicationsService", () => {
         expect(cvRepo.save).not.toHaveBeenCalled();
       });
 
+      it("still returns the application when the profile CV cannot be saved", async () => {
+        cvRepo.save = jest.fn().mockRejectedValue(new Error("db down"));
+
+        const row = await service.create("u1", {
+          url: "https://example.com/job",
+          cvPdf: { buffer: Buffer.from("%PDF") },
+          saveCv: true,
+        });
+
+        expect(row.cv_details).toEqual(
+          expect.objectContaining({ desired_job: "Backend developer" }),
+        );
+        expect(applicationRepo.save).toHaveBeenCalled();
+      });
+
       it("leaves the profile untouched when the application cannot be saved", async () => {
         applicationRepo.save = jest
           .fn()
@@ -539,12 +563,32 @@ describe("ApplicationsService", () => {
 
     it("keeps the cached roadmap when a dedup hit has the same CV", async () => {
       const roadmap = { topics: [] };
+      const profileCv = {
+        desired_job: "Backend developer",
+        resume: "Go and Postgres",
+        experiences: [{ title: "Dev", company: "Acme" }],
+        education: [],
+        technical_skills: ["go"],
+        languages: ["en"],
+      };
+      // Same content, keys in another order: still the same CV.
+      const stored = {
+        languages: ["en"],
+        technical_skills: ["go"],
+        education: [],
+        experiences: [{ company: "Acme", title: "Dev" }],
+        resume: "Go and Postgres",
+        desired_job: "Backend developer",
+      };
+      cvRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ user_id: "u1", ...profileCv });
       const existing = {
         application_id: "a1",
         user_id: "u1",
         offer_url: "https://example.com/job",
         interview_at: null,
-        cv_details: null,
+        cv_details: stored,
         roadmap,
       } as unknown as application;
       applicationRepo.findOne = jest.fn().mockResolvedValue(existing);

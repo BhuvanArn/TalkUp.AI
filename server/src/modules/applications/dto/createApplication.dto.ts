@@ -11,7 +11,7 @@ import {
 @ApiSchema({
   name: "CreateApplicationRequest",
   description:
-    "A job offer (public URL, or a PDF in the `offer` file field) and optionally a new CV (PDF in the `cv` file field). Sent as JSON or multipart/form-data; files need multipart.",
+    "A job offer (public URL, or a PDF in the `offer` file field) and optionally a new CV (PDF in the `cv` file field). Sent as JSON or multipart/form-data; files need multipart. Omit empty fields rather than sending empty strings.",
 })
 export class CreateApplicationDto {
   @IsOptional()
