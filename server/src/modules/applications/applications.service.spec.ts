@@ -16,6 +16,16 @@ jest.mock("groq-sdk", () => ({
   })),
 }));
 
+const mockPdfParse = jest.fn();
+// The util binds this CommonJS package as a callable via require(), so the
+// mocked module export must itself be the function.
+jest.mock(
+  "pdf-parse-debugging-disabled",
+  () =>
+    (...args: unknown[]) =>
+      mockPdfParse(...args),
+);
+
 jest.mock("../../common/utils/JobOfferExtraction", () => ({
   scrapeLinkedin: jest.fn(),
   scrapeAxios: jest.fn(),
@@ -69,6 +79,7 @@ describe("ApplicationsService", () => {
     mockGroqCreate.mockReset();
     mockScrapeLinkedin.mockReset();
     mockScrapeAxios.mockReset();
+    mockPdfParse.mockReset();
 
     applicationRepo = {
       create: jest.fn(
@@ -80,8 +91,18 @@ describe("ApplicationsService", () => {
       find: jest.fn(),
       findOne: jest.fn(),
       remove: jest.fn(),
+      update: jest.fn(),
     };
-    cvRepo = { findOne: jest.fn().mockResolvedValue(null) };
+    cvRepo = {
+      findOne: jest.fn().mockResolvedValue(null),
+      create: jest.fn(
+        (v) => v as user_cv,
+      ) as unknown as Repository<user_cv>["create"],
+      save: jest.fn(
+        async (v) => v as user_cv,
+      ) as unknown as Repository<user_cv>["save"],
+      update: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -94,23 +115,23 @@ describe("ApplicationsService", () => {
     service = module.get(ApplicationsService);
   });
 
-  describe("createFromUrl", () => {
+  describe("create", () => {
     it("rejects a malformed URL", async () => {
       await expect(
-        service.createFromUrl("u1", "not-a-url"),
+        service.create("u1", { url: "not-a-url" }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it("rejects an unsafe URL target", async () => {
       await expect(
-        service.createFromUrl("u1", "http://127.0.0.1/admin"),
+        service.create("u1", { url: "http://127.0.0.1/admin" }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it("rejects when the page yields no content", async () => {
       mockScrapeAxios.mockResolvedValue("");
       await expect(
-        service.createFromUrl("u1", "https://example.com/job"),
+        service.create("u1", { url: "https://example.com/job" }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -120,7 +141,9 @@ describe("ApplicationsService", () => {
         choices: [{ message: { content: validOfferResponse } }],
       });
 
-      const row = await service.createFromUrl("u1", "https://example.com/job");
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
 
       expect(row.user_id).toBe("u1");
       expect(row.company_name).toBe("Datadog");
@@ -146,7 +169,9 @@ describe("ApplicationsService", () => {
         choices: [{ message: { content: validOfferResponse } }],
       });
 
-      const row = await service.createFromUrl("u1", "https://example.com/job");
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
 
       expect(row.cv_details).toEqual({
         desired_job: "SRE",
@@ -176,11 +201,10 @@ describe("ApplicationsService", () => {
         languages: [],
       });
 
-      const row = await service.createFromUrl(
-        "u1",
-        "https://example.com/job",
-        "2026-07-15T00:00:00.000Z",
-      );
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+        interviewAt: "2026-07-15T00:00:00.000Z",
+      });
 
       // No scrape / LLM cost on a dedup hit.
       expect(mockScrapeAxios).not.toHaveBeenCalled();
@@ -190,7 +214,15 @@ describe("ApplicationsService", () => {
         expect.objectContaining({ desired_job: "new role" }),
       );
       expect(row.interview_at).toEqual(new Date("2026-07-15T00:00:00.000Z"));
-      expect(applicationRepo.save).toHaveBeenCalledWith(existing);
+      // Only the refreshed columns are written, not the whole (stale) row.
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: existing.application_id },
+        expect.objectContaining({
+          cv_details: expect.objectContaining({ desired_job: "new role" }),
+          interview_at: new Date("2026-07-15T00:00:00.000Z"),
+        }),
+      );
+      expect(applicationRepo.save).not.toHaveBeenCalled();
     });
 
     it("dedups on the canonical url, ignoring tracking params, and stores the canonical form", async () => {
@@ -201,10 +233,9 @@ describe("ApplicationsService", () => {
         choices: [{ message: { content: validOfferResponse } }],
       });
 
-      const row = await service.createFromUrl(
-        "u1",
-        "https://www.linkedin.com/jobs/view/123?trackingId=abc&refId=xyz",
-      );
+      const row = await service.create("u1", {
+        url: "https://www.linkedin.com/jobs/view/123?trackingId=abc&refId=xyz",
+      });
 
       // Dedup lookup uses the stripped url...
       expect(applicationRepo.findOne).toHaveBeenCalledWith({
@@ -227,14 +258,12 @@ describe("ApplicationsService", () => {
         choices: [{ message: { content: validOfferResponse } }],
       });
 
-      const first = await service.createFromUrl(
-        "u1",
-        "https://fr.indeed.com/viewjob?jk=aaa&from=serp",
-      );
-      const second = await service.createFromUrl(
-        "u1",
-        "https://fr.indeed.com/viewjob?jk=bbb&from=serp",
-      );
+      const first = await service.create("u1", {
+        url: "https://fr.indeed.com/viewjob?jk=aaa&from=serp",
+      });
+      const second = await service.create("u1", {
+        url: "https://fr.indeed.com/viewjob?jk=bbb&from=serp",
+      });
 
       expect(first.offer_url).toBe("https://fr.indeed.com/viewjob?jk=aaa");
       expect(second.offer_url).toBe("https://fr.indeed.com/viewjob?jk=bbb");
@@ -256,10 +285,9 @@ describe("ApplicationsService", () => {
           where.offer_url === existing.offer_url ? existing : null,
       ) as unknown as Repository<application>["findOne"];
 
-      const row = await service.createFromUrl(
-        "u1",
-        "https://fr.indeed.com/viewjob?jk=aaa&tk=1izzzz&utm_source=google&from=serp",
-      );
+      const row = await service.create("u1", {
+        url: "https://fr.indeed.com/viewjob?jk=aaa&tk=1izzzz&utm_source=google&from=serp",
+      });
 
       expect(row).toBe(existing);
       expect(mockScrapeAxios).not.toHaveBeenCalled();
@@ -276,9 +304,307 @@ describe("ApplicationsService", () => {
       } as unknown as application;
       applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
 
-      const row = await service.createFromUrl("u1", "https://example.com/job");
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
 
       expect(row.interview_at).toEqual(new Date("2026-01-01T00:00:00.000Z"));
+    });
+
+    it("rejects a request with neither an offer link nor an offer PDF", async () => {
+      await expect(service.create("u1", {})).rejects.toMatchObject({
+        response: expect.objectContaining({ field: "offer" }),
+      });
+    });
+
+    it("rejects a request with both an offer link and an offer PDF", async () => {
+      await expect(
+        service.create("u1", {
+          url: "https://example.com/job",
+          offerPdf: { buffer: Buffer.from("x") },
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ field: "offer" }),
+      });
+    });
+
+    it("tags an unreadable offer page with the offer field", async () => {
+      mockScrapeAxios.mockResolvedValue("");
+      await expect(
+        service.create("u1", { url: "https://example.com/job" }),
+      ).rejects.toMatchObject({
+        message: expect.stringContaining("Could not extract content"),
+        response: expect.objectContaining({ field: "offer" }),
+      });
+    });
+
+    it("creates an application from an offer PDF, without a url", async () => {
+      mockPdfParse.mockResolvedValue({
+        text: "Backend engineer at Qonto. ".repeat(10),
+      });
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: validOfferResponse } }],
+      });
+
+      const row = await service.create("u1", {
+        offerPdf: { buffer: Buffer.from("%PDF") },
+      });
+
+      expect(row.offer_url).toBeNull();
+      expect(row.company_name).toBe("Datadog");
+      // No url means no dedup lookup.
+      expect(applicationRepo.findOne).not.toHaveBeenCalled();
+    });
+
+    it("rejects an offer PDF without enough text, tagged with the offer field", async () => {
+      mockPdfParse.mockResolvedValue({ text: "short" });
+      await expect(
+        service.create("u1", { offerPdf: { buffer: Buffer.from("%PDF") } }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ field: "offer" }),
+      });
+      expect(mockGroqCreate).not.toHaveBeenCalled();
+    });
+
+    it("rejects an offer file that is not a PDF, tagged with the offer field", async () => {
+      mockPdfParse.mockRejectedValue(new Error("bad XRef"));
+      await expect(
+        service.create("u1", { offerPdf: { buffer: Buffer.from("nope") } }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ field: "offer" }),
+      });
+    });
+
+    describe("with a new CV", () => {
+      const cvJson = JSON.stringify({
+        desired_job: "Backend developer",
+        resume: "Go and Postgres",
+        experiences: [],
+        education: [],
+        technical_skills: ["go"],
+        languages: [],
+      });
+
+      beforeEach(() => {
+        mockScrapeAxios.mockResolvedValue("some job offer text");
+        mockPdfParse.mockResolvedValue({
+          text: "Camille, backend developer. ".repeat(10),
+        });
+        // First LLM call reads the offer, the second reads the CV.
+        mockGroqCreate
+          .mockResolvedValueOnce({
+            choices: [{ message: { content: validOfferResponse } }],
+          })
+          .mockResolvedValueOnce({
+            choices: [{ message: { content: cvJson } }],
+          });
+      });
+
+      it("snapshots the new CV without touching the profile by default", async () => {
+        const row = await service.create("u1", {
+          url: "https://example.com/job",
+          cvPdf: { buffer: Buffer.from("%PDF") },
+        });
+
+        expect(row.cv_details).toEqual(
+          expect.objectContaining({ desired_job: "Backend developer" }),
+        );
+        expect(cvRepo.save).not.toHaveBeenCalled();
+      });
+
+      it("saves the new CV to the profile when asked", async () => {
+        await service.create("u1", {
+          url: "https://example.com/job",
+          cvPdf: { buffer: Buffer.from("%PDF") },
+          saveCv: true,
+        });
+
+        expect(cvRepo.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            user_id: "u1",
+            desired_job: "Backend developer",
+          }),
+        );
+        expect(cvRepo.save).toHaveBeenCalled();
+      });
+
+      it("updates the existing profile CV in place when asked", async () => {
+        const saved = {
+          cv_id: "c1",
+          user_id: "u1",
+          desired_job: "old",
+        } as user_cv;
+        cvRepo.findOne = jest.fn().mockResolvedValue(saved);
+
+        await service.create("u1", {
+          url: "https://example.com/job",
+          cvPdf: { buffer: Buffer.from("%PDF") },
+          saveCv: true,
+        });
+
+        expect(cvRepo.update).toHaveBeenCalledWith(
+          { user_id: "u1" },
+          expect.objectContaining({ desired_job: "Backend developer" }),
+        );
+        expect(cvRepo.save).not.toHaveBeenCalled();
+      });
+
+      it("still returns the application when the profile CV cannot be saved", async () => {
+        cvRepo.save = jest.fn().mockRejectedValue(new Error("db down"));
+
+        const row = await service.create("u1", {
+          url: "https://example.com/job",
+          cvPdf: { buffer: Buffer.from("%PDF") },
+          saveCv: true,
+        });
+
+        expect(row.cv_details).toEqual(
+          expect.objectContaining({ desired_job: "Backend developer" }),
+        );
+        expect(applicationRepo.save).toHaveBeenCalled();
+      });
+
+      it("leaves the profile untouched when the application cannot be saved", async () => {
+        applicationRepo.save = jest
+          .fn()
+          .mockRejectedValue(new Error("db down"));
+
+        await expect(
+          service.create("u1", {
+            url: "https://example.com/job",
+            cvPdf: { buffer: Buffer.from("%PDF") },
+            saveCv: true,
+          }),
+        ).rejects.toThrow("db down");
+        expect(cvRepo.save).not.toHaveBeenCalled();
+        expect(cvRepo.update).not.toHaveBeenCalled();
+      });
+
+      it("writes nothing when the offer fails", async () => {
+        mockScrapeAxios.mockResolvedValue("");
+        await expect(
+          service.create("u1", {
+            url: "https://example.com/job",
+            cvPdf: { buffer: Buffer.from("%PDF") },
+            saveCv: true,
+          }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        expect(cvRepo.save).not.toHaveBeenCalled();
+        expect(applicationRepo.save).not.toHaveBeenCalled();
+      });
+
+      it("tags an unreadable CV with the cv field and writes nothing", async () => {
+        mockGroqCreate.mockReset();
+        mockGroqCreate.mockResolvedValue({
+          choices: [{ message: { content: validOfferResponse } }],
+        });
+        mockPdfParse.mockResolvedValue({ text: "cv" });
+
+        await expect(
+          service.create("u1", {
+            url: "https://example.com/job",
+            cvPdf: { buffer: Buffer.from("%PDF") },
+            saveCv: true,
+          }),
+        ).rejects.toMatchObject({
+          response: expect.objectContaining({ field: "cv" }),
+        });
+        expect(cvRepo.save).not.toHaveBeenCalled();
+        expect(applicationRepo.save).not.toHaveBeenCalled();
+      });
+
+      it("uses the new CV on a dedup hit too", async () => {
+        const existing = {
+          application_id: "a1",
+          user_id: "u1",
+          offer_url: "https://example.com/job",
+          interview_at: null,
+        } as unknown as application;
+        applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
+        mockGroqCreate.mockReset();
+        mockGroqCreate.mockResolvedValue({
+          choices: [{ message: { content: cvJson } }],
+        });
+
+        const row = await service.create("u1", {
+          url: "https://example.com/job",
+          cvPdf: { buffer: Buffer.from("%PDF") },
+        });
+
+        expect(row.cv_details).toEqual(
+          expect.objectContaining({ desired_job: "Backend developer" }),
+        );
+      });
+
+      it("drops the cached roadmap when a dedup hit gets another CV", async () => {
+        const existing = {
+          application_id: "a1",
+          user_id: "u1",
+          offer_url: "https://example.com/job",
+          interview_at: null,
+          cv_details: { desired_job: "Designer" },
+          roadmap: { topics: [] },
+        } as unknown as application;
+        applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
+        mockGroqCreate.mockReset();
+        mockGroqCreate.mockResolvedValue({
+          choices: [{ message: { content: cvJson } }],
+        });
+
+        const row = await service.create("u1", {
+          url: "https://example.com/job",
+          cvPdf: { buffer: Buffer.from("%PDF") },
+        });
+
+        expect(row.roadmap).toBeNull();
+      });
+    });
+
+    it("keeps the cached roadmap when a dedup hit has the same CV", async () => {
+      const roadmap = { topics: [] };
+      const profileCv = {
+        desired_job: "Backend developer",
+        resume: "Go and Postgres",
+        experiences: [{ title: "Dev", company: "Acme" }],
+        education: [],
+        technical_skills: ["go"],
+        languages: ["en"],
+      };
+      // Same content, keys in another order: still the same CV.
+      const stored = {
+        languages: ["en"],
+        technical_skills: ["go"],
+        education: [],
+        experiences: [{ company: "Acme", title: "Dev" }],
+        resume: "Go and Postgres",
+        desired_job: "Backend developer",
+      };
+      cvRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ user_id: "u1", ...profileCv });
+      const existing = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_url: "https://example.com/job",
+        interview_at: null,
+        cv_details: stored,
+        roadmap,
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
+
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
+
+      expect(row.roadmap).toBe(roadmap);
+    });
+
+    it("lets a non-400 error through untagged", async () => {
+      mockScrapeAxios.mockRejectedValue(new Error("network down"));
+      await expect(
+        service.create("u1", { url: "https://example.com/job" }),
+      ).rejects.toThrow("network down");
     });
 
     it("prefers the LinkedIn scraper for linkedin job URLs", async () => {
@@ -287,10 +613,9 @@ describe("ApplicationsService", () => {
         choices: [{ message: { content: validOfferResponse } }],
       });
 
-      await service.createFromUrl(
-        "u1",
-        "https://www.linkedin.com/jobs/view/123",
-      );
+      await service.create("u1", {
+        url: "https://www.linkedin.com/jobs/view/123",
+      });
 
       expect(mockScrapeLinkedin).toHaveBeenCalled();
       expect(mockScrapeAxios).not.toHaveBeenCalled();

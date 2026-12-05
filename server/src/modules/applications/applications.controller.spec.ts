@@ -56,7 +56,7 @@ describe("ApplicationsController", () => {
 
   beforeEach(async () => {
     mockService = {
-      createFromUrl: jest.fn().mockResolvedValue(row),
+      create: jest.fn().mockResolvedValue(row),
       listForUser: jest.fn().mockResolvedValue([row]),
       updateApplication: jest
         .fn()
@@ -94,14 +94,44 @@ describe("ApplicationsController", () => {
     const dto = await controller.create(mockUser, {
       url: "https://example.com/job",
     });
-    expect(mockService.createFromUrl).toHaveBeenCalledWith(
-      "u1",
-      "https://example.com/job",
-      undefined,
-    );
+    expect(mockService.create).toHaveBeenCalledWith("u1", {
+      url: "https://example.com/job",
+      offerPdf: undefined,
+      cvPdf: undefined,
+      saveCv: false,
+      interviewAt: undefined,
+    });
     expect(dto.applicationId).toBe("a1");
     expect(dto.companyName).toBe("Datadog");
     expect(dto.status).toBe(ApplicationStatus.SENT);
+  });
+
+  it("passes the uploaded offer and CV files and reads saveCv from a multipart string", async () => {
+    const offer = { buffer: Buffer.from("offer") };
+    const cv = { buffer: Buffer.from("cv") };
+    await controller.create(
+      mockUser,
+      { saveCv: "true", interviewAt: "2026-07-15T00:00:00.000Z" },
+      { offer: [offer], cv: [cv] },
+    );
+    expect(mockService.create).toHaveBeenCalledWith("u1", {
+      url: undefined,
+      offerPdf: offer,
+      cvPdf: cv,
+      saveCv: true,
+      interviewAt: "2026-07-15T00:00:00.000Z",
+    });
+  });
+
+  it("does not save the CV when saveCv is the string false", async () => {
+    await controller.create(mockUser, {
+      url: "https://example.com/job",
+      saveCv: "false",
+    });
+    expect(mockService.create).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ saveCv: false }),
+    );
   });
 
   it("lists the current user's applications", async () => {
