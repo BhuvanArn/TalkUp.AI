@@ -57,7 +57,7 @@ describe('NavSelector Component', () => {
       ).toBeTruthy();
     });
 
-    it('shows the full name, without the status, when it is truncated', () => {
+    it('puts the full name, without the status, in the name tooltip', () => {
       render(<NavSelector {...mockProps} />);
       expect(screen.getByText('My Application')).toHaveAttribute(
         'title',
@@ -66,6 +66,17 @@ describe('NavSelector Component', () => {
       expect(
         screen.getByRole('button', { name: 'My Application, Sent' }),
       ).not.toHaveAttribute('title');
+    });
+
+    it('names the button after the company alone when there is no status', () => {
+      render(<NavSelector {...mockProps} statusLabel={undefined} />);
+      expect(
+        screen.getByRole('button', { name: 'My Application' }),
+      ).not.toHaveAttribute('aria-label');
+      expect(screen.getByText('My Application')).toHaveAttribute(
+        'title',
+        'My Application',
+      );
     });
 
     it('renders toggle button', () => {
