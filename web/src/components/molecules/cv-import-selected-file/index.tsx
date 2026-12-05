@@ -1,4 +1,5 @@
 import { useLocale } from '@/hooks/i18n/useLocale';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../../atoms/icon/icon-map';
@@ -9,6 +10,11 @@ const TrashIcon = iconMap.delete;
 interface SelectedFileProps {
   file: File;
   onRemove: () => void;
+  /**
+   * Focus Remove on mount: the file just replaced the drop zone that had
+   * focus, so focus would otherwise fall back to the page.
+   */
+  focusOnMount?: boolean;
 }
 
 /**
@@ -16,8 +22,18 @@ interface SelectedFileProps {
  * @description A chosen PDF (CV or job offer): its name, size and "Ready",
  * on a success tint, with a Remove action.
  */
-export const SelectedFile = ({ file, onRemove }: SelectedFileProps) => {
+export const SelectedFile = ({
+  file,
+  onRemove,
+  focusOnMount = false,
+}: SelectedFileProps) => {
   const { t } = useTranslation('app');
+  const removeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focusOnMount) removeRef.current?.focus();
+    // Mount only: a later change of the prop must not steal focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { intlLocale } = useLocale();
   const size = new Intl.NumberFormat(intlLocale, {
     minimumFractionDigits: 2,
@@ -38,6 +54,7 @@ export const SelectedFile = ({ file, onRemove }: SelectedFileProps) => {
         </span>
       </p>
       <button
+        ref={removeRef}
         type="button"
         onClick={onRemove}
         aria-label={t('cv.file.removeLabel', { name: file.name })}

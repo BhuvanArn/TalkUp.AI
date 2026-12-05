@@ -165,6 +165,8 @@
       "dropTitle": "Drag and drop your CV here, or <browse>browse your files</browse>",
       "error": "We couldn’t read this CV. Use a PDF with selectable text (not a scan or a photo).",
       "legend": "Which CV should TalkUp use?",
+      "loading": "Checking your saved CV…",
+      "statusError": "We couldn’t check for a saved CV. Upload your CV as a PDF to continue.",
       "useCurrent": "Use my current CV",
       "useNew": "Upload a new CV"
     },
