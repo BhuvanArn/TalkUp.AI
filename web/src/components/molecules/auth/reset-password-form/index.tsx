@@ -183,10 +183,15 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
         >
           {(field) => (
             <div className="flex flex-col gap-2">
+              <label
+                htmlFor="reset-new-password"
+                className="text-label-m text-idle sr-only"
+              >
+                {t('resetPasswordForm.newPasswordLabel')}
+              </label>
               <PasswordField
                 id="reset-new-password"
                 name="newPassword"
-                aria-label={t('resetPasswordForm.newPasswordLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -202,10 +207,15 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
         <form.Field name="confirmPassword">
           {(field) => (
             <div className="flex flex-col gap-2">
+              <label
+                htmlFor="reset-confirm-password"
+                className="text-label-m text-idle sr-only"
+              >
+                {t('resetPasswordForm.confirmPasswordLabel')}
+              </label>
               <PasswordField
                 id="reset-confirm-password"
                 name="confirmPassword"
-                aria-label={t('resetPasswordForm.confirmPasswordLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}

@@ -233,9 +233,12 @@ describe('auth flows in French', () => {
       expect(
         screen.getByRole('heading', { name: `Mot de passe oublié${NBSP}?` }),
       ).toBeInTheDocument();
+      const email = screen.getByLabelText('Adresse e-mail');
+      expect(email).not.toHaveAttribute('aria-label');
+      expect(email).toHaveAttribute('name', 'email');
       expect(
-        screen.getByRole('textbox', { name: 'Adresse e-mail' }),
-      ).toHaveAttribute('aria-label', 'Adresse e-mail');
+        screen.getByText('Adresse e-mail', { selector: 'label' }),
+      ).toHaveClass('sr-only');
       expect(
         screen.getByRole('link', { name: 'Retour à la connexion.' }),
       ).toBeInTheDocument();

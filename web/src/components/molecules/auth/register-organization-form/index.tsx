@@ -90,12 +90,17 @@ export const RegisterOrganizationForm = () => {
         >
           {(field) => (
             <div className="flex flex-col gap-2">
+              <label
+                htmlFor="organizationName"
+                className="text-label-m text-idle sr-only"
+              >
+                {t('registerOrganizationForm.organizationNameLabel')}
+              </label>
               <InputMolecule
                 id="organizationName"
                 inputType="base"
                 type="text"
                 name="organizationName"
-                aria-label={t('registerOrganizationForm.organizationNameLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -115,12 +120,14 @@ export const RegisterOrganizationForm = () => {
         >
           {(field) => (
             <div className="flex flex-col gap-2">
+              <label htmlFor="email" className="text-label-m text-idle sr-only">
+                {t('registerOrganizationForm.emailLabel')}
+              </label>
               <InputMolecule
                 id="email"
                 inputType="base"
                 type="email"
                 name="email"
-                aria-label={t('registerOrganizationForm.emailLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -138,10 +145,15 @@ export const RegisterOrganizationForm = () => {
         >
           {(field) => (
             <div className="flex flex-col gap-2">
+              <label
+                htmlFor="password"
+                className="text-label-m text-idle sr-only"
+              >
+                {t('registerOrganizationForm.passwordLabel')}
+              </label>
               <PasswordField
                 id="password"
                 name="password"
-                aria-label={t('registerOrganizationForm.passwordLabel')}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}

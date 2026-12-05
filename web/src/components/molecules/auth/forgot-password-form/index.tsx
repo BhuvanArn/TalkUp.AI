@@ -77,12 +77,17 @@ export const ForgotPasswordForm = ({
         >
           {(field) => (
             <div className="flex flex-col gap-2">
+              <label
+                htmlFor="forgot-password-email"
+                className="text-label-m text-idle sr-only"
+              >
+                {t('forgotPasswordForm.emailLabel')}
+              </label>
               <InputMolecule
                 id="forgot-password-email"
                 inputType="base"
                 type="email"
                 name="email"
-                aria-label={t('forgotPasswordForm.emailLabel')}
                 value={field.state.value}
                 onChange={(e) => {
                   field.handleChange(e.target.value);

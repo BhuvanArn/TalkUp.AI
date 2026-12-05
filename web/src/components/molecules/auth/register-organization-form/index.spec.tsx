@@ -38,16 +38,18 @@ vi.mock('@tanstack/react-router', () => ({
 describe('RegisterOrganizationForm (F12)', () => {
   it('renders org name, email and password fields', () => {
     render(<RegisterOrganizationForm />);
-    expect(
-      screen.getByRole('textbox', { name: 'Organization name' }),
-    ).toHaveAttribute('aria-label', 'Organization name');
-    expect(
-      screen.getByRole('textbox', { name: 'Admin email address' }),
-    ).toHaveAttribute('aria-label', 'Admin email address');
-    expect(screen.getByRole('textbox', { name: 'Password' })).toHaveAttribute(
-      'aria-label',
-      'Password',
-    );
+    for (const [label, name] of [
+      ['Organization name', 'organizationName'],
+      ['Admin email address', 'email'],
+      ['Password', 'password'],
+    ] as const) {
+      const field = screen.getByLabelText(label);
+      expect(field).not.toHaveAttribute('aria-label');
+      expect(field).toHaveAttribute('name', name);
+      expect(screen.getByText(label, { selector: 'label' })).toHaveClass(
+        'sr-only',
+      );
+    }
   });
 
   it('submits organizationName, email and password', async () => {
