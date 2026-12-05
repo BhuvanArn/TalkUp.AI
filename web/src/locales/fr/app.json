@@ -45,7 +45,7 @@
       "descriptionPlaceholder": "Ajouter une description",
       "editTitle": "Modifier l’événement",
       "end": "Fin",
-      "endDate": "Date de fin",
+      "endTime": "Heure de fin",
       "errors": {
         "endBeforeStart": "L’heure de fin doit être postérieure à l’heure de début.",
         "invalidDate": "Date ou heure invalide.",
@@ -53,7 +53,7 @@
         "titleRequired": "Veuillez saisir un titre pour votre événement."
       },
       "start": "Début",
-      "startDate": "Date de début",
+      "startTime": "Heure de début",
       "titleLabel": "Titre de l’événement",
       "titlePlaceholder": "Ajouter un titre",
       "update": "Mettre à jour"

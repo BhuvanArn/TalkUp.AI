@@ -45,7 +45,7 @@
       "descriptionPlaceholder": "Add description",
       "editTitle": "Edit Event",
       "end": "End",
-      "endDate": "End date",
+      "endTime": "End time",
       "errors": {
         "endBeforeStart": "The end time must be after the start time.",
         "invalidDate": "Invalid date or time.",
@@ -53,7 +53,7 @@
         "titleRequired": "Please provide a title for your event."
       },
       "start": "Start",
-      "startDate": "Start date",
+      "startTime": "Start time",
       "titleLabel": "Event Title",
       "titlePlaceholder": "Add title",
       "update": "Update"

@@ -36,6 +36,9 @@ vi.mock('@/components/atoms/time-combobox', () => ({
   TimeComboBox: (props: any) => (
     <input
       data-testid="time-combobox"
+      id={props.id}
+      aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
       value={props.value}
       onChange={(e) => props.onChange(e.target.value)}
     />
@@ -116,6 +119,24 @@ describe('CalendarModal / event-modal', () => {
 
     // Heading for create
     expect(screen.getByText('Create Event')).toBeInTheDocument();
+
+    // Dates take their name from the visible Start / End labels.
+    expect(screen.getByLabelText('Start')).toHaveAttribute(
+      'id',
+      'event-modal-start-date',
+    );
+    expect(screen.getByLabelText('Start')).not.toHaveAttribute('aria-label');
+    expect(screen.getByLabelText('End')).toHaveAttribute(
+      'id',
+      'event-modal-end-date',
+    );
+    expect(screen.getByLabelText('End')).not.toHaveAttribute('aria-label');
+    expect(
+      screen.getByRole('textbox', { name: 'Start time' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'End time' }),
+    ).toBeInTheDocument();
 
     // Cancel button should be present and call closeModal
     const cancelBtn = screen.getByText('Cancel');

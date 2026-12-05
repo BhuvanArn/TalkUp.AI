@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 export interface TimeComboBoxProps {
   value: string;
   onChange: (val: string) => void;
+  id?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }
 
 const MINUTES_IN_DAY = 24 * 60;
@@ -63,7 +66,13 @@ const parseTypedTime = (rawValue: string): string | null => {
   return formatMinutes(snapped);
 };
 
-export const TimeComboBox = ({ value, onChange }: TimeComboBoxProps) => {
+export const TimeComboBox = ({
+  value,
+  onChange,
+  id,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+}: TimeComboBoxProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState(value);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -139,8 +148,11 @@ export const TimeComboBox = ({ value, onChange }: TimeComboBoxProps) => {
   return (
     <div className="relative" ref={wrapperRef}>
       <input
+        id={id}
         type="text"
         value={inputValue}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         onClick={() => setIsOpen(true)}
         onChange={handleInputChange}
         onBlur={commitInputValue}
