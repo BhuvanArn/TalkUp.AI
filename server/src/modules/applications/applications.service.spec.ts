@@ -21,6 +21,11 @@ const mockReadPdfText = jest.fn();
 jest.mock("../../common/utils/pdfText", () => ({
   readPdfText: (...args: unknown[]) => mockReadPdfText(...args),
 }));
+const mockOcrPdf = jest.fn();
+// So is OCR, which its own spec runs with Tesseract.
+jest.mock("../../common/utils/pdfOcr", () => ({
+  ocrPdf: (...args: unknown[]) => mockOcrPdf(...args),
+}));
 
 jest.mock("../../common/utils/JobOfferExtraction", () => ({
   scrapeLinkedin: jest.fn(),
@@ -76,6 +81,8 @@ describe("ApplicationsService", () => {
     mockScrapeLinkedin.mockReset();
     mockScrapeAxios.mockReset();
     mockReadPdfText.mockReset();
+    // By default OCR finds nothing more than the text layer.
+    mockOcrPdf.mockReset().mockResolvedValue("");
 
     applicationRepo = {
       create: jest.fn(
@@ -350,6 +357,21 @@ describe("ApplicationsService", () => {
       expect(row.company_name).toBe("Datadog");
       // No url means no dedup lookup.
       expect(applicationRepo.findOne).not.toHaveBeenCalled();
+    });
+
+    it("reads a scanned offer PDF by OCR", async () => {
+      mockReadPdfText.mockResolvedValue("");
+      mockOcrPdf.mockResolvedValue("Backend engineer at Qonto. ".repeat(10));
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: validOfferResponse } }],
+      });
+
+      const row = await service.create("u1", {
+        offerPdf: { buffer: Buffer.from("%PDF") },
+      });
+
+      expect(row.company_name).toBe("Datadog");
+      expect(mockOcrPdf).toHaveBeenCalledTimes(1);
     });
 
     it("rejects an offer PDF without enough text, tagged with the offer field", async () => {

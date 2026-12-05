@@ -30,6 +30,11 @@ const mockReadPdfText = jest.fn();
 jest.mock("../../common/utils/pdfText", () => ({
   readPdfText: (...args: unknown[]) => mockReadPdfText(...args),
 }));
+const mockOcrPdf = jest.fn();
+// OCR runs Tesseract for real in its own spec.
+jest.mock("../../common/utils/pdfOcr", () => ({
+  ocrPdf: (...args: unknown[]) => mockOcrPdf(...args),
+}));
 
 jest.mock("groq-sdk", () => ({
   __esModule: true,
@@ -157,6 +162,8 @@ describe("UsersService", () => {
     service = module.get<UsersService>(UsersService);
 
     mockReadPdfText.mockReset();
+    // By default OCR finds nothing more than the text layer.
+    mockOcrPdf.mockReset().mockResolvedValue("");
     mockGroqCreate.mockReset();
   });
 
@@ -413,6 +420,38 @@ describe("UsersService", () => {
       await expect(service.uploadCV(USER_ID, pdfFile())).rejects.toThrow(
         CV_UNREADABLE_PDF_MESSAGE,
       );
+    });
+
+    it("reads a scanned CV by OCR when it has no text layer", async () => {
+      mockReadPdfText.mockResolvedValue("");
+      mockOcrPdf.mockResolvedValue(SAMPLE_CV_TEXT);
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: null } }],
+      });
+
+      // Reaching the LLM proves the OCR text was used.
+      await expect(service.uploadCV(USER_ID, pdfFile())).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      expect(mockGroqCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messages: [
+            expect.objectContaining({
+              content: expect.stringContaining(SAMPLE_CV_TEXT),
+            }),
+          ],
+        }),
+      );
+    });
+
+    it("throws BadRequest when OCR fails on a scanned CV", async () => {
+      mockReadPdfText.mockResolvedValue("");
+      mockOcrPdf.mockRejectedValue(new Error("OCR timed out after 20000 ms"));
+
+      await expect(service.uploadCV(USER_ID, pdfFile())).rejects.toThrow(
+        CV_UNREADABLE_PDF_MESSAGE,
+      );
+      expect(mockGroqCreate).not.toHaveBeenCalled();
     });
 
     it("throws BadRequest when the PDF text is too short to analyze", async () => {
