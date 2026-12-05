@@ -1,3 +1,4 @@
+import { APP_HOME } from '@/config/routes.config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -21,9 +22,15 @@ vi.mock('@/services/axiosInstance', () => ({
   default: { get: axiosGet },
 }));
 
-vi.mock('@/config/routes.config', () => ({
-  getRouteConfig: getRouteConfigMock,
-}));
+vi.mock('@/config/routes.config', async () => {
+  const actual = await vi.importActual<typeof import('@/config/routes.config')>(
+    '@/config/routes.config',
+  );
+  return {
+    ...actual,
+    getRouteConfig: getRouteConfigMock,
+  };
+});
 
 vi.mock('@/utils/authEmitter', () => ({
   emit: emitAuthMock,
@@ -155,11 +162,11 @@ describe('auth.guards', () => {
       expect(axiosGet).not.toHaveBeenCalled();
     });
 
-    it('redirects home when already authenticated on login', async () => {
+    it('redirects an authenticated visitor of a public auth page to the app home', async () => {
       await expect(createPublicRouteGuard('/login')()).rejects.toThrow(
         'REDIRECT',
       );
-      expect(redirectMock).toHaveBeenCalledWith({ to: '/' });
+      expect(redirectMock).toHaveBeenCalledWith({ to: APP_HOME });
     });
 
     it('allows register when not authenticated', async () => {
@@ -213,7 +220,7 @@ describe('auth.guards', () => {
 
       const guard = createAuthGuard('/organization');
       await expect(guard()).rejects.toBeDefined();
-      expect(redirectMock).toHaveBeenCalledWith({ to: '/' });
+      expect(redirectMock).toHaveBeenCalledWith({ to: APP_HOME });
     });
 
     it('still redirects anonymous visitors to login', async () => {

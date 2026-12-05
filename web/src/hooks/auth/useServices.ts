@@ -1,3 +1,4 @@
+import { APP_HOME } from '@/config/routes.config';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthService from '@/services/auth/http';
 import { heroVariantData, trackEvent } from '@/utils/analytics';
@@ -72,7 +73,7 @@ export const usePostRegister = () => {
       toast.success(i18next.t('auth:toasts.verificationCodeSent'));
       router.navigate({
         to: '/verify-email',
-        search: { email: variables.email, redirect: '/' },
+        search: { email: variables.email, redirect: APP_HOME },
       });
     },
     onError: (error) => {
@@ -254,7 +255,10 @@ export const usePostLogin = () => {
       toast.success(i18next.t('auth:toasts.loginSucceeded'));
 
       const search = new URLSearchParams(window.location.search);
-      const redirectTo = search.get('redirect') || '/';
+      // An explicit `?redirect=` still wins, including a redirect back to the
+      // landing. Only a missing param goes to the signed-in home, so login
+      // does not paint the guest page while auth status is fetched again.
+      const redirectTo = search.get('redirect') || APP_HOME;
       router.navigate({ to: redirectTo });
     },
     onError: (error) => {
