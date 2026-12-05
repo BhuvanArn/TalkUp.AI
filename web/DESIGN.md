@@ -88,8 +88,9 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 | Warning | `#8a6a17` (5.05:1) | `#f2d488` | `#3b3a2e` |
 | Error | `#c8322a` (5.32:1) | `#f4a093` | `#3f2c3a` |
 | Neutral | `#383850` | `#c8d0e0` | `#2f3f63` |
+| Sent (dot only, `--color-status-sent`) | `#2b70c9` | `#8fb8f4` | — |
 
-Never signal status by colour alone (add an icon or a label).
+`--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. The applications board uses it for the sent column too. Never signal status by colour alone (add an icon or a label). The collapsed sidebar rail is the exception decided on 2026-12-04: the 32×16 control is the status colour, and the status word lives in its accessible name, because the control has no room for the word. On the expanded row, the company name can truncate; its `title` is the name alone, so a hover does not glue the status word back onto it.
 
 ### Organization view
 

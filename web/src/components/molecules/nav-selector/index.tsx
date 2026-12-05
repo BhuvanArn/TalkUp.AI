@@ -12,18 +12,23 @@ import { NavSelectorProps } from './types';
  */
 export const NavSelector = ({
   label,
-  color,
+  statusClassName,
+  statusLabel,
   isExpanded,
   onToggle,
   isCollapsed,
 }: NavSelectorProps) => {
+  // A comma keeps the status from being read as a second word of the name.
+  const accessibleName = statusLabel ? `${label}, ${statusLabel}` : label;
+
   if (isCollapsed) {
     return (
       <button
+        type="button"
         onClick={onToggle}
-        className="w-8 h-4 my-2 rounded-button flex items-center justify-center transition-all cursor-pointer mx-auto focus-ring"
-        style={{ backgroundColor: `${color}CC` }}
-        title={label}
+        className={`w-8 h-4 my-2 rounded-button flex items-center justify-center transition-colors cursor-pointer mx-auto focus-ring ${statusClassName}`}
+        title={accessibleName}
+        aria-label={accessibleName}
       >
         <Icon
           icon={isExpanded ? 'caret-down' : 'caret-right'}
@@ -36,31 +41,35 @@ export const NavSelector = ({
 
   return (
     <button
+      type="button"
       onClick={onToggle}
-      className={`w-full px-3 py-2 rounded-button h-8 flex justify-between items-center transition-colors cursor-pointer focus-ring ${
+      className={`w-full px-3 py-2 rounded-button h-8 flex items-center gap-3 transition-colors cursor-pointer focus-ring ${
         isExpanded
           ? 'bg-surface-sidebar-active'
           : 'hover:bg-surface-sidebar-hover'
       }`}
+      aria-label={statusLabel ? accessibleName : undefined}
     >
-      <div className="flex items-center gap-3">
-        <div className="w-4 h-4 relative">
-          <div
-            className="w-4 h-4 rounded-full"
-            style={{
-              background: `${color}CC`,
-            }}
-          />
-        </div>
-        <span className="text-button-s text-idle">{label}</span>
-      </div>
-      <div className="w-4 h-4 relative">
+      <span
+        aria-hidden="true"
+        className={`w-4 h-4 shrink-0 rounded-full ${statusClassName}`}
+      />
+      <span
+        className="min-w-0 flex-1 truncate text-left text-button-s text-idle"
+        title={label}
+      >
+        {label}
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        {statusLabel ? (
+          <span className="text-label-s text-weaker">{statusLabel}</span>
+        ) : null}
         <Icon
           icon={isExpanded ? 'caret-down' : 'caret-right'}
           size="sm"
           color="neutral"
         />
-      </div>
+      </span>
     </button>
   );
 };
