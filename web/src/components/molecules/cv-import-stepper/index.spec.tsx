@@ -64,6 +64,6 @@ describe('Stepper', () => {
     renderStepper('offer');
     expect(
       screen.getByRole('navigation', { name: 'Étapes de l’analyse' }),
-    ).toHaveTextContent(/Offre d’emploi.*Votre CV.*Date d’entretien/);
+    ).toHaveTextContent(/Offre d’emploi.*Votre CV.*Date de l’entretien/);
   });
 });

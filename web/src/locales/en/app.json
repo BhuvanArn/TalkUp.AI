@@ -162,7 +162,7 @@
     "cvStep": {
       "currentDetail": "CV saved on your profile, updated on {{date}}",
       "currentDetailNoDate": "CV saved on your profile",
-      "dropTitle": "Drag and drop your CV here",
+      "dropTitle": "Drag and drop your CV here, or <browse>browse your files</browse>",
       "error": "We couldn’t read this CV. Use a PDF with selectable text (not a scan or a photo).",
       "legend": "Which CV should TalkUp use?",
       "useCurrent": "Use my current CV",
@@ -182,7 +182,6 @@
       }
     },
     "dropZone": {
-      "browse": ", or <browse>browse your files</browse>",
       "errors": {
         "format": "Unsupported file: upload a PDF.",
         "size": "File is too large. Maximum size: {{max}} MB."
@@ -204,7 +203,7 @@
       "helper": "TalkUp will automatically extract details from the listing.",
       "invalid": "Enter the full link of the offer, starting with https://",
       "label": "Job offer link",
-      "pdfTitle": "Upload the offer as a PDF",
+      "pdfTitle": "Drop the offer PDF here, or <browse>browse your files</browse>",
       "placeholder": "https://www.linkedin.com/jobs/view/…"
     },
     "or": "or",

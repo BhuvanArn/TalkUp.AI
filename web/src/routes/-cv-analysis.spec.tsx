@@ -182,7 +182,10 @@ describe('CV analysis page (C3, three steps)', () => {
 
   it('takes the offer as a PDF and greys out the link field', async () => {
     await renderPage();
-    chooseFile('Upload the offer as a PDF', pdf('qonto-offer.pdf'));
+    chooseFile(
+      'Drop the offer PDF here, or browse your files',
+      pdf('qonto-offer.pdf'),
+    );
     expect(screen.getByLabelText('Job offer link')).toBeDisabled();
     expect(
       screen.getByText('Remove the PDF to use a link instead.'),
@@ -203,7 +206,10 @@ describe('CV analysis page (C3, three steps)', () => {
     fillLink();
     next();
     fireEvent.click(screen.getByRole('radio', { name: 'Upload a new CV' }));
-    chooseFile('Drag and drop your CV here', pdf('camille-cv.pdf'));
+    chooseFile(
+      'Drag and drop your CV here, or browse your files',
+      pdf('camille-cv.pdf'),
+    );
     next();
     const save = screen.getByLabelText(
       'Save this CV to my profile for my next analyses',
@@ -229,7 +235,10 @@ describe('CV analysis page (C3, three steps)', () => {
     next();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
-    chooseFile('Drag and drop your CV here', pdf('cv.pdf'));
+    chooseFile(
+      'Drag and drop your CV here, or browse your files',
+      pdf('cv.pdf'),
+    );
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
     next();
     expect(
@@ -305,7 +314,10 @@ describe('CV analysis page (C3, three steps)', () => {
   it('names the PDF when an offer PDF cannot be read', async () => {
     mutateAsync.mockRejectedValue(fieldError('offer'));
     await renderPage();
-    chooseFile('Upload the offer as a PDF', pdf('scan.pdf'));
+    chooseFile(
+      'Drop the offer PDF here, or browse your files',
+      pdf('scan.pdf'),
+    );
     next();
     next();
     await consentAndStart();
@@ -320,7 +332,10 @@ describe('CV analysis page (C3, three steps)', () => {
     fillLink();
     next();
     fireEvent.click(screen.getByRole('radio', { name: 'Upload a new CV' }));
-    chooseFile('Drag and drop your CV here', pdf('photo.pdf'));
+    chooseFile(
+      'Drag and drop your CV here, or browse your files',
+      pdf('photo.pdf'),
+    );
     next();
     await consentAndStart();
     expect(screen.getByRole('alert')).toHaveTextContent(
