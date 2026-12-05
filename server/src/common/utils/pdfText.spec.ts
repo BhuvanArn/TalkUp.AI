@@ -1,13 +1,17 @@
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
 import { MAX_LLM_INPUT_CHARS } from "./groqExtraction";
-import { MAX_PDF_TEXT_PAGES, readPdfText } from "./pdfText";
-import { textPdf } from "./textPdf.testing";
+import { MAX_PDF_TEXT_PAGES, pdfJsFolder, readPdfText } from "./pdfText";
+import { textPdf } from "../../test/utils/text-pdf";
 
 /** Real PDFs printed by Chromium (Playwright `page.pdf()`), see the README. */
 const fixture = (name: string) =>
   readFileSync(join(__dirname, "../../../test/fixtures/pdf", name));
+
+// The first test loads pdf.js, which can pass the 5 s default when the OCR
+// spec keeps every core busy alongside.
+jest.setTimeout(30_000);
 
 describe("readPdfText", () => {
   it("reads the text layer of a PDF", async () => {
@@ -71,5 +75,18 @@ describe("readPdfText", () => {
     await expect(readPdfText(buffer)).rejects.toMatchObject({
       name: "InvalidPDFException",
     });
+  });
+
+  // Without these, pdf.js drops a scanner's JBIG2 or JPEG 2000 image and the
+  // page renders blank for OCR.
+  it.each([
+    ["wasm", "jbig2.wasm"],
+    ["wasm", "openjpeg.wasm"],
+    ["standard_fonts", "LiberationSans-Regular.ttf"],
+    ["cmaps", "UniJIS-UTF16-H.bcmap"],
+  ])("finds pdf.js's %s/%s", (folder, file) => {
+    const url = pdfJsFolder(folder);
+    expect(url.endsWith("/")).toBe(true);
+    expect(existsSync(url + file)).toBe(true);
   });
 });

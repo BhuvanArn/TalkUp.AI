@@ -1,11 +1,11 @@
 import { createCanvas } from "@napi-rs/canvas";
-import { copyFile, mkdir } from "fs/promises";
+import { copyFile, mkdtemp } from "fs/promises";
 import { tmpdir } from "os";
 import { dirname, join } from "path";
 import { OEM, Worker, createWorker } from "tesseract.js";
 
 import { MAX_LLM_INPUT_CHARS } from "./groqExtraction";
-import { loadPdfJs } from "./pdfText";
+import { openPdf } from "./pdfText";
 
 /** Pages read by OCR at most: a CV or a job offer holds on the first ones. */
 export const MAX_OCR_PAGES = 3;
@@ -36,12 +36,12 @@ let tessdata: Promise<string> | undefined;
 
 /**
  * Tesseract.js reads every model from one folder, but each model comes in its
- * own npm package: copy them side by side once per process.
+ * own npm package: copy them side by side, once per process, into a fresh
+ * private folder (a fixed name could be planted or cleaned by someone else).
  */
 function tessdataDir(): Promise<string> {
   tessdata ??= (async () => {
-    const dir = join(tmpdir(), "talkup-tessdata");
-    await mkdir(dir, { recursive: true });
+    const dir = await mkdtemp(join(tmpdir(), "talkup-tessdata-"));
     for (const lang of LANGUAGES) {
       const pkg = dirname(
         require.resolve(`@tesseract.js-data/${lang}/package.json`),
@@ -80,10 +80,7 @@ async function recognizePages(
   worker: Worker,
   stopped: () => boolean,
 ): Promise<string> {
-  const task = loadPdfJs().getDocument({
-    data: new Uint8Array(buffer),
-    verbosity: 0,
-  });
+  const task = openPdf(buffer);
   try {
     const doc = await task.promise;
     const pages = Math.min(doc.numPages, MAX_OCR_PAGES);
@@ -157,6 +154,10 @@ export async function ocrPdf(
       langPath,
       cacheMethod: "none",
       gzip: true,
+    }).catch((error: unknown) => {
+      // The models may be gone (a tmp cleaner): copy them again next time.
+      tessdata = undefined;
+      throw error;
     });
     if (stopped) {
       // Timed out while the worker started: nobody else will end it.

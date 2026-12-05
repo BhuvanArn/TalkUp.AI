@@ -2,7 +2,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 
 import { MAX_CONCURRENT_OCR, MAX_OCR_PAGES, ocrPdf } from "./pdfOcr";
-import { textPdf } from "./textPdf.testing";
+import { textPdf } from "../../test/utils/text-pdf";
 
 /** Image-only PDFs printed by Chromium, see the README. */
 const fixture = (name: string) =>
