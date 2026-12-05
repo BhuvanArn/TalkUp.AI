@@ -17,8 +17,8 @@ interface StepperProps {
   done: ReadonlySet<AnalysisStep>;
   /** Steps whose input the server could not read; they show the error icon. */
   attention?: ReadonlySet<AnalysisStep>;
-  /** Steps the user can open again: done ones, and any step already visited. */
-  reachable?: ReadonlySet<AnalysisStep>;
+  /** Steps already visited: the user can open them again from here. */
+  reachable: ReadonlySet<AnalysisStep>;
   /** Opens a reachable step again. */
   onSelect: (step: AnalysisStep) => void;
 }
@@ -27,7 +27,7 @@ interface StepperProps {
  * Stepper Molecule
  * @description The compatibility analysis steps are the user's three inputs
  * (offer, CV, interview date). The current step is marked for assistive tech
- * with `aria-current="step"`; done and visited steps are buttons that reopen
+ * with `aria-current="step"`; visited steps are buttons that reopen
  * them, so a step with an error stays reachable without being marked done.
  */
 export const Stepper = ({
@@ -54,9 +54,7 @@ export const Stepper = ({
                 : done.has(step)
                   ? 'done'
                   : 'todo';
-          const canOpen =
-            step !== current &&
-            (done.has(step) || Boolean(reachable?.has(step)));
+          const canOpen = step !== current && reachable.has(step);
           const indicator = (
             <StepIndicator
               number={index + 1}

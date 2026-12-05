@@ -396,6 +396,9 @@ describe('CV analysis page (C3, three steps)', () => {
       screen.getByRole('button', { name: 'Your CV (needs attention)' }),
     );
     expect(screen.getByText('photo.pdf')).toBeInTheDocument();
+    expect(
+      screen.getByText('The job offer, interview date and consent are kept.'),
+    ).toBeInTheDocument();
   });
 
   it('shows a toast for errors that are not about one input', async () => {
