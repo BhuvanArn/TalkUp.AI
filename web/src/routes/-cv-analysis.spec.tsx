@@ -1,0 +1,392 @@
+import { changeLanguage } from '@/i18n';
+import { useCreateApplication } from '@/services/applications/hooks';
+import { useMyCvStatus } from '@/services/users/hooks';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import i18next from 'i18next';
+import toast from 'react-hot-toast';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { CVAnalysisPage } from './cv-analysis';
+
+vi.mock('@/utils/auth.guards', () => ({
+  createAuthGuard: vi.fn(() => () => Promise.resolve()),
+}));
+
+vi.mock('@/services/applications/hooks', () => ({
+  useCreateApplication: vi.fn(),
+}));
+
+vi.mock('@/services/users/hooks', () => ({
+  MY_CV_STATUS_QUERY_KEY: ['users', 'me', 'cv'],
+  useMyCvStatus: vi.fn(),
+}));
+
+vi.mock('react-hot-toast', () => ({ default: { error: vi.fn() } }));
+
+const URL = 'https://www.welcometothejungle.com/fr/jobs/backend-engineer-go';
+const mutateAsync = vi.fn();
+
+const application = {
+  applicationId: 'app-1',
+  companyName: 'Qonto',
+  jobTitle: 'Backend Engineer',
+  status: 'sent' as const,
+  offerUrl: URL,
+  offerDetails: null,
+  cvDetails: null,
+  appliedAt: '2026-12-05T00:00:00.000Z',
+  interviewAt: null,
+  updatedAt: '2026-12-05T00:00:00.000Z',
+};
+
+const pdf = (name: string) =>
+  new File(['%PDF'], name, { type: 'application/pdf' });
+
+/** A 400 shaped like the server's tagged errors. */
+const fieldError = (field: 'offer' | 'cv') =>
+  Object.assign(new Error('Bad Request'), {
+    isAxiosError: true,
+    response: { status: 400, data: { field } },
+  });
+
+const mockCvStatus = (hasCv: boolean) =>
+  vi.mocked(useMyCvStatus).mockReturnValue({
+    data: {
+      hasCv,
+      updatedAt: hasCv ? '2026-12-03T10:00:00.000Z' : null,
+    },
+  } as unknown as ReturnType<typeof useMyCvStatus>);
+
+const renderPage = async () => {
+  const router = createRouter({
+    routeTree: createRootRoute({ component: CVAnalysisPage }),
+    history: createMemoryHistory(),
+  });
+  await act(async () => {
+    await router.load();
+  });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { level: 1 });
+};
+
+const next = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+const fillLink = (value = URL) =>
+  fireEvent.change(screen.getByLabelText('Job offer link'), {
+    target: { value },
+  });
+
+const chooseFile = (label: string, file: File) =>
+  fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), {
+    target: { files: [file] },
+  });
+
+const consentAndStart = async () => {
+  fireEvent.click(screen.getByLabelText(/I consent to TalkUp/));
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+    );
+  });
+};
+
+describe('CV analysis page (C3, three steps)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useCreateApplication).mockReturnValue({
+      mutateAsync,
+    } as unknown as ReturnType<typeof useCreateApplication>);
+    mutateAsync.mockResolvedValue(application);
+    mockCvStatus(true);
+  });
+
+  afterEach(async () => {
+    await act(() => i18next.changeLanguage('en'));
+    localStorage.clear();
+  });
+
+  it('starts on the job offer step with Next disabled', async () => {
+    await renderPage();
+    expect(
+      screen.getByRole('heading', { name: 'Compatibility Analysis' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Job offer link')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    // Step 1 has no Back.
+    expect(
+      screen.queryByRole('button', { name: 'Back' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('explains an incomplete link once the field loses focus', async () => {
+    await renderPage();
+    fillLink('jobs.example.com');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.blur(screen.getByLabelText('Job offer link'));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter the full link of the offer',
+    );
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('analyzes a link with the saved CV, without uploading a CV', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    // The saved CV is selected by default.
+    expect(
+      screen.getByRole('radio', { name: /Use my current CV/ }),
+    ).toBeChecked();
+    expect(screen.getByText(/updated on Dec 3, 2026/)).toBeInTheDocument();
+    next();
+    // No new CV: nothing to save, so no save checkbox.
+    expect(
+      screen.queryByLabelText(/Save this CV to my profile/),
+    ).not.toBeInTheDocument();
+    await consentAndStart();
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      url: URL,
+      offerFile: undefined,
+      cvFile: undefined,
+      saveCv: false,
+      interviewAt: null,
+    });
+    expect(await screen.findByText('Analysis Complete!')).toBeInTheDocument();
+  });
+
+  it('keeps Start disabled until consent is given', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    expect(
+      screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+    ).toBeDisabled();
+  });
+
+  it('takes the offer as a PDF and greys out the link field', async () => {
+    await renderPage();
+    chooseFile('Upload the offer as a PDF', pdf('qonto-offer.pdf'));
+    expect(screen.getByLabelText('Job offer link')).toBeDisabled();
+    expect(
+      screen.getByText('Remove the PDF to use a link instead.'),
+    ).toBeInTheDocument();
+    next();
+    next();
+    await consentAndStart();
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: undefined,
+        offerFile: expect.objectContaining({ name: 'qonto-offer.pdf' }),
+      }),
+    );
+  });
+
+  it('sends a new CV and saves it only when the user asks', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    fireEvent.click(screen.getByRole('radio', { name: 'Upload a new CV' }));
+    chooseFile('Drag and drop your CV here', pdf('camille-cv.pdf'));
+    next();
+    const save = screen.getByLabelText(
+      'Save this CV to my profile for my next analyses',
+    );
+    expect(save).not.toBeChecked();
+    expect(
+      screen.getByText('It replaces the CV saved on your profile.'),
+    ).toBeInTheDocument();
+    fireEvent.click(save);
+    await consentAndStart();
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cvFile: expect.objectContaining({ name: 'camille-cv.pdf' }),
+        saveCv: true,
+      }),
+    );
+  });
+
+  it('asks for a CV when the profile has none', async () => {
+    mockCvStatus(false);
+    await renderPage();
+    fillLink();
+    next();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    chooseFile('Drag and drop your CV here', pdf('cv.pdf'));
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    next();
+    expect(
+      screen.getByText('Next time, you won’t need to upload it again.'),
+    ).toBeInTheDocument();
+  });
+
+  it('sends an unreadable offer back to step 1 and keeps the rest', async () => {
+    mutateAsync.mockRejectedValue(fieldError('offer'));
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    fireEvent.change(
+      screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
+      {
+        target: { value: '2027-01-12' },
+      },
+    );
+    await consentAndStart();
+
+    expect(screen.getByLabelText('Job offer link')).toHaveValue(URL);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We couldn’t read this page.',
+    );
+    expect(
+      screen.getByText('Your CV, interview date and consent are kept.'),
+    ).toBeInTheDocument();
+    // Steps 2 and 3 stay done and reopen with what was entered.
+    fireEvent.click(
+      screen.getByRole('button', { name: /Interview date \(optional\)/ }),
+    );
+    expect(
+      screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
+    ).toHaveValue('2027-01-12');
+    expect(screen.getByLabelText(/I consent to TalkUp/)).toBeChecked();
+  });
+
+  it('clears the offer error as soon as the link changes', async () => {
+    mutateAsync.mockRejectedValue(fieldError('offer'));
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    fillLink(`${URL}?v=2`);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('relaunches from step 1 once the other steps are done (C3)', async () => {
+    mutateAsync.mockRejectedValueOnce(fieldError('offer'));
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    // Back on step 1, the action is Start, not Next.
+    expect(
+      screen.queryByRole('button', { name: 'Next' }),
+    ).not.toBeInTheDocument();
+    fillLink(`${URL}?v=2`);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+      );
+    });
+    expect(mutateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ url: `${URL}?v=2` }),
+    );
+    expect(await screen.findByText('Analysis Complete!')).toBeInTheDocument();
+  });
+
+  it('names the PDF when an offer PDF cannot be read', async () => {
+    mutateAsync.mockRejectedValue(fieldError('offer'));
+    await renderPage();
+    chooseFile('Upload the offer as a PDF', pdf('scan.pdf'));
+    next();
+    next();
+    await consentAndStart();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We couldn’t read this PDF.',
+    );
+  });
+
+  it('sends an unreadable CV back to step 2', async () => {
+    mutateAsync.mockRejectedValue(fieldError('cv'));
+    await renderPage();
+    fillLink();
+    next();
+    fireEvent.click(screen.getByRole('radio', { name: 'Upload a new CV' }));
+    chooseFile('Drag and drop your CV here', pdf('photo.pdf'));
+    next();
+    await consentAndStart();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'We couldn’t read this CV.',
+    );
+    expect(screen.getByText('photo.pdf')).toBeInTheDocument();
+  });
+
+  it('shows a toast for errors that are not about one input', async () => {
+    mutateAsync.mockRejectedValue(
+      Object.assign(new Error('Too Many Requests'), {
+        isAxiosError: true,
+        response: { status: 429, data: {} },
+      }),
+    );
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    expect(toast.error).toHaveBeenCalledWith(
+      'Too many attempts. Try again in a minute.',
+    );
+
+    mutateAsync.mockRejectedValue(new Error('boom'));
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+      );
+    });
+    expect(toast.error).toHaveBeenLastCalledWith(
+      'The analysis failed. Try again in a moment.',
+    );
+  });
+
+  it('goes back a step with Back', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByLabelText('Job offer link')).toHaveValue(URL);
+  });
+
+  it('starts over from the result card', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Analyze another profile' }),
+    );
+    expect(screen.getByLabelText('Job offer link')).toHaveValue('');
+  });
+
+  it('renders the steps and errors in French', async () => {
+    await act(() => changeLanguage('fr'));
+    await renderPage();
+    expect(
+      screen.getByRole('heading', { name: 'Analyse de compatibilité' }),
+    ).toBeInTheDocument();
+    const field = screen.getByLabelText('Lien de l’offre d’emploi');
+    fireEvent.change(field, { target: { value: 'pas-un-lien' } });
+    fireEvent.blur(field);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Saisissez le lien complet',
+    );
+  });
+});

@@ -1,51 +1,58 @@
 import { cn } from '@/utils/cn';
 
-/**
- * @interface StepIndicatorProps
- * @description Properties for an individual step in the stepper.
- */
+import { iconMap } from '../icon/icon-map';
+
+const CheckIcon = iconMap.check;
+
+/** Where a step stands in the analysis flow. */
+export type StepStatus = 'done' | 'current' | 'todo';
+
 interface StepIndicatorProps {
-  /** The step number (1, 2, or 3) */
+  /** The step number, 1-based. */
   number: number;
-  /** Whether this step is currently active */
-  active: boolean;
-  /** The descriptive text for the step */
+  /** The step label, e.g. "Job offer". */
   label: string;
+  status: StepStatus;
+  /** Screen-reader suffix for a done step, e.g. "completed". */
+  doneLabel?: string;
 }
 
 /**
  * StepIndicator Atom
- * @description Visual representation of a single step in a multi-step process.
- * @param {StepIndicatorProps} props - Component properties.
+ * @description One step of the analysis stepper: a numbered circle and its
+ * label. Done steps show a check on the success colour, the current step is
+ * accent, the others stay neutral.
  */
 export const StepIndicator = ({
   number,
-  active,
   label,
+  status,
+  doneLabel,
 }: StepIndicatorProps) => (
-  <div
+  <span
     className={cn(
-      'flex items-center gap-2 border-b-[3px] pb-3 transition-all',
-      active ? 'border-accent' : 'border-transparent',
+      'text-body-m flex items-center gap-2 whitespace-nowrap',
+      status === 'current' && 'text-accent-hover font-semibold',
+      status === 'done' && 'text-text',
+      status === 'todo' && 'text-text-weaker',
     )}
   >
-    <div
-      className={cn(
-        'text-body-s-strong flex h-6 w-6 items-center justify-center rounded-full',
-        active
-          ? 'bg-accent text-on-accent'
-          : 'bg-surface-raised text-text-weaker',
-      )}
-    >
-      {number}
-    </div>
     <span
+      aria-hidden="true"
       className={cn(
-        'text-body-m',
-        active ? 'text-accent font-semibold' : 'text-text-weaker',
+        'text-body-s-strong flex h-6 w-6 shrink-0 items-center justify-center rounded-full border',
+        status === 'current' && 'bg-accent border-accent text-on-accent',
+        status === 'done' && 'bg-success border-success text-on-accent',
+        status === 'todo' && 'border-border-strong',
       )}
     >
-      {label}
+      {status === 'done' ? <CheckIcon size={12} /> : number}
     </span>
-  </div>
+    <span>
+      {label}
+      {status === 'done' && doneLabel && (
+        <span className="sr-only">{` (${doneLabel})`}</span>
+      )}
+    </span>
+  </span>
 );

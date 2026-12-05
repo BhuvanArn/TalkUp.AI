@@ -26,7 +26,6 @@ vi.mock('@/services/users/http', () => ({
   fetchMyProfile: vi.fn().mockResolvedValue({ username: 'alice' }),
   updateMyProfile: vi.fn(),
   deleteMyAccount: vi.fn(),
-  uploadMyCV: vi.fn(),
 }));
 
 vi.mock('@/services/applications/hooks', () => ({
