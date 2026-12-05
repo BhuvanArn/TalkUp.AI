@@ -9,12 +9,16 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
 import { UsePipes } from "@nestjs/common/decorators/core/use-pipes.decorator";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { FileFieldsInterceptor } from "@nestjs/platform-express";
 import {
   ApiBadRequestResponse,
+  ApiConsumes,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -27,6 +31,11 @@ import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { CurrentUser } from "@common/decorators/currentUser.decorator";
 import { user } from "@entities/user.entity";
+import {
+  MAX_PDF_UPLOAD_BYTES,
+  UploadedPdf,
+  pdfFileFilter,
+} from "@common/utils/pdfExtraction";
 
 import { ApplicationsService } from "./applications.service";
 import { CreateApplicationDto } from "./dto/createApplication.dto";
@@ -42,14 +51,18 @@ export class ApplicationsController {
 
   @ApiOperation({
     summary:
-      "Scrape a job-offer URL and create an application with a CV snapshot",
+      "Create an application from a job offer (link or PDF) and a CV (new PDF or the saved one)",
+    description:
+      "The offer is read first, then the CV; nothing is written unless both succeed. A new CV is saved to the profile only with saveCv=true. 400 bodies carry a `field` (offer | cv) naming the input at fault.",
   })
+  @ApiConsumes("application/json", "multipart/form-data")
   @ApiOkResponse({
     description: "The created application",
     type: GetApplicationDto,
   })
   @ApiBadRequestResponse({
-    description: "Missing/invalid URL, blocked target, or unscrapable page",
+    description:
+      "Offer missing, given twice, invalid, blocked or unreadable (field: offer); CV unreadable (field: cv)",
   })
   @ApiUnauthorizedResponse()
   @UsePipes(new PostValidationPipe())
@@ -57,16 +70,28 @@ export class ApplicationsController {
   // is set; ThrottlerGuard makes the @Throttle actually fire (keyed per-user).
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @UseInterceptors(
+    FileFieldsInterceptor(
+      [
+        { name: "offer", maxCount: 1 },
+        { name: "cv", maxCount: 1 },
+      ],
+      { limits: { fileSize: MAX_PDF_UPLOAD_BYTES }, fileFilter: pdfFileFilter },
+    ),
+  )
   @Post()
   async create(
     @CurrentUser() user: user,
     @Body() dto: CreateApplicationDto,
+    @UploadedFiles() files?: { offer?: UploadedPdf[]; cv?: UploadedPdf[] },
   ): Promise<GetApplicationDto> {
-    const row = await this.applicationsService.createFromUrl(
-      user.user_id,
-      dto.url,
-      dto.interviewAt,
-    );
+    const row = await this.applicationsService.create(user.user_id, {
+      url: dto.url,
+      offerPdf: files?.offer?.[0],
+      cvPdf: files?.cv?.[0],
+      saveCv: dto.saveCv === true || dto.saveCv === "true",
+      interviewAt: dto.interviewAt,
+    });
     return GetApplicationDto.fromEntity(row);
   }
 
