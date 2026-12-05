@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { ObjectLiteral, QueryFailedError, Repository } from "typeorm";
+import { QueryFailedError, Repository } from "typeorm";
 import { QueryDeepPartialEntity } from "typeorm/query-builder/QueryPartialEntity";
 
 import { ProfileVisibility } from "@common/enums/ProfileVisibility";
@@ -21,13 +21,12 @@ import {
   UploadedPdf,
   extractCvFromPdf,
 } from "../../common/utils/pdfExtraction";
+import { upsertByUser } from "../../common/utils/upsertByUser";
 
 import { UpdateProfileDto } from "./dto/updateProfile.dto";
 import { GetProfileDto } from "./dto/getProfile.dto";
 import { GetCvStatusDto } from "./dto/getCvStatus.dto";
 import { user_cv } from "@entities/userCV.entity";
-
-export type { UploadedPdf };
 
 @Injectable()
 export class UsersService {
@@ -256,46 +255,6 @@ export class UsersService {
     };
   }
 
-  /**
-   * Find-or-update a single row keyed by user_id: updates when one exists,
-   * otherwise creates and saves. Used for the one-per-user CV row.
-   * Returns true when an existing row was updated, false when one was created.
-   *
-   * The user_id column carries a unique constraint, so two concurrent uploads
-   * can both miss the findOne and race the insert. The loser hits a unique
-   * violation (Postgres 23505); we swallow it and fall back to an update so the
-   * row stays one-per-user instead of silently duplicating.
-   */
-  private async upsertByUser<E extends ObjectLiteral>(
-    repo: Repository<E>,
-    userId: string,
-    data: QueryDeepPartialEntity<E>,
-  ): Promise<boolean> {
-    const existing = await repo.findOne({
-      where: { user_id: userId } as never,
-    });
-
-    if (existing) {
-      await repo.update({ user_id: userId } as never, data);
-      return true;
-    }
-
-    try {
-      const row = repo.create({ user_id: userId, ...data } as never);
-      await repo.save(row);
-      return false;
-    } catch (error) {
-      if (
-        error instanceof QueryFailedError &&
-        (error.driverError as { code?: string })?.code === "23505"
-      ) {
-        await repo.update({ user_id: userId } as never, data);
-        return true;
-      }
-      throw error;
-    }
-  }
-
   async uploadCV(
     userId: string,
     file?: UploadedPdf,
@@ -305,7 +264,7 @@ export class UsersService {
     }
 
     const cv = await extractCvFromPdf(file, this.logger, userId);
-    const existed = await this.upsertByUser(
+    const existed = await upsertByUser(
       this.user_cvRepo,
       userId,
       cv as QueryDeepPartialEntity<user_cv>,
