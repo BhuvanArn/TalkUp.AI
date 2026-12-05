@@ -86,6 +86,9 @@ export function CVAnalysisPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [createdApplication, setCreatedApplication] =
     useState<Application | null>(null);
+  // True once the user picked or removed a file on this step: the file card
+  // and the drop zone swap places, so the new one takes the focus.
+  const [fileSwapped, setFileSwapped] = useState(false);
 
   const cvChoice: CvChoice = pickedCv ?? (hasSavedCv ? 'saved' : 'new');
   const urlValid = isAllowedJobUrl(jobUrl);
@@ -102,19 +105,20 @@ export function CVAnalysisPage() {
 
   // Each step change moves focus to the step's heading so keyboard and
   // screen-reader users land on the new content, not on the old button.
+  // Compared with the previous step rather than skipping the first run, so
+  // StrictMode's double effect on mount does not focus it either.
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const isFirstRender = useRef(true);
+  const prevStep = useRef(step);
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
+    if (prevStep.current === step) return;
+    prevStep.current = step;
     headingRef.current?.focus();
   }, [step]);
 
   const goTo = (next: AnalysisStep) => {
     setVisited((prev) => new Set(prev).add(next));
     setStep(next);
+    setFileSwapped(false);
   };
   const stepIndex = ANALYSIS_STEPS.indexOf(step);
   const goNext = () => goTo(ANALYSIS_STEPS[stepIndex + 1]);
@@ -163,6 +167,9 @@ export function CVAnalysisPage() {
           throttled ? t('cv.toasts.throttled') : t('cv.toasts.failed'),
         );
       }
+      // Start was disabled during the request and lost focus; when the step
+      // does not change, put the user back at the top of the current step.
+      headingRef.current?.focus();
     } finally {
       setIsAnalyzing(false);
     }
@@ -183,6 +190,7 @@ export function CVAnalysisPage() {
     setDeadline(null);
     setConsent(false);
     setSaveCv(false);
+    setFileSwapped(false);
   };
 
   const handleStartCourse = () => {
@@ -256,6 +264,8 @@ export function CVAnalysisPage() {
                   id="job-url"
                   name="jobUrl"
                   type="url"
+                  // The server's limit: a longer link would fail without a field.
+                  maxLength={2048}
                   disabled={offerFile !== null}
                   aria-invalid={offerError === 'link' || showInvalidUrl}
                   aria-describedby={urlHintId}
@@ -295,17 +305,21 @@ export function CVAnalysisPage() {
               {offerFile ? (
                 <SelectedFile
                   file={offerFile}
+                  focusOnMount={fileSwapped}
                   onRemove={() => {
                     setOfferFile(null);
                     setOfferError(null);
+                    setFileSwapped(true);
                   }}
                 />
               ) : (
                 <PdfDropZone
                   titleKey="cv.offer.pdfTitle"
+                  focusOnMount={fileSwapped}
                   onFileSelect={(file) => {
                     setOfferFile(file);
                     setOfferError(null);
+                    setFileSwapped(true);
                   }}
                 />
               )}
@@ -343,27 +357,45 @@ export function CVAnalysisPage() {
                   />
                 </>
               )}
-              {(!hasSavedCv || cvChoice === 'new') && (
-                <div className={cn(hasSavedCv && 'mt-3')}>
-                  {cvFile ? (
-                    <SelectedFile
-                      file={cvFile}
-                      onRemove={() => {
-                        setCvFile(null);
-                        setCvError(false);
-                      }}
-                    />
-                  ) : (
-                    <PdfDropZone
-                      titleKey="cv.cvStep.dropTitle"
-                      onFileSelect={(file) => {
-                        setCvFile(file);
-                        setPickedCv('new');
-                        setCvError(false);
-                      }}
-                    />
-                  )}
+              {cvStatus.isPending ? (
+                <div
+                  role="status"
+                  className="bg-surface-raised rounded-card text-body-s text-text-weak flex h-20 items-center justify-center motion-safe:animate-pulse"
+                >
+                  {t('cv.cvStep.loading')}
                 </div>
+              ) : (
+                (!hasSavedCv || cvChoice === 'new') && (
+                  <div className={cn(hasSavedCv && 'mt-3')}>
+                    {cvStatus.isError && (
+                      <p className="text-body-s text-text-weak mt-0 mb-3">
+                        {t('cv.cvStep.statusError')}
+                      </p>
+                    )}
+                    {cvFile ? (
+                      <SelectedFile
+                        file={cvFile}
+                        focusOnMount={fileSwapped}
+                        onRemove={() => {
+                          setCvFile(null);
+                          setCvError(false);
+                          setFileSwapped(true);
+                        }}
+                      />
+                    ) : (
+                      <PdfDropZone
+                        titleKey="cv.cvStep.dropTitle"
+                        focusOnMount={fileSwapped}
+                        onFileSelect={(file) => {
+                          setCvFile(file);
+                          setPickedCv('new');
+                          setCvError(false);
+                          setFileSwapped(true);
+                        }}
+                      />
+                    )}
+                  </div>
+                )
               )}
               {cvError && <FieldError message={t('cv.cvStep.error')} />}
             </fieldset>
@@ -419,6 +451,9 @@ export function CVAnalysisPage() {
           ) : (
             <span />
           )}
+          {/* Start stays available after a server error on the offer or the
+              CV: a link that could not be read may work on a retry (page
+              briefly down), so the user is not forced to change it. */}
           {step === 'date' || canStartFromHere ? (
             <Button
               color="accent"

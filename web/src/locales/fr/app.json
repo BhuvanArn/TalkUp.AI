@@ -165,6 +165,8 @@
       "dropTitle": "Glissez-déposez votre CV ici, ou <browse>parcourez vos fichiers</browse>",
       "error": "Nous n’avons pas pu lire ce CV. Utilisez un PDF au texte sélectionnable (pas un scan ni une photo).",
       "legend": "Quel CV TalkUp doit-il utiliser ?",
+      "loading": "Vérification de votre CV enregistré…",
+      "statusError": "Impossible de vérifier si un CV est enregistré. Importez votre CV en PDF pour continuer.",
       "useCurrent": "Utiliser mon CV actuel",
       "useNew": "Importer un nouveau CV"
     },

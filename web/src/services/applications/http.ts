@@ -45,8 +45,10 @@ export async function createApplication({
     formData.append('saveCv', String(Boolean(saveCv)));
   }
   if (interviewAt) formData.append('interviewAt', interviewAt);
-  // The axios instance defaults to `Content-Type: application/json`; setting
-  // multipart lets axios add the boundary taken from the FormData.
+  // The axios instance defaults to `Content-Type: application/json`, which
+  // makes axios serialize the FormData to JSON and drop the files. Asking for
+  // multipart keeps the FormData; the browser then sets the header with its
+  // boundary.
   const { data } = await axiosInstance.post<Application>(
     API_ROUTES.applications,
     formData,

@@ -1,6 +1,6 @@
 import { FieldError } from '@/components/atoms/field-error';
 import { cn } from '@/utils/cn';
-import React, { useCallback, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { iconMap } from '../../atoms/icon/icon-map';
@@ -19,6 +19,11 @@ interface PdfDropZoneProps {
   titleKey: 'cv.offer.pdfTitle' | 'cv.cvStep.dropTitle';
   /** Called with a PDF under the size limit. */
   onFileSelect: (file: File) => void;
+  /**
+   * Focus the file input on mount: the zone just replaced a removed file
+   * whose Remove button had focus.
+   */
+  focusOnMount?: boolean;
 }
 
 const isPdf = (file: File) =>
@@ -46,8 +51,18 @@ const BrowseLabel = ({
  * drag and drop or browse, PDF only, 5 MB. The check is a client-side
  * courtesy; the server parses the file and has the last word.
  */
-export const PdfDropZone = ({ titleKey, onFileSelect }: PdfDropZoneProps) => {
+export const PdfDropZone = ({
+  titleKey,
+  onFileSelect,
+  focusOnMount = false,
+}: PdfDropZoneProps) => {
   const { t } = useTranslation('app');
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusOnMount) inputRef.current?.focus();
+    // Mount only: a later change of the prop must not steal focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const inputId = useId();
   const titleId = `${inputId}-title`;
   const errorId = `${inputId}-error`;
@@ -108,6 +123,7 @@ export const PdfDropZone = ({ titleKey, onFileSelect }: PdfDropZoneProps) => {
           </span>
         </p>
         <input
+          ref={inputRef}
           id={inputId}
           type="file"
           accept=".pdf,application/pdf"

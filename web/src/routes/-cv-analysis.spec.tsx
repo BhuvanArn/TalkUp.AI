@@ -342,6 +342,10 @@ describe('CV analysis page (C3, three steps)', () => {
       'We couldn’t read this CV.',
     );
     expect(screen.getByText('photo.pdf')).toBeInTheDocument();
+    // Everything else is done: relaunch from step 2 without walking on.
+    expect(
+      screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+    ).toBeEnabled();
   });
 
   it('shows a toast for errors that are not about one input', async () => {
@@ -369,6 +373,147 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(toast.error).toHaveBeenLastCalledWith(
       'The analysis failed. Try again in a moment.',
     );
+    // Focus goes back to the step, not to the page.
+    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+  });
+
+  it('sends the interview date as the start of that local day', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    fireEvent.change(
+      screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
+      {
+        target: { value: '2027-01-12' },
+      },
+    );
+    await consentAndStart();
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        interviewAt: new Date(2027, 0, 12).toISOString(),
+      }),
+    );
+  });
+
+  it('refreshes the saved-CV status only after saving a new CV', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    await renderPage();
+    fillLink();
+    next();
+    fireEvent.click(screen.getByRole('radio', { name: 'Upload a new CV' }));
+    chooseFile(
+      'Drag and drop your CV here, or browse your files',
+      pdf('cv.pdf'),
+    );
+    next();
+    fireEvent.click(
+      screen.getByLabelText('Save this CV to my profile for my next analyses'),
+    );
+    await consentAndStart();
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['users', 'me', 'cv'],
+    });
+    invalidate.mockRestore();
+  });
+
+  it('does not refresh the saved-CV status when nothing was saved', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    expect(invalidate).not.toHaveBeenCalled();
+    invalidate.mockRestore();
+  });
+
+  it('drops a picked file when the user goes back to the saved CV', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    fireEvent.click(screen.getByRole('radio', { name: 'Upload a new CV' }));
+    chooseFile(
+      'Drag and drop your CV here, or browse your files',
+      pdf('cv.pdf'),
+    );
+    fireEvent.click(screen.getByRole('radio', { name: /Use my current CV/ }));
+    next();
+    expect(
+      screen.queryByLabelText(/Save this CV to my profile/),
+    ).not.toBeInTheDocument();
+    await consentAndStart();
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ cvFile: undefined, saveCv: false }),
+    );
+  });
+
+  it('says when it is checking for a saved CV', async () => {
+    vi.mocked(useMyCvStatus).mockReturnValue({
+      isPending: true,
+    } as unknown as ReturnType<typeof useMyCvStatus>);
+    await renderPage();
+    fillLink();
+    next();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Checking your saved CV…',
+    );
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('asks for an upload when the saved-CV check fails', async () => {
+    vi.mocked(useMyCvStatus).mockReturnValue({
+      isError: true,
+    } as unknown as ReturnType<typeof useMyCvStatus>);
+    await renderPage();
+    fillLink();
+    next();
+    expect(
+      screen.getByText(/We couldn’t check for a saved CV/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(
+        'Drag and drop your CV here, or browse your files',
+        {
+          selector: 'input',
+        },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('blocks a second Start while the analysis runs', async () => {
+    let resolve: (app: typeof application) => void = () => {};
+    mutateAsync.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    expect(
+      screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+    ).toBeDisabled();
+    await act(async () => resolve(application));
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves focus between a chosen file and the drop zone', async () => {
+    await renderPage();
+    chooseFile(
+      'Drop the offer PDF here, or browse your files',
+      pdf('offer.pdf'),
+    );
+    const remove = screen.getByRole('button', { name: /Remove offer.pdf/ });
+    expect(remove).toHaveFocus();
+    fireEvent.click(remove);
+    expect(
+      screen.getByLabelText('Drop the offer PDF here, or browse your files', {
+        selector: 'input',
+      }),
+    ).toHaveFocus();
   });
 
   it('goes back a step with Back', async () => {
