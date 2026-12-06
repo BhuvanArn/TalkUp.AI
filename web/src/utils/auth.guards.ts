@@ -99,9 +99,13 @@ const authStatusQuery = {
  * same one the root layout's query may already have in flight, not a second one.
  *
  * Login, email verification and logout clear the cache, so a previous session's
- * status never survives a sign-in in this tab. A stale "signed in" cannot open
- * anything either: the API checks the session itself, and its 401 takes the
- * interceptor's refresh-then-/login path.
+ * status never survives a sign-in in this tab. A sign-in, sign-out or account
+ * switch in another tab is only seen here at the next revalidation (stale time,
+ * window focus); until then this tab may still show the previous account's
+ * pages. They stay empty of its data: the API checks the session on every call,
+ * a 401 takes the interceptor's refresh-then-/login path and a role it refuses
+ * answers 403. Before guards read this cache, the same stale status already
+ * drove what those pages rendered (`useAuthStatus`).
  */
 const guardAuthStatus = async (
   letsThrough: (status: AuthStatus) => boolean,
