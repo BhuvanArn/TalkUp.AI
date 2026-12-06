@@ -49,17 +49,16 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
         ref={ref}
         id={inputId}
         name={name}
+        // No `role` and no aria-disabled/readonly/required: the native type
+        // gives the role (searchbox, spinbutton…; none for a password) and the
+        // native attributes are what assistive tech reads.
         type={type}
-        role="textbox"
         placeholder={placeholder ?? t('input.placeholder')}
         value={value}
         onChange={onChange}
         disabled={disabled}
-        aria-disabled={disabled}
         readOnly={readOnly}
-        aria-readonly={readOnly}
         required={required}
-        aria-required={required}
         className={cn(
           'p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled ',
           className,

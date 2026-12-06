@@ -98,6 +98,7 @@ export const RegisterOrganizationForm = () => {
               </label>
               <InputMolecule
                 id="organizationName"
+                autoComplete="organization"
                 inputType="base"
                 type="text"
                 name="organizationName"
@@ -125,6 +126,7 @@ export const RegisterOrganizationForm = () => {
               </label>
               <InputMolecule
                 id="email"
+                autoComplete="email"
                 inputType="base"
                 type="email"
                 name="email"

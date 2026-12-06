@@ -187,4 +187,94 @@ describe('InputMolecule', () => {
       screen.getByRole('textbox', { name: 'Phone number' }),
     ).toHaveAttribute('aria-labelledby', 'phone-label');
   });
+
+  describe('forwards the props it does not read itself', () => {
+    it('calls onBlur so form libraries can mark the field touched', () => {
+      const onBlur = vi.fn();
+      render(<InputMolecule inputType="base" label="Email" onBlur={onBlur} />);
+      fireEvent.blur(screen.getByRole('textbox', { name: 'Email' }));
+      expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes autoComplete and other input attributes to the field', () => {
+      render(
+        <InputMolecule
+          inputType="base"
+          type="email"
+          label="Email"
+          autoComplete="email"
+          maxLength={120}
+        />,
+      );
+      const input = screen.getByRole('textbox', { name: 'Email' });
+      expect(input).toHaveAttribute('autocomplete', 'email');
+      expect(input).toHaveAttribute('maxlength', '120');
+    });
+
+    it('forwards onBlur and attributes to the textarea, selector and checkbox', () => {
+      const onBlur = vi.fn();
+      render(
+        <>
+          <InputMolecule
+            inputType="textarea"
+            label="Bio"
+            onBlur={onBlur}
+            maxLength={200}
+          />
+          <InputMolecule
+            inputType="selector"
+            label="Fruit"
+            onBlur={onBlur}
+            autoComplete="off"
+            options={[{ value: 'a', label: 'A' }]}
+          />
+          <InputMolecule
+            inputType="checkbox"
+            label="Newsletter"
+            value={true}
+            onBlur={onBlur}
+          />
+        </>,
+      );
+      const bio = screen.getByRole('textbox', { name: 'Bio' });
+      expect(bio).toHaveAttribute('maxlength', '200');
+      fireEvent.blur(bio);
+      const fruit = screen.getByRole('combobox', { name: 'Fruit' });
+      expect(fruit).toHaveAttribute('autocomplete', 'off');
+      fireEvent.blur(fruit);
+      const newsletter = screen.getByRole('checkbox', { name: 'Newsletter' });
+      expect(newsletter).toBeChecked();
+      expect(newsletter).not.toHaveAttribute('value', 'true');
+      fireEvent.blur(newsletter);
+      expect(onBlur).toHaveBeenCalledTimes(3);
+    });
+
+    it('keeps the caller aria-describedby alongside the helper text', () => {
+      render(
+        <>
+          <p id="email-error">Email is required</p>
+          <InputMolecule
+            inputType="base"
+            label="Email"
+            helperText="We never share it"
+            aria-describedby="email-error"
+          />
+        </>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Email' });
+      expect(input).toHaveAccessibleDescription(
+        'Email is required We never share it',
+      );
+    });
+
+    it('does not leak its own props onto the field', () => {
+      render(
+        <InputMolecule inputType="base" label="Email" helperText="Help" />,
+      );
+      const input = screen.getByRole('textbox', { name: 'Email' });
+      expect(input).not.toHaveAttribute('label');
+      expect(input).not.toHaveAttribute('helpertext');
+      expect(input).not.toHaveAttribute('inputtype');
+    });
+  });
 });

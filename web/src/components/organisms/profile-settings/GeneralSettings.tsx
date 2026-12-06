@@ -83,6 +83,7 @@ export function GeneralSettings({
           <InputMolecule
             inputType="base"
             id="firstName"
+            autoComplete="given-name"
             name="firstName"
             label={t('generalSettings.firstName')}
             value={firstName}
@@ -92,6 +93,7 @@ export function GeneralSettings({
           <InputMolecule
             inputType="base"
             id="lastName"
+            autoComplete="family-name"
             name="lastName"
             label={t('generalSettings.lastName')}
             value={lastName}
@@ -110,6 +112,7 @@ export function GeneralSettings({
             </span>
             <BaseInput
               id="username"
+              autoComplete="username"
               name="username"
               value={accountUsername}
               readOnly
@@ -145,6 +148,7 @@ export function GeneralSettings({
           <InputMolecule
             inputType="base"
             id="phone"
+            autoComplete="tel"
             name="phone"
             label={t('generalSettings.phone')}
             type="tel"
@@ -155,6 +159,7 @@ export function GeneralSettings({
           <InputMolecule
             inputType="base"
             id="linkedin"
+            autoComplete="url"
             name="linkedin"
             label={t('generalSettings.linkedin')}
             value={linkedinUrl}
@@ -166,6 +171,7 @@ export function GeneralSettings({
         <InputMolecule
           inputType="selector"
           id="job-title"
+          autoComplete="organization-title"
           name="jobTitle"
           label={t('generalSettings.jobTitle')}
           value={jobTitle}

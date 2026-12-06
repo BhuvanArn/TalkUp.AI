@@ -86,6 +86,7 @@ export const LoginForm = () => {
             <div className="flex flex-col gap-2">
               <InputMolecule
                 id="email"
+                autoComplete="username"
                 inputType="base"
                 type="email"
                 name="email"

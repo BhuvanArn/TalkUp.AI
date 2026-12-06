@@ -85,6 +85,7 @@ export const ForgotPasswordForm = ({
               </label>
               <InputMolecule
                 id="forgot-password-email"
+                autoComplete="email"
                 inputType="base"
                 type="email"
                 name="email"

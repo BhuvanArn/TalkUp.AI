@@ -34,6 +34,27 @@ type InputMoleculeProps =
     } & Omit<CheckboxInputProps, 'value'> &
       InputMoleculeExtraProps);
 
+/** Props InputMolecule reads itself; everything else goes to the atom. */
+type MoleculeOnlyProp = 'inputType' | 'label' | 'helperText';
+
+const atomProps = <P extends InputMoleculeProps>(
+  props: P,
+): Omit<P, MoleculeOnlyProp> => {
+  const rest: Partial<P> = { ...props };
+  delete rest.inputType;
+  delete rest.label;
+  delete rest.helperText;
+  return rest as Omit<P, MoleculeOnlyProp>;
+};
+
+/** The checkbox's boolean `value` becomes the atom's `checked`. */
+const checkboxAtomProps = (
+  props: Extract<InputMoleculeProps, { inputType: 'checkbox' }>,
+) => {
+  const { value, ...rest } = atomProps(props);
+  return { ...rest, checked: Boolean(value) };
+};
+
 /**
  * InputMolecule is a polymorphic component that renders a flexible form input
  * based on the specified `inputType`. It supports:
@@ -42,9 +63,14 @@ type InputMoleculeProps =
  * - `textarea`: a multi-line text area
  * - `checkbox`: a checkbox input
  *
- * It handles automatic ID generation using `useId`, optional labels,
- * helper text, and accessibility linking via the `aria-describedby` attribute to
- * associate helper text with its corresponding input field.
+ * It handles automatic ID generation using `useId`, optional labels and
+ * helper text, linked to the field through `aria-describedby` (merged with
+ * any `aria-describedby` the caller passes).
+ *
+ * Every other prop (`onBlur`, `autoComplete`, `maxLength`, `aria-*`…) is
+ * forwarded to the atom unchanged, so form libraries and the browser see the
+ * field as the caller wrote it. The checkbox takes a boolean `value`, rendered
+ * as `checked`.
  *
  * @component
  * @param {InputMoleculeProps} props - Props describing which type of input to render and its behavior.
@@ -53,17 +79,14 @@ type InputMoleculeProps =
 export const InputMolecule: React.FC<InputMoleculeProps> = React.memo(
   (props) => {
     const generatedId = useId();
-    const {
-      id = generatedId,
-      inputType,
-      label,
-      helperText,
-      'aria-label': ariaLabel,
-      'aria-labelledby': ariaLabelledBy,
-    } = props;
+    const id = props.id ?? generatedId;
+    const { inputType, label, helperText } = props;
 
     const shouldRenderExternalLabel = inputType !== 'checkbox' && label;
     const helperTextId = helperText ? `${id}-helper` : undefined;
+    const describedBy =
+      [props['aria-describedby'], helperTextId].filter(Boolean).join(' ') ||
+      undefined;
 
     return (
       <div className="flex flex-col gap-2">
@@ -73,67 +96,42 @@ export const InputMolecule: React.FC<InputMoleculeProps> = React.memo(
           </label>
         )}
 
-        {inputType === 'base' && (
+        {props.inputType === 'base' && (
           <BaseInput
+            {...atomProps(props)}
             id={id}
-            name={props.name}
             value={typeof props.value === 'string' ? props.value : ''}
-            onChange={props.onChange}
-            disabled={props.disabled}
-            readOnly={props.readOnly}
-            required={props.required}
             placeholder={props.placeholder ?? ''}
-            aria-describedby={helperTextId}
-            aria-label={ariaLabel}
-            aria-labelledby={ariaLabelledBy}
             type={props.type ?? 'text'}
+            aria-describedby={describedBy}
           />
         )}
 
-        {inputType === 'selector' && (
+        {props.inputType === 'selector' && (
           <SelectorInput
+            {...atomProps(props)}
             id={id}
-            name={props.name}
             value={typeof props.value === 'string' ? props.value : ''}
-            onChange={props.onChange}
-            disabled={props.disabled}
-            required={props.required}
-            aria-describedby={helperTextId}
-            aria-label={ariaLabel}
-            aria-labelledby={ariaLabelledBy}
-            options={props.options}
+            aria-describedby={describedBy}
           />
         )}
 
-        {inputType === 'textarea' && (
+        {props.inputType === 'textarea' && (
           <TextArea
+            {...atomProps(props)}
             id={id}
-            name={props.name}
             value={typeof props.value === 'string' ? props.value : ''}
-            onChange={props.onChange}
-            disabled={props.disabled}
-            readOnly={props.readOnly}
-            required={props.required}
             placeholder={props.placeholder ?? ''}
-            aria-describedby={helperTextId}
-            aria-label={ariaLabel}
-            aria-labelledby={ariaLabelledBy}
+            aria-describedby={describedBy}
           />
         )}
 
-        {inputType === 'checkbox' && (
+        {props.inputType === 'checkbox' && (
           <div className="flex items-center gap-2">
             <CheckboxInput
+              {...checkboxAtomProps(props)}
               id={id}
-              name={props.name}
-              checked={!!props.value}
-              onChange={props.onChange}
-              disabled={props.disabled}
-              readOnly={props.readOnly}
-              required={props.required}
-              aria-describedby={helperTextId}
-              aria-label={ariaLabel}
-              aria-labelledby={ariaLabelledBy}
+              aria-describedby={describedBy}
             />
             {label && (
               <label htmlFor={id} className="text-sm font-semibold text-text">
