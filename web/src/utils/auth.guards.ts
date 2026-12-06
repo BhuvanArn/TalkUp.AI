@@ -1,5 +1,10 @@
+import {
+  AUTH_STATUS_QUERY_KEY,
+  AUTH_STATUS_STALE_TIME,
+} from '@/config/auth-status';
 import { APP_HOME, getRouteConfig } from '@/config/routes.config';
 import axiosInstance from '@/services/axiosInstance';
+import { queryClient } from '@/services/query-client';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import { redirect } from '@tanstack/react-router';
 import axios from 'axios';
@@ -74,11 +79,49 @@ export const checkAuthStatus = async ({
   }
 };
 
+const authStatusQuery = {
+  queryKey: AUTH_STATUS_QUERY_KEY,
+  queryFn: () => checkAuthStatus(),
+  staleTime: AUTH_STATUS_STALE_TIME,
+};
+
+/**
+ * The status a guard decides on, read from the cache `useAuthStatus` fills.
+ *
+ * A cached status that lets the visitor through is used as is: a navigation
+ * inside the app then waits for no round trip. Once stale it is revalidated in
+ * the background, as the guards used to do on every navigation.
+ *
+ * A redirect is never decided on cached data. When the cached status would move
+ * the visitor (signed out on a protected route, signed in on /login, a role that
+ * does not match), the server is asked first: the session may have started in
+ * another tab, or the role changed. Without a cached status, the request is the
+ * same one the root layout's query may already have in flight, not a second one.
+ *
+ * Login, email verification and logout clear the cache, so a previous session's
+ * status never survives a sign-in in this tab. A stale "signed in" cannot open
+ * anything either: the API checks the session itself, and its 401 takes the
+ * interceptor's refresh-then-/login path.
+ */
+const guardAuthStatus = async (
+  letsThrough: (status: AuthStatus) => boolean,
+): Promise<AuthStatus> => {
+  const cached = queryClient.getQueryData<AuthStatus>(AUTH_STATUS_QUERY_KEY);
+
+  if (cached && letsThrough(cached)) {
+    void queryClient.prefetchQuery(authStatusQuery);
+    return cached;
+  }
+
+  return queryClient.fetchQuery({ ...authStatusQuery, staleTime: 0 });
+};
+
 /**
  * Creates an authentication guard function for a given route path.
  *
  * The returned async function checks if the route requires authentication.
- * If authentication is required, it verifies authentication status with the backend.
+ * If authentication is required, it reads the authentication status (cached, or
+ * from the backend; see `guardAuthStatus`).
  * If not authenticated, it redirects to the login page. When the route config
  * lists `roles`, the caller's org role must match one of them (requireRole
  * behavior from the design's B4 plumbing). A mismatch means the caller is
@@ -96,7 +139,11 @@ export const createAuthGuard = (routePath: string) => {
       return;
     }
 
-    const status = await checkAuthStatus();
+    const hasAllowedRole = (status: AuthStatus) =>
+      !config.roles || config.roles.includes(status.role ?? '');
+    const status = await guardAuthStatus(
+      (cached) => cached.isAuthenticated && hasAllowedRole(cached),
+    );
 
     if (!status.isAuthenticated) {
       throw redirect({
@@ -107,7 +154,7 @@ export const createAuthGuard = (routePath: string) => {
       });
     }
 
-    if (config.roles && !config.roles.includes(status.role ?? '')) {
+    if (!hasAllowedRole(status)) {
       throw redirect({ to: APP_HOME });
     }
   };
@@ -138,7 +185,9 @@ export const createPublicRouteGuard = (routePath: string) => {
       return;
     }
 
-    const { isAuthenticated } = await checkAuthStatus();
+    const { isAuthenticated } = await guardAuthStatus(
+      (cached) => !cached.isAuthenticated,
+    );
 
     if (isAuthenticated) {
       throw redirect({

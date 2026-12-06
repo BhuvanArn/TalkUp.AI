@@ -1,7 +1,10 @@
+import { AUTH_STATUS_QUERY_KEY } from '@/config/auth-status';
 import { APP_HOME } from '@/config/routes.config';
+import { queryClient } from '@/services/query-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  type AuthStatus,
   checkAuthStatus,
   createAuthGuard,
   createPublicRouteGuard,
@@ -43,6 +46,8 @@ vi.mock('@tanstack/react-router', () => ({
 describe('auth.guards', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Guards read the app-wide cache; start every test without a status.
+    queryClient.clear();
     axiosGet.mockResolvedValue({ data: { authenticated: true } });
     emitAuthMock.mockImplementation(() => undefined);
   });
@@ -251,6 +256,112 @@ describe('auth.guards', () => {
         role: 'employee',
         organizationId: 'o1',
       });
+    });
+  });
+  describe('cached auth status', () => {
+    const SIGNED_IN: AuthStatus = {
+      isAuthenticated: true,
+      role: null,
+      organizationId: null,
+    };
+    const SIGNED_OUT: AuthStatus = {
+      isAuthenticated: false,
+      role: null,
+      organizationId: null,
+    };
+    const cache = (status: AuthStatus, updatedAt = Date.now()) =>
+      queryClient.setQueryData(AUTH_STATUS_QUERY_KEY, status, { updatedAt });
+
+    it('lets a cached signed-in user through without a request', async () => {
+      getRouteConfigMock.mockReturnValue({ requiresAuth: true });
+      cache(SIGNED_IN);
+      await expect(createAuthGuard('/dashboard')()).resolves.toBeUndefined();
+      expect(axiosGet).not.toHaveBeenCalled();
+    });
+
+    it('lets a stale signed-in user through at once and revalidates in the background', async () => {
+      getRouteConfigMock.mockReturnValue({ requiresAuth: true });
+      cache(SIGNED_IN, Date.now() - 10 * 60 * 1000);
+      let answer: (value: unknown) => void = () => {};
+      axiosGet.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+      // Resolves while the revalidation is still pending: the guard did not wait.
+      await expect(createAuthGuard('/dashboard')()).resolves.toBeUndefined();
+      expect(axiosGet).toHaveBeenCalledTimes(1);
+
+      answer({ data: { authenticated: false } });
+      await vi.waitFor(() =>
+        expect(queryClient.getQueryData(AUTH_STATUS_QUERY_KEY)).toMatchObject({
+          isAuthenticated: false,
+        }),
+      );
+    });
+
+    it('asks the server before sending a cached signed-out visitor to login', async () => {
+      getRouteConfigMock.mockReturnValue({ requiresAuth: true });
+      cache(SIGNED_OUT);
+      // Signed in since, e.g. in another tab.
+      axiosGet.mockResolvedValue({ data: { authenticated: true } });
+      await expect(createAuthGuard('/dashboard')()).resolves.toBeUndefined();
+      expect(axiosGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('still redirects when the server confirms the visitor is signed out', async () => {
+      getRouteConfigMock.mockReturnValue({ requiresAuth: true });
+      cache(SIGNED_OUT);
+      axiosGet.mockResolvedValue({ data: { authenticated: false } });
+      await expect(createAuthGuard('/dashboard')()).rejects.toThrow('REDIRECT');
+      expect(axiosGet).toHaveBeenCalledTimes(1);
+      expect(redirectMock).toHaveBeenCalledWith({
+        to: '/login',
+        search: { redirect: '/dashboard' },
+      });
+    });
+
+    it('asks the server before bouncing a cached role that does not match', async () => {
+      getRouteConfigMock.mockReturnValue({
+        requiresAuth: true,
+        roles: ['admin'],
+      });
+      cache({ ...SIGNED_IN, role: 'user' });
+      axiosGet.mockResolvedValue({
+        data: { authenticated: true, role: 'admin', organizationId: 'o1' },
+      });
+      await expect(createAuthGuard('/organization')()).resolves.toBeUndefined();
+      expect(axiosGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a cached signed-out visitor open a public page without a request', async () => {
+      cache(SIGNED_OUT);
+      await expect(createPublicRouteGuard('/login')()).resolves.toBeUndefined();
+      expect(axiosGet).not.toHaveBeenCalled();
+    });
+
+    it('asks the server before sending a cached signed-in visitor away from login', async () => {
+      cache(SIGNED_IN);
+      // The session ended since the status was cached.
+      axiosGet.mockResolvedValue({ data: { authenticated: false } });
+      await expect(createPublicRouteGuard('/login')()).resolves.toBeUndefined();
+      expect(axiosGet).toHaveBeenCalledTimes(1);
+      expect(redirectMock).not.toHaveBeenCalled();
+    });
+
+    it('shares the request already in flight instead of sending a second one', async () => {
+      getRouteConfigMock.mockReturnValue({ requiresAuth: true });
+      const inFlight = queryClient.fetchQuery({
+        queryKey: AUTH_STATUS_QUERY_KEY,
+        queryFn: () => checkAuthStatus(),
+      });
+      await expect(createAuthGuard('/dashboard')()).resolves.toBeUndefined();
+      await inFlight;
+      expect(axiosGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('caches what it fetched for the next guard', async () => {
+      getRouteConfigMock.mockReturnValue({ requiresAuth: true });
+      await createAuthGuard('/dashboard')();
+      await createAuthGuard('/other')();
+      expect(axiosGet).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -1,3 +1,7 @@
+import {
+  AUTH_STATUS_QUERY_KEY,
+  AUTH_STATUS_STALE_TIME,
+} from '@/config/auth-status';
 import { APP_HOME } from '@/config/routes.config';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthService from '@/services/auth/http';
@@ -13,8 +17,9 @@ import toast from 'react-hot-toast';
 const authService = new AuthService();
 
 /**
- * Role/org for UI gating (B4). Guards fetch their own copy; this one is for rendering
- * and also drives the `/` redirect.
+ * Role/org for UI gating (B4); also drives the `/` redirect. The route guards read
+ * the same cache entry (`AUTH_STATUS_QUERY_KEY`), so a status fetched here spares
+ * them a request, and the other way round.
  *
  * Set `anonymousAllowed` when the caller renders for logged-out visitors, so a 401 resolves
  * to ANONYMOUS instead of bouncing the browser to /login. See `checkAuthStatus`.
@@ -27,10 +32,10 @@ export const useAuthStatus = ({
     // first decide the flag for every other caller (mount-order dependent), leaking
     // the anonymous no-refresh behaviour onto guarded pages.
     queryKey: anonymousAllowed
-      ? ['auth', 'status', 'anonymous']
-      : ['auth', 'status'],
+      ? [...AUTH_STATUS_QUERY_KEY, 'anonymous']
+      : AUTH_STATUS_QUERY_KEY,
     queryFn: () => checkAuthStatus({ anonymousAllowed }),
-    staleTime: 60 * 1000,
+    staleTime: AUTH_STATUS_STALE_TIME,
   });
 };
 
