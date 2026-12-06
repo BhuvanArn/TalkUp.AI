@@ -17,6 +17,14 @@ const activeOption = (input: HTMLElement) => {
 
 describe('TimeComboBox', () => {
   describe('roles and names', () => {
+    it('keeps the scrolling list out of the tab order', () => {
+      // Recent Chrome makes a scroll box a tab stop; Tab would then land on
+      // the list the blur hides and drop focus to <body>.
+      const { input } = setup();
+      fireEvent.click(input);
+      expect(screen.getByRole('listbox')).toHaveAttribute('tabindex', '-1');
+    });
+
     it('is a collapsed combobox controlling a hidden listbox', () => {
       const { input } = setup();
 
@@ -81,6 +89,27 @@ describe('TimeComboBox', () => {
   });
 
   describe('mouse', () => {
+    it('keeps focus in the input on any press in the list', () => {
+      const { input } = setup('09:00');
+      fireEvent.click(input);
+
+      // false = default prevented, so the input is not blurred (and committed)
+      // before the click on an option lands.
+      expect(
+        fireEvent.mouseDown(screen.getByRole('option', { name: '09:15' })),
+      ).toBe(false);
+      expect(fireEvent.mouseDown(screen.getByRole('listbox'))).toBe(false);
+    });
+
+    it('closes when pressing outside', () => {
+      const { input } = setup('09:00');
+      fireEvent.click(input);
+
+      fireEvent.mouseDown(document.body);
+
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('picks a clicked option and closes', () => {
       const { input, onChange } = setup('09:00');
 
@@ -125,6 +154,27 @@ describe('TimeComboBox', () => {
       expect(onChange).toHaveBeenCalledWith('14:45');
       expect(input).toHaveValue('14:45');
       expect(input).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('picks the active option with Alt+ArrowUp', () => {
+      const { input, onChange } = setup('14:30');
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      fireEvent.keyDown(input, { key: 'ArrowUp', altKey: true });
+
+      expect(onChange).toHaveBeenCalledWith('14:45');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('ignores Enter while an IME is composing', () => {
+      const { input, onChange } = setup('09:00');
+      fireEvent.change(input, { target: { value: '1430' } });
+
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('jumps with Home, End, PageUp and PageDown while open', () => {
@@ -217,13 +267,28 @@ describe('TimeComboBox', () => {
       expect(onChange).toHaveBeenCalledWith('14:10');
     });
 
-    it('starts arrow navigation from the typed time', () => {
+    it('starts arrow navigation from the typed time, in the arrow direction', () => {
       const { input } = setup('08:00');
 
       fireEvent.change(input, { target: { value: '1410' } });
       fireEvent.keyDown(input, { key: 'ArrowDown' });
-
       expect(activeOption(input)).toHaveTextContent('14:15');
+
+      fireEvent.change(input, { target: { value: '1410' } });
+      fireEvent.keyDown(input, { key: 'ArrowUp' });
+      expect(activeOption(input)).toHaveTextContent('14:00');
+    });
+
+    it('shows a new value from the parent', () => {
+      const { rerender } = render(
+        <TimeComboBox value="09:00" onChange={vi.fn()} aria-label="End" />,
+      );
+      rerender(
+        <TimeComboBox value="10:30" onChange={vi.fn()} aria-label="End" />,
+      );
+      expect(screen.getByRole('combobox', { name: 'End' })).toHaveValue(
+        '10:30',
+      );
     });
 
     it.each([
@@ -233,6 +298,8 @@ describe('TimeComboBox', () => {
       ['14h05', '14:05'],
       ['14:', '14:00'],
       ['2599', '23:59'],
+      ['14:30:00', '14:30'],
+      ['14:30:', '14:30'],
     ])('reads "%s" as %s when leaving the field', (typed, expected) => {
       const { input, onChange } = setup('08:00');
 

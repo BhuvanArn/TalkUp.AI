@@ -79,6 +79,15 @@ const nearestOptionIndex = (minutes: number): number =>
   Math.min(Math.round(minutes / STEP_MINUTES), LAST_OPTION);
 
 /**
+ * The option an arrow lands on first from a time between quarters: the next
+ * quarter going down the list (later), the previous one going up (earlier).
+ */
+const directedOptionIndex = (minutes: number, direction: 1 | -1): number =>
+  direction === 1
+    ? Math.min(Math.ceil(minutes / STEP_MINUTES), LAST_OPTION)
+    : Math.floor(minutes / STEP_MINUTES);
+
+/**
  * Time field: type a time freely, or pick a quarter hour from the list.
  *
  * Follows the WAI-ARIA 1.2 editable combobox with a listbox popup. Typing
@@ -148,16 +157,17 @@ export const TimeComboBox = ({
       ?.scrollIntoView?.({ block: 'nearest' });
   }, [activeIndex, listboxId]);
 
-  /** The option the list starts from: the typed time if any, else the value. */
-  const currentIndex = () =>
-    nearestOptionIndex(
-      parseTypedMinutes(inputValue) ?? parseTypedMinutes(value) ?? 0,
-    );
+  /** The time the list starts from: the typed time if any, else the value. */
+  const currentMinutes = () =>
+    parseTypedMinutes(inputValue) ?? parseTypedMinutes(value) ?? 0;
+  const currentIndex = () => nearestOptionIndex(currentMinutes());
+  const firstIndex = (direction: 1 | -1) =>
+    directedOptionIndex(currentMinutes(), direction);
 
-  const open = (withActive: boolean) => {
-    const index = currentIndex();
-    setAnchorIndex(index);
-    setActiveIndex(withActive ? index : null);
+  /** Opens the list, with the first option in `direction` active if given. */
+  const open = (direction?: 1 | -1) => {
+    setAnchorIndex(currentIndex());
+    setActiveIndex(direction ? firstIndex(direction) : null);
     setIsOpen(true);
   };
 
@@ -188,15 +198,13 @@ export const TimeComboBox = ({
     // Keep digits and the colon only.
     raw = raw.replace(/[^0-9:]/g, '');
 
+    // One colon at most ("14:30:00" pasted → "14:30"), two digits each side;
+    // without a colon, four digits ("1430").
     const parts = raw.split(':');
-    if (parts.length > 2) {
-      raw = `${parts[0]}:${parts.slice(1).join('').slice(0, 2)}`;
-    }
-    if (parts.length === 2) {
-      raw = `${parts[0].slice(0, 2)}:${parts[1].slice(0, 2)}`;
-    } else {
-      raw = raw.slice(0, 4);
-    }
+    raw =
+      parts.length >= 2
+        ? `${parts[0].slice(0, 2)}:${parts.slice(1).join('').slice(0, 2)}`
+        : raw.slice(0, 4);
 
     setInputValue(raw);
     const minutes = parseTypedMinutes(raw);
@@ -213,13 +221,17 @@ export const TimeComboBox = ({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // An IME is still composing: its Enter confirms the composition.
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
         if (!isOpen) {
-          open(!event.altKey);
+          open(event.altKey ? undefined : 1);
         } else if (activeIndex === null) {
-          setActiveIndex(currentIndex());
+          setActiveIndex(firstIndex(1));
         } else {
           move((from) => from + 1);
         }
@@ -227,7 +239,7 @@ export const TimeComboBox = ({
       case 'ArrowUp':
         event.preventDefault();
         if (!isOpen) {
-          open(true);
+          open(-1);
         } else if (event.altKey) {
           if (activeIndex === null) {
             commitTyped();
@@ -235,7 +247,7 @@ export const TimeComboBox = ({
             choose(TIME_OPTIONS[activeIndex]);
           }
         } else if (activeIndex === null) {
-          setActiveIndex(currentIndex());
+          setActiveIndex(firstIndex(-1));
         } else {
           move((from) => from - 1);
         }
@@ -305,7 +317,7 @@ export const TimeComboBox = ({
         }
         onClick={() => {
           if (!isOpen) {
-            open(false);
+            open();
           }
         }}
         onChange={handleInputChange}
@@ -321,6 +333,12 @@ export const TimeComboBox = ({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         hidden={!isOpen}
+        // A scrolling box is a tab stop in recent Chrome: Tab would land on
+        // the list, which the blur commit then hides, dropping focus to <body>.
+        tabIndex={-1}
+        // Keep focus in the input on any press in the list (options, padding,
+        // border): a blur would commit and close it before the click lands.
+        onMouseDown={(event) => event.preventDefault()}
         className="absolute z-50 w-full mt-1 py-1 bg-background border border-border-strong rounded-button max-h-47.5 overflow-y-auto custom-scrollbar"
       >
         {TIME_OPTIONS.map((time, index) => {
@@ -334,8 +352,6 @@ export const TimeComboBox = ({
               id={optionId(index)}
               role="option"
               aria-selected={isSelected}
-              // Keep focus in the input: the click picks, no blur commit first.
-              onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(time)}
               className={cn(
                 'flex h-9 items-center justify-between border-l-3 border-transparent px-3 text-body-m text-text cursor-pointer hover:bg-surface-raised',
