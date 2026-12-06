@@ -1,6 +1,7 @@
 import { AUTH_STATUS_QUERY_KEY } from '@/config/auth-status';
 import { APP_HOME } from '@/config/routes.config';
 import { queryClient } from '@/services/query-client';
+import { onlineManager } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -355,6 +356,53 @@ describe('auth.guards', () => {
       await expect(createAuthGuard('/dashboard')()).resolves.toBeUndefined();
       await inFlight;
       expect(axiosGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a cached matching role through a role-gated route without a request', async () => {
+      getRouteConfigMock.mockReturnValue({
+        requiresAuth: true,
+        roles: ['admin'],
+      });
+      cache({ ...SIGNED_IN, role: 'admin' });
+      await expect(createAuthGuard('/organization')()).resolves.toBeUndefined();
+      expect(axiosGet).not.toHaveBeenCalled();
+    });
+
+    it('lets a stale signed-out visitor open a public page and revalidates in the background', async () => {
+      cache(SIGNED_OUT, Date.now() - 10 * 60 * 1000);
+      axiosGet.mockReturnValue(new Promise(() => {}));
+      await expect(createPublicRouteGuard('/login')()).resolves.toBeUndefined();
+      expect(axiosGet).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the server directly when offline instead of waiting for the network', async () => {
+      getRouteConfigMock.mockReturnValue({ requiresAuth: true });
+      onlineManager.setOnline(false);
+      try {
+        axiosGet.mockRejectedValue(new Error('offline'));
+        // Before the fallback, the paused query never settled and this timed out.
+        await expect(createAuthGuard('/dashboard')()).rejects.toThrow(
+          'REDIRECT',
+        );
+        expect(redirectMock).toHaveBeenCalledWith({
+          to: '/login',
+          search: { redirect: '/dashboard' },
+        });
+      } finally {
+        onlineManager.setOnline(true);
+      }
+    });
+
+    it('still answers when a cache clear cancels its request mid-flight', async () => {
+      getRouteConfigMock.mockReturnValue({ requiresAuth: true });
+      axiosGet
+        .mockReturnValueOnce(new Promise(() => {}))
+        .mockResolvedValue({ data: { authenticated: true } });
+      const guard = createAuthGuard('/dashboard')();
+      // Login and logout clear the cache, which cancels the query in flight.
+      queryClient.clear();
+      await expect(guard).resolves.toBeUndefined();
+      expect(axiosGet).toHaveBeenCalledTimes(2);
     });
 
     it('caches what it fetched for the next guard', async () => {

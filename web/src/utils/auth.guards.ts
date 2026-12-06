@@ -6,6 +6,7 @@ import { APP_HOME, getRouteConfig } from '@/config/routes.config';
 import axiosInstance from '@/services/axiosInstance';
 import { queryClient } from '@/services/query-client';
 import { emit as emitAuth } from '@/utils/authEmitter';
+import { onlineManager } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import axios from 'axios';
 
@@ -90,7 +91,8 @@ const authStatusQuery = {
  *
  * A cached status that lets the visitor through is used as is: a navigation
  * inside the app then waits for no round trip. Once stale it is revalidated in
- * the background, as the guards used to do on every navigation.
+ * the background; that answer updates the cache but moves no one by itself (a
+ * 401 still reaches /login through the axios interceptor).
  *
  * A redirect is never decided on cached data. When the cached status would move
  * the visitor (signed out on a protected route, signed in on /login, a role that
@@ -100,12 +102,17 @@ const authStatusQuery = {
  *
  * Login, email verification and logout clear the cache, so a previous session's
  * status never survives a sign-in in this tab. A sign-in, sign-out or account
- * switch in another tab is only seen here at the next revalidation (stale time,
- * window focus); until then this tab may still show the previous account's
- * pages. They stay empty of its data: the API checks the session on every call,
- * a 401 takes the interceptor's refresh-then-/login path and a role it refuses
- * answers 403. Before guards read this cache, the same stale status already
- * drove what those pages rendered (`useAuthStatus`).
+ * switch in another tab is only seen here once the status goes stale (60 s);
+ * until then this tab may open the previous account's pages and show what it
+ * had cached for them, until a refetch is refused (401 → refresh → /login, or
+ * 403). Before guards read this cache, the same stale status already drove what
+ * those pages rendered (`useAuthStatus`).
+ *
+ * Two cases fall back to a direct `checkAuthStatus()`, which answers whatever
+ * happens, as guards did before: offline, where React Query would pause the
+ * request and hold the navigation until the network returns; and a
+ * `queryClient.clear()` (login, logout) cancelling the request mid-flight, which
+ * would otherwise make the guard throw something other than a redirect.
  */
 const guardAuthStatus = async (
   letsThrough: (status: AuthStatus) => boolean,
@@ -117,7 +124,13 @@ const guardAuthStatus = async (
     return cached;
   }
 
-  return queryClient.fetchQuery({ ...authStatusQuery, staleTime: 0 });
+  if (!onlineManager.isOnline()) {
+    return checkAuthStatus();
+  }
+
+  return queryClient
+    .fetchQuery({ ...authStatusQuery, staleTime: 0 })
+    .catch(() => checkAuthStatus());
 };
 
 /**
