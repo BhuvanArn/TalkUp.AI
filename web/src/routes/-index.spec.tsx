@@ -1,5 +1,6 @@
 import { APP_HOME } from '@/config/routes.config';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { resetHeroVariant } from '@/utils/analytics';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   Outlet,
@@ -20,11 +21,22 @@ const Landing = Route.options.component!;
 
 beforeAll(() => Landing.preload?.());
 
-const axiosGet = vi.hoisted(() => vi.fn());
+const { axiosGet, trackHeroView } = vi.hoisted(() => ({
+  axiosGet: vi.fn(),
+  trackHeroView: vi.fn(),
+}));
 
 vi.mock('@/services/axiosInstance', () => ({
   default: { get: axiosGet },
 }));
+
+vi.mock('@/utils/analytics', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/utils/analytics')>();
+  return {
+    ...actual,
+    trackHeroView: (variant: string) => trackHeroView(variant),
+  };
+});
 
 const authStatusCall = (call: unknown[]) =>
   String(call[0]).includes('/auth/status');
@@ -38,10 +50,15 @@ const hangOnAuthStatus = () => {
   });
 };
 
-const renderLanding = async () => {
+const renderLanding = async (seed?: {
+  isAuthenticated: boolean;
+  role: string | null;
+  organizationId: string | null;
+}) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (seed) queryClient.setQueryData(['auth', 'status'], seed);
   const rootRoute = createRootRoute({
     component: () => <Outlet />,
   });
@@ -73,6 +90,9 @@ const renderLanding = async () => {
 describe('Landing route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    sessionStorage.clear();
+    resetHeroVariant();
     hangOnAuthStatus();
   });
 
@@ -126,7 +146,87 @@ describe('Landing route', () => {
     expect(axiosGet.mock.calls.filter(authStatusCall)).toHaveLength(1);
   });
 
-  it('leaves the landing visible when auth status errors', async () => {
+  it('skips the landing when auth status is already signed in', async () => {
+    const { router } = await renderLanding({
+      isAuthenticated: true,
+      role: 'user',
+      organizationId: 'o1',
+    });
+
+    expect(
+      screen.queryByRole('navigation', { name: 'Main' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Analyze my CV and an offer' }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Applications' }),
+    ).toBeInTheDocument();
+    expect(trackHeroView).not.toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe(APP_HOME);
+  });
+
+  it('does not count a hero view before or after a signed-in redirect', async () => {
+    let resolveStatus: (value: unknown) => void = () => {};
+    axiosGet.mockImplementation((url: string) => {
+      if (String(url).includes('/auth/status')) {
+        return new Promise((resolve) => {
+          resolveStatus = resolve;
+        });
+      }
+      return Promise.resolve({ data: { totalAccounts: 0 } });
+    });
+
+    const { router } = await renderLanding();
+
+    expect(
+      await screen.findByRole('navigation', { name: 'Main' }),
+    ).toBeInTheDocument();
+    expect(trackHeroView).not.toHaveBeenCalled();
+    expect(localStorage.getItem('talkup.heroVariant')).toBeNull();
+
+    resolveStatus({
+      data: { authenticated: true, role: 'user', organizationId: 'o1' },
+    });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Applications' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(APP_HOME);
+    expect(trackHeroView).not.toHaveBeenCalled();
+    expect(localStorage.getItem('talkup.heroVariant')).toBeNull();
+  });
+
+  it('counts one hero view once auth status resolves to anonymous', async () => {
+    let resolveStatus: (value: unknown) => void = () => {};
+    axiosGet.mockImplementation((url: string) => {
+      if (String(url).includes('/auth/status')) {
+        return new Promise((resolve) => {
+          resolveStatus = resolve;
+        });
+      }
+      return Promise.resolve({ data: { totalAccounts: 0 } });
+    });
+
+    const { router } = await renderLanding();
+
+    expect(
+      await screen.findByRole('navigation', { name: 'Main' }),
+    ).toBeInTheDocument();
+    expect(trackHeroView).not.toHaveBeenCalled();
+
+    resolveStatus({ data: { authenticated: false } });
+
+    await waitFor(() => {
+      expect(trackHeroView).toHaveBeenCalledTimes(1);
+    });
+    expect(router.state.location.pathname).toBe('/');
+    expect(localStorage.getItem('talkup.heroVariant')).toMatch(/^[ab]:\d+$/);
+  });
+
+  it('resolves a rejected auth status to anonymous and keeps the landing', async () => {
+    // checkAuthStatus never throws. A rejected request becomes an anonymous
+    // status, so the landing stays up and the hero view counts.
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     axiosGet.mockImplementation((url: string) => {
       if (String(url).includes('/auth/status')) {
@@ -156,6 +256,7 @@ describe('Landing route', () => {
     expect(
       screen.queryByRole('heading', { name: 'Applications' }),
     ).not.toBeInTheDocument();
+    expect(trackHeroView).toHaveBeenCalledTimes(1);
     spy.mockRestore();
   });
 });
