@@ -173,6 +173,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Rhythm: 16 px between fields, 32 px before the primary button (`gap-4` + `mt-4` on the button).
 - A borderless input inside a decorated wrapper (icon + input, e.g. the CV job link): the wrapper carries `border-border-input` and the focus ring, the input carries the vertical padding so the label stays 8 px above it.
 - Always label controls (`htmlFor` / `id`).
+- Pick lists attached to a field (reference: `TimeComboBox`, #227) follow the WAI-ARIA combobox pattern: focus stays in the input, the active option is `aria-activedescendant`. Popup `bg-background` with a `border-border-strong` edge (no shadow, it would vanish in dark); options 36 px (`h-9`, `text-body-m text-text`), five visible; active option `surface-raised` + a 3 px accent bar on the left; chosen option semibold with a 16 px accent check, never a tint alone. Times are 24 h in every language, like the agenda.
 
 ### Cards and panels
 

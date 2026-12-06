@@ -112,7 +112,6 @@ export function GeneralSettings({
             </span>
             <BaseInput
               id="username"
-              autoComplete="username"
               name="username"
               value={accountUsername}
               readOnly
@@ -171,7 +170,6 @@ export function GeneralSettings({
         <InputMolecule
           inputType="selector"
           id="job-title"
-          autoComplete="organization-title"
           name="jobTitle"
           label={t('generalSettings.jobTitle')}
           value={jobTitle}

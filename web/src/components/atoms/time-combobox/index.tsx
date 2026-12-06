@@ -85,8 +85,8 @@ const nearestOptionIndex = (minutes: number): number =>
  * does not filter the list: it scrolls it to the nearest quarter hour, and
  * Enter, Tab or leaving the field keeps the typed time as is. ArrowDown/Up
  * (Alt+ArrowDown) open the list and move through the options, Home/End and
- * PageUp/PageDown jump, Enter picks the active option, Escape closes the list
- * and restores the previous time. Focus stays in the input throughout;
+ * PageUp/PageDown jump, Enter (or Alt+ArrowUp) picks the active option, Escape
+ * closes the list and restores the previous time. Focus stays in the input throughout;
  * `aria-activedescendant` points screen readers at the active option.
  * Times are 24 h in every language, like the agenda.
  */
@@ -321,7 +321,7 @@ export const TimeComboBox = ({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         hidden={!isOpen}
-        className="absolute z-50 w-full mt-1 py-1 bg-surface border border-border rounded-button shadow-lg max-h-47 overflow-y-auto custom-scrollbar"
+        className="absolute z-50 w-full mt-1 py-1 bg-background border border-border-strong rounded-button max-h-47.5 overflow-y-auto custom-scrollbar"
       >
         {TIME_OPTIONS.map((time, index) => {
           const isSelected = time === value;
@@ -338,14 +338,14 @@ export const TimeComboBox = ({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(time)}
               className={cn(
-                'flex items-center justify-between border-l-3 border-transparent px-3 py-2 text-body-m cursor-pointer text-idle hover:bg-surface-raised hover:text-active transition-colors',
-                isActive && 'border-accent bg-surface-raised text-active',
-                isSelected && 'font-semibold text-active',
+                'flex h-9 items-center justify-between border-l-3 border-transparent px-3 text-body-m text-text cursor-pointer hover:bg-surface-raised',
+                isActive && 'border-accent bg-surface-raised',
+                isSelected && 'font-semibold',
               )}
             >
               {time}
               {isSelected && (
-                <Icon icon="check" size="xs" color="accent" aria-hidden />
+                <Icon icon="check" size="sm" color="accent" aria-hidden />
               )}
             </li>
           );
