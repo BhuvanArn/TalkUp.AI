@@ -190,6 +190,25 @@ describe('auth mutations analytics', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/' });
   });
 
+  it.each(['//evil.example', '/\\evil.example', 'https://evil.example/phish'])(
+    'ignores an off-app redirect after login (%s)',
+    async (redirect) => {
+      window.history.replaceState(
+        {},
+        '',
+        `/login?redirect=${encodeURIComponent(redirect)}`,
+      );
+      const { result } = renderHook(() => usePostLogin(), { wrapper });
+      await act(() =>
+        result.current.mutateAsync({
+          email: 'lea@example.com',
+          password: 'Secret123!',
+        }),
+      );
+      expect(navigate).toHaveBeenCalledWith({ to: APP_HOME });
+    },
+  );
+
   it('sends no personal data with the events', async () => {
     const { result } = renderHook(() => usePostRegister(), { wrapper });
     await act(() =>

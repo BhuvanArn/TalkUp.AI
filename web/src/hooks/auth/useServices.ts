@@ -4,6 +4,7 @@ import AuthService from '@/services/auth/http';
 import { heroVariantData, trackEvent } from '@/utils/analytics';
 import { type AuthStatus, checkAuthStatus } from '@/utils/auth.guards';
 import { extractErrorMessage } from '@/utils/error';
+import { inAppPath } from '@/utils/in-app-path';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import i18next from 'i18next';
@@ -255,10 +256,11 @@ export const usePostLogin = () => {
       toast.success(i18next.t('auth:toasts.loginSucceeded'));
 
       const search = new URLSearchParams(window.location.search);
-      // An explicit `?redirect=` still wins, including a redirect back to the
-      // landing. Only a missing param goes to the signed-in home, so login
-      // does not paint the guest page while auth status is fetched again.
-      const redirectTo = search.get('redirect') || APP_HOME;
+      // An explicit in-app `?redirect=` still wins, including a redirect back
+      // to the landing. A missing, external, protocol-relative (`//`) or
+      // backslash (`/\`) value goes to the signed-in home, so login does not
+      // paint the guest page while auth status is fetched again.
+      const redirectTo = inAppPath(search.get('redirect'));
       router.navigate({ to: redirectTo });
     },
     onError: (error) => {

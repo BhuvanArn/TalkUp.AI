@@ -34,4 +34,18 @@ describe('verify-email search', () => {
       redirect: APP_HOME,
     });
   });
+
+  it('rejects a protocol-relative redirect', () => {
+    expect(validateSearch({ redirect: '//evil.example' })).toEqual({
+      email: '',
+      redirect: APP_HOME,
+    });
+  });
+
+  it('rejects a backslash redirect', () => {
+    expect(validateSearch({ redirect: '/\\evil.example' })).toEqual({
+      email: '',
+      redirect: APP_HOME,
+    });
+  });
 });
