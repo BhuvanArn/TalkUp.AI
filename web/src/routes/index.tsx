@@ -14,6 +14,8 @@ import { Navigate, createFileRoute } from '@tanstack/react-router';
  * key splits and the status is fetched twice. A pending or failed status
  * leaves the landing up. On a cold load a signed-in visitor can see the
  * landing until the response arrives; a warm cache redirects on first render.
+ * The hero still paints its headline in that interval, and records the view
+ * only once this query says the visitor is signed out.
  */
 const LandingRoute = () => {
   const { data } = useAuthStatus();
