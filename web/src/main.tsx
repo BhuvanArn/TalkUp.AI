@@ -2,9 +2,10 @@ import ToasterConfig from '@/components/atoms/toaster';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { initI18n } from '@/i18n';
+import { queryClient } from '@/services/query-client';
 import '@/styles/index';
 import { initAnalytics, trackPageview } from '@/utils/analytics';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { StrictMode } from 'react';
@@ -15,8 +16,6 @@ import { routeTree } from './routeTree.gen';
 initAnalytics();
 // Synchronous (bundled resources): the language is set before the first render.
 initI18n();
-
-const queryClient = new QueryClient();
 
 const router = createRouter({
   routeTree,
