@@ -26,7 +26,7 @@ docs {
   - ready: matchScore is set.
   - pending: the roadmap is being generated. New applications start it at
     creation; older ones without a roadmap are started by this read, at most
-    2 at a time per user, newest first. Poll this list until it changes.
+    2 at a time per user, most recently updated first. Poll this list until it changes.
   - failed: no score on its way (generation failed, or no offer nor CV to
     compare). A list read retries a failed one once, 10 minutes after the
     failure (it is pending while that runs); GET :id/roadmap always retries.

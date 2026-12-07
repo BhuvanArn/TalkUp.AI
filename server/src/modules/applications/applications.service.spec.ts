@@ -689,8 +689,14 @@ describe("ApplicationsService", () => {
 
       expect(applicationRepo.update).toHaveBeenCalledWith(
         { application_id: "new" },
-        { roadmap: expect.objectContaining({ match_score: 62 }) },
+        {
+          roadmap: expect.objectContaining({ match_score: 62 }),
+          updated_at: expect.any(Function),
+        },
       );
+      // updated_at is set to itself: a score landing does not reorder the list.
+      const [, written] = (applicationRepo.update as jest.Mock).mock.calls[0];
+      expect(written.updated_at()).toBe("updated_at");
       expect(row.roadmap?.match_score).toBe(62);
       expect(service.matchScoreStatus(row)).toBe("ready");
     });
@@ -786,7 +792,7 @@ describe("ApplicationsService", () => {
       expect(service.matchScoreStatus(row)).toBe("failed");
     });
 
-    it("starts missing roadmaps from the list, newest first, at most two at a time", async () => {
+    it("starts missing roadmaps from the list, most recently updated first, at most two at a time", async () => {
       const rows = [
         pendingRow("a1"),
         { ...pendingRow("ready"), roadmap: { match_score: 50 } },
@@ -877,6 +883,73 @@ describe("ApplicationsService", () => {
         clock.mockRestore();
       }
     });
+
+    it("drops a generation made stale by a re-create, and lets the list retry the new one once", async () => {
+      const cv = (desired_job: string) => ({
+        desired_job,
+        resume: "r",
+        experiences: [],
+        education: [],
+        technical_skills: [],
+        languages: [],
+      });
+      const existing = {
+        ...pendingRow("a1"),
+        offer_url: "https://example.com/job",
+        cv_details: cv("old role"),
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
+      applicationRepo.find = jest.fn().mockResolvedValue([existing]);
+      jest.spyOn(service["logger"], "warn").mockImplementation(() => undefined);
+      let now = 1_000_000;
+      const clock = jest.spyOn(Date, "now").mockImplementation(() => now);
+      try {
+        // A generation from the old CV is running when the offer is sent again.
+        const resolvers = deferGroq();
+        const stale = service.getRoadmap("u1", "a1");
+        cvRepo.findOne = jest.fn().mockResolvedValue(cv("new role"));
+        await service.create("u1", { url: "https://example.com/job" });
+        expect(mockGroqCreate).toHaveBeenCalledTimes(2);
+
+        // The old one lands first: not written, and it frees nothing.
+        resolvers[0](roadmapReply);
+        await stale;
+        expect(applicationRepo.update).not.toHaveBeenCalledWith(
+          { application_id: "a1" },
+          expect.objectContaining({ roadmap: expect.anything() }),
+        );
+        expect(service.matchScoreStatus(existing)).toBe("pending");
+
+        // The re-create generation fails: failed, then one list retry later.
+        mockGroqCreate.mockReset();
+        resolvers[1](Promise.reject(new Error("groq down")));
+        await flush();
+        expect(service.matchScoreStatus(existing)).toBe("failed");
+        mockGroqCreate.mockResolvedValueOnce(roadmapReply);
+        now += FAILED_ROADMAP_RETRY_MS;
+        await service.listForUser("u1");
+        await flush();
+        expect(mockGroqCreate).toHaveBeenCalledTimes(1);
+        expect(service.matchScoreStatus(existing)).toBe("ready");
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
+    it("neither writes nor marks failed a generation for a removed application", async () => {
+      const row = pendingRow("a1");
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      const resolvers = deferGroq();
+      const running = service.getRoadmap("u1", "a1");
+      await service.remove("u1", "a1");
+
+      resolvers[0](roadmapReply);
+      await running;
+      expect(applicationRepo.update).not.toHaveBeenCalled();
+      expect(service["failedRoadmaps"].size).toBe(0);
+      expect(service["inFlightRoadmaps"].size).toBe(0);
+      expect(service["generationTokens"].size).toBe(0);
+    });
   });
 
   describe("updateApplication", () => {
@@ -886,7 +959,11 @@ describe("ApplicationsService", () => {
         user_id: "u1",
         status: ApplicationStatus.SENT,
       } as application;
-      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      const saved = { ...row, status: ApplicationStatus.INTERVIEW };
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce(saved);
 
       const updated = await service.updateApplication("u1", "a1", {
         status: ApplicationStatus.INTERVIEW,
@@ -895,8 +972,14 @@ describe("ApplicationsService", () => {
       expect(applicationRepo.findOne).toHaveBeenCalledWith({
         where: { application_id: "a1", user_id: "u1" },
       });
-      expect(updated.status).toBe(ApplicationStatus.INTERVIEW);
-      expect(applicationRepo.save).toHaveBeenCalledWith(row);
+      // Only the changed column: a roadmap written meanwhile survives.
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: "a1" },
+        { status: ApplicationStatus.INTERVIEW },
+      );
+      expect(applicationRepo.save).not.toHaveBeenCalled();
+      // The response is the row read back after the write.
+      expect(updated).toBe(saved);
     });
 
     it("sets the interview date and can clear it", async () => {
@@ -908,15 +991,28 @@ describe("ApplicationsService", () => {
       } as application;
       applicationRepo.findOne = jest.fn().mockResolvedValue(row);
 
-      const set = await service.updateApplication("u1", "a1", {
+      await service.updateApplication("u1", "a1", {
         interviewAt: "2026-07-15T14:00:00.000Z",
       });
-      expect(set.interview_at).toEqual(new Date("2026-07-15T14:00:00.000Z"));
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { interview_at: new Date("2026-07-15T14:00:00.000Z") },
+      );
 
-      const cleared = await service.updateApplication("u1", "a1", {
-        interviewAt: null,
-      });
-      expect(cleared.interview_at).toBeNull();
+      await service.updateApplication("u1", "a1", { interviewAt: null });
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { interview_at: null },
+      );
+    });
+
+    it("writes nothing when no change is given", async () => {
+      const row = { application_id: "a1", user_id: "u1" } as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      await expect(service.updateApplication("u1", "a1", {})).resolves.toBe(
+        row,
+      );
+      expect(applicationRepo.update).not.toHaveBeenCalled();
     });
 
     it("throws NotFound for an application owned by someone else", async () => {
@@ -1135,7 +1231,7 @@ describe("ApplicationsService", () => {
       expect(row.roadmap).toEqual(result);
       expect(applicationRepo.update).toHaveBeenCalledWith(
         { application_id: "a1" },
-        { roadmap: result },
+        { roadmap: result, updated_at: expect.any(Function) },
       );
       expect(applicationRepo.save).not.toHaveBeenCalled();
     });
@@ -1406,7 +1502,7 @@ describe("ApplicationsService", () => {
       expect(row.roadmap).toEqual(result);
       expect(applicationRepo.update).toHaveBeenCalledWith(
         { application_id: "a1" },
-        { roadmap: result },
+        { roadmap: result, updated_at: expect.any(Function) },
       );
       expect(applicationRepo.save).not.toHaveBeenCalled();
     });
@@ -1458,7 +1554,7 @@ describe("ApplicationsService", () => {
       expect(row.roadmap).toEqual(result);
       expect(applicationRepo.update).toHaveBeenCalledWith(
         { application_id: "a1" },
-        { roadmap: result },
+        { roadmap: result, updated_at: expect.any(Function) },
       );
       expect(applicationRepo.save).not.toHaveBeenCalled();
     });
