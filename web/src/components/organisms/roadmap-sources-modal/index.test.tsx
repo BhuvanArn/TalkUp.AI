@@ -29,6 +29,7 @@ const baseApplication: Application = {
   appliedAt: '2026-07-09T00:00:00.000Z',
   interviewAt: null,
   updatedAt: '2026-07-09T00:00:00.000Z',
+  matchScore: null,
 };
 
 describe('RoadmapSourcesModal', () => {

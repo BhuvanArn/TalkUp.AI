@@ -341,4 +341,37 @@ describe('TimeComboBox', () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  it('names the input from aria-label and forwards id', () => {
+    render(
+      <TimeComboBox
+        id="start-time"
+        value="09:00"
+        onChange={vi.fn()}
+        aria-label="Start time"
+      />,
+    );
+
+    const input = screen.getByRole('textbox', { name: 'Start time' });
+    expect(input).toHaveAttribute('id', 'start-time');
+    expect(input).toHaveAttribute('aria-label', 'Start time');
+  });
+
+  it('names the input from aria-labelledby', () => {
+    render(
+      <>
+        <span id="end-time-label">End time</span>
+        <TimeComboBox
+          value="10:00"
+          onChange={vi.fn()}
+          aria-labelledby="end-time-label"
+        />
+      </>,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'End time' })).toHaveAttribute(
+      'aria-labelledby',
+      'end-time-label',
+    );
+  });
 });

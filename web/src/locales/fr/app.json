@@ -82,7 +82,12 @@
         "interview": "Déposez une carte ici quand un entretien est prévu",
         "rejected": "Les refus sont archivés ici. L’entraînement, lui, vous reste acquis",
         "sent": "Déposez une carte ici, ou lancez une nouvelle analyse"
-      }
+      },
+      "hide": "Masquer",
+      "noneHere": "Aucune ici",
+      "rejectedHidden_one": "{{count}} masquée : les refus restent à l’écart.",
+      "rejectedHidden_other": "{{count}} masquées : les refus restent à l’écart.",
+      "show": "Afficher"
     },
     "card": {
       "actions": "Actions sur la candidature",
@@ -120,13 +125,59 @@
     "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
     "new": "Nouvelle candidature",
+    "results": {
+      "bringsBack_one": "ramène 1 candidature : {{name}}",
+      "bringsBack_other": "ramène {{count}} candidatures",
+      "clearAll": "Tout effacer",
+      "empty": "Aucune candidature ne correspond",
+      "matchFilters_one": "{{count}} candidature sur {{total}} correspond à vos filtres",
+      "matchFilters_other": "{{count}} candidatures sur {{total}} correspondent à vos filtres",
+      "matchQuery_one": "{{count}} candidature sur {{total}} correspond à « {{query}} »",
+      "matchQuery_other": "{{count}} candidatures sur {{total}} correspondent à « {{query}} »",
+      "remove": {
+        "company": "Retirer le filtre Entreprise",
+        "interview": "Retirer le filtre Date d’entretien",
+        "q": "Effacer la recherche",
+        "status": "Retirer le filtre Statut"
+      },
+      "removeOne": "Retirez-en un :"
+    },
     "status": {
       "accepted": "Acceptée",
       "interview": "Entretien",
       "rejected": "Refusée",
       "sent": "Envoyée"
     },
+    "table": {
+      "company": "Entreprise",
+      "interview": "Entretien",
+      "interviewNotSet": "À fixer",
+      "match": "Compatibilité",
+      "none": "Aucun",
+      "role": "Poste",
+      "status": "Statut",
+      "updated": "Mise à jour"
+    },
     "title": "Candidatures",
+    "toolbar": {
+      "board": "Colonnes",
+      "clear": "Effacer",
+      "clearSearch": "Effacer la recherche",
+      "company": "Entreprise",
+      "filters": "Filtres",
+      "interview": "Date d’entretien",
+      "interviewOptions": {
+        "month": "Ce mois-ci",
+        "none": "Sans date",
+        "past": "Passé",
+        "week": "Cette semaine"
+      },
+      "search": "Rechercher une candidature",
+      "selected": "{{label}} · {{count}}",
+      "status": "Statut",
+      "table": "Tableau",
+      "view": "Affichage"
+    },
     "upcomingInterviews_one": "{{count}} entretien à venir",
     "upcomingInterviews_other": "{{count}} entretiens à venir"
   },

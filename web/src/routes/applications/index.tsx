@@ -1,6 +1,21 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { ApplicationsToolbar } from '@/components/molecules/applications-toolbar';
 import { ApplicationsKanban } from '@/components/organisms/applications-kanban';
+import { ApplicationsTable } from '@/components/organisms/applications-table';
+import {
+  DEFAULT_SORT,
+  MIN_APPLICATIONS_FOR_FILTERS,
+  activeFacets,
+  filterApplications,
+  firstDir,
+  parseApplicationsSearch,
+  withoutFacet,
+} from '@/services/applications/filters';
+import type {
+  ApplicationsSearch,
+  Facet,
+} from '@/services/applications/filters';
 import {
   useApplications,
   useDeleteApplication,
@@ -9,22 +24,56 @@ import {
 } from '@/services/applications/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { Link, createFileRoute } from '@tanstack/react-router';
+import type { ParseKeys } from 'i18next';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/applications/')({
+  validateSearch: parseApplicationsSearch,
   beforeLoad: createAuthGuard('/applications'),
   component: ApplicationsPage,
 });
 
+const REMOVE_FACET_KEYS = {
+  q: 'applications.results.remove.q',
+  status: 'applications.results.remove.status',
+  company: 'applications.results.remove.company',
+  interview: 'applications.results.remove.interview',
+} as const satisfies Record<Facet, ParseKeys<'app'>>;
+
+/** The Rejected column starts folded; the choice is kept on this device. */
+const REJECTED_COLLAPSED_KEY = 'talkup.applications.rejectedCollapsed';
+
+const readRejectedCollapsed = () => {
+  try {
+    return localStorage.getItem(REJECTED_COLLAPSED_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+};
+
+/** Drops empty values so the URL only carries what is set. */
+const compact = (search: ApplicationsSearch): ApplicationsSearch =>
+  Object.fromEntries(
+    Object.entries(search).filter(
+      ([, value]) => value !== undefined && value !== '',
+    ),
+  );
+
 /**
- * Applications page: kanban of the user's real job applications, one column
- * per tracking status. Applications are created by the CV + offer analysis
- * flow (/cv-analysis).
+ * Applications page: the user's real job applications as a board (one column
+ * per tracking status) or a sortable table, with search and filters once there
+ * are a few (Figma Ap3 + Ap4). Search, filters, view and sort live in the URL.
+ * Applications are created by the CV + offer analysis flow (/cv-analysis).
  */
-function ApplicationsPage() {
+export function ApplicationsPage() {
   const { t } = useTranslation(['app', 'common']);
   const navigate = Route.useNavigate();
+  const search = Route.useSearch();
   const { data: applications, isLoading, isError } = useApplications();
+  const [rejectedCollapsed, setRejectedCollapsed] = useState(
+    readRejectedCollapsed,
+  );
   const updateStatus = useUpdateApplicationStatus();
   const updateInterviewAt = useUpdateApplicationInterviewAt();
   const deleteApplication = useDeleteApplication();
@@ -55,17 +104,157 @@ function ApplicationsPage() {
   const hasApplications = Boolean(applications && applications.length > 0);
   const isEmpty = Boolean(applications && applications.length === 0);
 
+  const all = applications ?? [];
+  const showFilters = all.length >= MIN_APPLICATIONS_FOR_FILTERS;
+  // Under the threshold the toolbar has no search or filters, so a stale URL
+  // must not narrow the list either.
+  const effective: ApplicationsSearch = showFilters
+    ? search
+    : { view: search.view, sort: search.sort, dir: search.dir };
+  // ...and is cleared, so it does not come back once there are 3 again.
+  const hasStaleFilters =
+    Boolean(applications) && !showFilters && activeFacets(search).length > 0;
+  useEffect(() => {
+    if (hasStaleFilters) clearAll();
+    // clearAll only writes the URL; rerun when the state flips, not per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasStaleFilters]);
+  const facets = activeFacets(effective);
+  const isFiltered = facets.length > 0;
+  const visible = filterApplications(all, effective);
+  // A search or filter that keeps rejected applications unfolds their column,
+  // so a hit is never hidden, and drops its Hide button: hiding what the
+  // filter asks for would do nothing.
+  const isRejectedForcedOpen =
+    isFiltered && visible.some((app) => app.status === 'rejected');
+  const sortKey = search.sort ?? DEFAULT_SORT.key;
+  const sortDir =
+    search.dir ?? (search.sort ? firstDir(search.sort) : DEFAULT_SORT.dir);
+
+  const setSearch = (patch: Partial<ApplicationsSearch>) => {
+    navigate({
+      search: (prev: ApplicationsSearch) => compact({ ...prev, ...patch }),
+      replace: true,
+    });
+  };
+
+  const clearAll = () =>
+    setSearch({
+      q: undefined,
+      status: undefined,
+      company: undefined,
+      interview: undefined,
+    });
+
+  const changeRejectedCollapsed = (collapsed: boolean) => {
+    setRejectedCollapsed(collapsed);
+    try {
+      localStorage.setItem(REJECTED_COLLAPSED_KEY, String(collapsed));
+    } catch {
+      // Private mode or blocked storage: the choice lasts for this visit.
+    }
+  };
+
+  // With no result, offer each single step back that would bring some back.
+  // Each one says what it brings back, so the user knows which to drop.
+  const reliefs = facets
+    .map((facet) => ({
+      facet,
+      back: filterApplications(all, withoutFacet(effective, facet)),
+    }))
+    .filter(({ back }) => back.length > 0);
+
+  const noResults = (
+    <div className="flex flex-col items-center gap-1 px-6 py-10 text-center">
+      <p className="text-body-l-strong text-text">
+        {t('applications.results.empty')}
+      </p>
+      {reliefs.length > 0 && facets.length > 1 && (
+        <p className="text-body-m text-text-weak">
+          {t('applications.results.removeOne')}
+        </p>
+      )}
+      {/* From sm up, a two-column grid: buttons share one width and the
+          counts line up, the whole block centered. */}
+      <ul className="mt-4 flex flex-col items-center gap-2 sm:grid sm:grid-cols-[auto_auto] sm:gap-x-3">
+        {reliefs.map(({ facet, back }) => (
+          <li
+            key={facet}
+            className="flex flex-col items-center gap-1 sm:col-span-2 sm:grid sm:grid-cols-subgrid sm:items-center sm:gap-x-3"
+          >
+            <Button
+              type="button"
+              variant="outlined"
+              color="neutral"
+              onClick={() => setSearch({ [facet]: undefined })}
+              className="sm:w-full"
+            >
+              {t(REMOVE_FACET_KEYS[facet])}
+            </Button>
+            <span className="text-body-m text-text-weak sm:text-left">
+              {t('applications.results.bringsBack', {
+                count: back.length,
+                name:
+                  back[0].companyName ?? t('applications.card.unknownCompany'),
+              })}
+            </span>
+          </li>
+        ))}
+        {reliefs.length === 0 && (
+          <li className="sm:col-span-2 sm:justify-self-center">
+            <Button
+              type="button"
+              variant="outlined"
+              color="neutral"
+              onClick={clearAll}
+            >
+              {t('applications.results.clearAll')}
+            </Button>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+
   return (
     <div className="flex min-h-full flex-col p-6">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-h4 text-text">{t('applications.title')}</h2>
           {hasApplications && (
-            <p className="text-body-s text-text-weaker mt-1">
-              {t('applications.count', { count: applications!.length })}
-              {interviewCount > 0
-                ? ` · ${t('applications.upcomingInterviews', { count: interviewCount })}`
-                : ''}
+            <p aria-live="polite" className="text-body-s text-text-weaker mt-1">
+              {isFiltered ? (
+                <>
+                  {effective.q
+                    ? t('applications.results.matchQuery', {
+                        count: visible.length,
+                        total: all.length,
+                        query: effective.q,
+                      })
+                    : t('applications.results.matchFilters', {
+                        count: visible.length,
+                        total: all.length,
+                      })}
+                  {' · '}
+                  <Button
+                    type="button"
+                    variant="text"
+                    color="accent"
+                    size="xs"
+                    onClick={clearAll}
+                    className="text-accent-hover"
+                  >
+                    {t('applications.results.clearAll')}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  {t('applications.count', { count: applications!.length })}
+                  {interviewCount > 0
+                    ? ` · ${t('applications.upcomingInterviews', { count: interviewCount })}`
+                    : ''}
+                </>
+              )}
             </p>
           )}
         </div>
@@ -148,19 +337,63 @@ function ApplicationsPage() {
       )}
 
       {hasApplications && (
-        <ApplicationsKanban
-          applications={applications!}
-          pendingIds={pendingIds}
-          onStatusChange={(applicationId, status) =>
-            updateStatus.mutate({ applicationId, status })
-          }
-          onDelete={(applicationId) => deleteApplication.mutate(applicationId)}
-          onInterviewAtChange={(applicationId, interviewAt) =>
-            updateInterviewAt.mutate({ applicationId, interviewAt })
-          }
-          onOpenTraining={openTraining}
+        <ApplicationsToolbar
+          applications={all}
+          search={effective}
+          onSearchChange={setSearch}
+          showFilters={showFilters}
         />
       )}
+
+      {hasApplications &&
+        isFiltered &&
+        visible.length === 0 &&
+        (search.view ?? 'board') === 'board' && (
+          // Same surface as a board column, so the message sits where the
+          // cards would be.
+          <div className="bg-surface-raised rounded-card flex flex-1 items-center justify-center p-3">
+            {noResults}
+          </div>
+        )}
+
+      {hasApplications &&
+        (visible.length > 0 || isFiltered) &&
+        (search.view ?? 'board') === 'table' && (
+          <ApplicationsTable
+            applications={visible}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSortChange={(sort, dir) => setSearch({ sort, dir })}
+            query={effective.q}
+            onOpenTraining={openTraining}
+            emptyState={noResults}
+          />
+        )}
+
+      {hasApplications &&
+        (!isFiltered || visible.length > 0) &&
+        (search.view ?? 'board') === 'board' && (
+          <ApplicationsKanban
+            applications={visible}
+            query={effective.q}
+            isFiltered={isFiltered}
+            rejectedCollapsed={
+              isRejectedForcedOpen ? undefined : rejectedCollapsed
+            }
+            onRejectedCollapsedChange={changeRejectedCollapsed}
+            pendingIds={pendingIds}
+            onStatusChange={(applicationId, status) =>
+              updateStatus.mutate({ applicationId, status })
+            }
+            onDelete={(applicationId) =>
+              deleteApplication.mutate(applicationId)
+            }
+            onInterviewAtChange={(applicationId, interviewAt) =>
+              updateInterviewAt.mutate({ applicationId, interviewAt })
+            }
+            onOpenTraining={openTraining}
+          />
+        )}
     </div>
   );
 }
