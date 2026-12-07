@@ -12,26 +12,29 @@ import { NavSelectorProps } from './types';
  */
 export const NavSelector = ({
   label,
-  color,
+  statusClassName,
+  statusLabel,
   isExpanded,
   onToggle,
   isCollapsed,
 }: NavSelectorProps) => {
+  // A comma keeps the status from being read as a second word of the name.
+  const accessibleName = statusLabel ? `${label}, ${statusLabel}` : label;
+
   if (isCollapsed) {
     return (
-      // 32x24 hit area (WCAG 2.5.8) around the 32x16 coloured bar; the
-      // application name is the accessible name, the title its tooltip.
+      // 32x24 hit area (WCAG 2.5.8) around the 32x16 status-coloured bar;
+      // the name and status are the accessible name, the title its tooltip.
       <button
         type="button"
         onClick={onToggle}
         className="w-8 h-6 my-1 rounded-button flex items-center justify-center cursor-pointer mx-auto focus-ring"
-        title={label}
-        aria-label={label}
+        title={accessibleName}
+        aria-label={accessibleName}
         aria-expanded={isExpanded}
       >
         <span
-          className="w-8 h-4 rounded-button flex items-center justify-center"
-          style={{ backgroundColor: `${color}CC` }}
+          className={`w-8 h-4 rounded-button flex items-center justify-center transition-colors ${statusClassName}`}
         >
           <Icon
             icon={isExpanded ? 'caret-down' : 'caret-right'}
@@ -48,30 +51,33 @@ export const NavSelector = ({
       type="button"
       onClick={onToggle}
       aria-expanded={isExpanded}
-      className={`w-full px-3 py-2 rounded-button h-8 flex justify-between items-center transition-colors cursor-pointer focus-ring ${
+      className={`w-full px-3 py-2 rounded-button h-8 flex items-center gap-3 transition-colors cursor-pointer focus-ring ${
         isExpanded
           ? 'bg-surface-sidebar-active'
           : 'hover:bg-surface-sidebar-hover'
       }`}
+      aria-label={statusLabel ? accessibleName : undefined}
     >
-      <div className="flex items-center gap-3">
-        <div className="w-4 h-4 relative">
-          <div
-            className="w-4 h-4 rounded-full"
-            style={{
-              background: `${color}CC`,
-            }}
-          />
-        </div>
-        <span className="text-button-s text-idle">{label}</span>
-      </div>
-      <div className="w-4 h-4 relative">
+      <span
+        aria-hidden="true"
+        className={`w-4 h-4 shrink-0 rounded-full ${statusClassName}`}
+      />
+      <span
+        className="min-w-0 flex-1 truncate text-left text-button-s text-idle"
+        title={label}
+      >
+        {label}
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        {statusLabel ? (
+          <span className="text-label-s text-weaker">{statusLabel}</span>
+        ) : null}
         <Icon
           icon={isExpanded ? 'caret-down' : 'caret-right'}
           size="sm"
           color="neutral"
         />
-      </div>
+      </span>
     </button>
   );
 };

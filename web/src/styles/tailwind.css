@@ -5,6 +5,7 @@
 
 @source inline('{text,fill}-{primary,accent}');
 @source inline('{,hover:,active:}{bg,border,text}-{primary,accent,black,white,error,danger,warning,success,neutral,note-card,video-off}{,-hover,-active,-weak,-weaker}');
+@source inline('bg-status-sent');
 @source inline('bg-scrim/{40,50,60}');
 @source inline('{bg,border}-surface-sidebar{,-hover,-active}');
 @source inline('text-{idle,active,hover,weak,weaker,weakest}');
@@ -86,6 +87,11 @@
   --color-accent-weak: #eff1f6;
   --color-accent-weaker: #f0f4fa;
   --color-text-link: #2b70c9;
+
+  /* "Sent" status dot. Frozen to the candidate accent blue: the organization
+     view remaps --color-accent to emerald, and a sent dot painted with it
+     would sit 1.20:1 from success (G4). 4.69:1 on the light sidebar. */
+  --color-status-sent: #2b70c9;
 
   --color-text: #24242d;
   --color-text-weak: #383850;
@@ -228,6 +234,10 @@
   --color-accent-weaker: #1b2a47;
   --color-text-link: #8fb8f4;
 
+  /* Same frozen blue as light, pastel. 7.80:1 on the dark sidebar.
+     Not remapped in the organization view. */
+  --color-status-sent: #8fb8f4;
+
   /* On #18253f: 12.5 / 9.9 / 8.1 / 6.8 (weakest is 5.49 on #24345a). */
   --color-text: #e8e8e8;
   --color-text-weak: #c8d0e0;
@@ -287,7 +297,8 @@
  * switching views is unmistakable without repainting the whole UI. We remap
  * just the brand tokens — accent, primary, and the text link — on a
  * `data-view="organization"` scope on the document root (set by
- * NavigationProvider, the same mechanism as `.dark`). Surfaces, page
+ * NavigationProvider, the same mechanism as `.dark`). `--color-status-sent`
+ * stays the candidate blue on purpose. Surfaces, page
  * backgrounds and neutral tints are deliberately left untouched: only
  * interactive elements turn green. Non-interactive labels (the
  * "Organization" eyebrow, the org name in the sidebar) stay neutral.
