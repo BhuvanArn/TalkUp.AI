@@ -145,6 +145,10 @@ export class ApplicationsController {
     description: "The updated application",
     type: GetApplicationDto,
   })
+  @ApiBadRequestResponse({
+    description:
+      "Invalid status or interviewAt, or customName not a string or over 120 characters",
+  })
   @ApiNotFoundResponse({ description: "Application not found" })
   @ApiUnauthorizedResponse()
   @UsePipes(new PostValidationPipe())

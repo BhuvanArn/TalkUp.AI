@@ -22,6 +22,19 @@ export const STATUS_LABEL_KEYS: Record<ApplicationStatus, ParseKeys<'app'>> = {
   rejected: 'applications.status.rejected',
 };
 
+/**
+ * Status mark of an application: a small dot in the sidebar, the board
+ * columns, the table and the selector, while the word stays in the text
+ * colour. `sent` has its own token so the organization view, which remaps
+ * `accent` to emerald, does not paint it the same green as `accepted`.
+ */
+export const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
+  sent: 'bg-status-sent',
+  interview: 'bg-warning',
+  accepted: 'bg-success',
+  rejected: 'bg-error',
+};
+
 /** Same glyph vocabulary as the kanban column headers, so a status reads the
  * same in the menu as on the board. */
 const STATUS_ICONS: Record<

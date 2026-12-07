@@ -1,6 +1,9 @@
 import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
-import { STATUS_LABEL_KEYS } from '@/components/molecules/application-card';
+import {
+  STATUS_DOT_CLASS,
+  STATUS_LABEL_KEYS,
+} from '@/components/molecules/application-card';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { firstDir, sortApplications } from '@/services/applications/filters';
 import type { SortDir, SortKey } from '@/services/applications/filters';
@@ -15,16 +18,6 @@ import { format, isSameYear, isValid } from 'date-fns';
 import type { ParseKeys } from 'i18next';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-
-/** Same marks as the sidebar and the board columns: the colour is a small
- * dot, the word stays in the text colour. `sent` has its own token so the
- * organization view does not paint it the same green as `accepted`. */
-const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
-  sent: 'bg-status-sent',
-  interview: 'bg-warning',
-  accepted: 'bg-success',
-  rejected: 'bg-error',
-};
 
 const COLUMNS: { key: SortKey; labelKey: ParseKeys<'app'> }[] = [
   { key: 'company', labelKey: 'applications.table.company' },
