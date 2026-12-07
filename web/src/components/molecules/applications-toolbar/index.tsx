@@ -19,7 +19,7 @@ import type {
 } from '@/services/applications/filters';
 import type { Application } from '@/services/applications/types';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const INTERVIEW_LABEL_KEYS = {
@@ -28,6 +28,10 @@ const INTERVIEW_LABEL_KEYS = {
   none: 'applications.toolbar.interviewOptions.none',
   past: 'applications.toolbar.interviewOptions.past',
 } as const satisfies Record<InterviewFilter, ParseKeys<'app'>>;
+
+/** Wait for a pause in typing before writing the search to the URL: each URL
+ * change reruns the route's auth check, one request per keystroke otherwise. */
+export const SEARCH_DEBOUNCE_MS = 250;
 
 interface ApplicationsToolbarProps {
   /** Every application, unfiltered: the filter options and counts come from it. */
@@ -56,16 +60,36 @@ export const ApplicationsToolbar = ({
   const filtersId = useId();
   const SearchIcon = iconMap.search;
 
-  // Follow the URL when it changes from outside (back button, "clear all").
+  // The last value this toolbar wrote, to tell its own echo from a change made
+  // elsewhere (back button, "Clear all").
+  const writtenRef = useRef(search.q);
+  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
   useEffect(() => {
-    setDraft((current) =>
-      current.trim() === (search.q ?? '') ? current : (search.q ?? ''),
-    );
+    if (search.q === writtenRef.current) return;
+    writtenRef.current = search.q;
+    clearTimeout(timerRef.current);
+    setDraft(search.q ?? '');
   }, [search.q]);
 
-  const updateQuery = (value: string) => {
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  const writeQuery = (value: string) => {
+    clearTimeout(timerRef.current);
+    const q = value.trim() || undefined;
+    if (q === writtenRef.current) return;
+    writtenRef.current = q;
+    onSearchChange({ q });
+  };
+
+  const updateQuery = (value: string, { now = false } = {}) => {
     setDraft(value);
-    onSearchChange({ q: value.trim() || undefined });
+    if (now) {
+      writeQuery(value);
+      return;
+    }
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => writeQuery(value), SEARCH_DEBOUNCE_MS);
   };
 
   const now = new Date();
@@ -133,7 +157,7 @@ export const ApplicationsToolbar = ({
               onKeyDown={(event) => {
                 if (event.key === 'Escape' && draft) {
                   event.preventDefault();
-                  updateQuery('');
+                  updateQuery('', { now: true });
                 }
               }}
               placeholder={t('applications.toolbar.search')}
@@ -145,7 +169,7 @@ export const ApplicationsToolbar = ({
                 icon="times"
                 size="sm"
                 ariaLabel={t('applications.toolbar.clearSearch')}
-                onClick={() => updateQuery('')}
+                onClick={() => updateQuery('', { now: true })}
                 className="absolute right-2 h-7 w-7"
               />
             )}

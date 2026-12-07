@@ -118,11 +118,17 @@ export const matchesInterview = (
       return date === null;
     case 'past':
       return date !== null && date < now;
+    // This week and this month only hold interviews still ahead: those that
+    // already took place are under "Past", so no interview is in both.
     case 'week':
       // Weeks start on Monday, as in both FR and the app's agenda.
-      return date !== null && isSameWeek(date, now, { weekStartsOn: 1 });
+      return (
+        date !== null &&
+        date >= now &&
+        isSameWeek(date, now, { weekStartsOn: 1 })
+      );
     case 'month':
-      return date !== null && isSameMonth(date, now);
+      return date !== null && date >= now && isSameMonth(date, now);
   }
 };
 

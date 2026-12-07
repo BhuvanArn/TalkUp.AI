@@ -1,5 +1,5 @@
 import type { Application } from '@/services/applications/types';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -76,7 +76,9 @@ describe('ApplicationsToolbar', () => {
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: ' qonto ' },
     });
-    expect(onSearchChange).toHaveBeenLastCalledWith({ q: 'qonto' });
+    await waitFor(() =>
+      expect(onSearchChange).toHaveBeenLastCalledWith({ q: 'qonto' }),
+    );
 
     await user.click(screen.getByRole('button', { name: 'Company' }));
     // Companies are listed once each, sorted, with their count.
@@ -87,6 +89,45 @@ describe('ApplicationsToolbar', () => {
     ]);
     await user.click(screen.getByRole('checkbox', { name: /Qonto/ }));
     expect(onSearchChange).toHaveBeenLastCalledWith({ company: 'Qonto' });
+  });
+
+  it('writes the search once typing pauses, not on every key', async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    render(
+      <ApplicationsToolbar
+        applications={apps}
+        search={{}}
+        onSearchChange={onSearchChange}
+        showFilters
+      />,
+    );
+    await user.type(screen.getByRole('searchbox'), 'qonto');
+    expect(screen.getByRole('searchbox')).toHaveValue('qonto');
+    await waitFor(() =>
+      expect(onSearchChange).toHaveBeenCalledWith({ q: 'qonto' }),
+    );
+    expect(onSearchChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a search changed elsewhere, such as the back button', () => {
+    const { rerender } = render(
+      <ApplicationsToolbar
+        applications={apps}
+        search={{ q: 'qonto' }}
+        onSearchChange={vi.fn()}
+        showFilters
+      />,
+    );
+    rerender(
+      <ApplicationsToolbar
+        applications={apps}
+        search={{ q: 'alan' }}
+        onSearchChange={vi.fn()}
+        showFilters
+      />,
+    );
+    expect(screen.getByRole('searchbox')).toHaveValue('alan');
   });
 
   it('clears the search with its button and with Escape', async () => {

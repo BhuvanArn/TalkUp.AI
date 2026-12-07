@@ -145,6 +145,20 @@ describe('filterApplications', () => {
     ]);
   });
 
+  it('leaves the interviews already past out of this week and this month', () => {
+    // Friday 11 Dec: the 10 Dec interview is past, the 21 Dec one still ahead.
+    const friday = new Date('2026-12-11T12:00:00');
+    expect(
+      ids(filterApplications(apps, { interview: 'week' }, friday)),
+    ).toEqual([]);
+    expect(
+      ids(filterApplications(apps, { interview: 'month' }, friday)),
+    ).toEqual(['3']);
+    expect(
+      ids(filterApplications(apps, { interview: 'past' }, friday)),
+    ).toEqual(['2', '4']);
+  });
+
   it('reads this week and this month from the given date, not the clock', () => {
     const later = new Date('2027-01-05T12:00:00');
     expect(ids(filterApplications(apps, { interview: 'week' }, later))).toEqual(

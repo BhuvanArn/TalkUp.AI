@@ -26,7 +26,7 @@ import {
 import { createAuthGuard } from '@/utils/auth.guards';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/applications/')({
@@ -67,7 +67,7 @@ const compact = (search: ApplicationsSearch): ApplicationsSearch =>
  * are a few (Figma Ap3 + Ap4). Search, filters, view and sort live in the URL.
  * Applications are created by the CV + offer analysis flow (/cv-analysis).
  */
-function ApplicationsPage() {
+export function ApplicationsPage() {
   const { t } = useTranslation(['app', 'common']);
   const navigate = Route.useNavigate();
   const search = Route.useSearch();
@@ -112,12 +112,20 @@ function ApplicationsPage() {
   const effective: ApplicationsSearch = showFilters
     ? search
     : { view: search.view, sort: search.sort, dir: search.dir };
+  // ...and is cleared, so it does not come back once there are 3 again.
+  const hasStaleFilters =
+    Boolean(applications) && !showFilters && activeFacets(search).length > 0;
+  useEffect(() => {
+    if (hasStaleFilters) clearAll();
+    // clearAll only writes the URL; rerun when the state flips, not per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasStaleFilters]);
   const facets = activeFacets(effective);
   const isFiltered = facets.length > 0;
   const visible = filterApplications(all, effective);
-  // Asking for rejected applications unfolds their column.
-  const isRejectedCollapsed =
-    rejectedCollapsed && !statusesOf(effective).includes('rejected');
+  // Asking for rejected applications unfolds their column, and drops its
+  // Hide button: hiding what the filter asks for would do nothing.
+  const isRejectedForcedOpen = statusesOf(effective).includes('rejected');
   const sortKey = search.sort ?? DEFAULT_SORT.key;
   const sortDir =
     search.dir ?? (search.sort ? firstDir(search.sort) : DEFAULT_SORT.dir);
@@ -331,7 +339,9 @@ function ApplicationsPage() {
             applications={visible}
             query={effective.q}
             isFiltered={isFiltered}
-            rejectedCollapsed={isRejectedCollapsed}
+            rejectedCollapsed={
+              isRejectedForcedOpen ? undefined : rejectedCollapsed
+            }
             onRejectedCollapsedChange={changeRejectedCollapsed}
             pendingIds={pendingIds}
             onStatusChange={(applicationId, status) =>
