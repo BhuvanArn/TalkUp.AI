@@ -146,7 +146,8 @@ export class ApplicationsController {
   }
 
   @ApiOperation({
-    summary: "Update an application's tracking status and/or interview date",
+    summary:
+      "Update an application's tracking status, interview date and/or custom name",
   })
   @ApiOkResponse({
     description: "The updated application",
@@ -164,7 +165,11 @@ export class ApplicationsController {
     const row = await this.applicationsService.updateApplication(
       user.user_id,
       id,
-      { status: dto.status, interviewAt: dto.interviewAt },
+      {
+        status: dto.status,
+        interviewAt: dto.interviewAt,
+        customName: dto.customName,
+      },
     );
     return GetApplicationDto.fromEntity(
       row,

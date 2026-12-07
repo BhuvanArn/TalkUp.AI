@@ -490,7 +490,11 @@ export class ApplicationsService {
   async updateApplication(
     userId: string,
     applicationId: string,
-    changes: { status?: ApplicationStatus; interviewAt?: string | null },
+    changes: {
+      status?: ApplicationStatus;
+      interviewAt?: string | null;
+      customName?: string | null;
+    },
   ): Promise<application> {
     await this.findOwned(userId, applicationId);
     const set: QueryDeepPartialEntity<application> = {};
@@ -501,6 +505,10 @@ export class ApplicationsService {
       set.interview_at = changes.interviewAt
         ? new Date(changes.interviewAt)
         : null;
+    }
+    if (changes.customName !== undefined) {
+      // An empty name clears it, like null: the offer title shows again.
+      set.custom_name = changes.customName?.trim() || null;
     }
     // Write these columns only, so a roadmap landing from a background
     // generation in the meantime is not overwritten with the null read here.
