@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Analyse de compatibilité en 3 étapes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-05. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .brief p,
+      .decision p {
+        max-width: 34rem;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      /* ---- Mockups (tokens only) ---- */
+      .m-page {
+        width: 100%;
+        max-width: 1184px;
+        padding: 64px 40px 48px;
+        background: var(--color-surface);
+        color: var(--color-text);
+      }
+      .m-page + .m-page {
+        border-top: 1px dashed var(--color-border-strong);
+      }
+      .m-state {
+        display: inline-block;
+        margin: 0 0 16px;
+        padding: 2px 8px;
+        font: 600 12px/1.5 var(--font-body);
+        color: var(--color-text-weak);
+        background: var(--color-surface-raised);
+        border-radius: 999px;
+      }
+      .m-head {
+        margin: 0 auto 40px;
+        text-align: center;
+      }
+      .m-head h3 {
+        margin: 0;
+      }
+      .m-head p {
+        margin: 8px 0 0;
+        color: var(--color-text-weaker);
+      }
+      .m-col {
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+        display: grid;
+        gap: 24px;
+      }
+      .m-card {
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        padding: 24px;
+      }
+      .m-card > h4 {
+        margin: 0 0 16px;
+      }
+      .m-stepper {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 24px;
+      }
+      .m-step {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        color: var(--color-text-weaker);
+      }
+      .m-step .n {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        border: 1px solid var(--color-border-strong);
+        font: 600 12px/1 var(--font-body);
+      }
+      .m-step[data-s="current"] {
+        color: var(--color-accent-hover);
+        font-weight: 600;
+      }
+      .m-step[data-s="current"] .n {
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .m-step[data-s="done"] {
+        color: var(--color-text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: var(--color-border-strong);
+      }
+      .m-step[data-s="done"] .n {
+        background: var(--color-success);
+        border-color: var(--color-success);
+        color: var(--color-on-accent);
+      }
+      .m-step-line {
+        flex: 1;
+        height: 1px;
+        background: var(--color-border);
+      }
+      .m-label {
+        display: block;
+        margin: 0 0 8px;
+        color: var(--color-text-weak);
+      }
+      .m-input {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 48px;
+        padding: 0 16px;
+        background: var(--color-surface);
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+        color: var(--color-text);
+      }
+      .m-input .ph {
+        color: var(--color-text-weakest);
+      }
+      .m-input[data-s="error"] {
+        border-color: var(--color-error);
+        box-shadow: 0 0 0 1px var(--color-error);
+      }
+      .m-input[data-s="disabled"] {
+        background: var(--color-surface-raised);
+        color: var(--color-text-disabled);
+      }
+      .m-help {
+        margin: 8px 0 0;
+        color: var(--color-text-weaker);
+      }
+      .m-err {
+        margin: 8px 0 0;
+        color: var(--color-error);
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+      }
+      .m-or {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 16px 0;
+        color: var(--color-text-weaker);
+      }
+      .m-or::before,
+      .m-or::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--color-border);
+      }
+      .m-drop {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px;
+        border: 1px dashed var(--color-border-strong);
+        border-radius: var(--radius-card);
+        color: var(--color-text-weak);
+      }
+      .m-drop .ico,
+      .m-file .ico {
+        display: inline-grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        flex: none;
+        border-radius: var(--radius-button);
+        background: var(--color-surface-raised);
+        color: var(--color-accent);
+      }
+      .m-drop a,
+      .m-link {
+        color: var(--color-text-link);
+        font-weight: 600;
+      }
+      .m-file {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+      }
+      .m-file .ico {
+        background: var(--color-success-weaker);
+        color: var(--color-success);
+      }
+      .m-file .grow,
+      .m-radio .grow {
+        flex: 1;
+      }
+      .m-remove {
+        color: var(--color-error);
+        font-weight: 600;
+      }
+      .m-radio {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+      }
+      .m-radio[data-s="on"] {
+        border-color: var(--color-accent);
+        box-shadow: inset 0 0 0 1px var(--color-accent);
+        background: var(--color-accent-weaker);
+      }
+      .m-dot {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        border-radius: 999px;
+        border: 2px solid var(--color-border-strong);
+        display: grid;
+        place-items: center;
+      }
+      .m-radio[data-s="on"] .m-dot {
+        border-color: var(--color-accent);
+      }
+      .m-radio[data-s="on"] .m-dot::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--color-accent);
+      }
+      .m-sub {
+        color: var(--color-text-weaker);
+      }
+      .m-check {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .m-box {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        margin-top: 2px;
+        border: 1px solid var(--color-border-input);
+        border-radius: 4px;
+        background: var(--color-background);
+        display: grid;
+        place-items: center;
+        color: var(--color-on-accent);
+      }
+      .m-box[data-s="on"] {
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .m-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .m-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 20px;
+        border-radius: var(--radius-button);
+        border: 1px solid var(--color-accent);
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+        font-family: var(--font-display);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .m-btn[data-s="ghost"] {
+        background: transparent;
+        color: var(--color-text);
+        border-color: var(--color-border-strong);
+      }
+      .m-btn[data-s="off"] {
+        background: var(--color-disabled);
+        border-color: var(--color-disabled);
+        color: var(--color-text-disabled);
+      }
+      .m-note {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 12px 16px;
+        border-radius: var(--radius-button);
+        background: var(--color-success-weaker);
+        color: var(--color-text);
+      }
+      .m-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        align-items: center;
+        margin-top: 16px;
+        color: var(--color-text-weak);
+      }
+      .m-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 12px;
+        border: 1px solid var(--color-border);
+        border-radius: 999px;
+        background: var(--color-surface);
+        color: var(--color-text);
+      }
+      .m-sec-num {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 16px;
+      }
+      .m-sec-num .n {
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+        font: 600 14px/1 var(--font-body);
+      }
+      .m-sec-num[data-s="done"] .n {
+        background: var(--color-success);
+        color: var(--color-on-accent);
+      }
+      .m-banner {
+        display: flex;
+        gap: 12px;
+        padding: 12px 16px;
+        border: 1px solid var(--color-error);
+        border-radius: var(--radius-button);
+        background: var(--color-error-weaker);
+        color: var(--color-text);
+      }
+      .m-composer {
+        padding: 8px;
+      }
+      .m-composer .m-input {
+        height: 56px;
+        border: 0;
+        background: transparent;
+        font-size: var(--font-size-body-l);
+      }
+      .m-composer-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--color-border);
+      }
+      .m-composer-foot a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+      }
+      .m-composer-foot .spacer {
+        flex: 1;
+      }
+      .m-mini {
+        padding: 12px 16px;
+        border-top: 1px solid var(--color-border);
+      }
+      svg.i {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      @media (max-width: 720px) {
+        .m-page {
+          padding: 32px 16px;
+        }
+        .m-step-line {
+          display: none;
+        }
+        .m-col > *,
+        .m-input,
+        .m-drop,
+        .m-file,
+        .m-radio {
+          min-width: 0;
+        }
+        .m-actions,
+        .m-check {
+          flex-wrap: wrap;
+        }
+        .m-input span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Analyse de compatibilité en 3 étapes</h1>
+        <p class="meta">Pistes de design du 2026-12-05</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <!-- Phase 0. One short line each, five lines in total: no paragraphs. Add an "Avant" capture of the real screen
+             (capture.mjs, light and dark) below if it exists. -->
+        <p><strong>Mode :</strong> Operate (écran de l’app connectée, <code>/cv-analysis</code>).</p>
+        <p><strong>Utilisateur :</strong> Camille, jeune diplômée qui postule à des dizaines d’offres et relance une analyse à chaque offre, souvent avec le même CV.</p>
+        <p><strong>Tâche principale :</strong> donner une offre (lien ou PDF) et un CV, puis lancer l’analyse de compatibilité.</p>
+        <p><strong>Le concept, remis en question :</strong> aujourd’hui le CV est redéposé à chaque analyse alors que le serveur le garde déjà, et le stepper « Import / Analyse / Confirmation » ne correspond à aucune action de l’utilisateur. La vraie question : combien d’étapes faut-il à quelqu’un qui revient avec le même CV ?</p>
+        <p><strong>Registre Figma :</strong> C1 (espacement : 64&nbsp;px au-dessus du titre, 40&nbsp;px sous l’en-tête) et C3 (stepper des 3 saisies, offre en lien ou PDF, « Use my current CV », erreur de lien qui ramène à l’étape 1), nœuds 172:456 et 248:308. Pas d’accès Figma dans cette session : C3 est relu dans <code>research-seminar-lessons.md</code> et les textes de la planche.</p>
+        <p><strong>Captures :</strong> l’API est simulée (pas de serveur local sur cette machine) ; la page est la vraie, branche de la PR 214. À 390&nbsp;px la sidebar de 256&nbsp;px écrase la page : c’est la dette M1, hors de ce chantier.</p>
+      </section>
+
+      <!-- Phase 0 captures (capture.mjs). Delete the block if the screen does not exist yet. -->
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-light-1440.png" alt="Écran actuel, clair, 1440 px" />
+          <figcaption>Aujourd'hui, clair, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-1440.png" alt="Écran actuel, sombre, 1440 px" />
+          <figcaption>Aujourd'hui, sombre, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-light-390.png" alt="Écran actuel, clair, 390 px" />
+          <figcaption>Aujourd'hui, clair, 390 px</figcaption>
+        </figure>
+      </section>
+
+      <div class="pistes">
+<section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+<div class="piste-meta"><h2 id="piste-A-title">Piste A : les 3 saisies, une à la fois (Figma C3)</h2><dl><div><dt>Intention</dt><dd>Une seule décision par écran, et le stepper dit enfin où on en est : offre, CV, date.</dd></div><div><dt>Idée forte</dt><dd>Les étapes sont les saisies de l’utilisateur ; l’erreur de lien ramène à l’étape 1 en gardant tout le reste.</dd></div><div><dt>Références</dt><dd><ul><li><a href="https://ui-patterns.com/patterns/Wizard">UI-Patterns, Wizard</a> : étapes nommées, étapes faites cliquables.</li><li>Stripe Checkout en étapes : retour à l’étape fautive sans ressaisie.</li></ul></dd></div><div><dt>Lois UX</dt><dd>Gradient d’objectif (étapes faites en vert), Hick (un choix à la fois), Fitts (Suivant et Lancer à droite, au bout de la carte).</dd></div><div><dt>États et mesures</dt><dd>5 états : lien, PDF, CV actuel, date + consentement, lien illisible. 64&nbsp;px au-dessus du titre, 40&nbsp;px sous l’en-tête (C1). Champs 48&nbsp;px, boutons 40&nbsp;px, 24&nbsp;px entre blocs. Libellé d’étape courant en <code>accent-hover</code> (≥ 4,5:1).</dd></div><div><dt>Compromis</dt><dd>Deux clics « Suivant » de plus pour l’utilisateur qui revient avec le même CV ; « Lancer » n’apparaît qu’à l’étape 3.</dd></div><div><dt>Écarts Figma ↔ code</dt><dd>Implémente C1 et C3. Écart : la carte du CV dit « mis à jour le 3 déc. » au lieu d’un nom de fichier, que le serveur ne garde pas.</dd></div></dl></div><div class="piste-canvas"><div class="m-page"><p class="m-state"><span data-lang="fr">Étape 1 · lien collé</span><span data-lang="en">Step 1 · link pasted</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><nav class="m-card m-stepper" aria-label="Étapes"><span class="m-step text-body-m" data-s="current" aria-current="step"><span class="n">1</span><span data-lang="fr">Offre d’emploi</span><span data-lang="en">Job offer</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="todo"><span class="n">2</span><span data-lang="fr">Votre CV</span><span data-lang="en">Your CV</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="todo"><span class="n">3</span><span data-lang="fr">Date d’entretien (facultatif)</span><span data-lang="en">Interview date (optional)</span></span></nav><section class="m-card"><label class="m-label text-label-m"><span data-lang="fr">Lien de l’offre d’emploi</span><span data-lang="en">Job offer link</span></label>
+<div class="m-input" data-s=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="text-body-m">https://www.welcometothejungle.com/fr/companies/qonto/jobs/backend-engineer-go</span></div><p class="m-help text-body-s"><span data-lang="fr">TalkUp extraira automatiquement les informations de l’annonce.</span><span data-lang="en">TalkUp will automatically extract details from the listing.</span></p><div class="m-or text-body-s"><span data-lang="fr">ou</span><span data-lang="en">or</span></div><div class="m-drop"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span><span class="text-body-m"><span data-lang="fr">Importer l’offre en PDF, <a href="#">parcourir</a></span><span data-lang="en">Upload the offer as a PDF, <a href="#">browse</a></span><br><span class="m-sub text-body-s"><span data-lang="fr">PDF · 5 Mo max</span><span data-lang="en">PDF · Max 5 MB</span></span></span></div></section><div class="m-actions"><span></span><span><span class="m-btn"><span data-lang="fr">Suivant</span><span data-lang="en">Next</span></span></span></div></div></div><div class="m-page"><p class="m-state"><span data-lang="fr">Étape 1 · PDF de l’offre choisi</span><span data-lang="en">Step 1 · offer PDF chosen</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><nav class="m-card m-stepper" aria-label="Étapes"><span class="m-step text-body-m" data-s="current" aria-current="step"><span class="n">1</span><span data-lang="fr">Offre d’emploi</span><span data-lang="en">Job offer</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="todo"><span class="n">2</span><span data-lang="fr">Votre CV</span><span data-lang="en">Your CV</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="todo"><span class="n">3</span><span data-lang="fr">Date d’entretien (facultatif)</span><span data-lang="en">Interview date (optional)</span></span></nav><section class="m-card"><label class="m-label text-label-m"><span data-lang="fr">Lien de l’offre d’emploi</span><span data-lang="en">Job offer link</span></label>
+<div class="m-input" data-s="disabled"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="ph text-body-m">https://www.linkedin.com/jobs/view/…</span></div><p class="m-help text-body-s"><span data-lang="fr">Retirez le PDF pour utiliser un lien.</span><span data-lang="en">Remove the PDF to use a link instead.</span></p><div class="m-or text-body-s"><span data-lang="fr">ou</span><span data-lang="en">or</span></div>
+<div class="m-file"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"/></svg></span><span class="grow"><span class="text-body-m" style="font-weight:600">qonto-backend-offer.pdf</span><br><span class="m-sub text-body-s"><span data-lang="fr">0,42 Mo • Prêt</span><span data-lang="en">0.42 MB • Ready</span></span></span><span class="m-remove text-body-s"><span data-lang="fr">Retirer</span><span data-lang="en">Remove</span></span></div></section><div class="m-actions"><span></span><span><span class="m-btn"><span data-lang="fr">Suivant</span><span data-lang="en">Next</span></span></span></div></div></div><div class="m-page"><p class="m-state"><span data-lang="fr">Étape 2 · CV actuel par défaut</span><span data-lang="en">Step 2 · current CV by default</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><nav class="m-card m-stepper" aria-label="Étapes"><span class="m-step text-body-m" data-s="done"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span data-lang="fr">Offre d’emploi</span><span data-lang="en">Job offer</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="current" aria-current="step"><span class="n">2</span><span data-lang="fr">Votre CV</span><span data-lang="en">Your CV</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="todo"><span class="n">3</span><span data-lang="fr">Date d’entretien (facultatif)</span><span data-lang="en">Interview date (optional)</span></span></nav><section class="m-card"><div class="m-radio" data-s="on"><span class="m-dot"></span><span class="grow"><span class="text-body-m" style="font-weight:600"><span data-lang="fr">Utiliser mon CV actuel</span><span data-lang="en">Use my current CV</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Le CV enregistré sur votre profil, mis à jour le 3 déc. 2026</span><span data-lang="en">The CV saved on your profile, updated on Dec 3, 2026</span></span></span></div><div class="m-or text-body-s"><span data-lang="fr">ou</span><span data-lang="en">or</span></div><div class="m-drop"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span><span class="text-body-m"><span data-lang="fr">Glissez-déposez un nouveau CV ici, ou <a href="#">parcourez vos fichiers</a></span><span data-lang="en">Drag and drop a new CV here, or <a href="#">browse your files</a></span><br><span class="m-sub text-body-s"><span data-lang="fr">PDF · 5 Mo max</span><span data-lang="en">PDF · Max 5 MB</span></span></span></div><p class="m-help text-body-s"><span data-lang="fr">Un nouveau CV remplace celui enregistré sur votre profil.</span><span data-lang="en">A new CV replaces the one saved on your profile.</span></p></section><div class="m-actions"><span><span class="m-btn" data-s="ghost"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-lang="fr">Retour</span><span data-lang="en">Back</span></span></span><span><span class="m-btn"><span data-lang="fr">Suivant</span><span data-lang="en">Next</span></span></span></div></div></div><div class="m-page"><p class="m-state"><span data-lang="fr">Étape 3 · date et consentement</span><span data-lang="en">Step 3 · date and consent</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><nav class="m-card m-stepper" aria-label="Étapes"><span class="m-step text-body-m" data-s="done"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span data-lang="fr">Offre d’emploi</span><span data-lang="en">Job offer</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="done"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span data-lang="fr">Votre CV</span><span data-lang="en">Your CV</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="current" aria-current="step"><span class="n">3</span><span data-lang="fr">Date d’entretien (facultatif)</span><span data-lang="en">Interview date (optional)</span></span></nav><section class="m-card"><label class="m-label text-label-m"><span data-lang="fr">Date de l’entretien (facultatif)</span><span data-lang="en">Interview date (optional)</span></label><div class="m-input" style="width:280px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="text-body-m"><span data-lang="fr">12/01/2027</span><span data-lang="en">01/12/2027</span></span></div>
+<p class="m-help text-body-s"><span data-lang="fr">Laissez vide si vous ne la connaissez pas encore.</span><span data-lang="en">Leave it empty if you don’t know yet.</span></p><div style="height:24px"></div><div class="m-check"><span class="m-box" data-s="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span><span class="text-body-s"><span data-lang="fr">J’accepte que TalkUp traite mes données personnelles (y compris mon CV) pour réaliser cette analyse de compatibilité.</span><span data-lang="en">I consent to TalkUp processing my personal data (including my CV) to perform this compatibility analysis.</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Vos données sont stockées de façon sécurisée. Vous pouvez y accéder, les exporter ou les supprimer à tout moment.</span><span data-lang="en">Your data is stored securely. You can access, export, or delete it at any time.</span></span></span></div></section><div class="m-actions"><span><span class="m-btn" data-s="ghost"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-lang="fr">Retour</span><span data-lang="en">Back</span></span></span><span><span class="m-btn" data-s=""><span data-lang="fr">Lancer l’analyse TalkUp</span><span data-lang="en">Start TalkUp Analysis</span></span></span></div></div></div><div class="m-page"><p class="m-state"><span data-lang="fr">Lien illisible · retour à l’étape 1</span><span data-lang="en">Unreadable link · back to step 1</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><nav class="m-card m-stepper" aria-label="Étapes"><span class="m-step text-body-m" data-s="current" aria-current="step"><span class="n">1</span><span data-lang="fr">Offre d’emploi</span><span data-lang="en">Job offer</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="done"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span data-lang="fr">Votre CV</span><span data-lang="en">Your CV</span></span><span class="m-step-line"></span><span class="m-step text-body-m" data-s="done"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span data-lang="fr">Date d’entretien (facultatif)</span><span data-lang="en">Interview date (optional)</span></span></nav><section class="m-card"><label class="m-label text-label-m"><span data-lang="fr">Lien de l’offre d’emploi</span><span data-lang="en">Job offer link</span></label>
+<div class="m-input" data-s="error"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="text-body-m">https://www.welcometothejungle.com/fr/companies/qonto/jobs/backend-engineer-go</span></div><p class="m-err text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-lang="fr">Nous n’avons pas pu lire cette page. Vérifiez le lien ou importez l’offre en PDF.</span><span data-lang="en">We couldn’t read this page. Check the link, or upload the offer as a PDF.</span></p><div class="m-or text-body-s"><span data-lang="fr">ou</span><span data-lang="en">or</span></div><div class="m-drop"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span><span class="text-body-m"><span data-lang="fr">Importer l’offre en PDF, <a href="#">parcourir</a></span><span data-lang="en">Upload the offer as a PDF, <a href="#">browse</a></span><br><span class="m-sub text-body-s"><span data-lang="fr">PDF · 5 Mo max</span><span data-lang="en">PDF · Max 5 MB</span></span></span></div></section><p class="m-note text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span data-lang="fr">Votre CV, la date et votre consentement sont conservés.</span><span data-lang="en">Your CV, date and consent are kept.</span></p><div class="m-actions"><span></span><span><span class="m-btn" data-s=""><span data-lang="fr">Lancer l’analyse TalkUp</span><span data-lang="en">Start TalkUp Analysis</span></span></span></div></div></div></div></section><section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+<div class="piste-meta"><h2 id="piste-B-title">Piste B : tout sur une page, sections numérotées</h2><dl><div><dt>Intention</dt><dd>Voir d’un coup tout ce qui est demandé, et remplir dans l’ordre qu’on veut.</dd></div><div><dt>Idée forte</dt><dd>Aucune navigation : le CV enregistré est déjà coché, il ne reste souvent que le lien à coller.</dd></div><div><dt>Références</dt><dd><ul><li>Stripe Checkout en page unique : une colonne, sections titrées.</li><li><a href="https://design.numerique.gouv.fr/outils/checklist-forms/">Checklist Formulaires (DINUM)</a> : « facultatif » dans le libellé, résumé d’erreur en haut.</li></ul></dd></div><div><dt>Lois UX</dt><dd>Chunking (3 sections titrées), Proximité (consentement collé au bouton), Jakob (formulaire classique).</dd></div><div><dt>États et mesures</dt><dd>2 états : rempli, lien illisible (bannière en haut, section 1 en erreur, focus sur le champ). Mêmes mesures que A ; ~1&nbsp;100&nbsp;px de haut à 1440.</dd></div><div><dt>Compromis</dt><dd>Plus de « une décision par écran » ; le PDF de l’offre passe en lien secondaire ; page longue à 390.</dd></div><div><dt>Écarts Figma ↔ code</dt><dd>S’écarte de C3 (stepper à une étape) : demande l’accord de la designer. Garde C1, le CV actuel, le PDF et l’erreur qui conserve tout.</dd></div></dl></div><div class="piste-canvas"><div class="m-page"><p class="m-state"><span data-lang="fr">Tout sur une page · rempli</span><span data-lang="en">All on one page · filled</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><section class="m-card"><h4 class="m-sec-num text-h6" data-s="done"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span data-lang="fr">Offre d’emploi</span><span data-lang="en">Job offer</span></h4><label class="m-label text-label-m"><span data-lang="fr">Lien de l’offre d’emploi</span><span data-lang="en">Job offer link</span></label>
+<div class="m-input" data-s=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="text-body-m">https://www.welcometothejungle.com/fr/companies/qonto/jobs/backend-engineer-go</span></div><p class="m-help text-body-s"><span data-lang="fr">TalkUp extraira automatiquement les informations de l’annonce.</span><span data-lang="en">TalkUp will automatically extract details from the listing.</span></p><p class="m-help text-body-s"><span data-lang="fr">Le lien ne marche pas ? <a href="#" class="m-link">Importer l’offre en PDF</a></span><span data-lang="en">Link not working? <a href="#" class="m-link">Upload the offer as a PDF</a></span></p></section><section class="m-card"><h4 class="m-sec-num text-h6" data-s="done"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span data-lang="fr">Votre CV</span><span data-lang="en">Your CV</span></h4><div class="m-radio" data-s="on"><span class="m-dot"></span><span class="grow"><span class="text-body-m" style="font-weight:600"><span data-lang="fr">Utiliser mon CV actuel</span><span data-lang="en">Use my current CV</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Le CV enregistré sur votre profil, mis à jour le 3 déc. 2026</span><span data-lang="en">The CV saved on your profile, updated on Dec 3, 2026</span></span></span></div><div style="height:12px"></div><div class="m-radio" data-s="off"><span class="m-dot"></span><span class="grow text-body-m"><span data-lang="fr">Importer un nouveau CV (PDF, 5 Mo max)</span><span data-lang="en">Upload a new CV (PDF, max 5 MB)</span></span></div><p class="m-help text-body-s"><span data-lang="fr">Un nouveau CV remplace celui enregistré sur votre profil.</span><span data-lang="en">A new CV replaces the one saved on your profile.</span></p></section><section class="m-card"><h4 class="m-sec-num text-h6" data-s=""><span class="n">3</span><span data-lang="fr">Date d’entretien (facultatif)</span><span data-lang="en">Interview date (optional)</span></h4><div class="m-input" style="width:280px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="text-body-m"><span data-lang="fr">12/01/2027</span><span data-lang="en">01/12/2027</span></span></div>
+<p class="m-help text-body-s"><span data-lang="fr">Laissez vide si vous ne la connaissez pas encore.</span><span data-lang="en">Leave it empty if you don’t know yet.</span></p></section><section class="m-card"><div class="m-check"><span class="m-box" data-s="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span><span class="text-body-s"><span data-lang="fr">J’accepte que TalkUp traite mes données personnelles (y compris mon CV) pour réaliser cette analyse de compatibilité.</span><span data-lang="en">I consent to TalkUp processing my personal data (including my CV) to perform this compatibility analysis.</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Vos données sont stockées de façon sécurisée. Vous pouvez y accéder, les exporter ou les supprimer à tout moment.</span><span data-lang="en">Your data is stored securely. You can access, export, or delete it at any time.</span></span></span></div><div style="height:24px"></div><div class="m-actions"><span></span><span><span class="m-btn" data-s=""><span data-lang="fr">Lancer l’analyse TalkUp</span><span data-lang="en">Start TalkUp Analysis</span></span></span></div></section></div></div><div class="m-page"><p class="m-state"><span data-lang="fr">Lien illisible · bannière + section 1</span><span data-lang="en">Unreadable link · banner + section 1</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><div class="m-banner text-body-s" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><span data-lang="fr">L’offre n’a pas pu être lue. Corrigez le lien dans la section 1 : le reste est conservé.</span><span data-lang="en">The offer could not be read. Fix the link in section 1: everything else is kept.</span></span></div><section class="m-card"><h4 class="m-sec-num text-h6" data-s=""><span class="n">1</span><span data-lang="fr">Offre d’emploi</span><span data-lang="en">Job offer</span></h4><label class="m-label text-label-m"><span data-lang="fr">Lien de l’offre d’emploi</span><span data-lang="en">Job offer link</span></label>
+<div class="m-input" data-s="error"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="text-body-m">https://www.welcometothejungle.com/fr/companies/qonto/jobs/backend-engineer-go</span></div><p class="m-err text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-lang="fr">Nous n’avons pas pu lire cette page. Vérifiez le lien ou importez l’offre en PDF.</span><span data-lang="en">We couldn’t read this page. Check the link, or upload the offer as a PDF.</span></p><p class="m-help text-body-s"><span data-lang="fr">Le lien ne marche pas ? <a href="#" class="m-link">Importer l’offre en PDF</a></span><span data-lang="en">Link not working? <a href="#" class="m-link">Upload the offer as a PDF</a></span></p></section><section class="m-card"><h4 class="m-sec-num text-h6" data-s="done"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span data-lang="fr">Votre CV</span><span data-lang="en">Your CV</span></h4><div class="m-radio" data-s="on"><span class="m-dot"></span><span class="grow"><span class="text-body-m" style="font-weight:600"><span data-lang="fr">Utiliser mon CV actuel</span><span data-lang="en">Use my current CV</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Le CV enregistré sur votre profil, mis à jour le 3 déc. 2026</span><span data-lang="en">The CV saved on your profile, updated on Dec 3, 2026</span></span></span></div><div style="height:12px"></div><div class="m-radio" data-s="off"><span class="m-dot"></span><span class="grow text-body-m"><span data-lang="fr">Importer un nouveau CV (PDF, 5 Mo max)</span><span data-lang="en">Upload a new CV (PDF, max 5 MB)</span></span></div><p class="m-help text-body-s"><span data-lang="fr">Un nouveau CV remplace celui enregistré sur votre profil.</span><span data-lang="en">A new CV replaces the one saved on your profile.</span></p></section><section class="m-card"><h4 class="m-sec-num text-h6" data-s=""><span class="n">3</span><span data-lang="fr">Date d’entretien (facultatif)</span><span data-lang="en">Interview date (optional)</span></h4><div class="m-input" style="width:280px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="text-body-m"><span data-lang="fr">12/01/2027</span><span data-lang="en">01/12/2027</span></span></div>
+<p class="m-help text-body-s"><span data-lang="fr">Laissez vide si vous ne la connaissez pas encore.</span><span data-lang="en">Leave it empty if you don’t know yet.</span></p></section><section class="m-card"><div class="m-check"><span class="m-box" data-s="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span><span class="text-body-s"><span data-lang="fr">J’accepte que TalkUp traite mes données personnelles (y compris mon CV) pour réaliser cette analyse de compatibilité.</span><span data-lang="en">I consent to TalkUp processing my personal data (including my CV) to perform this compatibility analysis.</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Vos données sont stockées de façon sécurisée. Vous pouvez y accéder, les exporter ou les supprimer à tout moment.</span><span data-lang="en">Your data is stored securely. You can access, export, or delete it at any time.</span></span></span></div><div style="height:24px"></div><div class="m-actions"><span></span><span><span class="m-btn" data-s=""><span data-lang="fr">Lancer l’analyse TalkUp</span><span data-lang="en">Start TalkUp Analysis</span></span></span></div></section></div></div></div></section><section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+<div class="piste-meta"><h2 id="piste-C-title">Piste C : un seul champ, le reste par défaut</h2><dl><div><dt>Intention</dt><dd>Pour l’utilisateur qui revient, une analyse = coller un lien et lancer.</dd></div><div><dt>Idée forte</dt><dd>Un champ unique façon « composer » : CV du profil et date deviennent des puces modifiables sous le champ.</dd></div><div><dt>Références</dt><dd><ul><li>Linear, création d’issue : un champ, les attributs en puces dessous.</li><li>Perplexity : une zone de saisie, les pièces jointes en option à côté.</li></ul></dd></div><div><dt>Lois UX</dt><dd>Bons défauts (<a href="https://ui-patterns.com/patterns/GoodDefaults">GoodDefaults</a>), divulgation progressive (CV et date repliés), Tesler (la complexité passe dans les défauts).</dd></div><div><dt>États et mesures</dt><dd>3 états : utilisateur qui revient, première analyse (dépôt du CV déplié, bouton désactivé lisible), lien illisible. Champ 56&nbsp;px, puces 32&nbsp;px.</dd></div><div><dt>Compromis</dt><dd>Le CV utilisé est moins visible (une puce) ; le PDF de l’offre devient une option discrète ; c’est la piste la plus loin de la maquette.</dd></div><div><dt>Écarts Figma ↔ code</dt><dd>S’écarte de C3 (pas de stepper) : demande l’accord de la designer. Garde C1, le CV actuel, le PDF de l’offre et l’erreur qui conserve tout.</dd></div></dl></div><div class="piste-canvas"><div class="m-page"><p class="m-state"><span data-lang="fr">Utilisateur qui revient · un seul champ</span><span data-lang="en">Returning user · one field</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><section class="m-card m-composer"><label class="m-label text-label-m" style="margin:8px 16px 0"><span data-lang="fr">Collez le lien de l’offre</span><span data-lang="en">Paste the job offer link</span></label><div class="m-input" data-s=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="text-body-m">https://www.welcometothejungle.com/fr/companies/qonto/jobs/backend-engineer-go</span></div>
+<div class="m-composer-foot"><span class="m-pill text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"/></svg><span data-lang="fr">CV de votre profil · 3 déc.</span><span data-lang="en">Profile CV · Dec 3</span></span><a href="#" class="m-link text-body-s"><span data-lang="fr">Changer de CV</span><span data-lang="en">Change CV</span></a><span class="m-pill text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-lang="fr">Entretien le 12 janv.</span><span data-lang="en">Interview on Jan 12</span></span><span class="spacer"></span><a href="#" class="m-link text-body-s"><span data-lang="fr">ou importer l’offre en PDF</span><span data-lang="en">or upload the offer as a PDF</span></a></div></section><div class="m-card"><div class="m-check"><span class="m-box" data-s="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span><span class="text-body-s"><span data-lang="fr">J’accepte que TalkUp traite mes données personnelles (y compris mon CV) pour réaliser cette analyse de compatibilité.</span><span data-lang="en">I consent to TalkUp processing my personal data (including my CV) to perform this compatibility analysis.</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Vos données sont stockées de façon sécurisée. Vous pouvez y accéder, les exporter ou les supprimer à tout moment.</span><span data-lang="en">Your data is stored securely. You can access, export, or delete it at any time.</span></span></span></div><div style="height:16px"></div><div class="m-actions"><span></span><span><span class="m-btn" data-s=""><span data-lang="fr">Lancer l’analyse TalkUp</span><span data-lang="en">Start TalkUp Analysis</span></span></span></div></div></div></div><div class="m-page"><p class="m-state"><span data-lang="fr">Première analyse · pas encore de CV</span><span data-lang="en">First analysis · no CV yet</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><section class="m-card m-composer"><label class="m-label text-label-m" style="margin:8px 16px 0"><span data-lang="fr">Collez le lien de l’offre</span><span data-lang="en">Paste the job offer link</span></label><div class="m-input" data-s=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="text-body-m">https://www.welcometothejungle.com/fr/companies/qonto/jobs/backend-engineer-go</span></div><div class="m-mini"><p class="m-label text-label-m"><span data-lang="fr">Votre CV (PDF), une seule fois : il est ensuite gardé sur votre profil.</span><span data-lang="en">Your CV (PDF), only once: it is then kept on your profile.</span></p><div class="m-drop"><span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span><span class="text-body-m"><span data-lang="fr">Glissez-déposez un nouveau CV ici, ou <a href="#">parcourez vos fichiers</a></span><span data-lang="en">Drag and drop a new CV here, or <a href="#">browse your files</a></span><br><span class="m-sub text-body-s"><span data-lang="fr">PDF · 5 Mo max</span><span data-lang="en">PDF · Max 5 MB</span></span></span></div></div>
+<div class="m-composer-foot"><a href="#" class="m-link text-body-s">+ <span data-lang="fr">Ajouter la date d’entretien</span><span data-lang="en">Add the interview date</span></a><span class="spacer"></span><a href="#" class="m-link text-body-s"><span data-lang="fr">ou importer l’offre en PDF</span><span data-lang="en">or upload the offer as a PDF</span></a></div></section><div class="m-card"><div class="m-check"><span class="m-box" data-s="off"></span><span><span class="text-body-s"><span data-lang="fr">J’accepte que TalkUp traite mes données personnelles (y compris mon CV) pour réaliser cette analyse de compatibilité.</span><span data-lang="en">I consent to TalkUp processing my personal data (including my CV) to perform this compatibility analysis.</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Vos données sont stockées de façon sécurisée. Vous pouvez y accéder, les exporter ou les supprimer à tout moment.</span><span data-lang="en">Your data is stored securely. You can access, export, or delete it at any time.</span></span></span></div><div style="height:16px"></div><div class="m-actions"><span></span><span><span class="m-btn" data-s="off"><span data-lang="fr">Lancer l’analyse TalkUp</span><span data-lang="en">Start TalkUp Analysis</span></span></span></div></div></div></div><div class="m-page"><p class="m-state"><span data-lang="fr">Lien illisible · erreur sous le champ</span><span data-lang="en">Unreadable link · error under the field</span></p><header class="m-head"><h3 class="text-h2"><span data-lang="fr">Analyse de compatibilité</span><span data-lang="en">Compatibility Analysis</span></h3>
+<p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare pour vous.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them for you.</span></p></header><div class="m-col"><section class="m-card m-composer"><label class="m-label text-label-m" style="margin:8px 16px 0"><span data-lang="fr">Collez le lien de l’offre</span><span data-lang="en">Paste the job offer link</span></label><div class="m-input" data-s="error"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span class="text-body-m">https://www.welcometothejungle.com/fr/companies/qonto/jobs/backend-engineer-go</span></div><div class="m-mini" style="border-top:0;padding-top:0"><p class="m-err text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span data-lang="fr">Nous n’avons pas pu lire cette page. Vérifiez le lien ou importez l’offre en PDF.</span><span data-lang="en">We couldn’t read this page. Check the link, or upload the offer as a PDF.</span></p></div>
+<div class="m-composer-foot"><span class="m-pill text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"/></svg><span data-lang="fr">CV de votre profil · 3 déc.</span><span data-lang="en">Profile CV · Dec 3</span></span><a href="#" class="m-link text-body-s"><span data-lang="fr">Changer de CV</span><span data-lang="en">Change CV</span></a><span class="m-pill text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-lang="fr">Entretien le 12 janv.</span><span data-lang="en">Interview on Jan 12</span></span><span class="spacer"></span><a href="#" class="m-link text-body-s"><span data-lang="fr">ou importer l’offre en PDF</span><span data-lang="en">or upload the offer as a PDF</span></a></div></section><p class="m-note text-body-s"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span data-lang="fr">Votre CV, la date et votre consentement sont conservés.</span><span data-lang="en">Your CV, date and consent are kept.</span></p><div class="m-card"><div class="m-check"><span class="m-box" data-s="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></span><span><span class="text-body-s"><span data-lang="fr">J’accepte que TalkUp traite mes données personnelles (y compris mon CV) pour réaliser cette analyse de compatibilité.</span><span data-lang="en">I consent to TalkUp processing my personal data (including my CV) to perform this compatibility analysis.</span></span><br><span class="m-sub text-body-s"><span data-lang="fr">Vos données sont stockées de façon sécurisée. Vous pouvez y accéder, les exporter ou les supprimer à tout moment.</span><span data-lang="en">Your data is stored securely. You can access, export, or delete it at any time.</span></span></span></div><div style="height:16px"></div><div class="m-actions"><span></span><span><span class="m-btn" data-s=""><span data-lang="fr">Lancer l’analyse TalkUp</span><span data-lang="en">Start TalkUp Analysis</span></span></span></div></div></div></div></div></section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <!-- Which piste and why, in two sentences. Say if it departs from a validated Figma decision. -->
+        <p>Piste A : c’est la décision validée au séminaire (C3), elle montre où on en est et ramène l’erreur à la bonne étape sans rien perdre. Le coût pour l’utilisateur qui revient (deux « Suivant ») est faible parce que le CV actuel est déjà coché ; si l’équipe veut aller plus vite, la piste C est la suite naturelle, mais elle demande l’accord de la designer.</p>
+        <h3>Questions bloquantes</h3>
+        <!-- What the team must answer before building (data, back end, product), one per line. -->
+        <ul>
+          <li>Back-end, PDF de l’offre : <code>POST /applications</code> accepte un PDF (multipart) en plus du lien ; même extraction LLM. Dédoublonnage : sans URL, une offre PDF crée toujours une nouvelle candidature, d’accord ?</li>
+          <li>Back-end, CV actuel : exposer la présence et la date du CV du profil (<code>updated_at</code> de <code>user_cv</code>). Le nom du fichier n’est pas stocké : « mis à jour le 3 déc. » suffit-il, ou faut-il stocker le nom ?</li>
+          <li>Consentement : à recocher à chaque analyse (comme aujourd’hui) ou mémorisé après la première ?</li>
+          <li>Mobile (390&nbsp;px) : la page restera écrasée tant que M1 n’est pas fait ; on l’accepte pour ce chantier ?</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <!-- Filled after the human answers: chosen piste (or mix), date, who, what changes before implementation. -->
+        <p><strong>Piste A</strong>, choisie par Bhuvan le 2026-12-05. Réponses aux questions :</p>
+        <ul>
+          <li>PDF de l’offre : oui. Sans URL, une offre en PDF crée toujours une nouvelle candidature.</li>
+          <li>CV : nom générique « CV » sur la carte. Un nouveau CV n’est <strong>plus enregistré automatiquement</strong> : une case à l’étape 3, décochée par défaut, demande s’il faut le garder pour les prochaines analyses.</li>
+          <li>Consentement : redemandé à chaque analyse, par transparence.</li>
+          <li>Mobile (390&nbsp;px) : accepté tel quel en attendant M1.</li>
+        </ul>
+        <p>Changements à l’implémentation : une seule requête lit l’offre puis le CV et n’écrit rien si l’une des deux échoue ; ses 400 portent un champ (<code>offer</code> ou <code>cv</code>) qui renvoie à la bonne étape. Après une erreur, le bouton reste « Lancer l’analyse » à l’étape 1, comme sur la maquette. L’icône du champ passe de la loupe au lien.</p>
+      </section>
+
+      <section class="avant" aria-label="Après">
+        <figure>
+          <img src="apres-1-offer-light-1440-fr.png" alt="Étape 1, lien collé, clair, 1440 px" />
+          <figcaption>Après : étape 1, clair</figcaption>
+        </figure>
+        <figure>
+          <img src="apres-2-cv-light-1440-fr.png" alt="Étape 2, CV actuel coché, clair, 1440 px" />
+          <figcaption>Après : étape 2, CV actuel</figcaption>
+        </figure>
+        <figure>
+          <img src="apres-3-date-dark-1440-fr.png" alt="Étape 3, date et consentement, sombre, 1440 px" />
+          <figcaption>Après : étape 3, sombre</figcaption>
+        </figure>
+        <figure>
+          <img src="apres-4-error-dark-1440-fr.png" alt="Lien illisible, retour à l’étape 1, sombre, 1440 px" />
+          <figcaption>Après : lien illisible, sombre</figcaption>
+        </figure>
+        <figure>
+          <img src="apres-4-error-light-1440-en.png" alt="Unreadable link, back to step 1, light, 1440 px" />
+          <figcaption>Après : lien illisible, EN</figcaption>
+        </figure>
+      </section>
+
+      <section class="decision" aria-labelledby="decision-218-title">
+        <h2 id="decision-218-title">Suite (#218) : étape à revoir</h2>
+        <p>Retours du smoke de #217, ajustés sans pistes (petit changement, accord de Bhuvan le 2026-12-05) :</p>
+        <ul>
+          <li>Une étape déjà visitée reste cliquable dans le stepper. Si le serveur n’a pas pu lire son contenu, elle prend l’état « à revoir » : icône d’erreur (celle de <code>FieldError</code>) dans un cercle <code>bg-error-weaker border-error text-error</code>, suffixe « (à revoir) » pour les lecteurs d’écran. Elle n’est jamais marquée « terminée ». Mesures : icône 4,63:1 (clair) et 7,18:1 (sombre) sur son fond, bordure 5,32:1 et 7,49:1, cible 100&nbsp;×&nbsp;32&nbsp;px.</li>
+          <li>Une étape visitée mais seulement incomplète (lien effacé) reste cliquable avec son numéro, sans icône d’erreur : l’utilisateur n’a rien fait de faux.</li>
+          <li>Après une erreur sur le CV, la note verte dit aussi ce qui est conservé : « L’offre d’emploi, la date d’entretien et votre consentement sont conservés. »</li>
+        </ul>
+      </section>
+
+      <section class="avant" aria-label="Avant et après #218">
+        <figure>
+          <img src="218-avant-offer-light-1440-en.png" alt="Before: offer error seen from step 3, step 1 not clickable, light, 1440 px" />
+          <figcaption>Avant : erreur d’offre vue depuis l’étape 3</figcaption>
+        </figure>
+        <figure>
+          <img src="218-apres-offer-light-1440-en.png" alt="After: step 1 shows the error icon and can be reopened, light, 1440 px" />
+          <figcaption>Après : étape 1 « à revoir »</figcaption>
+        </figure>
+        <figure>
+          <img src="218-avant-cv-dark-1440-en.png" alt="Before: CV error on step 2, no kept note, dark, 1440 px" />
+          <figcaption>Avant : erreur de CV, sombre</figcaption>
+        </figure>
+        <figure>
+          <img src="218-apres-cv-dark-1440-en.png" alt="After: CV error on step 2 with the kept note, dark, 1440 px" />
+          <figcaption>Après : erreur de CV et note, sombre</figcaption>
+        </figure>
+        <figure>
+          <img src="218-apres-offer-light-390-fr.png" alt="Étape 1 à revoir vue depuis l’étape 3, clair, 390 px" />
+          <figcaption>Après : 390 px, FR</figcaption>
+        </figure>
+        <figure>
+          <img src="218-apres-cv-light-390-fr.png" alt="Erreur de CV et note, clair, 390 px" />
+          <figcaption>Après : erreur de CV, 390 px, FR</figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

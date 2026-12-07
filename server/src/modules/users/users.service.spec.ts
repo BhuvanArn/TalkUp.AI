@@ -576,4 +576,29 @@ describe("UsersService", () => {
       );
     });
   });
+
+  // ─── getCvStatus ────────────────────────────────────────────────────────────
+
+  describe("getCvStatus", () => {
+    it("reports a saved CV with its last change", async () => {
+      cvRepo.findOne.mockResolvedValue({
+        cv_id: "c1",
+        updated_at: new Date("2026-12-03T10:15:00.000Z"),
+      });
+
+      await expect(service.getCvStatus(USER_ID)).resolves.toEqual({
+        hasCv: true,
+        updatedAt: "2026-12-03T10:15:00.000Z",
+      });
+    });
+
+    it("reports no CV when the profile has none", async () => {
+      cvRepo.findOne.mockResolvedValue(null);
+
+      await expect(service.getCvStatus(USER_ID)).resolves.toEqual({
+        hasCv: false,
+        updatedAt: null,
+      });
+    });
+  });
 });

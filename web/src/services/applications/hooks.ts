@@ -9,7 +9,11 @@ import {
   updateApplicationInterviewAt,
   updateApplicationStatus,
 } from './http';
-import type { Application, ApplicationStatus } from './types';
+import type {
+  Application,
+  ApplicationStatus,
+  CreateApplicationInput,
+} from './types';
 
 export const APPLICATIONS_QUERY_KEY = ['applications'] as const;
 
@@ -23,13 +27,7 @@ export const useApplications = (options?: { enabled?: boolean }) =>
 export const useCreateApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      url,
-      interviewAt,
-    }: {
-      url: string;
-      interviewAt?: string | null;
-    }) => createApplication(url, interviewAt),
+    mutationFn: (input: CreateApplicationInput) => createApplication(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
     },
