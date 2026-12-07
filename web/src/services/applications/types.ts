@@ -65,6 +65,23 @@ export interface Application {
   updatedAt: string;
 }
 
+/** What the compatibility analysis sends to create an application. */
+export interface CreateApplicationInput {
+  /** Public link of the job offer. Exactly one of `url` / `offerFile`. */
+  url?: string;
+  /** The job offer as a PDF, when its page cannot be read. */
+  offerFile?: File;
+  /** A new CV (PDF). Without it the server uses the CV saved on the profile. */
+  cvFile?: File;
+  /** Also save `cvFile` to the profile for later analyses. */
+  saveCv?: boolean;
+  /** Optional interview date (ISO string). */
+  interviewAt?: string | null;
+}
+
+/** Form input a failed creation points at (the server's 400 `field`). */
+export type CreateApplicationField = 'offer' | 'cv';
+
 export interface RoadmapTopic {
   title: string;
   priority: 'HIGH' | 'MED' | 'LOW';
