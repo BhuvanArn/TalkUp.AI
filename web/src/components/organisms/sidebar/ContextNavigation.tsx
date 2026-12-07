@@ -1,29 +1,21 @@
 import {
-  ApplicationPicker,
   STATUS_DOT_CLASS,
-} from '@/components/molecules/application-picker';
+  STATUS_LABEL_KEYS,
+} from '@/components/molecules/application-card';
+import { ApplicationPicker } from '@/components/molecules/application-picker';
 import NavMenu from '@/components/molecules/nav-menu';
 import { NavSelector } from '@/components/molecules/nav-selector';
 import { navigationContexts } from '@/config/navigation-contexts';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { MIN_APPLICATIONS_FOR_FILTERS } from '@/services/applications/filters';
 import { useApplications } from '@/services/applications/hooks';
-import type { ApplicationStatus } from '@/services/applications/types';
 import { NavItem } from '@/types/navigation';
 import { applicationName } from '@/utils/applicationName';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
-import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NavigationProps } from './types';
-
-const STATUS_LABEL_KEY: Record<ApplicationStatus, ParseKeys<'app'>> = {
-  sent: 'applications.status.sent',
-  interview: 'applications.status.interview',
-  accepted: 'applications.status.accepted',
-  rejected: 'applications.status.rejected',
-};
 
 /**
  * Context-aware navigation section
@@ -177,8 +169,8 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
                   STATUS_DOT_CLASS[application.status] ?? 'bg-status-sent'
                 }
                 statusLabel={
-                  STATUS_LABEL_KEY[application.status]
-                    ? t(STATUS_LABEL_KEY[application.status])
+                  STATUS_LABEL_KEYS[application.status]
+                    ? t(STATUS_LABEL_KEYS[application.status])
                     : undefined
                 }
                 isExpanded={isExpanded}

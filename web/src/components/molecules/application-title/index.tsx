@@ -1,9 +1,12 @@
+import { BaseInput } from '@/components/atoms/base-input';
 import { Button } from '@/components/atoms/button';
+import { FieldError } from '@/components/atoms/field-error';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { useDismiss } from '@/hooks/ui/useDismiss';
 import { useRenameApplication } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
 import { CUSTOM_NAME_MAX_LENGTH } from '@/utils/applicationName';
+import { cn } from '@/utils/cn';
 import { formatJobAtCompany } from '@/utils/jobAtCompany';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -142,21 +145,20 @@ function RenamePopover({
       <label htmlFor={inputId} className="text-body-m text-text font-semibold">
         {t('applications.detail.renameForm.label')}
       </label>
-      <input
+      <BaseInput
         ref={inputRef}
         id={inputId}
-        type="text"
+        name="customName"
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder={offerTitle || undefined}
+        placeholder={offerTitle}
         aria-invalid={isTooLong}
         aria-describedby={hintId}
         autoComplete="off"
-        className={`text-body-m text-text bg-background placeholder:text-text-weakest h-10 rounded-button border px-3 outline-none focus:ring-2 ${
-          isTooLong
-            ? 'border-error focus:ring-error'
-            : 'border-border-input focus:ring-accent focus:border-transparent'
-        }`}
+        className={cn(
+          'text-text bg-background h-10 rounded-button px-3',
+          isTooLong && 'border-error focus:ring-error',
+        )}
       />
       <p
         id={hintId}
@@ -174,9 +176,7 @@ function RenamePopover({
             : null}
       </p>
       {rename.isError && (
-        <p role="alert" className="text-body-s text-error">
-          {t('applications.detail.renameForm.error')}
-        </p>
+        <FieldError message={t('applications.detail.renameForm.error')} />
       )}
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
         {application.customName && (

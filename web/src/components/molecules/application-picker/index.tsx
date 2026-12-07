@@ -1,28 +1,17 @@
 import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
-import { STATUS_LABEL_KEYS } from '@/components/molecules/application-card';
+import {
+  STATUS_DOT_CLASS,
+  STATUS_LABEL_KEYS,
+} from '@/components/molecules/application-card';
 import { useDismiss } from '@/hooks/ui/useDismiss';
 import { matchesQuery } from '@/services/applications/filters';
-import type {
-  Application,
-  ApplicationStatus,
-} from '@/services/applications/types';
+import type { Application } from '@/services/applications/types';
 import { applicationName } from '@/utils/applicationName';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-
-/**
- * Status mark of an application. `sent` has its own token so the organization
- * view, which remaps `accent` to emerald, does not paint it like `accepted`.
- */
-export const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
-  sent: 'bg-status-sent',
-  interview: 'bg-warning',
-  accepted: 'bg-success',
-  rejected: 'bg-error',
-};
 
 interface ApplicationPickerProps {
   applications: Application[];
