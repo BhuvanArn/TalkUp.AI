@@ -9,24 +9,37 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
 import { UsePipes } from "@nestjs/common/decorators/core/use-pipes.decorator";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { FileFieldsInterceptor } from "@nestjs/platform-express";
 import {
   ApiBadRequestResponse,
+  ApiBody,
+  ApiConsumes,
+  ApiExtraModels,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiPayloadTooLargeResponse,
   ApiTags,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from "@nestjs/swagger";
 
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { CurrentUser } from "@common/decorators/currentUser.decorator";
 import { user } from "@entities/user.entity";
+import {
+  MAX_PDF_UPLOAD_BYTES,
+  UploadedPdf,
+  pdfFileFilter,
+} from "@common/utils/pdfExtraction";
 
 import { ApplicationsService } from "./applications.service";
 import { CreateApplicationDto } from "./dto/createApplication.dto";
@@ -35,6 +48,7 @@ import { GetApplicationDto } from "./dto/getApplication.dto";
 import { GetRoadmapDto } from "./dto/getRoadmap.dto";
 
 @ApiTags("Applications")
+@ApiExtraModels(CreateApplicationDto)
 @UseGuards(AccessTokenGuard)
 @Controller("applications")
 export class ApplicationsController {
@@ -42,31 +56,75 @@ export class ApplicationsController {
 
   @ApiOperation({
     summary:
-      "Scrape a job-offer URL and create an application with a CV snapshot",
+      "Create an application from a job offer (link or PDF) and a CV (new PDF or the saved one)",
+    description:
+      "The offer is read first, then the CV; nothing is written unless both succeed. A new CV is saved to the profile only with saveCv=true. 400s raised while reading the inputs carry a `field` (offer | cv) naming the input at fault; the upload checks (declared file type, size) run before and answer without it. A PDF without a text layer (a scan, a photo) is read by OCR, on its first 3 pages, in French and English.",
+  })
+  @ApiConsumes("application/json", "multipart/form-data")
+  @ApiBody({
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(CreateApplicationDto) },
+        {
+          type: "object",
+          properties: {
+            offer: {
+              type: "string",
+              format: "binary",
+              description: "Job offer PDF (multipart only), instead of url",
+            },
+            cv: {
+              type: "string",
+              format: "binary",
+              description:
+                "CV PDF for this analysis (multipart only); without it the saved profile CV is used",
+            },
+          },
+        },
+      ],
+    },
   })
   @ApiOkResponse({
     description: "The created application",
     type: GetApplicationDto,
   })
   @ApiBadRequestResponse({
-    description: "Missing/invalid URL, blocked target, or unscrapable page",
+    description:
+      "Offer missing, given twice, invalid, blocked or unreadable, even by OCR (field: offer); CV unreadable, even by OCR (field: cv); a file whose declared type is not PDF (no field); an empty or malformed field (no field: omit empty fields)",
   })
+  @ApiPayloadTooLargeResponse({ description: "A file is over 5 MB" })
   @ApiUnauthorizedResponse()
   @UsePipes(new PostValidationPipe())
   // The class-level AccessTokenGuard runs before this route guard, so req.userId
   // is set; ThrottlerGuard makes the @Throttle actually fire (keyed per-user).
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @UseInterceptors(
+    FileFieldsInterceptor(
+      [
+        { name: "offer", maxCount: 1 },
+        { name: "cv", maxCount: 1 },
+      ],
+      {
+        // Two files and a few text fields at most: bounds the multipart parsing.
+        limits: { fileSize: MAX_PDF_UPLOAD_BYTES, files: 2, fields: 10 },
+        fileFilter: pdfFileFilter,
+      },
+    ),
+  )
   @Post()
   async create(
     @CurrentUser() user: user,
     @Body() dto: CreateApplicationDto,
+    @UploadedFiles() files?: { offer?: UploadedPdf[]; cv?: UploadedPdf[] },
   ): Promise<GetApplicationDto> {
-    const row = await this.applicationsService.createFromUrl(
-      user.user_id,
-      dto.url,
-      dto.interviewAt,
-    );
+    const row = await this.applicationsService.create(user.user_id, {
+      url: dto.url,
+      offerPdf: files?.offer?.[0],
+      cvPdf: files?.cv?.[0],
+      saveCv: dto.saveCv === true || dto.saveCv === "true",
+      interviewAt: dto.interviewAt,
+    });
     return GetApplicationDto.fromEntity(row);
   }
 

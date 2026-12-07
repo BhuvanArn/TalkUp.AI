@@ -51,7 +51,7 @@ const ConvincingBanner = () => {
   const rating = ratingFormat.format(currentReview.rating);
 
   return (
-    <div className="bg-accent flex justify-center items-center py-12 px-4 overflow-hidden relative">
+    <div className="bg-accent hidden md:flex justify-center items-center py-12 px-4 overflow-hidden relative">
       <div className="max-w-3xl text-center flex flex-col items-center gap-4">
         <h2 className="text-h2 text-on-accent font-bold mb-2">
           {t('convincingBanner.title')}

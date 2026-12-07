@@ -5,35 +5,57 @@ import { useTranslation } from 'react-i18next';
 interface MatchGaugeProps {
   /** Match score 0-100; clamped defensively. */
   score: number;
+  /** `lg` 80 px (landing mock), `md` 64 px (roadmap score card). */
+  size?: 'md' | 'lg';
 }
 
+/** Share of the ring drawn at 0 % so an empty score still reads as "fills up"
+ * (Figma R1, ring 206:200 / 206:207). */
+const STARTER_STUB = 8;
+
+/** From this score the ring (and the roadmap score card) turns success green. */
+export const STRONG_MATCH_SCORE = 70;
+
+const SIZES = {
+  // `viewBox` is fixed at 80; the stroke scales with the box.
+  lg: { box: 'h-20 w-20', label: 'text-h6' },
+  md: { box: 'h-16 w-16', label: 'text-button-m font-semibold' },
+} as const;
+
 /**
- * Score ring extracted from the goal-progress-card gauge (same radius /
- * circumference / stroke-dashoffset math, -rotate-90, rounded cap).
- * Token-only colors: success ring at >= 70, accent below, neutral track —
- * dark-mode safe because every token theme-flips.
+ * Score ring: success ring at >= 70, accent below, quiet track. At 0 % a short
+ * starter stub in a neutral tone keeps the ring from looking empty. Token-only
+ * colors, so it theme-flips. The percentage stays inside the ring in French
+ * too ("74 %" with a no-break space).
  */
-export const MatchGauge = ({ score }: MatchGaugeProps) => {
+export const MatchGauge = ({ score, size = 'lg' }: MatchGaugeProps) => {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
   const radius = 30;
   const circumference = 2 * Math.PI * radius;
   const normalized = Math.round(Math.min(100, Math.max(0, score)));
-  const strokeDashoffset = circumference - (normalized / 100) * circumference;
-  const ringColor = normalized >= 70 ? 'text-success' : 'text-accent';
+  const isEmpty = normalized === 0;
+  const drawn = isEmpty ? STARTER_STUB : normalized;
+  const strokeDashoffset = circumference - (drawn / 100) * circumference;
+  const ringColor = isEmpty
+    ? 'text-text-weakest'
+    : normalized >= STRONG_MATCH_SCORE
+      ? 'text-success'
+      : 'text-accent';
+  const { box, label } = SIZES[size];
 
   return (
-    <div className="relative flex items-center justify-center">
+    <div className="relative flex shrink-0 items-center justify-center">
       <svg
-        className={`h-20 w-20 -rotate-90 transform ${ringColor}`}
+        className={`${box} -rotate-90 transform ${ringColor}`}
         viewBox="0 0 80 80"
         role="img"
-        aria-label={t('roadmap.timeline.matchScoreValue', {
+        aria-label={t('roadmap.score.value', {
           score: normalized,
         })}
       >
         <circle
-          className="text-neutral-weaker"
+          className="text-border-strong"
           strokeWidth="8"
           stroke="currentColor"
           fill="transparent"
@@ -53,7 +75,9 @@ export const MatchGauge = ({ score }: MatchGaugeProps) => {
           cy="40"
         />
       </svg>
-      <p className="text-h4 text-text absolute">
+      <p
+        className={`${label} text-text absolute whitespace-nowrap tabular-nums`}
+      >
         {formatPercent(normalized, intlLocale)}
       </p>
     </div>

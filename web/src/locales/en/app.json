@@ -151,22 +151,67 @@
     }
   },
   "cv": {
+    "actions": {
+      "back": "Back",
+      "next": "Next"
+    },
     "consent": {
       "helper": "Your data is stored securely. You can access, export, or delete it at any time.",
       "label": "I consent to TalkUp processing my personal data (including my CV) to perform this compatibility analysis."
     },
+    "cvStep": {
+      "currentDetail": "CV saved on your profile, updated on {{date}}",
+      "currentDetailNoDate": "CV saved on your profile",
+      "dropTitle": "Drag and drop your CV here, or <browse>browse your files</browse>",
+      "error": "We couldn’t read this CV. If it’s a scan or a photo, try a sharper, straight and well-lit copy.",
+      "errorKept": "The job offer, interview date and consent are kept.",
+      "legend": "Which CV should TalkUp use?",
+      "loading": "Checking your saved CV…",
+      "statusError": "We couldn’t check for a saved CV. Upload your CV as a PDF to continue.",
+      "useCurrent": "Use my current CV",
+      "useNew": "Upload a new CV"
+    },
+    "date": {
+      "clear": "Clear date",
+      "hint": "Leave it empty if you don’t know yet.",
+      "label": "Interview date (optional)",
+      "pastDate": "This date is in the past.",
+      "urgency": {
+        "daysLeft_one": "{{count}} day left",
+        "daysLeft_other": "{{count}} days left",
+        "overdue": "Overdue",
+        "today": "Today!",
+        "tomorrow": "Tomorrow!"
+      }
+    },
+    "dropZone": {
+      "errors": {
+        "format": "Unsupported file: upload a PDF.",
+        "size": "File is too large. Maximum size: {{max}} MB."
+      },
+      "formats": "PDF · Max {{max}} MB"
+    },
     "file": {
       "ready": "{{size}} MB • Ready",
-      "remove": "Remove"
+      "remove": "Remove",
+      "removeLabel": "Remove {{name}}"
     },
     "offer": {
+      "disabledHint": "Remove the PDF to use a link instead.",
+      "errors": {
+        "kept": "Your CV, interview date and consent are kept.",
+        "link": "We couldn’t read this page. Check the link, or upload the offer as a PDF.",
+        "pdf": "We couldn’t read this PDF. If it’s a scan or a photo, try a sharper copy, or paste the offer link."
+      },
       "helper": "TalkUp will automatically extract details from the listing.",
+      "invalid": "Enter the full link of the offer, starting with https://",
       "label": "Job offer link",
+      "pdfTitle": "Drop the offer PDF here, or <browse>browse your files</browse>",
       "placeholder": "https://www.linkedin.com/jobs/view/…"
     },
+    "or": "or",
     "processing": {
-      "cv": "Analyzing your CV...",
-      "offer": "Extracting the job offer...",
+      "message": "Reading the job offer and your CV…",
       "title": "TalkUp.AI analysis in progress"
     },
     "result": {
@@ -177,43 +222,25 @@
       "targetRole": "Your target role",
       "title": "Analysis Complete!"
     },
+    "saveCv": {
+      "helper": "Next time, you won’t need to upload it again.",
+      "label": "Save this CV to my profile for my next analyses",
+      "replaces": "It replaces the CV saved on your profile."
+    },
     "start": "Start TalkUp Analysis",
-    "stepper": {
-      "analysis": "Analysis",
-      "confirmation": "Confirmation",
-      "upload": "Upload"
-    },
     "steps": {
-      "cv": "1. Your CV",
-      "offer": "2. Job Offer (Link)"
+      "attention": "needs attention",
+      "cv": "Your CV",
+      "date": "Interview date (optional)",
+      "done": "completed",
+      "label": "Analysis steps",
+      "offer": "Job offer"
     },
-    "subtitle": "Upload your CV and paste the job offer link to begin.",
+    "subtitle": "Add the job offer and your CV: TalkUp compares them for you.",
     "title": "Compatibility Analysis",
     "toasts": {
-      "cvSaved": "Your CV has been saved to your profile.",
-      "offerFailed": "Offer analysis failed. Check the link and try again.",
-      "throttled": "Too many attempts. Try again in a minute.",
-      "uploadFailed": "CV upload failed. Try again with a higher-quality PDF (selectable text)."
-    },
-    "uploader": {
-      "browse": "or <browse>browse your files</browse>",
-      "clearDate": "Clear date",
-      "dateHelper": "Optional: when is your interview with this company?",
-      "dropTitle": "Drag and drop your CV here",
-      "errors": {
-        "format": "Unsupported file format. Please use a PDF, DOC or DOCX file.",
-        "size": "File is too large. Maximum size: {{max}} MB."
-      },
-      "interviewDate": "Interview date",
-      "maxSize": "Max size: {{max}} MB",
-      "pastDate": "This date is in the past.",
-      "urgency": {
-        "daysLeft_one": "{{count}} day left",
-        "daysLeft_other": "{{count}} days left",
-        "overdue": "Overdue",
-        "today": "Today!",
-        "tomorrow": "Tomorrow!"
-      }
+      "failed": "The analysis failed. Try again in a moment.",
+      "throttled": "Too many attempts. Try again in a minute."
     }
   },
   "diary": {
@@ -368,6 +395,7 @@
       "simulation": "Simulation"
     },
     "floating": {
+      "clear": "Clear notes",
       "placeholder": "Type here...",
       "save": "Save",
       "title": "Notes"
@@ -439,6 +467,12 @@
     "goToCvAnalysis": "Go to CV analysis",
     "loadError": "Could not load your preparation path.",
     "loading": "Building your preparation path…",
+    "loadingSteps": {
+      "gaps": "The gaps between your CV and the offer",
+      "order": "Ranked from most to least urgent",
+      "prepare": "With what to prepare for each one"
+    },
+    "loadingSummary": "We are building your preparation path from your CV and the {{company}} offer.",
     "myNotes": "My notes",
     "priority": {
       "high": "HIGH",
@@ -449,6 +483,16 @@
     "regenerateError": "Couldn't regenerate — try again in a minute.",
     "regenerating": "Regenerating…",
     "retrying": "Retrying…",
+    "score": {
+      "explanation": "An AI reads your CV and the offer, then estimates from 0 to 100 how well your CV covers what the offer asks for. It’s an estimate, not a hiring probability.",
+      "how": "How is it calculated?",
+      "loading": "Scoring…",
+      "loadingHint": "The AI is comparing your CV with the offer",
+      "partial": "Partial match",
+      "strong": "Strong match",
+      "value": "Match score {{score}}%",
+      "weak": "Weak match"
+    },
     "sources": "Sources",
     "sourcesModal": {
       "close": "Close sources",
@@ -476,10 +520,9 @@
       "title": "Bring these to your interview"
     },
     "timeline": {
-      "goal": "Job-ready goal",
-      "goalBy": "Job-ready by {{date}}",
-      "matchScore": "Match score",
-      "matchScoreValue": "Match score {{score}}%"
+      "goalDate": "on {{date}}",
+      "goalNoDate": "Set the interview date to plan your weeks.",
+      "goalTitle": "Ready for the interview"
     },
     "topic": {
       "details": "{{title}} details",

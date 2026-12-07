@@ -215,7 +215,7 @@ describe('auth flows in French', () => {
         screen.getByText(`Commencez votre essai de 30${SP}jours`),
       ).toBeInTheDocument();
 
-      fireEvent.change(screen.getByPlaceholderText('Nom de l’organisation'), {
+      fireEvent.change(screen.getByLabelText('Nom de l’organisation'), {
         target: { value: 'a' },
       });
       expect(
@@ -237,11 +237,7 @@ describe('auth flows in French', () => {
         screen.getByRole('link', { name: 'Retour à la connexion.' }),
       ).toBeInTheDocument();
 
-      typeThenClear(
-        screen.getByPlaceholderText(
-          `Quelle adresse e-mail avez-vous utilisée${SP}?`,
-        ),
-      );
+      typeThenClear(screen.getByLabelText('Adresse e-mail'));
       expect(
         screen.getByText('L’adresse e-mail est obligatoire'),
       ).toBeInTheDocument();
@@ -296,11 +292,11 @@ describe('auth flows in French', () => {
       fireEvent.change(screen.getByLabelText('Code de vérification'), {
         target: { value: '123456' },
       });
-      fireEvent.change(screen.getByPlaceholderText('Nouveau mot de passe'), {
+      fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), {
         target: { value: 'Abcdefg1!' },
       });
       fireEvent.change(
-        screen.getByPlaceholderText('Confirmez le nouveau mot de passe'),
+        screen.getByLabelText('Confirmez le nouveau mot de passe'),
         { target: { value: confirm } },
       );
     };
@@ -492,7 +488,7 @@ describe('auth flows in French', () => {
     it('render in French', () => {
       render(
         <AuthPageShell>
-          <ConvincingBanner />
+          <p>Form</p>
         </AuthPageShell>,
       );
 

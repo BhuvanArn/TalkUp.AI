@@ -73,8 +73,8 @@ Figma keeps light `text-weakest` at `#a4a4b2` (2.46:1); the code uses the closes
 | Role | Token | Light | Dark |
 | --- | --- | --- | --- |
 | Hairline / card border | `--color-border` | `#d9dbeb` | `#2f3f63` |
-| Strong (decorative, dashed drop zones) | `--color-border-strong` | `#c8c8d4` | `#3e5079` |
-| **Input boundary** (inputs, selects, text areas, checkboxes) | `--color-border-input` | `#8f8fa7` (3.16:1) | `#5e76ad` (3.4:1) |
+| Strong (decorative) | `--color-border-strong` | `#c8c8d4` | `#3e5079` |
+| **Input boundary** (inputs, selects, text areas, checkboxes, dashed file drop zones) | `--color-border-input` | `#8f8fa7` (3.16:1) | `#5e76ad` (3.4:1) |
 | Hover | `--color-border-hover` | `#5f5f77` | `#b4bdd0` |
 | Icons | `--color-icon`, `--color-icon-hover` | `#5f5f77`, `#24242d` | `#b4bdd0`, `#e8e8e8` |
 
@@ -88,8 +88,9 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 | Warning | `#8a6a17` (5.05:1) | `#f2d488` | `#3b3a2e` |
 | Error | `#c8322a` (5.32:1) | `#f4a093` | `#3f2c3a` |
 | Neutral | `#383850` | `#c8d0e0` | `#2f3f63` |
+| Sent (dot only, `--color-status-sent`) | `#2b70c9` | `#8fb8f4` | — |
 
-Never signal status by colour alone (add an icon or a label).
+`--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. The applications board uses it for the sent column too. Never signal status by colour alone (add an icon or a label). The collapsed sidebar rail is the exception decided on 2026-12-04: the 32×16 control is the status colour, and the status word lives in its accessible name, because the control has no room for the word. On the expanded row, the company name can truncate; its `title` is the name alone, so a hover does not glue the status word back onto it.
 
 ### Organization view
 
@@ -169,15 +170,16 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - Boundary `border-border-input`, focus ring `ring-accent`, disabled `bg-disabled text-text-disabled`, placeholder `text-text-weakest`.
 - Labels stay visible above fields (`label` prop of `InputMolecule` / `PasswordField`: `text-label-m text-text-weak`, 8 px above the field); placeholders hold **examples** (`you@example.com`, `e.g. camille_dev`), never the label. An optional field says so in its label ("Organization code (optional)"); a rule goes in a hint under the field (`hint` prop of `PasswordField`: `text-label-s text-text-weaker`, linked with `aria-describedby`), never in the placeholder, which gets cut off and disappears on typing. Reference: login and register (Figma A1/A2).
-- Errors use `text-error` (`#c8322a` light, `#f4a093` dark): field errors via `FieldErrors`, the form-level server error as `text-label-m text-error` with `role="alert"`. No `text-red-*`: it ignores the theme and drops to 3.2:1 on the dark page.
+- Errors use `text-error` (`#c8322a` light, `#f4a093` dark): field errors via `FieldErrors` in TanStack forms and the `FieldError` atom elsewhere (icon + `text-body-s`), the form-level server error as `text-label-m text-error` with `role="alert"`. No `text-red-*`: it ignores the theme and drops to 3.2:1 on the dark page.
 - Rhythm: 16 px between fields, 32 px before the primary button (`gap-4` + `mt-4` on the button).
-- A borderless input inside a decorated wrapper (icon + input, e.g. the CV job link): the wrapper carries `border-border-input` and the focus ring, the input carries the vertical padding so the label stays 8 px above it.
+- An input with a leading icon (e.g. the CV job link): the input keeps its own border and focus ring and makes room with left padding; the icon is positioned over it, `aria-hidden`.
 - Always label controls (`htmlFor` / `id`).
 
 ### Cards and panels
 
 - Light: white or `surface` with a `border` hairline, `rounded-card`.
 - Dark: cards inside a raised column are inset wells (`bg-surface-card` → `#111c31`) with a `border` hairline.
+- Exception, step cards on a grey track (roadmap path, Figma R1): `bg-surface-card` on `bg-surface-raised`, no hairline; the surface step separates them, like the board columns.
 
 ### Navigation and shell
 

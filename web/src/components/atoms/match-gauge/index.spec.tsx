@@ -29,6 +29,27 @@ describe('MatchGauge', () => {
     );
   });
 
+  it('keeps a starter stub in a neutral tone at 0 %', () => {
+    const { container } = render(<MatchGauge score={0} />);
+    expect(screen.getByRole('img', { name: /match score 0%/i })).toHaveClass(
+      'text-text-weakest',
+    );
+    const arc = container.querySelectorAll('circle')[1];
+    const circumference = 2 * Math.PI * 30;
+    // 8 % of the ring is drawn, so the offset is 92 % of the circumference.
+    expect(Number(arc.getAttribute('stroke-dashoffset'))).toBeCloseTo(
+      circumference * 0.92,
+    );
+  });
+
+  it('renders the 64 px size for the score card', () => {
+    render(<MatchGauge score={74} size="md" />);
+    expect(screen.getByRole('img', { name: /match score 74%/i })).toHaveClass(
+      'h-16',
+      'w-16',
+    );
+  });
+
   describe('percent formatting', () => {
     afterEach(async () => {
       await i18next.changeLanguage('en');

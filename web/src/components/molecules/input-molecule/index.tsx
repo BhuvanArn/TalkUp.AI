@@ -120,6 +120,8 @@ export const InputMolecule: React.FC<InputMoleculeProps> = React.memo(
               readOnly={props.readOnly}
               required={props.required}
               aria-describedby={helperTextId}
+              // No visible label: fall back on the field name.
+              aria-label={label ? undefined : props.name}
             />
             {label && (
               <label htmlFor={id} className="text-sm font-semibold text-text">

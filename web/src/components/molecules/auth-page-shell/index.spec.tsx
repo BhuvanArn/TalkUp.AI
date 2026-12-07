@@ -40,4 +40,15 @@ describe('AuthPageShell', () => {
     const logo = screen.getByRole('link', { name: /talkup home/i });
     expect(logo).toHaveAttribute('href', '/');
   });
+
+  it('renders the testimonial panel next to the form', () => {
+    render(
+      <AuthPageShell>
+        <span />
+      </AuthPageShell>,
+    );
+    expect(
+      screen.getByRole('heading', { name: /our users love us/i }),
+    ).toBeInTheDocument();
+  });
 });
