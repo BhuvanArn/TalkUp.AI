@@ -897,6 +897,25 @@ describe("ApplicationsService", () => {
       expect(applicationRepo.remove).toHaveBeenCalledWith(row);
     });
 
+    it("forgets that a removed application's roadmap failed", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: null,
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      mockGroqCreate.mockRejectedValueOnce(new Error("groq down"));
+      await expect(service.getRoadmap("u1", "a1")).rejects.toThrow(
+        "groq down",
+      );
+      expect(service.matchScoreStatus(row)).toBe("failed");
+
+      await service.remove("u1", "a1");
+      expect(service.matchScoreStatus(row)).toBe("pending");
+    });
+
     it("throws NotFound for an unknown application", async () => {
       applicationRepo.findOne = jest.fn().mockResolvedValue(null);
       await expect(service.remove("u1", "nope")).rejects.toBeInstanceOf(

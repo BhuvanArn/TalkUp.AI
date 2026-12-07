@@ -465,6 +465,7 @@ export class ApplicationsService {
   async remove(userId: string, applicationId: string): Promise<void> {
     const row = await this.findOwned(userId, applicationId);
     await this.applicationRepo.remove(row);
+    this.failedRoadmaps.delete(applicationId);
   }
 
   /**
