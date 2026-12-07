@@ -27,6 +27,14 @@ describe("UpdateApplicationStatusDto customName", () => {
     ]);
   });
 
+  it("counts characters as the database does, emoji included", async () => {
+    // "❤️" is two code points (heart + variation selector), like Postgres counts.
+    expect(await invalidFields({ customName: "❤️".repeat(60) })).toEqual([]);
+    expect(await invalidFields({ customName: "❤️".repeat(61) })).toEqual([
+      "customName",
+    ]);
+  });
+
   it("rejects a value that is not a string", async () => {
     expect(await invalidFields({ customName: 42 })).toEqual(["customName"]);
   });

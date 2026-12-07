@@ -55,6 +55,11 @@ export const ApplicationPicker = ({
     [applications, query],
   );
   const hasQuery = query.trim() !== '';
+  const resultsText = t('sidebar.picker.results', {
+    shown: results.length,
+    total: applications.length,
+  });
+  const noResultText = t('sidebar.picker.noResult', { query: query.trim() });
 
   const close = (refocus: boolean) => {
     setIsOpen(false);
@@ -247,21 +252,26 @@ export const ApplicationPicker = ({
             })}
           </ul>
 
+          {/* One live region, present from the panel's first render, says
+              what the search found; the visible texts below repeat it and
+              stay out of the accessibility tree so it is not read twice. */}
+          <span aria-live="polite" className="sr-only">
+            {hasQuery ? (results.length > 0 ? resultsText : noResultText) : ''}
+          </span>
+
           {results.length === 0 && (
-            <p role="status" className="text-body-m text-text-weak px-3 py-3">
-              {t('sidebar.picker.noResult', { query: query.trim() })}
+            <p
+              aria-hidden="true"
+              className="text-body-m text-text-weak px-3 py-3"
+            >
+              {noResultText}
             </p>
           )}
 
           <p className="border-border text-body-s text-text-weaker mt-1 flex flex-wrap items-center gap-x-1 border-t px-3 pt-2 pb-1.5">
-            <span aria-live="polite">
-              {hasQuery && results.length > 0
-                ? `${t('sidebar.picker.results', {
-                    shown: results.length,
-                    total: applications.length,
-                  })} · `
-                : ''}
-            </span>
+            {hasQuery && results.length > 0 && (
+              <span aria-hidden="true">{`${resultsText} · `}</span>
+            )}
             <Link
               to="/applications"
               onClick={() => close(false)}

@@ -33,6 +33,12 @@ vi.mock('@/services/applications/hooks', () => ({
   useRoadmap: vi.fn(),
   useRegenerateRoadmap: vi.fn(),
   useUpdateApplicationInterviewAt: vi.fn(() => ({ mutate: vi.fn() })),
+  useRenameApplication: vi.fn(() => ({
+    mutate: vi.fn(),
+    reset: vi.fn(),
+    isPending: false,
+    isError: false,
+  })),
 }));
 
 const application = {

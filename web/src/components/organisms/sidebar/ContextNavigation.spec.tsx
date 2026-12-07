@@ -205,7 +205,9 @@ describe('ContextNavigation application selector', () => {
     expect(options).toHaveLength(1);
     expect(options[0]).toHaveTextContent('Alan');
     expect(options[0]).toHaveTextContent('Sent · Data engineer');
-    expect(screen.getByText(/1 of 4/)).toBeInTheDocument();
+    expect(
+      screen.getByText('1 of 4', { selector: '[aria-live]' }),
+    ).toBeInTheDocument();
 
     fireEvent.keyDown(search, { key: 'Enter' });
     expect(navigateMock).toHaveBeenCalledWith({
@@ -224,6 +226,33 @@ describe('ContextNavigation application selector', () => {
       to: '/applications/$applicationId/simulations',
       params: { applicationId: 'app-Doctolib' },
     });
+  });
+
+  it('keeps analytics when switching from analytics', () => {
+    pathname = '/applications/app-Qonto/analytics';
+    render(<ContextNavigation />);
+    fireEvent.click(screen.getByRole('button', { name: /Switch application/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Alan/ }));
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/applications/$applicationId/analytics',
+      params: { applicationId: 'app-Alan' },
+    });
+  });
+
+  it('shows the selector from 3 applications, the list below', () => {
+    useApplicationsMock.mockReturnValue({ data: apps.slice(0, 3) });
+    const { unmount } = render(<ContextNavigation />);
+    expect(screen.getByText('3 applications')).toBeInTheDocument();
+    unmount();
+
+    useApplicationsMock.mockReturnValue({ data: apps.slice(0, 2) });
+    render(<ContextNavigation />);
+    expect(
+      screen.queryByRole('button', { name: /Switch application/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Alan, Sent' }),
+    ).toBeInTheDocument();
   });
 
   it('moves through the results with the arrow keys', () => {
@@ -250,9 +279,12 @@ describe('ContextNavigation application selector', () => {
     const search = screen.getByRole('combobox');
     fireEvent.change(search, { target: { value: 'datadog' } });
     expect(screen.queryAllByRole('option')).toHaveLength(0);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'No application matches “datadog”.',
-    );
+    // Said once, by the panel's live region.
+    expect(
+      screen.getByText('No application matches “datadog”.', {
+        selector: '[aria-live]',
+      }),
+    ).toBeInTheDocument();
     fireEvent.keyDown(search, { key: 'Enter' });
     expect(navigateMock).not.toHaveBeenCalled();
 
