@@ -71,6 +71,15 @@ export class GetApplicationDto {
   @ApiProperty() appliedAt: Date;
   @ApiProperty({ nullable: true, type: Date }) interviewAt: Date | null;
   @ApiProperty() updatedAt: Date;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    minimum: 0,
+    maximum: 100,
+    description:
+      "Match score of the roadmap (0-100), null until the roadmap is first generated.",
+  })
+  matchScore: number | null;
 
   static fromEntity(row: application): GetApplicationDto {
     const dto = new GetApplicationDto();
@@ -84,6 +93,9 @@ export class GetApplicationDto {
     dto.appliedAt = row.applied_at;
     dto.interviewAt = row.interview_at ?? null;
     dto.updatedAt = row.updated_at;
+    // Read from the cached roadmap so the list can show and sort by it without
+    // generating anything: applications never opened have no score yet.
+    dto.matchScore = row.roadmap?.match_score ?? null;
     return dto;
   }
 }

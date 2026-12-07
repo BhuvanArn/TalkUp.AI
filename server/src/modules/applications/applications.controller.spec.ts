@@ -139,6 +139,15 @@ describe("ApplicationsController", () => {
     expect(mockService.listForUser).toHaveBeenCalledWith("u1");
     expect(list).toHaveLength(1);
     expect(list[0].jobTitle).toBe("SRE");
+    expect(list[0].matchScore).toBeNull();
+  });
+
+  it("lists the match score of an application whose roadmap exists", async () => {
+    (mockService.listForUser as jest.Mock).mockResolvedValueOnce([
+      { ...row, roadmap: roadmapFixture },
+    ]);
+    const list = await controller.list(mockUser);
+    expect(list[0].matchScore).toBe(roadmapFixture.match_score);
   });
 
   it("updates the status", async () => {

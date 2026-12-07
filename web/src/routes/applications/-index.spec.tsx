@@ -1,0 +1,155 @@
+import type { ApplicationsSearch } from '@/services/applications/filters';
+import {
+  useApplications,
+  useDeleteApplication,
+  useUpdateApplicationInterviewAt,
+  useUpdateApplicationStatus,
+} from '@/services/applications/hooks';
+import type { Application } from '@/services/applications/types';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApplicationsPage } from './index';
+
+// The page reads its search from the URL and writes it back through navigate;
+// stub that router surface so it renders outside a RouterProvider.
+let mockSearch: ApplicationsSearch = {};
+const mockNavigate = vi.fn();
+vi.mock('@tanstack/react-router', () => ({
+  createFileRoute: () => () => ({
+    useSearch: () => mockSearch,
+    useNavigate: () => mockNavigate,
+  }),
+  Link: ({ children, to, ...rest }: any) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock('@/services/applications/hooks');
+
+const app = (
+  applicationId: string,
+  companyName: string,
+  status: Application['status'],
+): Application => ({
+  applicationId,
+  companyName,
+  jobTitle: 'Data engineer',
+  status,
+  offerUrl: null,
+  offerDetails: null,
+  cvDetails: null,
+  appliedAt: '2026-11-01T00:00:00.000Z',
+  interviewAt: null,
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  matchScore: null,
+});
+
+const THREE = [
+  app('1', 'Qonto', 'sent'),
+  app('2', 'Alan', 'interview'),
+  app('3', 'Mistral', 'rejected'),
+];
+
+const mutation = { mutate: vi.fn(), isPending: false, variables: undefined };
+
+/** Runs the last navigate call's search updater on the current search. */
+const lastSearch = () => {
+  const { search } = mockNavigate.mock.lastCall![0];
+  return search(mockSearch);
+};
+
+describe('ApplicationsPage', () => {
+  beforeEach(() => {
+    mockSearch = {};
+    (useApplications as any).mockReturnValue({ data: THREE });
+    (useUpdateApplicationStatus as any).mockReturnValue(mutation);
+    (useUpdateApplicationInterviewAt as any).mockReturnValue(mutation);
+    (useDeleteApplication as any).mockReturnValue(mutation);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it('ignores and clears filters left in the URL under three applications', () => {
+    mockSearch = { q: 'zzz', status: 'accepted' };
+    (useApplications as any).mockReturnValue({ data: THREE.slice(0, 2) });
+    render(<ApplicationsPage />);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByText('Qonto')).toBeInTheDocument();
+    expect(screen.getByText('Alan')).toBeInTheDocument();
+    // Cleared, so they don't come back once there are three again.
+    expect(lastSearch()).toEqual({});
+  });
+
+  it('counts the matches, and clears every filter but the view', async () => {
+    const user = userEvent.setup();
+    mockSearch = { q: 'qonto', view: 'table' };
+    render(<ApplicationsPage />);
+    expect(
+      screen.getByText(/1 of 3 applications matches “qonto”/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(lastSearch()).toEqual({ view: 'table' });
+    expect(mockNavigate.mock.lastCall![0].replace).toBe(true);
+  });
+
+  it('offers each single step back when nothing matches', async () => {
+    const user = userEvent.setup();
+    mockSearch = { q: 'zzz', status: 'sent' };
+    render(<ApplicationsPage />);
+    expect(screen.getByText('No application matches')).toBeInTheDocument();
+    // Only removing the search brings results back ("sent" alone has Qonto),
+    // and it says what it brings back.
+    expect(
+      screen.getByText('brings back 1 application: Qonto'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Remove the Status filter' }),
+    ).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Clear the search' }));
+    expect(lastSearch()).toEqual({ status: 'sent' });
+  });
+
+  it('shows no result inside the table in the table view', () => {
+    mockSearch = { q: 'zzz', status: 'sent', view: 'table' };
+    render(<ApplicationsPage />);
+    const tables = screen.getAllByRole('table');
+    expect(
+      within(tables[0]).getByText('No application matches'),
+    ).toBeInTheDocument();
+  });
+
+  it('folds the Rejected column by default and remembers unfolding it', async () => {
+    const user = userEvent.setup();
+    render(<ApplicationsPage />);
+    expect(screen.queryByText('Mistral')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show' }));
+    expect(screen.getByText('Mistral')).toBeInTheDocument();
+    expect(localStorage.getItem('talkup.applications.rejectedCollapsed')).toBe(
+      'false',
+    );
+    expect(screen.getByRole('button', { name: 'Hide' })).toHaveFocus();
+  });
+
+  it('opens Rejected when the search only finds a rejected application', () => {
+    mockSearch = { q: 'mistral' };
+    render(<ApplicationsPage />);
+    expect(screen.getByText('Mistral')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
+  });
+
+  it('opens Rejected without a Hide button while the filter asks for it', () => {
+    mockSearch = { status: 'rejected' };
+    render(<ApplicationsPage />);
+    expect(screen.getByText('Mistral')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hide' })).toBeNull();
+    expect(localStorage.getItem('talkup.applications.rejectedCollapsed')).toBe(
+      null,
+    );
+  });
+});

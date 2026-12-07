@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aucun résultat et tableau</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-07. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups (Ap3 + Ap4) ---- */
+      .app {
+        width: 1184px;
+        padding: 24px;
+        background: var(--color-white);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      .app.phone {
+        width: 390px;
+        padding: 16px;
+      }
+      .ahead {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .ahead h3 {
+        margin: 0;
+      }
+      .ahead p {
+        margin: 4px 0 0;
+        color: var(--color-text-weaker);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-button);
+        font: 500 14px/1 var(--font-display);
+        white-space: nowrap;
+      }
+      .btn.primary {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .btn.ghost {
+        border-color: var(--color-border-input);
+        color: var(--color-text);
+        background: var(--color-background);
+      }
+      .btn.ghost.on {
+        border-color: var(--color-accent);
+        color: var(--color-accent-hover);
+        background: var(--color-accent-weaker);
+      }
+      .dark .btn.ghost.on {
+        color: var(--color-accent);
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .seg {
+        display: inline-flex;
+        padding: 2px;
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+        background: var(--color-background);
+      }
+      .seg span {
+        display: inline-flex;
+        align-items: center;
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 6px;
+        color: var(--color-text-weak);
+        font: 500 14px/1 var(--font-display);
+      }
+      .seg span.on {
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 300px;
+        height: 40px;
+        padding: 0 12px;
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+        background: var(--color-background);
+        color: var(--color-text);
+      }
+      .search.focus {
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 1px var(--color-accent);
+      }
+      .search .ph {
+        color: var(--color-text-weakest);
+      }
+      .search .x {
+        margin-left: auto;
+        color: var(--color-text-weaker);
+      }
+      .search.wide {
+        width: auto;
+        flex: 1 1 360px;
+      }
+      .caret::after {
+        content: "▾";
+        margin-left: 4px;
+        font-size: 12px;
+        color: var(--color-text-weaker);
+      }
+      .count {
+        margin: 0 0 16px;
+        color: var(--color-text-weak);
+      }
+      .count button {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-accent-hover);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        font: inherit;
+      }
+      .dark .count button {
+        color: var(--color-accent);
+      }
+      /* Status chips (piste B) */
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .phone .chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+      .schip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+        background: var(--color-background);
+        color: var(--color-text-weak);
+        font: 500 14px/1 var(--font-display);
+        white-space: nowrap;
+      }
+      .schip.on {
+        border-color: var(--color-accent);
+        background: var(--color-accent-weaker);
+        color: var(--color-text);
+      }
+      .schip .n {
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+        font: 500 12px/1 var(--font-body);
+        font-variant-numeric: tabular-nums;
+      }
+      .schip.off {
+        color: var(--color-text-weaker);
+        border-style: dashed;
+      }
+      /* Query tokens + saved views (piste C) */
+      .views {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .views > span {
+        padding: 10px 16px;
+        border-bottom: 2.5px solid transparent;
+        color: var(--color-text-weaker);
+        font: 500 14px/1 var(--font-display);
+      }
+      .views > span.on {
+        border-color: var(--color-accent);
+        color: var(--color-text);
+      }
+      .views .n {
+        margin-left: 6px;
+        font: 500 12px/1 var(--font-body);
+        color: var(--color-text-weaker);
+      }
+      .views .add {
+        margin-left: auto;
+        color: var(--color-accent-hover);
+      }
+      .dark .views .add {
+        color: var(--color-accent);
+      }
+      .token {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 6px;
+        background: var(--color-accent-weaker);
+        color: var(--color-text);
+        white-space: nowrap;
+      }
+      .token b {
+        font-weight: 600;
+      }
+      .suggest {
+        width: 420px;
+        margin: 4px 0 16px;
+        padding: 8px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-background);
+      }
+      .suggest p {
+        margin: 0;
+        padding: 8px;
+        border-radius: 6px;
+        color: var(--color-text-weak);
+      }
+      .suggest p.on {
+        background: var(--color-surface-hover);
+        color: var(--color-text);
+      }
+      .suggest small {
+        display: block;
+        padding: 4px 8px;
+        color: var(--color-text-weaker);
+      }
+      /* Board */
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 160px;
+        gap: 12px;
+        align-items: start;
+      }
+      .board.four {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .colm {
+        display: grid;
+        gap: 10px;
+        min-height: 260px;
+        align-content: start;
+        padding: 12px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-raised);
+      }
+      .colm h4 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: var(--color-text-idle);
+        font: 700 12px/1.2 var(--font-body);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .colm h4 .n {
+        margin-left: auto;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--color-surface-card);
+      }
+      .sdot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+      }
+      .s-sent {
+        background: var(--color-status-sent);
+      }
+      .s-interview {
+        background: var(--color-warning);
+      }
+      .s-accepted {
+        background: var(--color-success);
+      }
+      .s-rejected {
+        background: var(--color-error);
+      }
+      .colm.collapsed p {
+        margin: 0;
+        color: var(--color-text-weak);
+      }
+      .colm.collapsed .show {
+        color: var(--color-accent-hover);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .dark .colm.collapsed .show {
+        color: var(--color-accent);
+      }
+      .acard {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .acard .who {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px;
+        border-radius: 8px;
+        background: var(--color-surface-raised);
+      }
+      .acard .ini {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: var(--color-surface-card);
+        font: 700 12px/1 var(--font-body);
+      }
+      .acard strong {
+        display: block;
+        font: 600 14px/1.3 var(--font-body);
+      }
+      .acard .role {
+        color: var(--color-text-weak);
+      }
+      .acard .meta {
+        color: var(--color-text-weaker);
+      }
+      .acard .foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 8px;
+        border-top: 1px solid var(--color-border);
+      }
+      .acard .foot .lnk {
+        color: var(--color-accent-hover);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .dark .acard .foot .lnk {
+        color: var(--color-accent);
+      }
+      .colm .empty {
+        margin: 0;
+        padding: 12px;
+        border: 2px dashed var(--color-border-strong);
+        border-radius: 8px;
+        color: var(--color-text-weakest);
+        text-align: center;
+      }
+      mark {
+        background: var(--color-warning-weak);
+        color: inherit;
+        border-radius: 2px;
+      }
+      /* Table */
+      .tbl {
+        width: 100%;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        font-size: 14px;
+      }
+      .tbl th {
+        height: 40px;
+        padding: 0 16px;
+        background: var(--color-surface-raised);
+        color: var(--color-text-weak);
+        font: 600 12px/1 var(--font-body);
+        text-align: left;
+        white-space: nowrap;
+      }
+      .tbl th .sort {
+        margin-left: 4px;
+        color: var(--color-text-weaker);
+      }
+      .tbl th[aria-sort] {
+        color: var(--color-text);
+      }
+      .tbl td {
+        height: 40px;
+        padding: 0 16px;
+        color: var(--color-text);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .tbl td.weak {
+        color: var(--color-text-weak);
+      }
+      .tbl tbody tr:nth-child(even) td {
+        background: var(--color-surface);
+      }
+      .tbl tbody tr:hover td {
+        background: var(--color-surface-hover);
+      }
+      .pillst {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+      .p-sent {
+        background: var(--color-accent-weaker);
+        color: var(--color-accent-hover);
+      }
+      .dark .p-sent {
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+      }
+      .p-interview {
+        background: var(--color-warning-weak);
+        color: var(--color-warning-active);
+      }
+      .p-accepted {
+        background: var(--color-success-weak);
+        color: var(--color-success-active);
+      }
+      .p-rejected {
+        background: var(--color-error-weak);
+        color: var(--color-error-active);
+      }
+      .dark .p-interview,
+      .dark .p-accepted,
+      .dark .p-rejected {
+        color: var(--color-text);
+      }
+      /* Phone list */
+      .plist {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        overflow: hidden;
+      }
+      .plist li {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 8px;
+        min-height: 56px;
+        padding: 10px 12px;
+        border-top: 1px solid var(--color-border);
+      }
+      .plist li:first-child {
+        border-top: 0;
+      }
+      .plist .role {
+        grid-column: 1;
+        color: var(--color-text-weak);
+        font-size: 12px;
+      }
+      .plist .when {
+        grid-column: 2;
+        text-align: right;
+        color: var(--color-text-weaker);
+        font-size: 12px;
+      }
+      .noresult {
+        display: grid;
+        justify-items: start;
+        gap: 8px;
+        max-width: 460px;
+        padding: 24px;
+        border: 2px dashed var(--color-border-strong);
+        border-radius: var(--radius-card);
+      }
+      .noresult p {
+        margin: 0;
+        color: var(--color-text-weak);
+      }
+      .label-row {
+        margin: 0;
+        padding: 12px 24px 0;
+        background: var(--color-white);
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      .rowflex {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+        padding: 0 24px 24px;
+        background: var(--color-white);
+      }
+      .rowflex .app.phone {
+        padding: 16px 0;
+      }
+
+      /* ---- No result + table pistes ---- */
+      .weak { color: var(--color-text-weak); }
+      .nr { display: grid; justify-items: start; gap: 4px; padding: 32px 0 8px; max-width: 640px; }
+      .nr p { margin: 0; }
+      .nr .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+      .lnk { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+      .dark .lnk { color: var(--color-accent); }
+      .relief { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+      .relief li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      .relief .btn { min-width: 300px; justify-content: flex-start; }
+      .near { display: grid; grid-template-columns: repeat(2, 260px); gap: 12px; margin-top: 16px; }
+      .near .tag { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--color-text-weak); font-size: 12px; }
+      .near .acard { border: 1px solid var(--color-border); }
+      .st { display: inline-flex; align-items: center; gap: 8px; }
+      .track { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; vertical-align: middle; }
+      .track i { display: block; width: 18px; height: 6px; border-radius: 3px; background: var(--color-border); }
+      .track.sent i:nth-child(-n + 1) { background: var(--color-status-sent); }
+      .track.interview i:nth-child(-n + 2) { background: var(--color-warning); }
+      .track.accepted i { background: var(--color-success); }
+      .track.rejected i:nth-child(-n + 2) { background: var(--color-text-weakest); }
+      .track.rejected i:nth-child(3) { background: var(--color-error); }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Candidatures : l’état « aucun résultat » et le tableau sans fioritures</h1>
+        <p class="meta">Pistes de design du 2026-12-07, suite de la revue de la PR 233</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">Côte à côte</button>
+        <button type="button" data-theme-toggle aria-pressed="false">Sombre</button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">Vue organisation</button>
+      </div>
+      <p class="keys"><kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante, <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue, <kbd>O</kbd> vue organisation</p>
+    </header>
+
+    <main>
+<section class="brief" aria-labelledby="brief-title">
+  <h2 id="brief-title">Cadrage</h2>
+  <p><strong>Mode :</strong> Operate. Deux décisions séparées sur la même page : A à C pour « aucun résultat », D et E pour le tableau.</p>
+  <p><strong>Utilisateur :</strong> une candidate avec 12 candidatures, qui cherche « qonto » parmi ses candidatures acceptées.</p>
+  <p><strong>Tâche principale :</strong> retrouver une candidature, ou comparer toutes les siennes d’un coup d’œil dans le tableau.</p>
+  <p><strong>Le concept, remis en question :</strong> « aucun résultat » est-il un encadré à part, ou la phrase qui dit quoi changer ? Le tableau a-t-il besoin de quatre couleurs de pastilles et de tirets cadratins pour dire « statut » et « rien » ?</p>
+  <p><strong>Registre Figma :</strong> Ap3 et Ap4 (retirés du backlog par la PR 233). L’état « aucun résultat » n’existe pas dans le Figma, les pastilles du tableau viennent d’Ap4.</p>
+</section>
+
+<section class="avant" aria-label="Avant">
+  <figure><img src="avant-vide-light-1440.png" alt="Aucun résultat aujourd’hui, clair, 1440 px" /><figcaption>Aujourd’hui : cadre en pointillés comme les colonnes vides, trois boutons d’accent de même poids, le compte dit deux fois</figcaption></figure>
+  <figure><img src="avant-vide-dark-1440.png" alt="Aucun résultat aujourd’hui, sombre, 1440 px" /><figcaption>Aujourd’hui, sombre</figcaption></figure>
+  <figure><img src="avant-tableau-light-1440.png" alt="Tableau aujourd’hui, clair, 1440 px" /><figcaption>Aujourd’hui : pastilles de quatre couleurs, tirets cadratins pour « rien », année répétée</figcaption></figure>
+  <figure><img src="avant-tableau-dark-1440.png" alt="Tableau aujourd’hui, sombre, 1440 px" /><figcaption>Aujourd’hui, sombre</figcaption></figure>
+</section>
+
+      <div class="pistes">
+
+<section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+  <div class="piste-meta">
+    <h2 id="piste-A-title">Aucun résultat · Piste A : une phrase, deux sorties, pas de cadre</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Dire clairement que rien ne correspond, rappeler pourquoi, et offrir la sortie la plus probable sans faire de bruit.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Le cadre en pointillés disparaît : une phrase en gras, la raison en dessous, puis les sorties en boutons neutres. Le pointillé reste réservé aux zones de dépôt vides du tableau de colonnes.</dd></div>
+      <div><dt>Références</dt><dd><ul><li data-lang="fr">GitHub, recherche d’issues : « No results matched your search » puis un lien pour effacer les filtres. On prend la phrase seule et la sortie juste dessous. On laisse la grande illustration.</li><li data-lang="fr">Linear, vue filtrée vide : un texte court au même alignement que la liste, sans encadré. On prend l’alignement à gauche.</li></ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Hick : deux sorties au plus, plus « Tout effacer » qui est déjà sous le titre. Proximité : le message prend la place exacte de la liste.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul><li>Titre en text-body-l-strong (18 px), raison en text-body-m text-weak, 4 px entre eux, 16 px avant les boutons, 32 px sous la barre d’outils.</li><li>Boutons neutres de 40 px (bordure border-input), 8 px entre eux. Plus de bouton « Tout effacer » répété : il reste dans la ligne de compte, sous le titre.</li><li>Le compte n’est plus dit deux fois : « Aucune candidature sur 12… » une seule fois, sous le titre de la page.</li></ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Reste générique : on sait quoi retirer, pas ce que chaque retrait ramène.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">L’état « aucun résultat » n’est pas dans le Figma Ap3 : ajout.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">Colonnes, « qonto » + Statut : Acceptée, aucun résultat</span><span data-lang="en">Board, “qonto” + Status: Accepted, no result</span></p>
+    <div class="app" style="min-height: 420px">
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">Aucune candidature sur 12 ne correspond à « qonto » · <span class="lnk">Tout effacer</span></span><span data-lang="en">None of your 12 applications match “qonto” · <span class="lnk">Clear all</span></span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class="on"><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class=""><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search"><span aria-hidden="true">⌕</span><span>qonto</span><span class="x" aria-hidden="true">✕</span></span><span class="btn ghost caret on"><span data-lang="fr">Statut · 1</span><span data-lang="en">Status · 1</span></span><span class="btn ghost caret"><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></span><span class="btn ghost caret"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span></div>
+      <div class="nr">
+        <p class="text-body-l-strong"><span data-lang="fr">Aucune candidature ne correspond</span><span data-lang="en">No application matches</span></p>
+        <p class="text-body-m weak"><span data-lang="fr">Recherche « qonto » avec le statut Acceptée.</span><span data-lang="en">Search “qonto” with status Accepted.</span></p>
+        <div class="acts"><span class="btn ghost"><span data-lang="fr">Retirer le filtre Statut</span><span data-lang="en">Remove the Status filter</span></span><span class="btn ghost"><span data-lang="fr">Effacer la recherche</span><span data-lang="en">Clear the search</span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+  <div class="piste-meta">
+    <h2 id="piste-B-title">Aucun résultat · Piste B : chaque sortie dit ce qu’elle ramène</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Choisir quel critère lâcher en sachant d’avance ce qu’on retrouvera, plutôt que d’essayer au hasard.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Une ligne par critère actif : le bouton qui le retire, et à côté ce qu’il ramène (« 2 candidatures Qonto », « 1 candidature acceptée : Mirakl »).</dd></div>
+      <div><dt>Références</dt><dd><ul><li data-lang="fr">Airbnb, filtres : le bouton annonce le nombre de logements avant de valider. On prend le compte annoncé avant le clic.</li><li data-lang="fr">Amazon : « Aucun résultat pour X dans Y », avec le nombre de résultats dans les autres catégories. On prend le compte par critère. On laisse les rayons et la publicité.</li></ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Anticipation (Norman, feedforward) : on voit l’effet avant d’agir. Proximité : chaque compte est collé à son bouton. Hick : seuls les critères qui ramènent quelque chose sont proposés.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul><li>Boutons neutres de 40 px, largeur minimale 300 px pour aligner les comptes, 8 px entre les lignes, 12 px entre le bouton et le compte.</li><li>Compte en text-body-m text-weak. Calculé côté client sur les 12 candidatures déjà chargées : pas d’appel serveur.</li><li>Un critère qui ne ramènerait rien n’a pas de ligne. « Tout effacer » reste sous le titre de la page.</li></ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Un peu plus de texte, et une ligne par critère : avec trois critères actifs, trois lignes.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">L’état « aucun résultat » n’est pas dans le Figma Ap3 : ajout.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">Colonnes, « qonto » + Statut : Acceptée, aucun résultat</span><span data-lang="en">Board, “qonto” + Status: Accepted, no result</span></p>
+    <div class="app" style="min-height: 420px">
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">Aucune candidature sur 12 ne correspond à « qonto » · <span class="lnk">Tout effacer</span></span><span data-lang="en">None of your 12 applications match “qonto” · <span class="lnk">Clear all</span></span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class="on"><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class=""><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search"><span aria-hidden="true">⌕</span><span>qonto</span><span class="x" aria-hidden="true">✕</span></span><span class="btn ghost caret on"><span data-lang="fr">Statut · 1</span><span data-lang="en">Status · 1</span></span><span class="btn ghost caret"><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></span><span class="btn ghost caret"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span></div>
+      <div class="nr">
+        <p class="text-body-l-strong"><span data-lang="fr">Aucune candidature ne correspond aux deux critères</span><span data-lang="en">No application matches both criteria</span></p>
+        <p class="text-body-m weak"><span data-lang="fr">Retirez-en un :</span><span data-lang="en">Remove one:</span></p>
+        <ul class="relief">
+          <li><span class="btn ghost"><span data-lang="fr">Retirer le filtre Statut : Acceptée</span><span data-lang="en">Remove the Status filter: Accepted</span></span><span class="text-body-m weak"><span data-lang="fr">ramène 2 candidatures Qonto</span><span data-lang="en">brings back 2 Qonto applications</span></span></li>
+          <li><span class="btn ghost"><span data-lang="fr">Effacer la recherche « qonto »</span><span data-lang="en">Clear the search “qonto”</span></span><span class="text-body-m weak"><span data-lang="fr">ramène 1 candidature acceptée : Mirakl</span><span data-lang="en">brings back 1 accepted application: Mirakl</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+  <div class="piste-meta">
+    <h2 id="piste-C-title">Aucun résultat · Piste C : montrer tout de suite les plus proches</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Ne pas laisser l’écran vide : si l’on cherche « qonto », on veut probablement voir ses candidatures Qonto, quel que soit le statut.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Sous la phrase, les candidatures qui correspondent à la recherche seule, avec leur vrai statut au-dessus de chaque carte. La recherche compte plus que le filtre, donc c’est le filtre qu’on relâche.</dd></div>
+      <div><dt>Références</dt><dd><ul><li data-lang="fr">Amazon et Google Shopping : « Aucun résultat dans ce rayon, voici les résultats dans tous les rayons ». On prend l’affichage direct des résultats proches. On laisse le relâchement silencieux : ici, la phrase dit ce qui a été relâché.</li><li data-lang="fr">Spotlight (macOS) : les meilleurs résultats d’abord, même partiels. On prend l’idée qu’un résultat proche vaut mieux qu’un écran vide.</li></ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Reconnaissance plutôt que rappel : on voit les cartes au lieu de deviner quoi retirer. Région commune : les cartes proches sont sous une phrase qui les présente comme telles.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul><li>Cartes à 260 px, comme une colonne de 1184 px divisée par quatre, 12 px entre elles. Statut au-dessus de chaque carte en point de 8 px + libellé 12 px text-weak.</li><li>Règle : on retire d’abord les filtres, jamais la recherche. Si la recherche seule ne trouve rien, on revient à la piste A.</li><li>Bouton « Retirer le filtre Statut » de 40 px sous les cartes, pour rendre le changement durable dans l’URL.</li></ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Montre des cartes qui ne respectent pas le filtre : il faut que la phrase le dise bien, sinon on croit le filtre cassé. Plus de code (une seconde liste, une règle de relâchement).</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">L’état « aucun résultat » n’est pas dans le Figma Ap3 : ajout.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">Colonnes, « qonto » + Statut : Acceptée, aucun résultat</span><span data-lang="en">Board, “qonto” + Status: Accepted, no result</span></p>
+    <div class="app" style="min-height: 420px">
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">Aucune candidature sur 12 ne correspond à « qonto » · <span class="lnk">Tout effacer</span></span><span data-lang="en">None of your 12 applications match “qonto” · <span class="lnk">Clear all</span></span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class="on"><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class=""><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search"><span aria-hidden="true">⌕</span><span>qonto</span><span class="x" aria-hidden="true">✕</span></span><span class="btn ghost caret on"><span data-lang="fr">Statut · 1</span><span data-lang="en">Status · 1</span></span><span class="btn ghost caret"><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></span><span class="btn ghost caret"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span></div>
+      <div class="nr" style="max-width: none">
+        <p class="text-body-l-strong"><span data-lang="fr">Aucune candidature Qonto au statut Acceptée</span><span data-lang="en">No Qonto application with status Accepted</span></p>
+        <p class="text-body-m weak"><span data-lang="fr">Vos 2 candidatures Qonto, dans d’autres statuts :</span><span data-lang="en">Your 2 Qonto applications, in other statuses:</span></p>
+        <div class="near">
+        <div><p class="tag"><span class="sdot s-interview" aria-hidden="true"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></p>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">Q</span><span><strong lang="fr"><mark>Qonto</mark></strong><span class="role text-body-s" lang="fr">Product Designer</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Entretien le 10 déc.</span><span data-lang="en">Interview on 10 Dec</span></span>
+    <span class="meta text-body-s"><span data-lang="fr">Envoyée il y a 20 jours</span><span data-lang="en">Sent 20 days ago</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span></div>
+  </div></div>
+        <div><p class="tag"><span class="sdot s-sent" aria-hidden="true"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></p>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">Q</span><span><strong lang="fr"><mark>Qonto</mark></strong><span class="role text-body-s" lang="fr">Senior Frontend Engineer</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <span class="meta text-body-s"><span data-lang="fr">Envoyée il y a 20 jours</span><span data-lang="en">Sent 20 days ago</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span></div>
+  </div></div>
+        </div>
+        <div class="acts"><span class="btn ghost"><span data-lang="fr">Retirer le filtre Statut</span><span data-lang="en">Remove the Status filter</span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="piste" data-piste="D" aria-labelledby="piste-D-title">
+  <div class="piste-meta">
+    <h2 id="piste-D-title">Tableau · Piste D : un point et le mot, comme dans la barre latérale</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Lire le statut d’un coup d’œil sans transformer la colonne en guirlande de pastilles colorées.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Le statut devient un point de 8 px de la couleur du statut, suivi du mot en couleur de texte normale : le même code que les points de la barre latérale (PR 215) et les en-têtes de colonnes.</dd></div>
+      <div><dt>Références</dt><dd><ul><li data-lang="fr">Linear, colonne Status : une icône de couleur et le mot en gris foncé. On prend la couleur réduite à un signe, le texte neutre.</li><li data-lang="fr">GitHub Projects, vue tableau : les champs simples sont du texte, la couleur reste petite. On prend le texte brut.</li></ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Similarité (Gestalt) : même point que la barre latérale et les colonnes, donc on le reconnaît partout. Von Restorff : la couleur ne sert qu’à distinguer, pas à crier.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul><li>Communs à D et E : plus de tiret cadratin. Une case vide reste vide (le lecteur d’écran entend « Aucun »). Un entretien sans date au statut Entretien affiche « À fixer » en text-weak. L’année n’est écrite que si elle diffère de l’année en cours (« 10 déc. », mais « 1 janv. 2027 »). Entreprise en gras, poste en text-weak.</li><li>Point de 8 px, 8 px avant le mot. Texte du statut en text (contraste du texte normal) au lieu de 4 couleurs de pastilles. Lignes de 40 px inchangées.</li></ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Moins voyant : il faut lire le mot, la couleur seule ne suffit plus à repérer les entretiens dans une longue liste.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">S’écarte du Figma Ap4, qui montre des pastilles : demande l’accord de la designer.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">Tableau, trié par compatibilité</span><span data-lang="en">Table, sorted by match</span></p>
+    <div class="app">
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">12 candidatures · 3 entretiens à venir</span><span data-lang="en">12 applications · 3 interviews coming up</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class=""><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class="on"><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search"><span aria-hidden="true">⌕</span><span class="ph"><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search applications</span></span></span><span class="btn ghost caret"><span data-lang="fr">Statut</span><span data-lang="en">Status</span></span><span class="btn ghost caret"><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></span><span class="btn ghost caret"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span></div>
+      <table class="tbl">
+    <thead><tr><th scope="col"><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col"><span data-lang="fr">Poste</span><span data-lang="en">Role</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col"><span data-lang="fr">Statut</span><span data-lang="en">Status</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" aria-sort="descending"><span data-lang="fr">Compatibilité</span><span data-lang="en">Match</span><span class="sort" aria-hidden="true">↓</span></th><th scope="col"><span data-lang="fr">Mise à jour</span><span data-lang="en">Last update</span><span class="sort" aria-hidden="true">↕</span></th></tr></thead>
+    <tbody><tr><td lang="fr"><strong>Mirakl</strong></td><td class="weak" lang="fr">Engineering Manager</td><td><span class="st"><span class="sdot s-accepted" aria-hidden="true"></span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></span></td><td><span data-lang="fr">2 déc.</span><span data-lang="en">2 Dec</span></td><td>88&nbsp;%</td><td class="weak"><span data-lang="fr">30 nov.</span><span data-lang="en">30 Nov</span></td></tr><tr><td lang="fr"><strong>Alan</strong></td><td class="weak" lang="fr">Product Manager</td><td><span class="st"><span class="sdot s-interview" aria-hidden="true"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td><span class="weak"><span data-lang="fr">À fixer</span><span data-lang="en">Not set</span></span></td><td>81&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 4 j</span><span data-lang="en">4 d ago</span></td></tr><tr><td lang="fr"><strong>Qonto</strong></td><td class="weak" lang="fr">Product Designer</td><td><span class="st"><span class="sdot s-interview" aria-hidden="true"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td><span data-lang="fr">10 déc.</span><span data-lang="en">10 Dec</span></td><td>74&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 1 j</span><span data-lang="en">1 d ago</span></td></tr><tr><td lang="fr"><strong>Contentsquare</strong></td><td class="weak" lang="fr">UI Designer</td><td><span class="st"><span class="sdot s-sent" aria-hidden="true"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>72&nbsp;%</td><td class="weak"><span data-lang="fr">26 nov.</span><span data-lang="en">26 Nov</span></td></tr><tr><td lang="fr"><strong>Pennylane</strong></td><td class="weak" lang="fr">Développeuse full-stack</td><td><span class="st"><span class="sdot s-interview" aria-hidden="true"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td><span data-lang="fr">5 déc.</span><span data-lang="en">5 Dec</span></td><td>69&nbsp;%</td><td class="weak"><span data-lang="fr">28 nov.</span><span data-lang="en">28 Nov</span></td></tr><tr><td lang="fr"><strong>Doctolib</strong></td><td class="weak" lang="fr">Développeur front-end React</td><td><span class="st"><span class="sdot s-sent" aria-hidden="true"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>62&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 j</span><span data-lang="en">2 d ago</span></td></tr><tr><td lang="fr"><strong>Qonto</strong></td><td class="weak" lang="fr">Senior Frontend Engineer</td><td><span class="st"><span class="sdot s-sent" aria-hidden="true"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>58&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 5 j</span><span data-lang="en">5 d ago</span></td></tr><tr><td lang="fr"><strong>Swile</strong></td><td class="weak" lang="fr">Customer Success Manager</td><td><span class="st"><span class="sdot s-sent" aria-hidden="true"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>47&nbsp;%</td><td class="weak"><span data-lang="fr">29 nov.</span><span data-lang="en">29 Nov</span></td></tr><tr><td lang="fr"><strong>Back Market</strong></td><td class="weak" lang="fr">Data Analyst</td><td><span class="st"><span class="sdot s-rejected" aria-hidden="true"></span><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span></td><td><span data-lang="fr">27 nov.</span><span data-lang="en">27 Nov</span></td><td>41&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 6 j</span><span data-lang="en">6 d ago</span></td></tr><tr><td lang="fr"><strong>Ledger</strong></td><td class="weak" lang="fr">Security Engineer</td><td><span class="st"><span class="sdot s-rejected" aria-hidden="true"></span><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>35&nbsp;%</td><td class="weak"><span data-lang="fr">27 nov.</span><span data-lang="en">27 Nov</span></td></tr><tr><td lang="fr"><strong>BlaBlaCar</strong></td><td class="weak" lang="fr">UX Researcher</td><td><span class="st"><span class="sdot s-sent" aria-hidden="true"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td class="weak"><span data-lang="fr">il y a 3 j</span><span data-lang="en">3 d ago</span></td></tr><tr><td lang="fr"><strong>Ornikar</strong></td><td class="weak" lang="fr">Growth Marketer</td><td><span class="st"><span class="sdot s-sent" aria-hidden="true"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td><span data-lang="fr">1 janv. 2027</span><span data-lang="en">1 Jan 2027</span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td class="weak"><span data-lang="fr">25 nov.</span><span data-lang="en">25 Nov</span></td></tr></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="piste" data-piste="E" aria-labelledby="piste-E-title">
+  <div class="piste-meta">
+    <h2 id="piste-E-title">Tableau · Piste E : le parcours de la candidature</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Voir où en est chaque candidature sur son chemin (envoyée, entretien, réponse), et pas seulement son étiquette.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Une petite piste de trois segments devant le mot : remplie jusqu’à l’étape atteinte, verte si acceptée, le dernier segment rouge si refusée. C’est le « parcours de candidature » proposé comme geste signature de TalkUp.</dd></div>
+      <div><dt>Références</dt><dd><ul><li data-lang="fr">Greenhouse et Welcome to the Jungle Solutions (côté recruteur) : l’étape d’un candidat en barre segmentée. On prend la barre courte. On laisse les 8 étapes recruteur : ici il y en a 3.</li><li data-lang="fr">Linear, progression des projets : une mini-jauge dans une cellule de tableau. On prend la taille (moins de 60 px).</li></ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Continuité (Gestalt) : les segments se lisent comme un chemin. Charge cognitive : trois étapes seulement, toujours dans le même ordre.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul><li>Mêmes règles communes que D (cases vides, « À fixer », année seulement si différente).</li><li>Trois segments de 18 × 6 px, 3 px entre eux, 8 px avant le mot. Segments vides en border, remplis en couleur du statut. Refusée : deux segments en text-weakest puis un rouge.</li><li>La piste est décorative pour le lecteur d’écran (aria-hidden) : le mot porte l’information.</li></ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Un élément de plus à apprendre et à coder, et il faudrait le reprendre ailleurs (cartes, barre latérale) pour qu’il devienne un vrai repère.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">S’écarte du Figma Ap4, qui montre des pastilles : demande l’accord de la designer. Le geste signature n’est pas encore validé par l’équipe.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">Tableau, trié par compatibilité</span><span data-lang="en">Table, sorted by match</span></p>
+    <div class="app">
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">12 candidatures · 3 entretiens à venir</span><span data-lang="en">12 applications · 3 interviews coming up</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class=""><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class="on"><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search"><span aria-hidden="true">⌕</span><span class="ph"><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search applications</span></span></span><span class="btn ghost caret"><span data-lang="fr">Statut</span><span data-lang="en">Status</span></span><span class="btn ghost caret"><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></span><span class="btn ghost caret"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span></div>
+      <table class="tbl">
+    <thead><tr><th scope="col"><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col"><span data-lang="fr">Poste</span><span data-lang="en">Role</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col"><span data-lang="fr">Statut</span><span data-lang="en">Status</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" aria-sort="descending"><span data-lang="fr">Compatibilité</span><span data-lang="en">Match</span><span class="sort" aria-hidden="true">↓</span></th><th scope="col"><span data-lang="fr">Mise à jour</span><span data-lang="en">Last update</span><span class="sort" aria-hidden="true">↕</span></th></tr></thead>
+    <tbody><tr><td lang="fr"><strong>Mirakl</strong></td><td class="weak" lang="fr">Engineering Manager</td><td><span class="track accepted" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></td><td><span data-lang="fr">2 déc.</span><span data-lang="en">2 Dec</span></td><td>88&nbsp;%</td><td class="weak"><span data-lang="fr">30 nov.</span><span data-lang="en">30 Nov</span></td></tr><tr><td lang="fr"><strong>Alan</strong></td><td class="weak" lang="fr">Product Manager</td><td><span class="track interview" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></td><td><span class="weak"><span data-lang="fr">À fixer</span><span data-lang="en">Not set</span></span></td><td>81&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 4 j</span><span data-lang="en">4 d ago</span></td></tr><tr><td lang="fr"><strong>Qonto</strong></td><td class="weak" lang="fr">Product Designer</td><td><span class="track interview" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></td><td><span data-lang="fr">10 déc.</span><span data-lang="en">10 Dec</span></td><td>74&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 1 j</span><span data-lang="en">1 d ago</span></td></tr><tr><td lang="fr"><strong>Contentsquare</strong></td><td class="weak" lang="fr">UI Designer</td><td><span class="track sent" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>72&nbsp;%</td><td class="weak"><span data-lang="fr">26 nov.</span><span data-lang="en">26 Nov</span></td></tr><tr><td lang="fr"><strong>Pennylane</strong></td><td class="weak" lang="fr">Développeuse full-stack</td><td><span class="track interview" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></td><td><span data-lang="fr">5 déc.</span><span data-lang="en">5 Dec</span></td><td>69&nbsp;%</td><td class="weak"><span data-lang="fr">28 nov.</span><span data-lang="en">28 Nov</span></td></tr><tr><td lang="fr"><strong>Doctolib</strong></td><td class="weak" lang="fr">Développeur front-end React</td><td><span class="track sent" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>62&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 j</span><span data-lang="en">2 d ago</span></td></tr><tr><td lang="fr"><strong>Qonto</strong></td><td class="weak" lang="fr">Senior Frontend Engineer</td><td><span class="track sent" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>58&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 5 j</span><span data-lang="en">5 d ago</span></td></tr><tr><td lang="fr"><strong>Swile</strong></td><td class="weak" lang="fr">Customer Success Manager</td><td><span class="track sent" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>47&nbsp;%</td><td class="weak"><span data-lang="fr">29 nov.</span><span data-lang="en">29 Nov</span></td></tr><tr><td lang="fr"><strong>Back Market</strong></td><td class="weak" lang="fr">Data Analyst</td><td><span class="track rejected" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></td><td><span data-lang="fr">27 nov.</span><span data-lang="en">27 Nov</span></td><td>41&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 6 j</span><span data-lang="en">6 d ago</span></td></tr><tr><td lang="fr"><strong>Ledger</strong></td><td class="weak" lang="fr">Security Engineer</td><td><span class="track rejected" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td>35&nbsp;%</td><td class="weak"><span data-lang="fr">27 nov.</span><span data-lang="en">27 Nov</span></td></tr><tr><td lang="fr"><strong>BlaBlaCar</strong></td><td class="weak" lang="fr">UX Researcher</td><td><span class="track sent" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td class="weak"><span data-lang="fr">il y a 3 j</span><span data-lang="en">3 d ago</span></td></tr><tr><td lang="fr"><strong>Ornikar</strong></td><td class="weak" lang="fr">Growth Marketer</td><td><span class="track sent" aria-hidden="true"><i></i><i></i><i></i></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span data-lang="fr">1 janv. 2027</span><span data-lang="en">1 Jan 2027</span></td><td><span class="sr"><span data-lang="fr">Aucun</span><span data-lang="en">None</span></span></td><td class="weak"><span data-lang="fr">25 nov.</span><span data-lang="en">25 Nov</span></td></tr></tbody></table>
+    </div>
+  </div>
+</section>
+      </div>
+
+<section class="decision" id="decision" aria-labelledby="decision-title">
+  <h2 id="decision-title">Décision</h2>
+  <h3>Recommandation</h3>
+  <p>Aucun résultat : piste B. Elle retire le cadre comme A, mais elle dit ce que coûte chaque critère, pour un calcul gratuit (les candidatures sont déjà chargées). C est la plus utile quand on cherche une entreprise, mais elle montre des cartes hors filtre et demande plus de code.</p>
+  <p>Tableau : piste D. Elle reprend le code couleur de la barre latérale (PR 215), donc rien de nouveau à apprendre. E est la plus « TalkUp », mais elle ne vaut que si l’équipe adopte ce parcours ailleurs aussi.</p>
+  <h3>Questions bloquantes</h3>
+  <ul>
+    <li>D et E s’écartent des pastilles du Figma Ap4 : la designer est d’accord ?</li>
+    <li>Case vide (lue « Aucun » par le lecteur d’écran) ou un mot comme « Pas encore » pour une compatibilité pas encore calculée ?</li>
+    <li>Pour C : relâcher les filtres et garder la recherche, c’est la bonne règle ?</li>
+  </ul>
+  <h3>Choix de l’équipe</h3>
+  <p>Le 7 décembre 2026, par Bhuvan. Tableau : piste D, sans les pastilles du Figma Ap4. Aucun résultat : piste B, centrée dans une carte qui suit la vue (la surface d’une colonne en Colonnes, le corps du tableau sous ses en-têtes en Tableau). Une compatibilité pas encore calculée reste une case vide pour l’instant.</p>
+  <figure><img src="apres-vide-colonnes-light-1440-fr.png" alt="Aucun résultat en Colonnes, clair, 1440 px" style="max-width:100%" /></figure>
+  <figure><img src="apres-vide-tableau-dark-1440-fr.png" alt="Aucun résultat en Tableau, sombre, 1440 px" style="max-width:100%" /></figure>
+  <figure><img src="apres-tableau-light-1440-fr.png" alt="Tableau, piste D, clair, 1440 px" style="max-width:100%" /></figure>
+</section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

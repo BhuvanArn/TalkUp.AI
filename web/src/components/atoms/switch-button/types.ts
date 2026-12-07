@@ -9,4 +9,8 @@ export interface SwitchButtonProps {
   defaultActive?: 'left' | 'right';
   /* set which view is currently active */
   activeView?: 'left' | 'right';
+  /* 'sm' (24 px, calendar bar) or 'md' (40 px, next to inputs and buttons) */
+  size?: 'sm' | 'md';
+  /* names the pair for screen readers, e.g. "View" */
+  label?: string;
 }
