@@ -97,6 +97,7 @@ export const RegisterForm = ({
             <div className="flex flex-col gap-2">
               <InputMolecule
                 id="username"
+                autoComplete="username"
                 inputType="base"
                 type="text"
                 name="username"
@@ -120,6 +121,7 @@ export const RegisterForm = ({
             <div className="flex flex-col gap-2">
               <InputMolecule
                 id="email"
+                autoComplete="email"
                 inputType="base"
                 type="email"
                 name="email"
@@ -170,6 +172,7 @@ export const RegisterForm = ({
             <div className="flex flex-col gap-2">
               <InputMolecule
                 id="organizationCode"
+                autoComplete="off"
                 inputType="base"
                 type="text"
                 name="organizationCode"

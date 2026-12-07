@@ -74,11 +74,9 @@ export const TextArea: React.FC<TextAreaProps> = ({
       required={required}
       rows={rows}
       cols={cols}
-      role="textbox"
-      aria-multiline="true"
-      aria-disabled={disabled}
-      aria-readonly={readOnly}
-      aria-required={required}
+      // No role or aria-multiline/disabled/readonly/required: a <textarea> is
+      // natively a multiline textbox and assistive tech reads the native
+      // attributes, as in BaseInput.
       className={cn(
         'p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled border-border-input',
         resizeClass,

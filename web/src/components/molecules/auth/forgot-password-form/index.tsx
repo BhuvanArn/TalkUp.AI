@@ -79,6 +79,7 @@ export const ForgotPasswordForm = ({
             <div className="flex flex-col gap-2">
               <InputMolecule
                 id="forgot-password-email"
+                autoComplete="email"
                 inputType="base"
                 type="email"
                 name="email"

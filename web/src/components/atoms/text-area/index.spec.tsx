@@ -162,4 +162,21 @@ describe('TextArea', () => {
       fireEvent.change(textarea, { target: { value: 'some new text' } });
     }).not.toThrow();
   });
+
+  it('relies on the native textarea semantics, without ARIA copies', () => {
+    render(<TextArea required disabled readOnly aria-label="Notes" />);
+    const textarea = screen.getByRole('textbox', { name: 'Notes' });
+    expect(textarea).toBeRequired();
+    expect(textarea).toBeDisabled();
+    expect(textarea).toHaveAttribute('readonly');
+    for (const attribute of [
+      'role',
+      'aria-multiline',
+      'aria-required',
+      'aria-disabled',
+      'aria-readonly',
+    ]) {
+      expect(textarea).not.toHaveAttribute(attribute);
+    }
+  });
 });
