@@ -21,19 +21,27 @@ export const APPLICATIONS_QUERY_KEY = ['applications'] as const;
 export const PENDING_SCORE_POLL_MS = 4000;
 
 /** Re-read the list while a score is pending (the server generates it in the
- * background), and stop as soon as none is. */
-export const pollWhilePending = (data: Application[] | undefined) =>
-  data?.some((app) => app.matchScoreStatus === 'pending')
+ * background), and stop as soon as none is. Paused while a change is being
+ * sent: a poll landing then would put back the old status over the optimistic
+ * one. The mutation's own refetch resumes it. */
+export const pollWhilePending = (
+  data: Application[] | undefined,
+  mutating = false,
+) =>
+  !mutating && data?.some((app) => app.matchScoreStatus === 'pending')
     ? PENDING_SCORE_POLL_MS
     : false;
 
-export const useApplications = (options?: { enabled?: boolean }) =>
-  useQuery({
+export const useApplications = (options?: { enabled?: boolean }) => {
+  const queryClient = useQueryClient();
+  return useQuery({
     queryKey: APPLICATIONS_QUERY_KEY,
     queryFn: fetchApplications,
     enabled: options?.enabled,
-    refetchInterval: (query) => pollWhilePending(query.state.data),
+    refetchInterval: (query) =>
+      pollWhilePending(query.state.data, queryClient.isMutating() > 0),
   });
+};
 
 export const useCreateApplication = () => {
   const queryClient = useQueryClient();
@@ -138,7 +146,8 @@ export const useDeleteApplication = () => {
 };
 
 /**
- * Server lazily generates on first call; afterwards this returns the cache.
+ * The server builds the roadmap in the background after creation; if it is
+ * still missing, this call generates it, and afterwards returns the cache.
  * `retry: false` because a cache-miss GET triggers a Groq generation server
  * side — the default 3 retries would fan a transient failure into 3 extra
  * LLM calls. The error state offers a manual Retry (regenerate) instead.

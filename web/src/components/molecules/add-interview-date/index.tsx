@@ -1,6 +1,6 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { Tooltip } from '@/components/atoms/tooltip';
-import { dateInputToIso } from '@/utils/time';
+import { dateInputToIso, isCompleteDateInput } from '@/utils/time';
 import { useRef } from 'react';
 
 interface AddInterviewDateProps {
@@ -56,7 +56,7 @@ export const AddInterviewDate = ({
             {...trigger}
             className="absolute inset-0 cursor-pointer opacity-0"
             onChange={(event) => {
-              if (event.target.value) {
+              if (isCompleteDateInput(event.target.value)) {
                 onChange(dateInputToIso(event.target.value));
               }
             }}

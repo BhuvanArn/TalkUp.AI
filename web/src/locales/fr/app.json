@@ -152,7 +152,6 @@
       "interviewAdd": "Ajouter la date d’entretien",
       "interviewToSet": "Date d’entretien à fixer : cliquez pour l’ajouter",
       "match": "Compatibilité",
-      "matchFailed": "Score indisponible",
       "matchFailedHint": "Score indisponible : le calcul n’a pas abouti. Ouvrez le parcours pour le relancer.",
       "matchPending": "Calcul en cours",
       "none": "Aucun",

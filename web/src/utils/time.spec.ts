@@ -7,6 +7,7 @@ import {
   formatDurationISO,
   formatRelativeDate,
   formatTime,
+  isCompleteDateInput,
   isoToDateInput,
 } from './time';
 
@@ -39,6 +40,12 @@ describe('date input helpers', () => {
 
   it('gives an empty input value for no date', () => {
     expect(isoToDateInput(null)).toBe('');
+  });
+
+  it('tells a full day from a year still being typed', () => {
+    expect(isCompleteDateInput('2026-12-15')).toBe(true);
+    expect(isCompleteDateInput('0202-12-15')).toBe(false);
+    expect(isCompleteDateInput('')).toBe(false);
   });
 });
 

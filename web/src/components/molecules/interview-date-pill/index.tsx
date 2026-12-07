@@ -1,7 +1,11 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useUpdateApplicationInterviewAt } from '@/services/applications/hooks';
-import { dateInputToIso, isoToDateInput } from '@/utils/time';
+import {
+  dateInputToIso,
+  isCompleteDateInput,
+  isoToDateInput,
+} from '@/utils/time';
 import { format } from 'date-fns';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -110,7 +114,7 @@ export const InterviewDatePill = ({
         key={interviewAt ?? 'unset'}
         className="absolute inset-0 cursor-pointer opacity-0"
         onChange={(event) => {
-          if (!event.target.value) return;
+          if (!isCompleteDateInput(event.target.value)) return;
           updateInterviewAt.mutate({
             applicationId,
             interviewAt: dateInputToIso(event.target.value),

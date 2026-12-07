@@ -77,7 +77,7 @@ describe('ApplicationsTable', () => {
 
     // A failed score is an icon whose tooltip says why, on keyboard focus.
     const icon = within(matchCell('Alan')).getByRole('img', {
-      name: 'No score',
+      name: /^No score: the calculation didn.t finish/,
     });
     expect(screen.queryByRole('tooltip')).toBeNull();
     // Tab to it, like a keyboard user.
@@ -85,7 +85,8 @@ describe('ApplicationsTable', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent(
       'Open the preparation path to run it again',
     );
-    expect(icon).toHaveAccessibleDescription(/calculation didn.t finish/);
+    // Named by the hint, not described by it too: read once.
+    expect(icon).not.toHaveAttribute('aria-describedby');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
@@ -200,14 +201,14 @@ describe('ApplicationsTable', () => {
       expect(alan).not.toHaveTextContent('2026');
       expect(swile).toHaveTextContent('5 Jan 2027');
       // An interview without a date offers to set it; a score that is not
-      // coming is an icon named "No score"; no dash anywhere.
+      // coming is an icon named from "No score"; no dash anywhere.
       expect(
         within(leboncoin).getByLabelText(
           'Interview date not set: click to add it',
         ),
       ).toBeInTheDocument();
       expect(
-        within(leboncoin).getByRole('img', { name: 'No score' }),
+        within(leboncoin).getByRole('img', { name: /^No score/ }),
       ).toBeInTheDocument();
       expect(leboncoin).not.toHaveTextContent('—');
       // The status is a word, not a coloured pill.

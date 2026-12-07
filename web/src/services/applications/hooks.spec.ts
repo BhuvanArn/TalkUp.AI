@@ -70,6 +70,8 @@ describe('pollWhilePending', () => {
     expect(PENDING_SCORE_POLL_MS).toBe(4000);
     expect(pollWhilePending([ready])).toBe(false);
     expect(pollWhilePending(undefined)).toBe(false);
+    // Paused while a change is being sent.
+    expect(pollWhilePending([pending], true)).toBe(false);
   });
 });
 

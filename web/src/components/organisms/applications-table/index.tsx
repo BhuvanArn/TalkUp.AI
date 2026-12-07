@@ -64,17 +64,19 @@ const StatusLabel = ({ status }: { status: ApplicationStatus }) => {
 };
 
 /** Icon in place of a score that is not coming (piste C): the tooltip says
- * why and where to retry. Focusable so keyboard users reach the tooltip. */
+ * why and where to retry. Focusable so keyboard users reach the tooltip. The
+ * hint is the name itself (it starts with "No score"), not a description, so
+ * screen readers read it once. */
 const MatchUnavailable = () => {
   const { t } = useTranslation('app');
   const InfoIcon = iconMap.info;
   return (
-    <Tooltip content={t('applications.table.matchFailedHint')}>
+    <Tooltip content={t('applications.table.matchFailedHint')} describe={false}>
       {(trigger) => (
         <span
           role="img"
           tabIndex={0}
-          aria-label={t('applications.table.matchFailed')}
+          aria-label={t('applications.table.matchFailedHint')}
           {...trigger}
           className="focus-ring text-text-weakest -ml-2 inline-flex h-8 w-8 items-center justify-center rounded-md align-middle"
         >
@@ -150,7 +152,7 @@ export const ApplicationsTable = ({
   };
 
   // The score is generated in the background after creation: a bar the size
-  // of the number pulses while it comes (still under reduced motion), and the
+  // of the number pulses while it comes (static under reduced motion), and the
   // number takes its exact place once it lands.
   const matchCell = (app: Application) => {
     if (app.matchScore !== null)

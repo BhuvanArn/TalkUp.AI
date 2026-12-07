@@ -13,6 +13,12 @@ export const dateInputToIso = (value: string): string => {
   return new Date(year, month - 1, day).toISOString();
 };
 
+/** Whether a date input holds a full day. Typing the year from the keyboard
+ * fires a change per digit (0002, 0020, 0202, 2026): only the last is a real
+ * date, so anything before 1900 is a year still being typed. */
+export const isCompleteDateInput = (value: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && Number(value.slice(0, 4)) >= 1900;
+
 /** Stored ISO -> the `YYYY-MM-DD` a date input expects, in LOCAL time so it
  * shows the stored calendar day (see above). Empty for no date. */
 export const isoToDateInput = (iso: string | null): string =>
