@@ -10,17 +10,19 @@ import type {
 } from '@/services/applications/types';
 import { formatPercent } from '@/utils/formatPercent';
 import { formatRelativeDate } from '@/utils/time';
-import { format, isValid } from 'date-fns';
+import { format, isSameYear, isValid } from 'date-fns';
 import type { ParseKeys } from 'i18next';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** Pastel pills: each `*-active` text holds 4.5:1 on its `*-weak` fill in
- * both themes, so no dark override is needed. */
-const PILL_CLASSES: Record<ApplicationStatus, string> = {
-  sent: 'bg-accent-weaker text-accent-hover',
-  interview: 'bg-warning-weak text-warning-active',
-  accepted: 'bg-success-weak text-success-active',
-  rejected: 'bg-error-weak text-error-active',
+/** Same marks as the sidebar and the board columns: the colour is a small
+ * dot, the word stays in the text colour. `sent` has its own token so the
+ * organization view does not paint it the same green as `accepted`. */
+const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
+  sent: 'bg-status-sent',
+  interview: 'bg-warning',
+  accepted: 'bg-success',
+  rejected: 'bg-error',
 };
 
 const COLUMNS: { key: SortKey; labelKey: ParseKeys<'app'> }[] = [
@@ -40,14 +42,18 @@ interface ApplicationsTableProps {
   /** Search text, marked in the company and role. */
   query?: string;
   onOpenTraining: (applicationId: string) => void;
+  /** Shown in place of the rows when `applications` is empty (no result). */
+  emptyState?: ReactNode;
 }
 
-const StatusPill = ({ status }: { status: ApplicationStatus }) => {
+const StatusLabel = ({ status }: { status: ApplicationStatus }) => {
   const { t } = useTranslation('app');
   return (
-    <span
-      className={`text-body-s inline-flex items-center rounded-full px-2 py-0.5 whitespace-nowrap ${PILL_CLASSES[status]}`}
-    >
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span
+        aria-hidden="true"
+        className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_CLASS[status]}`}
+      />
       {t(STATUS_LABEL_KEYS[status])}
     </span>
   );
@@ -66,6 +72,7 @@ export const ApplicationsTable = ({
   onSortChange,
   query,
   onOpenTraining,
+  emptyState,
 }: ApplicationsTableProps) => {
   const { t } = useTranslation('app');
   const { dateFnsLocale, intlLocale } = useLocale();
@@ -77,8 +84,11 @@ export const ApplicationsTable = ({
   const formatDate = (iso: string | null) => {
     if (!iso) return null;
     const date = new Date(iso);
+    // The year only when it is not this one: "10 Dec", but "1 Jan 2027".
     return isValid(date)
-      ? format(date, 'd MMM yyyy', { locale: dateFnsLocale })
+      ? format(date, isSameYear(date, new Date()) ? 'd MMM' : 'd MMM yyyy', {
+          locale: dateFnsLocale,
+        })
       : null;
   };
 
@@ -88,12 +98,8 @@ export const ApplicationsTable = ({
     return isValid(date) ? formatRelativeDate(date) : '';
   };
 
-  const none = (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">{t('applications.table.none')}</span>
-    </>
-  );
+  // An empty value is an empty cell; screen readers still hear "None".
+  const none = <span className="sr-only">{t('applications.table.none')}</span>;
 
   const interviewCell = (app: Application) => {
     const date = formatDate(app.interviewAt);
@@ -170,6 +176,11 @@ export const ApplicationsTable = ({
             </tr>
           </thead>
           <tbody className="text-body-m text-text tabular-nums">
+            {rows.length === 0 && emptyState && (
+              <tr>
+                <td colSpan={COLUMNS.length}>{emptyState}</td>
+              </tr>
+            )}
             {rows.map((app) => (
               <tr
                 key={app.applicationId}
@@ -184,11 +195,11 @@ export const ApplicationsTable = ({
                     <Highlight text={company(app)} query={query} />
                   </button>
                 </td>
-                <td className="h-10 max-w-[22rem] truncate px-4">
+                <td className="text-text-weak h-10 max-w-[22rem] truncate px-4">
                   <Highlight text={role(app)} query={query} />
                 </td>
                 <td className="h-10 px-4">
-                  <StatusPill status={app.status} />
+                  <StatusLabel status={app.status} />
                 </td>
                 <td className="h-10 px-4 whitespace-nowrap">
                   {interviewCell(app)}
@@ -207,7 +218,16 @@ export const ApplicationsTable = ({
         </table>
       </div>
 
-      <ul className="border-border rounded-card divide-border divide-y border md:hidden">
+      {rows.length === 0 && emptyState && (
+        <div className="border-border rounded-card border md:hidden">
+          {emptyState}
+        </div>
+      )}
+      <ul
+        className={`border-border rounded-card divide-border divide-y border md:hidden ${
+          rows.length === 0 ? 'hidden' : ''
+        }`}
+      >
         {rows.map((app) => {
           const date = formatDate(app.interviewAt);
           return (
@@ -220,8 +240,8 @@ export const ApplicationsTable = ({
                 <span className="text-body-m text-text truncate font-semibold">
                   <Highlight text={company(app)} query={query} />
                 </span>
-                <span className="justify-self-end">
-                  <StatusPill status={app.status} />
+                <span className="text-body-s text-text justify-self-end">
+                  <StatusLabel status={app.status} />
                 </span>
                 <span className="text-body-s text-text-weak truncate">
                   <Highlight text={role(app)} query={query} />

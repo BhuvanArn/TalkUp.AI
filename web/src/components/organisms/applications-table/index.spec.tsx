@@ -81,22 +81,58 @@ describe('ApplicationsTable', () => {
   });
 
   it('shows the score, the interview date, or what is missing', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T12:00:00.000Z'));
+    try {
+      render(
+        <ApplicationsTable
+          applications={[
+            ...apps,
+            app({
+              applicationId: '4',
+              companyName: 'Swile',
+              interviewAt: '2027-01-05T09:00:00.000Z',
+            }),
+          ]}
+          sortKey="company"
+          sortDir="asc"
+          onSortChange={vi.fn()}
+          onOpenTraining={vi.fn()}
+        />,
+      );
+      const [alan, leboncoin, qonto, swile] = table()
+        .getAllByRole('row')
+        .slice(1);
+      expect(alan).toHaveTextContent('81%');
+      // The year only shows when it is not this one.
+      expect(alan).toHaveTextContent('11 Dec');
+      expect(alan).not.toHaveTextContent('2026');
+      expect(swile).toHaveTextContent('5 Jan 2027');
+      // An interview without a date asks for one; an empty value is an empty
+      // cell that screen readers read as "None", with no dash.
+      expect(leboncoin).toHaveTextContent('Not set');
+      expect(leboncoin).toHaveTextContent('None');
+      expect(leboncoin).not.toHaveTextContent('—');
+      // The status is a word, not a coloured pill.
+      expect(within(qonto).getByText('Sent')).not.toHaveClass('rounded-full');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the empty state inside the table when nothing matches', () => {
     render(
       <ApplicationsTable
-        applications={apps}
+        applications={[]}
         sortKey="company"
         sortDir="asc"
         onSortChange={vi.fn()}
         onOpenTraining={vi.fn()}
+        emptyState={<p>Nothing here</p>}
       />,
     );
-    const [alan, leboncoin, qonto] = table().getAllByRole('row').slice(1);
-    expect(alan).toHaveTextContent('81%');
-    expect(alan).toHaveTextContent('11 Dec 2026');
-    // An interview without a date asks for one; no score reads "None".
-    expect(leboncoin).toHaveTextContent('not set');
-    expect(leboncoin).toHaveTextContent('None');
-    expect(within(qonto).getByText('Sent')).toBeInTheDocument();
+    expect(table().getByText('Nothing here')).toBeInTheDocument();
+    expect(table().getAllByRole('columnheader')).toHaveLength(6);
   });
 
   it('opens the application from its company, and marks the search', async () => {
