@@ -1138,11 +1138,11 @@
               </div>
 
               <div>
-                <p class="mock-label"><span data-lang="fr">Erreur : nom trop long (81 caractères)</span><span data-lang="en">Error: name too long (81 characters)</span></p>
+                <p class="mock-label"><span data-lang="fr">Erreur : nom trop long (121 caractères)</span><span data-lang="en">Error: name too long (121 characters)</span></p>
                 <div class="m-pop">
                   <label><span data-lang="fr">Nom de la candidature</span><span data-lang="en">Application name</span></label>
                   <div class="m-input is-error">Qonto · Backend Go · deuxième candidature après le salon de l'alternance de Paris</div>
-                  <p class="m-hint is-error"><span data-lang="fr">80 caractères au maximum (81 saisis).</span><span data-lang="en">80 characters at most (81 typed).</span></p>
+                  <p class="m-hint is-error"><span data-lang="fr">120 caractères au maximum (121 saisis).</span><span data-lang="en">120 characters at most (121 typed).</span></p>
                 </div>
               </div>
 
@@ -1306,7 +1306,15 @@
           <li>Longueur maximale du nom : 80 caractères (proposé) ?</li>
         </ul>
         <h3>Choix de l'équipe</h3>
-        <p>À décider.</p>
+        <p>Piste A, choisie par Bhuvan le 2026-12-07, avec ces réponses aux questions bloquantes :</p>
+        <ul>
+          <li>Sous-ligne des résultats : statut + intitulé d'origine.</li>
+          <li>Sans nom personnalisé, la sidebar et le sélecteur montrent l'entreprise seule.</li>
+          <li>Le nom personnalisé remplace aussi l'en-tête des cartes et la colonne Entreprise du tableau, et la recherche de la liste le prend en compte.</li>
+          <li>Seuil aligné sur la page Candidatures : le sélecteur apparaît dès 3 candidatures.</li>
+          <li>Nom limité à 120 caractères au lieu de 80, pour laisser de la place aux détails.</li>
+        </ul>
+        <p>Écarts à l'implémentation : le panneau du sélecteur se déplie dans la sidebar au lieu de flotter, car la zone qui défile l'aurait coupé ; la sidebar repliée garde ses barres de statut.</p>
       </section>
     </main>
 
