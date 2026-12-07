@@ -167,7 +167,6 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
                 }
                 onBlur={field.handleBlur}
                 placeholder="000000"
-                hasVisibleLabel
                 aria-invalid={field.state.meta.errors.length > 0}
                 className="w-full text-center font-mono text-h3 tabular-nums tracking-[0.35em] placeholder:tracking-[0.35em] py-3"
               />
@@ -186,6 +185,7 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
             <div className="flex flex-col gap-2">
               <PasswordField
                 id="reset-new-password"
+                name="newPassword"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -205,6 +205,7 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
             <div className="flex flex-col gap-2">
               <PasswordField
                 id="reset-confirm-password"
+                name="confirmPassword"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}

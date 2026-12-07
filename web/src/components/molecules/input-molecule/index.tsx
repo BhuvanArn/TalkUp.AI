@@ -53,7 +53,14 @@ type InputMoleculeProps =
 export const InputMolecule: React.FC<InputMoleculeProps> = React.memo(
   (props) => {
     const generatedId = useId();
-    const { id = generatedId, inputType, label, helperText } = props;
+    const {
+      id = generatedId,
+      inputType,
+      label,
+      helperText,
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+    } = props;
 
     const shouldRenderExternalLabel = inputType !== 'checkbox' && label;
     const helperTextId = helperText ? `${id}-helper` : undefined;
@@ -77,8 +84,9 @@ export const InputMolecule: React.FC<InputMoleculeProps> = React.memo(
             required={props.required}
             placeholder={props.placeholder ?? ''}
             aria-describedby={helperTextId}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
             type={props.type ?? 'text'}
-            hasVisibleLabel={Boolean(shouldRenderExternalLabel)}
           />
         )}
 
@@ -91,6 +99,8 @@ export const InputMolecule: React.FC<InputMoleculeProps> = React.memo(
             disabled={props.disabled}
             required={props.required}
             aria-describedby={helperTextId}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
             options={props.options}
           />
         )}
@@ -106,6 +116,8 @@ export const InputMolecule: React.FC<InputMoleculeProps> = React.memo(
             required={props.required}
             placeholder={props.placeholder ?? ''}
             aria-describedby={helperTextId}
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabelledBy}
           />
         )}
 
@@ -120,8 +132,8 @@ export const InputMolecule: React.FC<InputMoleculeProps> = React.memo(
               readOnly={props.readOnly}
               required={props.required}
               aria-describedby={helperTextId}
-              // No visible label: fall back on the field name.
-              aria-label={label ? undefined : props.name}
+              aria-label={ariaLabel}
+              aria-labelledby={ariaLabelledBy}
             />
             {label && (
               <label htmlFor={id} className="text-sm font-semibold text-text">

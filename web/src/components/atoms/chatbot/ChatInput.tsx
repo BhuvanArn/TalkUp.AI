@@ -49,8 +49,8 @@ export const ChatInput = React.forwardRef<HTMLInputElement, ChatInputProps>(
     return (
       <BaseInput
         ref={ref}
-        // `name` drives BaseInput's accessible name (aria-label).
-        name={t('chat.input.label')}
+        name="message"
+        aria-label={t('chat.input.label')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}

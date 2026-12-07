@@ -90,6 +90,7 @@ export const LoginForm = () => {
                 id="email"
                 inputType="base"
                 type="email"
+                name="email"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -111,6 +112,7 @@ export const LoginForm = () => {
             <div className="flex flex-col gap-2">
               <PasswordField
                 id="password"
+                name="password"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}

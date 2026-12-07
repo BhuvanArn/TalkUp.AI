@@ -81,6 +81,7 @@ export const ForgotPasswordForm = ({
                 id="forgot-password-email"
                 inputType="base"
                 type="email"
+                name="email"
                 value={field.state.value}
                 onChange={(e) => {
                   field.handleChange(e.target.value);

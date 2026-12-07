@@ -86,6 +86,7 @@ function Diary() {
         inputType="base"
         name="phoneInput"
         id="phoneInput"
+        aria-label={t('diary.phone.label')}
         helperText={t('diary.phone.helper')}
         placeholder={t('diary.phone.placeholder')}
         type="tel"

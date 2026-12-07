@@ -99,6 +99,7 @@ export const RegisterForm = ({
                 id="username"
                 inputType="base"
                 type="text"
+                name="username"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -121,6 +122,7 @@ export const RegisterForm = ({
                 id="email"
                 inputType="base"
                 type="email"
+                name="email"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -141,6 +143,7 @@ export const RegisterForm = ({
             <div className="flex flex-col gap-2">
               <PasswordField
                 id="password"
+                name="password"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -169,6 +172,7 @@ export const RegisterForm = ({
                 id="organizationCode"
                 inputType="base"
                 type="text"
+                name="organizationCode"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}

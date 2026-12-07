@@ -115,15 +115,13 @@ const CalendarModal = () => {
               <div>
                 <label
                   className="text-label-m text-idle"
-                  htmlFor="event-modal-start-inputs"
+                  htmlFor="event-modal-start-date"
                 >
                   {t('agenda.eventModal.start')}
                 </label>
-                <div
-                  className="flex flex-col gap-2"
-                  id="event-modal-start-inputs"
-                >
+                <div className="flex flex-col gap-2">
                   <BaseInput
+                    id="event-modal-start-date"
                     type="date"
                     value={startDate}
                     onChange={(e) => handleChange('startDate', e.target.value)}
@@ -131,21 +129,20 @@ const CalendarModal = () => {
                   <TimeComboBox
                     value={startTime}
                     onChange={(e) => handleChange('startTime', e)}
+                    aria-label={t('agenda.eventModal.startTime')}
                   />
                 </div>
               </div>
               <div>
                 <label
                   className="text-label-m text-idle"
-                  htmlFor="event-modal-start-inputs"
+                  htmlFor="event-modal-end-date"
                 >
                   {t('agenda.eventModal.end')}
                 </label>
-                <div
-                  className="flex flex-col gap-2"
-                  id="event-modal-end-inputs"
-                >
+                <div className="flex flex-col gap-2">
                   <BaseInput
+                    id="event-modal-end-date"
                     type="date"
                     value={endDate}
                     onChange={(e) => handleChange('endDate', e.target.value)}
@@ -153,6 +150,7 @@ const CalendarModal = () => {
                   <TimeComboBox
                     value={endTime}
                     onChange={(e) => handleChange('endTime', e)}
+                    aria-label={t('agenda.eventModal.endTime')}
                   />
                 </div>
               </div>

@@ -62,7 +62,10 @@ describe('ChatWidget', () => {
     openChat();
 
     expect(screen.getByRole('complementary')).toBeInTheDocument();
-    expect(screen.getByLabelText('Chat message input')).toHaveFocus();
+    const input = screen.getByLabelText('Chat message input');
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-label', 'Chat message input');
+    expect(input).toHaveAttribute('name', 'message');
   });
 
   it('closes on Escape and returns focus to the FAB', () => {
