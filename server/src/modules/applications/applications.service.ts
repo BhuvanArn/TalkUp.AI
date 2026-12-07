@@ -374,7 +374,11 @@ export class ApplicationsService {
   async updateApplication(
     userId: string,
     applicationId: string,
-    changes: { status?: ApplicationStatus; interviewAt?: string | null },
+    changes: {
+      status?: ApplicationStatus;
+      interviewAt?: string | null;
+      customName?: string | null;
+    },
   ): Promise<application> {
     const row = await this.findOwned(userId, applicationId);
     if (changes.status !== undefined) {
@@ -384,6 +388,10 @@ export class ApplicationsService {
       row.interview_at = changes.interviewAt
         ? new Date(changes.interviewAt)
         : null;
+    }
+    if (changes.customName !== undefined) {
+      // An empty name clears it, like null: the offer title shows again.
+      row.custom_name = changes.customName?.trim() || null;
     }
     return this.applicationRepo.save(row);
   }

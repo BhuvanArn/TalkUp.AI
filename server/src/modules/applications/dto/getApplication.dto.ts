@@ -62,6 +62,13 @@ export class GetApplicationDto {
   @ApiProperty() applicationId: string;
   @ApiProperty({ nullable: true, type: String }) companyName: string | null;
   @ApiProperty({ nullable: true, type: String }) jobTitle: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      "Name the user gave the application; null when none (show jobTitle and companyName).",
+  })
+  customName: string | null;
   @ApiProperty({ enum: ApplicationStatus }) status: ApplicationStatus;
   @ApiProperty({ nullable: true, type: String }) offerUrl: string | null;
   @ApiProperty({ nullable: true, type: OfferDetailsDto })
@@ -86,6 +93,7 @@ export class GetApplicationDto {
     dto.applicationId = row.application_id;
     dto.companyName = row.company_name ?? null;
     dto.jobTitle = row.job_title ?? null;
+    dto.customName = row.custom_name ?? null;
     dto.status = row.status;
     dto.offerUrl = row.offer_url ?? null;
     dto.offerDetails = (row.offer_details as OfferDetailsDto) ?? null;
