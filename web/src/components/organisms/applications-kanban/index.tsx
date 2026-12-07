@@ -30,7 +30,7 @@ const COLUMNS: {
 }[] = [
   {
     status: 'sent',
-    dotClass: 'bg-accent',
+    dotClass: 'bg-status-sent',
     Icon: iconMap.send,
     emptyHintKey: 'applications.board.emptyHints.sent',
   },

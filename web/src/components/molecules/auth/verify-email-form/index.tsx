@@ -75,7 +75,7 @@ export const VerifyEmailForm = ({
   });
 
   return (
-    <div className="flex flex-col w-full gap-3 max-w-96">
+    <div className="flex flex-col w-full gap-6 max-w-96">
       <header className="flex flex-col gap-1 items-start">
         <h2 className="text-h3 text-idle">{t('verifyEmailForm.title')}</h2>
         {emailTrimmed && !emailMissingOrInvalid ? (
@@ -110,7 +110,7 @@ export const VerifyEmailForm = ({
         )}
       </header>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -127,7 +127,7 @@ export const VerifyEmailForm = ({
             <div className="flex flex-col gap-2 items-stretch">
               <label
                 htmlFor="verify-otp"
-                className="text-label-m text-idle sr-only"
+                className="text-label-m text-text-weak"
               >
                 {t('otpCode.label')}
               </label>
@@ -147,7 +147,7 @@ export const VerifyEmailForm = ({
                 onBlur={field.handleBlur}
                 placeholder="000000"
                 aria-invalid={field.state.meta.errors.length > 0}
-                className="text-center font-mono text-h3 tabular-nums tracking-[0.35em] placeholder:tracking-[0.35em] py-3"
+                className="w-full text-center font-mono text-h3 tabular-nums tracking-[0.35em] placeholder:tracking-[0.35em] py-3"
               />
               <FieldErrors errors={field.state.meta.errors} />
             </div>
@@ -158,9 +158,11 @@ export const VerifyEmailForm = ({
             {serverError}
           </div>
         )}
+        {/* Figma A1: 32px before the primary button (16px gap + 16px). */}
         <Button
           color="accent"
           type="submit"
+          className="mt-4"
           disabled={verifyEmail.isPending || emailMissingOrInvalid}
         >
           <Icon icon="register" color="inherit" />

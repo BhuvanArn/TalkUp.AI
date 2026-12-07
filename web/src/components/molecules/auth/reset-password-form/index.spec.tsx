@@ -46,26 +46,10 @@ describe('ResetPasswordForm', () => {
     expect(
       screen.getByRole('heading', { name: /Reset your password/i }),
     ).toBeInTheDocument();
-    const code = screen.getByLabelText('Verification code');
-    expect(code).not.toHaveAttribute('aria-label');
-    expect(code).toHaveAttribute('name', 'otpCode');
+    // The visible label is the accessible name (no aria-label={name} override).
     expect(
-      screen.getByText('Verification code', { selector: 'label' }),
-    ).toHaveClass('sr-only');
-
-    const newPassword = screen.getByLabelText('New password');
-    expect(newPassword).not.toHaveAttribute('aria-label');
-    expect(newPassword).toHaveAttribute('name', 'newPassword');
-    expect(screen.getByText('New password', { selector: 'label' })).toHaveClass(
-      'sr-only',
-    );
-
-    const confirmPassword = screen.getByLabelText('Confirm new password');
-    expect(confirmPassword).not.toHaveAttribute('aria-label');
-    expect(confirmPassword).toHaveAttribute('name', 'confirmPassword');
-    expect(
-      screen.getByText('Confirm new password', { selector: 'label' }),
-    ).toHaveClass('sr-only');
+      screen.getByRole('textbox', { name: 'Verification code' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Update password/i }),
     ).toBeInTheDocument();

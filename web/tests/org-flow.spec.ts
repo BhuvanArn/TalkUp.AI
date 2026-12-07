@@ -26,7 +26,7 @@ test.describe('organization flows', () => {
     // field to appear; if it never does (feature not merged), skip cleanly.
     await page.goto('/register-organization').catch(() => null);
     const orgFeaturePresent = await page
-      .getByPlaceholder(/organization name/i)
+      .getByLabel('Organization name')
       .waitFor({ state: 'visible', timeout: 10000 })
       .then(() => true)
       .catch(() => false);
@@ -50,9 +50,9 @@ test.describe('organization flows', () => {
     const suffix = Date.now();
     const orgName = `PW Org ${suffix}`;
     await page.goto('/register-organization');
-    await page.getByPlaceholder(/organization name/i).fill(orgName);
-    await page.getByPlaceholder(/email/i).fill(`pw_${suffix}@example.com`);
-    await page.getByPlaceholder(/password/i).fill('Abcdefg1*');
+    await page.getByLabel('Organization name').fill(orgName);
+    await page.getByLabel('Admin email').fill(`pw_${suffix}@example.com`);
+    await page.getByLabel('Password', { exact: true }).fill('Abcdefg1*');
     await page.getByRole('button', { name: /create organization/i }).click();
 
     // Signup now routes to the acknowledgement page (not straight to

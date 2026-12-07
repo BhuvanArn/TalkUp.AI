@@ -311,7 +311,7 @@
         "list": {
           "account": "Account information: name, email address, password hash, and profile details you choose to provide.",
           "career": "Career data: CV or résumé files, parsed CV content, job applications, target roles, notes, and interview preparation history.",
-          "simulation": "Simulation data: audio, video, transcripts, and behavioral feedback generated during mock interviews.",
+          "simulation": "Simulation data: audio and transcripts from voice simulations, and verbal analysis of your speech (clarity, politeness, vocabulary, register, and verbal tics). The camera is a local preview only; video is not sent to our servers.",
           "usage": "Usage data: pages visited, features used, device and browser information, and approximate log timestamps.",
           "communication": "Communication data: messages you send to our support team or through in-app coaching features."
         }

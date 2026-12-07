@@ -10,8 +10,8 @@ export const Route = createFileRoute('/privacy')({
   component: PrivacyPage,
 });
 
-/** October 26, 2026, formatted in the active language at render. */
-const LAST_UPDATED = new Date(2026, 9, 26);
+/** December 5, 2026, formatted in the active language at render. */
+const LAST_UPDATED = new Date(2026, 11, 5);
 
 type LandingKey = ParseKeys<'landing'>;
 

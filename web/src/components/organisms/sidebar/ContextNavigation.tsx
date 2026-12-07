@@ -5,21 +5,29 @@ import { useNavigation } from '@/contexts/NavigationContext';
 import { useApplications } from '@/services/applications/hooks';
 import type { ApplicationStatus } from '@/services/applications/types';
 import { NavItem } from '@/types/navigation';
+import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NavigationProps } from './types';
 
 /**
- * Stable accent color per application status, derived because the real
- * Application entity carries no color field (hex tolerated here: NavSelector's
- * `color` prop expects a runtime CSS color value, not a design token).
+ * Status mark for an application row. `sent` is its own token so the
+ * organization view, which remaps `accent` to emerald, does not paint it
+ * the same green as `accepted`. The words are the board's status keys.
  */
-const STATUS_COLORS: Record<ApplicationStatus, string> = {
-  sent: '#2b70c9',
-  interview: '#e0a82e',
-  accepted: '#1d9e75',
-  rejected: '#c0392b',
+const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
+  sent: 'bg-status-sent',
+  interview: 'bg-warning',
+  accepted: 'bg-success',
+  rejected: 'bg-error',
+};
+
+const STATUS_LABEL_KEY: Record<ApplicationStatus, ParseKeys<'app'>> = {
+  sent: 'applications.status.sent',
+  interview: 'applications.status.interview',
+  accepted: 'applications.status.accepted',
+  rejected: 'applications.status.rejected',
 };
 
 /**
@@ -113,7 +121,14 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
                 label={
                   application.companyName ?? t('sidebar.applicationFallback')
                 }
-                color={STATUS_COLORS[application.status] ?? '#2b70c9'}
+                statusClassName={
+                  STATUS_DOT_CLASS[application.status] ?? 'bg-status-sent'
+                }
+                statusLabel={
+                  STATUS_LABEL_KEY[application.status]
+                    ? t(STATUS_LABEL_KEY[application.status])
+                    : undefined
+                }
                 isExpanded={isExpanded}
                 onToggle={() => {
                   userToggledRef.current = true;

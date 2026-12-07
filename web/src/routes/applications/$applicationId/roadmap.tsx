@@ -1,9 +1,13 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { InterviewDatePill } from '@/components/molecules/interview-date-pill';
+import { RoadmapScoreCard } from '@/components/molecules/roadmap-score-card';
 import { RoadmapSourcesModal } from '@/components/organisms/roadmap-sources-modal';
 import { RoadmapTalkingPoints } from '@/components/organisms/roadmap-talking-points';
-import { RoadmapTimeline } from '@/components/organisms/roadmap-timeline';
+import {
+  RoadmapTimeline,
+  RoadmapTimelineLoading,
+} from '@/components/organisms/roadmap-timeline';
 import {
   useApplications,
   useRegenerateRoadmap,
@@ -88,26 +92,81 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     t('roadmap.defaultHeading');
 
   if (isLoading) {
-    // Skeleton of the rail (title + step cards) so the loading state shares the
-    // shape and framing of the finished page, not a bare line of corner text.
+    // The finished page's layout, with what is already known shown for real
+    // (title, interview pill, goal card, notes) and the AI's work shown on the
+    // score ring and the path itself. Same state for a cached roadmap: it
+    // only flashes by.
+    const company = application?.companyName;
     return (
       <RoadmapShell
         header={
-          <div className="flex flex-col gap-2">
-            <div className="bg-surface-raised h-9 w-80 max-w-full animate-pulse rounded-lg" />
-            <div className="bg-surface-raised h-4 w-96 max-w-full animate-pulse rounded" />
+          <div className="flex w-full min-w-0 flex-col gap-2">
+            <h1 className="text-h1 text-text-idle">{heading}</h1>
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+              <div className="flex min-w-0 flex-[1_1_22rem] flex-col items-start gap-4">
+                <p
+                  role="status"
+                  className="text-body-m text-text-weak max-w-[38rem]"
+                >
+                  {company
+                    ? t('roadmap.loadingSummary', { company })
+                    : t('roadmap.loading')}
+                </p>
+                <InterviewDatePill
+                  applicationId={applicationId}
+                  interviewAt={application?.interviewAt ?? null}
+                  topicsCount={0}
+                />
+              </div>
+              <RoadmapScoreCard score={null} />
+            </div>
           </div>
         }
       >
-        <div className="flex gap-6 overflow-hidden">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="bg-surface-raised h-40 w-60 shrink-0 animate-pulse rounded-2xl"
-            />
-          ))}
+        <div aria-busy="true" className="min-h-0 flex-1">
+          <RoadmapTimelineLoading
+            interviewAt={application?.interviewAt ?? null}
+            actions={
+              <div className="flex flex-wrap items-center gap-4">
+                <Button color="accent" className="px-8" disabled>
+                  {t('roadmap.startSimulation')}
+                  <StartIcon size={16} aria-hidden="true" />
+                </Button>
+                <Button
+                  asChild
+                  variant="outlined"
+                  color="accent"
+                  className="border px-8"
+                >
+                  <Link to="/notes" search={{ applicationId }}>
+                    <NotesIcon size={16} aria-hidden="true" />
+                    {t('roadmap.myNotes')}
+                  </Link>
+                </Button>
+                <div className="ml-auto flex items-center gap-4">
+                  <Button
+                    variant="outlined"
+                    color="neutral"
+                    className="border-border text-text-weak px-5 border"
+                    disabled
+                  >
+                    <SourcesIcon size={16} aria-hidden="true" />
+                    {t('roadmap.sources')}
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    color="neutral"
+                    className="border-border text-text-weak px-5 border"
+                    disabled
+                  >
+                    <RegenerateIcon size={16} aria-hidden="true" />
+                    {t('roadmap.regenerate')}
+                  </Button>
+                </div>
+              </div>
+            }
+          />
         </div>
-        <p className="text-body-s text-text-weak">{t('roadmap.loading')}</p>
       </RoadmapShell>
     );
   }
@@ -207,20 +266,27 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     <>
       <RoadmapShell
         header={
-          <div className="flex w-full min-w-0 flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-h1 text-text-idle">{heading}</h1>
-              {roadmap.summary && (
-                <p className="text-body-m text-text-weak mt-1">
-                  {roadmap.summary}
-                </p>
-              )}
+          // Figma R1: the title takes the full width; under it, the summary
+          // (its width capped so a one-sentence summary wraps to about two
+          // lines) and the interview pill on the left, the match score in its
+          // own card on the right.
+          <div className="flex w-full min-w-0 flex-col gap-2">
+            <h1 className="text-h1 text-text-idle">{heading}</h1>
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+              <div className="flex min-w-0 flex-[1_1_22rem] flex-col items-start gap-4">
+                {roadmap.summary && (
+                  <p className="text-body-m text-text-weak max-w-[38rem]">
+                    {roadmap.summary}
+                  </p>
+                )}
+                <InterviewDatePill
+                  applicationId={applicationId}
+                  interviewAt={application?.interviewAt ?? null}
+                  topicsCount={roadmap.topics.length}
+                />
+              </div>
+              {!isEmpty && <RoadmapScoreCard score={roadmap.match_score} />}
             </div>
-            <InterviewDatePill
-              applicationId={applicationId}
-              interviewAt={application?.interviewAt ?? null}
-              topicsCount={roadmap.topics.length}
-            />
           </div>
         }
       >
