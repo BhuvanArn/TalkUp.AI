@@ -2,7 +2,7 @@ import type { Roadmap } from '@/services/applications/types';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { RoadmapTimeline } from './index';
+import { RoadmapTimeline, RoadmapTimelineLoading } from './index';
 
 const roadmap: Roadmap = {
   match_score: 62,
@@ -39,6 +39,31 @@ describe('RoadmapTimeline', () => {
     expect(
       within(steps[2]).getByText('Ready for the interview'),
     ).toBeInTheDocument();
+    // The goal dot is an icon, not a typed check mark.
+    expect(steps[2]).not.toHaveTextContent('✓');
+    expect(steps[2].querySelector('[data-rail-dot] svg')).not.toBeNull();
+  });
+
+  it('shows the path being built: waiting dots, what each step will hold, the real goal', () => {
+    render(<RoadmapTimelineLoading interviewAt={null} />);
+    const steps = within(
+      screen.getByTestId('roadmap-timeline-loading'),
+    ).getAllByRole('listitem');
+    expect(steps).toHaveLength(4);
+    expect(steps[0]).toHaveTextContent(
+      'The gaps between your CV and the offer',
+    );
+    expect(steps[2]).toHaveTextContent('With what to prepare for each one');
+    expect(steps[3]).toHaveTextContent('Ready for the interview');
+    // Each waiting dot lights up in turn.
+    const delays = steps
+      .slice(0, 3)
+      .map(
+        (step) =>
+          step.querySelector<HTMLElement>('[data-rail-dot]')?.style
+            .animationDelay,
+      );
+    expect(delays).toEqual(['0s', '0.6s', '1.2s']);
   });
 
   it('no longer carries the match score: it lives in the header card', () => {

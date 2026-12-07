@@ -8,6 +8,17 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const ScrollHintIcon = iconMap['arrow-right'];
+const GoalIcon = iconMap.check;
+
+/** Loading phrases, one per waiting card: what will land in each step. */
+const LOADING_STEP_KEYS = [
+  'roadmap.loadingSteps.gaps',
+  'roadmap.loadingSteps.order',
+  'roadmap.loadingSteps.prepare',
+] as const;
+
+/** Delay between two dots lighting up while the path is built. */
+const LOADING_DOT_DELAY_S = 0.6;
 
 interface RoadmapTimelineProps {
   roadmap: Roadmap;
@@ -17,26 +28,122 @@ interface RoadmapTimelineProps {
   actions?: ReactNode;
 }
 
-/** A numbered (or ✓) dot on the rail. */
+/** A numbered (or check) dot on the rail. A waiting dot lights up in turn
+ * while the path is being built (`waitIndex` sets its place in the cycle). */
 const RailDot = ({
   goal = false,
+  waitIndex,
   children,
 }: {
   goal?: boolean;
+  waitIndex?: number;
   children: ReactNode;
+}) => {
+  const waiting = waitIndex !== undefined;
+  return (
+    <span
+      aria-hidden="true"
+      data-rail-dot
+      style={
+        waiting
+          ? { animationDelay: `${waitIndex * LOADING_DOT_DELAY_S}s` }
+          : undefined
+      }
+      className={`text-label-s relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold ${
+        goal
+          ? 'border-success bg-success-weak text-success border-2'
+          : waiting
+            ? 'border-border bg-surface-card text-text-weakest border motion-safe:animate-[rail-dot-wait_2.4s_ease-in-out_infinite]'
+            : 'bg-accent text-on-accent'
+      }`}
+    >
+      {children}
+    </span>
+  );
+};
+
+/** Last stop of the path: "Ready for the interview", with its date. */
+const GoalStep = ({ interviewAt }: { interviewAt: string | null }) => {
+  const { t } = useTranslation('app');
+  const { dateFnsLocale } = useLocale();
+  // An unparsable date falls back to the "set the date" line: format() would
+  // throw a RangeError and take the whole page down.
+  const interviewDate = interviewAt ? new Date(interviewAt) : null;
+  const goalDate =
+    interviewDate && isValid(interviewDate)
+      ? t('roadmap.timeline.goalDate', {
+          date: format(interviewDate, 'd MMM yyyy', { locale: dateFnsLocale }),
+        })
+      : t('roadmap.timeline.goalNoDate');
+  return (
+    <RailStep
+      last
+      dot={
+        <RailDot goal>
+          <GoalIcon size={14} />
+        </RailDot>
+      }
+    >
+      <div className="border-success-weak bg-success-weaker rounded-card flex flex-col gap-1 self-start border p-4">
+        <p className="text-button-l text-success-active font-semibold">
+          {t('roadmap.timeline.goalTitle')}
+        </p>
+        <p className="text-body-s text-text-weak">{goalDate}</p>
+      </div>
+    </RailStep>
+  );
+};
+
+/** The grey track with the action bar in a white band under the steps. */
+const Track = ({
+  children,
+  actions,
+}: {
+  children: ReactNode;
+  actions?: ReactNode;
 }) => (
-  <span
-    aria-hidden="true"
-    data-rail-dot
-    className={`text-label-s relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold ${
-      goal
-        ? 'border-success bg-success-weak text-success border-2'
-        : 'bg-accent text-on-accent'
-    }`}
-  >
+  <div className="bg-surface-raised rounded-card flex flex-col gap-6 p-4 lg:p-6">
     {children}
-  </span>
+    {actions && (
+      <div className="bg-surface-card rounded-card px-4 py-4">{actions}</div>
+    )}
+  </div>
 );
+
+/**
+ * The path while the AI builds it: the same track, dots lighting up one after
+ * the other, and dashed cards saying what each step will hold. The goal card
+ * is real already. The page marks the region busy and announces the status.
+ */
+export const RoadmapTimelineLoading = ({
+  interviewAt,
+  actions,
+}: {
+  interviewAt: string | null;
+  actions?: ReactNode;
+}) => {
+  const { t } = useTranslation('app');
+  return (
+    <Track actions={actions}>
+      <ol
+        data-testid="roadmap-timeline-loading"
+        className="flex flex-col gap-3 lg:grid lg:auto-cols-[minmax(14.5rem,1fr)] lg:grid-flow-col lg:gap-4"
+      >
+        {LOADING_STEP_KEYS.map((key, index) => (
+          <RailStep
+            key={key}
+            dot={<RailDot waitIndex={index}>{index + 1}</RailDot>}
+          >
+            <div className="border-border-strong rounded-card self-stretch border border-dashed p-4">
+              <p className="text-body-s text-text-weak">{t(key)}</p>
+            </div>
+          </RailStep>
+        ))}
+        <GoalStep interviewAt={interviewAt} />
+      </ol>
+    </Track>
+  );
+};
 
 /**
  * Preparation path (Figma R1): one straight line of white step cards on a grey
@@ -52,18 +159,6 @@ export const RoadmapTimeline = ({
   interviewAt,
   actions,
 }: RoadmapTimelineProps) => {
-  const { t } = useTranslation('app');
-  const { dateFnsLocale } = useLocale();
-  // An unparsable date falls back to the "set the date" line: format() would
-  // throw a RangeError and take the whole page down.
-  const interviewDate = interviewAt ? new Date(interviewAt) : null;
-  const goalDate =
-    interviewDate && isValid(interviewDate)
-      ? t('roadmap.timeline.goalDate', {
-          date: format(interviewDate, 'd MMM yyyy', { locale: dateFnsLocale }),
-        })
-      : t('roadmap.timeline.goalNoDate');
-
   // Scroll affordance: a right-edge fade + chevron while the row can still
   // scroll right. The chevron sits on the dots' line, measured from a dot.
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -94,7 +189,7 @@ export const RoadmapTimeline = ({
   }, [syncScrollHint, roadmap.topics.length]);
 
   return (
-    <div className="bg-surface-raised rounded-card flex flex-col gap-6 p-4 lg:p-6">
+    <Track actions={actions}>
       <div className="relative">
         <div
           ref={scrollerRef}
@@ -114,14 +209,7 @@ export const RoadmapTimeline = ({
                 <RoadmapTopicCard step={index + 1} topic={topic} />
               </RailStep>
             ))}
-            <RailStep last dot={<RailDot goal>✓</RailDot>}>
-              <div className="border-success-weak bg-success-weaker rounded-card flex flex-col gap-1 self-start border p-4">
-                <p className="text-button-l text-success-active font-semibold">
-                  {t('roadmap.timeline.goalTitle')}
-                </p>
-                <p className="text-body-s text-text-weak">{goalDate}</p>
-              </div>
-            </RailStep>
+            <GoalStep interviewAt={interviewAt} />
           </ol>
         </div>
 
@@ -149,11 +237,7 @@ export const RoadmapTimeline = ({
           </div>
         )}
       </div>
-
-      {actions && (
-        <div className="bg-surface-card rounded-card px-4 py-4">{actions}</div>
-      )}
-    </div>
+    </Track>
   );
 };
 
