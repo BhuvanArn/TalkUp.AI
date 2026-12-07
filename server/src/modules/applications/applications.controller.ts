@@ -186,7 +186,8 @@ export class ApplicationsController {
   }
 
   @ApiOperation({
-    summary: "Get the preparation roadmap (lazily generated and cached)",
+    summary:
+      "Get the preparation roadmap (generated in the background after creation; generated here if still missing, then cached)",
   })
   @ApiOkResponse({ description: "The roadmap", type: GetRoadmapDto })
   @ApiNotFoundResponse({ description: "Application not found" })
