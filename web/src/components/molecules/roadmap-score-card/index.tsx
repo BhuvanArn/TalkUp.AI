@@ -65,7 +65,20 @@ export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
     >
       <MatchGauge score={score} size="md" />
       <div className="flex flex-col items-start gap-0.5">
-        <p className="text-h6 text-text">{t(BAND_LABEL_KEYS[band])}</p>
+        {/* The three labels share one grid cell: the card always takes the
+            width of the longest one, so the ring does not move when the score
+            changes band. Only the current label is visible and read out. */}
+        <p className="text-h6 text-text grid font-semibold">
+          {(Object.keys(BAND_LABEL_KEYS) as Band[]).map((key) => (
+            <span
+              key={key}
+              aria-hidden={key === band ? undefined : true}
+              className={`[grid-area:1/1] ${key === band ? '' : 'invisible'}`}
+            >
+              {t(BAND_LABEL_KEYS[key])}
+            </span>
+          ))}
+        </p>
         <button
           ref={buttonRef}
           type="button"

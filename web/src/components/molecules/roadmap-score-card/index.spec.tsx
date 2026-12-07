@@ -33,6 +33,18 @@ describe('RoadmapScoreCard', () => {
     expect(screen.getByText('Weak match')).toBeInTheDocument();
   });
 
+  it('keeps every label in place to hold the width, but shows only the current one', () => {
+    render(<RoadmapScoreCard score={58} />);
+    expect(screen.getByText('Partial match')).not.toHaveAttribute(
+      'aria-hidden',
+    );
+    expect(screen.getByText('Partial match')).not.toHaveClass('invisible');
+    for (const other of ['Strong match', 'Weak match']) {
+      expect(screen.getByText(other)).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByText(other)).toHaveClass('invisible');
+    }
+  });
+
   it('explains the score on demand and closes with Escape', async () => {
     const user = userEvent.setup();
     render(<RoadmapScoreCard score={74} />);
