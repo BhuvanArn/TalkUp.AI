@@ -539,6 +539,22 @@
   }
 }
 
+/* Roadmap loading: the path's dots light up one after the other while the AI
+   builds it. Each dot gets its own delay inline; used only behind
+   `motion-safe:`, so reduced motion keeps them still. */
+@keyframes rail-dot-wait {
+  0%,
+  45%,
+  100% {
+    background-color: var(--color-surface-card);
+    color: var(--color-text-weakest);
+  }
+  20% {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+}
+
 /* Respect users who ask for less motion: hold the chevron still. */
 @media (prefers-reduced-motion: reduce) {
   .animate-\[scroll-nudge_1\.2s_ease-in-out_infinite\] {

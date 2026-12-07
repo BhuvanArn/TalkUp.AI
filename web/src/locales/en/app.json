@@ -467,6 +467,12 @@
     "goToCvAnalysis": "Go to CV analysis",
     "loadError": "Could not load your preparation path.",
     "loading": "Building your preparation path…",
+    "loadingSteps": {
+      "gaps": "The gaps between your CV and the offer",
+      "order": "Ranked from most to least urgent",
+      "prepare": "With what to prepare for each one"
+    },
+    "loadingSummary": "We are building your preparation path from your CV and the {{company}} offer.",
     "myNotes": "My notes",
     "priority": {
       "high": "HIGH",
@@ -477,6 +483,16 @@
     "regenerateError": "Couldn't regenerate — try again in a minute.",
     "regenerating": "Regenerating…",
     "retrying": "Retrying…",
+    "score": {
+      "explanation": "An AI reads your CV and the offer, then estimates from 0 to 100 how well your CV covers what the offer asks for. It’s an estimate, not a hiring probability.",
+      "how": "How is it calculated?",
+      "loading": "Scoring…",
+      "loadingHint": "The AI is comparing your CV with the offer",
+      "partial": "Partial match",
+      "strong": "Strong match",
+      "value": "Match score {{score}}%",
+      "weak": "Weak match"
+    },
     "sources": "Sources",
     "sourcesModal": {
       "close": "Close sources",
@@ -504,10 +520,9 @@
       "title": "Bring these to your interview"
     },
     "timeline": {
-      "goal": "Job-ready goal",
-      "goalBy": "Job-ready by {{date}}",
-      "matchScore": "Match score",
-      "matchScoreValue": "Match score {{score}}%"
+      "goalDate": "on {{date}}",
+      "goalNoDate": "Set the interview date to plan your weeks.",
+      "goalTitle": "Ready for the interview"
     },
     "topic": {
       "details": "{{title}} details",

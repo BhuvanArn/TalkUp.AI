@@ -122,6 +122,8 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     expect(screen.getByText('Close the Kubernetes gap.')).toBeInTheDocument();
     expect(screen.getByText('Kubernetes fundamentals')).toBeInTheDocument();
     expect(screen.getByText('62%')).toBeInTheDocument();
+    expect(screen.getByTestId('roadmap-score-card')).toBeInTheDocument();
+    expect(screen.getByText('Partial match')).toBeInTheDocument();
   });
 
   it('points the CTAs at the simulation and notes routes', async () => {
@@ -144,9 +146,24 @@ describe('ApplicationRoadmap (roadmap page)', () => {
       isError: false,
     } as unknown as ReturnType<typeof useRoadmap>);
     renderWithProviders(<RouterProvider router={router} />);
+    // What is known shows for real; the AI's work is announced once.
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'We are building your preparation path from your CV and the Datadog offer.',
+    );
+    expect(screen.getByText('SRE at Datadog')).toBeInTheDocument();
     expect(
-      await screen.findByText(/building your preparation path/i),
-    ).toBeInTheDocument();
+      within(screen.getByTestId('roadmap-score-card')).getByText('Scoring…'),
+    ).not.toHaveAttribute('aria-hidden');
+    expect(screen.getByTestId('roadmap-timeline-loading')).toHaveTextContent(
+      'The gaps between your CV and the offer',
+    );
+    expect(screen.getByText('Ready for the interview')).toBeInTheDocument();
+    // No path yet: nothing to simulate, source or regenerate; notes stay open.
+    expect(
+      screen.getByRole('button', { name: /start simulation/i }),
+    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: /regenerate/i })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /my notes/i })).toBeEnabled();
   });
 
   it('renders the error state and retries via regenerate', async () => {
@@ -188,6 +205,7 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     expect(
       await screen.findByText(/analyze an offer first/i),
     ).toBeInTheDocument();
+    expect(screen.queryByTestId('roadmap-score-card')).toBeNull();
   });
 
   it('offers a regenerate CTA when an offer was analyzed but the roadmap is empty', async () => {

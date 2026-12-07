@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RoadmapTopicCard } from './index';
@@ -21,7 +21,10 @@ const topic = {
 };
 
 describe('RoadmapTopicCard', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('renders step, title, priority chip, rationale and gap marker', () => {
     render(<RoadmapTopicCard step={1} topic={topic} />);
@@ -61,31 +64,56 @@ describe('RoadmapTopicCard', () => {
     );
   });
 
-  // The popover is absolutely positioned over the card but is WIDER than it
-  // (20rem vs the ~12rem timeline column), so the same text wraps into fewer
-  // lines and the popover ends up SHORTER than the card it covers. The bottom
-  // of the collapsed card — "Read more" and its border — then showed through
-  // underneath. Hiding the card while the popover is open is what stops that;
-  // it stays in flow (`invisible`, not `hidden`) so the timeline row keeps its
-  // height.
-  it('hides the collapsed card while the popover is open', () => {
+  // The details open in place of the card, in the page flow: the path row
+  // scrolls sideways, so an absolutely positioned popover would be clipped by
+  // it (and make the row scroll vertically). The row grows instead.
+  it('measures the clamp again when the card resizes', () => {
+    let onResize: ResizeObserverCallback = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          onResize = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(<RoadmapTopicCard step={3} topic={topic} />);
+    expect(screen.queryByRole('button', { name: /Step 3/ })).toBeNull();
+
+    forceTruncation();
+    act(() => onResize([], {} as ResizeObserver));
+    const card = screen.getByRole('button', { name: /Step 3/ });
+
+    // Open, the card is display:none: a resize then must not unclamp it.
+    fireEvent.click(card);
+    vi.restoreAllMocks();
+    act(() => onResize([], {} as ResizeObserver));
+    expect(card).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('replaces the collapsed card with its details while open', () => {
     forceTruncation();
     render(<RoadmapTopicCard step={3} topic={topic} />);
 
     const card = screen.getByRole('button', { name: /Step 3/ });
-    expect(card).not.toHaveClass('invisible');
+    expect(card).not.toHaveClass('hidden');
+    expect(card).not.toHaveAttribute('aria-controls');
 
     fireEvent.click(card);
 
-    expect(card).toHaveClass('invisible');
+    expect(card).toHaveClass('hidden');
     expect(card).toHaveAttribute('aria-hidden', 'true');
     expect(card).toHaveAttribute('inert');
-    expect(
-      screen.getByRole('region', { name: /Kubernetes fundamentals/ }),
-    ).toBeInTheDocument();
+    const panel = screen.getByRole('region', {
+      name: /Kubernetes fundamentals/,
+    });
+    expect(panel).not.toHaveClass('absolute');
+    expect(card).toHaveAttribute('aria-controls', panel.id);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(card).not.toHaveClass('invisible');
+    expect(card).not.toHaveClass('hidden');
     expect(card).not.toHaveAttribute('inert');
   });
 });
