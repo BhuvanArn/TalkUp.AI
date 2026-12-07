@@ -163,7 +163,7 @@
       "currentDetail": "CV enregistré sur votre profil, mis à jour le {{date}}",
       "currentDetailNoDate": "CV enregistré sur votre profil",
       "dropTitle": "Glissez-déposez votre CV ici, ou <browse>parcourez vos fichiers</browse>",
-      "error": "Nous n’avons pas pu lire ce CV. Utilisez un PDF au texte sélectionnable (pas un scan ni une photo).",
+      "error": "Nous n’avons pas pu lire ce CV. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, droite et bien éclairée.",
       "errorKept": "L’offre d’emploi, la date d’entretien et votre consentement sont conservés.",
       "legend": "Quel CV TalkUp doit-il utiliser ?",
       "loading": "Vérification de votre CV enregistré…",
@@ -201,7 +201,7 @@
       "errors": {
         "kept": "Votre CV, la date d’entretien et votre consentement sont conservés.",
         "link": "Nous n’avons pas pu lire cette page. Vérifiez le lien ou importez l’offre en PDF.",
-        "pdf": "Nous n’avons pas pu lire ce PDF. Utilisez un PDF au texte sélectionnable, ou collez le lien de l’offre."
+        "pdf": "Nous n’avons pas pu lire ce PDF. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, ou collez le lien de l’offre."
       },
       "helper": "TalkUp extraira automatiquement les informations de l’annonce.",
       "invalid": "Saisissez le lien complet de l’offre, commençant par https://",
