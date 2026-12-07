@@ -635,6 +635,209 @@ describe("ApplicationsService", () => {
     });
   });
 
+  describe("match score generation", () => {
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    const roadmapReply = {
+      choices: [{ message: { content: validRoadmapResponse } }],
+    };
+    const pendingRow = (id: string) =>
+      ({
+        application_id: id,
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: null,
+      }) as unknown as application;
+
+    /** Groq calls that resolve only when the test says so, in call order. */
+    const deferGroq = () => {
+      const resolvers: ((v: unknown) => void)[] = [];
+      mockGroqCreate.mockImplementation(
+        () => new Promise((resolve) => resolvers.push(resolve)),
+      );
+      return resolvers;
+    };
+
+    it("generates the roadmap in the background after creation, without awaiting it", async () => {
+      mockScrapeAxios.mockResolvedValue("some job offer text");
+      mockGroqCreate.mockResolvedValueOnce({
+        choices: [{ message: { content: validOfferResponse } }],
+      });
+      let resolveRoadmap: (v: unknown) => void = () => {};
+      mockGroqCreate.mockImplementationOnce(
+        () => new Promise((resolve) => (resolveRoadmap = resolve)),
+      );
+      applicationRepo.save = jest.fn(async (v) => ({
+        ...(v as application),
+        application_id: "new",
+      })) as unknown as Repository<application>["save"];
+
+      // Resolves while the roadmap call is still open.
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
+
+      expect(mockGroqCreate).toHaveBeenCalledTimes(2);
+      expect(row.roadmap).toBeFalsy();
+      expect(service.matchScoreStatus(row)).toBe("pending");
+
+      resolveRoadmap(roadmapReply);
+      await flush();
+
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: "new" },
+        { roadmap: expect.objectContaining({ match_score: 62 }) },
+      );
+      expect(row.roadmap?.match_score).toBe(62);
+      expect(service.matchScoreStatus(row)).toBe("ready");
+    });
+
+    it("logs a background failure, keeps the roadmap null and reports failed", async () => {
+      mockScrapeAxios.mockResolvedValue("some job offer text");
+      mockGroqCreate
+        .mockResolvedValueOnce({
+          choices: [{ message: { content: validOfferResponse } }],
+        })
+        .mockRejectedValueOnce(new Error("groq down"));
+      applicationRepo.save = jest.fn(async (v) => ({
+        ...(v as application),
+        application_id: "new",
+      })) as unknown as Repository<application>["save"];
+      const warn = jest
+        .spyOn(service["logger"], "warn")
+        .mockImplementation(() => undefined);
+
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
+      await flush();
+
+      expect(row.roadmap).toBeFalsy();
+      expect(service.matchScoreStatus(row)).toBe("failed");
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("Roadmap not generated for application new"),
+      );
+    });
+
+    it("does not regenerate on a dedup hit whose roadmap is still valid", async () => {
+      const cv = {
+        desired_job: "SRE",
+        resume: "r",
+        experiences: [],
+        education: [],
+        technical_skills: [],
+        languages: [],
+      };
+      const existing = {
+        ...pendingRow("a1"),
+        offer_url: "https://example.com/job",
+        cv_details: cv,
+        roadmap: { match_score: 70, summary: "", topics: [] },
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
+      cvRepo.findOne = jest.fn().mockResolvedValue(cv);
+
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
+
+      expect(mockGroqCreate).not.toHaveBeenCalled();
+      expect(service.matchScoreStatus(row)).toBe("ready");
+    });
+
+    it("retries a previously failed application when it is created again with a new CV", async () => {
+      // A first failure marks the row failed.
+      applicationRepo.findOne = jest.fn().mockResolvedValue(pendingRow("a1"));
+      mockGroqCreate.mockRejectedValueOnce(new Error("groq down"));
+      await expect(service.getRoadmap("u1", "a1")).rejects.toThrow("groq down");
+      expect(service.matchScoreStatus(pendingRow("a1"))).toBe("failed");
+
+      // Same offer sent again with another CV: the roadmap is reset and rebuilt.
+      const existing = {
+        ...pendingRow("a1"),
+        offer_url: "https://example.com/job",
+        cv_details: { desired_job: "old role" },
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(existing);
+      cvRepo.findOne = jest.fn().mockResolvedValue({
+        desired_job: "new role",
+        resume: "r",
+        experiences: [],
+        education: [],
+        technical_skills: [],
+        languages: [],
+      });
+      mockGroqCreate.mockResolvedValueOnce(roadmapReply);
+
+      const row = await service.create("u1", {
+        url: "https://example.com/job",
+      });
+      expect(service.matchScoreStatus(row)).toBe("pending");
+      await flush();
+      expect(service.matchScoreStatus(row)).toBe("ready");
+    });
+
+    it("reports failed, without generating, when there is nothing to compare", () => {
+      const row = pendingRow("a1");
+      row.offer_details = null;
+      expect(service.matchScoreStatus(row)).toBe("failed");
+    });
+
+    it("starts missing roadmaps from the list, newest first, at most two at a time", async () => {
+      const rows = [
+        pendingRow("a1"),
+        { ...pendingRow("ready"), roadmap: { match_score: 50 } },
+        { ...pendingRow("empty"), offer_details: null },
+        pendingRow("a2"),
+        pendingRow("a3"),
+      ] as unknown as application[];
+      applicationRepo.find = jest.fn().mockResolvedValue(rows);
+      const resolvers = deferGroq();
+
+      await service.listForUser("u1");
+
+      // a1 and a2 start; a3 waits for a free slot but is already pending.
+      expect(mockGroqCreate).toHaveBeenCalledTimes(2);
+      expect(rows.map((row) => service.matchScoreStatus(row))).toEqual([
+        "pending",
+        "ready",
+        "failed",
+        "pending",
+        "pending",
+      ]);
+
+      // A read while both are running starts nothing more.
+      await service.listForUser("u1");
+      expect(mockGroqCreate).toHaveBeenCalledTimes(2);
+
+      // Once one finishes, the next read starts a3.
+      resolvers[0](roadmapReply);
+      await flush();
+      await service.listForUser("u1");
+      expect(mockGroqCreate).toHaveBeenCalledTimes(3);
+      expect(service.matchScoreStatus(rows[0])).toBe("ready");
+    });
+
+    it("does not retry a failed application from the list, but opening its roadmap does", async () => {
+      const row = pendingRow("a1");
+      applicationRepo.find = jest.fn().mockResolvedValue([row]);
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      jest.spyOn(service["logger"], "warn").mockImplementation(() => undefined);
+      mockGroqCreate.mockRejectedValueOnce(new Error("groq down"));
+
+      await service.listForUser("u1");
+      await flush();
+      expect(service.matchScoreStatus(row)).toBe("failed");
+
+      await service.listForUser("u1");
+      expect(mockGroqCreate).toHaveBeenCalledTimes(1);
+
+      mockGroqCreate.mockResolvedValueOnce(roadmapReply);
+      await service.getRoadmap("u1", "a1");
+      expect(service.matchScoreStatus(row)).toBe("ready");
+    });
+  });
+
   describe("updateApplication", () => {
     it("updates the status of an owned application", async () => {
       const row = {
@@ -872,7 +1075,11 @@ describe("ApplicationsService", () => {
       expect(result.topics).toHaveLength(1);
       expect(result.topics[0].priority).toBe("HIGH");
       expect(row.roadmap).toEqual(result);
-      expect(applicationRepo.save).toHaveBeenCalledWith(row);
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: "a1" },
+        { roadmap: result },
+      );
+      expect(applicationRepo.save).not.toHaveBeenCalled();
     });
 
     it("coalesces concurrent cache-miss generations into one Groq call", async () => {
@@ -898,9 +1105,9 @@ describe("ApplicationsService", () => {
       });
       const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
 
-      // One shared generation: a single Groq call and a single save.
+      // One shared generation: a single Groq call and a single write.
       expect(mockGroqCreate).toHaveBeenCalledTimes(1);
-      expect(applicationRepo.save).toHaveBeenCalledTimes(1);
+      expect(applicationRepo.update).toHaveBeenCalledTimes(1);
       expect(r1).toEqual(r2);
       expect(r2).toEqual(r3);
     });
@@ -1139,7 +1346,11 @@ describe("ApplicationsService", () => {
         { title: "123", priority: "LOW", rationale: "", gap: true },
       ]);
       expect(row.roadmap).toEqual(result);
-      expect(applicationRepo.save).toHaveBeenCalledWith(row);
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: "a1" },
+        { roadmap: result },
+      );
+      expect(applicationRepo.save).not.toHaveBeenCalled();
     });
 
     it("throws NotFound for an application owned by someone else", async () => {
@@ -1161,7 +1372,7 @@ describe("ApplicationsService", () => {
       await expect(service.getRoadmap("u1", "a1")).rejects.toBeInstanceOf(
         InternalServerErrorException,
       );
-      expect(applicationRepo.save).not.toHaveBeenCalled();
+      expect(applicationRepo.update).not.toHaveBeenCalled();
       expect(row.roadmap).toBeNull();
     });
   });
@@ -1187,7 +1398,11 @@ describe("ApplicationsService", () => {
         "Solid backend profile; close the Kubernetes gap before interviewing.",
       );
       expect(row.roadmap).toEqual(result);
-      expect(applicationRepo.save).toHaveBeenCalledWith(row);
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: "a1" },
+        { roadmap: result },
+      );
+      expect(applicationRepo.save).not.toHaveBeenCalled();
     });
 
     it("throws NotFound for an unknown application", async () => {
