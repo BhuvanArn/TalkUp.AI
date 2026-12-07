@@ -22,6 +22,7 @@ import {
   useUpdateApplicationInterviewAt,
   useUpdateApplicationStatus,
 } from '@/services/applications/hooks';
+import { applicationName } from '@/utils/applicationName';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
@@ -195,7 +196,8 @@ export function ApplicationsPage() {
               {t('applications.results.bringsBack', {
                 count: back.length,
                 name:
-                  back[0].companyName ?? t('applications.card.unknownCompany'),
+                  applicationName(back[0]) ??
+                  t('applications.card.unknownCompany'),
               })}
             </span>
           </li>

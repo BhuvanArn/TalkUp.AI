@@ -93,6 +93,18 @@ export async function updateApplicationInterviewAt(
   return data;
 }
 
+/** Renames an application; `null` clears the name. */
+export async function updateApplicationName(
+  applicationId: string,
+  customName: string | null,
+): Promise<Application> {
+  const { data } = await axiosInstance.patch<Application>(
+    `${API_ROUTES.applications}/${applicationId}`,
+    { customName },
+  );
+  return data;
+}
+
 export async function deleteApplication(applicationId: string): Promise<void> {
   await axiosInstance.delete(`${API_ROUTES.applications}/${applicationId}`);
 }

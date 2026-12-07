@@ -1,3 +1,4 @@
+import { applicationName } from '@/utils/applicationName';
 import { normalizeText } from '@/utils/normalizeText';
 import { isSameMonth, isSameWeek, isValid } from 'date-fns';
 
@@ -96,7 +97,7 @@ export const statusesOf = (search: ApplicationsSearch): ApplicationStatus[] =>
 export const matchesQuery = (app: Application, query: string) => {
   const needle = normalizeText(query.trim());
   if (!needle) return true;
-  return [app.companyName, app.jobTitle].some(
+  return [app.customName, app.companyName, app.jobTitle].some(
     (field) => !!field && normalizeText(field).includes(needle),
   );
 };
@@ -183,8 +184,11 @@ const time = (iso: string | null) => {
 
 const sortValue = (app: Application, key: SortKey): string | number | null => {
   switch (key) {
-    case 'company':
-      return app.companyName ? normalizeText(app.companyName) : null;
+    case 'company': {
+      // Sorts on what the column shows: the custom name when there is one.
+      const name = applicationName(app);
+      return name ? normalizeText(name) : null;
+    }
     case 'role':
       return app.jobTitle ? normalizeText(app.jobTitle) : null;
     case 'status':

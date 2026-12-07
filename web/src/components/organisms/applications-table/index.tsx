@@ -10,6 +10,7 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
+import { applicationName } from '@/utils/applicationName';
 import { formatPercent } from '@/utils/formatPercent';
 import { formatRelativeDate } from '@/utils/time';
 import { format, isSameYear, isValid } from 'date-fns';
@@ -170,7 +171,7 @@ export const ApplicationsTable = ({
   };
 
   const company = (app: Application) =>
-    app.companyName ?? t('applications.card.unknownCompany');
+    applicationName(app) ?? t('applications.card.unknownCompany');
   const role = (app: Application) =>
     app.jobTitle ?? t('applications.card.unknownRole');
 

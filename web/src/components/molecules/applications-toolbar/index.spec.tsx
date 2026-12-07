@@ -13,6 +13,7 @@ const app = (
   applicationId: id,
   companyName,
   jobTitle: 'Role',
+  customName: null,
   status,
   offerUrl: null,
   offerDetails: null,
