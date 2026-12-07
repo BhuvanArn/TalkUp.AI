@@ -31,6 +31,10 @@ export const ApplicationTitle = ({
 }: ApplicationTitleProps) => {
   const { t } = useTranslation('app');
   const [isOpen, setIsOpen] = useState(false);
+  // Owned here, not by the popover, so the popover cannot be closed while a
+  // save is in flight: an error would otherwise land in a closed popover
+  // while the optimistic name silently rolls back.
+  const rename = useRenameApplication();
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const BackIcon = iconMap['arrow-left'];
@@ -43,6 +47,7 @@ export const ApplicationTitle = ({
   const title = customName || offerTitle || fallback;
 
   useDismiss(rootRef, isOpen, (cause) => {
+    if (rename.isPending) return;
     setIsOpen(false);
     if (cause === 'escape') buttonRef.current?.focus();
   });
@@ -68,7 +73,12 @@ export const ApplicationTitle = ({
             title={t('applications.detail.rename')}
             aria-expanded={isOpen}
             aria-haspopup="dialog"
-            onClick={() => setIsOpen((open) => !open)}
+            onClick={() => {
+              if (rename.isPending) return;
+              // A new edit starts without the last attempt's error.
+              if (!isOpen) rename.reset();
+              setIsOpen(!isOpen);
+            }}
             className={`focus-ring text-icon hover:bg-surface-hover hover:text-icon-hover inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button transition-colors ${
               isOpen ? 'bg-surface-hover text-icon-hover' : ''
             }`}
@@ -80,6 +90,7 @@ export const ApplicationTitle = ({
           <RenamePopover
             application={application}
             offerTitle={offerTitle}
+            rename={rename}
             onClose={() => {
               setIsOpen(false);
               buttonRef.current?.focus();
@@ -99,19 +110,21 @@ export const ApplicationTitle = ({
 function RenamePopover({
   application,
   offerTitle,
+  rename,
   onClose,
 }: {
   application: Application;
   offerTitle: string;
+  rename: ReturnType<typeof useRenameApplication>;
   onClose: () => void;
 }) {
   const { t } = useTranslation(['app', 'common']);
-  const rename = useRenameApplication();
   const [value, setValue] = useState(application.customName ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const hintId = useId();
-  const length = value.trim().length;
+  // Code points, as the server and Postgres count them: an emoji is one.
+  const length = [...value.trim()].length;
   const isTooLong = length > CUSTOM_NAME_MAX_LENGTH;
 
   useEffect(() => {
@@ -196,6 +209,7 @@ function RenamePopover({
           variant="outlined"
           color="neutral"
           onClick={onClose}
+          disabled={rename.isPending}
           className="border-border text-text-weak border px-5"
         >
           {t('common:actions.cancel')}

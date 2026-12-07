@@ -5,13 +5,35 @@ import {
   IsISO8601,
   IsOptional,
   IsString,
-  MaxLength,
+  ValidateBy,
   ValidateIf,
+  ValidationOptions,
 } from "class-validator";
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 
 /** Longest custom name an application accepts (the entity column length). */
 export const CUSTOM_NAME_MAX_LENGTH = 120;
+
+/**
+ * At most `max` characters, counted in code points as Postgres counts a
+ * varchar. `@MaxLength` would not do: it counts an emoji with a variation
+ * selector as one character, so a name that passes it could overflow the
+ * column and fail as a 500 instead of a 400.
+ */
+const MaxCodePoints = (max: number, options?: ValidationOptions) =>
+  ValidateBy(
+    {
+      name: "maxCodePoints",
+      constraints: [max],
+      validator: {
+        validate: (value: unknown) =>
+          typeof value !== "string" || [...value].length <= max,
+        defaultMessage: () =>
+          `$property must be at most ${max} characters long`,
+      },
+    },
+    options,
+  );
 
 @ApiSchema({
   name: "UpdateApplicationRequest",
@@ -47,7 +69,7 @@ export class UpdateApplicationStatusDto {
   )
   @ValidateIf((_, value) => value !== null)
   @IsString()
-  @MaxLength(CUSTOM_NAME_MAX_LENGTH)
+  @MaxCodePoints(CUSTOM_NAME_MAX_LENGTH)
   @ApiPropertyOptional({
     description:
       "Name the user gives the application (120 characters at most); an empty string or null clears it",

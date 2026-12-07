@@ -1,5 +1,5 @@
 import type { Application } from '@/services/applications/types';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApplicationTitle } from '.';
@@ -8,7 +8,7 @@ const mutate = vi.fn();
 const renameState = { isPending: false, isError: false };
 
 vi.mock('@/services/applications/hooks', () => ({
-  useRenameApplication: () => ({ mutate, ...renameState }),
+  useRenameApplication: () => ({ mutate, reset: vi.fn(), ...renameState }),
 }));
 
 vi.mock('@tanstack/react-router', () => ({
@@ -115,7 +115,38 @@ describe('ApplicationTitle', () => {
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
     // The popover closes once the server has the name.
-    mutate.mock.calls[0][1].onSuccess();
+    act(() => mutate.mock.calls[0][1].onSuccess());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Rename the application' }),
+    ).toHaveFocus();
+  });
+
+  it('stays open while the name is being saved', () => {
+    const { rerender } = render(
+      <ApplicationTitle application={app()} fallback="Roadmap" />,
+    );
+    openPopover();
+    renameState.isPending = true;
+    // Re-render with the pending state, as the mutation would.
+    rerender(<ApplicationTitle application={app()} fallback="Roadmap" />);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.mouseDown(document.body);
+    openPopover();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('counts an emoji as one character, as the server does', () => {
+    render(<ApplicationTitle application={app()} fallback="Roadmap" />);
+    openPopover();
+    const input = screen.getByRole('textbox');
+    // "❤️" is two code points: 60 of them make 120.
+    fireEvent.change(input, { target: { value: '❤️'.repeat(60) } });
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    fireEvent.change(input, { target: { value: '❤️'.repeat(61) } });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('goes back to the offer title', () => {
@@ -182,6 +213,9 @@ describe('ApplicationTitle', () => {
     openPopover();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Rename the application' }),
+    ).toHaveFocus();
 
     openPopover();
     fireEvent.keyDown(document, { key: 'Escape' });

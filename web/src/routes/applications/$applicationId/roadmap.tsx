@@ -58,7 +58,10 @@ export const Route = createFileRoute('/applications/$applicationId/roadmap')({
 
 function ApplicationRoadmap() {
   const { applicationId } = Route.useParams();
-  return <RoadmapPage applicationId={applicationId} />;
+  // The router keeps the component when only the id changes (switching from
+  // the sidebar, Back/Forward): the key resets the page's own state, so an
+  // open rename popover or tab never carries over to another application.
+  return <RoadmapPage key={applicationId} applicationId={applicationId} />;
 }
 
 /**
