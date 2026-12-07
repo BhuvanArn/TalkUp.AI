@@ -63,6 +63,8 @@ export interface Application {
   /** Optional interview date/time (ISO string), null until scheduled. */
   interviewAt: string | null;
   updatedAt: string;
+  /** Roadmap match score (0-100), null until the roadmap is first generated. */
+  matchScore: number | null;
 }
 
 /** What the compatibility analysis sends to create an application. */

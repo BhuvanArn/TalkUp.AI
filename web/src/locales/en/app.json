@@ -80,7 +80,12 @@
         "interview": "Drop a card here when an interview is scheduled",
         "rejected": "Rejections archive here. The training stays yours",
         "sent": "Drop a card here, or start a new analysis"
-      }
+      },
+      "hide": "Hide",
+      "noneHere": "None here",
+      "rejectedHidden_one": "{{count}} hidden: rejections stay out of the way.",
+      "rejectedHidden_other": "{{count}} hidden: rejections stay out of the way.",
+      "show": "Show"
     },
     "card": {
       "actions": "Application actions",
@@ -118,13 +123,56 @@
     "jobAtCompany": "{{jobTitle}} at {{companyName}}",
     "loadError": "Couldn't load your applications. Please try again in a moment.",
     "new": "New application",
+    "results": {
+      "clearAll": "Clear all",
+      "empty": "None of your {{total}} applications match.",
+      "matchFilters_one": "{{count}} of {{total}} applications matches your filters",
+      "matchFilters_other": "{{count}} of {{total}} applications match your filters",
+      "matchQuery_one": "{{count}} of {{total}} applications matches “{{query}}”",
+      "matchQuery_other": "{{count}} of {{total}} applications match “{{query}}”",
+      "remove": {
+        "company": "Remove the Company filter",
+        "interview": "Remove the Interview date filter",
+        "q": "Clear the search",
+        "status": "Remove the Status filter"
+      }
+    },
     "status": {
       "accepted": "Accepted",
       "interview": "Interview",
       "rejected": "Rejected",
       "sent": "Sent"
     },
+    "table": {
+      "company": "Company",
+      "interview": "Interview",
+      "interviewNotSet": "not set",
+      "match": "Match",
+      "none": "None",
+      "role": "Role",
+      "status": "Status",
+      "updated": "Last update"
+    },
     "title": "Applications",
+    "toolbar": {
+      "board": "Board",
+      "clear": "Clear",
+      "clearSearch": "Clear search",
+      "company": "Company",
+      "filters": "Filters",
+      "interview": "Interview date",
+      "interviewOptions": {
+        "month": "This month",
+        "none": "No date",
+        "past": "Past",
+        "week": "This week"
+      },
+      "search": "Search applications",
+      "selected": "{{label}} · {{count}}",
+      "status": "Status",
+      "table": "Table",
+      "view": "View"
+    },
     "upcomingInterviews_one": "{{count}} interview coming up",
     "upcomingInterviews_other": "{{count}} interviews coming up"
   },

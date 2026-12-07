@@ -1,3 +1,4 @@
+import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { useLocale } from '@/hooks/i18n/useLocale';
@@ -49,6 +50,8 @@ interface ApplicationCardProps {
     interviewAt: string | null,
   ) => void;
   onOpenTraining: (applicationId: string) => void;
+  /** Search text, marked in the company and role. */
+  highlight?: string;
 }
 
 /** `<input type="date">` wants YYYY-MM-DD; derive it from the stored ISO. */
@@ -79,6 +82,7 @@ export const ApplicationCard = ({
   onDelete,
   onInterviewAtChange,
   onOpenTraining,
+  highlight,
 }: ApplicationCardProps) => {
   const { t } = useTranslation(['app', 'common']);
   const { dateFnsLocale } = useLocale();
@@ -162,10 +166,21 @@ export const ApplicationCard = ({
           </span>
           <span className="min-w-0 flex-1">
             <span className="text-body-m text-text block truncate font-bold font-display">
-              {application.companyName ?? t('applications.card.unknownCompany')}
+              <Highlight
+                text={
+                  application.companyName ??
+                  t('applications.card.unknownCompany')
+                }
+                query={highlight}
+              />
             </span>
             <span className="text-body-s text-text-idle block truncate">
-              {application.jobTitle ?? t('applications.card.unknownRole')}
+              <Highlight
+                text={
+                  application.jobTitle ?? t('applications.card.unknownRole')
+                }
+                query={highlight}
+              />
             </span>
           </span>
           <DragIcon

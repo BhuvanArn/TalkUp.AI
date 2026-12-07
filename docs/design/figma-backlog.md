@@ -32,8 +32,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 | G6 Assistant avatar and welcome | "Avatar Bot" squircle smiley with states (Repos, Sourire, Clin d'œil, Parle), light + dark; welcome screen "Hi, I'm Tali" + capabilities line + 3 suggestion chips. Tali coaches, Sophie recruits. | 201:353, after 201:692; component 230:429 |
 | Ap1 Application detail | "← All applications" back link; editable application name (popover, original title kept visible). Needs a custom-name field. | 179:137, after 179:460 |
 | Ap2 Application menu with search | Above 3 applications, the sidebar list becomes a counter + searchable selector; lighter hover `#f0f4fa`. | 179:822, after 179:1145 |
-| Ap3 Search and filters | Search at the top of the board with a live match count; Status / Company / Interview date filters; collapsible Rejected column. | 179:1511, after 179:1823 |
-| Ap4 Table view | Board / Table toggle; sortable table, 40 px rows, pastel status pills, zebra rows. | 179:2232, after 179:2544 |
 | R2 Talking points under the roadmap | Talking points stacked under the path; title + "See more"; "Got it" and "Hide" per point with a hidden count (persisted). | 185:918, after 185:1379 |
 | M1 Mobile navigation and list | Bottom tab bar (Applications, CV, Agenda, Notes, Tali), 56 px targets; top bar with logo, search, avatar; status tabs instead of kanban columns. | 188:137, after 188:142 |
 | M2 Mobile simulations | Simulations are desktop-only on mobile: illustrated explainer + "Email me the link" + "Review my talking points". | 188:239, after 188:244 |

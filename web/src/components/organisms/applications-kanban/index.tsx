@@ -16,6 +16,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import type { ParseKeys } from 'i18next';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../../atoms/icon/icon-map';
@@ -65,6 +66,15 @@ interface ApplicationsKanbanProps {
     interviewAt: string | null,
   ) => void;
   onOpenTraining: (applicationId: string) => void;
+  /** Search text, marked in the cards. */
+  query?: string;
+  /** A search or filter is on: empty columns say "None here" instead of a
+   * drop hint. */
+  isFiltered?: boolean;
+  /** Rejected column folded to a one-line summary (Figma Ap3). Omit to never
+   * fold it. */
+  rejectedCollapsed?: boolean;
+  onRejectedCollapsedChange?: (collapsed: boolean) => void;
 }
 
 const KanbanColumn = ({
@@ -73,6 +83,10 @@ const KanbanColumn = ({
   Icon,
   emptyHintKey,
   applications,
+  query,
+  isFiltered,
+  collapsed,
+  onCollapsedChange,
   ...cardHandlers
 }: {
   status: ApplicationStatus;
@@ -80,6 +94,11 @@ const KanbanColumn = ({
   Icon: IconComponent;
   emptyHintKey: ParseKeys<'app'>;
   applications: Application[];
+  query?: string;
+  isFiltered?: boolean;
+  /** Undefined: this column cannot fold. */
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
   pendingIds: Set<string>;
   onStatusChange: (applicationId: string, status: ApplicationStatus) => void;
   onDelete: (applicationId: string) => void;
@@ -91,6 +110,22 @@ const KanbanColumn = ({
 }) => {
   const { t } = useTranslation('app');
   const { setNodeRef, isOver } = useDroppable({ id: status });
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const canFold = collapsed !== undefined && applications.length > 0;
+  const isFolded = canFold && collapsed;
+
+  // Show and Hide are two buttons in two places: after a toggle, focus moves
+  // to the one that replaced the button just pressed.
+  const toggledRef = useRef(false);
+  useEffect(() => {
+    if (!toggledRef.current) return;
+    toggledRef.current = false;
+    toggleRef.current?.focus();
+  }, [isFolded]);
+  const fold = (next: boolean) => {
+    toggledRef.current = true;
+    onCollapsedChange?.(next);
+  };
 
   return (
     <section
@@ -101,37 +136,73 @@ const KanbanColumn = ({
         isOver ? 'ring-accent ring-2' : ''
       }`}
     >
-      <h3 className="text-label-s text-text-idle flex items-center gap-2 font-bold tracking-wide uppercase">
-        <span
-          aria-hidden="true"
-          className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
-        />
-        <Icon
-          size={15}
-          aria-hidden="true"
-          className="text-text-weak shrink-0"
-        />
-        {t(STATUS_LABEL_KEYS[status])}
-        <span className="bg-surface-card ml-auto rounded-full px-2">
-          {applications.length}
-        </span>
-      </h3>
+      <div className="flex items-center gap-2">
+        <h3
+          className="text-label-s text-text-idle flex min-w-0 flex-1 items-center gap-2 font-bold tracking-wide uppercase" // design-ok: existing Figma column header
+        >
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
+          />
+          <Icon
+            size={15}
+            aria-hidden="true"
+            className="text-text-weak shrink-0"
+          />
+          {t(STATUS_LABEL_KEYS[status])}
+          <span className="bg-surface-card ml-auto rounded-full px-2">
+            {applications.length}
+          </span>
+        </h3>
+        {canFold && !isFolded && (
+          <button
+            ref={toggleRef}
+            type="button"
+            aria-expanded
+            onClick={() => fold(true)}
+            className="text-body-s text-accent-hover focus-ring inline-flex min-h-6 shrink-0 cursor-pointer items-center rounded-sm underline underline-offset-[3px]"
+          >
+            {t('applications.board.hide')}
+          </button>
+        )}
+      </div>
 
-      {applications.map((app) => (
-        <ApplicationCard
-          key={app.applicationId}
-          application={app}
-          isPending={cardHandlers.pendingIds.has(app.applicationId)}
-          onStatusChange={cardHandlers.onStatusChange}
-          onDelete={cardHandlers.onDelete}
-          onInterviewAtChange={cardHandlers.onInterviewAtChange}
-          onOpenTraining={cardHandlers.onOpenTraining}
-        />
-      ))}
+      {isFolded && (
+        <div className="flex flex-col items-start gap-1">
+          <p className="text-body-s text-text-weak">
+            {t('applications.board.rejectedHidden', {
+              count: applications.length,
+            })}
+          </p>
+          <button
+            ref={toggleRef}
+            type="button"
+            aria-expanded={false}
+            onClick={() => fold(false)}
+            className="text-body-s text-accent-hover focus-ring inline-flex min-h-6 cursor-pointer items-center rounded-sm underline underline-offset-[3px]"
+          >
+            {t('applications.board.show')}
+          </button>
+        </div>
+      )}
+
+      {!isFolded &&
+        applications.map((app) => (
+          <ApplicationCard
+            key={app.applicationId}
+            application={app}
+            isPending={cardHandlers.pendingIds.has(app.applicationId)}
+            onStatusChange={cardHandlers.onStatusChange}
+            onDelete={cardHandlers.onDelete}
+            onInterviewAtChange={cardHandlers.onInterviewAtChange}
+            onOpenTraining={cardHandlers.onOpenTraining}
+            highlight={query}
+          />
+        ))}
 
       {applications.length === 0 && (
         <p className="border-border-strong text-body-s text-text-weakest rounded-lg border-2 border-dashed p-3.5 text-center">
-          {t(emptyHintKey)}
+          {t(isFiltered ? 'applications.board.noneHere' : emptyHintKey)}
         </p>
       )}
     </section>
@@ -153,6 +224,10 @@ export const ApplicationsKanban = ({
   onDelete,
   onInterviewAtChange,
   onOpenTraining,
+  query,
+  isFiltered,
+  rejectedCollapsed,
+  onRejectedCollapsedChange,
 }: ApplicationsKanbanProps) => {
   // 8px activation distance so simple clicks (menu, training link) don't
   // start a drag. KeyboardSensor makes the draggable handle (which dnd-kit
@@ -161,6 +236,10 @@ export const ApplicationsKanban = ({
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor),
   );
+
+  const isRejectedFolded =
+    rejectedCollapsed === true &&
+    applications.some((app) => app.status === 'rejected');
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -177,7 +256,15 @@ export const ApplicationsKanban = ({
 
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-      <div className="grid min-h-full flex-1 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {/* A folded Rejected column keeps a narrow strip on wide screens, so the
+          three active columns get the room. */}
+      <div
+        className={`grid min-h-full flex-1 grid-cols-1 gap-3 sm:grid-cols-2 ${
+          isRejectedFolded
+            ? 'xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,11rem)]'
+            : 'xl:grid-cols-4'
+        }`}
+      >
         {COLUMNS.map(({ status, dotClass, Icon, emptyHintKey }) => (
           <KanbanColumn
             key={status}
@@ -186,6 +273,10 @@ export const ApplicationsKanban = ({
             Icon={Icon}
             emptyHintKey={emptyHintKey}
             applications={applications.filter((app) => app.status === status)}
+            query={query}
+            isFiltered={isFiltered}
+            collapsed={status === 'rejected' ? rejectedCollapsed : undefined}
+            onCollapsedChange={onRejectedCollapsedChange}
             pendingIds={pendingIds}
             onStatusChange={onStatusChange}
             onDelete={onDelete}

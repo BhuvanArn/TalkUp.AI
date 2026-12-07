@@ -1,6 +1,22 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { ApplicationsToolbar } from '@/components/molecules/applications-toolbar';
 import { ApplicationsKanban } from '@/components/organisms/applications-kanban';
+import { ApplicationsTable } from '@/components/organisms/applications-table';
+import {
+  DEFAULT_SORT,
+  MIN_APPLICATIONS_FOR_FILTERS,
+  activeFacets,
+  filterApplications,
+  firstDir,
+  parseApplicationsSearch,
+  statusesOf,
+  withoutFacet,
+} from '@/services/applications/filters';
+import type {
+  ApplicationsSearch,
+  Facet,
+} from '@/services/applications/filters';
 import {
   useApplications,
   useDeleteApplication,
@@ -9,22 +25,56 @@ import {
 } from '@/services/applications/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { Link, createFileRoute } from '@tanstack/react-router';
+import type { ParseKeys } from 'i18next';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/applications/')({
+  validateSearch: parseApplicationsSearch,
   beforeLoad: createAuthGuard('/applications'),
   component: ApplicationsPage,
 });
 
+const REMOVE_FACET_KEYS = {
+  q: 'applications.results.remove.q',
+  status: 'applications.results.remove.status',
+  company: 'applications.results.remove.company',
+  interview: 'applications.results.remove.interview',
+} as const satisfies Record<Facet, ParseKeys<'app'>>;
+
+/** The Rejected column starts folded; the choice is kept on this device. */
+const REJECTED_COLLAPSED_KEY = 'talkup.applications.rejectedCollapsed';
+
+const readRejectedCollapsed = () => {
+  try {
+    return localStorage.getItem(REJECTED_COLLAPSED_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+};
+
+/** Drops empty values so the URL only carries what is set. */
+const compact = (search: ApplicationsSearch): ApplicationsSearch =>
+  Object.fromEntries(
+    Object.entries(search).filter(
+      ([, value]) => value !== undefined && value !== '',
+    ),
+  );
+
 /**
- * Applications page: kanban of the user's real job applications, one column
- * per tracking status. Applications are created by the CV + offer analysis
- * flow (/cv-analysis).
+ * Applications page: the user's real job applications as a board (one column
+ * per tracking status) or a sortable table, with search and filters once there
+ * are a few (Figma Ap3 + Ap4). Search, filters, view and sort live in the URL.
+ * Applications are created by the CV + offer analysis flow (/cv-analysis).
  */
 function ApplicationsPage() {
   const { t } = useTranslation(['app', 'common']);
   const navigate = Route.useNavigate();
+  const search = Route.useSearch();
   const { data: applications, isLoading, isError } = useApplications();
+  const [rejectedCollapsed, setRejectedCollapsed] = useState(
+    readRejectedCollapsed,
+  );
   const updateStatus = useUpdateApplicationStatus();
   const updateInterviewAt = useUpdateApplicationInterviewAt();
   const deleteApplication = useDeleteApplication();
@@ -55,17 +105,89 @@ function ApplicationsPage() {
   const hasApplications = Boolean(applications && applications.length > 0);
   const isEmpty = Boolean(applications && applications.length === 0);
 
+  const all = applications ?? [];
+  const showFilters = all.length >= MIN_APPLICATIONS_FOR_FILTERS;
+  // Under the threshold the toolbar has no search or filters, so a stale URL
+  // must not narrow the list either.
+  const effective: ApplicationsSearch = showFilters
+    ? search
+    : { view: search.view, sort: search.sort, dir: search.dir };
+  const facets = activeFacets(effective);
+  const isFiltered = facets.length > 0;
+  const visible = filterApplications(all, effective);
+  // Asking for rejected applications unfolds their column.
+  const isRejectedCollapsed =
+    rejectedCollapsed && !statusesOf(effective).includes('rejected');
+  const sortKey = search.sort ?? DEFAULT_SORT.key;
+  const sortDir =
+    search.dir ?? (search.sort ? firstDir(search.sort) : DEFAULT_SORT.dir);
+
+  const setSearch = (patch: Partial<ApplicationsSearch>) => {
+    navigate({
+      search: (prev: ApplicationsSearch) => compact({ ...prev, ...patch }),
+      replace: true,
+    });
+  };
+
+  const clearAll = () =>
+    setSearch({
+      q: undefined,
+      status: undefined,
+      company: undefined,
+      interview: undefined,
+    });
+
+  const changeRejectedCollapsed = (collapsed: boolean) => {
+    setRejectedCollapsed(collapsed);
+    try {
+      localStorage.setItem(REJECTED_COLLAPSED_KEY, String(collapsed));
+    } catch {
+      // Private mode or blocked storage: the choice lasts for this visit.
+    }
+  };
+
+  // With no result, offer each single step back that would bring some back.
+  const reliefs = facets.filter(
+    (facet) =>
+      filterApplications(all, withoutFacet(effective, facet)).length > 0,
+  );
+
   return (
     <div className="flex min-h-full flex-col p-6">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-h4 text-text">{t('applications.title')}</h2>
           {hasApplications && (
-            <p className="text-body-s text-text-weaker mt-1">
-              {t('applications.count', { count: applications!.length })}
-              {interviewCount > 0
-                ? ` · ${t('applications.upcomingInterviews', { count: interviewCount })}`
-                : ''}
+            <p aria-live="polite" className="text-body-s text-text-weaker mt-1">
+              {isFiltered ? (
+                <>
+                  {effective.q
+                    ? t('applications.results.matchQuery', {
+                        count: visible.length,
+                        total: all.length,
+                        query: effective.q,
+                      })
+                    : t('applications.results.matchFilters', {
+                        count: visible.length,
+                        total: all.length,
+                      })}
+                  {' · '}
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="text-accent-hover focus-ring inline-flex min-h-6 cursor-pointer items-center rounded-sm underline underline-offset-[3px]"
+                  >
+                    {t('applications.results.clearAll')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  {t('applications.count', { count: applications!.length })}
+                  {interviewCount > 0
+                    ? ` · ${t('applications.upcomingInterviews', { count: interviewCount })}`
+                    : ''}
+                </>
+              )}
             </p>
           )}
         </div>
@@ -148,19 +270,80 @@ function ApplicationsPage() {
       )}
 
       {hasApplications && (
-        <ApplicationsKanban
-          applications={applications!}
-          pendingIds={pendingIds}
-          onStatusChange={(applicationId, status) =>
-            updateStatus.mutate({ applicationId, status })
-          }
-          onDelete={(applicationId) => deleteApplication.mutate(applicationId)}
-          onInterviewAtChange={(applicationId, interviewAt) =>
-            updateInterviewAt.mutate({ applicationId, interviewAt })
-          }
-          onOpenTraining={openTraining}
+        <ApplicationsToolbar
+          applications={all}
+          search={effective}
+          onSearchChange={setSearch}
+          showFilters={showFilters}
         />
       )}
+
+      {hasApplications && isFiltered && visible.length === 0 && (
+        <div className="border-border-strong rounded-card flex max-w-xl flex-col items-start gap-3 border-2 border-dashed p-5">
+          <p className="text-body-m text-text">
+            {t('applications.results.empty', { total: all.length })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {reliefs.map((facet) => (
+              <Button
+                key={facet}
+                type="button"
+                variant="outlined"
+                color="accent"
+                onClick={() => setSearch({ [facet]: undefined })}
+              >
+                {t(REMOVE_FACET_KEYS[facet])}
+              </Button>
+            ))}
+            {reliefs.length !== 1 && (
+              <Button
+                type="button"
+                variant="outlined"
+                color="accent"
+                onClick={clearAll}
+              >
+                {t('applications.results.clearAll')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {hasApplications &&
+        visible.length > 0 &&
+        (search.view ?? 'board') === 'table' && (
+          <ApplicationsTable
+            applications={visible}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSortChange={(sort, dir) => setSearch({ sort, dir })}
+            query={effective.q}
+            onOpenTraining={openTraining}
+          />
+        )}
+
+      {hasApplications &&
+        (!isFiltered || visible.length > 0) &&
+        (search.view ?? 'board') === 'board' && (
+          <ApplicationsKanban
+            applications={visible}
+            query={effective.q}
+            isFiltered={isFiltered}
+            rejectedCollapsed={isRejectedCollapsed}
+            onRejectedCollapsedChange={changeRejectedCollapsed}
+            pendingIds={pendingIds}
+            onStatusChange={(applicationId, status) =>
+              updateStatus.mutate({ applicationId, status })
+            }
+            onDelete={(applicationId) =>
+              deleteApplication.mutate(applicationId)
+            }
+            onInterviewAtChange={(applicationId, interviewAt) =>
+              updateInterviewAt.mutate({ applicationId, interviewAt })
+            }
+            onOpenTraining={openTraining}
+          />
+        )}
     </div>
   );
 }
