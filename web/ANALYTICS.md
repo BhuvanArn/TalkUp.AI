@@ -43,16 +43,16 @@ loaded. Custom events fire on every page:
 | ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `cta_click`            | A landing CTA is clicked                      | `location`: `hero`, `orgs`, `pricing_candidates`, `pricing_orgs`, `final`, `nav`; `target`: `/register`, `/register-organization`, `/login`, `#how` |
 | `signup_completed`     | `POST /auth/register` succeeds                | `withOrganizationCode`: boolean                                                             |
-| `hero_view`            | The landing hero renders                      | `heroVariant`: `a`, `b`                                                                     |
+| `hero_view`            | The landing hero renders for a signed-out visitor, once the auth status is known | `heroVariant`: `a`, `b`                                                                     |
 | `email_verified`       | OTP email verification succeeds               | `flow`: `candidate`, `organization` (admin of a new organization)                           |
 | `organization_created` | `POST /auth/register-organization` succeeds   | none                                                                                        |
 | `contact_click`        | A `contact.talkup.ai@gmail.com` mailto link is clicked  | `location`: `footer`, `about`                                                               |
 
 No personal data (email, name, ids) is ever sent with an event.
 
-`cta_click` and `signup_completed` also carry `heroVariant` when the visitor has
-seen the landing hero (see below). Events fired before the deferred tracker has
-loaded are queued and sent on load.
+`cta_click` and `signup_completed` also carry `heroVariant` once a signed-out
+visitor's variant has been kept (see below). Events fired before the deferred
+tracker has loaded are queued and sent on load.
 
 ## Hero headline A/B test
 
@@ -70,13 +70,18 @@ The text comes from `hero.headline.a` / `hero.headline.b` in
 `web/src/locales/<language>/landing.json`. The variant ids are shared across
 languages, so the Umami results for a variant mix English and French visitors.
 
-The variant is drawn on the first landing visit and stored in `localStorage`
-(`talkup.heroVariant` = `<variant>:<timestamp>`), so a returning visitor keeps
-the same headline. It holds no personal data; a value older than 13 months is
-ignored and deleted on the next visit (localStorage has no expiry of its own,
-so the key stays on the device of a visitor who never comes back). A
-`sessionStorage` flag (`talkup.heroViewCounted`, cleared when the tab closes)
-makes `hero_view` fire once per session.
+The variant is drawn when the hero first paints, so the headline does not
+change once auth status arrives. It is stored in `localStorage`
+(`talkup.heroVariant` = `<variant>:<timestamp>`) only once that status says
+the visitor is signed out, and `hero_view` fires then. A signed-in visitor
+who briefly sees the landing is not assigned a variant and does not count. A
+status that never resolves (offline, or a paused query) records no view. A
+returning signed-out visitor keeps the same headline. The value holds no
+personal data; a value older than 13 months is ignored and deleted on the
+next visit (localStorage has no expiry of its own, so the key stays on the
+device of a visitor who never comes back). A `sessionStorage` flag
+(`talkup.heroViewCounted`, cleared when the tab closes) makes `hero_view`
+fire once per session.
 Storage is still a "similar technology" under ePrivacy, like a cookie: see
 [Privacy](#privacy).
 

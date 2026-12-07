@@ -1,10 +1,12 @@
 import { Button } from '@/components/atoms/button';
 import LandingFooter from '@/components/organisms/landing-footer';
 import LandingNav from '@/components/organisms/landing-nav';
+import { useAuthStatus } from '@/hooks/auth/useServices';
 import {
   type CtaLocation,
   type HeroVariant,
   getHeroVariant,
+  persistHeroVariant,
   trackCtaClick,
   trackHeroView,
 } from '@/utils/analytics';
@@ -177,15 +179,23 @@ const HERO_HEADLINES = {
 
 const Hero = () => {
   const { t } = useTranslation('landing');
-  const [variant] = useState(getHeroVariant);
+  const { data: authStatus } = useAuthStatus();
+  // The H1 is the variant, so it is chosen on first paint and held here.
+  // A new draw is not stored or reported until the shared auth-status query
+  // says the visitor is signed out. A signed-in redirect, and a query that
+  // never resolves (offline or paused), leave the denominator untouched.
+  const [variant] = useState(() => getHeroVariant({ persist: false }));
   const viewTracked = useRef(false);
+  const signedOut = Boolean(authStatus && !authStatus.isAuthenticated);
 
   useEffect(() => {
+    if (!signedOut) return;
     // StrictMode replays effects in dev: report one view per mount.
     if (viewTracked.current) return;
     viewTracked.current = true;
+    persistHeroVariant(variant);
     trackHeroView(variant);
-  }, [variant]);
+  }, [signedOut, variant]);
 
   return (
     <section className="pt-10 pb-14 sm:pb-20">
