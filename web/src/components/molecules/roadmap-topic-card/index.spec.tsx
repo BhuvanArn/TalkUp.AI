@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RoadmapTopicCard } from './index';
@@ -21,7 +21,10 @@ const topic = {
 };
 
 describe('RoadmapTopicCard', () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('renders step, title, priority chip, rationale and gap marker', () => {
     render(<RoadmapTopicCard step={1} topic={topic} />);
@@ -64,6 +67,32 @@ describe('RoadmapTopicCard', () => {
   // The details open in place of the card, in the page flow: the path row
   // scrolls sideways, so an absolutely positioned popover would be clipped by
   // it (and make the row scroll vertically). The row grows instead.
+  it('measures the clamp again when the card resizes', () => {
+    let onResize: ResizeObserverCallback = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          onResize = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(<RoadmapTopicCard step={3} topic={topic} />);
+    expect(screen.queryByRole('button', { name: /Step 3/ })).toBeNull();
+
+    forceTruncation();
+    act(() => onResize([], {} as ResizeObserver));
+    const card = screen.getByRole('button', { name: /Step 3/ });
+
+    // Open, the card is display:none: a resize then must not unclamp it.
+    fireEvent.click(card);
+    vi.restoreAllMocks();
+    act(() => onResize([], {} as ResizeObserver));
+    expect(card).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('replaces the collapsed card with its details while open', () => {
     forceTruncation();
     render(<RoadmapTopicCard step={3} topic={topic} />);

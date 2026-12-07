@@ -45,11 +45,31 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
   const [isTruncated, setIsTruncated] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
+  const isOpenRef = useRef(isOpen);
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
   // A block is clamped when its rendered content is taller/wider than the box.
+  // Measured again whenever the card resizes: below lg its width follows the
+  // window, so a resize or a sidebar toggle can clamp or unclamp the text.
   useLayoutEffect(() => {
     const clamped = (el: HTMLElement | null) =>
       !!el && el.scrollHeight > el.clientHeight + 1;
-    setIsTruncated(clamped(rationaleRef.current) || clamped(titleRef.current));
+    const measure = () => {
+      // While the details are open the card is display:none and would measure
+      // as unclamped; keep the last reading.
+      if (isOpenRef.current) return;
+      setIsTruncated(
+        clamped(rationaleRef.current) || clamped(titleRef.current),
+      );
+    };
+    measure();
+    const article = articleRef.current;
+    if (!article || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(article);
+    return () => observer.disconnect();
   }, [topic.title, topic.rationale]);
 
   // The card goes `inert` while the popover is open, which drops focus to
