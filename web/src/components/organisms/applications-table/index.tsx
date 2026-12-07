@@ -1,6 +1,7 @@
 import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { Tooltip } from '@/components/atoms/tooltip';
+import { AddInterviewDate } from '@/components/molecules/add-interview-date';
 import { STATUS_LABEL_KEYS } from '@/components/molecules/application-card';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { firstDir, sortApplications } from '@/services/applications/filters';
@@ -13,7 +14,6 @@ import { formatPercent } from '@/utils/formatPercent';
 import { formatRelativeDate } from '@/utils/time';
 import { format, isSameYear, isValid } from 'date-fns';
 import type { ParseKeys } from 'i18next';
-import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -60,75 +60,6 @@ const StatusLabel = ({ status }: { status: ApplicationStatus }) => {
       />
       {t(STATUS_LABEL_KEYS[status])}
     </span>
-  );
-};
-
-/**
- * The date input yields a bare `YYYY-MM-DD`; build a LOCAL date so the stored
- * ISO is the calendar day picked (same as the card and the roadmap pill).
- */
-const dateInputToIso = (value: string): string => {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toISOString();
-};
-
-/**
- * Calendar button in an empty interview cell (piste C). A transparent date
- * input covers the icon, so a click opens the native picker. Always shown for
- * an application in the Interview column, where the date is really missing;
- * for a sent one, only while its row is hovered or the button has focus, and
- * never on touch screens (no hover to reveal it).
- */
-const AddInterviewDate = ({
-  app,
-  onChange,
-}: {
-  app: Application;
-  onChange: (applicationId: string, interviewAt: string) => void;
-}) => {
-  const { t } = useTranslation('app');
-  const inputRef = useRef<HTMLInputElement>(null);
-  const CalendarPlus = iconMap['calendar-plus'];
-  const label =
-    app.status === 'interview'
-      ? t('applications.table.interviewToSet')
-      : t('applications.table.interviewAdd');
-  // showPicker() must run inside the click gesture; without it, clicking the
-  // input still opens the picker.
-  const openPicker = () => {
-    try {
-      inputRef.current?.showPicker?.();
-    } catch {
-      // The input has focus anyway.
-    }
-  };
-  return (
-    <Tooltip content={label}>
-      {(trigger) => (
-        <label
-          onClick={openPicker}
-          className={`text-text-weakest hover:text-accent hover:bg-accent-weak has-[:focus-visible]:ring-accent relative -ml-2 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md align-middle has-[:focus-visible]:ring-2 ${
-            app.status === 'interview'
-              ? ''
-              : 'opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:hidden'
-          }`}
-        >
-          <CalendarPlus size={16} aria-hidden="true" />
-          <input
-            ref={inputRef}
-            type="date"
-            aria-label={label}
-            {...trigger}
-            className="absolute inset-0 cursor-pointer opacity-0"
-            onChange={(event) => {
-              if (event.target.value) {
-                onChange(app.applicationId, dateInputToIso(event.target.value));
-              }
-            }}
-          />
-        </label>
-      )}
-    </Tooltip>
   );
 };
 
@@ -201,7 +132,19 @@ export const ApplicationsTable = ({
     const date = formatDate(app.interviewAt);
     if (date) return date;
     if (app.status === 'interview' || app.status === 'sent') {
-      return <AddInterviewDate app={app} onChange={onInterviewAtChange} />;
+      return (
+        <AddInterviewDate
+          label={
+            app.status === 'interview'
+              ? t('applications.table.interviewToSet')
+              : t('applications.table.interviewAdd')
+          }
+          // Only an Interview application really misses its date: always
+          // shown there, revealed on hover for a sent one.
+          revealOnHover={app.status === 'sent'}
+          onChange={(iso) => onInterviewAtChange(app.applicationId, iso)}
+        />
+      );
     }
     return none;
   };

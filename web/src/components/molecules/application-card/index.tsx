@@ -6,6 +6,7 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
+import { dateInputToIso, isoToDateInput } from '@/utils/time';
 import { useDraggable } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
@@ -54,21 +55,6 @@ interface ApplicationCardProps {
   /** Search text, marked in the company and role. */
   highlight?: string;
 }
-
-/** `<input type="date">` wants YYYY-MM-DD; derive it from the stored ISO. */
-const toDateInputValue = (iso: string | null): string =>
-  iso ? format(new Date(iso), 'yyyy-MM-dd') : '';
-
-/**
- * The date input yields a bare `YYYY-MM-DD`. `new Date(str)` would parse that as
- * UTC midnight, which then renders one day earlier for any viewer west of UTC.
- * Build a *local* date instead so the stored ISO round-trips to the same
- * calendar day the user picked (matching the uploader card's behavior).
- */
-const dateInputToIso = (value: string): string => {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toISOString();
-};
 
 /**
  * Kanban card for one job application. A clearly bounded header (company + role)
@@ -255,7 +241,7 @@ export const ApplicationCard = ({
                 <input
                   type="date"
                   aria-label={t('applications.card.interviewDate')}
-                  value={toDateInputValue(application.interviewAt)}
+                  value={isoToDateInput(application.interviewAt)}
                   onChange={(e) => {
                     const val = e.target.value;
                     onInterviewAtChange(
