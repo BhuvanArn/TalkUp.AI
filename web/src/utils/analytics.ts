@@ -190,11 +190,22 @@ export function peekHeroVariant(): HeroVariant | null {
   return heroVariant;
 }
 
-/** The visitor's variant, assigned 50/50 on first call. */
-export function getHeroVariant(): HeroVariant {
+/**
+ * The visitor's variant, assigned 50/50 on first call.
+ *
+ * `{ persist: false }` draws a variant for the headline without remembering
+ * it: nothing is written to localStorage and `peekHeroVariant` stays empty,
+ * so a signed-in visitor who only flashes the landing is not counted. The
+ * caller keeps the returned value and passes it to `persistHeroVariant` once
+ * the visitor is known to be signed out.
+ */
+export function getHeroVariant({
+  persist = true,
+}: { persist?: boolean } = {}): HeroVariant {
   const existing = peekHeroVariant();
   if (existing) return existing;
   const assigned: HeroVariant = Math.random() < 0.5 ? 'a' : 'b';
+  if (!persist) return assigned;
   heroVariant = assigned;
   try {
     localStorage.setItem(HERO_VARIANT_KEY, `${assigned}:${Date.now()}`);
@@ -202,6 +213,21 @@ export function getHeroVariant(): HeroVariant {
     // Storage blocked: keep the in-memory variant.
   }
   return assigned;
+}
+
+/**
+ * Keep a variant that was drawn for display. Stored only when the visitor
+ * has none yet, so a returning visitor's assignment is left as it is.
+ */
+export function persistHeroVariant(variant: HeroVariant): void {
+  heroVariant = variant;
+  try {
+    if (localStorage.getItem(HERO_VARIANT_KEY) === null) {
+      localStorage.setItem(HERO_VARIANT_KEY, `${variant}:${Date.now()}`);
+    }
+  } catch {
+    // Storage blocked: the in-memory variant still stands.
+  }
 }
 
 /** Test helper: forget the in-memory variant. */
