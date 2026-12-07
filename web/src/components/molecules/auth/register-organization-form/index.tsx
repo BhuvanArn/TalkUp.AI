@@ -64,17 +64,17 @@ export const RegisterOrganizationForm = () => {
   });
 
   return (
-    <div className="flex flex-col w-full gap-3 max-w-96">
-      <header className="flex items-center justify-start gap-4">
+    <div className="flex flex-col w-full gap-6 max-w-96">
+      <header className="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4">
         <h2 className="text-h3 text-idle">
           {t('registerOrganizationForm.title')}
         </h2>
-        <p className="text-body-l text-idle mt-1">
+        <p className="text-body-l text-idle lg:mt-1">
           {t('registerOrganizationForm.subtitle')}
         </p>
       </header>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -97,6 +97,7 @@ export const RegisterOrganizationForm = () => {
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
+                label={t('registerOrganizationForm.organizationNameLabel')}
                 placeholder={t(
                   'registerOrganizationForm.organizationNamePlaceholder',
                 )}
@@ -120,6 +121,7 @@ export const RegisterOrganizationForm = () => {
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
+                label={t('registerOrganizationForm.emailLabel')}
                 placeholder={t('registerOrganizationForm.emailPlaceholder')}
               />
               <FieldErrors errors={field.state.meta.errors} />
@@ -139,7 +141,9 @@ export const RegisterOrganizationForm = () => {
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
+                label={t('registerOrganizationForm.passwordLabel')}
                 placeholder={t('registerOrganizationForm.passwordPlaceholder')}
+                hint={t('passwordField.hint')}
                 autoComplete="new-password"
                 showStrength
               />
@@ -153,7 +157,8 @@ export const RegisterOrganizationForm = () => {
             {serverError}
           </div>
         )}
-        <Button color="accent" type="submit">
+        {/* Figma A1: 32px before the primary button (16px gap + 16px). */}
+        <Button color="accent" type="submit" className="mt-4">
           <Icon icon="register" color="inherit" />
           {t('registerOrganizationForm.submit')}
         </Button>

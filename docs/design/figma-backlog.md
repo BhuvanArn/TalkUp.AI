@@ -68,11 +68,6 @@ someone picks them up.
 - `Icon` `color="white"` maps to the theme-flipping `text-white`.
 - Two confirm dialogs (`ConfirmModal`, `ConfirmationModal`) and ~6 hand-rolled
   modal shells; `molecules/menu` is dead code.
-- Sibling auth forms still use placeholders as labels: `/forgot-password`,
-  `/reset-password`, `/verify-email`, `/register-organization`. Apply the A1/A2
-  pattern (`label` prop on `InputMolecule` / `PasswordField`).
-- At 390 px `/login` and `/register` scroll sideways (the auth carousel panel
-  grows to ~772 px); tracked in #210.
 - The delete-application confirmation (`ConfirmModal`) has no
   `role="dialog"` / `aria-modal` (found by the #209 smoke).
 - Below ~1024 px the 256 px sidebar stays open and crushes the content (see

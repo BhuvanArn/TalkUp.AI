@@ -115,10 +115,10 @@ describe('NavSelector Component', () => {
       expect(button).toHaveAttribute('title', 'My Application, Sent');
     });
 
-    it('paints the collapsed control with the status token', () => {
+    it('paints the collapsed bar with the status token', () => {
       render(<NavSelector {...mockProps} isCollapsed={true} />);
-      const button = screen.getByRole('button');
-      expect(button).toHaveClass('bg-status-sent');
+      const bar = screen.getByRole('button').firstElementChild;
+      expect(bar).toHaveClass('bg-status-sent');
     });
 
     it('shows caret icon in collapsed view', () => {
@@ -237,7 +237,19 @@ describe('NavSelector Component', () => {
     it('has correct dimensions in collapsed view', () => {
       render(<NavSelector {...mockProps} isCollapsed={true} />);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('w-8', 'h-4');
+      // 24px hit area (WCAG 2.5.8) around the 16px coloured bar.
+      expect(button).toHaveClass('w-8', 'h-6');
+      expect(button.firstElementChild).toHaveClass('w-8', 'h-4');
+    });
+
+    it('names the collapsed button after the application and its status', () => {
+      render(
+        <NavSelector {...mockProps} isCollapsed={true} isExpanded={false} />,
+      );
+      const button = screen.getByRole('button', {
+        name: `${mockProps.label}, ${mockProps.statusLabel}`,
+      });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('has correct dimensions in expanded view', () => {

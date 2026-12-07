@@ -15,10 +15,14 @@
 | Icons mix `react-icons/fa` (filled FontAwesome) and `react-icons/pi` (Phosphor outline) in `atoms/icon/icon-map.ts` | Mixed stroke styles on one screen | Outline (Phosphor) by default; filled only for the selected state (seminar G1) |
 | Form atoms (`BaseInput`, `TextArea`, `SelectorInput`, `CheckboxInput`) set `aria-label={name}` after spreading props (issue #206) | Overrides visible labels and callers' `aria-label`; screen readers read machine names | Until #206 lands, check the accessible name in the audit (axe `label` rules) |
 | `BaseInput` has no error state; errors are a sibling span | No `aria-invalid`, no red boundary | Add the error style + `aria-invalid` + `aria-describedby` when you build a form |
-| `/forgot-password`, `/reset-password`, `/verify-email`, `/register-organization` still use placeholders as labels | Sibling auth screens drift from login / register (A1/A2) | Apply the login pattern: `label` prop on `InputMolecule` / `PasswordField`, 16 px between fields, 32 px before the button |
 | `.bg-brand-gradient` still exists for the old chatbot surfaces | Obsolete per seminar; `tells.mjs` flags new uses | Do not use; the assistant redesign removes it (backlog B/G2) |
 | The signed-in shell paints its main area with `bg-white` | In dark it is `--color-white` = the darkest navy (`#111c31`), not `--color-background` | Match mockups to the real surface; prefer `bg-background` / `bg-surface-*` in new code |
 | `web/src` files are CRLF | Whole-file rewrites change every line | Edit in place, preserve line endings |
+
+## Fixed by #210 (no longer pitfalls)
+
+- Sibling auth forms (`/forgot-password`, `/reset-password`, `/verify-email`, `/register-organization`): visible labels and the A1/A2 16 / 32 px rhythm.
+- The auth split layout lives in `AuthPageShell` (grid + testimonial panel, hidden below 768 px): routes render only their form.
 
 ## Fixed by #208 (no longer pitfalls)
 

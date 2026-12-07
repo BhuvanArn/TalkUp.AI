@@ -23,18 +23,25 @@ export const NavSelector = ({
 
   if (isCollapsed) {
     return (
+      // 32x24 hit area (WCAG 2.5.8) around the 32x16 status-coloured bar;
+      // the name and status are the accessible name, the title its tooltip.
       <button
         type="button"
         onClick={onToggle}
-        className={`w-8 h-4 my-2 rounded-button flex items-center justify-center transition-colors cursor-pointer mx-auto focus-ring ${statusClassName}`}
+        className="w-8 h-6 my-1 rounded-button flex items-center justify-center cursor-pointer mx-auto focus-ring"
         title={accessibleName}
         aria-label={accessibleName}
+        aria-expanded={isExpanded}
       >
-        <Icon
-          icon={isExpanded ? 'caret-down' : 'caret-right'}
-          size="xs"
-          className="text-surface-sidebar"
-        />
+        <span
+          className={`w-8 h-4 rounded-button flex items-center justify-center transition-colors ${statusClassName}`}
+        >
+          <Icon
+            icon={isExpanded ? 'caret-down' : 'caret-right'}
+            size="xs"
+            className="text-surface-sidebar"
+          />
+        </span>
       </button>
     );
   }
@@ -43,6 +50,7 @@ export const NavSelector = ({
     <button
       type="button"
       onClick={onToggle}
+      aria-expanded={isExpanded}
       className={`w-full px-3 py-2 rounded-button h-8 flex items-center gap-3 transition-colors cursor-pointer focus-ring ${
         isExpanded
           ? 'bg-surface-sidebar-active'
