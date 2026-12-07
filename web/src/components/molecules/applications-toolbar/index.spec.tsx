@@ -145,6 +145,7 @@ describe('ApplicationsToolbar', () => {
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(onSearchChange).toHaveBeenLastCalledWith({ q: undefined });
     expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(screen.getByRole('searchbox')).toHaveFocus();
 
     await user.type(screen.getByRole('searchbox'), 'al');
     await user.keyboard('{Escape}');

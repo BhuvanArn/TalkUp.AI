@@ -64,6 +64,7 @@ export const ApplicationsToolbar = ({
   // elsewhere (back button, "Clear all").
   const writtenRef = useRef(search.q);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (search.q === writtenRef.current) return;
@@ -151,6 +152,7 @@ export const ApplicationsToolbar = ({
               className="text-text-weaker pointer-events-none absolute left-3"
             />
             <input
+              ref={inputRef}
               type="search"
               value={draft}
               onChange={(event) => updateQuery(event.target.value)}
@@ -169,7 +171,11 @@ export const ApplicationsToolbar = ({
                 icon="times"
                 size="sm"
                 ariaLabel={t('applications.toolbar.clearSearch')}
-                onClick={() => updateQuery('', { now: true })}
+                onClick={() => {
+                  updateQuery('', { now: true });
+                  // The button goes away with the text: keep focus in the field.
+                  inputRef.current?.focus();
+                }}
                 className="absolute right-2 h-7 w-7"
               />
             )}

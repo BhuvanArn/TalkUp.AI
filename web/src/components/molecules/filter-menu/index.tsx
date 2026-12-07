@@ -127,6 +127,7 @@ export const FilterMenu = ({
                 color="accent"
                 size="sm"
                 onClick={() => onChange([])}
+                className="text-accent-hover"
               >
                 {clearLabel}
               </Button>

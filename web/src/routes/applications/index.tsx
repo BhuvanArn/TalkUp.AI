@@ -10,7 +10,6 @@ import {
   filterApplications,
   firstDir,
   parseApplicationsSearch,
-  statusesOf,
   withoutFacet,
 } from '@/services/applications/filters';
 import type {
@@ -123,9 +122,11 @@ export function ApplicationsPage() {
   const facets = activeFacets(effective);
   const isFiltered = facets.length > 0;
   const visible = filterApplications(all, effective);
-  // Asking for rejected applications unfolds their column, and drops its
-  // Hide button: hiding what the filter asks for would do nothing.
-  const isRejectedForcedOpen = statusesOf(effective).includes('rejected');
+  // A search or filter that keeps rejected applications unfolds their column,
+  // so a hit is never hidden, and drops its Hide button: hiding what the
+  // filter asks for would do nothing.
+  const isRejectedForcedOpen =
+    isFiltered && visible.some((app) => app.status === 'rejected');
   const sortKey = search.sort ?? DEFAULT_SORT.key;
   const sortDir =
     search.dir ?? (search.sort ? firstDir(search.sort) : DEFAULT_SORT.dir);
@@ -186,6 +187,7 @@ export function ApplicationsPage() {
                     color="accent"
                     size="xs"
                     onClick={clearAll}
+                    className="text-accent-hover"
                   >
                     {t('applications.results.clearAll')}
                   </Button>

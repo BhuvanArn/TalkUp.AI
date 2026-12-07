@@ -122,6 +122,13 @@ describe('ApplicationsPage', () => {
     expect(screen.getByRole('button', { name: 'Hide' })).toHaveFocus();
   });
 
+  it('opens Rejected when the search only finds a rejected application', () => {
+    mockSearch = { q: 'mistral' };
+    render(<ApplicationsPage />);
+    expect(screen.getByText('Mistral')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
+  });
+
   it('opens Rejected without a Hide button while the filter asks for it', () => {
     mockSearch = { status: 'rejected' };
     render(<ApplicationsPage />);

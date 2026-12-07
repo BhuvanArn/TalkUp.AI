@@ -164,7 +164,8 @@ const KanbanColumn = ({
             size="xs"
             aria-expanded
             onClick={() => fold(true)}
-            className="shrink-0"
+            // accent-hover: plain accent is 4.2:1 on the column's grey.
+            className="text-accent-hover shrink-0"
           >
             {t('applications.board.hide')}
           </Button>
@@ -186,6 +187,7 @@ const KanbanColumn = ({
             size="xs"
             aria-expanded={false}
             onClick={() => fold(false)}
+            className="text-accent-hover"
           >
             {t('applications.board.show')}
           </Button>
