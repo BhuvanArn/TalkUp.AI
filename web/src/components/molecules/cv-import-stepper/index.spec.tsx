@@ -10,8 +10,14 @@ const renderStepper = (
   done: AnalysisStep[] = [],
   onSelect = vi.fn(),
 ) => {
+  // In the page, done steps are always visited steps.
   render(
-    <Stepper current={current} done={new Set(done)} onSelect={onSelect} />,
+    <Stepper
+      current={current}
+      done={new Set(done)}
+      reachable={new Set(done)}
+      onSelect={onSelect}
+    />,
   );
   return onSelect;
 };
@@ -39,11 +45,11 @@ describe('Stepper', () => {
     expect(current[0]).toHaveTextContent('Your CV');
   });
 
-  it('turns done steps into buttons that reopen them', () => {
+  it('turns visited steps into buttons that reopen them', () => {
     const onSelect = renderStepper('date', ['offer', 'cv']);
     fireEvent.click(screen.getByRole('button', { name: /Job offer/ }));
     expect(onSelect).toHaveBeenCalledWith('offer');
-    // The step on screen and the ones not done yet are not buttons.
+    // The step on screen is not a button.
     expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 
@@ -54,7 +60,44 @@ describe('Stepper', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps a step that is not done as plain text', () => {
+  it('keeps a step with an error reachable without calling it completed', () => {
+    const onSelect = vi.fn();
+    render(
+      <Stepper
+        current="date"
+        done={new Set(['cv'])}
+        attention={new Set(['offer'])}
+        reachable={new Set(['offer', 'cv', 'date'])}
+        onSelect={onSelect}
+      />,
+    );
+    const offer = screen.getByRole('button', {
+      name: 'Job offer (needs attention)',
+    });
+    fireEvent.click(offer);
+    expect(onSelect).toHaveBeenCalledWith('offer');
+    expect(
+      screen.getByRole('button', { name: 'Your CV (completed)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('lets the user reopen a visited step that is not done', () => {
+    const onSelect = vi.fn();
+    render(
+      <Stepper
+        current="offer"
+        done={new Set()}
+        reachable={new Set(['offer', 'cv'])}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Your CV' }));
+    expect(onSelect).toHaveBeenCalledWith('cv');
+    // Never visited: still plain text.
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('keeps a step never visited as plain text', () => {
     renderStepper('offer', []);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
