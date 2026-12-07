@@ -8,16 +8,12 @@ const HOVER_DELAY_MS = 300;
 /** Grace period to move the pointer from the trigger onto the tooltip. */
 const LEAVE_DELAY_MS = 100;
 const GAP_PX = 6;
-// Inverted in both themes: `white` flips to the page navy under .dark, which is
-// the point here (light tooltip on dark pages). No inverse-text token exists.
-const TOOLTIP_CLASS =
-  'bg-text text-white text-body-s rounded-button fixed z-50 max-w-60 px-3 py-2'; // design-ok: inverted tooltip, white flips with the theme on purpose
 /** Below this distance to the top of the viewport, open below the trigger. */
 const MIN_SPACE_ABOVE_PX = 80;
 
 /** Props to spread on the element that triggers the tooltip. */
 export interface TooltipTriggerProps {
-  'aria-describedby': string;
+  'aria-describedby'?: string;
   onMouseEnter: (event: MouseEvent<HTMLElement>) => void;
   onMouseLeave: () => void;
   onFocus: (event: FocusEvent<HTMLElement>) => void;
@@ -27,6 +23,10 @@ export interface TooltipTriggerProps {
 interface TooltipProps {
   /** The text shown, also the trigger's accessible description. */
   content: ReactNode;
+  /** Wire the tooltip as the trigger's accessible description. Turn it off
+   * when the tooltip only repeats the trigger's name, or screen readers hear
+   * it twice. */
+  describe?: boolean;
   /** Renders the trigger with the props it must spread. */
   children: (trigger: TooltipTriggerProps) => ReactNode;
 }
@@ -40,7 +40,11 @@ interface TooltipProps {
  * Colours are inverted in both themes: the text colour as background, the
  * page colour as text.
  */
-export const Tooltip = ({ content, children }: TooltipProps) => {
+export const Tooltip = ({
+  content,
+  describe = true,
+  children,
+}: TooltipProps) => {
   const id = useId();
   const [rect, setRect] = useState<DOMRect | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -78,7 +82,7 @@ export const Tooltip = ({ content, children }: TooltipProps) => {
   }, [rect]);
 
   const trigger: TooltipTriggerProps = {
-    'aria-describedby': id,
+    ...(describe ? { 'aria-describedby': id } : {}),
     onMouseEnter: (event) => open(event.currentTarget, HOVER_DELAY_MS),
     onMouseLeave: () => close(LEAVE_DELAY_MS),
     onFocus: (event) => open(event.currentTarget, 0),
@@ -107,7 +111,7 @@ export const Tooltip = ({ content, children }: TooltipProps) => {
           style={position}
           onMouseEnter={clear}
           onMouseLeave={() => close()}
-          className={TOOLTIP_CLASS}
+          className="bg-text text-background text-body-s rounded-button fixed z-50 max-w-60 px-3 py-2"
         >
           {content}
         </div>,
