@@ -595,15 +595,27 @@
         .ring { animation: none; }
       }
       @media (max-width: 720px) {
-        .tbl th:nth-child(2), .tbl td:nth-child(2), .tbl th:nth-child(5), .tbl td:nth-child(5) { display: none; }
+        .tbl th:nth-child(2), .tbl td:nth-child(2), .tbl:not(.cd) th:nth-child(5), .tbl:not(.cd) td:nth-child(5) { display: none; }
+        .tbl th, .tbl td { padding: 0 6px; font-size: 13px; }
+        .tip { max-width: 160px; }
       }
+      .dot.accepted { background: var(--color-success); }
+      .tbl tr.hover { background: var(--color-surface-hover) !important; }
+      .tbl td.weak .weak, .tbl .weak { color: var(--color-text-weak); }
+      .ibtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: -8px; border-radius: var(--radius-button, 8px); color: var(--color-text-weakest); vertical-align: middle; }
+      .ibtn.on { color: var(--color-accent); background: var(--color-accent-weak); }
+      .ibtn.focus { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+      .ic { width: 16px; height: 16px; fill: currentColor; }
+      .tip-host { position: relative; }
+      .tip { position: absolute; z-index: 1; right: 0; bottom: calc(100% - 4px); width: max-content; max-width: 240px; white-space: normal; padding: 8px 12px; border-radius: var(--radius-button, 8px); background: var(--color-text); color: var(--color-white); font-size: 13px; line-height: 1.4; }
       .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     </style>
   </head>
   <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-cal" viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-48-56a8,8,0,0,1-8,8H136v16a8,8,0,0,1-16,0V160H104a8,8,0,0,1,0-16h16V128a8,8,0,0,1,16,0v16h16A8,8,0,0,1,160,152Z"></path></symbol><symbol id="i-retry" viewBox="0 0 256 256"><path d="M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z"></path></symbol><symbol id="i-info" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"></path></symbol></svg>
     <header class="chrome">
       <div>
-        <h1>Compatibilité : montrer que le score arrive</h1>
+        <h1>Compatibilité : montrer que le score arrive, et dire pourquoi une case est vide</h1>
         <p class="meta">Pistes de design du 2026-12-07, issue 235 (empilée sur la PR 233)</p>
       </div>
       <div class="controls" role="group" aria-label="Affichage">
@@ -654,7 +666,7 @@
 
         <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
           <div class="piste-meta">
-            <h2 id="piste-A-title">Piste A : la place du chiffre, qui pulse</h2>
+            <h2 id="piste-A-title">Chargement · Piste A : la place du chiffre, qui pulse</h2>
             <dl>
               <div><dt>Intention</dt><dd>Montrer où le score va apparaître et qu’il est en route, sans attirer l’œil plus qu’un chiffre.</dd></div>
               <div><dt>Idée forte</dt><dd>Une barre squelette de la largeur de « 74 % » qui pulse doucement ; le chiffre prend exactement sa place quand il arrive.</dd></div>
@@ -694,7 +706,7 @@
 
         <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
           <div class="piste-meta">
-            <h2 id="piste-B-title">Piste B : un petit anneau qui tourne</h2>
+            <h2 id="piste-B-title">Chargement · Piste B : un petit anneau qui tourne</h2>
             <dl>
               <div><dt>Intention</dt><dd>Dire « TalkUp est en train de calculer » : une action en cours, pas une place vide.</dd></div>
               <div><dt>Idée forte</dt><dd>Un anneau de 14 px, l’arc en couleur d’accent, le même que celui des boutons en chargement et de l’analyse de CV, à la taille d’une case.</dd></div>
@@ -731,20 +743,80 @@
             </table></div>
           </div>
         </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Cases vides · Piste C : l’icône explique, sans bruit</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Qu’une case vide dise pourquoi elle l’est, sans transformer le tableau en liste de boutons.</dd></div>
+              <div><dt>Idée forte</dt><dd>Compatibilité en échec : une icône « info » grise, avec une infobulle qui explique et renvoie au parcours. Date d’entretien : l’icône « calendrier + » n’apparaît qu’au survol ou au focus de la ligne, sauf pour les candidatures en Entretien, où elle remplace « À fixer ».</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://www.notion.so">Notion</a>, bases de données : une propriété vide montre « Vide » et une action au survol seulement. On prend l’action révélée au survol ; on laisse le texte gris dans chaque case.</li><li><a href="https://linear.app">Linear</a> : l’échéance vide d’une issue n’a pas d’icône, sauf au survol. On prend la retenue.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Hick : une seule icône toujours visible par ligne au plus. Divulgation progressive : l’action de date apparaît là où l’œil est déjà (la ligne survolée).</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Icônes 16 px en <code>text-weakest</code> (5,28:1 sur blanc, 7,62:1 en sombre), cible de 32 × 32 px dans la ligne de 40 px.</li><li>Infobulle : fond <code>text</code>, texte <code>white</code> (inversée dans les deux thèmes), 13 px, 240 px max, ouverte au survol après 300 ms et tout de suite au focus clavier, fermée par Échap ; reliée par <code>aria-describedby</code>.</li><li>Date : clic → sélecteur de date natif (même mécanisme que la pastille de date du parcours), enregistré sans quitter le tableau. Pas d’icône pour Acceptée et Refusée.</li><li>Clavier : l’icône de date est dans l’ordre de tabulation même invisible ; le focus la révèle.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Au toucher (tablette), pas de survol : l’icône de date n’est visible que pour les candidatures en Entretien. L’échec n’offre pas de relance sur place.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Ap4 ne dessine pas ces cases : ajout. Nouveau composant infobulle (le projet n’a que des <code>title</code>).</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <p class="label-row"><span data-lang="fr">Ligne Qonto survolée, infobulle de BlaBlaCar ouverte</span><span data-lang="en">Qonto row hovered, BlaBlaCar tooltip open</span></p>
+            <div class="tbl-wrap"><table class="tbl cd">
+              <thead><tr><th><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></th><th><span data-lang="fr">Poste</span><span data-lang="en">Role</span></th><th><span data-lang="fr">Statut</span><span data-lang="en">Status</span></th><th><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></th><th><span data-lang="fr">Compatibilité</span><span data-lang="en">Match</span></th></tr></thead>
+              <tbody>
+                <tr class="hover"><td class="co">Qonto</td><td class="weak" lang="en">Product Designer</td><td><span class="dot sent"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span class="ibtn"><svg class="ic"><use href="#i-cal"/></svg></span></td><td>74&nbsp;%</td></tr>
+                <tr><td class="co">Alan</td><td class="weak" lang="en">Product Manager</td><td><span class="dot interview"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></td><td><span data-lang="fr">10 déc.</span><span data-lang="en">10 Dec</span></td><td>81&nbsp;%</td></tr>
+                <tr><td class="co">Pennylane</td><td class="weak">Développeuse Full-stack</td><td><span class="dot interview"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></td><td><span class="ibtn"><svg class="ic"><use href="#i-cal"/></svg></span><span class="weak"><span data-lang="fr">À fixer</span><span data-lang="en">Not set</span></span></td><td>69&nbsp;%</td></tr>
+                <tr><td class="co">BlaBlaCar</td><td class="weak" lang="en">UX Researcher</td><td><span class="dot sent"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td></td><td class="tip-host"><span class="ibtn focus"><svg class="ic"><use href="#i-info"/></svg></span><span class="tip" role="tooltip"><span data-lang="fr">Score indisponible : le calcul n’a pas abouti. Ouvrez le parcours pour le relancer.</span><span data-lang="en">No score: the calculation didn’t finish. Open the preparation path to run it again.</span></span></td></tr>
+                <tr><td class="co">Mirakl</td><td class="weak" lang="en">Engineering Manager</td><td><span class="dot accepted"></span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></td><td><span data-lang="fr">2 déc.</span><span data-lang="en">2 Dec</span></td><td>88&nbsp;%</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="D" aria-labelledby="piste-D-title">
+          <div class="piste-meta">
+            <h2 id="piste-D-title">Cases vides · Piste D : l’icône agit, toujours visible</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Réparer sur place : la case vide est le bouton qui la remplit.</dd></div>
+              <div><dt>Idée forte</dt><dd>Compatibilité en échec : une icône « relancer » ; un clic relance le calcul et l’anneau de la piste B reprend. Date d’entretien : « calendrier + » visible dans chaque case vide des candidatures Envoyée et Entretien.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://github.com">GitHub</a>, checks en échec : « Re-run » juste à côté de l’échec. On prend l’action collée au problème.</li><li><a href="https://airtable.com">Airtable</a> : une case date vide s’ouvre en calendrier au clic. On prend le clic direct ; on laisse l’édition de toutes les cellules.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Fitts : l’action est dans la case concernée, cible de 32 px. Affordance : une icône visible dit qu’on peut agir, sans survol (tablette comprise).</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Mêmes icônes 16 px <code>text-weakest</code>, survol et focus en <code>accent</code> (4,93:1) sur fond <code>accent-weak</code>, cible 32 × 32 px.</li><li>Même infobulle que C : « Relancer le calcul de compatibilité » ; « Ajouter la date d’entretien ».</li><li>Relance : appelle la route de régénération existante (limitée à 5 par minute) ; l’anneau tourne pendant le calcul, l’icône revient si ça échoue encore.</li><li>Pas d’icône de date pour Acceptée et Refusée.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Plus d’icônes à l’écran : avec dix candidatures Envoyée sans date, dix calendriers dans la colonne. Une relance coûte un appel LLM à chaque clic.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Ap4 ne dessine pas ces cases : ajout. Nouveau composant infobulle.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <p class="label-row"><span data-lang="fr">Icône de relance de BlaBlaCar survolée, infobulle ouverte</span><span data-lang="en">BlaBlaCar retry icon hovered, tooltip open</span></p>
+            <div class="tbl-wrap"><table class="tbl cd">
+              <thead><tr><th><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></th><th><span data-lang="fr">Poste</span><span data-lang="en">Role</span></th><th><span data-lang="fr">Statut</span><span data-lang="en">Status</span></th><th><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></th><th><span data-lang="fr">Compatibilité</span><span data-lang="en">Match</span></th></tr></thead>
+              <tbody>
+                <tr><td class="co">Qonto</td><td class="weak" lang="en">Product Designer</td><td><span class="dot sent"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span class="ibtn"><svg class="ic"><use href="#i-cal"/></svg></span></td><td>74&nbsp;%</td></tr>
+                <tr><td class="co">Alan</td><td class="weak" lang="en">Product Manager</td><td><span class="dot interview"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></td><td><span data-lang="fr">10 déc.</span><span data-lang="en">10 Dec</span></td><td>81&nbsp;%</td></tr>
+                <tr><td class="co">Pennylane</td><td class="weak">Développeuse Full-stack</td><td><span class="dot interview"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></td><td><span class="ibtn"><svg class="ic"><use href="#i-cal"/></svg></span><span class="weak"><span data-lang="fr">À fixer</span><span data-lang="en">Not set</span></span></td><td>69&nbsp;%</td></tr>
+                <tr><td class="co">BlaBlaCar</td><td class="weak" lang="en">UX Researcher</td><td><span class="dot sent"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></td><td><span class="ibtn"><svg class="ic"><use href="#i-cal"/></svg></span></td><td class="tip-host"><span class="ibtn on"><svg class="ic"><use href="#i-retry"/></svg></span><span class="tip" role="tooltip"><span data-lang="fr">Relancer le calcul de compatibilité</span><span data-lang="en">Run the match calculation again</span></span></td></tr>
+                <tr><td class="co">Mirakl</td><td class="weak" lang="en">Engineering Manager</td><td><span class="dot accepted"></span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></td><td><span data-lang="fr">2 déc.</span><span data-lang="en">2 Dec</span></td><td>88&nbsp;%</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </section>
       </div>
 
       <section class="decision" id="decision" aria-labelledby="decision-title">
         <h2 id="decision-title">Décision</h2>
         <h3>Recommandation</h3>
-        <p>Piste A. Le tableau reste calme (le score est une donnée parmi d’autres, pas une alerte), le chiffre arrive à la place exacte de la barre, et c’est la famille de chargement déjà utilisée sur la page du parcours. B est plus explicite (« ça calcule ») et réutilise l’anneau des boutons, mais deux anneaux d’accent pèsent plus lourd que le reste de la ligne.</p>
+        <p>Chargement : piste A (choix de l’équipe : B, voir plus bas).</p>
+        <p>Cases vides : piste C pour la date (le tableau reste calme ; seules les candidatures en Entretien, celles où la date manque vraiment, gardent l’icône visible), piste D pour la compatibilité (une relance sur place répare au lieu d’expliquer, et un échec reste rare). Ce mélange est possible : les deux cases sont indépendantes.</p>
         <h3>Questions bloquantes</h3>
         <ul>
-          <li>Rafraîchissement : la liste se recharge toutes les 4 s tant qu’une case est en calcul (en général deux ou trois fois), puis s’arrête. Ça vous va, ou préférez-vous un intervalle plus long ?</li>
-          <li>La liste mobile (390 px) n’affiche pas la compatibilité aujourd’hui. On la laisse ainsi (pas de chargement à y montrer), ou on y ajoute le score et son chargement ?</li>
-          <li>Une compatibilité en échec reste une case vide (lue « Aucun »). On garde, ou on veut un signe distinct de « pas encore » ?</li>
+          <li>Relance sur place (D) : un appel LLM par clic, limité à 5 par minute par IP. Acceptable, ou on préfère l’infobulle seule qui renvoie au parcours (C) ?</li>
+          <li>Date au survol (C) ou toujours visible (D) pour les candidatures Envoyée ? Au toucher, C ne montre l’icône que pour les candidatures en Entretien.</li>
+          <li>Pour les candidatures en Entretien sans date, on garde le mot « À fixer » à côté de l’icône, ou l’icône seule suffit ?</li>
         </ul>
         <h3>Choix de l’équipe</h3>
-        <p>À décider.</p>
+        <p>Le 7 décembre 2026, par Bhuvan. Chargement : piste B (anneau qui tourne). Rafraîchissement toutes les 4 s tant qu’un score est en calcul : validé. Liste mobile : inchangée, sans score. Case vide : une icône avec une infobulle explicative pour une compatibilité en échec, et une icône cliquable pour renseigner une date d’entretien manquante (pistes C et D ci-dessus, à trancher).</p>
+        <figure><img src="apres-light-1440-fr.png" alt="Tableau avec piste B, clair, 1440 px : anneaux dans les cases Compatibilité de Qonto et Doctolib" style="max-width:100%" /></figure>
+        <figure><img src="apres-dark-1440-en.png" alt="Tableau avec piste B, sombre, 1440 px, en anglais" style="max-width:100%" /></figure>
+        <figure><img src="apres-arrive-light-1440-fr.png" alt="Le même tableau 4 s plus tard : les scores 74 % et 62 % ont remplacé les anneaux" style="max-width:100%" /></figure>
       </section>
     </main>
 
