@@ -16,6 +16,7 @@ const app: Application = {
   applicationId: 'a1',
   companyName: 'Datadog Paris',
   jobTitle: 'SRE Junior',
+  customName: null,
   status: 'sent',
   offerUrl: null,
   offerDetails: null,

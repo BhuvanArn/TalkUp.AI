@@ -1,5 +1,6 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { ApplicationTitle } from '@/components/molecules/application-title';
 import { InterviewDatePill } from '@/components/molecules/interview-date-pill';
 import { RoadmapScoreCard } from '@/components/molecules/roadmap-score-card';
 import { RoadmapSourcesModal } from '@/components/organisms/roadmap-sources-modal';
@@ -14,7 +15,6 @@ import {
   useRoadmap,
 } from '@/services/applications/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
-import { formatJobAtCompany } from '@/utils/jobAtCompany';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
@@ -86,10 +86,13 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     if (!application) setSourcesOpen(false);
   }, [application]);
 
-  const heading =
-    (application &&
-      formatJobAtCompany(application.jobTitle, application.companyName)) ||
-    t('roadmap.defaultHeading');
+  // Back link, name and rename pencil (Figma Ap1), the same in every state.
+  const title = (
+    <ApplicationTitle
+      application={application}
+      fallback={t('roadmap.defaultHeading')}
+    />
+  );
 
   if (isLoading) {
     // The finished page's layout, with what is already known shown for real
@@ -101,7 +104,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
       <RoadmapShell
         header={
           <div className="flex w-full min-w-0 flex-col gap-2">
-            <h1 className="text-h1 text-text-idle">{heading}</h1>
+            {title}
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
               <div className="flex min-w-0 flex-[1_1_22rem] flex-col items-start gap-4">
                 <p
@@ -173,9 +176,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
 
   if (isError || !roadmap) {
     return (
-      <RoadmapShell
-        header={<h1 className="text-h1 text-text-idle">{heading}</h1>}
-      >
+      <RoadmapShell header={title}>
         <div className="border-border flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
           <p className="text-body-l text-error">{t('roadmap.loadError')}</p>
           <Button
@@ -271,7 +272,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
           // lines) and the interview pill on the left, the match score in its
           // own card on the right.
           <div className="flex w-full min-w-0 flex-col gap-2">
-            <h1 className="text-h1 text-text-idle">{heading}</h1>
+            {title}
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
               <div className="flex min-w-0 flex-[1_1_22rem] flex-col items-start gap-4">
                 {roadmap.summary && (

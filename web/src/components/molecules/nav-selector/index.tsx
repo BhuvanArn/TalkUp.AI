@@ -52,9 +52,7 @@ export const NavSelector = ({
       onClick={onToggle}
       aria-expanded={isExpanded}
       className={`w-full px-3 py-2 rounded-button h-8 flex items-center gap-3 transition-colors cursor-pointer focus-ring ${
-        isExpanded
-          ? 'bg-surface-sidebar-active'
-          : 'hover:bg-surface-sidebar-hover'
+        isExpanded ? 'bg-surface-sidebar-active' : 'hover:bg-surface-hover'
       }`}
       aria-label={statusLabel ? accessibleName : undefined}
     >

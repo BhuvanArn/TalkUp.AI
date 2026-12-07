@@ -6,6 +6,7 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
+import { applicationName } from '@/utils/applicationName';
 import { useDraggable } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
@@ -169,7 +170,7 @@ export const ApplicationCard = ({
             <span className="text-body-m text-text block truncate font-bold font-display">
               <Highlight
                 text={
-                  application.companyName ??
+                  applicationName(application) ??
                   t('applications.card.unknownCompany')
                 }
                 query={highlight}
@@ -302,9 +303,9 @@ export const ApplicationCard = ({
         isOpen={isDeleteModalOpen}
         title={t('applications.deleteModal.title')}
         message={
-          application.companyName
+          applicationName(application)
             ? t('applications.deleteModal.message', {
-                company: application.companyName,
+                company: applicationName(application),
               })
             : t('applications.deleteModal.messageUnnamed')
         }

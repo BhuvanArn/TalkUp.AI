@@ -37,6 +37,7 @@ const app = (
   applicationId,
   companyName,
   jobTitle: 'Data engineer',
+  customName: null,
   status,
   offerUrl: null,
   offerDetails: null,

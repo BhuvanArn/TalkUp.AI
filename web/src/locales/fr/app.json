@@ -108,6 +108,18 @@
       "messageUnnamed": "Cette action supprime cette candidature et votre progression d’entraînement. Elle est irréversible.",
       "title": "Supprimer cette candidature ?"
     },
+    "detail": {
+      "back": "Toutes les candidatures",
+      "offer": "Offre : {{title}}",
+      "rename": "Renommer la candidature",
+      "renameForm": {
+        "error": "Le nom n'a pas pu être enregistré. Réessayez.",
+        "label": "Nom de la candidature",
+        "original": "Offre d'origine : {{title}}",
+        "reset": "Revenir au titre de l'offre",
+        "tooLong": "{{max}} caractères au maximum ({{length}} saisis)."
+      }
+    },
     "empty": {
       "cta": "Lancer une analyse CV + offre",
       "description": "Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.",
@@ -587,6 +599,8 @@
   },
   "sidebar": {
     "applicationFallback": "Candidature",
+    "applicationsCount_one": "{{count}} candidature",
+    "applicationsCount_other": "{{count}} candidatures",
     "banner": {
       "badge": "Nouveau",
       "cta": "Essayer",
@@ -599,7 +613,15 @@
     "linkIntegrations": "Connecter des comptes",
     "linkedinIntegration": "Intégration LinkedIn",
     "loading": "Chargement…",
-    "orgView": "Vue organisation"
+    "orgView": "Vue organisation",
+    "picker": {
+      "all": "Toutes les candidatures",
+      "label": "Changer de candidature",
+      "noResult": "Aucune candidature ne correspond à « {{query}} ».",
+      "placeholder": "Choisir une candidature",
+      "results": "{{shown}} sur {{total}}",
+      "search": "Rechercher une candidature"
+    }
   },
   "simulations": {
     "applicationDescription": "Entraînez-vous avec la recruteuse IA sur cette offre d’emploi.",

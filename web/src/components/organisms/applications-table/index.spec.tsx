@@ -9,6 +9,7 @@ const app = (overrides: Partial<Application>): Application => ({
   applicationId: 'a',
   companyName: 'Qonto',
   jobTitle: 'Data engineer',
+  customName: null,
   status: 'sent',
   offerUrl: null,
   offerDetails: null,
