@@ -63,6 +63,13 @@ describe('RoadmapTimeline', () => {
     ).toBeInTheDocument();
   });
 
+  it('falls back to the no-date line when the date is unparsable', () => {
+    render(<RoadmapTimeline roadmap={roadmap} interviewAt="not a date" />);
+    expect(
+      screen.getByText('Set the interview date to plan your weeks.'),
+    ).toBeInTheDocument();
+  });
+
   it('is a vertical list on narrow screens and one row on lg+', () => {
     render(<RoadmapTimeline roadmap={roadmap} interviewAt={null} />);
     const rail = screen.getByTestId('roadmap-timeline');

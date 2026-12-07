@@ -61,31 +61,30 @@ describe('RoadmapTopicCard', () => {
     );
   });
 
-  // The popover is absolutely positioned over the card but is WIDER than it
-  // (20rem vs the ~12rem timeline column), so the same text wraps into fewer
-  // lines and the popover ends up SHORTER than the card it covers. The bottom
-  // of the collapsed card — "Read more" and its border — then showed through
-  // underneath. Hiding the card while the popover is open is what stops that;
-  // it stays in flow (`invisible`, not `hidden`) so the timeline row keeps its
-  // height.
-  it('hides the collapsed card while the popover is open', () => {
+  // The details open in place of the card, in the page flow: the path row
+  // scrolls sideways, so an absolutely positioned popover would be clipped by
+  // it (and make the row scroll vertically). The row grows instead.
+  it('replaces the collapsed card with its details while open', () => {
     forceTruncation();
     render(<RoadmapTopicCard step={3} topic={topic} />);
 
     const card = screen.getByRole('button', { name: /Step 3/ });
-    expect(card).not.toHaveClass('invisible');
+    expect(card).not.toHaveClass('hidden');
+    expect(card).not.toHaveAttribute('aria-controls');
 
     fireEvent.click(card);
 
-    expect(card).toHaveClass('invisible');
+    expect(card).toHaveClass('hidden');
     expect(card).toHaveAttribute('aria-hidden', 'true');
     expect(card).toHaveAttribute('inert');
-    expect(
-      screen.getByRole('region', { name: /Kubernetes fundamentals/ }),
-    ).toBeInTheDocument();
+    const panel = screen.getByRole('region', {
+      name: /Kubernetes fundamentals/,
+    });
+    expect(panel).not.toHaveClass('absolute');
+    expect(card).toHaveAttribute('aria-controls', panel.id);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(card).not.toHaveClass('invisible');
+    expect(card).not.toHaveClass('hidden');
     expect(card).not.toHaveAttribute('inert');
   });
 });

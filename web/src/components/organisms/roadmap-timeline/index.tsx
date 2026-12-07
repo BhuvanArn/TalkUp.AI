@@ -2,7 +2,7 @@ import { iconMap } from '@/components/atoms/icon/icon-map';
 import { RoadmapTopicCard } from '@/components/molecules/roadmap-topic-card';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import type { Roadmap } from '@/services/applications/types';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,13 +54,15 @@ export const RoadmapTimeline = ({
 }: RoadmapTimelineProps) => {
   const { t } = useTranslation('app');
   const { dateFnsLocale } = useLocale();
-  const goalDate = interviewAt
-    ? t('roadmap.timeline.goalDate', {
-        date: format(new Date(interviewAt), 'd MMM yyyy', {
-          locale: dateFnsLocale,
-        }),
-      })
-    : t('roadmap.timeline.goalNoDate');
+  // An unparsable date falls back to the "set the date" line: format() would
+  // throw a RangeError and take the whole page down.
+  const interviewDate = interviewAt ? new Date(interviewAt) : null;
+  const goalDate =
+    interviewDate && isValid(interviewDate)
+      ? t('roadmap.timeline.goalDate', {
+          date: format(interviewDate, 'd MMM yyyy', { locale: dateFnsLocale }),
+        })
+      : t('roadmap.timeline.goalNoDate');
 
   // Scroll affordance: a right-edge fade + chevron while the row can still
   // scroll right. The chevron sits on the dots' line, measured from a dot.

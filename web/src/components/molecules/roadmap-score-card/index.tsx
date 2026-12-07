@@ -39,9 +39,18 @@ export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
   const panelId = useId();
   const band = scoreBand(score);
 
+  // Escape listens on the whole page: give focus back to the button only if it
+  // was still in this card (or dropped to the page), never take it from
+  // another control the user moved on to.
   useDismiss(rootRef, isOpen, (cause) => {
     setIsOpen(false);
-    if (cause === 'escape') buttonRef.current?.focus();
+    const active = document.activeElement;
+    if (
+      cause === 'escape' &&
+      (!active || active === document.body || rootRef.current?.contains(active))
+    ) {
+      buttonRef.current?.focus();
+    }
   });
 
   return (
@@ -61,7 +70,7 @@ export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
           ref={buttonRef}
           type="button"
           aria-expanded={isOpen}
-          aria-controls={panelId}
+          aria-controls={isOpen ? panelId : undefined}
           onClick={() => setIsOpen((open) => !open)}
           className="text-body-s text-accent-hover focus-ring inline-flex min-h-6 cursor-pointer items-center rounded-sm underline underline-offset-[3px]"
         >

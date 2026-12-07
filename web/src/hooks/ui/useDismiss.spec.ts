@@ -1,5 +1,5 @@
 import { fireEvent, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useDismiss } from './useDismiss';
 
@@ -19,6 +19,25 @@ const setup = (isOpen: boolean) => {
 };
 
 describe('useDismiss', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('calls the latest callback after a rerender', () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    const first = vi.fn();
+    const second = vi.fn();
+    const view = renderHook(
+      ({ cb }) => useDismiss({ current: root }, true, cb),
+      { initialProps: { cb: first } },
+    );
+    view.rerender({ cb: second });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith('escape');
+  });
+
   it('reports Escape and an outside press while open', () => {
     const { onDismiss } = setup(true);
     fireEvent.keyDown(document, { key: 'Escape' });

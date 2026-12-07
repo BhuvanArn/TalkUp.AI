@@ -8,6 +8,7 @@ describe('scoreBand', () => {
   it('reads 70 and up as strong, 50-69 as partial, below 50 as weak', () => {
     expect(scoreBand(100)).toBe('strong');
     expect(scoreBand(70)).toBe('strong');
+    expect(scoreBand(69.5)).toBe('strong');
     expect(scoreBand(69)).toBe('partial');
     expect(scoreBand(50)).toBe('partial');
     expect(scoreBand(49)).toBe('weak');
@@ -43,9 +44,39 @@ describe('RoadmapScoreCard', () => {
     expect(how).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(/not a hiring probability/)).toBeInTheDocument();
 
+    how.blur();
     await user.keyboard('{Escape}');
     expect(how).toHaveAttribute('aria-expanded', 'false');
     expect(how).toHaveFocus();
+  });
+
+  it('leaves focus alone on Escape when the user has moved elsewhere', async () => {
+    const user = userEvent.setup();
+    render(
+      <div>
+        <RoadmapScoreCard score={74} />
+        <button type="button">elsewhere</button>
+      </div>,
+    );
+    await user.click(screen.getByRole('button', { name: /calculated/ }));
+    const elsewhere = screen.getByRole('button', { name: 'elsewhere' });
+    elsewhere.focus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText(/not a hiring probability/)).toBeNull();
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it('closes when the button is pressed again', async () => {
+    const user = userEvent.setup();
+    render(<RoadmapScoreCard score={74} />);
+    const how = screen.getByRole('button', { name: /calculated/ });
+    expect(how).not.toHaveAttribute('aria-controls');
+    await user.click(how);
+    expect(how).toHaveAttribute('aria-controls');
+    await user.click(how);
+    expect(how).toHaveAttribute('aria-expanded', 'false');
+    expect(how).not.toHaveAttribute('aria-controls');
+    expect(screen.queryByText(/not a hiring probability/)).toBeNull();
   });
 
   it('closes the explanation on a click outside', async () => {

@@ -84,16 +84,16 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
           isTruncated
             ? 'hover:border-accent cursor-pointer transition-colors'
             : ''
-        } ${isOpen ? 'invisible' : ''}`}
+        } ${isOpen ? 'hidden' : ''}`}
         aria-hidden={isOpen}
-        // While the popover is open the card is `invisible` (kept in flow so
-        // the timeline row does not reflow), so it must not be focusable.
+        // While the details are open they replace the card, so it must not be
+        // focusable.
         inert={isOpen ? true : undefined}
         onClick={isTruncated ? () => setIsOpen((v) => !v) : undefined}
         role={isTruncated ? 'button' : undefined}
         tabIndex={isTruncated ? 0 : undefined}
         aria-expanded={isTruncated ? isOpen : undefined}
-        aria-controls={isTruncated ? panelId : undefined}
+        aria-controls={isTruncated && isOpen ? panelId : undefined}
         onKeyDown={
           isTruncated
             ? (e) => {
@@ -141,7 +141,7 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
           tabIndex={-1}
           role="region"
           aria-label={t('roadmap.topic.details', { title: topic.title })}
-          className="bg-surface-card border-border rounded-card absolute top-0 left-0 z-30 flex w-[min(20rem,80vw)] min-w-full flex-col gap-2 border p-4 shadow-lg"
+          className="bg-surface-card border-border rounded-card flex h-full w-full flex-col gap-2 border p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-label-s text-text-weaker">
