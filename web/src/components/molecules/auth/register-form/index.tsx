@@ -73,9 +73,9 @@ export const RegisterForm = ({
 
   return (
     <div className="flex flex-col w-full gap-6 max-w-96">
-      <header className="flex items-center justify-start gap-4">
+      <header className="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4">
         <h2 className="text-h3 text-idle">{t('registerForm.title')}</h2>
-        <p className="text-body-l text-idle mt-1">
+        <p className="text-body-l text-idle lg:mt-1">
           {t('registerForm.subtitle')}
         </p>
       </header>
@@ -146,7 +146,7 @@ export const RegisterForm = ({
                 onBlur={field.handleBlur}
                 label={t('registerForm.passwordLabel')}
                 placeholder={t('registerForm.passwordPlaceholder')}
-                hint={t('registerForm.passwordHint')}
+                hint={t('passwordField.hint')}
                 autoComplete="new-password"
                 showStrength
               />

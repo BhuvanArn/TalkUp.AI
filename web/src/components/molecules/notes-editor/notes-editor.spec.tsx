@@ -54,4 +54,11 @@ describe('NotesEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
     expect(saveNow).toHaveBeenCalled();
   });
+
+  it('names the icon-only clear button and empties the notes', () => {
+    render(<NotesEditor interviewID="int-1" />);
+    openPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear notes' }));
+    expect(setContent).toHaveBeenCalledWith('');
+  });
 });

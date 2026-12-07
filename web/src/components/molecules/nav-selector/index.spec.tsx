@@ -73,8 +73,8 @@ describe('NavSelector Component', () => {
 
     it('applies correct color in collapsed view', () => {
       render(<NavSelector {...mockProps} isCollapsed={true} />);
-      const button = screen.getByRole('button');
-      expect(button).toHaveStyle({
+      const bar = screen.getByRole('button').firstElementChild;
+      expect(bar).toHaveStyle({
         backgroundColor: `${mockProps.color}CC`,
       });
     });
@@ -207,7 +207,17 @@ describe('NavSelector Component', () => {
     it('has correct dimensions in collapsed view', () => {
       render(<NavSelector {...mockProps} isCollapsed={true} />);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('w-8', 'h-4');
+      // 24px hit area (WCAG 2.5.8) around the 16px coloured bar.
+      expect(button).toHaveClass('w-8', 'h-6');
+      expect(button.firstElementChild).toHaveClass('w-8', 'h-4');
+    });
+
+    it('names the collapsed button after the application', () => {
+      render(
+        <NavSelector {...mockProps} isCollapsed={true} isExpanded={false} />,
+      );
+      const button = screen.getByRole('button', { name: mockProps.label });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('has correct dimensions in expanded view', () => {
