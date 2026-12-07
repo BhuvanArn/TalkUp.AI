@@ -6,6 +6,7 @@ import {
   heroVariantData,
   initAnalytics,
   peekHeroVariant,
+  persistHeroVariant,
   resetHeroVariant,
   resetPageviewTracking,
   trackCtaClick,
@@ -122,6 +123,24 @@ describe('analytics', () => {
       vi.spyOn(Math, 'random').mockReturnValue(0.1);
       expect(getHeroVariant()).toBe('b');
       expect(localStorage.getItem('talkup.heroVariant')).toMatch(/^b:\d+$/);
+    });
+
+    it('draws a headline variant without remembering it', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.1);
+      expect(getHeroVariant({ persist: false })).toBe('a');
+      expect(localStorage.getItem('talkup.heroVariant')).toBeNull();
+      expect(peekHeroVariant()).toBeNull();
+    });
+
+    it('persists a variant that was only drawn for the headline', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.1);
+      const variant = getHeroVariant({ persist: false });
+      persistHeroVariant(variant);
+      expect(peekHeroVariant()).toBe('a');
+      const stored = localStorage.getItem('talkup.heroVariant');
+      expect(stored).toMatch(/^a:\d+$/);
+      persistHeroVariant(variant);
+      expect(localStorage.getItem('talkup.heroVariant')).toBe(stored);
     });
 
     it('draws again once the stored variant is older than 13 months', () => {

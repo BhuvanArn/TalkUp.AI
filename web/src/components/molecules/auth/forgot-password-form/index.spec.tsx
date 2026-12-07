@@ -27,14 +27,14 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 describe('ForgotPasswordForm', () => {
-  it('names the email field with a hidden label', () => {
+  it('names the email field with its visible label', () => {
     render(<ForgotPasswordForm />);
 
     const email = screen.getByLabelText('Email');
     expect(email).not.toHaveAttribute('aria-label');
     expect(email).toHaveAttribute('name', 'email');
     expect(email).toHaveAttribute('id', 'forgot-password-email');
-    expect(screen.getByText('Email', { selector: 'label' })).toHaveClass(
+    expect(screen.getByText('Email', { selector: 'label' })).not.toHaveClass(
       'sr-only',
     );
   });

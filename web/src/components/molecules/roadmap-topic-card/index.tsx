@@ -1,3 +1,4 @@
+import { useDismiss } from '@/hooks/ui/useDismiss';
 import type { RoadmapTopic } from '@/services/applications/types';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -20,11 +21,10 @@ export const PRIORITY_STYLES: Record<RoadmapTopic['priority'], string> = {
 };
 
 /**
- * One milestone card under a roadmap timeline node. Token-only styling.
- * Width is driven by the timeline column; the card fills it. The rationale is
- * clamped to a few lines so a long sentence keeps the card a bounded height —
- * otherwise the two stacked zig-zag halves would exceed the frame and force a
- * vertical scrollbar. When the text is actually clamped, the card becomes a
+ * One step card of the roadmap path: a white card on the grey track (Figma
+ * R1). Token-only styling. Width is driven by the path column; the card fills
+ * it. The rationale is clamped to a few lines so the cards of one row keep a
+ * bounded, even height. When the text is actually clamped, the card becomes a
  * button that opens a popover with the full title + rationale, so nothing is
  * permanently hidden.
  */
@@ -45,11 +45,31 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
   const [isTruncated, setIsTruncated] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
+  const isOpenRef = useRef(isOpen);
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
   // A block is clamped when its rendered content is taller/wider than the box.
+  // Measured again whenever the card resizes: below lg its width follows the
+  // window, so a resize or a sidebar toggle can clamp or unclamp the text.
   useLayoutEffect(() => {
     const clamped = (el: HTMLElement | null) =>
       !!el && el.scrollHeight > el.clientHeight + 1;
-    setIsTruncated(clamped(rationaleRef.current) || clamped(titleRef.current));
+    const measure = () => {
+      // While the details are open the card is display:none and would measure
+      // as unclamped; keep the last reading.
+      if (isOpenRef.current) return;
+      setIsTruncated(
+        clamped(rationaleRef.current) || clamped(titleRef.current),
+      );
+    };
+    measure();
+    const article = articleRef.current;
+    if (!article || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(article);
+    return () => observer.disconnect();
   }, [topic.title, topic.rationale]);
 
   // The card goes `inert` while the popover is open, which drops focus to
@@ -66,23 +86,7 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
   }, [isOpen]);
 
   // Close the popover on outside-click or Escape.
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
-    };
-    const onClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onClick);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onClick);
-    };
-  }, [isOpen]);
+  useDismiss(rootRef, isOpen, () => setIsOpen(false));
 
   const priorityChip = (
     <span
@@ -93,23 +97,23 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
   );
 
   return (
-    <div ref={rootRef} className="relative w-full">
+    <div ref={rootRef} className="relative h-full w-full">
       <article
         ref={articleRef}
-        className={`bg-surface-raised border-border flex w-full flex-col gap-2 rounded-2xl border p-4 ${
+        className={`bg-surface-card rounded-card flex h-full w-full flex-col gap-2 border border-transparent p-4 ${
           isTruncated
             ? 'hover:border-accent cursor-pointer transition-colors'
             : ''
-        } ${isOpen ? 'invisible' : ''}`}
+        } ${isOpen ? 'hidden' : ''}`}
         aria-hidden={isOpen}
-        // While the popover is open the card is `invisible` (kept in flow so
-        // the timeline row does not reflow), so it must not be focusable.
+        // While the details are open they replace the card, so it must not be
+        // focusable.
         inert={isOpen ? true : undefined}
         onClick={isTruncated ? () => setIsOpen((v) => !v) : undefined}
         role={isTruncated ? 'button' : undefined}
         tabIndex={isTruncated ? 0 : undefined}
         aria-expanded={isTruncated ? isOpen : undefined}
-        aria-controls={isTruncated ? panelId : undefined}
+        aria-controls={isTruncated && isOpen ? panelId : undefined}
         onKeyDown={
           isTruncated
             ? (e) => {
@@ -157,7 +161,7 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
           tabIndex={-1}
           role="region"
           aria-label={t('roadmap.topic.details', { title: topic.title })}
-          className="bg-surface-raised border-border absolute top-0 left-0 z-30 flex w-[min(20rem,80vw)] min-w-full flex-col gap-2 rounded-2xl border p-4 shadow-lg"
+          className="bg-surface-card border-border rounded-card flex h-full w-full flex-col gap-2 border p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-label-s text-text-weaker">

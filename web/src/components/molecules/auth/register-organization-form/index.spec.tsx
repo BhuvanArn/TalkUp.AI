@@ -38,31 +38,28 @@ vi.mock('@tanstack/react-router', () => ({
 describe('RegisterOrganizationForm (F12)', () => {
   it('renders org name, email and password fields', () => {
     render(<RegisterOrganizationForm />);
-    for (const [label, name] of [
-      ['Organization name', 'organizationName'],
-      ['Admin email address', 'email'],
-      ['Password', 'password'],
-    ] as const) {
-      const field = screen.getByLabelText(label);
-      expect(field).not.toHaveAttribute('aria-label');
-      expect(field).toHaveAttribute('name', name);
-      expect(screen.getByText(label, { selector: 'label' })).toHaveClass(
-        'sr-only',
-      );
-    }
+    // getByRole computes the real accessible name: it fails if aria-label={name}
+    // overrides the visible label, which getByLabelText would not notice.
+    expect(
+      screen.getByRole('textbox', { name: 'Organization name' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'Admin email' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
   });
 
   it('submits organizationName, email and password', async () => {
     render(<RegisterOrganizationForm />);
 
     await act(async () => {
-      fireEvent.change(screen.getByPlaceholderText(/organization name/i), {
+      fireEvent.change(screen.getByLabelText('Organization name'), {
         target: { value: 'Acme School' },
       });
-      fireEvent.change(screen.getByPlaceholderText(/email/i), {
+      fireEvent.change(screen.getByLabelText('Admin email'), {
         target: { value: 'admin@acme.example' },
       });
-      fireEvent.change(screen.getByPlaceholderText(/password/i), {
+      fireEvent.change(screen.getByLabelText('Password'), {
         target: { value: 'Abcdefg1*' },
       });
       fireEvent.click(

@@ -1,0 +1,1444 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R1 : feuille de route, score en carte et parcours linéaire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-07. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups (R1) ---- */
+      .page {
+        width: 1184px;
+        padding: 44px 64px 32px;
+        background: var(--color-white);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      .page.phone {
+        width: 390px;
+        padding: 24px 16px;
+      }
+      .page h3.title {
+        margin: 0;
+      }
+      .head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 32px;
+        align-items: start;
+      }
+      .head .title {
+        grid-column: 1 / -1;
+        color: var(--color-text-idle);
+      }
+      .phone .head {
+        grid-template-columns: 1fr;
+      }
+      .phone .title {
+        font-size: var(--font-size-h3);
+      }
+      .summary {
+        max-width: 38rem;
+        margin: 0 0 16px;
+        color: var(--color-text-weak);
+      }
+      .pill {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: center;
+        padding: 8px 16px;
+        border-radius: var(--radius-button);
+        background: var(--color-accent-weaker);
+        color: var(--color-accent-hover);
+      }
+      .pill u {
+        text-underline-offset: 3px;
+      }
+      /* Score card */
+      .score {
+        position: relative;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        min-width: 248px;
+        padding: 16px 20px;
+        border: 1px solid var(--color-success-weak);
+        border-radius: var(--radius-card);
+        background: var(--color-success-weaker);
+      }
+      .score.mid {
+        border-color: var(--color-border);
+        background: var(--color-surface);
+      }
+      .score .what {
+        display: grid;
+        gap: 2px;
+      }
+      .score .label {
+        color: var(--color-text);
+      }
+      .score .how {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-accent-hover);
+        font: inherit;
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .dark .score .how {
+        color: var(--color-accent);
+      }
+      .score .why {
+        max-width: 16rem;
+        margin: 4px 0 0;
+        color: var(--color-text-weak);
+      }
+      .ring {
+        position: relative;
+        flex: none;
+        width: 64px;
+        height: 64px;
+      }
+      .ring svg {
+        width: 64px;
+        height: 64px;
+        transform: rotate(-90deg);
+      }
+      .ring .track {
+        stroke: var(--color-border-strong);
+      }
+      .ring .arc {
+        stroke: var(--color-success);
+      }
+      .ring.accent .arc {
+        stroke: var(--color-accent);
+      }
+      .ring .arc.stub {
+        stroke: var(--color-text-weakest);
+      }
+      .ring b {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 600 14px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--color-text);
+        white-space: nowrap;
+      }
+      .pop {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 2;
+        width: 300px;
+        padding: 16px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-background);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+      }
+      .dark .pop {
+        box-shadow: none;
+        border-color: var(--color-border-strong);
+      }
+      .pop p {
+        margin: 8px 0 0;
+        color: var(--color-text-weak);
+      }
+      /* Tabs */
+      .tabs {
+        display: flex;
+        gap: 4px;
+        margin: 24px 0 24px;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .tabs span {
+        padding: 12px 20px;
+        border-bottom: 2.5px solid transparent;
+        color: var(--color-text-weaker);
+      }
+      .tabs span.on {
+        border-color: var(--color-accent);
+        color: var(--color-text);
+      }
+      /* Grey track with white cards */
+      .trackbox {
+        padding: 24px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-raised);
+      }
+      .rail {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(232px, 1fr);
+        gap: 16px;
+        overflow-x: auto;
+      }
+      .rail.wrap {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+        gap: 24px 16px;
+      }
+      .col {
+        display: grid;
+        grid-template-rows: 32px auto;
+        gap: 16px;
+      }
+      .node {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .node::after {
+        content: "";
+        position: absolute;
+        left: 40px;
+        right: -12px;
+        top: 50%;
+        height: 2px;
+        background: var(--color-border-input);
+        transform: translateY(-50%);
+      }
+      .col.last .node::after {
+        display: none;
+      }
+      .dot {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+        font: 600 13px/1 var(--font-body);
+      }
+      .dot.goal {
+        background: var(--color-success-weak);
+        color: var(--color-success);
+        border: 2px solid var(--color-success);
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .card .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: var(--color-text-weaker);
+      }
+      .chip {
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .chip.HIGH {
+        background: var(--color-error-weak);
+        color: var(--color-error-active);
+      }
+      .chip.MED {
+        background: var(--color-warning-weak);
+        color: var(--color-warning-active);
+      }
+      .chip.LOW {
+        background: var(--color-success-weak);
+        color: var(--color-success-active);
+      }
+      .card h4 {
+        margin: 0;
+        color: var(--color-text);
+      }
+      .card p {
+        margin: 0;
+        color: var(--color-text-weak);
+      }
+      .card .gap {
+        color: var(--color-error);
+      }
+      .card .more {
+        color: var(--color-accent-hover);
+      }
+      .dark .card .more {
+        color: var(--color-accent);
+      }
+      .goalcard {
+        display: grid;
+        align-self: start;
+        align-content: start;
+        gap: 4px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-success-weaker);
+        border: 1px solid var(--color-success-weak);
+      }
+      .goalcard strong {
+        color: var(--color-success-active);
+        font: 600 16px/1.3 var(--font-display);
+      }
+      .dark .goalcard strong {
+        color: var(--color-success);
+      }
+      .goalcard span {
+        color: var(--color-text-weak);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-top: 24px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 24px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-button);
+        font: 500 14px/1 var(--font-display);
+      }
+      .btn.primary {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .btn.outline {
+        border-color: var(--color-accent);
+        color: var(--color-accent);
+      }
+      .btn.quiet {
+        border-color: var(--color-border-strong);
+        color: var(--color-text-weak);
+        padding: 0 16px;
+      }
+      .btn.quiet:first-of-type {
+        margin-left: auto;
+      }
+      /* Scroll hint on the 8-topic state */
+      .scrollbox {
+        position: relative;
+      }
+      .scrollbox::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: 96px;
+        background: linear-gradient(to left, var(--color-surface-raised) 25%, transparent); /* design-ok: scroll-hint fade already shipped in roadmap-timeline, not decoration */
+      }
+      .scrollbox .nudge {
+        position: absolute;
+        right: 8px;
+        top: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--color-border);
+        border-radius: 999px;
+        background: var(--color-background);
+        color: var(--color-accent);
+      }
+      /* Phone: vertical stepper */
+      .phone .trackbox {
+        padding: 16px;
+      }
+      .vlist {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .vlist li {
+        display: grid;
+        grid-template-columns: 32px 1fr;
+        gap: 12px;
+      }
+      .phone .score {
+        min-width: 0;
+        margin-top: 8px;
+      }
+      .phone .actions .btn {
+        flex: 1 1 100%;
+        justify-content: center;
+      }
+      .phone .actions .btn.quiet {
+        flex: 1 1 40%;
+        margin-left: 0;
+      }
+      /* States strip */
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+        padding: 24px;
+        border-top: 1px solid var(--color-border);
+        background: var(--color-white);
+      }
+      .states figure {
+        margin: 0;
+      }
+      .states figcaption {
+        margin-top: 8px;
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      .canvas-note {
+        margin: 0;
+        padding: 12px 24px;
+        color: var(--color-text-weak);
+        font-size: 13px;
+        background: var(--color-white);
+        border-top: 1px solid var(--color-border);
+      }
+      .piste-canvas .label-row {
+        margin: 0;
+        padding: 12px 24px 0;
+        background: var(--color-white);
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>R1 : feuille de route, score en carte et parcours linéaire</h1>
+        <p class="meta">Pistes de design du 2026-12-07</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+
+<section class="brief" aria-labelledby="brief-title">
+  <h2 id="brief-title">Cadrage</h2>
+  <p><strong>Mode :</strong> Operate. Page « Feuille de route » d’une candidature.</p>
+  <p><strong>Utilisateur :</strong> une candidate qui a un entretien chez Qonto dans 10 jours et veut savoir quoi réviser, dans quel ordre.</p>
+  <p><strong>Tâche principale :</strong> savoir où elle en est (le score) et quelle est la prochaine étape, puis lancer une simulation.</p>
+  <p><strong>Le concept, remis en question :</strong> le score est-il un départ de parcours ? Non : c’est un constat sur le CV. Il sort du rail et prend sa carte. Le zig-zag faisait lire les cartes en haut et en bas. Un trajet se lit en ligne droite.</p>
+  <p><strong>Registre Figma :</strong> R1 (185:137, après 185:460, anneau 206:200 / 206:207). Les boutons de 8 px et 40 px sont déjà faits (PR 208). R2 (points à aborder sous le rail) n’est pas traité ici.</p>
+  <p><strong>Ce que montrent les captures :</strong> le « 74 % » déborde de son anneau en français (espace insécable). Le texte de l’objectif est coupé par le fondu de défilement. La barre d’actions est coupée en bas à 900 px de haut. À 390 px, la sidebar écrase la page (M1).</p>
+</section>
+<section class="avant" aria-label="Avant">
+  <figure><img src="avant-light-1440.png" alt="Feuille de route actuelle, clair, 1440 px" /><figcaption>Aujourd’hui, clair, 1440 px (API simulée, mêmes données que les pistes)</figcaption></figure>
+  <figure><img src="avant-dark-1440.png" alt="Feuille de route actuelle, sombre, 1440 px" /><figcaption>Aujourd’hui, sombre, 1440 px</figcaption></figure>
+  <figure><img src="avant-light-390.png" alt="Feuille de route actuelle, clair, 390 px" /><figcaption>Aujourd’hui, clair, 390 px</figcaption></figure>
+</section>
+<div class="pistes">
+
+<section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+  <div class="piste-meta">
+    <h2 id="piste-A-title">Piste A : le Figma R1, un score qui s’explique au clic</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Le candidat trouve son score tout de suite, comprend d’où il vient en un clic, et lit sa préparation comme un seul trajet.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Le score sort du rail et prend sa carte en haut à droite. Le parcours devient une ligne droite de cartes blanches sur fond gris, qui finit par « Prêt pour l’entretien ».</dd></div>
+      <div><dt>Références</dt><dd><ul>
+        <li data-lang="fr">Linear, Cycles : une barre d’avancement dans un encart à part, détail au survol. On prend l’encart à part et le détail sur demande. On laisse le survol, qui n’existe pas au clavier ni au doigt.</li>
+        <li data-lang="fr">GitHub, Actions : les étapes d’un workflow sont une ligne de boîtes reliées. On prend la ligne et les boîtes. On laisse le graphe à branches, qui n’a pas de sens ici.</li>
+        <li data-lang="fr">Séminaire R1 et principes 3, 17, 18 (score expliqué, carte à part, chemin droit). Non revérifiés en ligne cette fois.</li>
+      </ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Von Restorff : le score est le seul bloc teinté en haut de page. Région commune : le fond gris réunit les étapes en un seul objet. Divulgation progressive : l’explication reste à un clic.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul>
+        <li>Carte score : 16 × 20 px de marge interne, anneau de 64 px. Libellé text sur success-weaker : 14,31:1 en clair, 11,42:1 en sombre. Lien « Comment est-il calculé ? » en accent-hover : 7,04:1 (en sombre, accent : 6,89:1).</li>
+        <li>Arc vert sur la carte verte : 5,06:1 en clair, 8,56:1 en sombre. La piste de l’anneau passe en border-strong (neutral-weaker était à 1,14:1).</li>
+        <li>Rail : trait border-input, 2,71:1 en clair, 3,00:1 en sombre (accent-weak tombait à 1,03:1 sur le gris). Le numéro d’étape est aussi écrit dans la carte, le trait n’est pas le seul repère.</li>
+        <li>Cartes blanches sur gris : 1,17:1, comme les colonnes du board. Elles se détachent par la surface, sans bordure. Texte secondaire 11,35:1, « Lacune à combler » 5,32:1.</li>
+        <li>Seuils du libellé : 70 et plus « Bonne correspondance » (carte verte), 50 à 69 « partielle », moins de 50 « faible ». En dessous de 70, la carte reste neutre, puisque le vert veut dire réussite.</li>
+        <li>À 0 %, l’anneau garde une amorce de 8 % en text-weakest. De 3 à 8 étapes, le rail défile à l’horizontale avec le fondu et la flèche d’aujourd’hui. À 390 px, il devient une liste verticale.</li>
+      </ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Avec 8 étapes, il faut faire défiler le rail : les dernières ne se voient pas d’emblée. L’explication du score demande un clic.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">Le titre prend toute la largeur et la carte score se cale à droite de la phrase et de la pastille. Dans le Figma, la carte est à côté du titre, qui passerait sur deux lignes en français. La pastille et le lien gardent le style de la PR 208. Le popover est un vrai bouton avec aria-expanded, qui se ferme avec Échap. Le seuil et les deux libellés de plus ne sont pas dans le Figma (seul « Strong match » y est).</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">1440 px, zone de contenu (sans la sidebar), popover ouvert</span><span data-lang="en">1440 px, content area (sidebar left out), popover open</span></p>
+    <div class="page">
+      
+  <div class="head">
+    <h3 class="title text-h1"><span lang="fr">Ingénieur logiciel backend (Go) chez Qonto</span></h3>
+    <div>
+      <p class="summary text-body-m"><span lang="fr">Votre profil correspond à 74 % aux attentes du poste. Concentrez-vous sur les points à renforcer avant l’entretien.</span></p>
+      <span class="pill text-body-s"><span class="text-body-m"><span data-lang="fr">Entretien le 17 déc. 2026</span><span data-lang="en">Interview on 17 Dec 2026</span></span><span>• <span data-lang="fr">10 jours restants</span><span data-lang="en">10 days left</span></span><span>• <span data-lang="fr">≈2 sujets/semaine</span><span data-lang="en">≈2 topics/week</span></span><u><span data-lang="fr">Modifier</span><span data-lang="en">Edit</span></u></span>
+    </div>
+    
+  <div class="score ">
+    <span class="ring " role="img" aria-label="74 %"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc " cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="120.9 163.4"/></svg><b>74&nbsp;%</b></span>
+    <div class="what">
+      <span class="label text-h6"><span data-lang="fr">Bonne correspondance</span><span data-lang="en">Strong match</span></span>
+      <button type="button" class="how text-body-s" aria-expanded="true"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></button>
+    </div>
+    <div class="pop" role="dialog" aria-label="Comment est-il calculé ?"><strong class="text-body-m"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></strong><p class="text-body-s"><span data-lang="fr">L’IA de TalkUp compare votre CV aux exigences de cette offre, puis estime un score de 0 à 100. C’est une estimation, pas une probabilité d’être embauché. Les sujets ci-dessous montrent quoi travailler en premier.</span><span data-lang="en">TalkUp’s AI compares your CV with the requirements of this offer, then estimates a score from 0 to 100. It is an estimate, not a chance of being hired. The topics below show what to work on first.</span></p></div>
+  </div>
+  </div>
+  <div class="tabs text-button-m"><span class="on"><span data-lang="fr">Parcours de préparation</span><span data-lang="en">Preparation path</span></span><span><span data-lang="fr">Points à aborder en entretien</span><span data-lang="en">Interview talking points</span></span></div>
+      <div class="trackbox"><div class="rail"><div class="col"><div class="node"><span class="dot" aria-hidden="true">1</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 1</span><span data-lang="en">Step 1</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Go avancé</span></h4>
+    <p class="text-body-s"><span lang="fr">Compétence centrale du poste : concurrence, goroutines et profilage en production.</span></p>
+    <div class="top"><span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">2</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 2</span><span data-lang="en">Step 2</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Conception d’architecture</span></h4>
+    <p class="text-body-s"><span lang="fr">Attendu lors des entretiens techniques : découper un service de paiement et justifier ses choix.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">3</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 3</span><span data-lang="en">Step 3</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Présentation de parcours</span></h4>
+    <p class="text-body-s"><span lang="fr">Question d’ouverture classique.</span></p>
+    
+  </article></div><div class="col last"><div class="node"><span class="dot goal" aria-hidden="true">✓</span></div>
+  <div class="goalcard">
+    <strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong>
+    <span class="text-body-s"><span data-lang="fr">le 17 déc. 2026, dans 10 jours</span><span data-lang="en">on 17 Dec 2026, in 10 days</span></span>
+  </div></div></div>
+  <div class="actions">
+    <span class="btn primary"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start simulation</span> →</span>
+    <span class="btn outline"><span data-lang="fr">Mes notes</span><span data-lang="en">My notes</span></span>
+    <span class="btn quiet"><span data-lang="fr">Sources</span><span data-lang="en">Sources</span></span>
+    <span class="btn quiet"><span data-lang="fr">Régénérer</span><span data-lang="en">Regenerate</span></span>
+  </div></div>
+    </div>
+    <div class="states">
+      <figure>
+  <div class="score mid">
+    <span class="ring accent" role="img" aria-label="0 %"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc stub" cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="13.1 163.4"/></svg><b>0&nbsp;%</b></span>
+    <div class="what">
+      <span class="label text-h6"><span data-lang="fr">Correspondance faible</span><span data-lang="en">Weak match</span></span>
+      <button type="button" class="how text-body-s" aria-expanded="false"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></button>
+    </div>
+    
+  </div><figcaption><span data-lang="fr">Score à 0 % : amorce de 8 %</span><span data-lang="en">Score at 0 %: 8 % starter stub</span></figcaption></figure>
+      <figure>
+  <div class="score mid">
+    <span class="ring accent" role="img" aria-label="58 %"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc " cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="94.8 163.4"/></svg><b>58&nbsp;%</b></span>
+    <div class="what">
+      <span class="label text-h6"><span data-lang="fr">Correspondance partielle</span><span data-lang="en">Partial match</span></span>
+      <button type="button" class="how text-body-s" aria-expanded="false"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></button>
+    </div>
+    
+  </div><figcaption><span data-lang="fr">58 % : carte neutre, anneau accent</span><span data-lang="en">58 %: neutral card, accent ring</span></figcaption></figure>
+    </div>
+    <p class="label-row"><span data-lang="fr">8 étapes : le rail défile</span><span data-lang="en">8 topics: the rail scrolls</span></p>
+    <div class="page" style="padding-top: 16px"><div class="trackbox scrollbox"><span class="nudge" aria-hidden="true">→</span><div class="rail"><div class="col"><div class="node"><span class="dot" aria-hidden="true">1</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 1</span><span data-lang="en">Step 1</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Go avancé</span></h4>
+    <p class="text-body-s"><span lang="fr">Compétence centrale du poste : concurrence, goroutines et profilage en production.</span></p>
+    <div class="top"><span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">2</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 2</span><span data-lang="en">Step 2</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Conception d’architecture</span></h4>
+    <p class="text-body-s"><span lang="fr">Attendu lors des entretiens techniques : découper un service de paiement et justifier ses choix.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">3</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 3</span><span data-lang="en">Step 3</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Présentation de parcours</span></h4>
+    <p class="text-body-s"><span lang="fr">Question d’ouverture classique.</span></p>
+    
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">4</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 4</span><span data-lang="en">Step 4</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">PostgreSQL en production</span></h4>
+    <p class="text-body-s"><span lang="fr">Index, transactions et migrations sans interruption.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">5</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 5</span><span data-lang="en">Step 5</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Tests et CI</span></h4>
+    <p class="text-body-s"><span lang="fr">L’équipe livre plusieurs fois par jour.</span></p>
+    
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">6</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 6</span><span data-lang="en">Step 6</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Sécurité des paiements</span></h4>
+    <p class="text-body-s"><span lang="fr">Notions de PCI DSS et d’idempotence.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">7</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 7</span><span data-lang="en">Step 7</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Anglais technique</span></h4>
+    <p class="text-body-s"><span lang="fr">Les revues de code se font en anglais.</span></p>
+    
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">8</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 8</span><span data-lang="en">Step 8</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Culture produit</span></h4>
+    <p class="text-body-s"><span lang="fr">Comprendre les clients PME de Qonto.</span></p>
+    
+  </article></div><div class="col last"><div class="node"><span class="dot goal" aria-hidden="true">✓</span></div>
+  <div class="goalcard">
+    <strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong>
+    <span class="text-body-s"><span data-lang="fr">le 17 déc. 2026, dans 10 jours</span><span data-lang="en">on 17 Dec 2026, in 10 days</span></span>
+  </div></div></div></div></div>
+    <p class="label-row"><span data-lang="fr">390 px, sans la sidebar (dépend de M1)</span><span data-lang="en">390 px, sidebar left out (depends on M1)</span></p>
+    
+  <div class="page phone">
+    <div class="head">
+      <h3 class="title"><span lang="fr">Ingénieur logiciel backend (Go) chez Qonto</span></h3>
+      <p class="summary text-body-m"><span lang="fr">Votre profil correspond à 74 % aux attentes du poste. Concentrez-vous sur les points à renforcer avant l’entretien.</span></p>
+      
+  <div class="score ">
+    <span class="ring " role="img" aria-label="74 %"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc " cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="120.9 163.4"/></svg><b>74&nbsp;%</b></span>
+    <div class="what">
+      <span class="label text-h6"><span data-lang="fr">Bonne correspondance</span><span data-lang="en">Strong match</span></span>
+      <button type="button" class="how text-body-s" aria-expanded="false"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></button>
+    </div>
+    
+  </div>
+    </div>
+    <div class="tabs text-button-m"><span class="on"><span data-lang="fr">Parcours</span><span data-lang="en">Path</span></span><span><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></span></div>
+    <div class="trackbox">
+      <ol class="vlist">
+        <li><span class="dot" aria-hidden="true">1</span>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 1</span><span data-lang="en">Step 1</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Go avancé</span></h4>
+    <p class="text-body-s"><span lang="fr">Compétence centrale du poste : concurrence, goroutines et profilage en production.</span></p>
+    <div class="top"><span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></li><li><span class="dot" aria-hidden="true">2</span>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 2</span><span data-lang="en">Step 2</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Conception d’architecture</span></h4>
+    <p class="text-body-s"><span lang="fr">Attendu lors des entretiens techniques : découper un service de paiement et justifier ses choix.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></li><li><span class="dot" aria-hidden="true">3</span>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 3</span><span data-lang="en">Step 3</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Présentation de parcours</span></h4>
+    <p class="text-body-s"><span lang="fr">Question d’ouverture classique.</span></p>
+    
+  </article></li>
+        <li><span class="dot goal" aria-hidden="true">✓</span>
+  <div class="goalcard">
+    <strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong>
+    <span class="text-body-s"><span data-lang="fr">le 17 déc. 2026, dans 10 jours</span><span data-lang="en">on 17 Dec 2026, in 10 days</span></span>
+  </div></li>
+      </ol>
+      
+  <div class="actions">
+    <span class="btn primary"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start simulation</span> →</span>
+    <span class="btn outline"><span data-lang="fr">Mes notes</span><span data-lang="en">My notes</span></span>
+    <span class="btn quiet"><span data-lang="fr">Sources</span><span data-lang="en">Sources</span></span>
+    <span class="btn quiet"><span data-lang="fr">Régénérer</span><span data-lang="en">Regenerate</span></span>
+  </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+  <div class="piste-meta">
+    <h2 id="piste-B-title">Piste B : tout est visible, rien ne défile</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Le candidat voit tout sans cliquer ni faire défiler : ce que vaut le score, et toutes les étapes jusqu’à l’entretien.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">L’explication du score est écrite dans la carte, en une phrase. Le parcours passe à la ligne au lieu de défiler : 8 étapes tiennent en deux rangées.</dd></div>
+      <div><dt>Références</dt><dd><ul>
+        <li data-lang="fr">Stripe Radar : le score de risque est affiché avec sa phrase d’explication, sans clic. On prend la phrase visible. On laisse le détail des signaux, que TalkUp n’a pas.</li>
+        <li data-lang="fr">Duolingo, parcours : les unités se lisent de haut en bas, sans défilement horizontal. On prend la lecture en rangées. On laisse le zig-zag, que le séminaire a retiré.</li>
+        <li data-lang="fr">Séminaire R1, principes 3 et 18. Non revérifiés en ligne cette fois.</li>
+      </ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Reconnaissance plutôt que rappel : rien n’est caché. Défilement horizontal évité : la molette et le doigt vont de haut en bas. Région commune : le même fond gris.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul>
+        <li>Mêmes couleurs et contrastes que A. La phrase d’explication est en text-weak sur success-weaker : 10,57:1 en clair, 9,03:1 en sombre.</li>
+        <li>Grille auto-fill, colonnes de 232 px au moins, 24 px entre les rangées. À 1056 px de contenu, 4 colonnes : 3 étapes et l’objectif sur une rangée, 8 étapes et l’objectif sur trois.</li>
+        <li>Le trait ne relie que les étapes d’une même rangée, et le numéro porte l’ordre d’une rangée à l’autre. À 390 px, une colonne, comme en A.</li>
+      </ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">La carte score est plus haute (une phrase de plus) et il n’y a plus de lien vers une explication longue. Quand le parcours passe à la ligne, il ne se lit plus comme un seul trait.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">S’écarte de R1 sur deux points : pas de popover, et pas de ligne unique quand il y a plus de 3 étapes. Il faut l’accord de la designer.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">1440 px, zone de contenu (sans la sidebar)</span><span data-lang="en">1440 px, content area (sidebar left out)</span></p>
+    <div class="page">
+      
+  <div class="head">
+    <h3 class="title text-h1"><span lang="fr">Ingénieur logiciel backend (Go) chez Qonto</span></h3>
+    <div>
+      <p class="summary text-body-m"><span lang="fr">Votre profil correspond à 74 % aux attentes du poste. Concentrez-vous sur les points à renforcer avant l’entretien.</span></p>
+      <span class="pill text-body-s"><span class="text-body-m"><span data-lang="fr">Entretien le 17 déc. 2026</span><span data-lang="en">Interview on 17 Dec 2026</span></span><span>• <span data-lang="fr">10 jours restants</span><span data-lang="en">10 days left</span></span><span>• <span data-lang="fr">≈2 sujets/semaine</span><span data-lang="en">≈2 topics/week</span></span><u><span data-lang="fr">Modifier</span><span data-lang="en">Edit</span></u></span>
+    </div>
+    
+  <div class="score ">
+    <span class="ring " role="img" aria-label="74 %"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc " cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="120.9 163.4"/></svg><b>74&nbsp;%</b></span>
+    <div class="what">
+      <span class="label text-h6"><span data-lang="fr">Bonne correspondance</span><span data-lang="en">Strong match</span></span>
+      <p class="why text-body-s"><span data-lang="fr">Estimation par l’IA de l’adéquation entre votre CV et l’offre, pas une probabilité d’être embauché.</span><span data-lang="en">An AI estimate of how your CV fits the offer, not a chance of being hired.</span></p>
+    </div>
+    
+  </div>
+  </div>
+  <div class="tabs text-button-m"><span class="on"><span data-lang="fr">Parcours de préparation</span><span data-lang="en">Preparation path</span></span><span><span data-lang="fr">Points à aborder en entretien</span><span data-lang="en">Interview talking points</span></span></div>
+      <div class="trackbox"><div class="rail wrap"><div class="col"><div class="node"><span class="dot" aria-hidden="true">1</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 1</span><span data-lang="en">Step 1</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Go avancé</span></h4>
+    <p class="text-body-s"><span lang="fr">Compétence centrale du poste : concurrence, goroutines et profilage en production.</span></p>
+    <div class="top"><span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">2</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 2</span><span data-lang="en">Step 2</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Conception d’architecture</span></h4>
+    <p class="text-body-s"><span lang="fr">Attendu lors des entretiens techniques : découper un service de paiement et justifier ses choix.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">3</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 3</span><span data-lang="en">Step 3</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Présentation de parcours</span></h4>
+    <p class="text-body-s"><span lang="fr">Question d’ouverture classique.</span></p>
+    
+  </article></div><div class="col last"><div class="node"><span class="dot goal" aria-hidden="true">✓</span></div>
+  <div class="goalcard">
+    <strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong>
+    <span class="text-body-s"><span data-lang="fr">le 17 déc. 2026, dans 10 jours</span><span data-lang="en">on 17 Dec 2026, in 10 days</span></span>
+  </div></div></div>
+  <div class="actions">
+    <span class="btn primary"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start simulation</span> →</span>
+    <span class="btn outline"><span data-lang="fr">Mes notes</span><span data-lang="en">My notes</span></span>
+    <span class="btn quiet"><span data-lang="fr">Sources</span><span data-lang="en">Sources</span></span>
+    <span class="btn quiet"><span data-lang="fr">Régénérer</span><span data-lang="en">Regenerate</span></span>
+  </div></div>
+    </div>
+    <p class="label-row"><span data-lang="fr">8 étapes : le parcours passe à la ligne</span><span data-lang="en">8 topics: the path wraps</span></p>
+    <div class="page" style="padding-top: 16px"><div class="trackbox"><div class="rail wrap"><div class="col"><div class="node"><span class="dot" aria-hidden="true">1</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 1</span><span data-lang="en">Step 1</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Go avancé</span></h4>
+    <p class="text-body-s"><span lang="fr">Compétence centrale du poste : concurrence, goroutines et profilage en production.</span></p>
+    <div class="top"><span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">2</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 2</span><span data-lang="en">Step 2</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Conception d’architecture</span></h4>
+    <p class="text-body-s"><span lang="fr">Attendu lors des entretiens techniques : découper un service de paiement et justifier ses choix.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span><span class="more text-body-s"><span data-lang="fr">Lire la suite</span><span data-lang="en">Read more</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">3</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 3</span><span data-lang="en">Step 3</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Présentation de parcours</span></h4>
+    <p class="text-body-s"><span lang="fr">Question d’ouverture classique.</span></p>
+    
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">4</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 4</span><span data-lang="en">Step 4</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">PostgreSQL en production</span></h4>
+    <p class="text-body-s"><span lang="fr">Index, transactions et migrations sans interruption.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">5</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 5</span><span data-lang="en">Step 5</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Tests et CI</span></h4>
+    <p class="text-body-s"><span lang="fr">L’équipe livre plusieurs fois par jour.</span></p>
+    
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">6</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 6</span><span data-lang="en">Step 6</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Sécurité des paiements</span></h4>
+    <p class="text-body-s"><span lang="fr">Notions de PCI DSS et d’idempotence.</span></p>
+    <div class="top"><span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span></div>
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">7</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 7</span><span data-lang="en">Step 7</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Anglais technique</span></h4>
+    <p class="text-body-s"><span lang="fr">Les revues de code se font en anglais.</span></p>
+    
+  </article></div><div class="col"><div class="node"><span class="dot" aria-hidden="true">8</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 8</span><span data-lang="en">Step 8</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Culture produit</span></h4>
+    <p class="text-body-s"><span lang="fr">Comprendre les clients PME de Qonto.</span></p>
+    
+  </article></div><div class="col last"><div class="node"><span class="dot goal" aria-hidden="true">✓</span></div>
+  <div class="goalcard">
+    <strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong>
+    <span class="text-body-s"><span data-lang="fr">le 17 déc. 2026, dans 10 jours</span><span data-lang="en">on 17 Dec 2026, in 10 days</span></span>
+  </div></div></div></div></div>
+  </div>
+</section>
+</div>
+
+<section class="decision" id="decision" aria-labelledby="decision-title">
+  <h2 id="decision-title">Décision</h2>
+  <h3>Recommandation</h3>
+  <p data-lang="fr">Je recommande la piste A. C’est la décision R1 validée au séminaire, et elle règle les trois défauts vus dans les captures (pourcentage qui déborde, objectif coupé, actions coupées).</p>
+  <p data-lang="fr">De B, je reprendrais seulement le passage à la ligne si l’équipe trouve que 8 étapes à faire défiler, c’est trop. Les roadmaps en ont de 3 à 8.</p>
+  <h3>Questions bloquantes</h3>
+  <ul>
+    <li data-lang="fr">Seuils du libellé : 70 et plus « Bonne correspondance », 50 à 69 « partielle », moins de 50 « faible ». On valide ces chiffres et ces mots ? Aujourd’hui, l’anneau passe déjà au vert à 70.</li>
+    <li data-lang="fr">Le texte du popover reprend le Figma mot pour mot. On le garde ?</li>
+    <li data-lang="fr">Le titre sur toute la largeur et la carte score à droite de la phrase, au lieu d’à côté du titre : d’accord ?</li>
+  </ul>
+  <h3>Choix de l’équipe</h3>
+  <p data-lang="fr">Piste A, Bhuvan, 2026-12-07. Seuils validés (70 et plus : bonne, 50 à 69 : partielle, moins de 50 : faible). Le titre prend toute la largeur. Le popover dit comment marche le score sans trop expliquer : « Une IA lit votre CV et l’offre, puis estime de 0 à 100 à quel point votre CV couvre ce que l’offre demande. C’est une estimation, pas une probabilité d’embauche. »</p>
+</section>
+</main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

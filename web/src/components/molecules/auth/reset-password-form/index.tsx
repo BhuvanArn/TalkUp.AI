@@ -96,7 +96,7 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
   });
 
   return (
-    <div className="flex flex-col w-full gap-3 max-w-96">
+    <div className="flex flex-col w-full gap-6 max-w-96">
       <header className="flex flex-col gap-1 items-start">
         <h2 className="text-h3 text-idle">{t('resetPasswordForm.title')}</h2>
         {emailTrimmed && !emailMissingOrInvalid ? (
@@ -131,7 +131,7 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
         )}
       </header>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -148,7 +148,7 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
             <div className="flex flex-col gap-2 items-stretch">
               <label
                 htmlFor="reset-otp"
-                className="text-label-m text-idle sr-only"
+                className="text-label-m text-text-weak"
               >
                 {t('otpCode.label')}
               </label>
@@ -168,7 +168,7 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
                 onBlur={field.handleBlur}
                 placeholder="000000"
                 aria-invalid={field.state.meta.errors.length > 0}
-                className="text-center font-mono text-h3 tabular-nums tracking-[0.35em] placeholder:tracking-[0.35em] py-3"
+                className="w-full text-center font-mono text-h3 tabular-nums tracking-[0.35em] placeholder:tracking-[0.35em] py-3"
               />
               <FieldErrors errors={field.state.meta.errors} />
             </div>
@@ -183,19 +183,15 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
         >
           {(field) => (
             <div className="flex flex-col gap-2">
-              <label
-                htmlFor="reset-new-password"
-                className="text-label-m text-idle sr-only"
-              >
-                {t('resetPasswordForm.newPasswordLabel')}
-              </label>
               <PasswordField
                 id="reset-new-password"
                 name="newPassword"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
+                label={t('resetPasswordForm.newPasswordLabel')}
                 placeholder={t('resetPasswordForm.newPasswordPlaceholder')}
+                hint={t('passwordField.hint')}
                 autoComplete="new-password"
                 showStrength
               />
@@ -207,18 +203,13 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
         <form.Field name="confirmPassword">
           {(field) => (
             <div className="flex flex-col gap-2">
-              <label
-                htmlFor="reset-confirm-password"
-                className="text-label-m text-idle sr-only"
-              >
-                {t('resetPasswordForm.confirmPasswordLabel')}
-              </label>
               <PasswordField
                 id="reset-confirm-password"
                 name="confirmPassword"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
+                label={t('resetPasswordForm.confirmPasswordLabel')}
                 placeholder={t('resetPasswordForm.confirmPasswordPlaceholder')}
                 autoComplete="new-password"
               />
@@ -232,9 +223,11 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
           </div>
         )}
 
+        {/* Figma A1: 32px before the primary button (16px gap + 16px). */}
         <Button
           color="accent"
           type="submit"
+          className="mt-4"
           disabled={completeReset.isPending || emailMissingOrInvalid}
         >
           <Icon icon="register" color="inherit" />

@@ -1,4 +1,4 @@
-import { getRouteConfig } from '@/config/routes.config';
+import { APP_HOME, getRouteConfig } from '@/config/routes.config';
 import axiosInstance from '@/services/axiosInstance';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import { redirect } from '@tanstack/react-router';
@@ -81,11 +81,12 @@ export const checkAuthStatus = async ({
  * If authentication is required, it verifies authentication status with the backend.
  * If not authenticated, it redirects to the login page. When the route config
  * lists `roles`, the caller's org role must match one of them (requireRole
- * behavior from the design's B4 plumbing), otherwise it redirects home.
+ * behavior from the design's B4 plumbing). A mismatch means the caller is
+ * already signed in, so they go to the app home rather than the guest landing.
  *
  * @param routePath - The path of the route to guard.
  * @returns An async function that enforces authentication for the specified route.
- * @throws Redirects to the login page if authentication fails, or to '/' on role mismatch.
+ * @throws Redirects to the login page if authentication fails, or to the app home on role mismatch.
  */
 export const createAuthGuard = (routePath: string) => {
   return async () => {
@@ -107,37 +108,24 @@ export const createAuthGuard = (routePath: string) => {
     }
 
     if (config.roles && !config.roles.includes(status.role ?? '')) {
-      throw redirect({ to: '/' });
-    }
-  };
-};
-
-/**
- * Creates a guard for routes that render different content based on auth status.
- * If authenticated, redirects to the given target route.
- * If not authenticated, allows the route to render.
- *
- * @param target - Route to redirect authenticated users to.
- */
-export const createAuthRedirectGuard = (target: string) => {
-  return async () => {
-    const { isAuthenticated } = await checkAuthStatus();
-
-    if (isAuthenticated) {
-      throw redirect({ to: target });
+      throw redirect({ to: APP_HOME });
     }
   };
 };
 
 /**
  * Creates a guard function for public routes such as '/login' and '/register'.
- * If the user is already authenticated, they are redirected to '/'.
+ * If the user is already authenticated, they are redirected to the app home.
  * Otherwise, the route is accessible.
+ *
+ * The guard does not read `?redirect=`. That param is honored by the login and
+ * verify-email flows after a successful sign-in, not by bouncing an existing
+ * session off these pages.
  *
  * @param routePath - The path of the route to guard (e.g., '/login', '/register').
  * @returns An asynchronous guard function to be used in route protection.
  *
- * @throws Redirects to '/' if the user is already authenticated.
+ * @throws Redirects to the app home if the user is already authenticated.
  */
 export const createPublicRouteGuard = (routePath: string) => {
   return async () => {
@@ -154,7 +142,7 @@ export const createPublicRouteGuard = (routePath: string) => {
 
     if (isAuthenticated) {
       throw redirect({
-        to: '/',
+        to: APP_HOME,
       });
     }
   };
