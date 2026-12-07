@@ -6,7 +6,7 @@ import {
   useUpdateApplicationStatus,
 } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -102,12 +102,26 @@ describe('ApplicationsPage', () => {
     const user = userEvent.setup();
     mockSearch = { q: 'zzz', status: 'sent' };
     render(<ApplicationsPage />);
+    expect(screen.getByText('No application matches')).toBeInTheDocument();
+    // Only removing the search brings results back ("sent" alone has Qonto),
+    // and it says what it brings back.
     expect(
-      screen.getByText('None of your 3 applications match.'),
+      screen.getByText('brings back 1 application: Qonto'),
     ).toBeInTheDocument();
-    // Only removing the search brings results back ("sent" alone has Qonto).
+    expect(
+      screen.queryByRole('button', { name: 'Remove the Status filter' }),
+    ).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Clear the search' }));
     expect(lastSearch()).toEqual({ status: 'sent' });
+  });
+
+  it('shows no result inside the table in the table view', () => {
+    mockSearch = { q: 'zzz', status: 'sent', view: 'table' };
+    render(<ApplicationsPage />);
+    const tables = screen.getAllByRole('table');
+    expect(
+      within(tables[0]).getByText('No application matches'),
+    ).toBeInTheDocument();
   });
 
   it('folds the Rejected column by default and remembers unfolding it', async () => {

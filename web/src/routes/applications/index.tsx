@@ -156,9 +156,64 @@ export function ApplicationsPage() {
   };
 
   // With no result, offer each single step back that would bring some back.
-  const reliefs = facets.filter(
-    (facet) =>
-      filterApplications(all, withoutFacet(effective, facet)).length > 0,
+  // Each one says what it brings back, so the user knows which to drop.
+  const reliefs = facets
+    .map((facet) => ({
+      facet,
+      back: filterApplications(all, withoutFacet(effective, facet)),
+    }))
+    .filter(({ back }) => back.length > 0);
+
+  const noResults = (
+    <div className="flex flex-col items-center gap-1 px-6 py-10 text-center">
+      <p className="text-body-l-strong text-text">
+        {t('applications.results.empty')}
+      </p>
+      {reliefs.length > 0 && facets.length > 1 && (
+        <p className="text-body-m text-text-weak">
+          {t('applications.results.removeOne')}
+        </p>
+      )}
+      {/* From sm up, a two-column grid: buttons share one width and the
+          counts line up, the whole block centered. */}
+      <ul className="mt-4 flex flex-col items-center gap-2 sm:grid sm:grid-cols-[auto_auto] sm:gap-x-3">
+        {reliefs.map(({ facet, back }) => (
+          <li
+            key={facet}
+            className="flex flex-col items-center gap-1 sm:col-span-2 sm:grid sm:grid-cols-subgrid sm:items-center sm:gap-x-3"
+          >
+            <Button
+              type="button"
+              variant="outlined"
+              color="neutral"
+              onClick={() => setSearch({ [facet]: undefined })}
+              className="sm:w-full"
+            >
+              {t(REMOVE_FACET_KEYS[facet])}
+            </Button>
+            <span className="text-body-m text-text-weak sm:text-left">
+              {t('applications.results.bringsBack', {
+                count: back.length,
+                name:
+                  back[0].companyName ?? t('applications.card.unknownCompany'),
+              })}
+            </span>
+          </li>
+        ))}
+        {reliefs.length === 0 && (
+          <li className="sm:col-span-2 sm:justify-self-center">
+            <Button
+              type="button"
+              variant="outlined"
+              color="neutral"
+              onClick={clearAll}
+            >
+              {t('applications.results.clearAll')}
+            </Button>
+          </li>
+        )}
+      </ul>
+    </div>
   );
 
   return (
@@ -290,39 +345,19 @@ export function ApplicationsPage() {
         />
       )}
 
-      {hasApplications && isFiltered && visible.length === 0 && (
-        <div className="border-border-strong rounded-card flex max-w-xl flex-col items-start gap-3 border-2 border-dashed p-5">
-          <p className="text-body-m text-text">
-            {t('applications.results.empty', { total: all.length })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {reliefs.map((facet) => (
-              <Button
-                key={facet}
-                type="button"
-                variant="outlined"
-                color="accent"
-                onClick={() => setSearch({ [facet]: undefined })}
-              >
-                {t(REMOVE_FACET_KEYS[facet])}
-              </Button>
-            ))}
-            {reliefs.length !== 1 && (
-              <Button
-                type="button"
-                variant="outlined"
-                color="accent"
-                onClick={clearAll}
-              >
-                {t('applications.results.clearAll')}
-              </Button>
-            )}
+      {hasApplications &&
+        isFiltered &&
+        visible.length === 0 &&
+        (search.view ?? 'board') === 'board' && (
+          // Same surface as a board column, so the message sits where the
+          // cards would be.
+          <div className="bg-surface-raised rounded-card flex flex-1 items-center justify-center p-3">
+            {noResults}
           </div>
-        </div>
-      )}
+        )}
 
       {hasApplications &&
-        visible.length > 0 &&
+        (visible.length > 0 || isFiltered) &&
         (search.view ?? 'board') === 'table' && (
           <ApplicationsTable
             applications={visible}
@@ -331,6 +366,7 @@ export function ApplicationsPage() {
             onSortChange={(sort, dir) => setSearch({ sort, dir })}
             query={effective.q}
             onOpenTraining={openTraining}
+            emptyState={noResults}
           />
         )}
 

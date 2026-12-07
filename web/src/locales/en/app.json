@@ -124,8 +124,10 @@
     "loadError": "Couldn't load your applications. Please try again in a moment.",
     "new": "New application",
     "results": {
+      "bringsBack_one": "brings back 1 application: {{name}}",
+      "bringsBack_other": "brings back {{count}} applications",
       "clearAll": "Clear all",
-      "empty": "None of your {{total}} applications match.",
+      "empty": "No application matches",
       "matchFilters_one": "{{count}} of {{total}} applications matches your filters",
       "matchFilters_other": "{{count}} of {{total}} applications match your filters",
       "matchQuery_one": "{{count}} of {{total}} applications matches “{{query}}”",
@@ -135,7 +137,8 @@
         "interview": "Remove the Interview date filter",
         "q": "Clear the search",
         "status": "Remove the Status filter"
-      }
+      },
+      "removeOne": "Remove one:"
     },
     "status": {
       "accepted": "Accepted",
@@ -146,7 +149,7 @@
     "table": {
       "company": "Company",
       "interview": "Interview",
-      "interviewNotSet": "not set",
+      "interviewNotSet": "Not set",
       "match": "Match",
       "none": "None",
       "role": "Role",

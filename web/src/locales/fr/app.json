@@ -124,8 +124,10 @@
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
     "new": "Nouvelle candidature",
     "results": {
+      "bringsBack_one": "ramène 1 candidature : {{name}}",
+      "bringsBack_other": "ramène {{count}} candidatures",
       "clearAll": "Tout effacer",
-      "empty": "Aucune de vos {{total}} candidatures ne correspond.",
+      "empty": "Aucune candidature ne correspond",
       "matchFilters_one": "{{count}} candidature sur {{total}} correspond à vos filtres",
       "matchFilters_other": "{{count}} candidatures sur {{total}} correspondent à vos filtres",
       "matchQuery_one": "{{count}} candidature sur {{total}} correspond à « {{query}} »",
@@ -135,7 +137,8 @@
         "interview": "Retirer le filtre Date d’entretien",
         "q": "Effacer la recherche",
         "status": "Retirer le filtre Statut"
-      }
+      },
+      "removeOne": "Retirez-en un :"
     },
     "status": {
       "accepted": "Acceptée",
@@ -146,7 +149,7 @@
     "table": {
       "company": "Entreprise",
       "interview": "Entretien",
-      "interviewNotSet": "à fixer",
+      "interviewNotSet": "À fixer",
       "match": "Compatibilité",
       "none": "Aucun",
       "role": "Poste",
