@@ -102,6 +102,11 @@ export function CVAnalysisPage() {
   const done = new Set(
     ANALYSIS_STEPS.filter((s) => s !== step && visited.has(s) && valid[s]),
   );
+  // A step the server could not read is not done, but the user must still be
+  // able to reopen it from the stepper, not only with Back.
+  const attention = new Set<AnalysisStep>();
+  if (offerError) attention.add('offer');
+  if (cvError) attention.add('cv');
 
   // Each step change moves focus to the step's heading so keyboard and
   // screen-reader users land on the new content, not on the old button.
@@ -158,6 +163,9 @@ export function CVAnalysisPage() {
         setOfferError(offerFile ? 'pdf' : 'link');
         goTo('offer');
       } else if (field === 'cv') {
+        // The server reads the offer before the CV: a CV error means the
+        // offer was read this time, so an earlier offer error no longer holds.
+        setOfferError(null);
         setCvError(true);
         goTo('cv');
       } else {
@@ -229,7 +237,13 @@ export function CVAnalysisPage() {
       </header>
 
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
-        <Stepper current={step} done={done} onSelect={goTo} />
+        <Stepper
+          current={step}
+          done={done}
+          attention={attention}
+          reachable={visited}
+          onSelect={goTo}
+        />
 
         <section
           aria-labelledby="cv-step-title"
@@ -431,14 +445,18 @@ export function CVAnalysisPage() {
           )}
         </section>
 
-        {offerError && step === 'offer' && (
+        {/* After a server error on one input, say what the user does not
+            have to enter again: everything but the step on screen. */}
+        {((offerError && step === 'offer') || (cvError && step === 'cv')) && (
           <p className="bg-success-weaker text-body-s text-text rounded-button m-0 flex items-center gap-2 px-4 py-3">
             <CheckIcon
               size={14}
               className="text-success shrink-0"
               aria-hidden="true"
             />
-            {t('cv.offer.errors.kept')}
+            {step === 'offer'
+              ? t('cv.offer.errors.kept')
+              : t('cv.cvStep.errorKept')}
           </p>
         )}
 

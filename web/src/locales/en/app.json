@@ -164,6 +164,7 @@
       "currentDetailNoDate": "CV saved on your profile",
       "dropTitle": "Drag and drop your CV here, or <browse>browse your files</browse>",
       "error": "We couldn’t read this CV. If it’s a scan or a photo, try a sharper, straight and well-lit copy.",
+      "errorKept": "The job offer, interview date and consent are kept.",
       "legend": "Which CV should TalkUp use?",
       "loading": "Checking your saved CV…",
       "statusError": "We couldn’t check for a saved CV. Upload your CV as a PDF to continue.",
@@ -228,6 +229,7 @@
     },
     "start": "Start TalkUp Analysis",
     "steps": {
+      "attention": "needs attention",
       "cv": "Your CV",
       "date": "Interview date (optional)",
       "done": "completed",
