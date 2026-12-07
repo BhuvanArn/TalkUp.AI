@@ -34,6 +34,7 @@ const STATUS_ICONS: Record<
 };
 
 const CalendarIcon = iconMap.schedule;
+const SentIcon = iconMap.send;
 const DragIcon = iconMap.applications;
 const ChevronIcon = iconMap['caret-down'];
 const TrashIcon = iconMap.delete;
@@ -343,14 +344,14 @@ export const ApplicationCard = ({
         )}
       </div>
 
-      <div className="border-border mt-2.5 flex items-center justify-between border-t pt-2">
-        <button
-          type="button"
-          onClick={() => onOpenTraining(application.applicationId)}
-          className="text-body-s-strong text-accent hover:text-accent-hover cursor-pointer rounded-button focus-ring"
-        >
-          {t('applications.card.resumeTraining')}
-        </button>
+      {/* Sent date: a fact like the interview line, so it sits with it. Beside
+          the action it wrapped to two lines in a column. */}
+      <div className="mt-1 flex items-center gap-1.5">
+        <SentIcon
+          size={14}
+          aria-hidden="true"
+          className="text-text-weakest shrink-0"
+        />
         <span className="text-body-s text-text-weakest">
           {t('applications.card.sentAgo', {
             distance: formatDistanceToNow(new Date(application.appliedAt), {
@@ -359,6 +360,16 @@ export const ApplicationCard = ({
             }),
           })}
         </span>
+      </div>
+
+      <div className="border-border mt-2.5 border-t pt-2">
+        <button
+          type="button"
+          onClick={() => onOpenTraining(application.applicationId)}
+          className="text-body-s-strong text-accent hover:text-accent-hover cursor-pointer rounded-button focus-ring"
+        >
+          {t('applications.card.resumeTraining')}
+        </button>
       </div>
     </div>
   );
