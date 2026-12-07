@@ -33,6 +33,17 @@ describe('RoadmapScoreCard', () => {
     expect(screen.getByText('Weak match')).toBeInTheDocument();
   });
 
+  it('says the score is being computed, with no explanation to open yet', () => {
+    render(<RoadmapScoreCard score={null} />);
+    expect(screen.getByText('Scoring…')).not.toHaveAttribute('aria-hidden');
+    expect(
+      screen.getByText('The AI is comparing your CV with the offer'),
+    ).not.toHaveAttribute('aria-hidden');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByTestId('roadmap-score-card')).toHaveClass('bg-surface');
+  });
+
   it('keeps every label in place to hold the width, but shows only the current one', () => {
     render(<RoadmapScoreCard score={58} />);
     expect(screen.getByText('Partial match')).not.toHaveAttribute(

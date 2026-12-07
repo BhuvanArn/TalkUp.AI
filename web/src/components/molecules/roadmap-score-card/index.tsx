@@ -5,11 +5,12 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface RoadmapScoreCardProps {
-  /** Match score 0-100. */
-  score: number;
+  /** Match score 0-100, or null while the AI is still computing it. */
+  score: number | null;
 }
 
 type Band = 'strong' | 'partial' | 'weak';
+type LabelKey = Band | 'loading';
 
 /** Rounded like the ring, so the card and the ring always agree: 70 and up
  * reads as a strong match (green card, green ring), 50-69 as partial, below
@@ -20,16 +21,48 @@ export const scoreBand = (score: number): Band => {
   return rounded >= 50 ? 'partial' : 'weak';
 };
 
-const BAND_LABEL_KEYS = {
+const LABEL_KEYS = {
   strong: 'roadmap.score.strong',
   partial: 'roadmap.score.partial',
   weak: 'roadmap.score.weak',
-} as const satisfies Record<Band, ParseKeys<'app'>>;
+  loading: 'roadmap.score.loading',
+} as const satisfies Record<LabelKey, ParseKeys<'app'>>;
+
+/** Same box and stroke as the `md` MatchGauge: a quarter arc turning on the
+ * track while the score is computed. Still under reduced motion. */
+const LoadingRing = () => (
+  <svg
+    aria-hidden="true"
+    className="text-accent h-16 w-16 shrink-0 motion-safe:animate-spin"
+    viewBox="0 0 80 80"
+  >
+    <circle
+      className="text-border-strong"
+      strokeWidth="8"
+      stroke="currentColor"
+      fill="transparent"
+      r="30"
+      cx="40"
+      cy="40"
+    />
+    <circle
+      strokeWidth="8"
+      strokeDasharray={`${0.25 * 2 * Math.PI * 30} ${2 * Math.PI * 30}`}
+      strokeLinecap="round"
+      stroke="currentColor"
+      fill="transparent"
+      r="30"
+      cx="40"
+      cy="40"
+    />
+  </svg>
+);
 
 /**
  * Headline metric of the roadmap (Figma R1): the match score in its own card,
  * top right of the header, with a "How is it calculated?" disclosure that
- * says what the number is and is not.
+ * says what the number is and is not. While the score is computed, the ring
+ * turns and the card says so, at the same size as the finished card.
  */
 export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
   const { t } = useTranslation('app');
@@ -37,7 +70,8 @@ export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const band = scoreBand(score);
+  const isLoading = score === null;
+  const label: LabelKey = isLoading ? 'loading' : scoreBand(score);
 
   // Escape listens on the whole page: give focus back to the button only if it
   // was still in this card (or dropped to the page), never take it from
@@ -58,39 +92,60 @@ export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
       ref={rootRef}
       data-testid="roadmap-score-card"
       className={`rounded-card relative flex w-full items-center gap-4 border px-5 py-4 sm:w-auto ${
-        band === 'strong'
+        label === 'strong'
           ? 'border-success-weak bg-success-weaker'
           : 'border-border bg-surface'
       }`}
     >
-      <MatchGauge score={score} size="md" />
+      {isLoading ? <LoadingRing /> : <MatchGauge score={score} size="md" />}
       <div className="flex flex-col items-start gap-0.5">
-        {/* The three labels share one grid cell: the card always takes the
-            width of the longest one, so the ring does not move when the score
-            changes band. Only the current label is visible and read out. */}
+        {/* All labels share one grid cell: the card always takes the width of
+            the longest one, so the ring does not move when the score changes
+            band or arrives. Only the current label is visible and read out. */}
         <p className="text-h6 text-text grid font-semibold">
-          {(Object.keys(BAND_LABEL_KEYS) as Band[]).map((key) => (
+          {(Object.keys(LABEL_KEYS) as LabelKey[]).map((key) => (
             <span
               key={key}
-              aria-hidden={key === band ? undefined : true}
-              className={`[grid-area:1/1] ${key === band ? '' : 'invisible'}`}
+              aria-hidden={key === label ? undefined : true}
+              className={`[grid-area:1/1] ${key === label ? '' : 'invisible'}`}
             >
-              {t(BAND_LABEL_KEYS[key])}
+              {t(LABEL_KEYS[key])}
             </span>
           ))}
         </p>
-        <button
-          ref={buttonRef}
-          type="button"
-          aria-expanded={isOpen}
-          aria-controls={isOpen ? panelId : undefined}
-          onClick={() => setIsOpen((open) => !open)}
-          className="text-body-s text-accent-hover focus-ring inline-flex min-h-6 cursor-pointer items-center rounded-sm underline underline-offset-[3px]"
-        >
-          {t('roadmap.score.how')}
-        </button>
+        {/* Same trick for the second line: the hint and the link keep one
+            width, whichever shows. */}
+        <div className="grid">
+          <span
+            aria-hidden={isLoading ? undefined : true}
+            className={`text-body-s text-text-weak inline-flex min-h-6 items-center [grid-area:1/1] ${
+              isLoading ? '' : 'invisible'
+            }`}
+          >
+            {t('roadmap.score.loadingHint')}
+          </span>
+          {isLoading ? (
+            <span
+              aria-hidden="true"
+              className="text-body-s invisible inline-flex min-h-6 items-center [grid-area:1/1]"
+            >
+              {t('roadmap.score.how')}
+            </span>
+          ) : (
+            <button
+              ref={buttonRef}
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls={isOpen ? panelId : undefined}
+              onClick={() => setIsOpen((open) => !open)}
+              className="text-body-s text-accent-hover focus-ring inline-flex min-h-6 cursor-pointer items-center justify-self-start rounded-sm underline underline-offset-[3px] [grid-area:1/1]"
+            >
+              {t('roadmap.score.how')}
+            </button>
+          )}
+        </div>
       </div>
-      {isOpen && (
+      {isOpen && !isLoading && (
         <div
           id={panelId}
           role="region"

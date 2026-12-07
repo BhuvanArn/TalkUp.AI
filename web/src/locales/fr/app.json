@@ -467,6 +467,12 @@
     "goToCvAnalysis": "Aller à l’analyse de CV",
     "loadError": "Impossible de charger votre parcours de préparation.",
     "loading": "Création de votre parcours de préparation…",
+    "loadingSteps": {
+      "gaps": "Les écarts entre votre CV et l’offre",
+      "order": "Classés du plus urgent au moins urgent",
+      "prepare": "Avec ce qu’il faut préparer pour chacun"
+    },
+    "loadingSummary": "Nous construisons votre parcours de préparation à partir de votre CV et de l’offre de {{company}}.",
     "myNotes": "Mes notes",
     "priority": {
       "high": "HAUTE",
@@ -480,6 +486,8 @@
     "score": {
       "explanation": "Une IA lit votre CV et l’offre, puis estime de 0 à 100 à quel point votre CV couvre ce que l’offre demande. C’est une estimation, pas une probabilité d’embauche.",
       "how": "Comment est-il calculé ?",
+      "loading": "Calcul du score…",
+      "loadingHint": "L’IA compare votre CV à l’offre",
       "partial": "Correspondance partielle",
       "strong": "Bonne correspondance",
       "value": "Score de compatibilité {{score}} %",
