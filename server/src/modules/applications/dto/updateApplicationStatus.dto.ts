@@ -11,7 +11,7 @@ import {
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 
 /** Longest custom name an application accepts (the entity column length). */
-export const CUSTOM_NAME_MAX_LENGTH = 80;
+export const CUSTOM_NAME_MAX_LENGTH = 120;
 
 @ApiSchema({
   name: "UpdateApplicationRequest",
@@ -50,7 +50,7 @@ export class UpdateApplicationStatusDto {
   @MaxLength(CUSTOM_NAME_MAX_LENGTH)
   @ApiPropertyOptional({
     description:
-      "Name the user gives the application (80 characters at most); an empty string or null clears it",
+      "Name the user gives the application (120 characters at most); an empty string or null clears it",
     example: "Qonto · Backend Go",
     maxLength: CUSTOM_NAME_MAX_LENGTH,
     nullable: true,

@@ -11,7 +11,7 @@ patch {
 }
 
 # Partial update: send any of "status", "interviewAt" (ISO date, or null to clear)
-# and "customName" (80 characters at most, trimmed; "" or null clears it).
+# and "customName" (120 characters at most, trimmed; "" or null clears it).
 body:json {
   {
     "status": "interview",
@@ -23,7 +23,7 @@ body:json {
 docs {
   Response: the updated application, same shape as in listApplications, including customName and matchScore (null until a roadmap has been generated).
 
-  400 when customName is not a string or is over 80 characters once trimmed.
+  400 when customName is not a string or is over 120 characters once trimmed.
 }
 
 settings {
