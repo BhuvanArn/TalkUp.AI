@@ -38,7 +38,10 @@ import {
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 import { application } from "@entities/application.entity";
 import { user_cv } from "@entities/userCV.entity";
-import { ApplicationsService } from "./applications.service";
+import {
+  ApplicationsService,
+  FAILED_ROADMAP_RETRY_MS,
+} from "./applications.service";
 
 const mockGroqCreate = jest.fn();
 const mockScrapeLinkedin = scrapeLinkedin as jest.Mock;
@@ -836,6 +839,44 @@ describe("ApplicationsService", () => {
       await service.getRoadmap("u1", "a1");
       expect(service.matchScoreStatus(row)).toBe("ready");
     });
+    it("retries a failed application from the list once, ten minutes after the failure", async () => {
+      const row = pendingRow("a1");
+      applicationRepo.find = jest.fn().mockResolvedValue([row]);
+      jest.spyOn(service["logger"], "warn").mockImplementation(() => undefined);
+      let now = 1_000_000;
+      const clock = jest.spyOn(Date, "now").mockImplementation(() => now);
+      try {
+        mockGroqCreate.mockRejectedValueOnce(new Error("429"));
+        await service.listForUser("u1");
+        await flush();
+        expect(service.matchScoreStatus(row)).toBe("failed");
+
+        // Just before the delay: nothing.
+        now += FAILED_ROADMAP_RETRY_MS - 1;
+        await service.listForUser("u1");
+        expect(mockGroqCreate).toHaveBeenCalledTimes(1);
+
+        // After it: one retry, pending while it runs, and it fails again.
+        now += 1;
+        let rejectRetry: (e: unknown) => void = () => {};
+        mockGroqCreate.mockImplementationOnce(
+          () => new Promise((_, reject) => (rejectRetry = reject)),
+        );
+        await service.listForUser("u1");
+        expect(mockGroqCreate).toHaveBeenCalledTimes(2);
+        expect(service.matchScoreStatus(row)).toBe("pending");
+        rejectRetry(new Error("429"));
+        await flush();
+        expect(service.matchScoreStatus(row)).toBe("failed");
+
+        // No second automatic retry, however long we wait.
+        now += 10 * FAILED_ROADMAP_RETRY_MS;
+        await service.listForUser("u1");
+        expect(mockGroqCreate).toHaveBeenCalledTimes(2);
+      } finally {
+        clock.mockRestore();
+      }
+    });
   });
 
   describe("updateApplication", () => {
@@ -907,9 +948,7 @@ describe("ApplicationsService", () => {
       } as unknown as application;
       applicationRepo.findOne = jest.fn().mockResolvedValue(row);
       mockGroqCreate.mockRejectedValueOnce(new Error("groq down"));
-      await expect(service.getRoadmap("u1", "a1")).rejects.toThrow(
-        "groq down",
-      );
+      await expect(service.getRoadmap("u1", "a1")).rejects.toThrow("groq down");
       expect(service.matchScoreStatus(row)).toBe("failed");
 
       await service.remove("u1", "a1");

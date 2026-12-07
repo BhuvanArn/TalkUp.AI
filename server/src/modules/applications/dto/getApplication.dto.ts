@@ -88,7 +88,7 @@ export class GetApplicationDto {
     enumName: "MatchScoreStatus",
     example: MatchScoreStatus.PENDING,
     description:
-      "ready: matchScore is set. pending: the roadmap is being generated (started at creation, or by this list read for older applications); poll the list until it changes. failed: no score on its way (generation failed, or nothing to compare); opening the roadmap retries it.",
+      "ready: matchScore is set. pending: the roadmap is being generated (started at creation, or by this list read for older applications); poll the list until it changes. failed: no score on its way (generation failed, or nothing to compare); a list read retries a failed one once, 10 minutes after the failure, and opening the roadmap always retries it.",
   })
   matchScoreStatus: MatchScoreStatus;
 

@@ -48,6 +48,19 @@ const MIN_OFFER_PDF_TEXT_CHARS = 80;
  */
 export const MAX_ROADMAPS_IN_FLIGHT_PER_USER = 2;
 
+/**
+ * How long a failed roadmap waits before the list may try it again, once. A
+ * transient Groq error (429, timeout) then heals on its own, while a broken
+ * offer costs at most one extra call.
+ */
+export const FAILED_ROADMAP_RETRY_MS = 10 * 60_000;
+
+interface FailedRoadmap {
+  failedAt: number;
+  /** The list already used its one automatic retry. */
+  autoRetried: boolean;
+}
+
 /** Which input of the analysis form a 400 is about, so the client can send
  * the user back to the right step. */
 export type CreateApplicationField = "offer" | "cv";
@@ -103,12 +116,13 @@ export class ApplicationsService {
     Promise<RoadmapExtraction>
   >();
 
-  // Applications whose last generation failed. The list does not retry them on
-  // its own, so a broken offer or an LLM outage cannot turn polling into a loop
-  // of paid calls; opening the roadmap still retries, and a success clears the
-  // mark. Process-local like the lock above: a restart forgets it, which costs
-  // at most one more try per failed application.
-  private readonly failedRoadmaps = new Set<string>();
+  // Applications whose last generation failed. The list retries each one once,
+  // FAILED_ROADMAP_RETRY_MS after the failure, never in a loop: polling cannot
+  // turn a broken offer or an LLM outage into a stream of paid calls. Opening
+  // the roadmap always retries, and a success clears the mark. Process-local
+  // like the lock above: a restart forgets it, which costs at most one more try
+  // per failed application.
+  private readonly failedRoadmaps = new Map<string, FailedRoadmap>();
 
   constructor(
     @InjectRepository(application)
@@ -405,6 +419,10 @@ export class ApplicationsService {
    */
   matchScoreStatus(row: application): MatchScoreStatus {
     if (row.roadmap) return MatchScoreStatus.READY;
+    // A retry of a failed one is pending again while it runs.
+    if (this.inFlightRoadmaps.has(row.application_id)) {
+      return MatchScoreStatus.PENDING;
+    }
     if (
       !this.canGenerateRoadmap(row) ||
       this.failedRoadmaps.has(row.application_id)
@@ -424,15 +442,30 @@ export class ApplicationsService {
     ).length;
     for (const row of rows) {
       if (running >= MAX_ROADMAPS_IN_FLIGHT_PER_USER) return;
-      if (
-        this.matchScoreStatus(row) !== MatchScoreStatus.PENDING ||
-        this.inFlightRoadmaps.has(row.application_id)
-      ) {
-        continue;
-      }
+      if (!this.isDueForBackfill(row)) continue;
+      const failed = this.failedRoadmaps.get(row.application_id);
+      if (failed) failed.autoRetried = true;
       this.generateInBackground(row);
       running += 1;
     }
+  }
+
+  /** Missing, not running, and either never failed or failed long enough ago
+   * for its one automatic retry. */
+  private isDueForBackfill(row: application): boolean {
+    if (
+      row.roadmap ||
+      !this.canGenerateRoadmap(row) ||
+      this.inFlightRoadmaps.has(row.application_id)
+    ) {
+      return false;
+    }
+    const failed = this.failedRoadmaps.get(row.application_id);
+    return (
+      !failed ||
+      (!failed.autoRetried &&
+        Date.now() - failed.failedAt >= FAILED_ROADMAP_RETRY_MS)
+    );
   }
 
   /** Starts a generation nobody awaits: a failure is logged and leaves the roadmap null. */
@@ -513,7 +546,10 @@ export class ApplicationsService {
           return roadmap;
         },
         (error: unknown) => {
-          this.failedRoadmaps.add(id);
+          this.failedRoadmaps.set(id, {
+            failedAt: Date.now(),
+            autoRetried: this.failedRoadmaps.get(id)?.autoRetried ?? false,
+          });
           throw error;
         },
       )
