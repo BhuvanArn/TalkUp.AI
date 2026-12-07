@@ -813,10 +813,18 @@
           <li>Pour les candidatures en Entretien sans date, on garde le mot « À fixer » à côté de l’icône, ou l’icône seule suffit ?</li>
         </ul>
         <h3>Choix de l’équipe</h3>
-        <p>Le 7 décembre 2026, par Bhuvan. Chargement : piste B (anneau qui tourne). Rafraîchissement toutes les 4 s tant qu’un score est en calcul : validé. Liste mobile : inchangée, sans score. Case vide : une icône avec une infobulle explicative pour une compatibilité en échec, et une icône cliquable pour renseigner une date d’entretien manquante (pistes C et D ci-dessus, à trancher).</p>
-        <figure><img src="apres-light-1440-fr.png" alt="Tableau avec piste B, clair, 1440 px : anneaux dans les cases Compatibilité de Qonto et Doctolib" style="max-width:100%" /></figure>
-        <figure><img src="apres-dark-1440-en.png" alt="Tableau avec piste B, sombre, 1440 px, en anglais" style="max-width:100%" /></figure>
-        <figure><img src="apres-arrive-light-1440-fr.png" alt="Le même tableau 4 s plus tard : les scores 74 % et 62 % ont remplacé les anneaux" style="max-width:100%" /></figure>
+        <p>Le 7 décembre 2026, par Bhuvan, en deux temps. D’abord B pour le chargement, puis, en voyant les pistes des cases vides : <strong>piste A pour le chargement et piste C pour les cases vides</strong>.</p>
+        <ul>
+          <li>Chargement : barre <code>border-input</code> de 36 × 10 px qui pulse (<code>motion-safe:animate-pulse</code>, l’animation existante des squelettes : opacité à 50 % en 2 s, au lieu de 35 % en 1,6 s dessinés ici), immobile en mouvement réduit.</li>
+          <li>Rafraîchissement toutes les 4 s tant qu’un score est en calcul, puis arrêt. Liste mobile inchangée.</li>
+          <li>Compatibilité en échec : icône « info » avec infobulle, sans relance sur place (l’ouverture du parcours relance).</li>
+          <li>Date d’entretien vide : icône « calendrier + » au survol de la ligne pour les candidatures Envoyée (absente au toucher), toujours visible pour celles en Entretien, <strong>sans le mot « À fixer »</strong> : il passe dans l’infobulle (« Date d’entretien à fixer : cliquez pour l’ajouter »).</li>
+          <li>Nouveau composant <code>Tooltip</code> (survol après 300 ms, focus clavier immédiat, Échap, restant ouvert sous le pointeur), couleurs inversées dans les deux thèmes.</li>
+        </ul>
+        <figure><img src="apres-light-1440-fr.png" alt="Après, clair, 1440 px : barres qui pulsent pour Qonto et Doctolib, ligne Qonto survolée avec son icône calendrier, infobulle de BlaBlaCar ouverte" style="max-width:100%" /></figure>
+        <figure><img src="apres-dark-1440-en.png" alt="Après, sombre, 1440 px, en anglais : même état, infobulle claire" style="max-width:100%" /></figure>
+        <figure><img src="apres-calendrier-light-1440-fr.png" alt="Après : infobulle de l’icône calendrier d’une candidature en Entretien sans date" style="max-width:100%" /></figure>
+        <figure><img src="apres-arrive-light-1440-fr.png" alt="Après, 4 s plus tard : les scores 74 % et 62 % ont remplacé les barres" style="max-width:100%" /></figure>
       </section>
     </main>
 
