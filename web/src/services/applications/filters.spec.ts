@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   activeFacets,
   filterApplications,
+  joinList,
   matchesQuery,
   parseApplicationsSearch,
   sortApplications,
+  splitList,
   withoutFacet,
 } from './filters';
 import type { Application } from './types';
@@ -157,6 +159,16 @@ describe('filterApplications', () => {
     expect(ids(filterApplications(apps, { status: 'bogus' }, NOW))).toEqual(
       ids(apps),
     );
+  });
+});
+
+describe('splitList / joinList', () => {
+  it('round-trips names holding a comma or a percent sign', () => {
+    const names = ['Acme, Inc.', '100% Remote', 'Qonto'];
+    const joined = joinList(names);
+    expect(joined).toBe('Acme%2C Inc.,100%25 Remote,Qonto');
+    expect(splitList(joined)).toEqual(names);
+    expect(joinList([])).toBeUndefined();
   });
 });
 

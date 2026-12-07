@@ -1,4 +1,6 @@
+import { IconAction } from '@/components/atoms/icon-action';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { SwitchButton } from '@/components/atoms/switch-button';
 import { STATUS_LABEL_KEYS } from '@/components/molecules/application-card';
 import { FilterMenu } from '@/components/molecules/filter-menu';
 import {
@@ -53,7 +55,6 @@ export const ApplicationsToolbar = ({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
   const SearchIcon = iconMap.search;
-  const ClearIcon = iconMap.times;
 
   // Follow the URL when it changes from outside (back button, "clear all").
   useEffect(() => {
@@ -104,41 +105,26 @@ export const ApplicationsToolbar = ({
   const summary = (label: string, count: number) =>
     t('applications.toolbar.selected', { label, count });
 
-  const viewButton = (value: ApplicationsView, labelKey: ParseKeys<'app'>) => (
-    <button
-      type="button"
-      aria-pressed={view === value}
-      onClick={() =>
-        onSearchChange({ view: value === 'board' ? undefined : value })
-      }
-      className={`text-button-m focus-ring inline-flex h-[34px] cursor-pointer items-center rounded-md px-3.5 transition-colors ${
-        view === value
-          ? 'bg-surface-raised text-text'
-          : 'text-text-weak hover:text-text'
-      }`}
-    >
-      {t(labelKey)}
-    </button>
-  );
-
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <div
-        role="group"
-        aria-label={t('applications.toolbar.view')}
-        className="border-border-input bg-background rounded-button inline-flex border p-0.5"
-      >
-        {viewButton('board', 'applications.toolbar.board')}
-        {viewButton('table', 'applications.toolbar.table')}
-      </div>
+      <SwitchButton
+        size="md"
+        label={t('applications.toolbar.view')}
+        leftLabel={t('applications.toolbar.board')}
+        rightLabel={t('applications.toolbar.table')}
+        activeView={view === 'board' ? 'left' : 'right'}
+        onSwitch={(side) =>
+          onSearchChange({ view: side === 'left' ? undefined : 'table' })
+        }
+      />
 
       {showFilters && (
         <>
-          <div className="border-border-input bg-background rounded-button focus-within:border-accent focus-within:ring-accent flex h-10 min-w-0 flex-[1_1_16rem] items-center gap-2 border px-3 focus-within:ring-1 sm:max-w-[20rem]">
+          <div className="relative flex min-w-0 flex-[1_1_16rem] items-center sm:max-w-[20rem]">
             <SearchIcon
               size={14}
               aria-hidden="true"
-              className="text-text-weaker shrink-0"
+              className="text-text-weaker pointer-events-none absolute left-3"
             />
             <input
               type="search"
@@ -152,17 +138,16 @@ export const ApplicationsToolbar = ({
               }}
               placeholder={t('applications.toolbar.search')}
               aria-label={t('applications.toolbar.search')}
-              className="text-body-m text-text placeholder:text-text-weakest min-w-0 flex-1 bg-transparent outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="border-border-input bg-background text-body-m text-text placeholder:text-text-weakest rounded-button focus:ring-accent h-10 w-full min-w-0 border pr-10 pl-9 transition-colors focus:border-transparent focus:ring-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {draft && (
-              <button
-                type="button"
+              <IconAction
+                icon="times"
+                size="sm"
+                ariaLabel={t('applications.toolbar.clearSearch')}
                 onClick={() => updateQuery('')}
-                aria-label={t('applications.toolbar.clearSearch')}
-                className="text-text-weaker hover:text-text focus-ring -mr-1.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md"
-              >
-                <ClearIcon size={16} aria-hidden="true" />
-              </button>
+                className="absolute right-2 h-7 w-7"
+              />
             )}
           </div>
 

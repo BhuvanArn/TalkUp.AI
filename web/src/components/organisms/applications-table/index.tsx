@@ -8,6 +8,8 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
+import { formatPercent } from '@/utils/formatPercent';
+import { formatRelativeDate } from '@/utils/time';
 import { format, isValid } from 'date-fns';
 import type { ParseKeys } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -30,8 +32,6 @@ const COLUMNS: { key: SortKey; labelKey: ParseKeys<'app'> }[] = [
   { key: 'updated', labelKey: 'applications.table.updated' },
 ];
 
-const DAY = 24 * 60 * 60 * 1000;
-
 interface ApplicationsTableProps {
   applications: Application[];
   sortKey: SortKey;
@@ -42,7 +42,7 @@ interface ApplicationsTableProps {
   onOpenTraining: (applicationId: string) => void;
 }
 
-export const StatusPill = ({ status }: { status: ApplicationStatus }) => {
+const StatusPill = ({ status }: { status: ApplicationStatus }) => {
   const { t } = useTranslation('app');
   return (
     <span
@@ -74,13 +74,6 @@ export const ApplicationsTable = ({
   const UpIcon = iconMap['arrow-up'];
   const DownIcon = iconMap['arrow-down'];
 
-  const percent = new Intl.NumberFormat(intlLocale, { style: 'percent' });
-  const relative = new Intl.RelativeTimeFormat(intlLocale, {
-    numeric: 'auto',
-    style: 'short',
-  });
-  const now = Date.now();
-
   const formatDate = (iso: string | null) => {
     if (!iso) return null;
     const date = new Date(iso);
@@ -89,17 +82,10 @@ export const ApplicationsTable = ({
       : null;
   };
 
+  // Same wording as the rest of the app ("5h ago", "3d ago", "Dec 1").
   const ago = (iso: string) => {
-    const time = new Date(iso).getTime();
-    if (Number.isNaN(time)) return '';
-    const days = Math.round((time - now) / DAY);
-    if (Math.abs(days) >= 365) {
-      return relative.format(Math.round(days / 365), 'year');
-    }
-    if (Math.abs(days) >= 30) {
-      return relative.format(Math.round(days / 30), 'month');
-    }
-    return relative.format(days, 'day');
+    const date = new Date(iso);
+    return isValid(date) ? formatRelativeDate(date) : '';
   };
 
   const none = (
@@ -210,7 +196,7 @@ export const ApplicationsTable = ({
                 <td className="h-10 px-4 whitespace-nowrap">
                   {app.matchScore === null
                     ? none
-                    : percent.format(app.matchScore / 100)}
+                    : formatPercent(app.matchScore, intlLocale)}
                 </td>
                 <td className="text-text-weak h-10 px-4 whitespace-nowrap">
                   {ago(app.updatedAt)}

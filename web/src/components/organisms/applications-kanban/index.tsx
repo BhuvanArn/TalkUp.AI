@@ -19,6 +19,7 @@ import type { ParseKeys } from 'i18next';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '../../atoms/button';
 import { iconMap } from '../../atoms/icon/icon-map';
 
 type IconComponent = (typeof iconMap)[keyof typeof iconMap];
@@ -155,15 +156,18 @@ const KanbanColumn = ({
           </span>
         </h3>
         {canFold && !isFolded && (
-          <button
+          <Button
             ref={toggleRef}
             type="button"
+            variant="text"
+            color="accent"
+            size="xs"
             aria-expanded
             onClick={() => fold(true)}
-            className="text-body-s text-accent-hover focus-ring inline-flex min-h-6 shrink-0 cursor-pointer items-center rounded-sm underline underline-offset-[3px]"
+            className="shrink-0"
           >
             {t('applications.board.hide')}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -174,15 +178,17 @@ const KanbanColumn = ({
               count: applications.length,
             })}
           </p>
-          <button
+          <Button
             ref={toggleRef}
             type="button"
+            variant="text"
+            color="accent"
+            size="xs"
             aria-expanded={false}
             onClick={() => fold(false)}
-            className="text-body-s text-accent-hover focus-ring inline-flex min-h-6 cursor-pointer items-center rounded-sm underline underline-offset-[3px]"
           >
             {t('applications.board.show')}
-          </button>
+          </Button>
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { useDismiss } from '@/hooks/ui/useDismiss';
 import { useId, useRef, useState } from 'react';
@@ -119,13 +120,17 @@ export const FilterMenu = ({
             </label>
           ))}
           {isActive && (
-            <button
-              type="button"
-              onClick={() => onChange([])}
-              className="text-body-s text-accent-hover focus-ring border-border mt-1 flex min-h-10 cursor-pointer items-center rounded-lg border-t px-2.5 underline underline-offset-[3px]"
-            >
-              {clearLabel}
-            </button>
+            <div className="border-border mt-1 border-t px-1 pt-1">
+              <Button
+                type="button"
+                variant="text"
+                color="accent"
+                size="sm"
+                onClick={() => onChange([])}
+              >
+                {clearLabel}
+              </Button>
+            </div>
           )}
         </div>
       )}

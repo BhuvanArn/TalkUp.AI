@@ -1,4 +1,4 @@
-import { normalize } from '@/services/applications/filters';
+import { normalizeText as normalize } from '@/utils/normalizeText';
 
 interface HighlightProps {
   text: string;

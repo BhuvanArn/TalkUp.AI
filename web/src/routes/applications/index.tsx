@@ -172,13 +172,15 @@ function ApplicationsPage() {
                         total: all.length,
                       })}
                   {' · '}
-                  <button
+                  <Button
                     type="button"
+                    variant="text"
+                    color="accent"
+                    size="xs"
                     onClick={clearAll}
-                    className="text-accent-hover focus-ring inline-flex min-h-6 cursor-pointer items-center rounded-sm underline underline-offset-[3px]"
                   >
                     {t('applications.results.clearAll')}
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>

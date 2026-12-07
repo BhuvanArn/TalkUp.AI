@@ -1,3 +1,4 @@
+import { normalizeText } from '@/utils/normalizeText';
 import { isSameMonth, isSameWeek, isValid } from 'date-fns';
 
 import type { Application, ApplicationStatus } from './types';
@@ -74,26 +75,29 @@ export const parseApplicationsSearch = (
   dir: oneOf(search.dir, ['asc', 'desc'] as const),
 });
 
+// A company name may hold a comma ("Acme, Inc."): escape it (and "%") in
+// each item so the list splits back into the same names.
+const escapeItem = (item: string) =>
+  item.replace(/%/g, '%25').replace(/,/g, '%2C');
+const unescapeItem = (item: string) =>
+  item.replace(/%2C/gi, ',').replace(/%25/g, '%');
+
 export const splitList = (value: string | undefined): string[] =>
-  value ? value.split(',').filter(Boolean) : [];
+  value ? value.split(',').filter(Boolean).map(unescapeItem) : [];
 
 export const joinList = (values: string[]): string | undefined =>
-  values.length > 0 ? values.join(',') : undefined;
+  values.length > 0 ? values.map(escapeItem).join(',') : undefined;
 
 export const statusesOf = (search: ApplicationsSearch): ApplicationStatus[] =>
   splitList(search.status).filter((s): s is ApplicationStatus =>
     (STATUSES as string[]).includes(s),
   );
 
-/** Lowercase and strip accents, so "ecole" finds "École". */
-export const normalize = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
 export const matchesQuery = (app: Application, query: string) => {
-  const needle = normalize(query.trim());
+  const needle = normalizeText(query.trim());
   if (!needle) return true;
   return [app.companyName, app.jobTitle].some(
-    (field) => !!field && normalize(field).includes(needle),
+    (field) => !!field && normalizeText(field).includes(needle),
   );
 };
 
@@ -174,9 +178,9 @@ const time = (iso: string | null) => {
 const sortValue = (app: Application, key: SortKey): string | number | null => {
   switch (key) {
     case 'company':
-      return app.companyName ? normalize(app.companyName) : null;
+      return app.companyName ? normalizeText(app.companyName) : null;
     case 'role':
-      return app.jobTitle ? normalize(app.jobTitle) : null;
+      return app.jobTitle ? normalizeText(app.jobTitle) : null;
     case 'status':
       return STATUSES.indexOf(app.status);
     case 'interview':
