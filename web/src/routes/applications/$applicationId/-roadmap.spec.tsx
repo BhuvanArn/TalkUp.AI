@@ -122,6 +122,8 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     expect(screen.getByText('Close the Kubernetes gap.')).toBeInTheDocument();
     expect(screen.getByText('Kubernetes fundamentals')).toBeInTheDocument();
     expect(screen.getByText('62%')).toBeInTheDocument();
+    expect(screen.getByTestId('roadmap-score-card')).toBeInTheDocument();
+    expect(screen.getByText('Partial match')).toBeInTheDocument();
   });
 
   it('points the CTAs at the simulation and notes routes', async () => {
@@ -188,6 +190,7 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     expect(
       await screen.findByText(/analyze an offer first/i),
     ).toBeInTheDocument();
+    expect(screen.queryByTestId('roadmap-score-card')).toBeNull();
   });
 
   it('offers a regenerate CTA when an offer was analyzed but the roadmap is empty', async () => {

@@ -1,5 +1,5 @@
 import type { Roadmap } from '@/services/applications/types';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { RoadmapTimeline } from './index';
@@ -25,29 +25,60 @@ const roadmap: Roadmap = {
 };
 
 describe('RoadmapTimeline', () => {
-  it('renders the gauge, one card per topic in order, and the goal node', () => {
+  it('renders one card per topic in order, then the goal card', () => {
     render(<RoadmapTimeline roadmap={roadmap} interviewAt={null} />);
-    expect(screen.getByText('62%')).toBeInTheDocument();
-    expect(screen.getByText('Step 1')).toBeInTheDocument();
-    expect(screen.getByText('Kubernetes fundamentals')).toBeInTheDocument();
-    expect(screen.getByText('Step 2')).toBeInTheDocument();
-    expect(screen.getByText('System design refresh')).toBeInTheDocument();
-    expect(screen.getByText('Job-ready goal')).toBeInTheDocument();
+    const steps = within(screen.getByTestId('roadmap-timeline')).getAllByRole(
+      'listitem',
+    );
+    expect(steps).toHaveLength(3);
+    expect(within(steps[0]).getByText('Step 1')).toBeInTheDocument();
+    expect(
+      within(steps[0]).getByText('Kubernetes fundamentals'),
+    ).toBeInTheDocument();
+    expect(within(steps[1]).getByText('Step 2')).toBeInTheDocument();
+    expect(
+      within(steps[2]).getByText('Ready for the interview'),
+    ).toBeInTheDocument();
   });
 
-  it('shows the dated goal node when the interview date is set', () => {
+  it('no longer carries the match score: it lives in the header card', () => {
+    render(<RoadmapTimeline roadmap={roadmap} interviewAt={null} />);
+    expect(screen.queryByText('62%')).not.toBeInTheDocument();
+  });
+
+  it('dates the goal card when the interview date is set', () => {
     render(
       <RoadmapTimeline
         roadmap={roadmap}
         interviewAt="2026-07-26T10:00:00.000Z"
       />,
     );
-    expect(screen.getByText(/Job-ready by 26 Jul 2026/)).toBeInTheDocument();
+    expect(screen.getByText('on 26 Jul 2026')).toBeInTheDocument();
   });
 
-  it('collapses to a vertical stepper on narrow screens (responsive classes)', () => {
+  it('asks for the interview date when it is not set', () => {
+    render(<RoadmapTimeline roadmap={roadmap} interviewAt={null} />);
+    expect(
+      screen.getByText('Set the interview date to plan your weeks.'),
+    ).toBeInTheDocument();
+  });
+
+  it('is a vertical list on narrow screens and one row on lg+', () => {
     render(<RoadmapTimeline roadmap={roadmap} interviewAt={null} />);
     const rail = screen.getByTestId('roadmap-timeline');
-    expect(rail).toHaveClass('flex-col', 'lg:flex-row');
+    expect(rail).toHaveClass('flex-col', 'lg:grid', 'lg:grid-flow-col');
+  });
+
+  it('renders the action bar inside the track', () => {
+    render(
+      <RoadmapTimeline
+        roadmap={roadmap}
+        interviewAt={null}
+        actions={<button type="button">Start simulation</button>}
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Start simulation' }),
+    ).toBeInTheDocument();
   });
 });

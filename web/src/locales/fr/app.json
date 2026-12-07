@@ -477,6 +477,13 @@
     "regenerateError": "Impossible de régénérer : réessayez dans une minute.",
     "regenerating": "Régénération…",
     "retrying": "Nouvelle tentative…",
+    "score": {
+      "explanation": "Une IA lit votre CV et l’offre, puis estime de 0 à 100 à quel point votre CV couvre ce que l’offre demande. C’est une estimation, pas une probabilité d’embauche.",
+      "how": "Comment est-il calculé ?",
+      "partial": "Correspondance partielle",
+      "strong": "Bonne correspondance",
+      "weak": "Correspondance faible"
+    },
     "sources": "Sources",
     "sourcesModal": {
       "close": "Fermer les sources",
@@ -504,9 +511,9 @@
       "title": "À aborder pendant votre entretien"
     },
     "timeline": {
-      "goal": "Objectif : prêt pour le poste",
-      "goalBy": "Prêt pour le poste d’ici le {{date}}",
-      "matchScore": "Score de compatibilité",
+      "goalDate": "le {{date}}",
+      "goalNoDate": "Fixez la date d’entretien pour planifier vos semaines.",
+      "goalTitle": "Prêt pour l’entretien",
       "matchScoreValue": "Score de compatibilité {{score}} %"
     },
     "topic": {

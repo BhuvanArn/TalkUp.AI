@@ -20,11 +20,10 @@ export const PRIORITY_STYLES: Record<RoadmapTopic['priority'], string> = {
 };
 
 /**
- * One milestone card under a roadmap timeline node. Token-only styling.
- * Width is driven by the timeline column; the card fills it. The rationale is
- * clamped to a few lines so a long sentence keeps the card a bounded height —
- * otherwise the two stacked zig-zag halves would exceed the frame and force a
- * vertical scrollbar. When the text is actually clamped, the card becomes a
+ * One step card of the roadmap path: a white card on the grey track (Figma
+ * R1). Token-only styling. Width is driven by the path column; the card fills
+ * it. The rationale is clamped to a few lines so the cards of one row keep a
+ * bounded, even height. When the text is actually clamped, the card becomes a
  * button that opens a popover with the full title + rationale, so nothing is
  * permanently hidden.
  */
@@ -93,10 +92,10 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
   );
 
   return (
-    <div ref={rootRef} className="relative w-full">
+    <div ref={rootRef} className="relative h-full w-full">
       <article
         ref={articleRef}
-        className={`bg-surface-raised border-border flex w-full flex-col gap-2 rounded-2xl border p-4 ${
+        className={`bg-surface-card rounded-card flex h-full w-full flex-col gap-2 border border-transparent p-4 ${
           isTruncated
             ? 'hover:border-accent cursor-pointer transition-colors'
             : ''
@@ -157,7 +156,7 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
           tabIndex={-1}
           role="region"
           aria-label={t('roadmap.topic.details', { title: topic.title })}
-          className="bg-surface-raised border-border absolute top-0 left-0 z-30 flex w-[min(20rem,80vw)] min-w-full flex-col gap-2 rounded-2xl border p-4 shadow-lg"
+          className="bg-surface-card border-border rounded-card absolute top-0 left-0 z-30 flex w-[min(20rem,80vw)] min-w-full flex-col gap-2 border p-4 shadow-lg"
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-label-s text-text-weaker">

@@ -1,6 +1,7 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { InterviewDatePill } from '@/components/molecules/interview-date-pill';
+import { RoadmapScoreCard } from '@/components/molecules/roadmap-score-card';
 import { RoadmapSourcesModal } from '@/components/organisms/roadmap-sources-modal';
 import { RoadmapTalkingPoints } from '@/components/organisms/roadmap-talking-points';
 import { RoadmapTimeline } from '@/components/organisms/roadmap-timeline';
@@ -207,20 +208,26 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     <>
       <RoadmapShell
         header={
-          <div className="flex w-full min-w-0 flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-h1 text-text-idle">{heading}</h1>
-              {roadmap.summary && (
-                <p className="text-body-m text-text-weak mt-1">
-                  {roadmap.summary}
-                </p>
-              )}
+          // Figma R1: the title takes the full width; under it, the summary
+          // (kept to about two lines) and the interview pill on the left, the
+          // match score in its own card on the right.
+          <div className="flex w-full min-w-0 flex-col gap-2">
+            <h1 className="text-h1 text-text-idle">{heading}</h1>
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+              <div className="flex min-w-0 flex-[1_1_22rem] flex-col items-start gap-4">
+                {roadmap.summary && (
+                  <p className="text-body-m text-text-weak max-w-[38rem]">
+                    {roadmap.summary}
+                  </p>
+                )}
+                <InterviewDatePill
+                  applicationId={applicationId}
+                  interviewAt={application?.interviewAt ?? null}
+                  topicsCount={roadmap.topics.length}
+                />
+              </div>
+              {!isEmpty && <RoadmapScoreCard score={roadmap.match_score} />}
             </div>
-            <InterviewDatePill
-              applicationId={applicationId}
-              interviewAt={application?.interviewAt ?? null}
-              topicsCount={roadmap.topics.length}
-            />
           </div>
         }
       >
