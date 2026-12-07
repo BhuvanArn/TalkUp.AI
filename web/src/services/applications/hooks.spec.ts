@@ -3,7 +3,12 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPLICATIONS_QUERY_KEY, useUpdateApplicationStatus } from './hooks';
+import {
+  APPLICATIONS_QUERY_KEY,
+  PENDING_SCORE_POLL_MS,
+  pollWhilePending,
+  useUpdateApplicationStatus,
+} from './hooks';
 import { fetchApplications, updateApplicationStatus } from './http';
 import type { Application } from './types';
 
@@ -26,6 +31,7 @@ const application: Application = {
   interviewAt: null,
   updatedAt: '2026-07-08T00:00:00.000Z',
   matchScore: null,
+  matchScoreStatus: 'failed',
 };
 
 const renderWithClient = () => {
@@ -51,6 +57,21 @@ const cachedStatus = (queryClient: QueryClient, applicationId: string) =>
   queryClient
     .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
     ?.find((app) => app.applicationId === applicationId)?.status;
+
+describe('pollWhilePending', () => {
+  it('re-reads the list every 4 s while a score is pending, and stops after', () => {
+    const pending = { ...application, matchScoreStatus: 'pending' as const };
+    const ready = {
+      ...application,
+      matchScore: 70,
+      matchScoreStatus: 'ready' as const,
+    };
+    expect(pollWhilePending([ready, pending])).toBe(PENDING_SCORE_POLL_MS);
+    expect(PENDING_SCORE_POLL_MS).toBe(4000);
+    expect(pollWhilePending([ready])).toBe(false);
+    expect(pollWhilePending(undefined)).toBe(false);
+  });
+});
 
 describe('useUpdateApplicationStatus', () => {
   beforeEach(() => {

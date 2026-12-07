@@ -17,11 +17,22 @@ import type {
 
 export const APPLICATIONS_QUERY_KEY = ['applications'] as const;
 
+/** How often the list is re-read while a match score is being generated. */
+export const PENDING_SCORE_POLL_MS = 4000;
+
+/** Re-read the list while a score is pending (the server generates it in the
+ * background), and stop as soon as none is. */
+export const pollWhilePending = (data: Application[] | undefined) =>
+  data?.some((app) => app.matchScoreStatus === 'pending')
+    ? PENDING_SCORE_POLL_MS
+    : false;
+
 export const useApplications = (options?: { enabled?: boolean }) =>
   useQuery({
     queryKey: APPLICATIONS_QUERY_KEY,
     queryFn: fetchApplications,
     enabled: options?.enabled,
+    refetchInterval: (query) => pollWhilePending(query.state.data),
   });
 
 export const useCreateApplication = () => {

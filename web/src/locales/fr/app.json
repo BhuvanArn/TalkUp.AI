@@ -151,6 +151,7 @@
       "interview": "Entretien",
       "interviewNotSet": "À fixer",
       "match": "Compatibilité",
+      "matchPending": "Calcul en cours",
       "none": "Aucun",
       "role": "Poste",
       "status": "Statut",

@@ -114,6 +114,23 @@ export const ApplicationsTable = ({
     return none;
   };
 
+  // The score is generated in the background after creation: a small ring
+  // while it comes (stopped under reduced motion), the number once it lands.
+  const matchCell = (app: Application) => {
+    if (app.matchScore !== null)
+      return formatPercent(app.matchScore, intlLocale);
+    if (app.matchScoreStatus !== 'pending') return none;
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="border-surface-raised border-t-accent inline-block h-3.5 w-3.5 rounded-full border-2 align-[-2px] motion-safe:animate-spin"
+        />
+        <span className="sr-only">{t('applications.table.matchPending')}</span>
+      </>
+    );
+  };
+
   const company = (app: Application) =>
     app.companyName ?? t('applications.card.unknownCompany');
   const role = (app: Application) =>
@@ -205,9 +222,7 @@ export const ApplicationsTable = ({
                   {interviewCell(app)}
                 </td>
                 <td className="h-10 px-4 whitespace-nowrap">
-                  {app.matchScore === null
-                    ? none
-                    : formatPercent(app.matchScore, intlLocale)}
+                  {matchCell(app)}
                 </td>
                 <td className="text-text-weak h-10 px-4 whitespace-nowrap">
                   {ago(app.updatedAt)}

@@ -17,6 +17,7 @@ const app = (overrides: Partial<Application>): Application => ({
   interviewAt: null,
   updatedAt: '2026-12-01T00:00:00.000Z',
   matchScore: null,
+  matchScoreStatus: 'failed',
   ...overrides,
 });
 
@@ -28,6 +29,7 @@ const apps = [
     status: 'interview',
     interviewAt: '2026-12-11T09:00:00.000Z',
     matchScore: 81,
+    matchScoreStatus: 'ready',
   }),
   app({ applicationId: '3', companyName: 'Leboncoin', status: 'interview' }),
 ];
@@ -40,6 +42,42 @@ const companyCells = () =>
     .map((row) => within(row).getAllByRole('cell')[0].textContent);
 
 describe('ApplicationsTable', () => {
+  it('shows a loading ring while the score is calculated, and an empty cell when none is coming', () => {
+    render(
+      <ApplicationsTable
+        applications={[
+          app({
+            applicationId: '1',
+            companyName: 'Qonto',
+            matchScoreStatus: 'pending',
+          }),
+          app({
+            applicationId: '2',
+            companyName: 'Alan',
+            matchScoreStatus: 'failed',
+          }),
+        ]}
+        sortKey="company"
+        sortDir="asc"
+        onSortChange={vi.fn()}
+        onOpenTraining={vi.fn()}
+      />,
+    );
+    const matchCell = (company: string) =>
+      within(
+        table().getByRole('row', { name: new RegExp(company) }),
+      ).getAllByRole('cell')[4];
+    expect(matchCell('Qonto')).toHaveTextContent('Calculating');
+    // The ring stops under reduced motion (motion-safe).
+    expect(
+      matchCell('Qonto').querySelector('[class*="motion-safe:animate-spin"]'),
+    ).not.toBeNull();
+    expect(matchCell('Alan')).toHaveTextContent('None');
+    expect(
+      matchCell('Alan').querySelector('[class*="animate-spin"]'),
+    ).toBeNull();
+  });
+
   it('sorts by the given column and marks it with aria-sort', () => {
     render(
       <ApplicationsTable
