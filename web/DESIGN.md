@@ -179,6 +179,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - Light: white or `surface` with a `border` hairline, `rounded-card`.
 - Dark: cards inside a raised column are inset wells (`bg-surface-card` → `#111c31`) with a `border` hairline.
+- Exception, step cards on a grey track (roadmap path, Figma R1): `bg-surface-card` on `bg-surface-raised`, no hairline; the surface step separates them, like the board columns.
 
 ### Navigation and shell
 

@@ -13,6 +13,9 @@ interface MatchGaugeProps {
  * (Figma R1, ring 206:200 / 206:207). */
 const STARTER_STUB = 8;
 
+/** From this score the ring (and the roadmap score card) turns success green. */
+export const STRONG_MATCH_SCORE = 70;
+
 const SIZES = {
   // `viewBox` is fixed at 80; the stroke scales with the box.
   lg: { box: 'h-20 w-20', label: 'text-h6' },
@@ -36,7 +39,7 @@ export const MatchGauge = ({ score, size = 'lg' }: MatchGaugeProps) => {
   const strokeDashoffset = circumference - (drawn / 100) * circumference;
   const ringColor = isEmpty
     ? 'text-text-weakest'
-    : normalized >= 70
+    : normalized >= STRONG_MATCH_SCORE
       ? 'text-success'
       : 'text-accent';
   const { box, label } = SIZES[size];
@@ -47,7 +50,7 @@ export const MatchGauge = ({ score, size = 'lg' }: MatchGaugeProps) => {
         className={`${box} -rotate-90 transform ${ringColor}`}
         viewBox="0 0 80 80"
         role="img"
-        aria-label={t('roadmap.timeline.matchScoreValue', {
+        aria-label={t('roadmap.score.value', {
           score: normalized,
         })}
       >

@@ -69,7 +69,7 @@ describe('RoadmapTimeline', () => {
     expect(rail).toHaveClass('flex-col', 'lg:grid', 'lg:grid-flow-col');
   });
 
-  it('renders the action bar inside the track', () => {
+  it('renders the action bar it is given', () => {
     render(
       <RoadmapTimeline
         roadmap={roadmap}

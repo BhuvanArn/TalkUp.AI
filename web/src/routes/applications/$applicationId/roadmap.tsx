@@ -209,8 +209,9 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
       <RoadmapShell
         header={
           // Figma R1: the title takes the full width; under it, the summary
-          // (kept to about two lines) and the interview pill on the left, the
-          // match score in its own card on the right.
+          // (its width capped so a one-sentence summary wraps to about two
+          // lines) and the interview pill on the left, the match score in its
+          // own card on the right.
           <div className="flex w-full min-w-0 flex-col gap-2">
             <h1 className="text-h1 text-text-idle">{heading}</h1>
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">

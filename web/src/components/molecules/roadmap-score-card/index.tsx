@@ -1,6 +1,7 @@
-import { MatchGauge } from '@/components/atoms/match-gauge';
+import { MatchGauge, STRONG_MATCH_SCORE } from '@/components/atoms/match-gauge';
+import { useDismiss } from '@/hooks/ui/useDismiss';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface RoadmapScoreCardProps {
@@ -10,10 +11,14 @@ interface RoadmapScoreCardProps {
 
 type Band = 'strong' | 'partial' | 'weak';
 
-/** 70 and up reads as a strong match (green card, like the ring), 50-69 as
- * partial, below 50 as weak. Only "strong" is tinted: green means success. */
-export const scoreBand = (score: number): Band =>
-  score >= 70 ? 'strong' : score >= 50 ? 'partial' : 'weak';
+/** Rounded like the ring, so the card and the ring always agree: 70 and up
+ * reads as a strong match (green card, green ring), 50-69 as partial, below
+ * 50 as weak. Only "strong" is tinted: green means success. */
+export const scoreBand = (score: number): Band => {
+  const rounded = Math.round(score);
+  if (rounded >= STRONG_MATCH_SCORE) return 'strong';
+  return rounded >= 50 ? 'partial' : 'weak';
+};
 
 const BAND_LABEL_KEYS = {
   strong: 'roadmap.score.strong',
@@ -34,33 +39,15 @@ export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
   const panelId = useId();
   const band = scoreBand(score);
 
-  // Close on Escape (focus back on the button) or on a click outside.
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    const onClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onClick);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onClick);
-    };
-  }, [isOpen]);
+  useDismiss(rootRef, isOpen, (cause) => {
+    setIsOpen(false);
+    if (cause === 'escape') buttonRef.current?.focus();
+  });
 
   return (
     <div
       ref={rootRef}
       data-testid="roadmap-score-card"
-      data-band={band}
       className={`rounded-card relative flex w-full items-center gap-4 border px-5 py-4 sm:w-auto ${
         band === 'strong'
           ? 'border-success-weak bg-success-weaker'

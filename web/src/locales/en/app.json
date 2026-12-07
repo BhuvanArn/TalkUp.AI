@@ -482,6 +482,7 @@
       "how": "How is it calculated?",
       "partial": "Partial match",
       "strong": "Strong match",
+      "value": "Match score {{score}}%",
       "weak": "Weak match"
     },
     "sources": "Sources",
@@ -513,8 +514,7 @@
     "timeline": {
       "goalDate": "on {{date}}",
       "goalNoDate": "Set the interview date to plan your weeks.",
-      "goalTitle": "Ready for the interview",
-      "matchScoreValue": "Match score {{score}}%"
+      "goalTitle": "Ready for the interview"
     },
     "topic": {
       "details": "{{title}} details",

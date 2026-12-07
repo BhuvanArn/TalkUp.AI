@@ -1,3 +1,4 @@
+import { useDismiss } from '@/hooks/ui/useDismiss';
 import type { RoadmapTopic } from '@/services/applications/types';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -65,23 +66,7 @@ export const RoadmapTopicCard = ({ step, topic }: RoadmapTopicCardProps) => {
   }, [isOpen]);
 
   // Close the popover on outside-click or Escape.
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
-    };
-    const onClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onClick);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onClick);
-    };
-  }, [isOpen]);
+  useDismiss(rootRef, isOpen, () => setIsOpen(false));
 
   const priorityChip = (
     <span

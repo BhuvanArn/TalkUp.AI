@@ -482,6 +482,7 @@
       "how": "Comment est-il calculé ?",
       "partial": "Correspondance partielle",
       "strong": "Bonne correspondance",
+      "value": "Score de compatibilité {{score}} %",
       "weak": "Correspondance faible"
     },
     "sources": "Sources",
@@ -513,8 +514,7 @@
     "timeline": {
       "goalDate": "le {{date}}",
       "goalNoDate": "Fixez la date d’entretien pour planifier vos semaines.",
-      "goalTitle": "Prêt pour l’entretien",
-      "matchScoreValue": "Score de compatibilité {{score}} %"
+      "goalTitle": "Prêt pour l’entretien"
     },
     "topic": {
       "details": "Détails : {{title}}",
