@@ -6,7 +6,7 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
-import { applicationName } from '@/utils/applicationName';
+import { applicationName, applicationSubtitle } from '@/utils/applicationName';
 import { dateInputToIso, isoToDateInput } from '@/utils/time';
 import { useDraggable } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
@@ -177,9 +177,10 @@ export const ApplicationCard = ({
             </span>
             <span className="text-body-s text-text-idle block truncate">
               <Highlight
-                text={
-                  application.jobTitle ?? t('applications.card.unknownRole')
-                }
+                text={applicationSubtitle(
+                  application,
+                  t('applications.card.unknownRole'),
+                )}
                 query={highlight}
               />
             </span>

@@ -1,4 +1,5 @@
 import type { Application } from '@/services/applications/types';
+import { formatJobAtCompany } from '@/utils/jobAtCompany';
 
 /** Longest name the server accepts, once trimmed (UpdateApplicationStatusDto). */
 export const CUSTOM_NAME_MAX_LENGTH = 120;
@@ -11,3 +12,28 @@ export const CUSTOM_NAME_MAX_LENGTH = 120;
 export const applicationName = (
   app: Pick<Application, 'customName' | 'companyName'>,
 ): string | null => app.customName?.trim() || app.companyName || null;
+
+/**
+ * Longer label of an application, where there is room for the offer: the name
+ * the user gave it, else "Job title at Company". Empty when nothing is known.
+ * Call it at render time so it follows language changes.
+ */
+export const applicationTitle = (
+  app: Pick<Application, 'customName' | 'jobTitle' | 'companyName'>,
+): string =>
+  app.customName?.trim() || formatJobAtCompany(app.jobTitle, app.companyName);
+
+/**
+ * Second line under `applicationName` on cards and in the table: the job
+ * title, led by the company once the application is renamed, so a custom name
+ * never hides which company the offer is from.
+ */
+export const applicationSubtitle = (
+  app: Pick<Application, 'customName' | 'jobTitle' | 'companyName'>,
+  roleFallback: string,
+): string => {
+  const role = app.jobTitle || roleFallback;
+  return app.customName?.trim() && app.companyName
+    ? `${app.companyName} · ${role}`
+    : role;
+};
