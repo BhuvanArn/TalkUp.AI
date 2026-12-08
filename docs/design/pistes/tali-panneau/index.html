@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tali : le panneau qui pousse la page</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-08. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups: the signed-in shell, drawn with the app tokens ---- */
+      .mock { --nav: 256px; --panel: 0px; position: relative; display: grid; grid-template-columns: var(--nav) 1fr var(--panel); width: 1440px; height: 800px; overflow: hidden; background: var(--color-surface-sidebar); color: var(--color-text); font-size: 14px; }
+      .mock.m390 { width: 390px; height: 780px; grid-template-columns: 1fr; border: 1px solid var(--color-border); border-radius: 24px; }
+      .mock .nav { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-right: 1px solid var(--color-border); }
+      .mock.framed .nav { border-right: 0; }
+      .mock .logo { display: flex; align-items: center; justify-content: space-between; height: 32px; font: 700 22px/1 var(--font-display); color: var(--color-accent); letter-spacing: .02em; }
+      .mock .logo b { display: inline-block; width: 26px; height: 26px; border-radius: 6px; background: var(--color-accent); margin-right: 8px; vertical-align: -5px; }
+      .mock .ico { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-button); color: var(--color-text-idle); }
+      .mock .ico svg, .mock .navitem svg { width: 18px; height: 18px; }
+      .mock .ask { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-button); background: var(--color-background); font: 500 14px/1 var(--font-display); color: var(--color-text); }
+      .mock .ask.on { border-color: var(--color-accent); background: var(--color-accent-weaker); }
+      .mock .rail .ask { width: 40px; justify-content: center; padding: 0; margin-left: -4px; }
+      .mock hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--color-border); }
+      .mock .navitem { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 12px; border-radius: var(--radius-button); color: var(--color-text-idle); font: 500 14px/1 var(--font-display); }
+      .mock .navitem.on { background: var(--color-surface-sidebar-active); color: var(--color-text-active); }
+      .mock .rail .navitem { width: 32px; padding: 0; justify-content: center; }
+      .mock .me { margin-top: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+      .mock .me i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font: 600 12px/1 var(--font-display); font-style: normal; }
+      .mock .page { position: relative; min-width: 0; overflow: hidden; background: var(--color-white); padding: 32px 24px; }
+      .mock.framed .page { margin: 8px 0 8px 0; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+      .mock.framed:not(.open) .page { margin-right: 8px; }
+      .mock h3.title { margin: 0; font: 700 28px/1.2 var(--font-display); }
+      .mock .sub { margin: 4px 0 20px; font-size: 13px; color: var(--color-text-weaker); }
+      .mock .cta { position: absolute; top: 32px; right: 24px; height: 40px; padding: 0 16px; display: flex; align-items: center; border-radius: var(--radius-button); background: var(--color-accent); color: var(--color-on-accent); font: 500 14px/1 var(--font-display); white-space: nowrap; }
+      .mock .cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; height: 620px; }
+      .mock .col { padding: 12px; border-radius: var(--radius-card); background: var(--color-surface-raised); }
+      .mock .col h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 600 13px/1 var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-weak); }
+      .mock .dot { width: 8px; height: 8px; border-radius: 50%; }
+      .mock .card { margin-bottom: 10px; padding: 12px; border-radius: var(--radius-card); background: var(--color-surface-card); border: 1px solid var(--color-border); }
+      .mock .card b { display: block; font: 600 15px/1.3 var(--font-display); }
+      .mock .card > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--color-text-weaker); }
+      .mock .card em { display: block; margin-top: 10px; font-style: normal; font-weight: 600; font-size: 13px; color: var(--color-text-link); }
+      .mock .panel { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--color-surface-sidebar); }
+      .mock .phead { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 8px 0 16px; }
+      .mock .phead p { margin: 0; line-height: 1.2; }
+      .mock .phead .n { font: 600 16px/1.2 var(--font-display); }
+      .mock .phead .r { font-size: 12px; color: var(--color-text-weaker); }
+      .mock .phead .sp { flex: 1; }
+      .mock .pbody { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
+      .mock .pbody h5 { margin: 16px 0 4px; font: 600 20px/1.3 var(--font-display); }
+      .mock .pbody p { margin: 0; color: var(--color-text-weaker); }
+      .mock .pbody .lab { margin: 24px 0 8px; font-size: 13px; font-weight: 600; color: var(--color-text-weak); }
+      .mock .sugg { margin-top: 8px; padding: 9px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-button); background: var(--color-background); font-weight: 500; }
+      .mock .pfoot { padding: 12px 16px 16px; }
+      .mock .chip { display: inline-flex; align-items: center; gap: 8px; height: 28px; margin-bottom: 8px; padding: 0 8px; border-radius: var(--radius-button); background: var(--color-surface-raised); font-size: 13px; color: var(--color-text-weak); }
+      .mock .field { display: flex; gap: 8px; }
+      .mock .field > span { flex: 1; height: 40px; display: flex; align-items: center; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; background: var(--color-background); color: var(--color-text-weaker); }
+      .mock .field i { width: 40px; height: 40px; border-radius: var(--radius-button); background: var(--color-surface-raised); }
+      .mock .grip { position: absolute; left: 0; top: 50%; width: 4px; height: 40px; margin-top: -20px; border-radius: 2px; background: var(--color-border-strong); }
+      .mock .fab { position: absolute; right: 24px; bottom: 24px; }
+      .mock .dock { position: absolute; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); font: 500 14px/1 var(--font-display); box-shadow: 0 2px 8px rgb(0 0 0 / .08); }
+      .mock .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 96px; display: flex; flex-direction: column; border-radius: 16px 16px 0 0; border-top: 1px solid var(--color-border); background: var(--color-surface-sidebar); box-shadow: 0 -8px 24px rgb(0 0 0 / .12); }
+      .mock .sheet::before { content: ""; align-self: center; width: 40px; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--color-border-strong); }
+      .mock .full { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--color-surface-sidebar); }
+      .mock .back { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; font-size: 13px; color: var(--color-text-link); border-bottom: 1px solid var(--color-border); }
+      .mock .scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .35); }
+      .tali .face { fill: var(--color-accent); }
+      .tali .fd { fill: var(--color-on-accent); }
+      .tali .ft { fill: none; stroke: var(--color-on-accent); stroke-width: 4; stroke-linecap: round; }
+      .tali svg { display: block; }
+      .mocks { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 16px; }
+      .mocks figure { margin: 0; }
+      .mocks figcaption { margin-top: 6px; font-size: 13px; color: var(--color-text-weak); }
+      .anim { display: flex; gap: 8px; align-items: center; margin: 0 16px; font-size: 13px; color: var(--color-text-weak); }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Tali : le panneau qui pousse la page</h1>
+        <p class="meta">Pistes de design du 2026-12-08</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> app connectée, bureau d'abord (1440 px, toutes les pages), téléphone 390 px en secours tant que la coque mobile M1 n'existe pas.</p>
+        <p><strong>Utilisatrice :</strong> Léa Martin, cinq candidatures, un entretien chez Qonto jeudi ; elle travaille sur la page et veut demander quelque chose à Tali sans la quitter.</p>
+        <p><strong>Tâche principale :</strong> parler à Tali en gardant sous les yeux ce dont elle parle (la colonne Entretien, la feuille de route).</p>
+        <p><strong>Le concept, remis en question :</strong> faut-il un panneau de chat ? Pour les questions ouvertes oui, l'IA discrète et les actions en ligne viendront ailleurs (ai-assistant-ux §1). Le vrai défaut d'aujourd'hui est ailleurs : la fenêtre flottante cache la colonne « Refusée » et le bouton flottant masque des cartes. Une colonne qui pousse la page ne cache rien.</p>
+        <p><strong>Registre Figma :</strong> backlog G2 / B / G7 (168:6 après 168:345, brainstorm 235:272, G7 215:296), et la seule entrée « Ask Tali » de G1 (164:6). Les reçus d'action de G2 attendent la tranche 4 de l’issue 237 : hors périmètre.</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure><img src="avant-light-fr-1440.png" alt="Aujourd'hui : la fenêtre flottante de Tali recouvre la colonne Refusée" /><figcaption>Aujourd'hui, clair, 1440 px : la fenêtre recouvre la 4e colonne</figcaption></figure>
+        <figure><img src="avant-dark-fr-1440.png" alt="Aujourd'hui, sombre" /><figcaption>Aujourd'hui, sombre, 1440 px</figcaption></figure>
+        <figure><img src="avant-light-fr-390.png" alt="Aujourd'hui, 390 px : la fenêtre flotte sur la barre latérale" /><figcaption>Aujourd'hui, 390 px (coque M1 absente)</figcaption></figure>
+        <figure><img src="ref-figma-b.png" alt="Figma B : la page dans une fenêtre bordée, la nav en rail, Tali à droite" /><figcaption>Figma B (168:6), la décision du backlog</figcaption></figure>
+        <figure><img src="ref-figma-g2.png" alt="Figma G2 : Ask Tali en haut de la nav et reçus d'action" /><figcaption>Figma G2 : « Ask Tali » (G1) et reçus d'action (tranche 4)</figcaption></figure>
+      </section>
+
+      <div class="pistes">
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : la colonne du Figma</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Appliquer la décision B du Figma telle quelle : Tali ouvre une colonne de 432 px qui pousse la page, la nav passe en rail et la page se range dans une fenêtre bordée.</dd></div>
+              <div><dt>Idée forte</dt><dd>La page ne bouge pas de place, elle rétrécit : l'outil (dans son cadre) et l'assistant (sur le fond de la coque) se lisent comme deux choses distinctes.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li><a href="https://support.microsoft.com/office/copilot-in-word">Copilot dans Word</a> : le volet ancré pousse le document au lieu de le couvrir, on le reprend.</li>
+                <li><a href="https://linear.app">Linear</a> : la page posée dans un cadre arrondi sur le fond de la nav, on reprend le cadre ; on laisse ses ombres.</li>
+                <li><a href="https://www.notion.com/product/ai">Notion AI</a> : la colonne de chat se rouvre avec sa conversation, on garde l'état à la fermeture.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Région commune (Gestalt) : un cadre de 12 px pour la page et le même fond pour la nav et Tali ; Fitts : « Demander à Tali » en haut de la nav, cible de 40 px, toujours au même endroit.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Rail 64 px, panneau 432 px, cadre 8 px de marge et 12 px de rayon : à 1440 la page garde 928 px, les 4 colonnes tiennent.</li>
+                <li>Ouverture et fermeture en 240 ms ; aucune animation avec mouvement réduit.</li>
+                <li>La nav retrouve son état d'avant à la fermeture, sauf si Léa l'a dépliée entre-temps.</li>
+                <li>Moins de 1024 px : le panneau se pose par-dessus la page (432 px, ombre) ; à 390 il prend tout l'écran.</li>
+                <li>Texte sur la coque 14,6:1 clair, 12,9:1 sombre ; le cadre (1,3:1) est décoratif, la page reste distincte par son fond.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Le rail cache les libellés et la liste des candidatures pendant l'échange ; un clic sur l'icône du rail le déplie.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd><ul>
+                <li>En-tête : l'avatar, « Tali » et son rôle de la PR 243 à la place de « New chat with Tali », et pas de bouton « agrandir » (aucun mode plein écran à ce jour).</li>
+                <li>Contenu : l'accueil de la PR 243 (piste B de G6) remplace « How can I help? ».</li>
+                <li>Les icônes du rail reçoivent un nom accessible (elles n'en avaient pas).</li>
+                <li>« Ask Tali » remplace aussi l'entrée « Assistant » de la nav, qui menait à une page d'explication.</li>
+              </ul></dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="mocks">
+              <figure><div data-mock='{"nav":"rail","panel":432,"frame":true,"trigger":"ask"}'></div><figcaption>1440 · ouvert</figcaption></figure>
+              <figure><div data-mock='{"nav":"full","panel":0,"frame":false,"trigger":"ask"}'></div><figcaption>1440 · fermé : la nav et la page d'aujourd'hui, « Demander à Tali » en haut</figcaption></figure>
+              <figure><div data-mock='{"phone":true,"mode":"full"}'></div><figcaption>390 · plein écran</figcaption></figure>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : la nav ne bouge pas</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Ouvrir Tali sans toucher à la nav ni à la place de Léa : seule la page cède de la largeur, dans une coque toujours encadrée.</dd></div>
+              <div><dt>Idée forte</dt><dd>Le cadre de 12 px est permanent sur toutes les pages : rien n'apparaît à l'ouverture, seule la colonne de Tali glisse.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li><a href="https://workspace.google.com/products/gmail/">Gemini dans Gmail</a> : le panneau pousse la boîte sans replier la nav, on le reprend.</li>
+                <li><a href="https://m3.material.io/components/bottom-sheets">Feuille Material 3</a> : sur téléphone, la page reste visible au-dessus, on la reprend ; on laisse les crans multiples.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Constance (Jakob) : la nav reste là où Léa l'a laissée ; Miller : moins d'éléments qui changent à la fois.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Nav 256 px, panneau 360 px : à 1440 la page garde 808 px, la 4e colonne passe sous le pli horizontal.</li>
+                <li>390 : feuille à 88 % de hauteur, poignée 40 × 4 px, fermeture par glisser ou ×.</li>
+                <li>Déclencheur provisoire : « Demander à Tali » ancré en bas à droite du cadre, il ne recouvre plus de carte.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Panneau plus étroit (les suggestions passent sur deux lignes) et G1 reste à faire : il faudra déplacer le déclencheur une seconde fois.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>S'écarte de B (nav repliée à l'ouverture) et de G1 (entrée dans la nav) : demande l'accord de la designer.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="mocks">
+              <figure><div data-mock='{"nav":"full","panel":360,"frame":true,"trigger":"dock"}'></div><figcaption>1440 · ouvert</figcaption></figure>
+              <figure><div data-mock='{"nav":"full","panel":0,"frame":true,"trigger":"dock"}'></div><figcaption>1440 · fermé : cadre permanent, déclencheur ancré</figcaption></figure>
+              <figure><div data-mock='{"phone":true,"mode":"sheet"}'></div><figcaption>390 · feuille</figcaption></figure>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : une colonne à sa mesure</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Laisser Léa régler la place de Tali : on tire le bord du panneau, ou on l'élargit pour travailler une réponse longue à côté de la page.</dd></div>
+              <div><dt>Idée forte</dt><dd>Le bord gauche du panneau se tire de 360 à 640 px et la largeur est retenue ; « Élargir » partage l'écran à parts égales.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li><a href="https://code.visualstudio.com/docs/copilot/chat/copilot-chat">Copilot Chat dans VS Code</a> : la barre secondaire redimensionnable et retenue, on la reprend.</li>
+                <li><a href="https://openai.com/index/introducing-canvas/">ChatGPT Canvas</a> : le partage 50/50 pour travailler un texte, on le reprend en mode « Élargir » ; on laisse l'édition à deux.</li>
+                <li><a href="https://github.com/features/copilot">Copilot sur github.com</a> : du panneau à la vue immersive en un clic.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Contrôle de l'utilisateur (Nielsen) : la largeur est la sienne ; Fitts : la poignée fait 8 px de zone active sur toute la hauteur.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Rail 64 px, panneau 360 à 640 px, réglable au clavier (flèches par pas de 16 px sur la poignée, rôle separator).</li>
+                <li>Élargi : la page et Tali à 50 / 50 du reste.</li>
+                <li>390 : plein écran avec un lien « Retour aux candidatures » qui nomme la page.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Plus de code et d'états à tester (poignée, largeur retenue, mode élargi) pour un usage qui n'existe qu'avec des réponses longues ou des reçus d'action.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Reprend le bouton « agrandir » du Figma B, que A laisse de côté ; la poignée n'est pas dans le Figma.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="mocks">
+              <figure><div data-mock='{"nav":"rail","panel":432,"frame":true,"trigger":"ask","grip":true,"expand":true}'></div><figcaption>1440 · ouvert, poignée sur le bord gauche</figcaption></figure>
+              <figure><div data-mock='{"nav":"rail","panel":688,"frame":true,"trigger":"ask","grip":true,"expand":true}'></div><figcaption>1440 · élargi (50 / 50)</figcaption></figure>
+              <figure><div data-mock='{"phone":true,"mode":"back"}'></div><figcaption>390 · plein écran avec retour nommé</figcaption></figure>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste A : c'est la décision du Figma, et l'entrée « Demander à Tali » de G1 coûte peu (un bouton) alors qu'un déclencheur provisoire serait déplacé une seconde fois. C reste une bonne suite quand les reçus d'action (tranche 4) rendront les réponses plus longues.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Faire l'entrée « Ask Tali » de G1 dans cette PR (A) ou garder un déclencheur provisoire (B) ? Le reste de G1 (« Connecter des comptes » dans les paramètres, icône pleine) reste à part.</li>
+          <li>Le cadre de 12 px : seulement quand Tali est ouvert (A, comme le Figma) ou sur toutes les pages (B) ?</li>
+          <li>Téléphone : plein écran (A) ou feuille (B) ? À revoir avec la barre d'onglets M1, qui donnera un onglet Tali.</li>
+          <li>La page <code>/ai-chat</code> n'explique plus rien d'utile : on la garde comme lien qui ouvre Tali (A), ou on la supprime ?</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <p>2026-12-08 : piste A par défaut (Figma), en attente de validation par Bhuvan. Raison : G2 / B / G7 est un item du backlog, la piste A applique donc la décision Figma ; Bhuvan a demandé d'avancer pendant la nuit plutôt que de s'arrêter à la phase 3.</p>
+        <ul>
+          <li>G1 : seule l'entrée « Demander à Tali » est faite, avec l'avatar ; elle remplace le bouton flottant et l'entrée « Assistant ».</li>
+          <li><code>/ai-chat</code> reste une route : elle ouvre Tali.</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+    <script>
+      // Mockups of the signed-in shell, built from one description per figure so every piste
+      // shows the same persona (Léa Martin) and the same five applications.
+      (() => {
+        const t = (fr, en) => `<span data-lang="fr">${fr}</span><span data-lang="en">${en}</span>`;
+        const ICON = {
+          apps: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M17 14v6M14 17h6"/>',
+          cv: '<path d="M7 3h8l4 4v14H7z"/><path d="M10 11h6M10 15h6"/>',
+          agenda: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+          notes: '<path d="M6 4h12v16H6z"/><path d="M9 9h6M9 13h6"/>',
+          side: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M10 5v14"/>',
+          collapse: '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>',
+          expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+          times: '<path d="M6 6l12 12M18 6L6 18"/>',
+          back: '<path d="M15 6l-6 6 6 6"/>',
+          bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+        };
+        const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+        const FACE = {
+          repos: '<circle class="fd" cx="23" cy="27" r="3.4"/><circle class="fd" cx="41" cy="27" r="3.4"/><path class="ft" d="M23 39 Q32 45 41 39"/>',
+          sourire: '<path class="ft" d="M18 29 Q23 22 28 29"/><path class="ft" d="M36 29 Q41 22 46 29"/><path class="ft" d="M20 38 Q32 49 44 38"/>',
+        };
+        const tali = (size, face = 'repos') => `<span class="tali"><svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="face" width="64" height="64" rx="15"/>${FACE[face]}</svg></span>`;
+        const btn = (k, fr, en) => `<span class="ico" role="img" aria-label="${fr}" title="${en}">${svg(k)}</span>`;
+
+        const nav = (rail, askOn, ask) => {
+          const items = [['apps', 'Candidatures', 'Applications', true], ['cv', 'Analyse de CV', 'CV Analysis'], ['agenda', 'Agenda', 'Agenda'], ['notes', 'Notes', 'Notes']];
+          const askEl = ask === 'ask' ? `<div class="ask${askOn ? ' on' : ''}">${tali(24)}${rail ? '' : t('Demander à Tali', 'Ask Tali')}</div><hr>` : '<hr>';
+          return `<div class="nav${rail ? ' rail' : ''}">
+            <div class="logo">${rail ? '<b></b>' : '<span><b></b>TALKUP</span>' + btn('side', 'Réduire', 'Collapse')}</div>
+            ${rail ? btn('side', 'Développer', 'Expand') : ''}
+            ${askEl}
+            ${items.map(([k, fr, en, on]) => `<div class="navitem${on ? ' on' : ''}">${svg(k)}${rail ? '' : t(fr, en)}</div>`).join('')}
+            <div class="me"><i>LM</i>${rail ? '' : '<span>Léa Martin<br><span style="color:var(--color-text-weaker)">lea@example.com</span></span>'}</div>
+          </div>`;
+        };
+        const card = (c, j) => `<div class="card"><b>${c}</b><span>${j}</span><em>${t('Reprendre l’entraînement', 'Resume training')}</em></div>`;
+        const page = (narrow) => `<div class="page">
+            <h3 class="title">${t('Candidatures', 'Applications')}</h3>
+            <p class="sub">${t('5 candidatures · 1 entretien à venir', '5 applications · 1 interview coming up')}</p>
+            <div class="cta">+ ${t('Nouvelle candidature', 'New application')}</div>
+            <div class="cols">
+              <div class="col"><h4><i class="dot" style="background:var(--color-status-sent)"></i>${t('Envoyée', 'Sent')}</h4>${card('Doctolib', 'Développeur full-stack React / Node')}${card('Alan', 'Développeuse front-end (stage de fin d’études)')}</div>
+              <div class="col"><h4><i class="dot" style="background:var(--color-warning)"></i>${t('Entretien', 'Interview')}</h4>${card('Qonto', 'Ingénieur logiciel backend (Go)')}</div>
+              <div class="col"><h4><i class="dot" style="background:var(--color-success)"></i>${t('Acceptée', 'Accepted')}</h4>${card('Ubisoft', 'Développeur gameplay C++')}</div>
+              <div class="col"><h4><i class="dot" style="background:var(--color-error)"></i>${t('Refusée', 'Rejected')}</h4>${card('OVHcloud', 'Ingénieur SRE')}</div>
+            </div>
+          </div>`;
+        const panelInner = ({ head = 'collapse', expand = false } = {}) => `
+            <div class="phead">${tali(32)}<p><span class="n">Tali</span><br><span class="r">${t('Votre coach d’entretien', 'Your interview coach')}</span></p><span class="sp"></span>
+              ${expand ? btn('expand', 'Élargir', 'Widen') : ''}${head === 'collapse' ? btn('collapse', 'Fermer Tali', 'Close Tali') : btn('times', 'Fermer Tali', 'Close Tali')}</div>
+            <div class="pbody">${tali(56, 'sourire')}
+              <h5>${t('Bonjour, je suis Tali', 'Hi, I’m Tali')}</h5>
+              <p>${t('Votre coach IA. Je vous aide à préparer vos entretiens, question par question.', 'Your AI coach. I help you prepare your interviews, one question at a time.')}</p>
+              <p class="lab">${t('Pour Qonto, jeudi 10 déc., 14:00', 'For Qonto, Thu, Dec 10, 2:00 PM')}</p>
+              <div class="sugg">${t('Que préparer pour mon entretien chez Qonto ?', 'What should I prepare for my Qonto interview?')}</div>
+              <div class="sugg">${t('Quelles questions poser au recruteur ?', 'What should I ask the recruiter?')}</div>
+              <div class="sugg">${t('Résumer ma feuille de route en 3 points', 'Sum up my roadmap in 3 points')}</div>
+            </div>
+            <div class="pfoot"><span class="chip">${svg('bag').replace('<svg', '<svg width="14" height="14"')}${t('Candidature · Qonto', 'Application · Qonto')} ×</span>
+              <div class="field"><span>${t('Posez une question…', 'Ask a question…')}</span><i></i></div></div>`;
+
+        const desktop = (o) => {
+          const navW = o.nav === 'rail' ? 64 : 256;
+          const cls = ['mock', o.frame ? 'framed' : '', o.panel ? 'open' : ''].join(' ');
+          return `<div class="${cls}" style="--nav:${navW}px;--panel:${o.panel || 0}px">
+            ${nav(o.nav === 'rail', !!o.panel, o.trigger)}
+            ${page()}
+            ${o.panel ? `<div class="panel">${o.grip ? '<span class="grip"></span>' : ''}${panelInner({ expand: o.expand })}</div>` : '<div></div>'}
+            ${o.trigger === 'dock' && !o.panel ? `<div class="dock">${tali(32)}${t('Demander à Tali', 'Ask Tali')}</div>` : ''}
+          </div>`;
+        };
+        const phone = (o) => {
+          let over = '';
+          if (o.mode === 'full') over = `<div class="full">${panelInner({ head: 'times' })}</div>`;
+          if (o.mode === 'sheet') over = `<div class="scrim"></div><div class="sheet">${panelInner({ head: 'times' })}</div>`;
+          if (o.mode === 'back') over = `<div class="full"><div class="back">${svg('back').replace('<svg', '<svg width="16" height="16"')}${t('Retour aux candidatures', 'Back to applications')}</div>${panelInner({ head: 'times' })}</div>`;
+          return `<div class="mock m390"><div class="page" style="padding:20px 16px">
+              <h3 class="title" style="font-size:24px">${t('Candidatures', 'Applications')}</h3>
+              <p class="sub">${t('5 candidatures · 1 entretien à venir', '5 applications · 1 interview coming up')}</p>
+              <div class="col">${card('Qonto', 'Ingénieur logiciel backend (Go)')}${card('Doctolib', 'Développeur full-stack React / Node')}</div></div>${over}</div>`;
+        };
+        document.querySelectorAll('[data-mock]').forEach((el) => {
+          const o = JSON.parse(el.dataset.mock);
+          el.innerHTML = o.phone ? phone(o) : desktop(o);
+        });
+      })();
+    </script>
+  </body>
+</html>
