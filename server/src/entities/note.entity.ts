@@ -21,8 +21,9 @@ export class note {
 
   // Each FK is a plain @Column next to its relation: a relation-only property
   // stays undefined on a find() without `relations`, so the API dropped it
-  // from the JSON (#240). The columns keep the exact shape the relations gave
-  // them (uuid, nullable) so synchronize plans no schema change.
+  // from the JSON (#240). They stay nullable, as the relations made them, so
+  // synchronize plans no schema change. TypeORM types a join column after the
+  // primary key it references; `type: "uuid"` only states that type.
   @Column({ type: "uuid", nullable: true })
   user_id: string;
 

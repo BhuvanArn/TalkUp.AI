@@ -66,7 +66,10 @@ describe("note entity", () => {
       metadata.columns.find((c) => c.databaseName === name)!;
 
     // Same shape the relation-only declaration produced, so synchronize plans
-    // no schema change: uuid, nullable (a ManyToOne default), one FK each.
+    // no schema change: nullable (a ManyToOne default) and one FK each. The
+    // uuid type is not ours to pin: TypeORM forces a join column to the type
+    // of the primary key it references, so that check guards the referenced
+    // entities, not the @Column options.
     for (const name of ["user_id", "interview_id", "application_id"]) {
       expect(column(name).type).toBe("uuid");
       expect(column(name).isNullable).toBe(true);
