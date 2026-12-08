@@ -70,7 +70,7 @@ describe('ChatWidget', () => {
     // mockReturnValue — restore the default so a context test doesn't leak.
     mockedUseChatContext.mockReturnValue(undefined);
     withApplications([]);
-    useTaliStore.setState({ isOpen: false });
+    act(() => useTaliStore.setState({ isOpen: false }));
   });
 
   const openChat = () => {
@@ -155,6 +155,7 @@ describe('ChatWidget', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Tali' }));
     expect(panel()).toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: 'Ask Tali' })).toHaveFocus();
     openChat();
     expect(screen.getByText('Kept.')).toBeInTheDocument();
   });
@@ -264,6 +265,43 @@ describe('ChatWidget', () => {
       message: 'hi',
       history: [],
     });
+  });
+
+  it('smiles again at each opening', () => {
+    vi.useFakeTimers();
+    try {
+      render(<ChatWidget />);
+      const welcomeFace = () =>
+        screen
+          .getByRole('heading', { name: 'Hi, I’m Tali' })
+          .parentElement!.querySelector('svg');
+      openChat();
+      act(() => vi.advanceTimersByTime(250));
+      expect(welcomeFace()).toHaveAttribute('data-state', 'sourire');
+
+      act(() => useTaliStore.getState().close());
+      expect(welcomeFace()).toHaveAttribute('data-state', 'repos');
+      openChat();
+      expect(welcomeFace()).toHaveAttribute('data-state', 'repos');
+      act(() => vi.advanceTimersByTime(250));
+      expect(welcomeFace()).toHaveAttribute('data-state', 'sourire');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps focus where the user put it when Tali closes from elsewhere', () => {
+    render(
+      <>
+        <ChatWidget />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    openChat();
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    elsewhere.focus();
+    act(() => useTaliStore.getState().close());
+    expect(elsewhere).toHaveFocus();
   });
 
   it('winks when the pointer reaches Ask Tali', () => {

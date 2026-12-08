@@ -53,6 +53,7 @@ const Sidebar = ({
   isCollapsed,
   setIsCollapsed,
   framed = false,
+  inert = false,
 }: SidebarProps) => {
   const { t } = useTranslation('app');
   const { isLoading, contextType } = useNavigation();
@@ -71,6 +72,7 @@ const Sidebar = ({
 
   return (
     <aside
+      inert={inert}
       className={`h-screen border-r bg-surface-sidebar px-4 pt-4 pb-5 transition-all duration-240 ease-out motion-reduce:transition-none ${isCollapsed ? 'w-16' : 'w-64'} ${framed ? 'border-transparent' : 'border-border'}`}
     >
       <div className={`${isCollapsed && 'w-8'} flex flex-col gap-4 h-full`}>
