@@ -158,7 +158,7 @@ describe('ChatWidget', () => {
     expect(mockedSendChatMessage).toHaveBeenCalledWith({
       message: 'What should I prepare for my Qonto interview?',
       history: [],
-      context: { surface: 'roadmap', applicationId: 'a1' },
+      context: { surface: 'next-interview', applicationId: 'a1' },
     });
   });
 

@@ -36,6 +36,7 @@ import {
   formatSimulationContext,
   formatAgendaContext,
   formatNotesContext,
+  formatNextInterviewContext,
   wrapContextForPrompt,
 } from "./chat-context";
 
@@ -173,6 +174,21 @@ export class AiService {
             context.applicationId,
           );
           return buildSimulationContextFromApplication(app) || null;
+        }
+
+        case ChatSurface.NEXT_INTERVIEW: {
+          if (!context.applicationId) return null;
+          // Reads the roadmap only if it already exists: a chat message away
+          // from the roadmap page must not pay for a generation.
+          const app = await this.applicationsService.ensureCvSnapshot(
+            userId,
+            context.applicationId,
+          );
+          return formatNextInterviewContext(
+            app,
+            buildSimulationContextFromApplication(app),
+            app.roadmap ?? null,
+          );
         }
 
         case ChatSurface.SIMULATION: {

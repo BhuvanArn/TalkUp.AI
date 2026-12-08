@@ -5,6 +5,7 @@ import {
   formatSimulationContext,
   formatAgendaContext,
   formatNotesContext,
+  formatNextInterviewContext,
   wrapContextForPrompt,
   MAX_CHAT_CONTEXT_CHARS,
 } from "./chat-context";
@@ -34,6 +35,45 @@ describe("chat-context formatters", () => {
       expect(out).toContain("Kubernetes");
       expect(out).toContain("[gap]");
       expect(out).toContain("on-call");
+    });
+  });
+
+  describe("formatNextInterviewContext", () => {
+    const roadmap: RoadmapExtraction = {
+      match_score: 64,
+      summary: "Good base",
+      topics: [],
+      talking_points: [{ mission: "payments", angle: "idempotent retries" }],
+    };
+
+    it("says the user is not on the application, with its date and context", () => {
+      const out = formatNextInterviewContext(
+        {
+          company_name: "Qonto",
+          job_title: "Backend engineer",
+          interview_at: new Date("2026-12-10T13:00:00.000Z"),
+        },
+        "Job offer: Go services",
+        null,
+      );
+      expect(out).toContain("not on a page about a specific application");
+      expect(out).toContain("Backend engineer at Qonto");
+      expect(out).toContain("2026-12-10T13:00:00.000Z");
+      expect(out).toContain("Job offer: Go services");
+      expect(out).not.toContain("Match score");
+      expect(out).not.toContain("viewing");
+    });
+
+    it("appends an existing roadmap", () => {
+      const out = formatNextInterviewContext(
+        { company_name: "Qonto", job_title: null, interview_at: null },
+        "",
+        roadmap,
+      );
+      expect(out).toContain("for Qonto.");
+      expect(out).toContain("Their preparation roadmap:");
+      expect(out).toContain("64/100");
+      expect(out).toContain("idempotent retries");
     });
   });
 

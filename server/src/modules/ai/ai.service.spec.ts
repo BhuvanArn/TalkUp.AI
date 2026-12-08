@@ -858,6 +858,75 @@ describe("AiService", () => {
         expect(systemOf()).toContain("72/100");
       });
 
+      it("grounds on the next interview without generating a roadmap", async () => {
+        mockApplicationsService.ensureCvSnapshot.mockResolvedValue({
+          company_name: "Qonto",
+          job_title: "Backend engineer",
+          interview_at: new Date("2026-12-10T13:00:00.000Z"),
+          roadmap: null,
+        });
+        mockGroqCreate.mockResolvedValueOnce({
+          choices: [{ message: { content: "ok" } }],
+        });
+
+        await service.chat(
+          {
+            message: "what should I prepare?",
+            context: {
+              surface: "next-interview",
+              applicationId: "app-1",
+            } as any,
+          },
+          "user-1",
+        );
+
+        expect(mockApplicationsService.ensureCvSnapshot).toHaveBeenCalledWith(
+          "user-1",
+          "app-1",
+        );
+        // A message away from the roadmap page must not pay for an LLM roadmap.
+        expect(mockApplicationsService.getRoadmap).not.toHaveBeenCalled();
+        expect(systemOf()).toContain(
+          "not on a page about a specific application",
+        );
+        expect(systemOf()).toContain("Backend engineer at Qonto");
+        expect(systemOf()).not.toContain("viewing the preparation roadmap");
+      });
+
+      it("adds the roadmap to the next interview when one already exists", async () => {
+        mockApplicationsService.ensureCvSnapshot.mockResolvedValue({
+          company_name: "Qonto",
+          job_title: "Backend engineer",
+          interview_at: null,
+          roadmap: {
+            match_score: 72,
+            summary: "",
+            topics: [
+              { title: "Go", priority: "HIGH", rationale: "core", gap: false },
+            ],
+            talking_points: [],
+          },
+        });
+        mockGroqCreate.mockResolvedValueOnce({
+          choices: [{ message: { content: "ok" } }],
+        });
+
+        await service.chat(
+          {
+            message: "sum up my roadmap",
+            context: {
+              surface: "next-interview",
+              applicationId: "app-1",
+            } as any,
+          },
+          "user-1",
+        );
+
+        expect(mockApplicationsService.getRoadmap).not.toHaveBeenCalled();
+        expect(systemOf()).toContain("72/100");
+        expect(systemOf()).toContain("Go");
+      });
+
       it("injects the user's upcoming agenda events", async () => {
         mockAgendaService.listForRange.mockResolvedValue([
           {

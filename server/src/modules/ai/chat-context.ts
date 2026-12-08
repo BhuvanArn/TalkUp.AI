@@ -27,15 +27,9 @@ const applicationHeading = (app: {
   return parts.length ? parts.join(" at ") : "this application";
 };
 
-/** Roadmap (F6 preparation path) block: score, summary, gap topics, talking points. */
-export const formatRoadmapContext = (
-  app: { company_name?: string | null; job_title?: string | null },
-  roadmap: RoadmapExtraction,
-): string => {
-  const lines: string[] = [
-    `The user is viewing the preparation roadmap for ${applicationHeading(app)}.`,
-    `Match score: ${roadmap.match_score}/100.`,
-  ];
+/** Score, summary, gap topics and talking points of a roadmap. */
+const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
+  const lines: string[] = [`Match score: ${roadmap.match_score}/100.`];
   if (roadmap.summary) lines.push(`Summary: ${roadmap.summary}`);
 
   if (roadmap.topics.length) {
@@ -53,6 +47,45 @@ export const formatRoadmapContext = (
     }
   }
 
+  return lines;
+};
+
+/** Roadmap (F6 preparation path) block: score, summary, gap topics, talking points. */
+export const formatRoadmapContext = (
+  app: { company_name?: string | null; job_title?: string | null },
+  roadmap: RoadmapExtraction,
+): string =>
+  truncate(
+    [
+      `The user is viewing the preparation roadmap for ${applicationHeading(app)}.`,
+      ...roadmapLines(roadmap),
+    ].join("\n"),
+  );
+
+/**
+ * Next-interview block, for a chat opened away from any application page. It
+ * says so plainly (the user is not looking at this application), then gives
+ * the application's job and CV context and, when one was already generated,
+ * its roadmap. It never asks for a roadmap that does not exist yet.
+ */
+export const formatNextInterviewContext = (
+  app: {
+    company_name?: string | null;
+    job_title?: string | null;
+    interview_at?: Date | null;
+  },
+  applicationContext: string,
+  roadmap: RoadmapExtraction | null,
+): string => {
+  const when = app.interview_at
+    ? ` on ${new Date(app.interview_at).toISOString()} (UTC)`
+    : "";
+  const lines = [
+    `The user is not on a page about a specific application. Their next interview is for ${applicationHeading(app)}${when}.`,
+  ];
+  if (applicationContext) lines.push(applicationContext);
+  if (roadmap)
+    lines.push("Their preparation roadmap:", ...roadmapLines(roadmap));
   return truncate(lines.join("\n"));
 };
 

@@ -49,7 +49,12 @@ const EYES = ['eL', 'eR'];
 const CHEEKS = ['bL', 'bR'];
 const ALL = ['eL', 'eR', 'm', 'bL', 'bR', 'f', 'g'];
 
-/** Not shown: only gives the talking mouth a believable rhythm. */
+/**
+ * Never shown. Replies are not streamed yet, so while Tali writes the mouth
+ * follows these sentences for a believable rhythm (vowels, pauses at full
+ * stops). Once the side panel (backlog G2) streams the reply, `talk` should
+ * follow the real text instead.
+ */
 const BABBLE = [
   'Je regarde votre offre, puis on prépare trois questions.',
   'Pour cet entretien, commencez par votre projet le plus récent.',

@@ -75,7 +75,7 @@ export const useTaliWelcome = (
 
     const context: ChatContext = fromPage
       ? (pageContext as ChatContext)
-      : { surface: 'roadmap', applicationId: app.applicationId };
+      : { surface: 'next-interview', applicationId: app.applicationId };
 
     const when =
       app.interviewAt && new Date(app.interviewAt).getTime() > Date.now()
