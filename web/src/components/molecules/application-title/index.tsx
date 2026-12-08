@@ -153,7 +153,7 @@ function RenamePopover({
       role="dialog"
       aria-label={t('applications.detail.rename')}
       onSubmit={onSubmit}
-      className="border-border bg-surface-card rounded-card absolute top-[calc(100%+8px)] left-0 z-30 flex w-full max-w-[25rem] flex-col gap-2 border p-4 shadow-lg"
+      className="border-border bg-surface-card rounded-card absolute top-[calc(100%+8px)] left-0 z-30 flex w-full max-w-[28rem] flex-col gap-2 border p-4 shadow-lg"
     >
       <label htmlFor={inputId} className="text-body-m text-text font-semibold">
         {t('applications.detail.renameForm.label')}
@@ -191,39 +191,42 @@ function RenamePopover({
       {rename.isError && (
         <FieldError message={t('applications.detail.renameForm.error')} />
       )}
-      {/* The reset sits on its own line, aligned with the field: next to
-          Cancel and Save it pushed Save onto a second line in French. */}
-      {application.customName && (
-        <Button
-          type="button"
-          variant="text"
-          color="accent"
-          onClick={() => save(null)}
-          disabled={rename.isPending}
-          className="text-text-link -ml-2 self-start px-2"
-        >
-          {t('applications.detail.renameForm.reset')}
-        </Button>
-      )}
-      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="outlined"
-          color="neutral"
-          onClick={onClose}
-          disabled={rename.isPending}
-          className="border-border text-text-weak border px-5"
-        >
-          {t('common:actions.cancel')}
-        </Button>
-        <Button
-          type="submit"
-          color="accent"
-          disabled={isTooLong || rename.isPending}
-          className="px-5"
-        >
-          {t('common:actions.save')}
-        </Button>
+      {/* One footer row: the reset on the left, Cancel and Save on the right.
+          The popover is wide enough for the French labels. On a narrow
+          screen the row wraps, and Cancel and Save move down together. */}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {application.customName && (
+          <Button
+            type="button"
+            variant="text"
+            color="accent"
+            onClick={() => save(null)}
+            disabled={rename.isPending}
+            className="text-text-link -ml-2 px-2"
+          >
+            {t('applications.detail.renameForm.reset')}
+          </Button>
+        )}
+        <div className="ml-auto flex shrink-0 gap-2">
+          <Button
+            type="button"
+            variant="outlined"
+            color="neutral"
+            onClick={onClose}
+            disabled={rename.isPending}
+            className="border-border text-text-weak border px-5"
+          >
+            {t('common:actions.cancel')}
+          </Button>
+          <Button
+            type="submit"
+            color="accent"
+            disabled={isTooLong || rename.isPending}
+            className="px-5"
+          >
+            {t('common:actions.save')}
+          </Button>
+        </div>
       </div>
     </form>
   );
