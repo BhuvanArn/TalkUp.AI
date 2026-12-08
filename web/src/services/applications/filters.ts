@@ -189,6 +189,8 @@ const sortValue = (app: Application, key: SortKey): string | number | null => {
       const name = applicationName(app);
       return name ? normalizeText(name) : null;
     }
+    // The role cell may lead with the company once the application is
+    // renamed (applicationSubtitle); the column still sorts on the role.
     case 'role':
       return app.jobTitle ? normalizeText(app.jobTitle) : null;
     case 'status':

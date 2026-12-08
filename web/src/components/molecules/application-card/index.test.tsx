@@ -46,6 +46,21 @@ describe('ApplicationCard', () => {
     expect(screen.getByText('Resume training')).toBeInTheDocument();
   });
 
+  it('keeps the company in sight once the application is renamed', () => {
+    wrap(
+      <ApplicationCard
+        application={{ ...app, customName: 'SRE Paris' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    expect(screen.getByText('SRE Paris')).toBeInTheDocument();
+    expect(screen.getByText('Datadog Paris · SRE Junior')).toBeInTheDocument();
+  });
+
   it('changes status through the menu', () => {
     const onStatusChange = vi.fn();
     wrap(

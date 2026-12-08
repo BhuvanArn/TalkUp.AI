@@ -41,6 +41,23 @@ const companyCells = () =>
     .map((row) => within(row).getAllByRole('cell')[0].textContent);
 
 describe('ApplicationsTable', () => {
+  it('shows a custom name first and the company in the role cell', () => {
+    render(
+      <ApplicationsTable
+        applications={[
+          app({ applicationId: '9', customName: 'Mon alternance' }),
+        ]}
+        sortKey="updated"
+        sortDir="desc"
+        onSortChange={vi.fn()}
+        onOpenTraining={vi.fn()}
+      />,
+    );
+    const cells = within(table().getAllByRole('row')[1]).getAllByRole('cell');
+    expect(cells[0]).toHaveTextContent('Mon alternance');
+    expect(cells[1]).toHaveTextContent('Qonto · Data engineer');
+  });
+
   it('sorts by the given column and marks it with aria-sort', () => {
     render(
       <ApplicationsTable
