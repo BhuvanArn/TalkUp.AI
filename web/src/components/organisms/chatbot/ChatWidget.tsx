@@ -120,10 +120,7 @@ export const ChatWidget = () => {
     };
   }, [setAvailable]);
 
-  const closeChat = useCallback(() => {
-    close();
-    document.getElementById(TALI_TRIGGER_ID)?.focus();
-  }, [close]);
+  const panelRef = useRef<HTMLElement>(null);
 
   // A suggestion waits in the field: the user can edit it before sending.
   const pickSuggestion = useCallback((text: string) => {
@@ -131,27 +128,49 @@ export const ChatWidget = () => {
     inputRef.current?.focus();
   }, []);
 
-  // Move focus into the panel when it opens, so keyboard and screen-reader
-  // users land in the field rather than in the page beside it.
+  // Focus follows the panel. On open it goes to the field, so keyboard and
+  // screen-reader users land there rather than in the page beside it;
+  // `preventScroll`, or the still-narrow column scrolls sideways to show the
+  // field and its content jumps while it slides in. On close it goes back to
+  // "Ask Tali", after the render: below `lg` the page and the nav are inert
+  // while Tali is open, so the trigger cannot take focus any earlier. Only when
+  // focus was in the panel, or lost with it: a click elsewhere keeps its focus.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (isOpen) inputRef.current?.focus();
+    if (isOpen) {
+      inputRef.current?.focus({ preventScroll: true });
+    } else if (wasOpen.current) {
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        panelRef.current?.contains(active)
+      ) {
+        document.getElementById(TALI_TRIGGER_ID)?.focus();
+      }
+    }
+    wasOpen.current = isOpen;
   }, [isOpen]);
 
   return (
     <aside
       id={TALI_PANEL_ID}
+      ref={panelRef}
       aria-label={TALI_NAME}
       // Closed: out of reach at once, while it still slides away.
       inert={!isOpen}
       // Escape closes Tali only from inside it: on the page beside it, Escape
       // belongs to the page (a modal, a menu).
       onKeyDown={(e) => {
-        if (e.key === 'Escape') closeChat();
+        if (e.key === 'Escape') close();
       }}
+      // `overflow-clip`, not `hidden`: a clipped box cannot be scrolled, so
+      // focusing the field while the column is still narrow cannot shift its
+      // content sideways.
       // Closed, it is also invisible once it has slid away. Only closing
       // transitions visibility, so it stays visible while it slides out;
       // opening shows it at once, so the field can take focus straight away.
-      className={`fixed inset-y-0 right-0 z-50 w-full overflow-hidden bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
+      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
         isOpen
           ? 'visible translate-x-0 transition-[translate]'
           : 'invisible translate-x-full transition-[translate,visibility]'
@@ -166,7 +185,7 @@ export const ChatWidget = () => {
           inputValue={inputValue}
           onInputChange={setInputValue}
           onSend={handleSend}
-          onClose={closeChat}
+          onClose={close}
           onPickSuggestion={pickSuggestion}
           onRemoveScope={() => setScopeRemoved(true)}
           welcome={welcome}

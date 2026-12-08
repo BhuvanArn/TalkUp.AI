@@ -52,6 +52,9 @@ const RootComponent = () => {
   const taliOpen = useTaliStore((s) => s.isOpen);
   const pushes = useMediaQuery(PUSH_QUERY);
   const taliPushes = taliOpen && pushes;
+  // Below `lg` Tali lies over the page (full screen on a phone): the page and
+  // the nav behind it are out of reach until it closes.
+  const taliCovers = taliOpen && !pushes;
   // The nav folds into its icon rail while Tali takes a column (backlog G2),
   // and gets its own state back when Tali closes, unless the user unfolded or
   // folded it meanwhile: then their choice stays.
@@ -154,7 +157,7 @@ const RootComponent = () => {
     <NavigationProvider>
       {/* Three columns: nav, page, Tali. Tali's column is 0 wide while it is
           closed and below `lg`, where the panel slides over the page. While
-          it is open the page sits in a bordered 12 px window on the shell's
+          it is open the page sits in a bordered window, 12 px radius, on the shell's
           surface (backlog G7). Columns and frame animate together. */}
       <div
         data-tali={taliPushes ? 'open' : undefined}
@@ -166,8 +169,10 @@ const RootComponent = () => {
           isCollapsed={isCollapsed}
           setIsCollapsed={setNavCollapsed}
           framed={taliPushes}
+          inert={taliCovers}
         />
         <main
+          inert={taliCovers}
           className={`w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none ${
             taliPushes
               ? 'my-2 rounded-card border-border'

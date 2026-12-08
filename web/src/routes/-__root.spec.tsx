@@ -34,15 +34,18 @@ vi.mock('@/components/organisms/sidebar', () => ({
     isCollapsed,
     setIsCollapsed,
     framed,
+    inert,
   }: {
     isCollapsed: boolean;
     setIsCollapsed: (collapsed: boolean) => void;
     framed?: boolean;
+    inert?: boolean;
   }) => (
     <div
       data-testid="sidebar"
       data-collapsed={String(isCollapsed)}
       data-framed={String(!!framed)}
+      data-inert={String(!!inert)}
     >
       <button type="button" onClick={() => setIsCollapsed(!isCollapsed)}>
         toggle nav
@@ -213,16 +216,29 @@ describe('RootComponent with Tali open', () => {
     matches: [{ status: 'success' }],
     location: { pathname: '/applications' },
   };
-  const matchMediaAt = (wide: boolean) =>
-    vi.spyOn(window, 'matchMedia').mockImplementation(
+  // A viewport that can cross 1024 px: `resize` fires the change listeners.
+  let wideNow = true;
+  const listeners = new Set<() => void>();
+  const matchMediaAt = (wide: boolean) => {
+    wideNow = wide;
+    return vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('min-width') ? wide : false,
+          get matches() {
+            return query.includes('min-width') ? wideNow : false;
+          },
           media: query,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
+          addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+          removeEventListener: (_: string, cb: () => void) =>
+            listeners.delete(cb),
         }) as unknown as MediaQueryList,
     );
+  };
+  const resize = (wide: boolean) =>
+    act(() => {
+      wideNow = wide;
+      listeners.forEach((cb) => cb());
+    });
 
   beforeEach(() => {
     routerStateMock.mockReturnValue(appRoute);
@@ -268,12 +284,33 @@ describe('RootComponent with Tali open', () => {
     expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
   });
 
-  it('leaves the nav and the page alone below 1024 px, where Tali slides over', () => {
+  it('leaves the nav alone below 1024 px, and puts the page out of reach behind Tali', () => {
     matchMediaAt(false);
     render(<RootComponent />);
     act(() => useTaliStore.getState().open());
     expect(shell()).not.toHaveAttribute('data-tali');
     expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    expect(sidebar()).toHaveAttribute('data-inert', 'true');
+    expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
+
+    act(() => useTaliStore.getState().close());
+    expect(sidebar()).toHaveAttribute('data-inert', 'false');
+    expect(screen.getByRole('main')).not.toHaveAttribute('inert');
+  });
+
+  it('follows the viewport across 1024 px while Tali is open', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    act(() => useTaliStore.getState().open());
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+
+    resize(false);
+    expect(shell()).not.toHaveAttribute('data-tali');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+
+    resize(true);
+    expect(shell()).toHaveAttribute('data-tali', 'open');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
   });
 });
 

@@ -11,6 +11,8 @@ export interface SidebarProps {
    * own border then separates it from the nav.
    */
   framed?: boolean;
+  /** Out of reach while Tali lies over the page (below `lg`) */
+  inert?: boolean;
 }
 
 /**
