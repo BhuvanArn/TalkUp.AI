@@ -3,13 +3,15 @@ import Sidebar from '@/components/organisms/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { NavigationProvider } from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
+import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import useTaliStore from '@/stores/useTaliStore';
 import {
   Outlet,
   createRootRoute,
   useRouterState,
 } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import NotFoundPage from './-not-found';
@@ -41,8 +43,34 @@ const NotFoundPending = () => {
   );
 };
 
+// Where Tali's panel becomes a column that pushes the page (Tailwind `lg`).
+// Below it, the panel slides over the page instead.
+const PUSH_QUERY = '(min-width: 1024px)';
+
 const RootComponent = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const taliOpen = useTaliStore((s) => s.isOpen);
+  const pushes = useMediaQuery(PUSH_QUERY);
+  const taliPushes = taliOpen && pushes;
+  // The nav folds into its icon rail while Tali takes a column (backlog G2),
+  // and gets its own state back when Tali closes, unless the user unfolded or
+  // folded it meanwhile: then their choice stays.
+  const navBeforeTali = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (taliPushes) {
+      setIsCollapsed((current) => {
+        navBeforeTali.current = current;
+        return true;
+      });
+    } else if (navBeforeTali.current !== null) {
+      setIsCollapsed(navBeforeTali.current);
+      navBeforeTali.current = null;
+    }
+  }, [taliPushes]);
+  const setNavCollapsed = useCallback((collapsed: boolean) => {
+    navBeforeTali.current = null;
+    setIsCollapsed(collapsed);
+  }, []);
   const pathname = useRouterState({
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });
@@ -124,18 +152,36 @@ const RootComponent = () => {
 
   return (
     <NavigationProvider>
+      {/* Three columns: nav, page, Tali. Tali's column is 0 wide while it is
+          closed and below `lg`, where the panel slides over the page. While
+          it is open the page sits in a bordered 12 px window on the shell's
+          surface (backlog G7). Columns and frame animate together. */}
       <div
-        className={`grid h-screen w-full transition-all duration-300 ease-in-out ${isCollapsed ? 'grid-cols-[64px_1fr]' : 'grid-cols-[256px_1fr]'}`}
+        data-tali={taliPushes ? 'open' : undefined}
+        className={`grid h-screen w-full bg-surface-sidebar transition-[grid-template-columns] duration-240 ease-out motion-reduce:transition-none ${
+          isCollapsed ? '[--nav:64px]' : '[--nav:256px]'
+        } ${taliPushes ? '[--tali:27rem]' : '[--tali:0px]'} grid-cols-[var(--nav)_minmax(0,1fr)_var(--tali)]`}
       >
-        <Sidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
-        <main className="overflow-auto w-full bg-white">
+        <Sidebar
+          isCollapsed={isCollapsed}
+          setIsCollapsed={setNavCollapsed}
+          framed={taliPushes}
+        />
+        <main
+          className={`w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none ${
+            taliPushes
+              ? 'my-2 rounded-card border-border'
+              : // Same colour as the page: no line, and no shift when it shows.
+                'rounded-none border-white'
+          }`}
+        >
           <Outlet />
         </main>
-        {/* App-wide assistant: floats on every authenticated page and grounds
-            its answers in the current route's data (#197). Gated on auth — the
-            app shell also backs the not-found page, which an anonymous visitor
-            can reach; chatting there would 401 and bounce them to /login. */}
-        {isAuthenticated && <ChatWidget />}
+        {/* App-wide assistant, grounded in the current route's data (#197).
+            Gated on auth — the app shell also backs the not-found page, which
+            an anonymous visitor can reach; chatting there would 401 and bounce
+            them to /login. */}
+        {isAuthenticated ? <ChatWidget /> : <div aria-hidden="true" />}
         <TanStackRouterDevtools position="top-right" />
       </div>
     </NavigationProvider>

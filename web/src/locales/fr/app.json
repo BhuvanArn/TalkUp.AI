@@ -182,6 +182,7 @@
     "upcomingInterviews_other": "{{count}} entretiens à venir"
   },
   "chat": {
+    "ask": "Demander à Tali",
     "close": "Fermer Tali",
     "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
     "input": {
@@ -189,9 +190,8 @@
       "placeholder": "Posez une question…",
       "send": "Envoyer le message"
     },
-    "open": "Ouvrir Tali",
     "page": {
-      "description": "Tali est en bas à droite de chaque page. Ouvrez-le où que vous soyez et posez-lui vos questions sur ce que vous consultez : votre feuille de route, une simulation, votre agenda ou vos notes.",
+      "description": "Tali s’ouvre depuis « Demander à Tali », en haut de la navigation, sur chaque page. Posez-lui vos questions sur ce que vous consultez : votre feuille de route, une simulation, votre agenda ou vos notes.",
       "title": "Tali, votre coach d’entretien"
     },
     "scope": {
@@ -400,7 +400,6 @@
     "agenda": "Agenda",
     "analytics": "Statistiques",
     "applications": "Candidatures",
-    "assistant": "Assistant",
     "billing": "Facturation",
     "cvAnalysis": "Analyse de CV",
     "home": "Accueil",
