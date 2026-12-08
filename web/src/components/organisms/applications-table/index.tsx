@@ -188,7 +188,11 @@ export const ApplicationsTable = ({
                     onClick={() => onOpenTraining(app.applicationId)}
                     className="focus-ring hover:text-accent-hover inline-flex min-h-8 cursor-pointer items-center rounded-md px-2 text-left font-semibold hover:underline hover:underline-offset-[3px]"
                   >
-                    <Highlight text={company(app)} query={query} />
+                    {/* One inline child: as flex items, the marks and the
+                        text around them would lose their spaces. */}
+                    <span>
+                      <Highlight text={company(app)} query={query} />
+                    </span>
                   </button>
                 </td>
                 <td className="text-text-weak h-10 max-w-[22rem] truncate px-4">
