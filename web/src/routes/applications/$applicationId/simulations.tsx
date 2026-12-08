@@ -1,8 +1,8 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { SimulationWorkspace } from '@/components/organisms/simulation-workspace';
 import { useApplications } from '@/services/applications/hooks';
+import { applicationTitle } from '@/utils/applicationName';
 import { createAuthGuard } from '@/utils/auth.guards';
-import { formatJobAtCompany } from '@/utils/jobAtCompany';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -46,9 +46,7 @@ function ApplicationSimulations() {
     (item) => item.applicationId === applicationId,
   );
 
-  const contextLabel = application
-    ? formatJobAtCompany(application.jobTitle, application.companyName)
-    : undefined;
+  const contextLabel = application ? applicationTitle(application) : undefined;
 
   if (isLoading) {
     return (

@@ -11,7 +11,7 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
-import { applicationName } from '@/utils/applicationName';
+import { applicationName, applicationSubtitle } from '@/utils/applicationName';
 import { formatPercent } from '@/utils/formatPercent';
 import { formatRelativeDate } from '@/utils/time';
 import { format, isSameYear, isValid } from 'date-fns';
@@ -110,8 +110,10 @@ export const ApplicationsTable = ({
 
   const company = (app: Application) =>
     applicationName(app) ?? t('applications.card.unknownCompany');
+  // Once renamed, the role cell leads with the company, which the first
+  // column no longer shows.
   const role = (app: Application) =>
-    app.jobTitle ?? t('applications.card.unknownRole');
+    applicationSubtitle(app, t('applications.card.unknownRole'));
 
   return (
     <>
