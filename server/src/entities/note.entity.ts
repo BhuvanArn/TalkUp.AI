@@ -19,28 +19,35 @@ export class note {
   @PrimaryGeneratedColumn("uuid")
   note_id: string;
 
-  @ManyToOne(() => user, (user) => user.user_id, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "user_id" })
+  // Each FK is a plain @Column next to its relation: a relation-only property
+  // stays undefined on a find() without `relations`, so the API dropped it
+  // from the JSON (#240). The columns keep the exact shape the relations gave
+  // them (uuid, nullable) so synchronize plans no schema change.
+  @Column({ type: "uuid", nullable: true })
   user_id: string;
 
-  @ManyToOne(() => ai_interview, (interview) => interview.interview_id, {
-    onDelete: "SET NULL",
-    nullable: true,
-  })
-  @JoinColumn({ name: "interview_id" })
+  @ManyToOne(() => user, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user?: user;
+
+  @Column({ type: "uuid", nullable: true })
   interview_id: string | null;
+
+  @ManyToOne(() => ai_interview, { onDelete: "SET NULL", nullable: true })
+  @JoinColumn({ name: "interview_id" })
+  interview?: ai_interview | null;
 
   // Application this note belongs to. Set directly for application-scoped notes
   // (roadmap "My notes"), and denormalized from the interview's application for
   // in-simulation notes — so filtering by application catches both without a
   // join. Null for general notes. SET NULL so deleting the application keeps the
   // note (it just becomes a general note).
-  @ManyToOne(() => application, (app) => app.application_id, {
-    onDelete: "SET NULL",
-    nullable: true,
-  })
-  @JoinColumn({ name: "application_id" })
+  @Column({ type: "uuid", nullable: true })
   application_id: string | null;
+
+  @ManyToOne(() => application, { onDelete: "SET NULL", nullable: true })
+  @JoinColumn({ name: "application_id" })
+  application?: application | null;
 
   @Column({ type: "varchar", length: 255 })
   title: string;
