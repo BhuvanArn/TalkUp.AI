@@ -47,6 +47,9 @@ const NotFoundPending = () => {
 // Below it, the panel slides over the page instead.
 const PUSH_QUERY = '(min-width: 1024px)';
 
+const MAIN_CLASS =
+  'w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none'; // design-ok: bg-white is the signed-in page surface (the darkest navy in dark), unchanged by this PR
+
 const RootComponent = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const taliOpen = useTaliStore((s) => s.isOpen);
@@ -173,7 +176,7 @@ const RootComponent = () => {
         />
         <main
           inert={taliCovers}
-          className={`w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none ${
+          className={`${MAIN_CLASS} ${
             taliPushes
               ? 'my-2 rounded-card border-border'
               : // Transparent, not absent: no shift when the frame shows.
@@ -182,7 +185,7 @@ const RootComponent = () => {
         >
           <Outlet />
         </main>
-        {/* App-wide assistant, grounded in the current route's data (#197).
+        {/* App-wide assistant, grounded in the current route's data (issue 197).
             Gated on auth — the app shell also backs the not-found page, which
             an anonymous visitor can reach; chatting there would 401 and bounce
             them to /login. */}

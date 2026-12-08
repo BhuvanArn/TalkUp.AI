@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
  * @route /ai-chat
  * @description Kept for old links to Tali, the interview coach: it opens Tali's
  * panel and says where to find it. The panel itself is mounted app-wide from
- * the root layout (#197) and opens from "Ask Tali" in the nav (backlog G1).
+ * the root layout (issue 197) and opens from "Ask Tali" in the nav (backlog G1).
  */
 export const Route = createFileRoute('/ai-chat')({
   beforeLoad: createAuthGuard('/ai-chat'),
