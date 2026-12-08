@@ -191,19 +191,21 @@ function RenamePopover({
       {rename.isError && (
         <FieldError message={t('applications.detail.renameForm.error')} />
       )}
+      {/* The reset sits on its own line, aligned with the field: next to
+          Cancel and Save it pushed Save onto a second line in French. */}
+      {application.customName && (
+        <Button
+          type="button"
+          variant="text"
+          color="accent"
+          onClick={() => save(null)}
+          disabled={rename.isPending}
+          className="text-text-link -ml-2 self-start px-2"
+        >
+          {t('applications.detail.renameForm.reset')}
+        </Button>
+      )}
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-        {application.customName && (
-          <Button
-            type="button"
-            variant="text"
-            color="accent"
-            onClick={() => save(null)}
-            disabled={rename.isPending}
-            className="text-text-link mr-auto px-2"
-          >
-            {t('applications.detail.renameForm.reset')}
-          </Button>
-        )}
         <Button
           type="button"
           variant="outlined"
