@@ -1,5 +1,6 @@
 import type { Application } from '@/services/applications/types';
 import { formatJobAtCompany } from '@/utils/jobAtCompany';
+import { normalizeText } from '@/utils/normalizeText';
 
 /** Longest name the server accepts, once trimmed (UpdateApplicationStatusDto). */
 export const CUSTOM_NAME_MAX_LENGTH = 120;
@@ -33,7 +34,11 @@ export const applicationSubtitle = (
   roleFallback: string,
 ): string => {
   const role = app.jobTitle || roleFallback;
-  return app.customName?.trim() && app.companyName
+  const custom = app.customName?.trim();
+  // Not when the name is the company itself: it would show twice.
+  return custom &&
+    app.companyName &&
+    normalizeText(custom) !== normalizeText(app.companyName)
     ? `${app.companyName} · ${role}`
     : role;
 };

@@ -66,4 +66,16 @@ describe('applicationSubtitle', () => {
       ),
     ).toBe('Qonto · Role');
   });
+
+  it('stays the role alone when there is no company to show', () => {
+    const role = (customName: string, companyName: string | null) =>
+      applicationSubtitle(
+        { jobTitle: 'Data engineer', companyName, customName },
+        'Role',
+      );
+    expect(role('Zebra', null)).toBe('Data engineer');
+    expect(role('  ', 'Qonto')).toBe('Data engineer');
+    // The name is the company: no need to repeat it.
+    expect(role('qonto', 'Qonto')).toBe('Data engineer');
+  });
 });
