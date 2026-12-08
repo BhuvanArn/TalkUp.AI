@@ -429,7 +429,6 @@ export function posesFor(size: TaliSize): Poses {
 /** Where Tali looks, in 56 px design units (eyes lead, mouth and cheeks follow less). */
 export const GAZE = {
   person: { x: 0, y: 0 },
-  page: { x: -3.4, y: 0.6 },
   field: { x: 0.8, y: 2.4 },
   text: { x: 2.6, y: 0.8 },
 } as const;

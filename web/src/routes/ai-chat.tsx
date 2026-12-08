@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 /**
  * @route /ai-chat
- * @description Landing page for the TalkUp AI assistant. The chat widget itself
+ * @description Landing page for Tali, the interview coach. The chat widget itself
  * is mounted app-wide from the root layout (#197), so it floats on every page;
  * this route is the nav entry point that explains it.
  */

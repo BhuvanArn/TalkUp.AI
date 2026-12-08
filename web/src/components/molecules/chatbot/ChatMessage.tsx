@@ -14,9 +14,13 @@ import { useTranslation } from 'react-i18next';
  * <ChatMessage variant="ai" isTyping />
  */
 interface ChatMessageProps {
+  /** The text content of the message */
   message?: string;
+  /** 'ai' for Tali, 'user' for the current user */
   variant: 'ai' | 'user';
+  /** Formatted timestamp string (e.g. "10:30") */
   timestamp?: string;
+  /** When true, shows Tali talking and "Tali is writing…" instead of a message */
   isTyping?: boolean;
 }
 

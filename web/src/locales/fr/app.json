@@ -217,9 +217,7 @@
       "title": "Bonjour, je suis Tali"
     },
     "window": {
-      "label": "Tali",
       "messages": "Messages du chat",
-      "name": "Tali",
       "role": "Votre coach d’entretien"
     }
   },

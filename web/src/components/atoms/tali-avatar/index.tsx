@@ -6,6 +6,9 @@ import { TaliRig } from './rig';
 
 export type { TaliGaze, TaliSize, TaliState } from './geometry';
 
+/** Tali's name: a product name, so it stays out of the locale files. */
+export const TALI_NAME = 'Tali';
+
 interface TaliAvatarProps {
   /** 24 next to a message, 32 in the panel header, 56 on the welcome screen and the open button. */
   size: TaliSize;

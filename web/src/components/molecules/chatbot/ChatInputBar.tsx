@@ -13,10 +13,15 @@ import { useTranslation } from 'react-i18next';
  * <ChatInputBar value={value} onChange={setValue} onSend={send} isLoading={isTyping} />
  */
 interface ChatInputBarProps {
+  /** Current value of the text input */
   value: string;
+  /** Callback fired on each keystroke */
   onChange: (value: string) => void;
+  /** Callback fired when the user sends a message */
   onSend: () => void;
+  /** When true, blocks sending while Tali answers */
   isLoading?: boolean;
+  /** Ref forwarded to the underlying text input */
   inputRef?: React.Ref<HTMLInputElement>;
 }
 

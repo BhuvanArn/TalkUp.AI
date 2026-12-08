@@ -217,9 +217,7 @@
       "title": "Hi, I’m Tali"
     },
     "window": {
-      "label": "Tali",
       "messages": "Chat messages",
-      "name": "Tali",
       "role": "Your interview coach"
     }
   },

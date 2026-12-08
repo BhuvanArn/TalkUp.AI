@@ -18,7 +18,7 @@ export interface TaliWelcome {
   candidateId?: string;
 }
 
-/** The next interview still to come, among applications that are not closed. */
+/** The next interview still to come, among applications not rejected. */
 const nextInterview = (apps: Application[], now: number) =>
   apps
     .filter(
