@@ -8,6 +8,12 @@ import { note } from "./note.entity";
  * hydrates a raw row the way `repo.find()` does, so the test catches an FK
  * that is declared only as a relation: such a property stays undefined on a
  * find without `relations`, and the API then drops it from the JSON (#240).
+ *
+ * The notes service spec mocks the repository and cannot see this, and there
+ * is no in-memory database, so the first test leans on two TypeORM internals:
+ * the protected buildMetadatas() and the RawSqlResultsToEntityTransformer
+ * deep import. If a TypeORM bump breaks them, keep the test's intent: a plain
+ * find must return the three FK ids.
  */
 describe("note entity", () => {
   let dataSource: DataSource;
