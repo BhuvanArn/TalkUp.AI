@@ -91,9 +91,12 @@ const Welcome = ({
           {welcome.label}
         </p>
       )}
+      {/* While the applications load, no suggestion yet: they would swap
+          under the pointer. */}
       <ul
         className={`flex w-full flex-col gap-2 ${welcome.label ? '' : 'mt-6'}`}
         aria-label={t('chat.welcome.suggestions')}
+        aria-busy={welcome.loading || undefined}
       >
         {welcome.suggestions.map((s) => (
           <li key={s}>
@@ -165,28 +168,26 @@ export const ChatWindow = ({
         </Button>
       </div>
 
-      <div
-        className="flex flex-1 flex-col gap-4 overflow-y-auto bg-surface p-4"
-        role="log"
-        aria-live="polite"
-        aria-label={t('chat.window.messages')}
-      >
-        {isEmpty ? (
-          <Welcome welcome={welcome} onPick={onPickSuggestion} />
-        ) : (
-          <>
-            <div className="mt-auto" />
-            {messages.map((msg) => (
-              <ChatMessage
-                key={msg.id}
-                variant={msg.variant}
-                message={'key' in msg.text ? t(msg.text.key) : msg.text.raw}
-                timestamp={formatTime(msg.sentAt, intlLocale)}
-              />
-            ))}
-            {isTyping && <ChatMessage variant="ai" isTyping />}
-          </>
-        )}
+      <div className="flex flex-1 flex-col overflow-y-auto bg-surface p-4">
+        {/* The welcome is not conversation: it stays out of the live log, so
+            its suggestions are not read out as they appear. */}
+        {isEmpty && <Welcome welcome={welcome} onPick={onPickSuggestion} />}
+        <div
+          role="log"
+          aria-live="polite"
+          aria-label={t('chat.window.messages')}
+          className={`flex flex-col gap-4 ${isEmpty ? '' : 'mt-auto'}`}
+        >
+          {messages.map((msg) => (
+            <ChatMessage
+              key={msg.id}
+              variant={msg.variant}
+              message={'key' in msg.text ? t(msg.text.key) : msg.text.raw}
+              timestamp={formatTime(msg.sentAt, intlLocale)}
+            />
+          ))}
+          {isTyping && <ChatMessage variant="ai" isTyping />}
+        </div>
         <div ref={bottomRef} />
       </div>
 

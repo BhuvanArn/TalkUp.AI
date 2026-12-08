@@ -16,6 +16,8 @@ export interface TaliWelcome {
   context?: ChatContext;
   /** The application Tali would ground on, even once its chip is removed. */
   candidateId?: string;
+  /** Applications still loading: the suggestions are not known yet. */
+  loading?: boolean;
 }
 
 /** The next interview still to come, among applications not rejected. */
@@ -36,8 +38,9 @@ const nextInterview = (apps: Application[], now: number) =>
 /**
  * Builds Tali's welcome suggestions from the user's own data (piste B of
  * docs/design/pistes/tali-avatar-accueil): the application of the page when
- * there is one, otherwise the next interview to come. Without either, three
- * generic coaching questions.
+ * there is one; on a page with no context of its own, the next interview to
+ * come. Otherwise (no application, or a page grounded on something else, such
+ * as the agenda or a note), three generic coaching questions.
  *
  * The grounding context follows the same choice, unless the user removed the
  * chip (`scopeRemoved`): then nothing about an application is sent.
@@ -48,7 +51,7 @@ export const useTaliWelcome = (
 ): TaliWelcome => {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
-  const { data: apps } = useApplications({ enabled });
+  const { data: apps, isPending } = useApplications({ enabled });
 
   return useMemo(() => {
     const generic: TaliWelcome = {
@@ -57,8 +60,11 @@ export const useTaliWelcome = (
         t('chat.welcome.generic.intro'),
         t('chat.welcome.generic.star'),
       ],
-      context: pageContext?.applicationId ? undefined : pageContext,
     };
+    // Wait for the applications rather than swap the suggestions under the
+    // user's pointer once they arrive.
+    if (isPending)
+      return { suggestions: [], context: pageContext, loading: true };
 
     const list = apps ?? [];
     const fromPage = pageContext?.applicationId
@@ -91,6 +97,12 @@ export const useTaliWelcome = (
     if (scopeRemoved)
       return { ...generic, context: undefined, candidateId: app.applicationId };
 
+    // Only offer a roadmap summary when the grounding carries one: the roadmap
+    // page, or the next interview once its roadmap exists (a match score).
+    const hasRoadmap =
+      context.surface === 'roadmap' ||
+      (context.surface === 'next-interview' && app.matchScore != null);
+
     return {
       label: when
         ? t('chat.welcome.forInterview', { company, date: when })
@@ -98,11 +110,13 @@ export const useTaliWelcome = (
       suggestions: [
         t('chat.welcome.company.prepare', { company }),
         t('chat.welcome.company.askRecruiter'),
-        t('chat.welcome.company.roadmap'),
+        hasRoadmap
+          ? t('chat.welcome.company.roadmap')
+          : t('chat.welcome.generic.intro'),
       ],
       scope: { applicationId: app.applicationId, companyName: company },
       context,
       candidateId: app.applicationId,
     };
-  }, [apps, pageContext, scopeRemoved, intlLocale, t]);
+  }, [apps, isPending, pageContext, scopeRemoved, intlLocale, t]);
 };

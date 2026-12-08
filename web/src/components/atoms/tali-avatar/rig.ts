@@ -114,6 +114,9 @@ export class TaliRig {
     this.state = initial;
     this.v = { ...this.poseOf(initial) };
     this.render(this.v);
+    // Born talking (the "Tali is writing…" row): setState('parle') would be a
+    // no-op, so start the mouth here.
+    if (initial === 'parle' && !reducedMotion()) void this.talk(this.token);
   }
 
   private poseOf(state: TaliState): Pose {
@@ -215,7 +218,7 @@ export class TaliRig {
     if (busy) this.wake();
   }
 
-  /** Resolves after `ms`, or never if another state change came in between. */
+  /** Resolves after `ms`: true if no state change came in between and the rig is alive. */
   private wait(ms: number, tk: number) {
     return new Promise<boolean>((res) =>
       setTimeout(() => res(tk === this.token && !this.destroyed), ms),

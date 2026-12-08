@@ -75,6 +75,26 @@ describe("chat-context formatters", () => {
       expect(out).toContain("64/100");
       expect(out).toContain("idempotent retries");
     });
+
+    it("keeps the roadmap when a long CV and offer hit the cap", () => {
+      const out = formatNextInterviewContext(
+        { company_name: "Qonto", job_title: null, interview_at: null },
+        "x".repeat(8000),
+        roadmap,
+      );
+      expect(out.length).toBeLessThanOrEqual(MAX_CHAT_CONTEXT_CHARS + 20);
+      expect(out).toContain("64/100");
+      expect(out).toContain("idempotent retries");
+    });
+
+    it("survives a cached roadmap without topic lists", () => {
+      const out = formatNextInterviewContext(
+        { company_name: "Qonto", job_title: null, interview_at: null },
+        "",
+        { match_score: 50, summary: "" } as unknown as RoadmapExtraction,
+      );
+      expect(out).toContain("50/100");
+    });
   });
 
   describe("formatSimulationContext", () => {

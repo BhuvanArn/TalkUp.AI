@@ -14,7 +14,7 @@ interface TaliAvatarProps {
   size: TaliSize;
   /** Repos (idle), Sourire (smile), Clin d'œil (wink), Parle (talking while Tali writes). */
   state?: TaliState;
-  /** Where Tali looks: at the person, the page, the message field, or the text being written. */
+  /** Where Tali looks: at the person, the message field, or the text being written. */
   gaze?: TaliGaze;
   /** Occasional blink or glance while idle. Keep it to one avatar per screen. */
   idle?: boolean;
@@ -58,8 +58,10 @@ export const TaliAvatar = ({
   const cheekL = useRef<SVGCircleElement>(null);
   const cheekR = useRef<SVGCircleElement>(null);
   const rig = useRef<TaliRig | null>(null);
-  // The first state seeds the rig; later ones go through setState below.
-  const initialState = useRef(state);
+  // The current state seeds a new rig (first mount or size change); later
+  // changes go through setState below.
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const tile = useMemo(() => tilePath(size), [size]);
 
   useLayoutEffect(() => {
@@ -79,7 +81,7 @@ export const TaliAvatar = ({
       parts as { [K in keyof typeof parts]: NonNullable<(typeof parts)[K]> },
       size,
       prefersReducedMotion,
-      initialState.current,
+      stateRef.current,
     );
     rig.current = r;
     return () => {

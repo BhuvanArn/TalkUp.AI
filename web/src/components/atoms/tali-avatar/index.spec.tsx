@@ -204,4 +204,35 @@ describe('TaliAvatar', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
+
+  it('talks when it is mounted talking, and keeps its state across a size change', async () => {
+    // The "Tali is writing…" row mounts the avatar already in `parle`.
+    vi.useFakeTimers();
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) =>
+      setTimeout(() => cb(performance.now()), 16),
+    );
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
+    setReducedMotion(false);
+    const { container, rerender, unmount } = render(
+      <TaliAvatar size={24} state="parle" />,
+    );
+    const mouth = () => container.querySelectorAll('path')[1].getAttribute('d');
+    const shapes = new Set<string | null>();
+    for (let i = 0; i < 80; i++) {
+      await vi.advanceTimersByTimeAsync(25);
+      shapes.add(mouth());
+    }
+    expect(shapes.size).toBeGreaterThan(5);
+
+    rerender(<TaliAvatar size={32} state="parle" />);
+    shapes.clear();
+    for (let i = 0; i < 80; i++) {
+      await vi.advanceTimersByTimeAsync(25);
+      shapes.add(mouth());
+    }
+    expect(shapes.size).toBeGreaterThan(5);
+    unmount();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 });

@@ -137,6 +137,34 @@ describe('ChatWidget', () => {
     expect(mockedSendChatMessage).not.toHaveBeenCalled();
   });
 
+  it('waits for the applications before showing suggestions, outside the live log', () => {
+    mockedUseApplications.mockReturnValue({
+      data: undefined,
+      isPending: true,
+    } as unknown as ReturnType<typeof useApplications>);
+    render(<ChatWidget />);
+    openChat();
+    const list = screen.getByRole('list', { name: 'Suggested questions' });
+    expect(list).toHaveAttribute('aria-busy', 'true');
+    expect(list).toBeEmptyDOMElement();
+    // The welcome is not part of the conversation log.
+    expect(screen.getByRole('log')).not.toContainElement(list);
+  });
+
+  it('offers a roadmap summary only once the roadmap exists', () => {
+    withApplications([{ ...qonto, matchScore: null }]);
+    render(<ChatWidget />);
+    openChat();
+    expect(
+      screen.queryByRole('button', { name: 'Sum up my roadmap in 3 points' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Practise answering “Tell me about yourself”',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('builds the suggestions and the grounding from the next interview', async () => {
     withApplications([qonto]);
     mockedSendChatMessage.mockResolvedValueOnce({ reply: 'Start with Go.' });
