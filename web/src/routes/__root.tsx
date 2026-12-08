@@ -171,8 +171,8 @@ const RootComponent = () => {
           className={`w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none ${
             taliPushes
               ? 'my-2 rounded-card border-border'
-              : // Same colour as the page: no line, and no shift when it shows.
-                'rounded-none border-white'
+              : // Transparent, not absent: no shift when the frame shows.
+                'rounded-none border-transparent'
           }`}
         >
           <Outlet />
