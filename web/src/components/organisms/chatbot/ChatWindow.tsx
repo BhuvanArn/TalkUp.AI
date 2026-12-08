@@ -44,7 +44,7 @@ const formatTime = (date: Date, intlLocale: string) =>
 
 interface ChatWindowProps {
   /** Whether the panel is open: Tali greets and moves only then */
-  isOpen?: boolean;
+  isOpen: boolean;
   /** List of messages to display */
   messages: Message[];
   /** Current value of the input */
@@ -125,7 +125,7 @@ const Welcome = ({
 };
 
 export const ChatWindow = ({
-  isOpen = true,
+  isOpen,
   messages,
   inputValue,
   onInputChange,
