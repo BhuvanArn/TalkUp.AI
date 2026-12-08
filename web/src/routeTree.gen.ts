@@ -22,7 +22,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as DiaryRouteImport } from './routes/diary'
 import { Route as CvAnalysisRouteImport } from './routes/cv-analysis'
-import { Route as AiChatRouteImport } from './routes/ai-chat'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
@@ -106,11 +105,6 @@ const DiaryRoute = DiaryRouteImport.update({
 const CvAnalysisRoute = CvAnalysisRouteImport.update({
   id: '/cv-analysis',
   path: '/cv-analysis',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AiChatRoute = AiChatRouteImport.update({
-  id: '/ai-chat',
-  path: '/ai-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgendaRoute = AgendaRouteImport.update({
@@ -217,7 +211,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/agenda': typeof AgendaRoute
-  '/ai-chat': typeof AiChatRoute
   '/cv-analysis': typeof CvAnalysisRoute
   '/diary': typeof DiaryRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -252,7 +245,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/agenda': typeof AgendaRoute
-  '/ai-chat': typeof AiChatRoute
   '/cv-analysis': typeof CvAnalysisRoute
   '/diary': typeof DiaryRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -288,7 +280,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/agenda': typeof AgendaRoute
-  '/ai-chat': typeof AiChatRoute
   '/cv-analysis': typeof CvAnalysisRoute
   '/diary': typeof DiaryRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -325,7 +316,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/agenda'
-    | '/ai-chat'
     | '/cv-analysis'
     | '/diary'
     | '/forgot-password'
@@ -360,7 +350,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/agenda'
-    | '/ai-chat'
     | '/cv-analysis'
     | '/diary'
     | '/forgot-password'
@@ -395,7 +384,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/agenda'
-    | '/ai-chat'
     | '/cv-analysis'
     | '/diary'
     | '/forgot-password'
@@ -431,7 +419,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AgendaRoute: typeof AgendaRoute
-  AiChatRoute: typeof AiChatRoute
   CvAnalysisRoute: typeof CvAnalysisRoute
   DiaryRoute: typeof DiaryRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -554,13 +541,6 @@ declare module '@tanstack/react-router' {
       path: '/cv-analysis'
       fullPath: '/cv-analysis'
       preLoaderRoute: typeof CvAnalysisRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ai-chat': {
-      id: '/ai-chat'
-      path: '/ai-chat'
-      fullPath: '/ai-chat'
-      preLoaderRoute: typeof AiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agenda': {
@@ -703,7 +683,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AgendaRoute: AgendaRoute,
-  AiChatRoute: AiChatRoute,
   CvAnalysisRoute: CvAnalysisRoute,
   DiaryRoute: DiaryRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

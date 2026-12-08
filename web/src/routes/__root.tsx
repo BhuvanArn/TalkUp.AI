@@ -11,7 +11,13 @@ import {
   useRouterState,
 } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import NotFoundPage from './-not-found';
@@ -50,7 +56,21 @@ const PUSH_QUERY = '(min-width: 1024px)';
 const MAIN_CLASS =
   'w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none'; // design-ok: bg-white is the signed-in page surface (the darkest navy in dark), unchanged by this PR
 
-const RootComponent = () => {
+/**
+ * The signed-in shell, for app pages and the signed-in 404 alike: nav, page,
+ * Tali. Three columns; Tali's is 0 wide while it is closed and below `lg`,
+ * where the panel slides over the page. While it is open the page sits in a
+ * bordered window, 12 px radius, on the shell's surface (backlog G7). Columns
+ * and frame animate together.
+ */
+const AppShell = ({
+  children,
+  withTali,
+}: {
+  children: ReactNode;
+  /** Mounts Tali's panel and offers "Ask Tali" in the nav */
+  withTali: boolean;
+}) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const taliOpen = useTaliStore((s) => s.isOpen);
   const pushes = useMediaQuery(PUSH_QUERY);
@@ -77,6 +97,39 @@ const RootComponent = () => {
     navBeforeTali.current = null;
     setIsCollapsed(collapsed);
   }, []);
+
+  return (
+    <div
+      data-tali={taliPushes ? 'open' : undefined}
+      className={`grid h-screen w-full bg-surface-sidebar transition-[grid-template-columns] duration-240 ease-out motion-reduce:transition-none ${
+        isCollapsed ? '[--nav:64px]' : '[--nav:256px]'
+      } ${taliPushes ? '[--tali:27rem]' : '[--tali:0px]'} grid-cols-[var(--nav)_minmax(0,1fr)_var(--tali)]`}
+    >
+      <Sidebar
+        isCollapsed={isCollapsed}
+        setIsCollapsed={setNavCollapsed}
+        askTali={withTali}
+        framed={taliPushes}
+        inert={taliCovers}
+      />
+      <main
+        inert={taliCovers}
+        className={`${MAIN_CLASS} ${
+          taliPushes
+            ? 'my-2 rounded-card border-border'
+            : // Transparent, not absent: no shift when the frame shows.
+              'rounded-none border-transparent'
+        }`}
+      >
+        {children}
+      </main>
+      {withTali ? <ChatWidget /> : <div aria-hidden="true" />}
+      <TanStackRouterDevtools position="top-right" />
+    </div>
+  );
+};
+
+const RootComponent = () => {
   const pathname = useRouterState({
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });
@@ -132,15 +185,9 @@ const RootComponent = () => {
 
     return (
       <NavigationProvider>
-        <div
-          className={`grid h-screen w-full transition-all duration-300 ease-in-out ${isCollapsed ? 'grid-cols-[64px_1fr]' : 'grid-cols-[256px_1fr]'}`}
-        >
-          <Sidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
-          <main className="overflow-auto w-full bg-background">
-            <NotFoundPage isAuthenticated />
-          </main>
-          <TanStackRouterDevtools position="top-right" />
-        </div>
+        <AppShell withTali>
+          <NotFoundPage isAuthenticated />
+        </AppShell>
       </NavigationProvider>
     );
   }
@@ -158,40 +205,12 @@ const RootComponent = () => {
 
   return (
     <NavigationProvider>
-      {/* Three columns: nav, page, Tali. Tali's column is 0 wide while it is
-          closed and below `lg`, where the panel slides over the page. While
-          it is open the page sits in a bordered window, 12 px radius, on the shell's
-          surface (backlog G7). Columns and frame animate together. */}
-      <div
-        data-tali={taliPushes ? 'open' : undefined}
-        className={`grid h-screen w-full bg-surface-sidebar transition-[grid-template-columns] duration-240 ease-out motion-reduce:transition-none ${
-          isCollapsed ? '[--nav:64px]' : '[--nav:256px]'
-        } ${taliPushes ? '[--tali:27rem]' : '[--tali:0px]'} grid-cols-[var(--nav)_minmax(0,1fr)_var(--tali)]`}
-      >
-        <Sidebar
-          isCollapsed={isCollapsed}
-          setIsCollapsed={setNavCollapsed}
-          framed={taliPushes}
-          inert={taliCovers}
-        />
-        <main
-          inert={taliCovers}
-          className={`${MAIN_CLASS} ${
-            taliPushes
-              ? 'my-2 rounded-card border-border'
-              : // Transparent, not absent: no shift when the frame shows.
-                'rounded-none border-transparent'
-          }`}
-        >
-          <Outlet />
-        </main>
-        {/* App-wide assistant, grounded in the current route's data (issue 197).
-            Gated on auth — the app shell also backs the not-found page, which
-            an anonymous visitor can reach; chatting there would 401 and bounce
-            them to /login. */}
-        {isAuthenticated ? <ChatWidget /> : <div aria-hidden="true" />}
-        <TanStackRouterDevtools position="top-right" />
-      </div>
+      {/* App-wide assistant, grounded in the current route's data (issue 197).
+          Gated on auth: chatting signed out would 401 and bounce to /login.
+          Same element as the signed-in 404, so the nav keeps its state. */}
+      <AppShell withTali={isAuthenticated}>
+        <Outlet />
+      </AppShell>
     </NavigationProvider>
   );
 };

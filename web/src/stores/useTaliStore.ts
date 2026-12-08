@@ -8,15 +8,9 @@ export const TALI_PANEL_ID = 'tali-panel';
 interface TaliStore {
   /** Whether Tali's panel is open */
   isOpen: boolean;
-  /**
-   * Whether the panel is mounted on this screen. The nav only offers
-   * "Ask Tali" when it is: the authenticated 404 shell has no panel.
-   */
-  isAvailable: boolean;
   open: () => void;
   close: () => void;
   toggle: () => void;
-  setAvailable: (available: boolean) => void;
 }
 
 /**
@@ -26,12 +20,9 @@ interface TaliStore {
  */
 const useTaliStore = create<TaliStore>((set) => ({
   isOpen: false,
-  isAvailable: false,
   open: () => set({ isOpen: true }),
   close: () => set({ isOpen: false }),
   toggle: () => set((s) => ({ isOpen: !s.isOpen })),
-  setAvailable: (isAvailable) =>
-    set(isAvailable ? { isAvailable } : { isAvailable, isOpen: false }),
 }));
 
 export default useTaliStore;

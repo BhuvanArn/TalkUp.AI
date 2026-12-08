@@ -25,7 +25,6 @@ export const routeConfigs: RouteConfig[] = [
   { path: '/simulations', requiresAuth: true },
   { path: '/progression', requiresAuth: true },
   { path: '/diary', requiresAuth: true },
-  { path: '/ai-chat', requiresAuth: true },
 
   // Protected routes - Applications
   { path: '/applications', requiresAuth: true },

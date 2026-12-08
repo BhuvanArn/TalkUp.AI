@@ -171,7 +171,7 @@ export const ChatWindow = ({
           onClick={onClose}
           aria-label={t('chat.close')}
         >
-          <Icon icon="times" size="sm" color="inherit" />
+          <Icon icon="caret-double-right" size="sm" color="inherit" />
         </Button>
       </div>
 
