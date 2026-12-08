@@ -10,16 +10,20 @@ patch {
   auth: inherit
 }
 
-# Partial update: send "status" and/or "interviewAt" (ISO date, or null to clear).
+# Partial update: send any of "status", "interviewAt" (ISO date, or null to clear)
+# and "customName" (120 characters at most, trimmed; "" or null clears it).
 body:json {
   {
     "status": "interview",
-    "interviewAt": "2026-07-15T14:00:00.000Z"
+    "interviewAt": "2026-07-15T14:00:00.000Z",
+    "customName": "Qonto · Backend Go"
   }
 }
 
 docs {
-  Response: the updated application, same shape as in listApplications, including matchScore (null until a roadmap has been generated).
+  Response: the updated application, same shape as in listApplications, including customName and matchScore (null until a roadmap has been generated).
+
+  400 when customName is not a string or is over 120 characters once trimmed.
 }
 
 settings {

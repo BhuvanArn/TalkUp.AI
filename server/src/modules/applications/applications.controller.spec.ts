@@ -157,6 +157,7 @@ describe("ApplicationsController", () => {
     expect(mockService.updateApplication).toHaveBeenCalledWith("u1", "a1", {
       status: ApplicationStatus.INTERVIEW,
       interviewAt: undefined,
+      customName: undefined,
     });
     expect(dto.status).toBe(ApplicationStatus.INTERVIEW);
   });
@@ -168,6 +169,18 @@ describe("ApplicationsController", () => {
     expect(mockService.updateApplication).toHaveBeenCalledWith("u1", "a1", {
       status: undefined,
       interviewAt: "2026-07-15T14:00:00.000Z",
+      customName: undefined,
+    });
+  });
+
+  it("renames an application", async () => {
+    await controller.updateStatus(mockUser, "a1", {
+      customName: "Qonto · Backend Go",
+    });
+    expect(mockService.updateApplication).toHaveBeenCalledWith("u1", "a1", {
+      status: undefined,
+      interviewAt: undefined,
+      customName: "Qonto · Backend Go",
     });
   });
 

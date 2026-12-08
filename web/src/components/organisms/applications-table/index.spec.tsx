@@ -9,6 +9,7 @@ const app = (overrides: Partial<Application>): Application => ({
   applicationId: 'a',
   companyName: 'Qonto',
   jobTitle: 'Data engineer',
+  customName: null,
   status: 'sent',
   offerUrl: null,
   offerDetails: null,
@@ -40,6 +41,23 @@ const companyCells = () =>
     .map((row) => within(row).getAllByRole('cell')[0].textContent);
 
 describe('ApplicationsTable', () => {
+  it('shows a custom name first and the company in the role cell', () => {
+    render(
+      <ApplicationsTable
+        applications={[
+          app({ applicationId: '9', customName: 'Mon alternance' }),
+        ]}
+        sortKey="updated"
+        sortDir="desc"
+        onSortChange={vi.fn()}
+        onOpenTraining={vi.fn()}
+      />,
+    );
+    const cells = within(table().getAllByRole('row')[1]).getAllByRole('cell');
+    expect(cells[0]).toHaveTextContent('Mon alternance');
+    expect(cells[1]).toHaveTextContent('Qonto · Data engineer');
+  });
+
   it('sorts by the given column and marks it with aria-sort', () => {
     render(
       <ApplicationsTable
@@ -155,5 +173,28 @@ describe('ApplicationsTable', () => {
         .getAllByText('Qon')
         .every((el) => el.tagName === 'MARK'),
     ).toBe(true);
+  });
+
+  it('keeps the spaces around a highlight in the company cell', () => {
+    render(
+      <ApplicationsTable
+        applications={[
+          app({ applicationId: '9', customName: 'Zebra Data Dream' }),
+        ]}
+        sortKey="updated"
+        sortDir="desc"
+        onSortChange={vi.fn()}
+        query="zebra"
+        onOpenTraining={vi.fn()}
+      />,
+    );
+    const button = table().getByRole('button', { name: 'Zebra Data Dream' });
+    // The flex button holds one inline span: the mark and the text after it
+    // stay in one line box, so the space between them is kept.
+    expect(button.children).toHaveLength(1);
+    expect(button.firstElementChild?.tagName).toBe('SPAN');
+    expect(button.firstElementChild).toHaveTextContent('Zebra Data Dream', {
+      normalizeWhitespace: false,
+    });
   });
 });

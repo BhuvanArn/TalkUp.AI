@@ -108,6 +108,18 @@
       "messageUnnamed": "This removes this application and its training progress. This action cannot be undone.",
       "title": "Delete this application?"
     },
+    "detail": {
+      "back": "All applications",
+      "offer": "Offer: {{title}}",
+      "rename": "Rename the application",
+      "renameForm": {
+        "error": "The name could not be saved. Try again.",
+        "label": "Application name",
+        "original": "Original offer: {{title}}",
+        "reset": "Use the offer title",
+        "tooLong": "{{max}} characters at most ({{length}} typed)."
+      }
+    },
     "empty": {
       "cta": "Start a CV + offer analysis",
       "description": "Import your CV and a job offer that interests you, and TalkUp creates your application with a tailored training path.",
@@ -587,6 +599,8 @@
   },
   "sidebar": {
     "applicationFallback": "Application",
+    "applicationsCount_one": "{{count}} application",
+    "applicationsCount_other": "{{count}} applications",
     "banner": {
       "badge": "New",
       "cta": "Try it out",
@@ -599,7 +613,15 @@
     "linkIntegrations": "Link Integrations",
     "linkedinIntegration": "LinkedIn integration",
     "loading": "Loading...",
-    "orgView": "Organization view"
+    "orgView": "Organization view",
+    "picker": {
+      "all": "All applications",
+      "label": "Switch application",
+      "noResult": "No application matches “{{query}}”.",
+      "placeholder": "Choose an application",
+      "results": "{{shown}} of {{total}}",
+      "search": "Search an application"
+    }
   },
   "simulations": {
     "applicationDescription": "Practice with the AI recruiter for this job offer.",

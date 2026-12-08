@@ -16,6 +16,7 @@ const app = (overrides: Partial<Application>): Application => ({
   applicationId: overrides.applicationId ?? 'a',
   companyName: 'Qonto',
   jobTitle: 'Data engineer',
+  customName: null,
   status: 'sent',
   offerUrl: null,
   offerDetails: null,
@@ -78,6 +79,11 @@ describe('matchesQuery', () => {
     expect(matchesQuery(a, 'DEVELOPPEUR')).toBe(true);
     expect(matchesQuery(a, 'rust')).toBe(false);
     expect(matchesQuery(a, '   ')).toBe(true);
+  });
+
+  it('matches the name the user gave the application', () => {
+    const a = app({ companyName: 'Qonto', customName: 'Mon alternance Go' });
+    expect(matchesQuery(a, 'alternance')).toBe(true);
   });
 
   it('copes with a missing company or role', () => {
@@ -219,6 +225,17 @@ describe('sortApplications', () => {
       '1',
       '3',
       '2',
+    ]);
+  });
+
+  it('sorts the company column on the name it shows', () => {
+    const renamed = [
+      app({ applicationId: '1', companyName: 'Qonto', customName: 'Alpha' }),
+      app({ applicationId: '2', companyName: 'Alan' }),
+    ];
+    expect(ids(sortApplications(renamed, 'company', 'asc'))).toEqual([
+      '2',
+      '1',
     ]);
   });
 

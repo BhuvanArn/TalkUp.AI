@@ -138,11 +138,16 @@ export class ApplicationsController {
   }
 
   @ApiOperation({
-    summary: "Update an application's tracking status and/or interview date",
+    summary:
+      "Update an application's tracking status, interview date and/or custom name",
   })
   @ApiOkResponse({
     description: "The updated application",
     type: GetApplicationDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      "Invalid status or interviewAt, or customName not a string or over 120 characters",
   })
   @ApiNotFoundResponse({ description: "Application not found" })
   @ApiUnauthorizedResponse()
@@ -156,7 +161,11 @@ export class ApplicationsController {
     const row = await this.applicationsService.updateApplication(
       user.user_id,
       id,
-      { status: dto.status, interviewAt: dto.interviewAt },
+      {
+        status: dto.status,
+        interviewAt: dto.interviewAt,
+        customName: dto.customName,
+      },
     );
     return GetApplicationDto.fromEntity(row);
   }

@@ -12,8 +12,8 @@ import { useNoteNavigation } from '@/hooks/notes/useNoteNavigation';
 import { useNotesList } from '@/hooks/notes/useNotesList';
 import { useApplications } from '@/services/applications/hooks';
 import { type Note, type NoteKind, getNoteKind } from '@/services/notes/types';
+import { applicationTitle } from '@/utils/applicationName';
 import { createAuthGuard } from '@/utils/auth.guards';
-import { formatJobAtCompany } from '@/utils/jobAtCompany';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
 import { useMemo, useState } from 'react';
@@ -72,7 +72,7 @@ export function Notes() {
   const appLabelById = useMemo(() => {
     const map = new Map<string, string>();
     for (const app of applications ?? []) {
-      const label = formatJobAtCompany(app.jobTitle, app.companyName);
+      const label = applicationTitle(app);
       map.set(app.applicationId, label || t('notes.thisApplication'));
     }
     return map;

@@ -22,6 +22,7 @@ const baseApplication: Application = {
   applicationId: 'app-1',
   companyName: 'Acme Corp',
   jobTitle: 'Frontend Engineer',
+  customName: null,
   status: 'sent',
   offerUrl: 'https://example.com/job/1',
   offerDetails: {

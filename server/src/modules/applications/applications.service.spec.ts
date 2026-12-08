@@ -693,6 +693,48 @@ describe("ApplicationsService", () => {
       expect(cleared.interview_at).toBeNull();
     });
 
+    it("sets a trimmed custom name, and clears it on blank or null", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        status: ApplicationStatus.SENT,
+        custom_name: null,
+      } as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+
+      const named = await service.updateApplication("u1", "a1", {
+        customName: "  Qonto · Backend Go ",
+      });
+      expect(named.custom_name).toBe("Qonto · Backend Go");
+      expect(named.status).toBe(ApplicationStatus.SENT);
+
+      const blank = await service.updateApplication("u1", "a1", {
+        customName: "   ",
+      });
+      expect(blank.custom_name).toBeNull();
+
+      row.custom_name = "Qonto";
+      const cleared = await service.updateApplication("u1", "a1", {
+        customName: null,
+      });
+      expect(cleared.custom_name).toBeNull();
+    });
+
+    it("leaves the custom name alone when it is not sent", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        status: ApplicationStatus.SENT,
+        custom_name: "Qonto",
+      } as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+
+      const updated = await service.updateApplication("u1", "a1", {
+        status: ApplicationStatus.INTERVIEW,
+      });
+      expect(updated.custom_name).toBe("Qonto");
+    });
+
     it("throws NotFound for an application owned by someone else", async () => {
       applicationRepo.findOne = jest.fn().mockResolvedValue(null);
       await expect(

@@ -45,6 +45,13 @@ export class application {
   @Column({ nullable: true })
   job_title: string;
 
+  // Name the candidate gives the application (Figma Ap1), e.g. "Qonto ·
+  // Backend Go" to tell apart several offers at one company. Null shows the
+  // offer's job title and company, which stay as extracted. Column is applied
+  // by TypeORM synchronize — no migration.
+  @Column({ type: "varchar", length: 120, nullable: true, default: null })
+  custom_name: string | null;
+
   @Column({ type: "varchar", default: ApplicationStatus.SENT })
   status: ApplicationStatus;
 

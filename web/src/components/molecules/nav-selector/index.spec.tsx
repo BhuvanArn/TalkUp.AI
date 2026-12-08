@@ -183,7 +183,7 @@ describe('NavSelector Component', () => {
     it('applies hover background when not expanded', () => {
       render(<NavSelector {...mockProps} isExpanded={false} />);
       const button = screen.getByRole('button');
-      expect(button).toHaveClass('hover:bg-surface-sidebar-hover');
+      expect(button).toHaveClass('hover:bg-surface-hover');
     });
   });
 

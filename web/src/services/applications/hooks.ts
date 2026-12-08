@@ -7,6 +7,7 @@ import {
   fetchRoadmap,
   regenerateRoadmap,
   updateApplicationInterviewAt,
+  updateApplicationName,
   updateApplicationStatus,
 } from './http';
 import type {
@@ -98,6 +99,47 @@ export const useUpdateApplicationInterviewAt = () => {
       queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
         old?.map((app) =>
           app.applicationId === applicationId ? { ...app, interviewAt } : app,
+        ),
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
+    },
+  });
+};
+
+/**
+ * Optimistic rename: the title, sidebar and board show the new name at once,
+ * roll back on error, and reconverge with the server. A blank name clears it,
+ * as the server does.
+ */
+export const useRenameApplication = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    scope: { id: 'applications' },
+    mutationFn: ({
+      applicationId,
+      customName,
+    }: {
+      applicationId: string;
+      customName: string | null;
+    }) => updateApplicationName(applicationId, customName?.trim() || null),
+    onMutate: async ({ applicationId, customName }) => {
+      await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY });
+      const previous = queryClient.getQueryData<Application[]>(
+        APPLICATIONS_QUERY_KEY,
+      );
+      queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
+        old?.map((app) =>
+          app.applicationId === applicationId
+            ? { ...app, customName: customName?.trim() || null }
+            : app,
         ),
       );
       return { previous };

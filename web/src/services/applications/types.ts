@@ -55,6 +55,11 @@ export interface Application {
   applicationId: string;
   companyName: string | null;
   jobTitle: string | null;
+  /**
+   * Name the user gave the application (Figma Ap1), null when none: the offer's
+   * job title and company then stand for it. See `applicationName`.
+   */
+  customName: string | null;
   status: ApplicationStatus;
   offerUrl: string | null;
   offerDetails: OfferDetails | null;

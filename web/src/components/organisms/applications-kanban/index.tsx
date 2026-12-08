@@ -1,5 +1,6 @@
 import {
   ApplicationCard,
+  STATUS_DOT_CLASS,
   STATUS_LABEL_KEYS,
 } from '@/components/molecules/application-card';
 import type {
@@ -32,25 +33,25 @@ const COLUMNS: {
 }[] = [
   {
     status: 'sent',
-    dotClass: 'bg-status-sent',
+    dotClass: STATUS_DOT_CLASS.sent,
     Icon: iconMap.send,
     emptyHintKey: 'applications.board.emptyHints.sent',
   },
   {
     status: 'interview',
-    dotClass: 'bg-warning',
+    dotClass: STATUS_DOT_CLASS.interview,
     Icon: iconMap.schedule,
     emptyHintKey: 'applications.board.emptyHints.interview',
   },
   {
     status: 'accepted',
-    dotClass: 'bg-success',
+    dotClass: STATUS_DOT_CLASS.accepted,
     Icon: iconMap['check-circle'],
     emptyHintKey: 'applications.board.emptyHints.accepted',
   },
   {
     status: 'rejected',
-    dotClass: 'bg-error',
+    dotClass: STATUS_DOT_CLASS.rejected,
     Icon: iconMap.times,
     emptyHintKey: 'applications.board.emptyHints.rejected',
   },

@@ -29,8 +29,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 |---|---|---|
 | G2 / B / G7 Assistant panel | Tali in a right-hand column that **pushes** the page; nav collapses to an icon rail while it is open; page framed in a bordered 12 px "window". Replies are action receipts (done / pending with Confirm + Undo); changed objects get an accent border in the page. Floating FAB, gradient header and `bg-brand-gradient` go away. | 168:6, after 168:345; brainstorm 235:272; G7 215:296 |
 | G6 Assistant avatar and welcome | "Avatar Bot" squircle smiley with states (Repos, Sourire, Clin d'œil, Parle), light + dark; welcome screen "Hi, I'm Tali" + capabilities line + 3 suggestion chips. Tali coaches, Sophie recruits. | 201:353, after 201:692; component 230:429 |
-| Ap1 Application detail | "← All applications" back link; editable application name (popover, original title kept visible). Needs a custom-name field. | 179:137, after 179:460 |
-| Ap2 Application menu with search | Above 3 applications, the sidebar list becomes a counter + searchable selector; lighter hover `#f0f4fa`. | 179:822, after 179:1145 |
 | R2 Talking points under the roadmap | Talking points stacked under the path; title + "See more"; "Got it" and "Hide" per point with a hidden count (persisted). | 185:918, after 185:1379 |
 | M1 Mobile navigation and list | Bottom tab bar (Applications, CV, Agenda, Notes, Tali), 56 px targets; top bar with logo, search, avatar; status tabs instead of kanban columns. | 188:137, after 188:142 |
 | M2 Mobile simulations | Simulations are desktop-only on mobile: illustrated explainer + "Email me the link" + "Review my talking points". | 188:239, after 188:244 |

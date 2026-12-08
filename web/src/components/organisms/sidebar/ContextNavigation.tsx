@@ -1,34 +1,21 @@
+import {
+  STATUS_DOT_CLASS,
+  STATUS_LABEL_KEYS,
+} from '@/components/molecules/application-card';
+import { ApplicationPicker } from '@/components/molecules/application-picker';
 import NavMenu from '@/components/molecules/nav-menu';
 import { NavSelector } from '@/components/molecules/nav-selector';
 import { navigationContexts } from '@/config/navigation-contexts';
 import { useNavigation } from '@/contexts/NavigationContext';
+import { MIN_APPLICATIONS_FOR_FILTERS } from '@/services/applications/filters';
 import { useApplications } from '@/services/applications/hooks';
-import type { ApplicationStatus } from '@/services/applications/types';
 import { NavItem } from '@/types/navigation';
-import type { ParseKeys } from 'i18next';
+import { applicationName } from '@/utils/applicationName';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NavigationProps } from './types';
-
-/**
- * Status mark for an application row. `sent` is its own token so the
- * organization view, which remaps `accent` to emerald, does not paint it
- * the same green as `accepted`. The words are the board's status keys.
- */
-const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
-  sent: 'bg-status-sent',
-  interview: 'bg-warning',
-  accepted: 'bg-success',
-  rejected: 'bg-error',
-};
-
-const STATUS_LABEL_KEY: Record<ApplicationStatus, ParseKeys<'app'>> = {
-  sent: 'applications.status.sent',
-  interview: 'applications.status.interview',
-  accepted: 'applications.status.accepted',
-  rejected: 'applications.status.rejected',
-};
 
 /**
  * Context-aware navigation section
@@ -52,6 +39,10 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
   );
   const userToggledRef = useRef(false);
   const previousAppIdRef = useRef<string | undefined>(undefined);
+  const navigate = useNavigate();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
 
   // Auto-expand the menu when navigating to an application page
   useEffect(() => {
@@ -98,6 +89,62 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
   if (contextType === 'application') {
     const applicationContext = navigationContexts['application'];
     const appNavTemplate = applicationContext ? applicationContext.items : [];
+    const navItemsOf = (applicationId: string): NavItem[] =>
+      appNavTemplate.map((item) => ({
+        ...item,
+        to: `/applications/${applicationId}${item.to}`,
+        group: 'application',
+      }));
+
+    // From 3 applications on (the threshold of the applications page's
+    // search), the list gives way to a counter and a searchable selector
+    // (Figma Ap2), so the sidebar no longer grows with every offer. The
+    // collapsed sidebar keeps its short status bars.
+    if (applications.length >= MIN_APPLICATIONS_FOR_FILTERS && !isCollapsed) {
+      const currentId = contextData?.applicationId as string | undefined;
+      const isCurrentListed = applications.some(
+        (app) => app.applicationId === currentId,
+      );
+      // Switching keeps the page you are on: simulations stay simulations.
+      const section = pathname.split('/')[3];
+      const open = (applicationId: string) => {
+        if (section === 'simulations') {
+          navigate({
+            to: '/applications/$applicationId/simulations',
+            params: { applicationId },
+          });
+        } else if (section === 'analytics') {
+          navigate({
+            to: '/applications/$applicationId/analytics',
+            params: { applicationId },
+          });
+        } else {
+          navigate({
+            to: '/applications/$applicationId/roadmap',
+            params: { applicationId },
+          });
+        }
+      };
+
+      return (
+        <div className="flex flex-col gap-2">
+          <hr className="border-border mb-2" />
+          <p className="text-label-s text-weaker px-3">
+            {t('sidebar.applicationsCount', { count: applications.length })}
+          </p>
+          <ApplicationPicker
+            applications={applications}
+            currentId={currentId}
+            onSelect={open}
+          />
+          {currentId && isCurrentListed && (
+            <div className="pl-4">
+              <NavMenu items={navItemsOf(currentId)} />
+            </div>
+          )}
+        </div>
+      );
+    }
 
     return (
       <div className="gap-4 flex flex-col">
@@ -106,11 +153,7 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
         {applications.map((application) => {
           const isExpanded = application.applicationId === expandedAppId;
 
-          const appNavItems: NavItem[] = appNavTemplate.map((item) => ({
-            ...item,
-            to: `/applications/${application.applicationId}${item.to}`,
-            group: 'application',
-          }));
+          const appNavItems = navItemsOf(application.applicationId);
 
           return (
             <div
@@ -119,14 +162,15 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
             >
               <NavSelector
                 label={
-                  application.companyName ?? t('sidebar.applicationFallback')
+                  applicationName(application) ??
+                  t('sidebar.applicationFallback')
                 }
                 statusClassName={
                   STATUS_DOT_CLASS[application.status] ?? 'bg-status-sent'
                 }
                 statusLabel={
-                  STATUS_LABEL_KEY[application.status]
-                    ? t(STATUS_LABEL_KEY[application.status])
+                  STATUS_LABEL_KEYS[application.status]
+                    ? t(STATUS_LABEL_KEYS[application.status])
                     : undefined
                 }
                 isExpanded={isExpanded}

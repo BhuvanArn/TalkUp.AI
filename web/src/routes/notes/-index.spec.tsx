@@ -286,6 +286,21 @@ describe('Notes Route', () => {
       ).toHaveAttribute('href', '/notes');
     });
 
+    it('names the application by its custom name when it has one', () => {
+      (useApplications as any).mockReturnValue({
+        data: [
+          {
+            applicationId: 'app-1',
+            companyName: 'Datadog',
+            jobTitle: 'SRE',
+            customName: 'Datadog · astreintes',
+          },
+        ],
+      });
+      render(<Notes />);
+      expect(screen.getByText('Datadog · astreintes')).toBeInTheDocument();
+    });
+
     it('renders markup in the application label as text', () => {
       (useApplications as any).mockReturnValue({
         data: [

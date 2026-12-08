@@ -12,6 +12,7 @@ const make = (id: string, status: Application['status']): Application => ({
   applicationId: id,
   companyName: `Co ${id}`,
   jobTitle: 'Role',
+  customName: null,
   status,
   offerUrl: null,
   offerDetails: null,

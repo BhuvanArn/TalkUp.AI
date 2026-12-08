@@ -258,10 +258,12 @@ const RailStep = ({
   <li className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-3 lg:grid-cols-1 lg:grid-rows-[2rem_auto] lg:gap-4">
     <div className="relative flex items-start lg:items-center">
       {dot}
+      {/* The line leaves the same 8 px gap at both ends: after this dot and
+          before the next one (the next stop starts one grid gap further). */}
       {!last && (
         <span
           aria-hidden="true"
-          className="bg-border-input absolute top-8 -bottom-3 left-[15px] w-0.5 lg:top-1/2 lg:bottom-auto lg:left-10 lg:-right-4 lg:h-0.5 lg:w-auto lg:-translate-y-1/2"
+          className="bg-border-input absolute top-10 -bottom-1 left-[15px] w-0.5 lg:top-1/2 lg:bottom-auto lg:left-10 lg:-right-2 lg:h-0.5 lg:w-auto lg:-translate-y-1/2"
         />
       )}
     </div>
