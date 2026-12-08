@@ -194,6 +194,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - From `lg` (1024 px), Tali is a third column of the shell, `27rem` (432 px) wide, that **pushes** the page instead of covering it. While it is open the nav folds into its rail (and gets its own state back on close, unless the user changed it meanwhile), and the page sits in a bordered window: `my-2`, `rounded-card` (12 px), `border-border`, on the `surface-sidebar` shell.
 - Below `lg` it slides over the page from the right, 432 px wide, full width on a phone.
 - Open, close and push animate together in 240 ms `ease-out`; none under reduced motion.
+- The header hides Tali with a double chevron (`caret-double-right`, "Hide Tali" / "Masquer Tali"), not a cross: the panel moves aside, the conversation stays.
 - No floating button and no overlay on desktop. Escape closes Tali only from inside it; focus goes to the field on open and back to "Ask Tali" on close. The conversation is kept between two openings.
 - Pistes and decision: `docs/design/pistes/tali-panneau/`.
 

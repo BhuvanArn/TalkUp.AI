@@ -790,10 +790,15 @@
           <li>La page <code>/ai-chat</code> n'explique plus rien d'utile : on la garde comme lien qui ouvre Tali (A), ou on la supprime ?</li>
         </ul>
         <h3>Choix de l'équipe</h3>
-        <p>2026-12-08 : piste A par défaut (Figma), en attente de validation par Bhuvan. Raison : G2 / B / G7 est un item du backlog, la piste A applique donc la décision Figma ; Bhuvan a demandé d'avancer pendant la nuit plutôt que de s'arrêter à la phase 3.</p>
+        <p>2026-12-08, Bhuvan : piste A validée. Elle avait été appliquée par défaut pendant la nuit (décision Figma) ; Bhuvan l’a confirmée en relisant la PR.</p>
         <ul>
-          <li>G1 : seule l'entrée « Demander à Tali » est faite, avec l'avatar ; elle remplace le bouton flottant et l'entrée « Assistant ».</li>
-          <li><code>/ai-chat</code> reste une route : elle ouvre Tali.</li>
+          <li>G1 : seule l’entrée « Demander à Tali » est faite, avec l’avatar ; elle remplace le bouton flottant et l’entrée « Assistant ».</li>
+          <li>Cadre de 12 px : seulement quand Tali est ouvert, comme le Figma.</li>
+          <li>Téléphone : plein écran pour l’instant ; la forme finale attend la barre d’onglets M1.</li>
+          <li><code>/ai-chat</code> est supprimée.</li>
+          <li>Bouton de fermeture : double chevron « » » (<code>caret-double-right</code>, « Masquer Tali »), proposé par Bhuvan : il dit qu’on range le panneau sans le supprimer, et c’est l’icône du Figma.</li>
+          <li>La page 404 connectée partage le même shell que l’app (<code>AppShell</code>), Tali compris.</li>
+          <li>Cartes du tableau à 200 px : laissées telles quelles dans cette PR.</li>
         </ul>
         <h3>Après (app réelle, API simulée)</h3>
         <p>Ouverture, poussée de la page, nav dépliée puis repliée pendant l’échange, fermeture : vidéos <a href="tali-panneau-light-1440.mp4">clair 1440</a>, <a href="tali-panneau-dark-1440.mp4">sombre 1440</a>, <a href="tali-panneau-light-390.mp4">clair 390</a>, <a href="tali-panneau-dark-390.mp4">sombre 390</a>. Audit : 0 FAIL et 0 violation axe en clair et sombre, à 1440 et 390.</p>

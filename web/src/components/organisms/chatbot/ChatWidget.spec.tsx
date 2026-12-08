@@ -85,17 +85,13 @@ describe('ChatWidget', () => {
     expect(ask).toHaveAttribute('aria-expanded', 'false');
     expect(ask).toHaveAttribute('aria-controls', panel().id);
     expect(panel()).toHaveAttribute('inert');
-    expect(useTaliStore.getState().isAvailable).toBe(true);
   });
 
-  it('tells the nav it is gone once unmounted', () => {
+  it('closes once unmounted, so the shell drops its column', () => {
     const { unmount } = render(<ChatWidget />);
     openChat();
     unmount();
-    expect(useTaliStore.getState()).toMatchObject({
-      isAvailable: false,
-      isOpen: false,
-    });
+    expect(useTaliStore.getState()).toMatchObject({ isOpen: false });
   });
 
   it('Ask Tali is type="button" so it never submits a surrounding form', () => {
@@ -153,7 +149,7 @@ describe('ChatWidget', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
     await waitFor(() => expect(screen.getByText('Kept.')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close Tali' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Tali' }));
     expect(panel()).toHaveAttribute('inert');
     expect(screen.getByRole('button', { name: 'Ask Tali' })).toHaveFocus();
     openChat();

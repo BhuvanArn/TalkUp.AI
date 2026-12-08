@@ -33,17 +33,20 @@ vi.mock('@/components/organisms/sidebar', () => ({
   default: ({
     isCollapsed,
     setIsCollapsed,
+    askTali,
     framed,
     inert,
   }: {
     isCollapsed: boolean;
     setIsCollapsed: (collapsed: boolean) => void;
+    askTali?: boolean;
     framed?: boolean;
     inert?: boolean;
   }) => (
     <div
       data-testid="sidebar"
       data-collapsed={String(isCollapsed)}
+      data-ask-tali={String(!!askTali)}
       data-framed={String(!!framed)}
       data-inert={String(!!inert)}
     >
@@ -52,6 +55,10 @@ vi.mock('@/components/organisms/sidebar', () => ({
       </button>
     </div>
   ),
+}));
+
+vi.mock('@/components/organisms/chatbot/ChatWidget', () => ({
+  ChatWidget: () => <div data-testid="tali-panel" />,
 }));
 
 vi.mock('@/components/organisms/landing-nav', () => ({
@@ -178,6 +185,12 @@ describe('RootComponent not-found shell', () => {
     render(<RootComponent />);
     expect(screen.getByTestId('sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('not-found')).toHaveTextContent('authed');
+    // The same shell as the app: Tali is there too.
+    expect(screen.getByTestId('tali-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar')).toHaveAttribute(
+      'data-ask-tali',
+      'true',
+    );
   });
 
   it('leaves a matched app route on the normal sidebar shell', () => {

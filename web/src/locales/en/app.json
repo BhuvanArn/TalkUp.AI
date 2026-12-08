@@ -183,16 +183,12 @@
   },
   "chat": {
     "ask": "Ask Tali",
-    "close": "Close Tali",
+    "close": "Hide Tali",
     "error": "Sorry, I could not reach Tali right now. Please try again.",
     "input": {
       "label": "Chat message input",
       "placeholder": "Ask a question...",
       "send": "Send message"
-    },
-    "page": {
-      "description": "Tali opens from “Ask Tali” at the top of the navigation, on every page. Ask about what you are looking at: your roadmap, a simulation, your agenda or your notes.",
-      "title": "Tali, your interview coach"
     },
     "scope": {
       "label": "Application · {{company}}",

@@ -34,7 +34,6 @@ export const ChatWidget = () => {
   const { t } = useTranslation('app');
   const isOpen = useTaliStore((s) => s.isOpen);
   const close = useTaliStore((s) => s.close);
-  const setAvailable = useTaliStore((s) => s.setAvailable);
   // The page the widget is on right now — sent as grounding context so the
   // assistant can answer about what the user is looking at.
   const pageContext = useChatContext();
@@ -112,13 +111,12 @@ export const ChatWidget = () => {
 
   useEffect(() => {
     mounted.current = true;
-    // The nav offers "Ask Tali" only while the panel is on screen.
-    setAvailable(true);
     return () => {
       mounted.current = false;
-      setAvailable(false);
+      // Signed out, the panel goes: the shell must not keep a column for it.
+      close();
     };
-  }, [setAvailable]);
+  }, [close]);
 
   const panelRef = useRef<HTMLElement>(null);
 

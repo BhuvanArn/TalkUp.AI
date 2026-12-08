@@ -183,16 +183,12 @@
   },
   "chat": {
     "ask": "Demander à Tali",
-    "close": "Fermer Tali",
+    "close": "Masquer Tali",
     "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
     "input": {
       "label": "Saisie du message",
       "placeholder": "Posez une question…",
       "send": "Envoyer le message"
-    },
-    "page": {
-      "description": "Tali s’ouvre depuis « Demander à Tali », en haut de la navigation, sur chaque page. Posez-lui vos questions sur ce que vous consultez : votre feuille de route, une simulation, votre agenda ou vos notes.",
-      "title": "Tali, votre coach d’entretien"
     },
     "scope": {
       "label": "Candidature · {{company}}",
