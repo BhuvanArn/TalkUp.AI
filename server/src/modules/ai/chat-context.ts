@@ -27,18 +27,13 @@ const applicationHeading = (app: {
   return parts.length ? parts.join(" at ") : "this application";
 };
 
-/** Roadmap (F6 preparation path) block: score, summary, gap topics, talking points. */
-export const formatRoadmapContext = (
-  app: { company_name?: string | null; job_title?: string | null },
-  roadmap: RoadmapExtraction,
-): string => {
-  const lines: string[] = [
-    `The user is viewing the preparation roadmap for ${applicationHeading(app)}.`,
-    `Match score: ${roadmap.match_score}/100.`,
-  ];
+/** Score, summary, gap topics and talking points of a roadmap. */
+const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
+  const lines: string[] = [`Match score: ${roadmap.match_score}/100.`];
   if (roadmap.summary) lines.push(`Summary: ${roadmap.summary}`);
 
-  if (roadmap.topics.length) {
+  // Optional chaining: a malformed cached roadmap must not drop the whole block.
+  if (roadmap.topics?.length) {
     lines.push("Preparation topics (priority — title — why):");
     for (const t of roadmap.topics) {
       const gap = t.gap ? " [gap]" : "";
@@ -46,13 +41,54 @@ export const formatRoadmapContext = (
     }
   }
 
-  if (roadmap.talking_points.length) {
+  if (roadmap.talking_points?.length) {
     lines.push("Talking points to bring to the interview (mission — angle):");
     for (const p of roadmap.talking_points) {
       lines.push(`- ${p.mission}: ${p.angle}`);
     }
   }
 
+  return lines;
+};
+
+/** Roadmap (F6 preparation path) block: score, summary, gap topics, talking points. */
+export const formatRoadmapContext = (
+  app: { company_name?: string | null; job_title?: string | null },
+  roadmap: RoadmapExtraction,
+): string =>
+  truncate(
+    [
+      `The user is viewing the preparation roadmap for ${applicationHeading(app)}.`,
+      ...roadmapLines(roadmap),
+    ].join("\n"),
+  );
+
+/**
+ * Next-interview block, for a chat opened away from any application page. It
+ * says so plainly (the user is not looking at this application), then gives
+ * the roadmap when one was already generated, then the application's job and
+ * CV context. It never asks for a roadmap that does not exist yet.
+ */
+export const formatNextInterviewContext = (
+  app: {
+    company_name?: string | null;
+    job_title?: string | null;
+    interview_at?: Date | null;
+  },
+  applicationContext: string,
+  roadmap: RoadmapExtraction | null,
+): string => {
+  const when = app.interview_at
+    ? ` on ${new Date(app.interview_at).toISOString()} (UTC)`
+    : "";
+  const lines = [
+    `The user is not on a page about a specific application. Their next interview is for ${applicationHeading(app)}${when}.`,
+  ];
+  // Roadmap first: it is short and the most specific, so the cap below cuts
+  // the long CV and job-offer text instead.
+  if (roadmap)
+    lines.push("Their preparation roadmap:", ...roadmapLines(roadmap));
+  if (applicationContext) lines.push(applicationContext);
   return truncate(lines.join("\n"));
 };
 
@@ -154,5 +190,5 @@ export const formatNotesContext = (
 /** Wrap a resolved block as a system-prompt suffix, or empty when none. */
 export const wrapContextForPrompt = (block: string | null): string =>
   block
-    ? `\n\n## Current page context\nUse the following real data about what the user is looking at to ground your answers. If the user asks about something not covered here, say so briefly.\n\n${block}`
+    ? `\n\n## Current page context\nUse the following real data about the user's current page or situation to ground your answers. If the user asks about something not covered here, say so briefly.\n\n${block}`
     : "";

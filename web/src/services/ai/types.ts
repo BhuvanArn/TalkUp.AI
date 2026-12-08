@@ -91,7 +91,13 @@ export interface ChatHistoryItem {
 }
 
 /** The page a chat was opened from. Drives server-side context grounding. */
-export type ChatSurface = 'roadmap' | 'simulation' | 'agenda' | 'notes' | 'cv';
+export type ChatSurface =
+  | 'roadmap'
+  | 'simulation'
+  | 'agenda'
+  | 'notes'
+  | 'cv'
+  | 'next-interview';
 
 /**
  * The current page's context — identifiers only. The server resolves the actual

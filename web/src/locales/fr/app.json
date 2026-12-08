@@ -182,25 +182,43 @@
     "upcomingInterviews_other": "{{count}} entretiens à venir"
   },
   "chat": {
-    "close": "Fermer le chat",
-    "error": "Désolé, impossible de joindre l’assistant pour le moment. Veuillez réessayer.",
+    "close": "Fermer Tali",
+    "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
     "input": {
       "label": "Saisie du message",
       "placeholder": "Posez une question…",
       "send": "Envoyer le message"
     },
-    "open": "Ouvrir le chat TalkUp",
+    "open": "Ouvrir Tali",
     "page": {
-      "description": "L’assistant est disponible en bas à droite de chaque page. Ouvrez-le où que vous soyez et posez-lui vos questions sur ce que vous consultez : votre feuille de route, une simulation, votre agenda ou vos notes.",
-      "title": "Assistant TalkUp AI"
+      "description": "Tali est en bas à droite de chaque page. Ouvrez-le où que vous soyez et posez-lui vos questions sur ce que vous consultez : votre feuille de route, une simulation, votre agenda ou vos notes.",
+      "title": "Tali, votre coach d’entretien"
     },
-    "typing": "TalkUp AI est en train d’écrire",
-    "welcome": "Bonjour, je suis TalkUp AI. Posez-moi vos questions pour préparer votre entretien 🎯",
+    "scope": {
+      "label": "Candidature · {{company}}",
+      "remove": "Ne plus utiliser la candidature {{company}}"
+    },
+    "typing": "Tali écrit…",
+    "welcome": {
+      "company": {
+        "askRecruiter": "Quelles questions poser au recruteur ?",
+        "prepare": "Que préparer pour mon entretien chez {{company}} ?",
+        "roadmap": "Résumer ma feuille de route en 3 points"
+      },
+      "forCompany": "Pour {{company}}",
+      "forInterview": "Pour {{company}}, {{date}}",
+      "generic": {
+        "intro": "M’entraîner à répondre à « Parlez-moi de vous »",
+        "next": "Préparer mon prochain entretien",
+        "star": "Expliquer la méthode STAR avec un exemple"
+      },
+      "line": "Votre coach IA. Je vous aide à préparer vos entretiens, question par question.",
+      "suggestions": "Questions suggérées",
+      "title": "Bonjour, je suis Tali"
+    },
     "window": {
-      "label": "Chat TalkUp AI",
       "messages": "Messages du chat",
-      "poweredBy": "Propulsé par TalkUp AI",
-      "status": "En ligne, prêt à vous aider"
+      "role": "Votre coach d’entretien"
     }
   },
   "cv": {

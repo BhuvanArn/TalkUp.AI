@@ -28,41 +28,41 @@ Use **semantic tokens** (`bg-background`, `text-text`, `border-border`, `bg-acce
 
 ### Brand and interactive
 
-| Role | Token | Light | Dark | Notes |
-| --- | --- | --- | --- | --- |
-| Accent | `--color-accent` | `#2b70c9` | `#8fb8f4` | Links, primary actions, focus ring |
+| Role                  | Token                             | Light                | Dark                 | Notes                                                                                                    |
+| --------------------- | --------------------------------- | -------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Accent                | `--color-accent`                  | `#2b70c9`            | `#8fb8f4`            | Links, primary actions, focus ring                                                                       |
 | Accent hover / active | `--color-accent-hover`, `-active` | `#205497`, `#163865` | `#a6c8f7`, `#bcd6fa` | Use `text-accent-hover` for accent **text on tinted backgrounds** (light accent is only 4.1–4.4:1 there) |
-| Accent tints | `--color-accent-weak`, `-weaker` | `#eff1f6`, `#f0f4fa` | `#24345a`, `#1b2a47` | |
-| Primary | `--color-primary` | `#29457a` | `#8fb8f4` | Default `Button` fill; same pastel as accent in dark |
-| Label on fills | `--color-on-accent` | `#ffffff` | `#111c31` | Text/icons on accent, primary and status fills (8.37:1 on dark accent) |
-| Label on media | `--color-on-media` | `#ffffff` | `#ffffff` | Constant white over video, photos, user-picked avatar colours |
-| Text link | `--color-text-link` | `#2b70c9` | `#8fb8f4` | |
+| Accent tints          | `--color-accent-weak`, `-weaker`  | `#eff1f6`, `#f0f4fa` | `#24345a`, `#1b2a47` |                                                                                                          |
+| Primary               | `--color-primary`                 | `#29457a`            | `#8fb8f4`            | Default `Button` fill; same pastel as accent in dark                                                     |
+| Label on fills        | `--color-on-accent`               | `#ffffff`            | `#111c31`            | Text/icons on accent, primary and status fills (8.37:1 on dark accent)                                   |
+| Label on media        | `--color-on-media`                | `#ffffff`            | `#ffffff`            | Constant white over video, photos, user-picked avatar colours                                            |
+| Text link             | `--color-text-link`               | `#2b70c9`            | `#8fb8f4`            |                                                                                                          |
 
 > `text-white` / `bg-white` use the **theme-flipping** `--color-white` (`#fff` light, `#111c31` dark). Do not use `text-white` for a label on a coloured fill: use `text-on-accent`, or `text-on-media` when it must stay white.
 
 ### Surfaces
 
-| Role | Token | Light | Dark |
-| --- | --- | --- | --- |
-| Page | `--color-background` | `#fff` | `#18253f` |
-| Soft panel / inset well | `--color-surface` | `#f8f9ff` | `#111c31` |
-| Card that sits inside a raised column | `--color-surface-card` | `#fff` | `#111c31` |
-| Raised (kanban column, cards) | `--color-surface-raised` | `#ecedf6` | `#1f2e4d` |
-| Sidebar | `--color-surface-sidebar` (+ `border-r border-border`) | `#f8f9ff` | `#16223a` |
-| Sidebar hover / selected | `--color-surface-sidebar-hover`, `-active` | `#e2e4f0` | `#24345a` |
-| Note card | `--color-note-card` | `#ecedf6` | `#1f2e4d` |
-| Scrim | `--color-scrim` (`bg-scrim/50`) | `#000` | `#000` |
+| Role                                  | Token                                                  | Light     | Dark      |
+| ------------------------------------- | ------------------------------------------------------ | --------- | --------- |
+| Page                                  | `--color-background`                                   | `#fff`    | `#18253f` |
+| Soft panel / inset well               | `--color-surface`                                      | `#f8f9ff` | `#111c31` |
+| Card that sits inside a raised column | `--color-surface-card`                                 | `#fff`    | `#111c31` |
+| Raised (kanban column, cards)         | `--color-surface-raised`                               | `#ecedf6` | `#1f2e4d` |
+| Sidebar                               | `--color-surface-sidebar` (+ `border-r border-border`) | `#f8f9ff` | `#16223a` |
+| Sidebar hover / selected              | `--color-surface-sidebar-hover`, `-active`             | `#e2e4f0` | `#24345a` |
+| Note card                             | `--color-note-card`                                    | `#ecedf6` | `#1f2e4d` |
+| Scrim                                 | `--color-scrim` (`bg-scrim/50`)                        | `#000`    | `#000`    |
 
 ### Text
 
-| Tier | Token | Light | Dark | Min. contrast |
-| --- | --- | --- | --- | --- |
-| Primary | `--color-text` | `#24242d` | `#e8e8e8` | |
-| Secondary | `--color-text-weak` | `#383850` | `#c8d0e0` | |
-| Tertiary | `--color-text-weaker` | `#5f5f77` | `#b4bdd0` | 5.31 / 6.49 |
-| Quaternary | `--color-text-weakest` | `#6a6a7e` | `#a3aec4` | 4.53 on `surface-raised` / 5.49 on selected |
-| UI idle / active | `--color-text-idle`, `--color-text-active` | `#57585e`, `#1e2229` | `#b4bdd0`, `#f0f0f0` | |
-| Disabled label | `--color-text-disabled` on `--color-disabled` | `#5f5f77` on `#e4e8f0` | `#a3aec4` on `#24345a` | 5.04 / 5.49 |
+| Tier             | Token                                         | Light                  | Dark                   | Min. contrast                               |
+| ---------------- | --------------------------------------------- | ---------------------- | ---------------------- | ------------------------------------------- |
+| Primary          | `--color-text`                                | `#24242d`              | `#e8e8e8`              |                                             |
+| Secondary        | `--color-text-weak`                           | `#383850`              | `#c8d0e0`              |                                             |
+| Tertiary         | `--color-text-weaker`                         | `#5f5f77`              | `#b4bdd0`              | 5.31 / 6.49                                 |
+| Quaternary       | `--color-text-weakest`                        | `#6a6a7e`              | `#a3aec4`              | 4.53 on `surface-raised` / 5.49 on selected |
+| UI idle / active | `--color-text-idle`, `--color-text-active`    | `#57585e`, `#1e2229`   | `#b4bdd0`, `#f0f0f0`   |                                             |
+| Disabled label   | `--color-text-disabled` on `--color-disabled` | `#5f5f77` on `#e4e8f0` | `#a3aec4` on `#24345a` | 5.04 / 5.49                                 |
 
 `--color-idle`, `--color-active`, `--color-hover`, `--color-weak`, `--color-weaker`, `--color-weakest` are aliases of the text tiers (they reference them, so they cannot drift).
 
@@ -70,25 +70,25 @@ Figma keeps light `text-weakest` at `#a4a4b2` (2.46:1); the code uses the closes
 
 ### Borders and icons
 
-| Role | Token | Light | Dark |
-| --- | --- | --- | --- |
-| Hairline / card border | `--color-border` | `#d9dbeb` | `#2f3f63` |
-| Strong (decorative) | `--color-border-strong` | `#c8c8d4` | `#3e5079` |
-| **Input boundary** (inputs, selects, text areas, checkboxes, dashed file drop zones) | `--color-border-input` | `#8f8fa7` (3.16:1) | `#5e76ad` (3.4:1) |
-| Hover | `--color-border-hover` | `#5f5f77` | `#b4bdd0` |
-| Icons | `--color-icon`, `--color-icon-hover` | `#5f5f77`, `#24242d` | `#b4bdd0`, `#e8e8e8` |
+| Role                                                                                 | Token                                | Light                | Dark                 |
+| ------------------------------------------------------------------------------------ | ------------------------------------ | -------------------- | -------------------- |
+| Hairline / card border                                                               | `--color-border`                     | `#d9dbeb`            | `#2f3f63`            |
+| Strong (decorative)                                                                  | `--color-border-strong`              | `#c8c8d4`            | `#3e5079`            |
+| **Input boundary** (inputs, selects, text areas, checkboxes, dashed file drop zones) | `--color-border-input`               | `#8f8fa7` (3.16:1)   | `#5e76ad` (3.4:1)    |
+| Hover                                                                                | `--color-border-hover`               | `#5f5f77`            | `#b4bdd0`            |
+| Icons                                                                                | `--color-icon`, `--color-icon-hover` | `#5f5f77`, `#24242d` | `#b4bdd0`, `#e8e8e8` |
 
 ### Status
 
 Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` aliases `error`.
 
-| Status | Light | Dark | Dark tint (`-weak`) |
-| --- | --- | --- | --- |
-| Success | `#0f7b16` | `#8fdba4` | `#1d3b3a` |
-| Warning | `#8a6a17` (5.05:1) | `#f2d488` | `#3b3a2e` |
-| Error | `#c8322a` (5.32:1) | `#f4a093` | `#3f2c3a` |
-| Neutral | `#383850` | `#c8d0e0` | `#2f3f63` |
-| Sent (dot only, `--color-status-sent`) | `#2b70c9` | `#8fb8f4` | — |
+| Status                                 | Light              | Dark      | Dark tint (`-weak`) |
+| -------------------------------------- | ------------------ | --------- | ------------------- |
+| Success                                | `#0f7b16`          | `#8fdba4` | `#1d3b3a`           |
+| Warning                                | `#8a6a17` (5.05:1) | `#f2d488` | `#3b3a2e`           |
+| Error                                  | `#c8322a` (5.32:1) | `#f4a093` | `#3f2c3a`           |
+| Neutral                                | `#383850`          | `#c8d0e0` | `#2f3f63`           |
+| Sent (dot only, `--color-status-sent`) | `#2b70c9`          | `#8fb8f4` | —                   |
 
 `--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. The applications board uses it for the sent column too. Never signal status by colour alone (add an icon or a label). The collapsed sidebar rail is the exception decided on 2026-12-04: the 32×16 control is the status colour, and the status word lives in its accessible name, because the control has no room for the word. On the expanded row, the company name can truncate; its `title` is the name alone, so a hover does not glue the status word back onto it.
 
@@ -106,25 +106,25 @@ Profile appearance lets a user pick an avatar colour (`#2B70C9`, `#1D9E75`, …)
 
 ### Font families
 
-| Role | Token | Usage |
-| --- | --- | --- |
-| Display | `--font-display`: **Saira** | Headings (`text-h1` … `text-h6`), **every button size** (`text-button-*`), the logo |
-| Body / UI | `--font-body`: **Inter** | Everything else. `body` defaults to Inter, so text without a `text-*` utility no longer falls back to `ui-sans-serif` |
+| Role      | Token                       | Usage                                                                                                                 |
+| --------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Display   | `--font-display`: **Saira** | Headings (`text-h1` … `text-h6`), **every button size** (`text-button-*`), the logo                                   |
+| Body / UI | `--font-body`: **Inter**    | Everything else. `body` defaults to Inter, so text without a `text-*` utility no longer falls back to `ui-sans-serif` |
 
 Both families load **once**, from `index.html` (variable fonts, weights 100–900). Do not `@import` them again in CSS.
 
 ### Scale
 
-| Utility | Font | Size | Default weight |
-| --- | --- | --- | --- |
-| `text-h1` … `text-h4` | Saira | 40 / 32 / 28 / 24 px | 700 |
-| `text-h5` | Saira | 20 px | 500 |
-| `text-h6` | Saira | 18 px | 400 |
-| `text-body-xl-strong` | Inter | 18 px | 700 |
-| `text-body-l`, `text-body-l-strong` | Inter | 16 px | 400 / 700 |
-| `text-body-m`, `text-label-m` | Inter | 14 px | 400 |
-| `text-body-s`, `text-body-s-strong`, `text-label-s` | Inter | 12 px | 400 / 700 |
-| `text-button-l` / `text-button-m` / `text-button-s` | Saira | 16 / 14 / 12 px | 400 |
+| Utility                                             | Font  | Size                 | Default weight |
+| --------------------------------------------------- | ----- | -------------------- | -------------- |
+| `text-h1` … `text-h4`                               | Saira | 40 / 32 / 28 / 24 px | 700            |
+| `text-h5`                                           | Saira | 20 px                | 500            |
+| `text-h6`                                           | Saira | 18 px                | 400            |
+| `text-body-xl-strong`                               | Inter | 18 px                | 700            |
+| `text-body-l`, `text-body-l-strong`                 | Inter | 16 px                | 400 / 700      |
+| `text-body-m`, `text-label-m`                       | Inter | 14 px                | 400            |
+| `text-body-s`, `text-body-s-strong`, `text-label-s` | Inter | 12 px                | 400 / 700      |
+| `text-button-l` / `text-button-m` / `text-button-s` | Saira | 16 / 14 / 12 px      | 400            |
 
 - The default weight can be changed with `font-medium`, `font-semibold`, `font-bold` next to the utility (the utilities read `--tw-font-weight`). Prefer the `-strong` variants; Figma asks for few variants (Saira Bold + Regular, Inter Regular + Bold).
 - `cn()` (`src/utils/cn.ts`) knows every utility above as a font size, so `cn('text-h3', 'text-text')` keeps both.
@@ -137,11 +137,11 @@ Both families load **once**, from `index.html` (variable fonts, weights 100–90
 
 ### Radius
 
-| Token / class | Value | Use |
-| --- | --- | --- |
-| `rounded-button` (`--radius-button`) | 8 px | **Every button**, segmented controls, nav items, dropdown menus |
-| `rounded-card` (`--radius-card`) | 12 px | Cards, panels, kanban columns |
-| `rounded-full` | — | Badges, dots, avatars only |
+| Token / class                        | Value | Use                                                             |
+| ------------------------------------ | ----- | --------------------------------------------------------------- |
+| `rounded-button` (`--radius-button`) | 8 px  | **Every button**, segmented controls, nav items, dropdown menus |
+| `rounded-card` (`--radius-card`)     | 12 px | Cards, panels, kanban columns                                   |
+| `rounded-full`                       | —     | Badges, dots, avatars only                                      |
 
 No pill buttons, no one-off `rounded-[Npx]` in shared components.
 
@@ -186,6 +186,14 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - Sidebar: `bg-surface-sidebar border-r border-border`; selected item `bg-surface-sidebar-active`; hover is subtle.
 - The selected nav icon switching to its filled variant, and "Ask Tali" at the top of the nav, are Figma decisions not implemented yet (backlog).
+
+### Tali's avatar (`atoms/tali-avatar`)
+
+- Three sizes, each drawn on its own: 56 (welcome, floating button), 32 (window header), 24 (beside a message). No other size; the cheeks are dropped at 24.
+- `accent` tile, `on-accent` face: it follows the theme and the organization view through the tokens, never a hex.
+- Decorative (`aria-hidden`): the text around it names Tali. Its name is `TALI_NAME`, not a locale key.
+- At most one avatar per screen moves on its own (`idle`); the others only react to a state change. Under reduced motion it changes face without moving.
+- Pistes and decision: `docs/design/pistes/tali-avatar-accueil/`.
 
 ### Atomic design
 
