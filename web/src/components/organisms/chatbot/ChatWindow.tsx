@@ -13,7 +13,8 @@ import { useTranslation } from 'react-i18next';
 /**
  * ChatWindow
  *
- * Tali's window: a quiet header (avatar, name, role, close), the conversation,
+ * The content of Tali's panel (ChatWidget holds the panel itself): a quiet
+ * header (avatar, name, role, close), the conversation,
  * and the message field. With no message yet it shows the welcome screen
  * (backlog G6, piste B): who Tali is, one line on what it does, and three
  * suggestions built from the user's data that drop into the field. The
@@ -42,6 +43,8 @@ const formatTime = (date: Date, intlLocale: string) =>
   date.toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' });
 
 interface ChatWindowProps {
+  /** Whether the panel is open: Tali greets and moves only then */
+  isOpen?: boolean;
   /** List of messages to display */
   messages: Message[];
   /** Current value of the input */
@@ -67,17 +70,24 @@ interface ChatWindowProps {
 const Welcome = ({
   welcome,
   onPick,
+  isOpen,
 }: {
   welcome: TaliWelcome;
   onPick: (text: string) => void;
+  isOpen: boolean;
 }) => {
   const { t } = useTranslation('app');
-  // Tali smiles once the window is open: the change is the greeting.
+  // Tali smiles once the panel is open: the change is the greeting. The panel
+  // stays mounted while closed, so the smile resets on each opening.
   const [smile, setSmile] = useState(false);
   useEffect(() => {
+    if (!isOpen) {
+      setSmile(false);
+      return;
+    }
     const id = setTimeout(() => setSmile(true), 200);
     return () => clearTimeout(id);
-  }, []);
+  }, [isOpen]);
 
   return (
     <div className="mt-auto flex flex-col items-start">
@@ -115,6 +125,7 @@ const Welcome = ({
 };
 
 export const ChatWindow = ({
+  isOpen = true,
   messages,
   inputValue,
   onInputChange,
@@ -140,13 +151,9 @@ export const ChatWindow = ({
   const gaze = isTyping ? 'text' : inputValue.trim() ? 'field' : 'person';
 
   return (
-    <div
-      role="complementary"
-      aria-label={TALI_NAME}
-      className="flex h-[560px] max-h-[calc(100dvh-112px)] w-[340px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-card border border-border bg-background shadow-lg"
-    >
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border pl-4 pr-2">
-        <TaliAvatar size={32} gaze={gaze} idle />
+    <div className="flex h-full flex-col">
+      <div className="flex h-14 shrink-0 items-center gap-3 pl-4 pr-2">
+        <TaliAvatar size={32} gaze={gaze} idle={isOpen} />
         <div className="flex-1 min-w-0">
           <p className="font-display text-body-l font-semibold leading-tight text-text">
             {TALI_NAME}
@@ -168,10 +175,16 @@ export const ChatWindow = ({
         </Button>
       </div>
 
-      <div className="flex flex-1 flex-col overflow-y-auto bg-surface p-4">
+      <div className="flex flex-1 flex-col overflow-y-auto p-4">
         {/* The welcome is not conversation: it stays out of the live log, so
             its suggestions are not read out as they appear. */}
-        {isEmpty && <Welcome welcome={welcome} onPick={onPickSuggestion} />}
+        {isEmpty && (
+          <Welcome
+            welcome={welcome}
+            onPick={onPickSuggestion}
+            isOpen={isOpen}
+          />
+        )}
         <div
           role="log"
           aria-live="polite"
@@ -191,7 +204,7 @@ export const ChatWindow = ({
         <div ref={bottomRef} />
       </div>
 
-      <div className="shrink-0 border-t border-border bg-background px-4 pt-3 pb-4">
+      <div className="shrink-0 px-4 pt-3 pb-4">
         {welcome.scope && (
           <span className="mb-2 inline-flex h-7 items-center gap-2 rounded-button bg-surface-raised pl-2 pr-0.5 text-body-s text-text-weak">
             <Icon icon="applications" size="xs" color="inherit" />

@@ -8,10 +8,12 @@ import { UserProfileSwitcher } from '@/components/molecules/user-profile-switche
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { useGetMyOrganization } from '@/hooks/organization/useServices';
+import useTaliStore from '@/stores/useTaliStore';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AskTali } from './AskTali';
 import { ContextNavigation } from './ContextNavigation';
 import { OrgViewFlip } from './OrgViewFlip';
 import { PublicNavigation } from './PublicNavigation';
@@ -47,11 +49,16 @@ const orgInitials = (name: string) =>
  *
  * @component
  */
-const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
+const Sidebar = ({
+  isCollapsed,
+  setIsCollapsed,
+  framed = false,
+}: SidebarProps) => {
   const { t } = useTranslation('app');
   const { isLoading, contextType } = useNavigation();
   const { isAuthenticated } = useAuth();
   const [notificationVisible, setNotificationVisible] = useState(true);
+  const taliAvailable = useTaliStore((s) => s.isAvailable);
 
   // In the organization view the brand color is remapped to emerald via the
   // `data-view="organization"` token override (see tailwind.css +
@@ -64,7 +71,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
 
   return (
     <aside
-      className={`h-screen border-r border-border bg-surface-sidebar px-4 pt-4 pb-5 transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'}`}
+      className={`h-screen border-r bg-surface-sidebar px-4 pt-4 pb-5 transition-all duration-240 ease-out motion-reduce:transition-none ${isCollapsed ? 'w-16' : 'w-64'} ${framed ? 'border-transparent' : 'border-border'}`}
     >
       <div className={`${isCollapsed && 'w-8'} flex flex-col gap-4 h-full`}>
         <div
@@ -94,6 +101,11 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
               />
             </Button>
           </div>
+
+          {/* "Ask Tali" opens Tali's panel (backlog G1). */}
+          {isAuthenticated && taliAvailable && (
+            <AskTali isCollapsed={isCollapsed} />
+          )}
 
           {!isCollapsed && (
             <div className="flex w-full justify-between items-center">

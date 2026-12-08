@@ -1,5 +1,6 @@
 import { changeLanguage } from '@/i18n';
-import { act, render, screen } from '@testing-library/react';
+import useTaliStore from '@/stores/useTaliStore';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,7 +30,25 @@ vi.mock('@/hooks/auth/useServices', () => ({
 }));
 
 vi.mock('@/components/organisms/sidebar', () => ({
-  default: () => <div data-testid="sidebar" />,
+  default: ({
+    isCollapsed,
+    setIsCollapsed,
+    framed,
+  }: {
+    isCollapsed: boolean;
+    setIsCollapsed: (collapsed: boolean) => void;
+    framed?: boolean;
+  }) => (
+    <div
+      data-testid="sidebar"
+      data-collapsed={String(isCollapsed)}
+      data-framed={String(!!framed)}
+    >
+      <button type="button" onClick={() => setIsCollapsed(!isCollapsed)}>
+        toggle nav
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock('@/components/organisms/landing-nav', () => ({
@@ -186,6 +205,75 @@ describe('RootComponent not-found shell', () => {
     expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
     expect(screen.getByTestId('outlet')).toBeInTheDocument();
     expect(screen.queryByTestId('not-found')).not.toBeInTheDocument();
+  });
+});
+
+describe('RootComponent with Tali open', () => {
+  const appRoute = {
+    matches: [{ status: 'success' }],
+    location: { pathname: '/applications' },
+  };
+  const matchMediaAt = (wide: boolean) =>
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('min-width') ? wide : false,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+
+  beforeEach(() => {
+    routerStateMock.mockReturnValue(appRoute);
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+  });
+  afterEach(() => {
+    // Close Tali while the router mock still answers: the shell re-renders.
+    act(() => useTaliStore.setState({ isOpen: false }));
+    vi.mocked(window.matchMedia).mockRestore?.();
+  });
+
+  const sidebar = () => screen.getByTestId('sidebar');
+  const shell = () => sidebar().parentElement!;
+
+  it('pushes the page, frames it and folds the nav, then restores the nav', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    expect(shell()).not.toHaveAttribute('data-tali');
+
+    act(() => useTaliStore.getState().open());
+    expect(shell()).toHaveAttribute('data-tali', 'open');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+    expect(sidebar()).toHaveAttribute('data-framed', 'true');
+    expect(screen.getByRole('main')).toHaveClass('rounded-card');
+
+    act(() => useTaliStore.getState().close());
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    expect(sidebar()).toHaveAttribute('data-framed', 'false');
+  });
+
+  it('keeps the nav as the user set it while Tali was open', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    act(() => useTaliStore.getState().open());
+    fireEvent.click(screen.getByRole('button', { name: 'toggle nav' }));
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+
+    act(() => useTaliStore.getState().close());
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+  });
+
+  it('leaves the nav and the page alone below 1024 px, where Tali slides over', () => {
+    matchMediaAt(false);
+    render(<RootComponent />);
+    act(() => useTaliStore.getState().open());
+    expect(shell()).not.toHaveAttribute('data-tali');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
   });
 });
 
