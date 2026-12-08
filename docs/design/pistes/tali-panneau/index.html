@@ -692,7 +692,7 @@
               </ul></dd></div>
               <div><dt>Lois UX</dt><dd>Région commune (Gestalt) : un cadre de 12 px pour la page et le même fond pour la nav et Tali ; Fitts : « Demander à Tali » en haut de la nav, cible de 40 px, toujours au même endroit.</dd></div>
               <div><dt>États et mesures</dt><dd><ul>
-                <li>Rail 64 px, panneau 432 px, cadre 8 px de marge et 12 px de rayon : à 1440 la page garde 928 px, les 4 colonnes tiennent.</li>
+                <li>Rail 64 px, panneau 432 px, cadre 8 px de marge et 12 px de rayon : à 1440 la page garde 942 px, les 4 colonnes tiennent à 200 px chacune, mais les cartes coupent le nom de l’entreprise (« Docto… »).</li>
                 <li>Ouverture et fermeture en 240 ms ; aucune animation avec mouvement réduit.</li>
                 <li>La nav retrouve son état d'avant à la fermeture, sauf si Léa l'a dépliée entre-temps.</li>
                 <li>Moins de 1024 px : le panneau se pose par-dessus la page (432 px, ombre) ; à 390 il prend tout l'écran.</li>
@@ -785,6 +785,7 @@
           <li>Faire l'entrée « Ask Tali » de G1 dans cette PR (A) ou garder un déclencheur provisoire (B) ? Le reste de G1 (« Connecter des comptes » dans les paramètres, icône pleine) reste à part.</li>
           <li>Le cadre de 12 px : seulement quand Tali est ouvert (A, comme le Figma) ou sur toutes les pages (B) ?</li>
           <li>Téléphone : plein écran (A) ou feuille (B) ? À revoir avec la barre d'onglets M1, qui donnera un onglet Tali.</li>
+          <li>Cartes du tableau à 200 px de colonne (Tali ouvert) : le nom de l’entreprise est coupé à 5 lettres. Faut-il une passe sur la carte (pastille de lettre, icône de glisser) ou des colonnes en requêtes de conteneur ? Hors de cette PR.</li>
           <li>La page <code>/ai-chat</code> n'explique plus rien d'utile : on la garde comme lien qui ouvre Tali (A), ou on la supprime ?</li>
         </ul>
         <h3>Choix de l'équipe</h3>
@@ -793,6 +794,16 @@
           <li>G1 : seule l'entrée « Demander à Tali » est faite, avec l'avatar ; elle remplace le bouton flottant et l'entrée « Assistant ».</li>
           <li><code>/ai-chat</code> reste une route : elle ouvre Tali.</li>
         </ul>
+        <h3>Après (app réelle, API simulée)</h3>
+        <p>Ouverture, poussée de la page, nav dépliée puis repliée pendant l’échange, fermeture : vidéos <a href="tali-panneau-light-1440.mp4">clair 1440</a>, <a href="tali-panneau-dark-1440.mp4">sombre 1440</a>, <a href="tali-panneau-light-390.mp4">clair 390</a>, <a href="tali-panneau-dark-390.mp4">sombre 390</a>. Audit : 0 FAIL et 0 violation axe en clair et sombre, à 1440 et 390.</p>
+      </section>
+      <section class="avant" aria-label="Après">
+        <figure><img src="ferme-light-fr-1440.png" alt="Fermé : Demander à Tali en haut de la nav" /><figcaption>Fermé, clair : « Demander à Tali » en haut de la nav</figcaption></figure>
+        <figure><img src="apres-light-fr-1440.png" alt="Ouvert : la page dans sa fenêtre, la nav en rail, Tali à droite" /><figcaption>Ouvert, clair, 1440 px</figcaption></figure>
+        <figure><img src="apres-dark-en-1440.png" alt="Ouvert, sombre, en anglais" /><figcaption>Ouvert, sombre, EN</figcaption></figure>
+        <figure><img src="apres-org-light-1440.png" alt="Ouvert en vue organisation, accent vert" /><figcaption>Vue organisation</figcaption></figure>
+        <figure><img src="apres-light-fr-900.png" alt="900 px : Tali glisse par-dessus la page" /><figcaption>900 px : par-dessus la page</figcaption></figure>
+        <figure><img src="apres-light-fr-390.png" alt="390 px : Tali plein écran" /><figcaption>390 px, plein écran</figcaption></figure>
       </section>
     </main>
 
