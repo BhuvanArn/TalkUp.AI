@@ -1,48 +1,30 @@
-import { ChatAvatar } from '@/components/atoms/chatbot/ChatAvatar';
+import { Button } from '@/components/atoms/button';
+import { Icon } from '@/components/atoms/icon';
+import { TaliAvatar } from '@/components/atoms/tali-avatar';
 import { ChatInputBar } from '@/components/molecules/chatbot/ChatInputBar';
 import { ChatMessage } from '@/components/molecules/chatbot/ChatMessage';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import type { TaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
  * ChatWindow
  *
- * The main conversation panel of the TalkUp chatbot widget.
- * Renders the header with AI status, the scrollable message list,
- * the input bar, and a branded footer.
- *
- * Auto-scrolls to the latest message whenever messages change.
- *
- * @param props - ChatWindowProps
- * @returns The full chat panel as a React functional component.
- *
- * @example
- * <ChatWindow
- *   messages={messages}
- *   inputValue={input}
- *   onInputChange={setInput}
- *   onSend={handleSend}
- *   isTyping={isTyping}
- * />
+ * Tali's window: a quiet header (avatar, name, role, close), the conversation,
+ * and the message field. With no message yet it shows the welcome screen
+ * (backlog G6, piste B): who Tali is, one line on what it does, and three
+ * suggestions built from the user's data that drop into the field. The
+ * application Tali is grounded on shows as a removable chip above the field.
  */
 
-/**
- * Message content: a translation key for the app's own messages (welcome,
- * error), or raw text typed by the user or returned by the API. Keys are
- * translated at render so they follow a language switch.
- */
 export type MessageText = { key: ParseKeys<'app'> } | { raw: string };
 
 export interface Message {
-  /** Unique identifier for the message */
   id: string;
-  /** Text content */
   text: MessageText;
-  /** 'ai' for assistant messages, 'user' for user messages */
   variant: 'ai' | 'user';
-  /** When the message was sent; formatted in the active locale at render */
   sentAt: Date;
 }
 
@@ -50,25 +32,74 @@ const formatTime = (date: Date, intlLocale: string) =>
   date.toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' });
 
 interface ChatWindowProps {
-  /** List of messages to display */
   messages: Message[];
-  /** Current value of the input */
   inputValue: string;
-  /** Callback fired on input change */
   onInputChange: (value: string) => void;
-  /** Callback fired when the user sends a message */
   onSend: () => void;
-  /** When true, shows a typing indicator at the bottom of the list */
+  onClose: () => void;
+  onPickSuggestion: (text: string) => void;
+  onRemoveScope: () => void;
+  welcome: TaliWelcome;
   isTyping?: boolean;
-  /** Ref forwarded to the text input so the widget can focus it on open */
   inputRef?: React.Ref<HTMLInputElement>;
 }
+
+const Welcome = ({
+  welcome,
+  onPick,
+}: {
+  welcome: TaliWelcome;
+  onPick: (text: string) => void;
+}) => {
+  const { t } = useTranslation('app');
+  // Tali smiles once the window is open: the change is the greeting.
+  const [smile, setSmile] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSmile(true), 200);
+    return () => clearTimeout(id);
+  }, []);
+
+  return (
+    <div className="mt-auto flex flex-col items-start">
+      <TaliAvatar size={56} state={smile ? 'sourire' : 'repos'} />
+      <h2 className="mt-4 mb-1 font-display text-h5 text-text">
+        {t('chat.welcome.title')}
+      </h2>
+      <p className="text-body-m text-text-weaker">{t('chat.welcome.line')}</p>
+      {welcome.label && (
+        <p className="mt-6 mb-2 text-body-s font-semibold text-text-weak">
+          {welcome.label}
+        </p>
+      )}
+      <ul
+        className={`flex w-full flex-col gap-2 ${welcome.label ? '' : 'mt-6'}`}
+        aria-label={t('chat.welcome.suggestions')}
+      >
+        {welcome.suggestions.map((s) => (
+          <li key={s}>
+            <button
+              type="button"
+              onClick={() => onPick(s)}
+              className="focus-ring w-full min-h-10 rounded-button border border-border-strong bg-background px-3 py-2 text-left text-body-m font-medium text-text cursor-pointer hover:border-accent hover:bg-accent-weaker"
+            >
+              {s}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
 
 export const ChatWindow = ({
   messages,
   inputValue,
   onInputChange,
   onSend,
+  onClose,
+  onPickSuggestion,
+  onRemoveScope,
+  welcome,
   isTyping = false,
   inputRef,
 }: ChatWindowProps) => {
@@ -77,63 +108,92 @@ export const ChatWindow = ({
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   }, [messages, isTyping]);
+
+  const isEmpty = messages.length === 0 && !isTyping;
+  // Tali looks at what it is busy with: the text it writes, or the field once
+  // a question waits there.
+  const gaze = isTyping ? 'text' : inputValue.trim() ? 'field' : 'person';
 
   return (
     <div
       role="complementary"
       aria-label={t('chat.window.label')}
-      className="flex flex-col w-[340px] bg-background rounded-[20px] border border-border shadow-2xl overflow-hidden"
+      className="flex h-[560px] max-h-[calc(100dvh-112px)] w-[340px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-card border border-border bg-background shadow-lg"
     >
-      {/* ── Header ── */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-brand-gradient">
-        <ChatAvatar variant="ai" size="lg" />
-        <div className="flex-1">
-          <p className="text-on-accent text-body-m font-bold leading-tight">
-            TalkUp AI
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border pl-4 pr-2">
+        <TaliAvatar size={32} gaze={gaze} idle />
+        <div className="flex-1 min-w-0">
+          <p className="font-display text-body-l font-semibold leading-tight text-text">
+            {t('chat.window.name')}
           </p>
-          <p className="text-on-accent/80 text-body-s flex items-center gap-1 mt-0.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-success inline-block" />
-            {t('chat.window.status')}
+          <p className="text-body-s text-text-weaker">
+            {t('chat.window.role')}
           </p>
         </div>
+        <Button
+          type="button"
+          variant="text"
+          color="neutral"
+          size="sm"
+          squared
+          onClick={onClose}
+          aria-label={t('chat.close')}
+        >
+          <Icon icon="times" size="sm" color="inherit" />
+        </Button>
       </div>
 
-      {/* ── Messages ── */}
       <div
-        className="flex flex-col gap-3 p-4 overflow-y-auto bg-surface"
-        style={{ minHeight: '280px', maxHeight: '280px' }}
+        className="flex flex-1 flex-col gap-4 overflow-y-auto bg-surface p-4"
         role="log"
         aria-live="polite"
         aria-label={t('chat.window.messages')}
       >
-        {messages.map((msg) => (
-          <ChatMessage
-            key={msg.id}
-            variant={msg.variant}
-            message={'key' in msg.text ? t(msg.text.key) : msg.text.raw}
-            timestamp={formatTime(msg.sentAt, intlLocale)}
-          />
-        ))}
-
-        {isTyping && <ChatMessage variant="ai" isTyping />}
-
+        {isEmpty ? (
+          <Welcome welcome={welcome} onPick={onPickSuggestion} />
+        ) : (
+          <>
+            <div className="mt-auto" />
+            {messages.map((msg) => (
+              <ChatMessage
+                key={msg.id}
+                variant={msg.variant}
+                message={'key' in msg.text ? t(msg.text.key) : msg.text.raw}
+                timestamp={formatTime(msg.sentAt, intlLocale)}
+              />
+            ))}
+            {isTyping && <ChatMessage variant="ai" isTyping />}
+          </>
+        )}
         <div ref={bottomRef} />
       </div>
 
-      {/* ── Input ── */}
-      <ChatInputBar
-        value={inputValue}
-        onChange={onInputChange}
-        onSend={onSend}
-        isLoading={isTyping}
-        inputRef={inputRef}
-      />
-
-      {/* ── Footer ── */}
-      <div className="py-1.5 text-center text-body-s text-text-weaker bg-surface">
-        {t('chat.window.poweredBy')}
+      <div className="shrink-0 border-t border-border bg-background px-4 pt-3 pb-4">
+        {welcome.scope && (
+          <span className="mb-2 inline-flex h-7 items-center gap-2 rounded-button bg-surface-raised pl-2 pr-0.5 text-body-s text-text-weak">
+            <Icon icon="applications" size="xs" color="inherit" />
+            {t('chat.scope.label', { company: welcome.scope.companyName })}
+            <button
+              type="button"
+              onClick={onRemoveScope}
+              aria-label={t('chat.scope.remove', {
+                company: welcome.scope.companyName,
+              })}
+              className="focus-ring grid h-6 w-6 cursor-pointer place-items-center rounded-button text-text-weaker hover:bg-surface-raised-hover hover:text-text"
+            >
+              <Icon icon="times" size="xs" color="inherit" />
+            </button>
+          </span>
+        )}
+        <ChatInputBar
+          value={inputValue}
+          onChange={onInputChange}
+          onSend={onSend}
+          isLoading={isTyping}
+          inputRef={inputRef}
+        />
       </div>
     </div>
   );

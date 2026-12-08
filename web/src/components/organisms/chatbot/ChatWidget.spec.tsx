@@ -1,6 +1,8 @@
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { changeLanguage } from '@/i18n';
 import { sendChatMessage } from '@/services/ai/http';
+import { useApplications } from '@/services/applications/hooks';
+import type { Application } from '@/services/applications/types';
 import {
   act,
   fireEvent,
@@ -23,8 +25,33 @@ vi.mock('@/hooks/ui/useChatContext', () => ({
   useChatContext: vi.fn(() => undefined),
 }));
 
+// Welcome suggestions come from the user's applications.
+vi.mock('@/services/applications/hooks', () => ({
+  useApplications: vi.fn(() => ({ data: [] })),
+}));
+
 const mockedSendChatMessage = vi.mocked(sendChatMessage);
 const mockedUseChatContext = vi.mocked(useChatContext);
+const mockedUseApplications = vi.mocked(useApplications);
+
+const qonto = {
+  applicationId: 'a1',
+  companyName: 'Qonto',
+  jobTitle: 'Backend engineer (Go)',
+  status: 'interview',
+  offerUrl: null,
+  offerDetails: null,
+  cvDetails: null,
+  appliedAt: '2026-11-20T09:00:00Z',
+  interviewAt: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString(),
+  updatedAt: '2026-11-20T09:00:00Z',
+  matchScore: 72,
+} satisfies Application;
+
+const withApplications = (apps: Application[]) =>
+  mockedUseApplications.mockReturnValue({
+    data: apps,
+  } as unknown as ReturnType<typeof useApplications>);
 
 describe('ChatWidget', () => {
   afterEach(() => {
@@ -32,16 +59,17 @@ describe('ChatWidget', () => {
     // clearAllMocks resets call history but not implementations set via
     // mockReturnValue — restore the default so a context test doesn't leak.
     mockedUseChatContext.mockReturnValue(undefined);
+    withApplications([]);
   });
 
   const openChat = () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Open TalkUp chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Tali' }));
   };
 
   it('renders the FAB closed by default', () => {
     render(<ChatWidget />);
     expect(
-      screen.getByRole('button', { name: 'Open TalkUp chat' }),
+      screen.getByRole('button', { name: 'Open Tali' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
@@ -53,7 +81,7 @@ describe('ChatWidget', () => {
         <ChatWidget />
       </form>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open TalkUp chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Tali' }));
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -77,17 +105,94 @@ describe('ChatWidget', () => {
     });
 
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Open TalkUp chat' }),
-    ).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Open Tali' })).toHaveFocus();
   });
 
-  it('renders a welcome message with a timestamp computed at mount', () => {
+  it('welcomes with who Tali is and three generic suggestions', () => {
     render(<ChatWidget />);
     openChat();
-    expect(screen.getByText(/Ask me anything/)).toBeInTheDocument();
-    // A time in the active locale is rendered alongside the welcome bubble.
-    expect(screen.getByText(/^\d{2}:\d{2}\s[AP]M$/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Hi, I’m Tali' }),
+    ).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Suggested questions' });
+    expect(list.querySelectorAll('button')).toHaveLength(3);
+    expect(
+      screen.getByRole('button', { name: 'Prepare for my next interview' }),
+    ).toBeInTheDocument();
+    // No application to ground on: no chip.
+    expect(
+      screen.queryByRole('button', { name: /Stop using/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('drops a suggestion into the field without sending it', () => {
+    render(<ChatWidget />);
+    openChat();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Prepare for my next interview' }),
+    );
+    const input = screen.getByLabelText('Chat message input');
+    expect(input).toHaveValue('Prepare for my next interview');
+    expect(input).toHaveFocus();
+    expect(mockedSendChatMessage).not.toHaveBeenCalled();
+  });
+
+  it('builds the suggestions and the grounding from the next interview', async () => {
+    withApplications([qonto]);
+    mockedSendChatMessage.mockResolvedValueOnce({ reply: 'Start with Go.' });
+    render(<ChatWidget />);
+    openChat();
+
+    expect(screen.getByText(/^For Qonto, /)).toBeInTheDocument();
+    expect(screen.getByText('Application · Qonto')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'What should I prepare for my Qonto interview?',
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Start with Go.')).toBeInTheDocument(),
+    );
+    expect(mockedSendChatMessage).toHaveBeenCalledWith({
+      message: 'What should I prepare for my Qonto interview?',
+      history: [],
+      context: { surface: 'roadmap', applicationId: 'a1' },
+    });
+  });
+
+  it('stops grounding on the application once its chip is removed', async () => {
+    withApplications([qonto]);
+    mockedSendChatMessage.mockResolvedValueOnce({ reply: 'Sure.' });
+    render(<ChatWidget />);
+    openChat();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Stop using the Qonto application' }),
+    );
+    expect(screen.queryByText('Application · Qonto')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Prepare for my next interview' }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Chat message input'), {
+      target: { value: 'hi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(screen.getByText('Sure.')).toBeInTheDocument());
+    expect(mockedSendChatMessage).toHaveBeenCalledWith({
+      message: 'hi',
+      history: [],
+    });
+  });
+
+  it('winks when the pointer reaches the open button', () => {
+    render(<ChatWidget />);
+    const fab = screen.getByRole('button', { name: 'Open Tali' });
+    expect(fab.querySelector('svg')).toHaveAttribute('data-state', 'repos');
+    fireEvent.mouseEnter(fab);
+    expect(fab.querySelector('svg')).toHaveAttribute('data-state', 'clin');
   });
 
   describe('in French', () => {
@@ -96,15 +201,14 @@ describe('ChatWidget', () => {
       localStorage.clear();
     });
 
-    it('greets in French with a 24-hour timestamp', async () => {
+    it('greets in French', async () => {
       await act(() => changeLanguage('fr'));
       render(<ChatWidget />);
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Ouvrir le chat TalkUp' }),
-      );
+      fireEvent.click(screen.getByRole('button', { name: 'Ouvrir Tali' }));
 
-      expect(screen.getByText(/Posez-moi vos questions/)).toBeInTheDocument();
-      expect(screen.getByText(/^\d{2}:\d{2}$/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Bonjour, je suis Tali' }),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: 'Envoyer le message' }),
       ).toBeInTheDocument();
@@ -117,7 +221,7 @@ describe('ChatWidget', () => {
       localStorage.clear();
     });
 
-    it('re-renders the welcome text, timestamp and error reply in the new language', async () => {
+    it('re-renders the timestamps and the error reply in the new language', async () => {
       mockedSendChatMessage.mockRejectedValueOnce(new Error('network'));
       render(<ChatWidget />);
       openChat();
@@ -127,19 +231,16 @@ describe('ChatWidget', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
       await waitFor(() =>
-        expect(
-          screen.getByText(/could not reach the assistant/),
-        ).toBeInTheDocument(),
+        expect(screen.getByText(/could not reach Tali/)).toBeInTheDocument(),
       );
-      expect(screen.getAllByText(/^\d{2}:\d{2}\s[AP]M$/)).toHaveLength(3);
+      expect(screen.getAllByText(/^\d{2}:\d{2}\s[AP]M$/)).toHaveLength(2);
 
       await act(() => changeLanguage('fr'));
 
-      expect(screen.getByText(/Posez-moi vos questions/)).toBeInTheDocument();
       expect(
-        screen.getByText(/impossible de joindre l’assistant/),
+        screen.getByText(/impossible de joindre Tali/),
       ).toBeInTheDocument();
-      expect(screen.getAllByText(/^\d{2}:\d{2}$/)).toHaveLength(3);
+      expect(screen.getAllByText(/^\d{2}:\d{2}$/)).toHaveLength(2);
       expect(screen.queryByText(/[AP]M$/)).not.toBeInTheDocument();
     });
   });
@@ -176,8 +277,7 @@ describe('ChatWidget', () => {
       expect(screen.getByText('Use the STAR method.')).toBeInTheDocument(),
     );
 
-    // Welcome bubble is excluded; only the prior user turn would be sent, and
-    // here there is no prior turn so history is empty.
+    // No prior turn: the history is empty.
     expect(mockedSendChatMessage).toHaveBeenCalledWith({
       message: 'Hello there',
       history: [],
@@ -252,9 +352,7 @@ describe('ChatWidget', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
     await waitFor(() =>
-      expect(
-        screen.getByText(/could not reach the assistant/),
-      ).toBeInTheDocument(),
+      expect(screen.getByText(/could not reach Tali/)).toBeInTheDocument(),
     );
   });
 

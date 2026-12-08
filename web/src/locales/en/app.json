@@ -182,25 +182,45 @@
     "upcomingInterviews_other": "{{count}} interviews coming up"
   },
   "chat": {
-    "close": "Close chat",
-    "error": "Sorry, I could not reach the assistant right now. Please try again.",
+    "close": "Close Tali",
+    "error": "Sorry, I could not reach Tali right now. Please try again.",
     "input": {
       "label": "Chat message input",
       "placeholder": "Ask a question...",
       "send": "Send message"
     },
-    "open": "Open TalkUp chat",
+    "open": "Open Tali",
     "page": {
-      "description": "The assistant floats in the bottom-right corner on every page. Open it anywhere and ask about what you're looking at — your roadmap, a simulation, your agenda, or your notes.",
-      "title": "TalkUp AI Assistant"
+      "description": "Tali is in the bottom-right corner of every page. Open it anywhere and ask about what you are looking at: your roadmap, a simulation, your agenda or your notes.",
+      "title": "Tali, your interview coach"
     },
-    "typing": "TalkUp AI is typing",
-    "welcome": "Hello! I'm TalkUp AI. Ask me anything to prepare for your interview 🎯",
+    "scope": {
+      "label": "Application · {{company}}",
+      "remove": "Stop using the {{company}} application"
+    },
+    "typing": "Tali is writing…",
+    "welcome": {
+      "company": {
+        "askRecruiter": "What should I ask the recruiter?",
+        "prepare": "What should I prepare for my {{company}} interview?",
+        "roadmap": "Sum up my roadmap in 3 points"
+      },
+      "forCompany": "For {{company}}",
+      "forInterview": "For {{company}}, {{date}}",
+      "generic": {
+        "intro": "Practise answering “Tell me about yourself”",
+        "next": "Prepare for my next interview",
+        "star": "Explain the STAR method with an example"
+      },
+      "line": "Your AI coach. I help you prepare your interviews, one question at a time.",
+      "suggestions": "Suggested questions",
+      "title": "Hi, I’m Tali"
+    },
     "window": {
-      "label": "TalkUp AI chat",
+      "label": "Tali",
       "messages": "Chat messages",
-      "poweredBy": "Powered by TalkUp AI",
-      "status": "Online, ready to help"
+      "name": "Tali",
+      "role": "Your interview coach"
     }
   },
   "cv": {
