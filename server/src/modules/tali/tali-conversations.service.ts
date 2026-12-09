@@ -1,0 +1,203 @@
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { FindOptionsWhere, LessThan, Repository } from "typeorm";
+
+import { tali_conversation } from "@entities/taliConversation.entity";
+import {
+  tali_message,
+  TaliMessageRole,
+  TaliToolPart,
+} from "@entities/taliMessage.entity";
+
+import {
+  ConversationCreatedDto,
+  ConversationDto,
+  ConversationListDto,
+  ConversationSummaryDto,
+  MessageDto,
+} from "./dto/conversationResponse.dto";
+import {
+  ListConversationsQueryDto,
+  TALI_LIST_DEFAULT_LIMIT,
+} from "./dto/listConversationsQuery.dto";
+import { taliNotFound } from "./tali.errors";
+
+/** Messages returned with a conversation: the most recent ones. */
+export const TALI_CONVERSATION_MESSAGE_LIMIT = 100;
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const toIso = (value: Date | string): string => new Date(value).toISOString();
+
+/** Opaque list cursor: base64 of `lastActivityAt` + `conversationId`. */
+export const encodeConversationCursor = (
+  lastActivityAt: Date | string,
+  conversationId: string,
+): string =>
+  Buffer.from(`${toIso(lastActivityAt)}|${conversationId}`).toString(
+    "base64url",
+  );
+
+export const decodeConversationCursor = (
+  cursor: string,
+): { lastActivityAt: Date; conversationId: string } => {
+  const [iso, conversationId, ...rest] = Buffer.from(cursor, "base64url")
+    .toString("utf8")
+    .split("|");
+  const lastActivityAt = new Date(iso);
+  if (
+    rest.length > 0 ||
+    Number.isNaN(lastActivityAt.getTime()) ||
+    !UUID_PATTERN.test(conversationId ?? "")
+  ) {
+    throw new BadRequestException("Badly formatted cursor.");
+  }
+  return { lastActivityAt, conversationId };
+};
+
+@Injectable()
+export class TaliConversationsService {
+  constructor(
+    @InjectRepository(tali_conversation)
+    private readonly conversationRepo: Repository<tali_conversation>,
+    @InjectRepository(tali_message)
+    private readonly messageRepo: Repository<tali_message>,
+  ) {}
+
+  async create(userId: string): Promise<ConversationCreatedDto> {
+    const saved = await this.conversationRepo.save(
+      this.conversationRepo.create({ user_id: userId }),
+    );
+    return {
+      conversationId: saved.conversation_id,
+      createdAt: toIso(saved.created_at ?? new Date()),
+    };
+  }
+
+  async list(
+    userId: string,
+    query: ListConversationsQueryDto,
+  ): Promise<ConversationListDto> {
+    const limit = query.limit ?? TALI_LIST_DEFAULT_LIMIT;
+
+    let where:
+      | FindOptionsWhere<tali_conversation>
+      | FindOptionsWhere<tali_conversation>[] = { user_id: userId };
+    if (query.cursor) {
+      // Keyset paging on (last_activity_at, conversation_id), both descending.
+      const { lastActivityAt, conversationId } = decodeConversationCursor(
+        query.cursor,
+      );
+      where = [
+        { user_id: userId, last_activity_at: LessThan(lastActivityAt) },
+        {
+          user_id: userId,
+          last_activity_at: lastActivityAt,
+          conversation_id: LessThan(conversationId),
+        },
+      ];
+    }
+
+    // One extra row tells whether another page follows.
+    const rows = await this.conversationRepo.find({
+      where,
+      order: { last_activity_at: "DESC", conversation_id: "DESC" },
+      take: limit + 1,
+    });
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+
+    return {
+      items: page.map((row) => this.toSummary(row)),
+      nextCursor:
+        rows.length > limit && last
+          ? encodeConversationCursor(
+              last.last_activity_at,
+              last.conversation_id,
+            )
+          : null,
+    };
+  }
+
+  async getOne(
+    userId: string,
+    conversationId: string,
+  ): Promise<ConversationDto> {
+    const conversation = await this.findOwned(userId, conversationId);
+    const latest = await this.messageRepo.find({
+      where: { conversation_id: conversationId },
+      order: { created_at: "DESC", message_id: "DESC" },
+      take: TALI_CONVERSATION_MESSAGE_LIMIT,
+    });
+    return {
+      ...this.toSummary(conversation),
+      messages: latest.reverse().map((row) => this.toMessage(row)),
+    };
+  }
+
+  /** Messages follow by cascade. */
+  async remove(userId: string, conversationId: string): Promise<void> {
+    const result = await this.conversationRepo.delete({
+      conversation_id: conversationId,
+      user_id: userId,
+    });
+    if (!result.affected) throw taliNotFound();
+  }
+
+  /** Deletes the caller's whole history. */
+  async removeAll(userId: string): Promise<void> {
+    await this.conversationRepo.delete({ user_id: userId });
+  }
+
+  /**
+   * 404 (never 403) when the conversation is missing or someone else's: do not
+   * leak other users' conversation ids.
+   */
+  async findOwned(
+    userId: string,
+    conversationId: string,
+  ): Promise<tali_conversation> {
+    const row = await this.conversationRepo.findOne({
+      where: { conversation_id: conversationId, user_id: userId },
+    });
+    if (!row) throw taliNotFound();
+    return row;
+  }
+
+  /** Moves the conversation to the top of the list and resets its retention. */
+  async touch(conversationId: string): Promise<void> {
+    await this.conversationRepo.update(
+      { conversation_id: conversationId },
+      { last_activity_at: () => "now()" },
+    );
+  }
+
+  private toSummary(row: tali_conversation): ConversationSummaryDto {
+    return {
+      conversationId: row.conversation_id,
+      title: row.title ?? null,
+      lastActivityAt: toIso(row.last_activity_at),
+    };
+  }
+
+  private toMessage(row: tali_message): MessageDto {
+    const message: MessageDto = {
+      messageId: row.message_id,
+      role: row.role,
+      content: row.content ?? "",
+      status: row.status,
+      createdAt: toIso(row.created_at),
+    };
+    if (row.role === TaliMessageRole.USER && row.context?.length) {
+      message.context = row.context;
+    }
+    if (row.role === TaliMessageRole.TOOL && row.parts) {
+      const part = row.parts as TaliToolPart;
+      message.tool = part.tool;
+      message.labelKey = part.labelKey;
+      message.labelParams = part.labelParams ?? {};
+    }
+    return message;
+  }
+}
