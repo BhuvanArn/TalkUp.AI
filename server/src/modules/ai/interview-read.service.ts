@@ -81,7 +81,7 @@ export class InterviewReadService {
   }
 
   /** Verbal analysis of an interview the user owns, or null when there is none. */
-  getVerbalAnalysis(
+  findVerbalAnalysis(
     interviewId: string,
     userId: string,
   ): Promise<ai_verbal_analysis | null> {

@@ -192,8 +192,8 @@ export class AiService {
             userId,
             true,
           );
-          const analysis = await this.verbalAnalysis
-            .getForInterview(interviewId, userId)
+          const analysis = await this.interviewRead
+            .findVerbalAnalysis(interviewId, userId)
             .catch(() => null);
           const app = context.applicationId
             ? await this.applicationsService

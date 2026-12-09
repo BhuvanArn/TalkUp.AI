@@ -104,11 +104,11 @@ describe("InterviewReadService", () => {
     });
   });
 
-  it("getVerbalAnalysis reads the analysis under the owner", async () => {
+  it("findVerbalAnalysis reads the analysis under the owner", async () => {
     const analysis = { overall_score: 70 };
     verbalAnalysis.getForInterview.mockResolvedValue(analysis);
 
-    await expect(service.getVerbalAnalysis("i1", "user-1")).resolves.toBe(
+    await expect(service.findVerbalAnalysis("i1", "user-1")).resolves.toBe(
       analysis,
     );
     expect(verbalAnalysis.getForInterview).toHaveBeenCalledWith("i1", "user-1");
