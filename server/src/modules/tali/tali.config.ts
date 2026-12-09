@@ -20,3 +20,37 @@ export function isTaliCronEnabled(): boolean {
   const railwayEnv = process.env.RAILWAY_ENVIRONMENT_NAME ?? "";
   return !/-pr-\d+$/i.test(railwayEnv);
 }
+
+/** Lock on a conversation while a reply streams. Outlives the 90 s cut-off. */
+export const TALI_LOCK_TTL_SEC = 95;
+
+/** A stream is cut after this long, Groq delays included. */
+export const TALI_STREAM_TIMEOUT_MS = 90_000;
+
+/** An SSE comment is sent this often so proxies keep the stream open. */
+export const TALI_PING_INTERVAL_MS = 15_000;
+
+/** Timeout of one request to Groq. */
+export const TALI_GROQ_TIMEOUT_MS = 60_000;
+
+/** Cap on a reply. gpt-oss spends its reasoning tokens out of it too. */
+export const TALI_MAX_OUTPUT_TOKENS = 1500;
+
+/** Estimated tokens of earlier messages sent back with each message. */
+export const TALI_HISTORY_TOKEN_BUDGET = 6000;
+
+export const TALI_DAILY_TOKEN_BUDGET_DEFAULT = 200_000;
+
+/** The daily counter outlives its UTC day, then expires by itself. */
+export const TALI_BUDGET_TTL_SEC = 48 * 60 * 60;
+
+/** Tokens a user may spend per UTC day. `TALI_DAILY_TOKEN_BUDGET` overrides. */
+export function loadTaliDailyTokenBudget(): number {
+  const value = Number(process.env.TALI_DAILY_TOKEN_BUDGET);
+  return Number.isFinite(value) && value > 0
+    ? Math.trunc(value)
+    : TALI_DAILY_TOKEN_BUDGET_DEFAULT;
+}
+
+/** Token estimate when the provider gave no usage: about 4 characters each. */
+export const estimateTokens = (chars: number): number => Math.ceil(chars / 4);
