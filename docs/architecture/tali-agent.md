@@ -94,7 +94,7 @@ Entités dans `server/src/entities/`, PK `uuidv7` (`@BeforeInsert`, comme les au
 | `context` | json, null | Éléments « Tali lit » envoyés avec un message `user` (identifiants seulement) |
 | `status` | varchar | `streaming`, `complete`, `stopped`, `error` |
 | `model` | varchar, null | |
-| `tokens_in`, `tokens_out` | int, null | Réels, ou estimés (`ceil(caractères / 4)`) après un arrêt |
+| `tokens_in`, `tokens_out` | int, null | Réels dès que Groq a envoyé l'usage, quel que soit le statut ; sinon estimés (`ceil(caractères / 4)`) |
 | `created_at` | timestamptz | |
 
 - Ordre : toujours `(created_at, message_id)`.
@@ -123,7 +123,7 @@ Le fichier brut n'est jamais écrit (ni disque, ni base, ni stockage objet) : il
 
 - Une fois par jour, désactivable comme `isSimulationCronEnabled()` (previews, tests) ; idempotente, sans risque si plusieurs instances tournent.
 - Supprime par lots de 500 les conversations dont `last_activity_at` a plus de `TALI_RETENTION_DAYS = 30` jours ; messages et pièces jointes suivent par cascade.
-- Passe en `error` les messages `streaming` de plus de 2 minutes (`TALI_STREAMING_ORPHAN_MS`). La date limite est calculée par la base (`created_at < now() - …`), pas par l'horloge de Node, et un index partiel sur `created_at` (`status = 'streaming'`) sert ce balayage. Cette durée doit rester supérieure ou égale à la durée de vie du verrou de flux (lot 2b).
+- Passe en `error` les messages `streaming` de plus de 2 minutes (`TALI_STREAMING_ORPHAN_MS`). La date limite est calculée par la base (`created_at < now() - …`), pas par l'horloge de Node, et un index partiel sur `created_at` (`status = 'streaming'`) sert ce balayage. Cette durée doit rester supérieure ou égale à la durée de vie du verrou de flux (`TALI_LOCK_TTL_SEC`, 120 s).
 - Lot 5 : supprime les pièces jointes sans conversation créées il y a plus de 24 h.
 - La suppression du compte efface tout par cascade.
 
@@ -235,7 +235,7 @@ Corps :
 
 1. validation du DTO ;
 2. conversation à l'utilisatrice ;
-3. verrou Redis `SET tali:lock:<conversationId> <messageId> NX EX 95`, sinon 409 `tali.busy` ;
+3. verrou Redis `SET tali:lock:<conversationId> <messageId> NX EX 120`, sinon 409 `tali.busy` ;
 4. budget du jour ;
 5. client Groq disponible.
 
@@ -264,8 +264,8 @@ event: message.end      data: {"status":"complete","usage":{"in":3120,"out":410}
 event: error            data: {"code":"tali.upstream_error"}
 ```
 
-- Un commentaire `: ping` toutes les 15 s ; coupure à 90 s au plus, délais Groq compris (`tali.timeout`).
-- **Arrêter** : le client abandonne la requête. Le serveur écoute **`res.on('close')`** et, si `!res.writableEnded`, appelle `abort()` sur l'`AbortController` passé en `signal` à `groq.chat.completions.create(…, { signal })`. La réponse partielle est enregistrée avec `status: stopped` et des tokens estimés. Écouter `req.on('close')` ne marcherait pas : depuis Node 16, cet événement part dès que le corps du POST est lu.
+- Un commentaire `: ping` toutes les 15 s ; coupure à 90 s au plus (`tali.timeout`). Les 90 s se comptent **dès la prise du verrou** : la préparation du message, la lecture du contexte et de l'historique et les délais Groq sont tous compris. Le verrou vit 120 s, donc toujours plus longtemps que la réponse.
+- **Arrêter** : le client abandonne la requête. Le serveur écoute **`res.on('close')`** et, si `!res.writableEnded`, appelle `abort()` sur l'`AbortController` passé en `signal` à `groq.chat.completions.create(…, { signal })`. La réponse partielle est enregistrée avec `status: stopped` et ses tokens (réels si Groq a envoyé l'usage, estimés sinon). Si le client a déjà fermé la connexion pendant la préparation du message, le modèle n'est pas appelé et la réponse est enregistrée en `stopped`. Écouter `req.on('close')` ne marcherait pas : depuis Node 16, cet événement part dès que le corps du POST est lu.
 - **Suppression pendant le flux** : l'enregistrement final échoue sur la clé étrangère. L'erreur est attrapée, le flux émet `error {code: "tali.conversation_deleted"}`, et rien n'est gardé.
 - **Arrêt du serveur** : un hook `onApplicationShutdown` termine les flux ouverts (`error {code: "tali.shutdown"}`, réponse en `error`).
 - Swagger : `@ApiProduces('text/event-stream')` et la liste des événements dans la description.
@@ -296,7 +296,7 @@ Ordre de grandeur, sans fichiers : 6 éléments × 6 à 8 000 caractères, plus 
 - **Un seul client Groq pour le serveur** : `TaliLlmService` passe par `getGroqClient()` (`common/utils/groqExtraction.ts`), le client paresseux des extractions. Les réglages de Tali sont des options de requête de `groq-sdk` : `{ signal, timeout: 60_000, maxRetries: 1 }`. Le client d'`AiService` (`/ai/chat`) n'est pas touché : il disparaît au lot 3.
 - `gpt-oss-120b` est un modèle de raisonnement, et son raisonnement compte dans `max_tokens`. Fixer `reasoning_effort: "low"` et ne jamais lire ni transmettre `delta.reasoning`.
 - `max_tokens` de la réponse finale : 1 500 (le chat actuel en a 512, trop peu pour une liste de questions).
-- **Usage** : lire l'usage du dernier morceau du flux (sur Groq, `x_groq.usage` : à vérifier sur la version de `groq-sdk`). S'il manque ou si le flux a été arrêté, estimer avec `ceil(caractères / 4)`.
+- **Usage** : lire l'usage du dernier morceau du flux (sur Groq, `x_groq.usage` : à vérifier sur la version de `groq-sdk`). S'il manque, estimer avec `ceil(caractères / 4)`. Un usage reçu est gardé quel que soit le statut final (§9).
 
 ### 7.3 Outils en lecture (lot 4)
 
@@ -392,7 +392,9 @@ Délai total : 30 s par fichier.
 - **Débit** : throttler par route (§6).
 - **Budget** de tokens par jour et par utilisatrice :
   - stocké dans Redis (`tali:tokens:<userId>:<AAAA-MM-JJ>`, jour UTC, expiration 48 h) ;
-  - vérifié avant l'appel, incrémenté après, estimation comprise en cas d'arrêt ;
+  - vérifié avant l'appel, incrémenté après ;
+  - on débite **l'usage réel dès que Groq l'a envoyé**, quel que soit le statut (`complete`, `stopped`, `error`, coupure, arrêt du serveur, conversation supprimée) : c'est ce qui a été facturé. Sans usage réel, on débite l'estimation `ceil(caractères / 4)` de ce qui a été envoyé et produit, sauf pour une erreur qui n'a produit aucun texte ;
+  - les tokens enregistrés sur la réponse sont les mêmes : réels quand on les a, estimés sinon ;
   - deux flux en parallèle dans des conversations différentes peuvent légèrement dépasser le budget : c'est accepté ;
   - `TALI_DAILY_TOKEN_BUDGET`, par défaut 200 000 ;
   - au-delà : 429 `tali.quota_exceeded`.
@@ -447,7 +449,7 @@ Hors des lots 1 à 6. Esquissé pour ne pas bloquer le modèle de données.
 Seuil serveur : 80 % (branches, fonctions, lignes, instructions), entités exclues.
 
 - **Service de conversation** : CRUD, propriété (404), pagination par curseur, `last_activity_at`.
-- **Flux** : Groq simulé par un itérable asynchrone de morceaux. On vérifie l'ordre des événements, l'abandon (Arrêter, statut `stopped`, tokens estimés), une erreur au milieu, la suppression pendant le flux, le verrou (409, levée dans `finally`) et le budget (429, incrément).
+- **Flux** : Groq simulé par un itérable asynchrone de morceaux. On vérifie l'ordre des événements, l'abandon (Arrêter, statut `stopped`, tokens réels ou estimés), une erreur au milieu, la suppression pendant le flux, le verrou (409, levée dans `finally`) et le budget (429, incrément).
 - **Contrôleur** : fausse `Response` Express (`status`, `setHeader`, `flushHeaders`, `write`, `end`, `on('close')`, `writableEnded`).
 - **Redis** simulé.
 - **Cron** : comme `auth.cron.spec.ts` (désactivation, lots, `streaming` orphelins).
@@ -494,7 +496,14 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 - **Arrêt du serveur** : `beforeApplicationShutdown` plutôt que `onApplicationShutdown`. Nest ferme le serveur HTTP entre les deux et attend les réponses ouvertes : avec le second, l'arrêt attendrait la coupure à 90 s.
 - **Suppression pendant le flux** : la réponse existe dès le début, donc l'enregistrement final est un `UPDATE` qui touche 0 ligne, pas une erreur de clé étrangère. Le code émis reste `tali.conversation_deleted`.
 - **`max_completion_tokens: 1500`** au lieu de `max_tokens`, déprécié dans `groq-sdk` 1.2.0 ; `reasoning_effort` envoyé seulement aux modèles `gpt-oss`.
-- **`simulation`** : l'`id` est essayé d'abord comme `applicationId`, puis comme `interviewId`.
+- **`simulation`** : l'`id` est essayé d'abord comme `applicationId`, puis comme `interviewId`, par une lecture qui ne journalise rien quand elle ne trouve pas (`findInterviewWithTranscripts`) : une candidature sans simulation est un cas ordinaire, relu à chaque message.
+- **Budget** : l'usage réel est débité et enregistré dès qu'il est reçu, quel que soit le statut, et non plus seulement pour une réponse `complete` (§9). Une réponse arrêtée ou en erreur après l'envoi de l'usage coûte donc ce que Groq a facturé, pas une estimation.
+- **Coupure et verrou** : les 90 s se comptent dès la prise du verrou (heure portée par `TaliRun.lockedAt`), plus au début du flux, et le verrou vit 120 s au lieu de 95. Ordre à garder : coupure (90 s) < verrou (120 s) ≤ `TALI_STREAMING_ORPHAN_MS` (2 min). La résolution du contexte et le chargement de l'historique ne prennent pas de signal : à la coupure, le flux cesse de les attendre.
+- **Fermeture ou arrêt pendant la préparation** : un client parti avant le début du flux donne une réponse `stopped`, et un flux admis juste avant l'arrêt du serveur se termine en `tali.shutdown` ; dans les deux cas le modèle n'est pas appelé.
+- **Événement final garanti** : si quelque chose d'imprévu échoue après le début du flux, le client reçoit quand même `error {code}`. Une réponse déjà enregistrée garde son statut, et le journal donne ce statut-là. Un débit du budget qui échoue ne change rien pour le client : la réponse est enregistrée, le flux finit par `message.end`.
+- **Conversation supprimée pendant la préparation** : entre l'admission et l'insertion des lignes, la clé étrangère échoue (Postgres `23503`) ; la route répond 404 `tali.not_found`, pas 500.
+- **`DELETE` entre la vérification du verrou et la suppression** : `DELETE /tali/conversations/:id` lit le verrou puis supprime, sans transaction commune avec Redis. Un flux peut donc prendre le verrou entre les deux : la conversation est supprimée sous lui et il finit en `tali.conversation_deleted`. C'est accepté.
+- **Ordre du bloc `application`** : la feuille de route passe avant l'offre et le CV, pour que la troncature à 8 000 caractères coupe le texte long et pas elle, comme le formateur `next-interview`.
 - **Les blocs de `/ai/chat`** sont réécrits à la troisième personne en même temps (formateurs partagés).
 - **`NotesService.findOne`** répond déjà 404 pour une note d'autrui (le §2 disait 403) : rien à convertir.
 - **Langue des blocs** : le bloc `application` réutilise le constructeur de la simulation (`buildSimulationContextFromApplication`), dont les titres sont en français, alors que le reste des blocs est en anglais. C'est accepté, et sans effet sur le modèle.

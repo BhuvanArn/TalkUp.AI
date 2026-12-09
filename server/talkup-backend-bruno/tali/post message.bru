@@ -87,11 +87,12 @@ docs {
   - `context.skipped`: an element that could not be read (missing, deleted,
     someone else's). The message goes on without it.
   - `text.delta`: the next piece of the reply; concatenate them.
-  - `message.end` closes a reply that ran to its end. `usage` counts tokens.
+  - `message.end` closes a reply that ran to its end. `usage` counts tokens:
+    the provider's figures when it sent them, an estimate otherwise.
   - `error` closes a reply that failed; no `message.end` follows. Codes:
     `tali.upstream_error`, `tali.rate_limited` (the model's own limit),
-    `tali.timeout` (cut after 90 s), `tali.conversation_deleted`,
-    `tali.shutdown`, `tali.unavailable`.
+    `tali.timeout` (cut 90 s after the request was admitted),
+    `tali.conversation_deleted`, `tali.shutdown`, `tali.unavailable`.
   - A `: ping` comment is sent every 15 s.
 
   To stop the reply, abort the request. What was received is kept, with the
