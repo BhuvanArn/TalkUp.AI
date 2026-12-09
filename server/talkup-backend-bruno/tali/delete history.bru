@@ -1,11 +1,11 @@
 meta {
-  name: delete all conversations
+  name: delete history
   type: http
   seq: 5
 }
 
 delete {
-  url: {{host}}/tali/conversations
+  url: {{host}}/tali/history
   body: none
   auth: inherit
 }
@@ -20,6 +20,10 @@ docs {
 
   A reply streaming at that moment ends with the event
   `error {"code":"tali.conversation_deleted"}` and is not kept.
+
+  This is its own route on purpose: `DELETE /tali/conversations` without an id
+  does not exist (404), so a client that loses the id of the conversation it
+  meant to delete cannot wipe the history.
 
   Limit: 5 per minute.
 }

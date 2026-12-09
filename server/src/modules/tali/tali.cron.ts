@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, LessThan, Repository } from "typeorm";
+import { In, LessThan, Raw, Repository } from "typeorm";
 
 import { tali_conversation } from "@entities/taliConversation.entity";
 import { tali_message, TaliMessageStatus } from "@entities/taliMessage.entity";
@@ -86,12 +86,20 @@ export class TaliRetentionCron implements OnModuleInit {
     return deleted;
   }
 
-  /** Marks replies stuck in `streaming` for over 2 minutes as `error`. */
+  /**
+   * Marks replies stuck in `streaming` for over 2 minutes as `error`.
+   *
+   * The cutoff is computed by the database, whose clock also wrote
+   * `created_at`: a Node clock running ahead would fail live replies.
+   */
   async failOrphanedStreams(): Promise<number> {
     const result = await this.messageRepo.update(
       {
         status: TaliMessageStatus.STREAMING,
-        created_at: LessThan(new Date(Date.now() - TALI_STREAMING_ORPHAN_MS)),
+        created_at: Raw(
+          (column) => `${column} < now() - make_interval(secs => :orphanSecs)`,
+          { orphanSecs: TALI_STREAMING_ORPHAN_MS / 1000 },
+        ),
       },
       { status: TaliMessageStatus.ERROR },
     );

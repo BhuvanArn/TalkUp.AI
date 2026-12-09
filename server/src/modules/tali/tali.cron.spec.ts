@@ -1,6 +1,8 @@
 import { Logger } from "@nestjs/common";
+import { DataSource, FindOperator, UpdateQueryBuilder } from "typeorm";
 
-import { TaliMessageStatus } from "@entities/taliMessage.entity";
+import { tali_conversation } from "@entities/taliConversation.entity";
+import { tali_message, TaliMessageStatus } from "@entities/taliMessage.entity";
 
 import { TaliRetentionCron } from "./tali.cron";
 
@@ -95,19 +97,69 @@ describe("TaliRetentionCron", () => {
 
   it("fails replies left streaming for over 2 minutes", async () => {
     messageRepo.update.mockResolvedValueOnce({ affected: 4 });
-    const before = Date.now();
 
     await cron.purge();
 
     const [where, patch] = messageRepo.update.mock.calls[0];
     expect(where.status).toBe(TaliMessageStatus.STREAMING);
-    const cutoff: Date = where.created_at.value;
-    expect(before - cutoff.getTime()).toBeGreaterThanOrEqual(2 * 60 * 1000);
-    expect(before - cutoff.getTime()).toBeLessThan(2 * 60 * 1000 + 5000);
+    // The cutoff is left to the database: no date comes from Node's clock.
+    const cutoff: FindOperator<Date> = where.created_at;
+    expect(cutoff.type).toBe("raw");
+    expect(cutoff.getSql?.('"created_at"')).toBe(
+      '"created_at" < now() - make_interval(secs => :orphanSecs)',
+    );
+    expect(cutoff.objectLiteralParameters).toEqual({ orphanSecs: 120 });
     expect(patch).toEqual({ status: TaliMessageStatus.ERROR });
     expect(Logger.prototype.log).toHaveBeenCalledWith(
       expect.stringContaining("failed 4 orphaned replies"),
     );
+  });
+
+  describe("against the real entities", () => {
+    let dataSource: DataSource;
+
+    beforeAll(async () => {
+      // Metadata only: nothing connects to a database.
+      dataSource = new DataSource({
+        type: "postgres",
+        entities: [`${__dirname}/../../entities/*.entity.{ts,js}`],
+      });
+      await (
+        dataSource as unknown as { buildMetadatas(): Promise<void> }
+      ).buildMetadatas();
+    });
+
+    it("sends the orphan cutoff as SQL, with the duration as a parameter", async () => {
+      let sent: [string, unknown[]] | undefined;
+      jest
+        .spyOn(UpdateQueryBuilder.prototype, "execute")
+        .mockImplementation(function (this: UpdateQueryBuilder<tali_message>) {
+          sent = this.getQueryAndParameters();
+          return Promise.resolve({ affected: 3, raw: [], generatedMaps: [] });
+        });
+      const realCron = new TaliRetentionCron(
+        dataSource.getRepository(tali_conversation),
+        dataSource.getRepository(tali_message),
+      );
+
+      await expect(realCron.failOrphanedStreams()).resolves.toBe(3);
+
+      expect(sent).toEqual([
+        'UPDATE "tali_message" SET "status" = $1 WHERE ("status" = $2 AND "created_at" < now() - make_interval(secs => $3))',
+        ["error", "streaming", 120],
+      ]);
+    });
+
+    it("has a partial index on created_at for the streaming rows", () => {
+      const index = dataSource
+        .getMetadata(tali_message)
+        .indices.find((candidate) => candidate.where);
+
+      expect(index?.columns.map((column) => column.propertyName)).toEqual([
+        "created_at",
+      ]);
+      expect(index?.where).toBe(`"status" = 'streaming'`);
+    });
   });
 
   it("counts 0 when the driver omits the affected count", async () => {

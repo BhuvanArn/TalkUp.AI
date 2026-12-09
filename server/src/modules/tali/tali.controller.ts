@@ -143,13 +143,16 @@ export class TaliController {
     return this.conversations.getOne(userId, id);
   }
 
+  // On its own path: Express ignores a trailing slash, so a `DELETE
+  // conversations` route would also answer `DELETE conversations/` and a
+  // client that lost its conversation id would wipe the whole history.
   @ApiOperation({
     summary: "Delete the caller's whole history of conversations with Tali.",
   })
   @ApiNoContentResponse({ description: "History deleted." })
   @Throttle({ default: { limit: 5, ttl: MINUTE_MS } })
   @HttpCode(HttpStatus.NO_CONTENT)
-  @Delete("conversations")
+  @Delete("history")
   async deleteAllConversations(@UserId() userId: string): Promise<void> {
     await this.conversations.removeAll(userId);
   }
