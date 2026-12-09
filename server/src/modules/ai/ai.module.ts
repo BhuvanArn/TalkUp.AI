@@ -10,6 +10,7 @@ import { ai_transcript } from "@entities/aiTranscript.entity";
 
 import { AiController } from "./ai.controller";
 import { AiService } from "./ai.service";
+import { InterviewReadService } from "./interview-read.service";
 import { SimulationModule } from "../simulation/simulation.module";
 import { ApplicationsModule } from "../applications/applications.module";
 import { AgendaModule } from "../agenda/agenda.module";
@@ -26,7 +27,8 @@ import { NotesModule } from "../notes/notes.module";
       timeout: 5000,
     }),
   ],
-  providers: [AiService, AccessTokenGuard],
+  providers: [AiService, InterviewReadService, AccessTokenGuard],
   controllers: [AiController],
+  exports: [InterviewReadService],
 })
 export class AiModule {}

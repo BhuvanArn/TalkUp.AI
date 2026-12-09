@@ -48,6 +48,7 @@ import { ApplicationsService } from "../applications/applications.service";
 import { buildSimulationContextFromApplication } from "../simulation/simulation-application-context";
 import { AgendaService } from "../agenda/agenda.service";
 import { NotesService } from "../notes/notes.service";
+import { InterviewReadService } from "./interview-read.service";
 
 const CHATBOT_SYSTEM_PROMPT =
   "You are TalkUp AI, a friendly interview-preparation coach embedded in the " +
@@ -84,6 +85,7 @@ export class AiService {
     private readonly applicationsService: ApplicationsService,
     private readonly agendaService: AgendaService,
     private readonly notesService: NotesService,
+    private readonly interviewRead: InterviewReadService,
   ) {
     this.logger = new Logger(AiService.name);
   }
@@ -178,7 +180,7 @@ export class AiService {
           const interviewId =
             context.interviewId ??
             (context.applicationId
-              ? await this.latestInterviewIdForApplication(
+              ? await this.interviewRead.latestInterviewIdForApplication(
                   userId,
                   context.applicationId,
                 )
@@ -248,18 +250,6 @@ export class AiService {
       );
       return null;
     }
-  }
-
-  /** Most recent interview the user ran for an application, or null. */
-  private async latestInterviewIdForApplication(
-    userId: string,
-    applicationId: string,
-  ): Promise<string | null> {
-    const interview = await this.aiInterviewRepository.findOne({
-      where: { user_id: userId, application_id: applicationId },
-      order: { created_at: "DESC" },
-    });
-    return interview?.interview_id ?? null;
   }
 
   async createInterview(
@@ -634,41 +624,17 @@ export class AiService {
     }
   }
 
+  /** Kept on the service for the simulation routes; the read lives in InterviewReadService. */
   async getInterviewById(
     interviewId: string,
     userId: string,
     getTranscripts: boolean = false,
   ) {
-    try {
-      const interview = await this.aiInterviewRepository.findOne({
-        where: { user_id: userId, interview_id: interviewId },
-      });
-
-      if (!interview) {
-        this.logger.warn(
-          `AI interview with id ${interviewId} not found for user ${userId}.`,
-        );
-        throw new NotFoundException("AI interview not found.");
-      }
-
-      const transcripts = getTranscripts
-        ? await this.aiTranscriptRepository.find({
-            where: { interview_id: interviewId },
-            order: { inserted_at: "ASC" },
-          })
-        : [];
-      return { ...interview, transcripts };
-    } catch (error) {
-      if (error instanceof NotFoundException) throw error;
-
-      this.logger.error(
-        `Failed to check existing interview for user ${userId} and id ${interviewId}: ${(error as Error).message}`,
-        (error as Error).stack,
-      );
-      throw new InternalServerErrorException(
-        "Internal server error while getting the interview.",
-      );
-    }
+    return this.interviewRead.getInterviewById(
+      interviewId,
+      userId,
+      getTranscripts,
+    );
   }
 
   /**

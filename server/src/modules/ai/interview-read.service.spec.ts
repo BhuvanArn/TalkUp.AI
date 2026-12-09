@@ -1,0 +1,126 @@
+import {
+  InternalServerErrorException,
+  NotFoundException,
+} from "@nestjs/common";
+import { Test, TestingModule } from "@nestjs/testing";
+import { getRepositoryToken } from "@nestjs/typeorm";
+
+import { ai_interview } from "@entities/aiInterview.entity";
+import { ai_transcript } from "@entities/aiTranscript.entity";
+
+import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal-analysis.service";
+import { InterviewReadService } from "./interview-read.service";
+
+describe("InterviewReadService", () => {
+  let service: InterviewReadService;
+  let interviewRepo: { findOne: jest.Mock; save: jest.Mock };
+  let transcriptRepo: { find: jest.Mock };
+  let verbalAnalysis: { getForInterview: jest.Mock };
+
+  const interview = { interview_id: "i1", user_id: "user-1" };
+
+  beforeEach(async () => {
+    interviewRepo = { findOne: jest.fn(), save: jest.fn() };
+    transcriptRepo = { find: jest.fn() };
+    verbalAnalysis = { getForInterview: jest.fn() };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        InterviewReadService,
+        { provide: getRepositoryToken(ai_interview), useValue: interviewRepo },
+        {
+          provide: getRepositoryToken(ai_transcript),
+          useValue: transcriptRepo,
+        },
+        { provide: SimulationVerbalAnalysisService, useValue: verbalAnalysis },
+      ],
+    }).compile();
+
+    service = module.get(InterviewReadService);
+  });
+
+  describe("getInterviewById", () => {
+    it("looks the interview up under its owner", async () => {
+      interviewRepo.findOne.mockResolvedValue(interview);
+
+      const result = await service.getInterviewById("i1", "user-1");
+
+      expect(interviewRepo.findOne).toHaveBeenCalledWith({
+        where: { user_id: "user-1", interview_id: "i1" },
+      });
+      expect(result).toEqual({ ...interview, transcripts: [] });
+      expect(transcriptRepo.find).not.toHaveBeenCalled();
+    });
+
+    it("loads the transcripts in order when asked", async () => {
+      interviewRepo.findOne.mockResolvedValue(interview);
+      transcriptRepo.find.mockResolvedValue([{ content: "hi" }]);
+
+      const result = await service.getInterviewById("i1", "user-1", true);
+
+      expect(transcriptRepo.find).toHaveBeenCalledWith({
+        where: { interview_id: "i1" },
+        order: { inserted_at: "ASC" },
+      });
+      expect(result.transcripts).toEqual([{ content: "hi" }]);
+    });
+
+    it("answers 404 when the interview is missing or someone else's", async () => {
+      interviewRepo.findOne.mockResolvedValue(null);
+
+      await expect(service.getInterviewById("i1", "user-1")).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it("wraps a repository failure", async () => {
+      interviewRepo.findOne.mockRejectedValue(new Error("db down"));
+
+      await expect(service.getInterviewById("i1", "user-1")).rejects.toThrow(
+        InternalServerErrorException,
+      );
+    });
+  });
+
+  describe("latestInterviewIdForApplication", () => {
+    it("returns the caller's most recent interview for the application", async () => {
+      interviewRepo.findOne.mockResolvedValue(interview);
+
+      await expect(
+        service.latestInterviewIdForApplication("user-1", "app-1"),
+      ).resolves.toBe("i1");
+      expect(interviewRepo.findOne).toHaveBeenCalledWith({
+        where: { user_id: "user-1", application_id: "app-1" },
+        order: { created_at: "DESC" },
+      });
+    });
+
+    it("returns null when there is none", async () => {
+      interviewRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.latestInterviewIdForApplication("user-1", "app-1"),
+      ).resolves.toBeNull();
+    });
+  });
+
+  it("getVerbalAnalysis reads the analysis under the owner", async () => {
+    const analysis = { overall_score: 70 };
+    verbalAnalysis.getForInterview.mockResolvedValue(analysis);
+
+    await expect(service.getVerbalAnalysis("i1", "user-1")).resolves.toBe(
+      analysis,
+    );
+    expect(verbalAnalysis.getForInterview).toHaveBeenCalledWith("i1", "user-1");
+  });
+
+  it("never writes", async () => {
+    interviewRepo.findOne.mockResolvedValue(interview);
+    transcriptRepo.find.mockResolvedValue([]);
+
+    await service.getInterviewById("i1", "user-1", true);
+    await service.latestInterviewIdForApplication("user-1", "app-1");
+
+    expect(interviewRepo.save).not.toHaveBeenCalled();
+  });
+});
