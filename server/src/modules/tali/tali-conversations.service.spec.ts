@@ -334,4 +334,13 @@ describe("TaliConversationsService", () => {
     expect(where).toEqual({ conversation_id: id(1) });
     expect(patch.last_activity_at()).toBe("now()");
   });
+
+  it("setTitle titles the conversation", async () => {
+    await service.setTitle(id(1), "What is missing from my CV?");
+
+    expect(conversationRepo.update).toHaveBeenCalledWith(
+      { conversation_id: id(1) },
+      { title: "What is missing from my CV?" },
+    );
+  });
 });

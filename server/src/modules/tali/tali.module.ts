@@ -18,6 +18,7 @@ import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import { TaliLlmService } from "./tali-llm.service";
 import { TaliLockService } from "./tali-lock.service";
+import { TaliMessagesService } from "./tali-messages.service";
 import { TaliStreamService } from "./tali-stream.service";
 import { TaliController } from "./tali.controller";
 import { TaliRetentionCron } from "./tali.cron";
@@ -40,6 +41,7 @@ import { TaliRetentionCron } from "./tali.cron";
     TaliLockService,
     TaliBudgetService,
     TaliLlmService,
+    TaliMessagesService,
     TaliStreamService,
     TaliRetentionCron,
     AccessTokenGuard,

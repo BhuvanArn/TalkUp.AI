@@ -4,16 +4,12 @@ import {
   Injectable,
   Logger,
 } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
 import type { Response } from "express";
-import { In, MoreThanOrEqual, Repository } from "typeorm";
 import { uuidv7 } from "uuidv7";
 
-import { tali_conversation } from "@entities/taliConversation.entity";
+import type { tali_conversation } from "@entities/taliConversation.entity";
 import {
-  tali_message,
   TaliContextRef,
-  TaliMessageRole,
   TaliMessageStatus,
 } from "@entities/taliMessage.entity";
 
@@ -26,12 +22,8 @@ import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import { TaliLlmService } from "./tali-llm.service";
 import { TaliLockService } from "./tali-lock.service";
-import {
-  buildTaliMessages,
-  countPromptChars,
-  makeTaliTitle,
-  selectTaliHistory,
-} from "./tali-prompt";
+import { TaliMessagesService } from "./tali-messages.service";
+import { buildTaliMessages, countPromptChars } from "./tali-prompt";
 import { TaliSseWriter } from "./tali-sse";
 import {
   estimateTokens,
@@ -45,12 +37,6 @@ import {
   TaliException,
   taliUnavailable,
 } from "./tali.errors";
-
-/** Earlier messages loaded to build the history; the token budget cuts further. */
-const HISTORY_ROWS = 80;
-
-/** Postgres: insert or update violates a foreign key. */
-const PG_FOREIGN_KEY_VIOLATION = "23503";
 
 /** A reply admitted for streaming: every check that answers in plain HTTP passed. */
 export interface TaliRun {
@@ -79,6 +65,9 @@ interface ActiveStream {
  * HTTP error. `stream` then owns the response: from there nothing throws, an
  * error becomes an `error` event, and the reply's row always ends in
  * `complete`, `stopped` or `error`.
+ *
+ * This service keeps the admission (lock, budget) and the stream. The rows
+ * themselves are written and read by `TaliMessagesService`.
  */
 @Injectable()
 export class TaliStreamService implements BeforeApplicationShutdown {
@@ -88,10 +77,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
 
   constructor(
     private readonly conversations: TaliConversationsService,
-    @InjectRepository(tali_conversation)
-    private readonly conversationRepo: Repository<tali_conversation>,
-    @InjectRepository(tali_message)
-    private readonly messageRepo: Repository<tali_message>,
+    private readonly messages: TaliMessagesService,
     private readonly lock: TaliLockService,
     private readonly budget: TaliBudgetService,
     private readonly llm: TaliLlmService,
@@ -116,23 +102,16 @@ export class TaliStreamService implements BeforeApplicationShutdown {
 
     try {
       const context = normalizeTaliContext(dto.context);
-      await this.messageRepo.save(
-        this.messageRepo.create({
-          message_id: userMessageId,
-          conversation_id: conversationId,
-          role: TaliMessageRole.USER,
-          content: dto.message,
-          context: context.length ? context : null,
-          status: TaliMessageStatus.COMPLETE,
-        }),
+      await this.messages.recordUserMessage(conversation, {
+        messageId: userMessageId,
+        content: dto.message,
+        context,
+      });
+      await this.messages.createReply(
+        conversationId,
+        assistantMessageId,
+        this.llm.model(),
       );
-      if (!conversation.title) {
-        await this.conversationRepo.update(
-          { conversation_id: conversationId },
-          { title: makeTaliTitle(dto.message) },
-        );
-      }
-      await this.createReply(conversationId, assistantMessageId);
 
       return {
         userId,
@@ -162,10 +141,8 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     await this.admit(userId, conversationId, assistantMessageId);
 
     try {
-      const lastUser = await this.messageRepo.findOne({
-        where: { conversation_id: conversationId, role: TaliMessageRole.USER },
-        order: { created_at: "DESC", message_id: "DESC" },
-      });
+      const lastUser =
+        await this.messages.rewindToLastUserMessage(conversationId);
       if (!lastUser) {
         throw new TaliException(
           HttpStatus.CONFLICT,
@@ -174,28 +151,11 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         );
       }
 
-      const since = new Date(lastUser.created_at);
-      const candidates = await this.messageRepo.find({
-        select: { message_id: true, created_at: true },
-        where: {
-          conversation_id: conversationId,
-          created_at: MoreThanOrEqual(since),
-        },
-      });
-      const laterIds = candidates
-        .filter((row) => {
-          const at = new Date(row.created_at).getTime();
-          return (
-            at > since.getTime() ||
-            (at === since.getTime() && row.message_id > lastUser.message_id)
-          );
-        })
-        .map((row) => row.message_id);
-      if (laterIds.length) {
-        await this.messageRepo.delete({ message_id: In(laterIds) });
-      }
-
-      await this.createReply(conversationId, assistantMessageId);
+      await this.messages.createReply(
+        conversationId,
+        assistantMessageId,
+        this.llm.model(),
+      );
 
       return {
         userId,
@@ -273,35 +233,6 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     return conversation;
   }
 
-  /**
-   * With the lock held, no other reply can be streaming here: one still marked
-   * so was left by a server that died, and would otherwise wait for the cron.
-   */
-  private async failLeftoverStreams(conversationId: string): Promise<void> {
-    await this.messageRepo.update(
-      { conversation_id: conversationId, status: TaliMessageStatus.STREAMING },
-      { status: TaliMessageStatus.ERROR },
-    );
-  }
-
-  private async createReply(
-    conversationId: string,
-    assistantMessageId: string,
-  ): Promise<void> {
-    await this.failLeftoverStreams(conversationId);
-    await this.messageRepo.save(
-      this.messageRepo.create({
-        message_id: assistantMessageId,
-        conversation_id: conversationId,
-        role: TaliMessageRole.ASSISTANT,
-        content: "",
-        status: TaliMessageStatus.STREAMING,
-        model: this.llm.model(),
-      }),
-    );
-    await this.conversations.touch(conversationId);
-  }
-
   private async execute(
     run: TaliRun,
     res: Response,
@@ -359,7 +290,10 @@ export class TaliStreamService implements BeforeApplicationShutdown {
 
         const messages = buildTaliMessages({
           blocks: resolved.blocks,
-          history: await this.loadHistory(run),
+          history: await this.messages.loadHistory(run.conversationId, [
+            run.userMessageId,
+            run.assistantMessageId,
+          ]),
           message: run.message,
         });
         promptChars = countPromptChars(messages);
@@ -412,12 +346,15 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         tokensOut = real ? real.out : estimateTokens(text.length);
       }
 
-      const persistError = await this.persistReply(run, {
-        text,
-        status,
-        tokensIn: llmStarted ? tokensIn : null,
-        tokensOut: llmStarted ? tokensOut : null,
-      });
+      const persistError = await this.messages.persistReply(
+        run.assistantMessageId,
+        {
+          text,
+          status,
+          tokensIn: llmStarted ? tokensIn : null,
+          tokensOut: llmStarted ? tokensOut : null,
+        },
+      );
       if (persistError) {
         status = TaliMessageStatus.ERROR;
         code = persistError;
@@ -457,62 +394,6 @@ export class TaliStreamService implements BeforeApplicationShutdown {
           ` toolRounds=0 tokensIn=${tokensIn} tokensOut=${tokensOut}` +
           ` contextRead=${run.context.length - skipped} contextSkipped=${skipped}`,
       );
-    }
-  }
-
-  /** Earlier `user` and `assistant` messages, replies in `error` left out. */
-  private async loadHistory(run: TaliRun) {
-    const rows = await this.messageRepo.find({
-      where: {
-        conversation_id: run.conversationId,
-        role: In([TaliMessageRole.USER, TaliMessageRole.ASSISTANT]),
-        status: In([TaliMessageStatus.COMPLETE, TaliMessageStatus.STOPPED]),
-      },
-      order: { created_at: "DESC", message_id: "DESC" },
-      take: HISTORY_ROWS,
-    });
-    return selectTaliHistory(
-      rows.filter(
-        (row) =>
-          row.message_id !== run.userMessageId &&
-          row.message_id !== run.assistantMessageId,
-      ),
-    );
-  }
-
-  /**
-   * Stores the reply's final state. Returns an error code when it could not:
-   * the conversation was deleted while the reply streamed (its rows went with
-   * it, so nothing is kept), or the database failed.
-   */
-  private async persistReply(
-    run: TaliRun,
-    reply: {
-      text: string;
-      status: TaliMessageStatus;
-      tokensIn: number | null;
-      tokensOut: number | null;
-    },
-  ): Promise<TaliErrorCode | null> {
-    try {
-      const result = await this.messageRepo.update(
-        { message_id: run.assistantMessageId },
-        {
-          content: reply.text,
-          status: reply.status,
-          tokens_in: reply.tokensIn,
-          tokens_out: reply.tokensOut,
-        },
-      );
-      return result.affected === 0 ? TALI_ERROR.CONVERSATION_DELETED : null;
-    } catch (error) {
-      const pgCode = (error as { code?: string }).code;
-      this.logger.error(
-        `Could not store a Tali reply: ${(error as Error).name}`,
-      );
-      return pgCode === PG_FOREIGN_KEY_VIOLATION
-        ? TALI_ERROR.CONVERSATION_DELETED
-        : TALI_ERROR.UNAVAILABLE;
     }
   }
 }

@@ -1,0 +1,252 @@
+import { Logger } from "@nestjs/common";
+
+import {
+  TaliMessageRole,
+  TaliMessageStatus,
+} from "@entities/taliMessage.entity";
+
+import { TaliMessagesService } from "./tali-messages.service";
+import { TALI_ERROR } from "./tali.errors";
+
+const CONVERSATION = "019ac5a6-ada7-7a96-9a38-0000000000c1";
+const APP = "019ac5a6-ada7-7a96-9a38-0000000000a1";
+
+describe("TaliMessagesService", () => {
+  let service: TaliMessagesService;
+  let messageRepo: {
+    create: jest.Mock;
+    save: jest.Mock;
+    update: jest.Mock;
+    find: jest.Mock;
+    findOne: jest.Mock;
+    createQueryBuilder: jest.Mock;
+  };
+  let deletion: { delete: jest.Mock; where: jest.Mock; execute: jest.Mock };
+  let conversations: { setTitle: jest.Mock; touch: jest.Mock };
+
+  beforeEach(() => {
+    deletion = {
+      delete: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      execute: jest.fn().mockResolvedValue({ affected: 2 }),
+    };
+    messageRepo = {
+      create: jest.fn((value) => value),
+      save: jest.fn(async (value) => value),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
+      find: jest.fn().mockResolvedValue([]),
+      findOne: jest.fn().mockResolvedValue(null),
+      createQueryBuilder: jest.fn(() => deletion),
+    };
+    conversations = {
+      setTitle: jest.fn().mockResolvedValue(undefined),
+      touch: jest.fn().mockResolvedValue(undefined),
+    };
+    service = new TaliMessagesService(messageRepo as any, conversations as any);
+    jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  describe("recordUserMessage", () => {
+    it("stores the message with its context", async () => {
+      await service.recordUserMessage(
+        { conversation_id: CONVERSATION, title: "Earlier title" },
+        {
+          messageId: "m1",
+          content: "What is missing from my CV?",
+          context: [{ kind: "application", id: APP }],
+        },
+      );
+
+      expect(messageRepo.save).toHaveBeenCalledWith({
+        message_id: "m1",
+        conversation_id: CONVERSATION,
+        role: TaliMessageRole.USER,
+        content: "What is missing from my CV?",
+        context: [{ kind: "application", id: APP }],
+        status: TaliMessageStatus.COMPLETE,
+      });
+      // An existing title is kept.
+      expect(conversations.setTitle).not.toHaveBeenCalled();
+    });
+
+    it("stores no context when none was sent", async () => {
+      await service.recordUserMessage(
+        { conversation_id: CONVERSATION, title: "Earlier title" },
+        { messageId: "m1", content: "Next", context: [] },
+      );
+
+      expect(messageRepo.save.mock.calls[0][0].context).toBeNull();
+    });
+
+    it("titles an untitled conversation with the start of the message", async () => {
+      await service.recordUserMessage(
+        { conversation_id: CONVERSATION, title: null },
+        {
+          messageId: "m1",
+          content: `  ${"long question ".repeat(10)}`,
+          context: [],
+        },
+      );
+
+      const [conversationId, title] = conversations.setTitle.mock.calls[0];
+      expect(conversationId).toBe(CONVERSATION);
+      expect(title).toHaveLength(80);
+      expect(title.startsWith("long question")).toBe(true);
+    });
+  });
+
+  describe("createReply", () => {
+    it("creates the reply in streaming and bumps the conversation", async () => {
+      await service.createReply(CONVERSATION, "m2", "openai/gpt-oss-120b");
+
+      expect(messageRepo.save).toHaveBeenCalledWith({
+        message_id: "m2",
+        conversation_id: CONVERSATION,
+        role: TaliMessageRole.ASSISTANT,
+        content: "",
+        status: TaliMessageStatus.STREAMING,
+        model: "openai/gpt-oss-120b",
+      });
+      expect(conversations.touch).toHaveBeenCalledWith(CONVERSATION);
+    });
+
+    it("first fails a reply left streaming by a dead server", async () => {
+      await service.createReply(CONVERSATION, "m2", "openai/gpt-oss-120b");
+
+      expect(messageRepo.update).toHaveBeenCalledWith(
+        {
+          conversation_id: CONVERSATION,
+          status: TaliMessageStatus.STREAMING,
+        },
+        { status: TaliMessageStatus.ERROR },
+      );
+      expect(messageRepo.update.mock.invocationCallOrder[0]).toBeLessThan(
+        messageRepo.save.mock.invocationCallOrder[0],
+      );
+    });
+  });
+
+  describe("rewindToLastUserMessage", () => {
+    const at = new Date("2026-12-09T10:00:00.000Z");
+    const lastUser = {
+      message_id: "m5",
+      role: TaliMessageRole.USER,
+      content: "Second question",
+      context: null,
+      created_at: at,
+    };
+
+    it("returns null and deletes nothing without a user message", async () => {
+      await expect(
+        service.rewindToLastUserMessage(CONVERSATION),
+      ).resolves.toBeNull();
+
+      expect(messageRepo.findOne).toHaveBeenCalledWith({
+        where: { conversation_id: CONVERSATION, role: TaliMessageRole.USER },
+        order: { created_at: "DESC", message_id: "DESC" },
+      });
+      expect(messageRepo.createQueryBuilder).not.toHaveBeenCalled();
+    });
+
+    it("deletes what follows the last user message, in one query", async () => {
+      messageRepo.findOne.mockResolvedValue(lastUser);
+
+      await expect(service.rewindToLastUserMessage(CONVERSATION)).resolves.toBe(
+        lastUser,
+      );
+
+      expect(deletion.delete).toHaveBeenCalledTimes(1);
+      // A row comparison on the conversation's order: a message of the same
+      // millisecond is dropped only when its id sorts after.
+      expect(deletion.where).toHaveBeenCalledWith(
+        "conversation_id = :id AND (created_at, message_id) > (:at, :mid)",
+        { id: CONVERSATION, at, mid: "m5" },
+      );
+      expect(deletion.execute).toHaveBeenCalledTimes(1);
+      expect(messageRepo.find).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("loadHistory", () => {
+    it("returns the earlier messages oldest first, without the turn being answered", async () => {
+      // Newest first, as the repository returns them.
+      messageRepo.find.mockResolvedValue([
+        { message_id: "m-assistant", role: "assistant", content: "" },
+        { message_id: "m-user", role: "user", content: "What is missing?" },
+        { message_id: "m2", role: "assistant", content: "Earlier answer" },
+        { message_id: "m1", role: "user", content: "Earlier question" },
+      ]);
+
+      const history = await service.loadHistory(CONVERSATION, [
+        "m-user",
+        "m-assistant",
+      ]);
+
+      const { where, order, take } = messageRepo.find.mock.calls[0][0];
+      expect(where.conversation_id).toBe(CONVERSATION);
+      expect(where.role.value).toEqual(["user", "assistant"]);
+      // Replies in error never come back to the model.
+      expect(where.status.value).toEqual(["complete", "stopped"]);
+      expect(order).toEqual({ created_at: "DESC", message_id: "DESC" });
+      expect(take).toBe(80);
+      expect(history).toEqual([
+        { role: "user", content: "Earlier question" },
+        { role: "assistant", content: "Earlier answer" },
+      ]);
+    });
+  });
+
+  describe("persistReply", () => {
+    const reply = {
+      text: "Your CV lacks SQL.",
+      status: TaliMessageStatus.COMPLETE,
+      tokensIn: 120,
+      tokensOut: 7,
+    };
+
+    it("stores the reply's final state", async () => {
+      await expect(service.persistReply("m2", reply)).resolves.toBeNull();
+
+      expect(messageRepo.update).toHaveBeenCalledWith(
+        { message_id: "m2" },
+        {
+          content: "Your CV lacks SQL.",
+          status: TaliMessageStatus.COMPLETE,
+          tokens_in: 120,
+          tokens_out: 7,
+        },
+      );
+    });
+
+    it("reports a deleted conversation when the reply's row is gone", async () => {
+      messageRepo.update.mockResolvedValue({ affected: 0 });
+
+      await expect(service.persistReply("m2", reply)).resolves.toBe(
+        TALI_ERROR.CONVERSATION_DELETED,
+      );
+    });
+
+    it("reports it too when the write fails on the foreign key", async () => {
+      messageRepo.update.mockRejectedValue(
+        Object.assign(new Error("fk"), { code: "23503" }),
+      );
+
+      await expect(service.persistReply("m2", reply)).resolves.toBe(
+        TALI_ERROR.CONVERSATION_DELETED,
+      );
+    });
+
+    it("reports tali.unavailable when the database fails for another reason", async () => {
+      messageRepo.update.mockRejectedValue(new Error("db down"));
+
+      await expect(service.persistReply("m2", reply)).resolves.toBe(
+        TALI_ERROR.UNAVAILABLE,
+      );
+      expect(Logger.prototype.error).toHaveBeenCalled();
+    });
+  });
+});

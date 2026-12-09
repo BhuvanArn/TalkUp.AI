@@ -185,6 +185,14 @@ export class TaliConversationsService {
     );
   }
 
+  /** Titles a conversation: the start of its first message (lot 2b). */
+  async setTitle(conversationId: string, title: string): Promise<void> {
+    await this.conversationRepo.update(
+      { conversation_id: conversationId },
+      { title },
+    );
+  }
+
   private toSummary(row: tali_conversation): ConversationSummaryDto {
     return {
       conversationId: row.conversation_id,
