@@ -102,8 +102,9 @@ describe("TaliRetentionCron", () => {
     const [where, patch] = messageRepo.update.mock.calls[0];
     expect(where.status).toBe(TaliMessageStatus.STREAMING);
     const cutoff: Date = where.created_at.value;
-    expect(before - cutoff.getTime()).toBeGreaterThanOrEqual(2 * 60 * 1000);
-    expect(before - cutoff.getTime()).toBeLessThan(2 * 60 * 1000 + 5000);
+    // The cutoff is taken after `before`, so the gap is 2 minutes at most.
+    expect(before - cutoff.getTime()).toBeLessThanOrEqual(2 * 60 * 1000);
+    expect(before - cutoff.getTime()).toBeGreaterThan(2 * 60 * 1000 - 5000);
     expect(patch).toEqual({ status: TaliMessageStatus.ERROR });
     expect(Logger.prototype.log).toHaveBeenCalledWith(
       expect.stringContaining("failed 4 orphaned replies"),
