@@ -92,7 +92,7 @@ Replies also depend on variables that already exist:
 
 Replies are streamed as server-sent events on a `POST` (`conversations/:id/messages` and `conversations/:id/regenerate`). A proxy in front of the server must not buffer them, and must tolerate a response that stays open for up to 90 seconds; the server sends `X-Accel-Buffering: no` and a comment every 15 seconds to that end. Check this on the production proxy.
 
-These variables are not in `.env.example` yet: add them there and to the deployment environment when you need a value other than the default.
+These variables are listed in `.env.example`: set them there locally, and in the deployment environment, when you need a value other than the default.
 
 ## Open using Bruno
 

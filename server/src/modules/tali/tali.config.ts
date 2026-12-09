@@ -1,3 +1,5 @@
+import { isCronEnabled } from "@common/utils/cronEnabled";
+
 /** Conversations are purged this long after their last activity. */
 export const TALI_RETENTION_DAYS = 30;
 
@@ -13,12 +15,7 @@ export const TALI_STREAMING_ORPHAN_MS = 2 * 60 * 1000;
  * simulation cron, so idle previews stay quiet.
  */
 export function isTaliCronEnabled(): boolean {
-  const explicit = process.env.TALI_CRON_ENABLED?.trim().toLowerCase();
-  if (explicit === "true") return true;
-  if (explicit === "false") return false;
-
-  const railwayEnv = process.env.RAILWAY_ENVIRONMENT_NAME ?? "";
-  return !/-pr-\d+$/i.test(railwayEnv);
+  return isCronEnabled("TALI_CRON_ENABLED");
 }
 
 /** Lock on a conversation while a reply streams. Outlives the 90 s cut-off. */

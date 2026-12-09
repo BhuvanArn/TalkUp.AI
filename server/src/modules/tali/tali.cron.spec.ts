@@ -54,8 +54,9 @@ describe("TaliRetentionCron", () => {
     const { where, take } = conversationRepo.find.mock.calls[0][0];
     const cutoff: Date = where.last_activity_at.value;
     expect(take).toBe(500);
-    expect(before - cutoff.getTime()).toBeGreaterThanOrEqual(30 * DAY_MS);
-    expect(before - cutoff.getTime()).toBeLessThan(30 * DAY_MS + 5000);
+    // The cutoff is taken after `before`, so the gap is 30 days at most.
+    expect(before - cutoff.getTime()).toBeLessThanOrEqual(30 * DAY_MS);
+    expect(before - cutoff.getTime()).toBeGreaterThan(30 * DAY_MS - 5000);
 
     const deleteWhere = conversationRepo.delete.mock.calls[0][0];
     expect(deleteWhere.conversation_id.value).toEqual(["c0", "c1"]);

@@ -13,8 +13,10 @@ import { uuidv7 } from "uuidv7";
 import { user } from "./user.entity";
 
 // One conversation with Tali. Listed newest activity first, per user, hence the
-// index. Created by TypeORM synchronize (POSTGRES_SYNC=true) — no migration.
+// first index; the retention purge filters on last_activity_at alone, hence the
+// second. Created by TypeORM synchronize (POSTGRES_SYNC=true) — no migration.
 @Index(["user_id", "last_activity_at"])
+@Index(["last_activity_at"])
 @Entity()
 export class tali_conversation {
   @PrimaryGeneratedColumn("uuid")

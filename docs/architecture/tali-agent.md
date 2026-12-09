@@ -1,6 +1,6 @@
 # Tali : architecture de l'agent
 
-Issue #237. Document de conception, relu par un agent sans contexte le 2026-12-09 et corrigé. Il part de la fenêtre choisie dans `docs/design/pistes/tali-fenetre/index.html` (piste B avec la carte de A) et du panneau de la PR #244.
+Issue #237. Document de conception, relu par un agent sans contexte le 2026-12-09 et corrigé. Il part de la fenêtre choisie dans `docs/design/pistes/tali-fenetre/index.html` (livré par la PR #244 ; piste B avec la carte de A) et du panneau de la PR #244.
 
 Les routes ci-dessous sont écrites sans le préfixe global : la route réelle est `/v1/api/tali/...` (`server/src/main.ts`).
 
@@ -80,7 +80,7 @@ Entités dans `server/src/entities/`, PK `uuidv7` (`@BeforeInsert`, comme les au
 | `user_id` | uuid | FK `user`, `onDelete: CASCADE` ; index `(user_id, last_activity_at)` |
 | `title` | varchar(120), null | Début du premier message, tronqué à 80 caractères (pas d'appel LLM) |
 | `created_at` | timestamptz | |
-| `last_activity_at` | timestamptz | **Mis à jour explicitement** à chaque message et chaque `regenerate` (`update(..., { last_activity_at: () => 'now()' })`) ; base de la purge. Pas un `@UpdateDateColumn`, qui ne bouge pas quand on ajoute un message |
+| `last_activity_at` | timestamptz | **Mis à jour explicitement** à chaque message et chaque `regenerate` (`update(..., { last_activity_at: () => 'now()' })`) ; base de la purge, d'où un index sur cette colonne seule. Pas un `@UpdateDateColumn`, qui ne bouge pas quand on ajoute un message |
 
 ### `tali_message` (lot 2a)
 
@@ -165,7 +165,14 @@ Le contexte est **renvoyé à chaque message** : c'est l'état de la rangée au 
 
 ## 6. API
 
-Contrôleur `TaliController`, `@ApiTags('Tali')`, `@UseGuards(AccessTokenGuard, ThrottlerGuard)` **dans cet ordre au niveau de la classe** : toutes les routes sont donc limitées à 10/min par utilisatrice et par route, sauf mention contraire. Chaque route a `@ApiOperation` et `@ApiResponse`, ses DTO sont validés (`PostValidationPipe` : 422 si un champ manque, 400 s'il est mal formé, 400 pour un champ inconnu), et son fichier `.bru` est dans `server/talkup-backend-bruno/tali/`.
+Contrôleur `TaliController`, `@ApiTags('Tali')`, `@UseGuards(AccessTokenGuard, ThrottlerGuard)` **dans cet ordre au niveau de la classe** : toutes les routes sont donc limitées à 10/min par utilisatrice et par route, sauf mention contraire. Chaque route a `@ApiOperation` et `@ApiResponse`, et son fichier `.bru` est dans `server/talkup-backend-bruno/tali/`.
+
+Validation des DTO :
+
+- **routes de lecture et paramètres de requête** : un `ValidationPipe` posé en ligne sur la route (`whitelist`, `forbidNonWhitelisted`, `transform`), sur le modèle de `notes.controller.ts` ;
+- **corps des requêtes** (lot 2b) : `PostValidationPipe`.
+
+Dans les deux cas, un champ manquant, mal formé ou inconnu donne 400 (§16).
 
 | Méthode et route | Rôle | Limite |
 |------------------|------|--------|
@@ -182,7 +189,14 @@ Contrôleur `TaliController`, `@ApiTags('Tali')`, `@UseGuards(AccessTokenGuard, 
 
 ### 6.1 Format des erreurs
 
-Corps HTTP : `{statusCode, code, message}`. `code` sert à choisir la clé i18n côté web ; `message` reste en anglais, pour les journaux. Liste fermée :
+Corps HTTP des erreurs levées par le module : `{statusCode, code, message}`. `code` sert à choisir la clé i18n côté web ; `message` reste en anglais, pour les journaux.
+
+Deux cas gardent le format de Nest, **sans `code`**, et le web les traite comme une erreur générique :
+
+- les 400 de validation (identifiant, `limit` ou corps mal formé, curseur invalide : un `BadRequestException` nu) ;
+- le 401 d'une session absente ou expirée (`AccessTokenGuard`).
+
+Liste fermée des codes :
 
 | Code | HTTP avant le flux | Cas |
 |------|--------------------|-----|
@@ -386,7 +400,7 @@ Délai total : 30 s par fichier.
   - existantes : `GROQ_API_KEY`, `GROQ_MODEL`, `REDIS_URL`, `POSTGRES_SYNC` ;
   - nouvelles : `TALI_DAILY_TOKEN_BUDGET`, `TALI_CRON_ENABLED` (lot 2a), `GROQ_VISION_MODEL` (lot 5).
 
-  Les fichiers `.env*` sont protégés (AGENTS.md) : les nouvelles variables sont documentées dans le README du serveur, et un humain les ajoute à `.env.example` et à l'environnement de déploiement.
+  Les fichiers `.env*` sont protégés (AGENTS.md). Les nouvelles variables sont documentées dans le README du serveur ; `.env.example` est tenu à jour par les PR (exception validée par Bhuvan le 2026-12-09) ; un humain règle l'environnement de déploiement.
 
 ## 10. Plus tard : écritures et reçus d'action (G2)
 
@@ -463,14 +477,11 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 - **`POSTGRES_SYNC`** en production et sur les previews : sans elle, les tables n'existent pas.
 - **Usage dans le flux** (`x_groq.usage`) : à confirmer sur la version de `groq-sdk` installée.
 
-## 16. Écarts relevés à l'implémentation (lots 2a et 2b)
+## 16. Écarts relevés à l'implémentation
 
-- **Arrêt du serveur** : `beforeApplicationShutdown` plutôt que `onApplicationShutdown`. Nest ferme le serveur HTTP entre les deux et attend les réponses ouvertes : avec le second, l'arrêt attendrait la coupure à 90 s.
-- **Suppression pendant le flux** : la réponse existe dès le début, donc l'enregistrement final est un `UPDATE` qui touche 0 ligne, pas une erreur de clé étrangère. Le code émis reste `tali.conversation_deleted`.
-- **Champ manquant** : 400, pas 422. Le `ValidationPipe` global de `main.ts` passe avant `PostValidationPipe`, comme partout sur `staging`.
-- **`max_completion_tokens: 1500`** au lieu de `max_tokens`, déprécié dans `groq-sdk` 1.2.0 ; `reasoning_effort` envoyé seulement aux modèles `gpt-oss`.
+### Lot 2a
+
 - **Dates en `timestamp(3)`** : à la milliseconde, pour que le curseur de pagination survive à un aller-retour par un `Date` JavaScript.
-- **`NotesService.findOne`** répond déjà 404 pour une note d'autrui (le §2 disait 403).
-- **`simulation`** : l'`id` est essayé comme `applicationId`, puis comme `interviewId`.
-- **Les blocs de `/ai/chat`** sont réécrits à la troisième personne en même temps (formateurs partagés).
-- **Pour le lot 3** : `POST /tali/conversations` crée une conversation sans titre, visible dans la liste jusqu'à la purge. Le web doit la créer au premier message, ou masquer les conversations vides.
+- **Champ manquant** : 400, pas 422. Le `ValidationPipe` global de `main.ts` passe avant `PostValidationPipe`, comme partout sur `staging`.
+- **`ValidationPipe` en ligne** : les routes de lecture et de requête posent un `ValidationPipe` sur la route (`whitelist`, `forbidNonWhitelisted`, `transform`), comme `notes.controller.ts`, et non `PostValidationPipe`, réservé aux corps (§6).
+- **Conversations vides, pour le lot 3** : `POST /tali/conversations` crée une conversation sans titre, visible dans la liste jusqu'à la purge. Le web doit la créer au premier message, ou masquer les conversations vides : à trancher par Bhuvan, rien de plus n'est fait au lot 2a.
