@@ -20,7 +20,8 @@ import {
   ListConversationsQueryDto,
   TALI_LIST_DEFAULT_LIMIT,
 } from "./dto/listConversationsQuery.dto";
-import { taliNotFound } from "./tali.errors";
+import { TaliLockService } from "./tali-lock.service";
+import { taliBusy, taliNotFound } from "./tali.errors";
 
 /** Messages returned with a conversation: the most recent ones. */
 export const TALI_CONVERSATION_MESSAGE_LIMIT = 100;
@@ -63,6 +64,7 @@ export class TaliConversationsService {
     private readonly conversationRepo: Repository<tali_conversation>,
     @InjectRepository(tali_message)
     private readonly messageRepo: Repository<tali_message>,
+    private readonly lock: TaliLockService,
   ) {}
 
   async create(userId: string): Promise<ConversationCreatedDto> {
@@ -136,8 +138,14 @@ export class TaliConversationsService {
     };
   }
 
-  /** Messages follow by cascade. */
+  /**
+   * Messages follow by cascade. Refused with 409 while a reply is streaming
+   * in the conversation.
+   */
   async remove(userId: string, conversationId: string): Promise<void> {
+    await this.findOwned(userId, conversationId);
+    if (await this.lock.isLocked(conversationId)) throw taliBusy();
+
     const result = await this.conversationRepo.delete({
       conversation_id: conversationId,
       user_id: userId,
@@ -145,7 +153,10 @@ export class TaliConversationsService {
     if (!result.affected) throw taliNotFound();
   }
 
-  /** Deletes the caller's whole history. */
+  /**
+   * Deletes the caller's whole history. Not blocked by a streaming reply: that
+   * stream then ends with `tali.conversation_deleted` and keeps nothing.
+   */
   async removeAll(userId: string): Promise<void> {
     await this.conversationRepo.delete({ user_id: userId });
   }
