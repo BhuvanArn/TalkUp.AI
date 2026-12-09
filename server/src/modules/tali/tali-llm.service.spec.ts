@@ -1,4 +1,4 @@
-import Groq from "groq-sdk";
+import { getGroqClient } from "@common/utils/groqExtraction";
 
 import { TaliLlmService } from "./tali-llm.service";
 
@@ -34,7 +34,6 @@ describe("TaliLlmService", () => {
 
   beforeEach(() => {
     mockCreate.mockReset();
-    (Groq as unknown as jest.Mock).mockClear();
     process.env.GROQ_API_KEY = "test-key";
     delete process.env.GROQ_MODEL;
     service = new TaliLlmService();
@@ -53,21 +52,17 @@ describe("TaliLlmService", () => {
     expect(service.isAvailable()).toBe(false);
   });
 
-  it("builds its client once, with a 60 s timeout and one retry", async () => {
+  it("calls Groq through the server's shared client", async () => {
     mockCreate.mockResolvedValue(chunks());
 
     await collect(service);
     await collect(service);
 
-    expect(Groq).toHaveBeenCalledTimes(1);
-    expect(Groq).toHaveBeenCalledWith({
-      apiKey: "test-key",
-      timeout: 60000,
-      maxRetries: 1,
-    });
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+    expect(getGroqClient().chat.completions.create).toBe(mockCreate);
   });
 
-  it("asks for a stream, capped at 1 500 tokens, with low reasoning effort", async () => {
+  it("asks for a stream, capped at 1 500 tokens, with low reasoning effort, a 60 s timeout and one retry", async () => {
     mockCreate.mockResolvedValue(chunks());
     const controller = new AbortController();
 
@@ -81,7 +76,11 @@ describe("TaliLlmService", () => {
       max_completion_tokens: 1500,
       reasoning_effort: "low",
     });
-    expect(options).toEqual({ signal: controller.signal });
+    expect(options).toEqual({
+      signal: controller.signal,
+      timeout: 60000,
+      maxRetries: 1,
+    });
   });
 
   it("leaves reasoning_effort out for a model that would reject it", async () => {

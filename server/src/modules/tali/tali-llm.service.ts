@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import Groq from "groq-sdk";
 
-import { getGroqModel } from "@common/utils/groqExtraction";
+import { getGroqClient, getGroqModel } from "@common/utils/groqExtraction";
 
 import { TALI_GROQ_TIMEOUT_MS, TALI_MAX_OUTPUT_TOKENS } from "./tali.config";
 
@@ -17,26 +16,12 @@ export interface TaliLlmEvent {
 }
 
 /**
- * Tali's own Groq client: unlike the one-shot callers, it streams, and it pins
- * a timeout and a single retry.
+ * Tali's calls to Groq, on the server's shared client. Unlike the one-shot
+ * callers it streams, and it pins its own timeout and a single retry on each
+ * request.
  */
 @Injectable()
 export class TaliLlmService {
-  // Lazily built: the groq-sdk constructor throws on an empty key, which must
-  // not take the server down at boot.
-  private client?: Groq;
-
-  private get groq(): Groq {
-    if (!this.client) {
-      this.client = new Groq({
-        apiKey: process.env.GROQ_API_KEY,
-        timeout: TALI_GROQ_TIMEOUT_MS,
-        maxRetries: 1,
-      });
-    }
-    return this.client;
-  }
-
   isAvailable(): boolean {
     return Boolean(process.env.GROQ_API_KEY);
   }
@@ -55,7 +40,7 @@ export class TaliLlmService {
     signal: AbortSignal,
   ): AsyncGenerator<TaliLlmEvent> {
     const model = this.model();
-    const stream = await this.groq.chat.completions.create(
+    const stream = await getGroqClient().chat.completions.create(
       {
         model,
         messages,
@@ -68,7 +53,7 @@ export class TaliLlmService {
           ? { reasoning_effort: "low" as const }
           : {}),
       },
-      { signal },
+      { signal, timeout: TALI_GROQ_TIMEOUT_MS, maxRetries: 1 },
     );
 
     for await (const chunk of stream) {
