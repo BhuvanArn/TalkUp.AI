@@ -37,16 +37,25 @@ export const encodeConversationCursor = (
     "base64url",
   );
 
+// What `toIso` writes: a UTC date to the millisecond, with a 4-digit year.
+const CURSOR_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/**
+ * Accepts only what `encodeConversationCursor` writes. Anything else `Date`
+ * would parse (a bare year, an offset, a year Postgres cannot store) is a 400.
+ */
 export const decodeConversationCursor = (
   cursor: string,
 ): { lastActivityAt: Date; conversationId: string } => {
   const [iso, conversationId, ...rest] = Buffer.from(cursor, "base64url")
     .toString("utf8")
     .split("|");
-  const lastActivityAt = new Date(iso);
+  const lastActivityAt = new Date(CURSOR_DATE.test(iso) ? iso : NaN);
   if (
     rest.length > 0 ||
     Number.isNaN(lastActivityAt.getTime()) ||
+    // A date that does not exist (February 30th) parses to another day.
+    lastActivityAt.toISOString() !== iso ||
     !isUUID(conversationId)
   ) {
     throw new BadRequestException("Badly formatted cursor.");

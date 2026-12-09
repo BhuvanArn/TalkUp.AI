@@ -150,6 +150,18 @@ describe("TaliConversationsService", () => {
     it.each([
       ["not base64 of a cursor", "%%%"],
       ["a bad date", Buffer.from(`nope|${id(1)}`).toString("base64url")],
+      ...[
+        ["a year out of bounds", "+275760-09-13T00:00:00.000Z"],
+        ["a year of 5 digits", "20261-12-01T10:00:00.000Z"],
+        ["a bare year", "2026"],
+        ["a date without milliseconds", "2026-12-01T10:00:00Z"],
+        ["a date with an offset", "2026-12-01T10:00:00.000+01:00"],
+        ["a date that does not exist", "2026-02-30T10:00:00.000Z"],
+        ["a month that does not exist", "2026-13-01T10:00:00.000Z"],
+      ].map(([label, date]) => [
+        label,
+        Buffer.from(`${date}|${id(1)}`).toString("base64url"),
+      ]),
       [
         "a bad id",
         Buffer.from("2026-12-01T10:00:00.000Z|42").toString("base64url"),
