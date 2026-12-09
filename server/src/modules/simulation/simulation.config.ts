@@ -1,3 +1,5 @@
+import { isCronEnabled } from "@common/utils/cronEnabled";
+
 export type SimulationConfig = {
   maxConcurrent: number;
   queueMaxSize: number;
@@ -57,12 +59,7 @@ export function loadSimulationConfig(): SimulationConfig {
  * emit no Redis traffic and App Sleeping can suspend them.
  */
 export function isSimulationCronEnabled(): boolean {
-  const explicit = process.env.SIM_CRON_ENABLED?.trim().toLowerCase();
-  if (explicit === "true") return true;
-  if (explicit === "false") return false;
-
-  const railwayEnv = process.env.RAILWAY_ENVIRONMENT_NAME ?? "";
-  return !/-pr-\d+$/i.test(railwayEnv);
+  return isCronEnabled("SIM_CRON_ENABLED");
 }
 
 /** Public WebSocket URL for browsers (VM/proxy). Falls back from AI_SERVER_URL for local dev. */
