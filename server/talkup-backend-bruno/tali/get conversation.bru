@@ -1,0 +1,38 @@
+meta {
+  name: get conversation
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{host}}/tali/conversations/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-23819f37ab90
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Returns `{conversationId, title, lastActivityAt, messages}` with the 100 most
+  recent messages, oldest first.
+
+  A message is `{messageId, role, content, status, createdAt}`:
+
+  - `role`: `user`, `assistant` or `tool`;
+  - `status`: `streaming`, `complete`, `stopped` or `error`;
+  - a `user` message also carries `context`, the “Tali reads” elements sent
+    with it (identifiers only);
+  - a `tool` message also carries `tool`, `labelKey` and `labelParams`. The web
+    translates the label; the tool's result is never stored.
+
+  404 `tali.not_found` when the conversation is missing or someone else's.
+
+  Limit: 30 per minute.
+}

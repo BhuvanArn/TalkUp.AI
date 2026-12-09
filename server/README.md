@@ -73,6 +73,19 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Tali (coaching assistant)
+
+The `tali` module stores the conversations with Tali (`/v1/api/tali/...`).
+
+- Its tables, `tali_conversation` and `tali_message`, are created by TypeORM `synchronize`, so only when `POSTGRES_SYNC=true`. Check that variable on production and on previews before deploying: without it the tables do not exist and every route answers 500.
+- A conversation is deleted 30 days after its last activity, by a daily job (03:00, server time). Deleting an account deletes its conversations.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `TALI_CRON_ENABLED` | on, except in Railway PR previews (`RAILWAY_ENVIRONMENT_NAME` ending in `-pr-<n>`) | `true` or `false` forces the daily retention job on or off. |
+
+These variables are not in `.env.example` yet: add them there and to the deployment environment when you need a value other than the default.
+
 ## Open using Bruno
 
 We created a collection for Bruno users to facilitate api tests.

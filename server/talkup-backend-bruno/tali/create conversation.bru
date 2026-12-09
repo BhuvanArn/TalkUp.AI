@@ -1,0 +1,22 @@
+meta {
+  name: create conversation
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/tali/conversations
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Creates an empty conversation. 201 with `{conversationId, createdAt}`.
+
+  Limit: 10 per minute.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: list conversations
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}/tali/conversations?limit=20
+  body: none
+  auth: inherit
+}
+
+params:query {
+  limit: 20
+  ~cursor: 
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Lists the caller's conversations, most recent activity first:
+  `{items: [{conversationId, title, lastActivityAt}], nextCursor}`.
+
+  - `limit`: 1 to 50, 20 by default.
+  - `cursor`: the `nextCursor` of the previous page; `nextCursor` is null on
+    the last page. The cursor is opaque. A malformed one answers 400.
+  - `title` is null while the conversation has no message.
+
+  Limit: 30 per minute.
+}

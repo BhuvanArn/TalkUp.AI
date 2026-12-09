@@ -1,0 +1,21 @@
+meta {
+  name: tali
+  seq: 7
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Tali, the interview-coaching assistant.
+
+  Authentication is the session cookie set by `auth/login`: run that request
+  first, Bruno keeps the cookie. No `Authorization` header is read.
+
+  Errors carry `{statusCode, code, message}`. `code` is one of `tali.not_found`,
+  `tali.busy`, `tali.nothing_to_regenerate`, `tali.quota_exceeded`,
+  `tali.rate_limited`, `tali.unavailable`; `message` is in English, for logs.
+
+  Conversations are deleted 30 days after their last activity.
+}

@@ -1,0 +1,22 @@
+meta {
+  name: delete all conversations
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{host}}/tali/conversations
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Deletes the caller's whole history of conversations with Tali. 204, no body.
+
+  Limit: 5 per minute.
+}
