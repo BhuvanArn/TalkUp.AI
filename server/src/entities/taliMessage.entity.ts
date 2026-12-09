@@ -40,6 +40,11 @@ export interface TaliContextRef {
 
 // Messages are always read in (created_at, message_id) order.
 @Index(["conversation_id", "created_at", "message_id"])
+// Partial: the sweep of orphaned replies only ever looks at `streaming` rows,
+// a handful at any time.
+@Index("IDX_tali_message_streaming", ["created_at"], {
+  where: `"status" = 'streaming'`,
+})
 @Entity()
 export class tali_message {
   @PrimaryGeneratedColumn("uuid")
