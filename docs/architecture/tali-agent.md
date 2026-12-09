@@ -134,12 +134,12 @@ Le fichier brut n'est jamais écrit (ni disque, ni base, ni stockage objet) : il
 | `kind` | `id` | Source (lecture seule) | Formateur | Plafond |
 |--------|------|------------------------|-----------|---------|
 | `application` | applicationId | `ApplicationsService.findOwnedForRead` (nouveau : `findOwned` sans backfill) ; CV = `cv_details`, sinon le CV du profil sans l'enregistrer ; feuille de route = `app.roadmap` si elle existe, jamais générée | `buildSimulationContextFromApplication` + `roadmapLines` existants | 8 000 car. |
-| `offer` | applicationId | même lecture, `offer_details` seul | nouveau `formatOfferContext` | 6 000 car. |
+| `offer` | applicationId | `ApplicationsService.findOwnedRaw` (la candidature telle qu'elle est stockée, sans repli sur le CV du profil), `offer_details` seul | nouveau `formatOfferContext` | 6 000 car. |
 | `cv` | – | `UsersService.getProfileCv` (nouveau, lecture de `user_cv`) | nouveau `formatProfileCvContext` | 6 000 car. |
-| `notes` | applicationId ou absent | `NotesService.findAll` | `formatNotesContext` existant | 6 000 car. |
+| `notes` | applicationId ou absent | `NotesService.findAll` ; avec un applicationId, `findOwnedRaw` vérifie d'abord la propriété | `formatNotesContext` existant | 6 000 car. |
 | `note` | noteId | `NotesService.findOne` | `formatNotesContext(…, "note")` | 6 000 car. |
 | `agenda` | – | `AgendaService.listForRange` (30 jours) | `formatAgendaContext` | 6 000 car. |
-| `simulation` | interviewId, ou applicationId (dernier entretien) | `InterviewReadService` (nouveau, extrait d'`AiService` : `getInterviewById`, `latestInterviewIdForApplication`, analyse verbale), exporté par `AiModule` | `formatSimulationContext` | 6 000 car. |
+| `simulation` | interviewId, ou applicationId (dernier entretien) | `InterviewReadService` (nouveau, extrait d'`AiService` : `getInterviewById`, `latestInterviewIdForApplication`, `findVerbalAnalysis`), exporté par `AiModule` | `formatSimulationContext` | 6 000 car. |
 
 - Les formateurs sont **réécrits à la troisième personne neutre** (« Candidature : Product Manager chez Qonto… ») : les phrases actuelles (« The user is viewing… ») supposent une page.
 - Les formateurs partagés restent où ils sont ou passent dans `modules/tali/context/`. `AiService` les réimporte jusqu'au retrait de `/ai/chat`.
@@ -291,7 +291,7 @@ Ordre de grandeur, sans fichiers : 6 éléments × 6 à 8 000 caractères, plus 
 
 ### 7.2 Appel au modèle
 
-- Un client Groq propre au module, avec `timeout` (60 s) et `maxRetries: 1`.
+- **Un seul client Groq pour le serveur** : `TaliLlmService` passe par `getGroqClient()` (`common/utils/groqExtraction.ts`), le client paresseux des extractions. Les réglages de Tali sont des options de requête de `groq-sdk` : `{ signal, timeout: 60_000, maxRetries: 1 }`. Le client d'`AiService` (`/ai/chat`) n'est pas touché : il disparaît au lot 3.
 - `gpt-oss-120b` est un modèle de raisonnement, et son raisonnement compte dans `max_tokens`. Fixer `reasoning_effort: "low"` et ne jamais lire ni transmettre `delta.reasoning`.
 - `max_tokens` de la réponse finale : 1 500 (le chat actuel en a 512, trop peu pour une liste de questions).
 - **Usage** : lire l'usage du dernier morceau du flux (sur Groq, `x_groq.usage` : à vérifier sur la version de `groq-sdk`). S'il manque ou si le flux a été arrêté, estimer avec `ceil(caractères / 4)`.
@@ -485,3 +485,13 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 - **Champ manquant** : 400, pas 422. Le `ValidationPipe` global de `main.ts` passe avant `PostValidationPipe`, comme partout sur `staging`.
 - **`ValidationPipe` en ligne** : les routes de lecture et de requête posent un `ValidationPipe` sur la route (`whitelist`, `forbidNonWhitelisted`, `transform`), comme `notes.controller.ts`, et non `PostValidationPipe`, réservé aux corps (§6).
 - **Conversations vides, pour le lot 3** : `POST /tali/conversations` crée une conversation sans titre, visible dans la liste jusqu'à la purge. Le web doit la créer au premier message, ou masquer les conversations vides : à trancher par Bhuvan, rien de plus n'est fait au lot 2a.
+
+### Lot 2b
+
+- **Arrêt du serveur** : `beforeApplicationShutdown` plutôt que `onApplicationShutdown`. Nest ferme le serveur HTTP entre les deux et attend les réponses ouvertes : avec le second, l'arrêt attendrait la coupure à 90 s.
+- **Suppression pendant le flux** : la réponse existe dès le début, donc l'enregistrement final est un `UPDATE` qui touche 0 ligne, pas une erreur de clé étrangère. Le code émis reste `tali.conversation_deleted`.
+- **`max_completion_tokens: 1500`** au lieu de `max_tokens`, déprécié dans `groq-sdk` 1.2.0 ; `reasoning_effort` envoyé seulement aux modèles `gpt-oss`.
+- **`simulation`** : l'`id` est essayé d'abord comme `applicationId`, puis comme `interviewId`.
+- **Les blocs de `/ai/chat`** sont réécrits à la troisième personne en même temps (formateurs partagés).
+- **`NotesService.findOne`** répond déjà 404 pour une note d'autrui (le §2 disait 403) : rien à convertir.
+- **Langue des blocs** : le bloc `application` réutilise le constructeur de la simulation (`buildSimulationContextFromApplication`), dont les titres sont en français, alors que le reste des blocs est en anglais. C'est accepté, et sans effet sur le modèle.
