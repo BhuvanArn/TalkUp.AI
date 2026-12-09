@@ -9,9 +9,9 @@ export const TALI_PURGE_BATCH_SIZE = 500;
 /**
  * A reply still `streaming` after this long was orphaned by a dead server.
  *
- * Must stay at or above the lifetime of the stream lock (lot 2b): while the
- * lock is held a reply is legitimately `streaming`, and the sweep must not
- * fail it under a live stream.
+ * Must stay at or above the lifetime of the stream lock
+ * (`TALI_LOCK_TTL_SEC`): while the lock is held a reply is legitimately
+ * `streaming`, and the sweep must not fail it under a live stream.
  */
 export const TALI_STREAMING_ORPHAN_MS = 2 * 60 * 1000;
 
@@ -24,10 +24,17 @@ export function isTaliCronEnabled(): boolean {
   return isCronEnabled("TALI_CRON_ENABLED");
 }
 
-/** Lock on a conversation while a reply streams. Outlives the 90 s cut-off. */
-export const TALI_LOCK_TTL_SEC = 95;
+/**
+ * Lock on a conversation while a reply streams. It outlives the cut-off by 30
+ * seconds, the time left to store the reply, and must not exceed
+ * `TALI_STREAMING_ORPHAN_MS`.
+ */
+export const TALI_LOCK_TTL_SEC = 120;
 
-/** A stream is cut after this long, Groq delays included. */
+/**
+ * A reply is cut this long after its lock was taken: the preparation, the
+ * reading of the context and Groq's delays all count.
+ */
 export const TALI_STREAM_TIMEOUT_MS = 90_000;
 
 /** An SSE comment is sent this often so proxies keep the stream open. */

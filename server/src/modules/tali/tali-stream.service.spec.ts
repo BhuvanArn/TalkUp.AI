@@ -23,6 +23,7 @@ const run = (patch: Partial<TaliRun> = {}): TaliRun => ({
   assistantMessageId: "m-assistant",
   message: "What is missing from my CV?",
   context: [],
+  lockedAt: Date.now(),
   ...patch,
 });
 
@@ -191,6 +192,20 @@ describe("TaliStreamService", () => {
       expect(lock.release).not.toHaveBeenCalled();
     });
 
+    it("dates the run from the moment the lock is taken", async () => {
+      jest.useFakeTimers({ now: 1_000_000 });
+      // The rows take 4 seconds to write: that time is not given back.
+      messages.createReply.mockImplementation(async () => {
+        jest.advanceTimersByTime(4000);
+      });
+
+      const result = await service.prepareMessage(USER, CONVERSATION, {
+        message: "Hi",
+      });
+
+      expect(result.lockedAt).toBe(1_000_000);
+    });
+
     it("stores an empty context when none was sent", async () => {
       await service.prepareMessage(USER, CONVERSATION, { message: "Next" });
 
@@ -257,6 +272,24 @@ describe("TaliStreamService", () => {
         expect(lock.release).toHaveBeenCalledTimes(1);
       },
     );
+
+    it.each(["recordUserMessage", "createReply"] as const)(
+      "answers 404 when the conversation is deleted before %s",
+      async (step) => {
+        // What TypeORM throws when the row's conversation is gone.
+        messages[step].mockRejectedValue(
+          Object.assign(new Error("violates foreign key constraint"), {
+            name: "QueryFailedError",
+            code: "23503",
+          }),
+        );
+
+        await expect(
+          service.prepareMessage(USER, CONVERSATION, { message: "Hi" }),
+        ).rejects.toMatchObject({ status: 404, code: TALI_ERROR.NOT_FOUND });
+        expect(lock.release).toHaveBeenCalledTimes(1);
+      },
+    );
   });
 
   describe("prepareRegenerate", () => {
@@ -302,6 +335,7 @@ describe("TaliStreamService", () => {
         message: "Second question",
         // The context stored on the message, cleaned again.
         context: [{ kind: "cv" }],
+        lockedAt: expect.any(Number),
       });
       expect(lock.release).not.toHaveBeenCalled();
     });
@@ -334,6 +368,21 @@ describe("TaliStreamService", () => {
       await expect(service.prepareRegenerate(USER, CONVERSATION)).rejects.toBe(
         boom,
       );
+      expect(lock.release).toHaveBeenCalledTimes(1);
+    });
+
+    it("answers 404 when the conversation is deleted before the reply is created", async () => {
+      messages.rewindToLastUserMessage.mockResolvedValue(lastUser);
+      // Only the driver's error carries the code here.
+      messages.createReply.mockRejectedValue(
+        Object.assign(new Error("violates foreign key constraint"), {
+          driverError: { code: "23503" },
+        }),
+      );
+
+      await expect(
+        service.prepareRegenerate(USER, CONVERSATION),
+      ).rejects.toMatchObject({ status: 404, code: TALI_ERROR.NOT_FOUND });
       expect(lock.release).toHaveBeenCalledTimes(1);
     });
   });
@@ -470,9 +519,7 @@ describe("TaliStreamService", () => {
 
     describe("stop", () => {
       it("aborts the model and keeps the partial reply as stopped, with estimated tokens", async () => {
-        llm.stream.mockImplementation(
-          hangingStream({ text: "Your CV " }, { usage: { in: 999, out: 999 } }),
-        );
+        llm.stream.mockImplementation(hangingStream({ text: "Your CV " }));
 
         const done = service.stream(run(), res.asResponse());
         await waitFor(() =>
@@ -487,7 +534,7 @@ describe("TaliStreamService", () => {
           (total: number, m: { content: string }) => total + m.content.length,
           0,
         );
-        // Estimates, even though a usage figure had come through.
+        // No usage came through: estimates.
         expect(stored()).toEqual({
           content: "Your CV ",
           status: TaliMessageStatus.STOPPED,
@@ -504,6 +551,47 @@ describe("TaliStreamService", () => {
           "message.start",
           "text.delta",
         ]);
+      });
+
+      it("charges and stores the real usage of a stopped reply when it came through", async () => {
+        llm.stream.mockImplementation(
+          hangingStream({ text: "Your CV " }, { usage: { in: 300, out: 40 } }),
+        );
+
+        const done = service.stream(run(), res.asResponse());
+        await waitFor(() =>
+          res.events().some((event) => event.event === "text.delta"),
+        );
+        res.clientCloses();
+        await done;
+
+        expect(stored()).toEqual({
+          content: "Your CV ",
+          status: TaliMessageStatus.STOPPED,
+          tokens_in: 300,
+          tokens_out: 40,
+        });
+        expect(budget.add).toHaveBeenCalledWith(USER, 340);
+      });
+
+      it("does not call the model when the client left before the stream began", async () => {
+        // The connection closed while the message was being prepared: the
+        // "close" event is long gone when the stream starts listening.
+        res.clientCloses();
+
+        await service.stream(run(), res.asResponse());
+
+        expect(context.resolve).not.toHaveBeenCalled();
+        expect(llm.stream).not.toHaveBeenCalled();
+        expect(stored()).toEqual({
+          content: "",
+          status: TaliMessageStatus.STOPPED,
+          tokens_in: null,
+          tokens_out: null,
+        });
+        expect(budget.add).not.toHaveBeenCalled();
+        expect(lock.release).toHaveBeenCalledTimes(1);
+        expect(logSpy.mock.calls[0][0]).toContain("status=stopped code=-");
       });
 
       it("does not call the model when the client left while Tali was reading", async () => {
@@ -567,8 +655,9 @@ describe("TaliStreamService", () => {
         expect(budget.add).not.toHaveBeenCalled();
       });
 
-      it("treats an empty reply as an upstream error", async () => {
-        llm.stream.mockImplementation(streamOf({ usage: { in: 50, out: 0 } }));
+      it("treats an empty reply as an upstream error, and charges the usage it was billed", async () => {
+        // The model spent its output on reasoning: nothing to show, but billed.
+        llm.stream.mockImplementation(streamOf({ usage: { in: 50, out: 9 } }));
 
         await service.stream(run(), res.asResponse());
 
@@ -576,10 +665,42 @@ describe("TaliStreamService", () => {
           event: "error",
           data: { code: TALI_ERROR.UPSTREAM_ERROR },
         });
-        expect(stored()).toMatchObject({
+        expect(stored()).toEqual({
           content: "",
           status: TaliMessageStatus.ERROR,
+          tokens_in: 50,
+          tokens_out: 9,
         });
+        expect(budget.add).toHaveBeenCalledWith(USER, 59);
+      });
+
+      it("charges nothing for an empty reply that came without usage", async () => {
+        llm.stream.mockImplementation(streamOf());
+
+        await service.stream(run(), res.asResponse());
+
+        expect(stored()).toMatchObject({ status: TaliMessageStatus.ERROR });
+        expect(budget.add).not.toHaveBeenCalled();
+      });
+
+      it("charges the real usage of a reply that failed after it", async () => {
+        llm.stream.mockImplementation(
+          failingStream(
+            new Error("socket hang up"),
+            { text: "Your CV " },
+            { usage: { in: 210, out: 12 } },
+          ),
+        );
+
+        await service.stream(run(), res.asResponse());
+
+        expect(stored()).toEqual({
+          content: "Your CV ",
+          status: TaliMessageStatus.ERROR,
+          tokens_in: 210,
+          tokens_out: 12,
+        });
+        expect(budget.add).toHaveBeenCalledWith(USER, 222);
       });
 
       it("reports a failure while reading the context the same way", async () => {
@@ -618,6 +739,19 @@ describe("TaliStreamService", () => {
         ).toBe(false);
         expect(lock.release).toHaveBeenCalledTimes(1);
         expect(res.writableEnded).toBe(true);
+      });
+
+      it("still charges the usage of a reply whose conversation was deleted", async () => {
+        messages.persistReply.mockResolvedValue(
+          TALI_ERROR.CONVERSATION_DELETED,
+        );
+
+        await service.stream(run(), res.asResponse());
+
+        expect(budget.add).toHaveBeenCalledWith(USER, 127);
+        expect(logSpy.mock.calls[0][0]).toContain(
+          "status=error code=tali.conversation_deleted",
+        );
       });
 
       it("emits tali.unavailable when the reply could not be stored", async () => {
@@ -667,6 +801,91 @@ describe("TaliStreamService", () => {
         await jest.advanceTimersByTimeAsync(60_000);
         expect(res.chunks).toHaveLength(written);
       });
+
+      it("counts the 90 seconds from the lock, not from the start of the stream", async () => {
+        llm.stream.mockImplementation(hangingStream({ text: "Your " }));
+
+        // The message took 30 seconds to prepare.
+        const done = service.stream(
+          run({ lockedAt: Date.now() - 30_000 }),
+          res.asResponse(),
+        );
+        await jest.advanceTimersByTimeAsync(59_000);
+        expect(res.writableEnded).toBe(false);
+
+        await jest.advanceTimersByTimeAsync(1_000);
+        await done;
+
+        expect(res.events().pop()).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.TIMEOUT },
+        });
+        expect(logSpy.mock.calls[0][0]).toContain("durationMs=90000");
+      });
+
+      it("does not call the model when the preparation already took 90 seconds", async () => {
+        await service.stream(
+          run({ lockedAt: Date.now() - 90_000 }),
+          res.asResponse(),
+        );
+
+        expect(context.resolve).not.toHaveBeenCalled();
+        expect(llm.stream).not.toHaveBeenCalled();
+        expect(res.events().pop()).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.TIMEOUT },
+        });
+        expect(stored()).toMatchObject({
+          status: TaliMessageStatus.ERROR,
+          tokens_in: null,
+        });
+        expect(budget.add).not.toHaveBeenCalled();
+        expect(lock.release).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ["the context", () => context.resolve],
+        ["the history", () => messages.loadHistory],
+      ])(
+        "cuts the stream at 90 seconds even when %s never comes back",
+        async (_label, step) => {
+          step().mockReturnValue(new Promise(() => undefined));
+
+          const done = service.stream(run(), res.asResponse());
+          await jest.advanceTimersByTimeAsync(89_000);
+          expect(res.writableEnded).toBe(false);
+
+          await jest.advanceTimersByTimeAsync(1_000);
+          await done;
+
+          expect(llm.stream).not.toHaveBeenCalled();
+          expect(res.events().pop()).toEqual({
+            event: "error",
+            data: { code: TALI_ERROR.TIMEOUT },
+          });
+          expect(lock.release).toHaveBeenCalledTimes(1);
+        },
+      );
+
+      it("ignores a read that fails after the cut-off", async () => {
+        let fail: (error: Error) => void = () => undefined;
+        context.resolve.mockReturnValue(
+          new Promise((_resolve, reject) => {
+            fail = reject;
+          }),
+        );
+
+        const done = service.stream(run(), res.asResponse());
+        await jest.advanceTimersByTimeAsync(90_000);
+        await done;
+        fail(new Error("too late"));
+        await jest.advanceTimersByTimeAsync(0);
+
+        expect(res.events().pop()).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.TIMEOUT },
+        });
+      });
     });
 
     describe("server shutdown", () => {
@@ -694,6 +913,34 @@ describe("TaliStreamService", () => {
         expect(conversations.findOwned).not.toHaveBeenCalled();
       });
 
+      it("ends a stream admitted before the shutdown without calling the model", async () => {
+        // Past the admission, but not streaming yet when the server stops.
+        const admitted = await service.prepareMessage(USER, CONVERSATION, {
+          message: "Hi",
+        });
+        await service.beforeApplicationShutdown();
+
+        await service.stream(
+          { ...admitted, assistantMessageId: "m-assistant" },
+          res.asResponse(),
+        );
+
+        expect(context.resolve).not.toHaveBeenCalled();
+        expect(llm.stream).not.toHaveBeenCalled();
+        expect(res.events().map((event) => event.event)).toEqual([
+          "message.start",
+          "error",
+        ]);
+        expect(res.events().pop()?.data).toEqual({ code: TALI_ERROR.SHUTDOWN });
+        expect(stored()).toMatchObject({
+          status: TaliMessageStatus.ERROR,
+          tokens_in: null,
+        });
+        expect(budget.add).not.toHaveBeenCalled();
+        expect(lock.release).toHaveBeenCalledWith(CONVERSATION, "m-assistant");
+        expect(res.writableEnded).toBe(true);
+      });
+
       it("has nothing to wait for when no stream is open", async () => {
         await expect(
           service.beforeApplicationShutdown(),
@@ -701,16 +948,92 @@ describe("TaliStreamService", () => {
       });
     });
 
-    it("still ends the response and frees the lock if something unexpected throws", async () => {
-      budget.add.mockRejectedValue(new Error("should never happen"));
+    describe("when something unexpected throws", () => {
+      it("ends a stored reply normally when its tokens cannot be charged", async () => {
+        budget.add.mockRejectedValue(new Error("should never happen"));
 
-      await expect(
-        service.stream(run(), res.asResponse()),
-      ).resolves.toBeUndefined();
+        await expect(
+          service.stream(run(), res.asResponse()),
+        ).resolves.toBeUndefined();
 
-      expect(res.writableEnded).toBe(true);
-      expect(lock.release).toHaveBeenCalledWith(CONVERSATION, "m-assistant");
-      expect(Logger.prototype.error).toHaveBeenCalled();
+        // The client gets its last event, and it says what was stored.
+        expect(res.events().pop()).toEqual({
+          event: "message.end",
+          data: { status: "complete", usage: { in: 120, out: 7 } },
+        });
+        expect(messages.persistReply).toHaveBeenCalledTimes(1);
+        expect(stored()).toMatchObject({ status: TaliMessageStatus.COMPLETE });
+        expect(logSpy.mock.calls[0][0]).toContain("status=complete code=-");
+        expect(res.writableEnded).toBe(true);
+        expect(lock.release).toHaveBeenCalledWith(CONVERSATION, "m-assistant");
+        expect(Logger.prototype.error).toHaveBeenCalled();
+      });
+
+      it("sends an error event and keeps the stored status when the last event cannot be written", async () => {
+        const write = res.write.bind(res);
+        jest.spyOn(res, "write").mockImplementation((chunk: string) => {
+          if (chunk.startsWith("event: message.end")) {
+            throw new Error("should never happen");
+          }
+          return write(chunk);
+        });
+
+        await expect(
+          service.stream(run(), res.asResponse()),
+        ).resolves.toBeUndefined();
+
+        expect(res.events().pop()).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.UPSTREAM_ERROR },
+        });
+        // Stored once, as complete: the fallback does not write over it.
+        expect(messages.persistReply).toHaveBeenCalledTimes(1);
+        expect(stored()).toMatchObject({ status: TaliMessageStatus.COMPLETE });
+        expect(logSpy.mock.calls[0][0]).toContain(
+          "status=complete code=tali.upstream_error",
+        );
+        expect(res.writableEnded).toBe(true);
+        expect(lock.release).toHaveBeenCalledWith(CONVERSATION, "m-assistant");
+      });
+
+      it("closes the reply as an error and tells the client when storing it throws", async () => {
+        messages.persistReply
+          .mockRejectedValueOnce(new Error("should never happen"))
+          .mockResolvedValueOnce(null);
+
+        await expect(
+          service.stream(run(), res.asResponse()),
+        ).resolves.toBeUndefined();
+
+        expect(res.events().pop()).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.UPSTREAM_ERROR },
+        });
+        expect(messages.persistReply).toHaveBeenCalledTimes(2);
+        expect(messages.persistReply.mock.calls[1][1]).toMatchObject({
+          status: TaliMessageStatus.ERROR,
+        });
+        expect(budget.add).not.toHaveBeenCalled();
+        expect(logSpy.mock.calls[0][0]).toContain(
+          "status=error code=tali.upstream_error",
+        );
+        expect(res.writableEnded).toBe(true);
+        expect(lock.release).toHaveBeenCalledWith(CONVERSATION, "m-assistant");
+      });
+
+      it("still ends the response when nothing at all can be written or stored", async () => {
+        messages.persistReply.mockRejectedValue(new Error("db down"));
+        jest.spyOn(res, "write").mockImplementation(() => {
+          throw new Error("socket");
+        });
+
+        await expect(
+          service.stream(run(), res.asResponse()),
+        ).resolves.toBeUndefined();
+
+        expect(res.writableEnded).toBe(true);
+        expect(lock.release).toHaveBeenCalledWith(CONVERSATION, "m-assistant");
+      });
     });
   });
 });

@@ -2,7 +2,24 @@ import {
   estimateTokens,
   isTaliCronEnabled,
   loadTaliDailyTokenBudget,
+  TALI_LOCK_TTL_SEC,
+  TALI_STREAM_TIMEOUT_MS,
+  TALI_STREAMING_ORPHAN_MS,
 } from "./tali.config";
+
+describe("the durations of a stream", () => {
+  it("cuts a reply before its lock expires", () => {
+    expect(TALI_STREAM_TIMEOUT_MS).toBe(90_000);
+    expect(TALI_LOCK_TTL_SEC).toBe(120);
+    expect(TALI_LOCK_TTL_SEC * 1000).toBeGreaterThan(TALI_STREAM_TIMEOUT_MS);
+  });
+
+  it("never sweeps a reply as orphaned while its lock is held", () => {
+    expect(TALI_STREAMING_ORPHAN_MS).toBeGreaterThanOrEqual(
+      TALI_LOCK_TTL_SEC * 1000,
+    );
+  });
+});
 
 describe("isTaliCronEnabled", () => {
   const origEnabled = process.env.TALI_CRON_ENABLED;

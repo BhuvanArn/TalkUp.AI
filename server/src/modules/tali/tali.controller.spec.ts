@@ -203,6 +203,8 @@ describe("TaliController", () => {
       ["getConversation", 30],
       ["deleteAllConversations", 5],
       ["deleteConversation", undefined],
+      ["postMessage", 20],
+      ["regenerate", undefined],
     ] as const)("%s is limited to %s per minute", (handler, limit) => {
       const method = TaliController.prototype[handler];
 

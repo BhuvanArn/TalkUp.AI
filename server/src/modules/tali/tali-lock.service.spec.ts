@@ -20,14 +20,14 @@ describe("TaliLockService", () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it("acquires with SET NX EX 95 and the reply's id as value", async () => {
+  it("acquires with SET NX EX 120 and the reply's id as value", async () => {
     await expect(service.acquire("c1", "m1")).resolves.toBe(true);
 
     expect(redis.set).toHaveBeenCalledWith(
       "tali:lock:c1",
       "m1",
       "EX",
-      95,
+      120,
       "NX",
     );
   });

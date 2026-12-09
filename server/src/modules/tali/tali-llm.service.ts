@@ -31,7 +31,8 @@ export class TaliLlmService {
   }
 
   /**
-   * Streams a reply. Aborting `signal` ends the iteration without an error.
+   * Streams a reply. Aborting ends the iteration, or rejects with
+   * `APIUserAbortError` before the first chunk.
    * Only `delta.content` is read: the model's reasoning is never read, kept or
    * passed on.
    */

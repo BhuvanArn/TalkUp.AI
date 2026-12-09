@@ -21,6 +21,20 @@ const HISTORY_ROWS = 80;
 /** Postgres: insert or update violates a foreign key. */
 const PG_FOREIGN_KEY_VIOLATION = "23503";
 
+/**
+ * Whether a write failed because the conversation it points to is gone: it was
+ * deleted since the caller checked it.
+ */
+export const isForeignKeyViolation = (error: unknown): boolean => {
+  const failure = error as {
+    code?: string;
+    driverError?: { code?: string };
+  } | null;
+  return (
+    (failure?.code ?? failure?.driverError?.code) === PG_FOREIGN_KEY_VIOLATION
+  );
+};
+
 /** The final state of a reply, stored when its stream ends. */
 export interface TaliReplyOutcome {
   text: string;
