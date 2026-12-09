@@ -83,6 +83,7 @@ describe("TaliContextService", () => {
   beforeEach(() => {
     applications = {
       findOwnedForRead: jest.fn().mockResolvedValue(application),
+      findOwnedRaw: jest.fn().mockResolvedValue(application),
       // Reads with side effects, and writes: Tali must never call them.
       ensureCvSnapshot: jest.fn(),
       getRoadmap: jest.fn(),
@@ -124,7 +125,7 @@ describe("TaliContextService", () => {
         score: 80,
         transcripts: [{ who_stated: "ai", content: "Tell me about a launch." }],
       }),
-      getVerbalAnalysis: jest.fn().mockResolvedValue({ overall_score: 75 }),
+      findVerbalAnalysis: jest.fn().mockResolvedValue({ overall_score: 75 }),
     };
     service = new TaliContextService(
       applications as any,
@@ -159,6 +160,9 @@ describe("TaliContextService", () => {
   it("offer: the offer alone", async () => {
     const block = await one({ kind: "offer", id: APP });
 
+    // No CV is read for the offer: the profile CV fallback is not needed.
+    expect(applications.findOwnedRaw).toHaveBeenCalledWith(USER, APP);
+    expect(applications.findOwnedForRead).not.toHaveBeenCalled();
     expect(block.kind).toBe(TaliContextKind.OFFER);
     expect(block.text).toContain("Ship the roadmap");
     expect(block.text).not.toContain("Five years in product");
@@ -188,21 +192,22 @@ describe("TaliContextService", () => {
     const block = await one({ kind: "notes" });
 
     expect(notes.findAll).toHaveBeenCalledWith(USER, {});
-    expect(applications.findOwnedForRead).not.toHaveBeenCalled();
+    expect(applications.findOwnedRaw).not.toHaveBeenCalled();
     expect(block.text).toContain("Ask about SQL");
   });
 
   it("notes: those of an application the caller owns", async () => {
     const block = await one({ kind: "notes", id: APP });
 
-    expect(applications.findOwnedForRead).toHaveBeenCalledWith(USER, APP);
+    expect(applications.findOwnedRaw).toHaveBeenCalledWith(USER, APP);
+    expect(applications.findOwnedForRead).not.toHaveBeenCalled();
     expect(notes.findAll).toHaveBeenCalledWith(USER, { applicationId: APP });
     expect(block.label).toBe("Product Manager — Qonto");
     expect(block.text).toContain("Notes for this application");
   });
 
   it("notes: skipped for an application that is someone else's", async () => {
-    applications.findOwnedForRead.mockRejectedValue(new NotFoundException());
+    applications.findOwnedRaw.mockRejectedValue(new NotFoundException());
 
     const result = await service.resolve(USER, [{ kind: "notes", id: APP }]);
 
@@ -254,7 +259,7 @@ describe("TaliContextService", () => {
       USER,
       true,
     );
-    expect(interviews.getVerbalAnalysis).toHaveBeenCalledWith(INTERVIEW, USER);
+    expect(interviews.findVerbalAnalysis).toHaveBeenCalledWith(INTERVIEW, USER);
     expect(block).toMatchObject({
       kind: TaliContextKind.SIMULATION,
       id: APP,
@@ -276,7 +281,7 @@ describe("TaliContextService", () => {
   });
 
   it("simulation: goes on without the analysis or the application", async () => {
-    interviews.getVerbalAnalysis.mockRejectedValue(new Error("db"));
+    interviews.findVerbalAnalysis.mockRejectedValue(new Error("db"));
     applications.findOwnedForRead.mockRejectedValue(new NotFoundException());
 
     const block = await one({ kind: "simulation", id: INTERVIEW });
@@ -292,7 +297,7 @@ describe("TaliContextService", () => {
       application_id: null,
       transcripts: [],
     });
-    interviews.getVerbalAnalysis.mockResolvedValue(null);
+    interviews.findVerbalAnalysis.mockResolvedValue(null);
 
     const block = await one({ kind: "simulation", id: INTERVIEW });
 
@@ -312,6 +317,7 @@ describe("TaliContextService", () => {
 
   it("skips what it cannot read and keeps the rest, in order", async () => {
     applications.findOwnedForRead.mockRejectedValue(new NotFoundException());
+    applications.findOwnedRaw.mockRejectedValue(new NotFoundException());
 
     const result = await service.resolve(USER, [
       { kind: "application", id: APP },

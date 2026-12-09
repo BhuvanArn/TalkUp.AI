@@ -139,7 +139,8 @@ export class TaliContextService {
       }
 
       case TaliContextKind.OFFER: {
-        const app = await this.applications.findOwnedForRead(
+        // The offer alone: no need for the CV, so no fallback to the profile.
+        const app = await this.applications.findOwnedRaw(
           userId,
           this.requireId(ref),
         );
@@ -164,7 +165,7 @@ export class TaliContextService {
         }
         // Checks the application is the caller's: a foreign id is a 404, not
         // an empty list that would confirm nothing but still be an answer.
-        const app = await this.applications.findOwnedForRead(userId, ref.id);
+        const app = await this.applications.findOwnedRaw(userId, ref.id);
         const notes = await this.notes.findAll(userId, {
           applicationId: ref.id,
         });
@@ -219,7 +220,7 @@ export class TaliContextService {
     );
 
     const analysis = await this.interviews
-      .getVerbalAnalysis(interview.interview_id, userId)
+      .findVerbalAnalysis(interview.interview_id, userId)
       .catch(() => null);
     const app = interview.application_id
       ? await this.applications

@@ -7,6 +7,7 @@ import {
   roadmapLines,
   truncateContext,
 } from "../../ai/chat-context";
+import { toCvSnapshot } from "../../applications/cv-snapshot";
 import { buildSimulationContextFromApplication } from "../../simulation/simulation-application-context";
 
 /** An application carries the offer, the CV and the roadmap: a larger cap. */
@@ -47,8 +48,13 @@ export const formatApplicationContext = (app: application): string => {
   return truncateContext(sections.join("\n\n"), TALI_APPLICATION_CONTEXT_CHARS);
 };
 
-/** The job offer alone. */
-export const formatOfferContext = (app: application): string => {
+/** The job offer alone: the application's CV is left out. */
+export const formatOfferContext = (
+  app: Pick<
+    application,
+    "company_name" | "job_title" | "offer_url" | "offer_details"
+  >,
+): string => {
   if (!app.offer_details) {
     return "This application has no job offer details yet.";
   }
@@ -57,25 +63,15 @@ export const formatOfferContext = (app: application): string => {
     job_title: app.job_title,
     offer_url: app.offer_url,
     offer_details: app.offer_details,
-    cv_details: null,
-  } as application);
+  });
   return truncateContext(brief, MAX_CHAT_CONTEXT_CHARS);
 };
 
 /** The profile CV alone, or null when it holds nothing worth reading. */
 export const formatProfileCvContext = (cv: user_cv): string | null => {
-  const details = {
-    desired_job: cv.desired_job,
-    resume: cv.resume,
-    experiences: cv.experiences,
-    education: cv.education,
-    technical_skills: cv.technical_skills,
-    languages: cv.languages,
-  };
+  const details = toCvSnapshot(cv);
   if (isCvExtractionEmpty(details)) return null;
 
-  const brief = buildSimulationContextFromApplication({
-    cv_details: details,
-  } as application);
+  const brief = buildSimulationContextFromApplication({ cv_details: details });
   return truncateContext(brief, MAX_CHAT_CONTEXT_CHARS);
 };
