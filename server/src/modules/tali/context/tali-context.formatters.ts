@@ -29,18 +29,22 @@ export const applicationLabel = (app: {
     .filter(Boolean)
     .join(" — ");
 
-/** Job, offer, CV and — only when it already exists — the roadmap. */
+/**
+ * The roadmap — only when it already exists — then the job, the offer and the
+ * CV. The roadmap comes first so that the cap cuts the long text of an offer
+ * or a CV and not it, as in the `next-interview` formatter.
+ */
 export const formatApplicationContext = (app: application): string => {
   const sections: string[] = [];
-
-  const brief = buildSimulationContextFromApplication(app);
-  if (brief) sections.push(brief);
 
   if (app.roadmap) {
     sections.push(
       ["## Preparation roadmap", ...roadmapLines(app.roadmap)].join("\n"),
     );
   }
+
+  const brief = buildSimulationContextFromApplication(app);
+  if (brief) sections.push(brief);
 
   if (!sections.length) {
     return "This application has no job offer, CV or roadmap details yet.";

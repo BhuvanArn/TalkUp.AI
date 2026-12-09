@@ -70,6 +70,41 @@ describe("Tali context formatters", () => {
       expect(out).toContain("[gap]");
     });
 
+    it("puts the roadmap first, so a long offer and CV are cut and not it", () => {
+      const out = formatApplicationContext(
+        app({
+          offer_details: {
+            missions: ["m".repeat(5000)],
+          } as unknown as application["offer_details"],
+          cv_details: {
+            resume: "r".repeat(5000),
+          } as unknown as application["cv_details"],
+          roadmap: {
+            match_score: 72,
+            summary: "Solid fit",
+            topics: [
+              { title: "SQL", priority: "HIGH", rationale: "gap", gap: true },
+            ],
+            talking_points: [
+              { mission: "Launch", angle: "Last talking point" },
+            ],
+          } as unknown as application["roadmap"],
+        }),
+      );
+
+      expect(out).toContain("…(truncated)");
+      expect(out.startsWith("## Preparation roadmap")).toBe(true);
+      // The whole roadmap is there, down to its last line.
+      expect(out).toContain("Match score: 72/100.");
+      expect(out).toContain("- HIGH [gap] — SQL: gap");
+      expect(out).toContain("- Launch: Last talking point");
+      expect(out.indexOf("Last talking point")).toBeLessThan(
+        out.indexOf("## Poste visé"),
+      );
+      // The cut falls in the long text that follows.
+      expect(out).toContain("mmmm");
+    });
+
     it("says so when the application holds nothing yet", () => {
       expect(
         formatApplicationContext(
