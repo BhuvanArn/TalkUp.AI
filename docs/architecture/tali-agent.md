@@ -123,7 +123,7 @@ Le fichier brut n'est jamais écrit (ni disque, ni base, ni stockage objet) : il
 
 - Une fois par jour, désactivable comme `isSimulationCronEnabled()` (previews, tests) ; idempotente, sans risque si plusieurs instances tournent.
 - Supprime par lots de 500 les conversations dont `last_activity_at` a plus de `TALI_RETENTION_DAYS = 30` jours ; messages et pièces jointes suivent par cascade.
-- Passe en `error` les messages `streaming` de plus de 2 minutes.
+- Passe en `error` les messages `streaming` de plus de 2 minutes (`TALI_STREAMING_ORPHAN_MS`). La date limite est calculée par la base (`created_at < now() - …`), pas par l'horloge de Node, et un index partiel sur `created_at` (`status = 'streaming'`) sert ce balayage. Cette durée doit rester supérieure ou égale à la durée de vie du verrou de flux (lot 2b).
 - Lot 5 : supprime les pièces jointes sans conversation créées il y a plus de 24 h.
 - La suppression du compte efface tout par cascade.
 
@@ -186,6 +186,8 @@ Dans les deux cas, un champ manquant, mal formé ou inconnu donne 400 (§16).
 | `GET /tali/context-sources` | Lot 4 : documents proposés par « Ajouter » (§7.3) | 30/min |
 | `POST /tali/attachments` | Lot 5 : multipart (§8) | 10/min |
 | `DELETE /tali/attachments/:id` | Lot 5 : retire une pièce jointe pas encore envoyée | 10/min |
+
+**Pagination de la liste.** Le curseur porte sur `last_activity_at`, qui bouge à chaque message. Une conversation active peut donc sauter d'une page à l'autre pendant un parcours : elle remonte en tête, et peut manquer dans les pages lues ensuite ou apparaître deux fois. C'est accepté : le web recharge la première page après un envoi et dédoublonne par `conversationId`. Le curseur n'accepte que le format qu'on encode (une date ISO à la milliseconde avec `Z`, puis un UUID) ; tout le reste donne 400.
 
 ### 6.1 Format des erreurs
 
