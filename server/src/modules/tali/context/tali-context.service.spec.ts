@@ -118,7 +118,8 @@ describe("TaliContextService", () => {
     };
     interviews = {
       latestInterviewIdForApplication: jest.fn().mockResolvedValue(null),
-      getInterviewById: jest.fn().mockResolvedValue({
+      getInterviewById: jest.fn(),
+      findInterviewWithTranscripts: jest.fn().mockResolvedValue({
         interview_id: INTERVIEW,
         application_id: APP,
         status: "completed",
@@ -254,10 +255,9 @@ describe("TaliContextService", () => {
       USER,
       APP,
     );
-    expect(interviews.getInterviewById).toHaveBeenCalledWith(
+    expect(interviews.findInterviewWithTranscripts).toHaveBeenCalledWith(
       INTERVIEW,
       USER,
-      true,
     );
     expect(interviews.findVerbalAnalysis).toHaveBeenCalledWith(INTERVIEW, USER);
     expect(block).toMatchObject({
@@ -273,10 +273,9 @@ describe("TaliContextService", () => {
   it("simulation: an interview id works too", async () => {
     await one({ kind: "simulation", id: INTERVIEW });
 
-    expect(interviews.getInterviewById).toHaveBeenCalledWith(
+    expect(interviews.findInterviewWithTranscripts).toHaveBeenCalledWith(
       INTERVIEW,
       USER,
-      true,
     );
   });
 
@@ -292,7 +291,7 @@ describe("TaliContextService", () => {
   });
 
   it("simulation: an interview with no application reads none", async () => {
-    interviews.getInterviewById.mockResolvedValue({
+    interviews.findInterviewWithTranscripts.mockResolvedValue({
       interview_id: INTERVIEW,
       application_id: null,
       transcripts: [],
@@ -306,13 +305,36 @@ describe("TaliContextService", () => {
   });
 
   it("simulation: skipped when the interview is missing", async () => {
-    interviews.getInterviewById.mockRejectedValue(new NotFoundException());
+    interviews.findInterviewWithTranscripts.mockResolvedValue(null);
 
     const result = await service.resolve(USER, [
       { kind: "simulation", id: INTERVIEW },
     ]);
 
     expect(result.skipped).toEqual([{ kind: "simulation", id: INTERVIEW }]);
+  });
+
+  it("simulation: an application without a simulation is skipped without the read that logs", async () => {
+    interviews.latestInterviewIdForApplication.mockResolvedValue(null);
+    interviews.findInterviewWithTranscripts.mockResolvedValue(null);
+
+    const result = await service.resolve(USER, [
+      { kind: "simulation", id: APP },
+    ]);
+
+    expect(result.skipped).toEqual([{ kind: "simulation", id: APP }]);
+    // The application id is tried as an interview id by the silent read;
+    // `getInterviewById` warns, with both ids, every time it finds nothing.
+    expect(interviews.findInterviewWithTranscripts).toHaveBeenCalledWith(
+      APP,
+      USER,
+    );
+    expect(interviews.getInterviewById).not.toHaveBeenCalled();
+    // One line, from Tali, with the kind and no id.
+    expect(Logger.prototype.warn).toHaveBeenCalledTimes(1);
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(
+      "Tali context element skipped (kind simulation): NotFoundException",
+    );
   });
 
   it("skips what it cannot read and keeps the rest, in order", async () => {

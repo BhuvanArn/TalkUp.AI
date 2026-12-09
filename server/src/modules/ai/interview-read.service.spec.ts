@@ -1,5 +1,6 @@
 import {
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -79,6 +80,42 @@ describe("InterviewReadService", () => {
       await expect(service.getInterviewById("i1", "user-1")).rejects.toThrow(
         InternalServerErrorException,
       );
+    });
+  });
+
+  describe("findInterviewWithTranscripts", () => {
+    it("returns the interview with its transcripts in order", async () => {
+      interviewRepo.findOne.mockResolvedValue(interview);
+      transcriptRepo.find.mockResolvedValue([{ content: "hi" }]);
+
+      const result = await service.findInterviewWithTranscripts("i1", "user-1");
+
+      expect(interviewRepo.findOne).toHaveBeenCalledWith({
+        where: { user_id: "user-1", interview_id: "i1" },
+      });
+      expect(transcriptRepo.find).toHaveBeenCalledWith({
+        where: { interview_id: "i1" },
+        order: { inserted_at: "ASC" },
+      });
+      expect(result).toEqual({
+        ...interview,
+        transcripts: [{ content: "hi" }],
+      });
+    });
+
+    it("returns null, without a log, when the interview is missing or someone else's", async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, "warn")
+        .mockImplementation(() => undefined);
+      interviewRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.findInterviewWithTranscripts("i1", "user-1"),
+      ).resolves.toBeNull();
+
+      expect(transcriptRepo.find).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
     });
   });
 

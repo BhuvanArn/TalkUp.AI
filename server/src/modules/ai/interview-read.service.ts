@@ -68,6 +68,24 @@ export class InterviewReadService {
     }
   }
 
+  /**
+   * An interview the user owns, with its transcripts in order, or null. Unlike
+   * `getInterviewById` it neither throws nor logs when it finds nothing: for a
+   * caller that tries an id which may not be an interview's.
+   */
+  async findInterviewWithTranscripts(interviewId: string, userId: string) {
+    const interview = await this.aiInterviewRepository.findOne({
+      where: { user_id: userId, interview_id: interviewId },
+    });
+    if (!interview) return null;
+
+    const transcripts = await this.aiTranscriptRepository.find({
+      where: { interview_id: interviewId },
+      order: { inserted_at: "ASC" },
+    });
+    return { ...interview, transcripts };
+  }
+
   /** Most recent interview the user ran for an application, or null. */
   async latestInterviewIdForApplication(
     userId: string,

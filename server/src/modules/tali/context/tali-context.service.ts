@@ -202,8 +202,10 @@ export class TaliContextService {
 
   /**
    * `id` is an application id (its latest simulation) or an interview id. The
-   * application is tried first: it is what a page sends, and that lookup is
-   * silent when it finds nothing.
+   * application is tried first: it is what a page sends. Both lookups are
+   * silent when they find nothing — an application without a simulation is an
+   * ordinary case, read again with every message — and the element is then
+   * skipped like any other.
    */
   private async resolveSimulation(
     userId: string,
@@ -213,11 +215,11 @@ export class TaliContextService {
       userId,
       id,
     );
-    const interview = await this.interviews.getInterviewById(
+    const interview = await this.interviews.findInterviewWithTranscripts(
       latest ?? id,
       userId,
-      true,
     );
+    if (!interview) throw new NotFoundException("No simulation.");
 
     const analysis = await this.interviews
       .findVerbalAnalysis(interview.interview_id, userId)
