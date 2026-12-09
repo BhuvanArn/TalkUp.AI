@@ -163,7 +163,7 @@ export class TaliConversationsService {
    * 404 (never 403) when the conversation is missing or someone else's: do not
    * leak other users' conversation ids.
    */
-  private async findOwned(
+  async findOwned(
     userId: string,
     conversationId: string,
   ): Promise<tali_conversation> {
