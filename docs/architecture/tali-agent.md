@@ -180,7 +180,7 @@ Dans les deux cas, un champ manquant, mal formé ou inconnu donne 400 (§16).
 | `GET /tali/conversations?cursor=&limit=` | Liste `{items:[{conversationId, title, lastActivityAt}], nextCursor}` ; `limit` ≤ 50 (20 par défaut) ; curseur opaque = base64 de `lastActivityAt` + `conversationId` | 30/min |
 | `GET /tali/conversations/:id` | `{conversationId, title, lastActivityAt, messages:[…]}` ; les 100 derniers messages ; les messages `tool` sont renvoyés avec `labelKey` et `labelParams` | 30/min |
 | `DELETE /tali/conversations/:id` | 204 ; 409 `tali.busy` si un flux est en cours | 10/min |
-| `DELETE /tali/conversations` | Supprime tout l'historique (et, au lot 5, les pièces jointes non liées), 204 | 5/min |
+| `DELETE /tali/history` | Supprime tout l'historique (et, au lot 5, les pièces jointes non liées), 204. Route à part : `DELETE /tali/conversations` sans identifiant n'existe pas (§16) | 5/min |
 | `POST /tali/conversations/:id/messages` | Envoie un message, répond en SSE | 20/min + budget (§9) |
 | `POST /tali/conversations/:id/regenerate` | Réessayer, en SSE | 10/min + budget |
 | `GET /tali/context-sources` | Lot 4 : documents proposés par « Ajouter » (§7.3) | 30/min |
@@ -482,6 +482,7 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 ### Lot 2a
 
 - **Dates en `timestamp(3)`** : à la milliseconde, pour que le curseur de pagination survive à un aller-retour par un `Date` JavaScript.
+- **`DELETE /tali/history`** : la suppression de tout l'historique a sa propre route. Express n'est pas en routage strict : `DELETE /tali/conversations/` (barre finale, ou identifiant vide côté client) serait tombé sur une route `DELETE /tali/conversations` et aurait tout supprimé. Sans cette route, la requête répond 404 et ne supprime rien.
 - **Champ manquant** : 400, pas 422. Le `ValidationPipe` global de `main.ts` passe avant `PostValidationPipe`, comme partout sur `staging`.
 - **`ValidationPipe` en ligne** : les routes de lecture et de requête posent un `ValidationPipe` sur la route (`whitelist`, `forbidNonWhitelisted`, `transform`), comme `notes.controller.ts`, et non `PostValidationPipe`, réservé aux corps (§6).
 - **Conversations vides, pour le lot 3** : `POST /tali/conversations` crée une conversation sans titre, visible dans la liste jusqu'à la purge. Le web doit la créer au premier message, ou masquer les conversations vides : à trancher par Bhuvan, rien de plus n'est fait au lot 2a.
