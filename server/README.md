@@ -84,7 +84,7 @@ The `tali` module stores the conversations with Tali (`/v1/api/tali/...`).
 |----------|---------|---------|
 | `TALI_CRON_ENABLED` | on, except in Railway PR previews (`RAILWAY_ENVIRONMENT_NAME` ending in `-pr-<n>`) | `true` or `false` forces the daily retention job on or off. |
 
-These variables are not in `.env.example` yet: add them there and to the deployment environment when you need a value other than the default.
+These variables are listed in `.env.example`: set them there locally, and in the deployment environment, when you need a value other than the default.
 
 ## Open using Bruno
 
