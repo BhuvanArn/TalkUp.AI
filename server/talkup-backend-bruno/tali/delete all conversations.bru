@@ -18,5 +18,8 @@ settings {
 docs {
   Deletes the caller's whole history of conversations with Tali. 204, no body.
 
+  A reply streaming at that moment ends with the event
+  `error {"code":"tali.conversation_deleted"}` and is not kept.
+
   Limit: 5 per minute.
 }

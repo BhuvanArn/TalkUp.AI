@@ -1,0 +1,99 @@
+meta {
+  name: post message
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{host}}/tali/conversations/:id/messages
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-23819f37ab90
+}
+
+body:json {
+  {
+    "message": "What is missing from my CV for this offer?",
+    "context": [
+      {
+        "kind": "application",
+        "id": "019ac5a6-ada7-7a96-9a38-23819f37ab90"
+      },
+      {
+        "kind": "cv"
+      }
+    ]
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Sends a message to Tali. The reply is a stream of server-sent events
+  (`text/event-stream`), so Bruno shows it once it has ended. To watch it
+  arrive, use `curl -N` with the session cookie.
+
+  ## Body
+
+  - `message`: 1 to 4 000 characters.
+  - `context` (optional, 6 elements at most): what Tali reads to answer.
+    **Identifiers only** — the server reloads the data under the caller's
+    ownership. Send it again with every message: the server keeps no context
+    between messages.
+
+  | kind | id | Tali reads |
+  |---|---|---|
+  | `application` | application id | the job, the offer, the CV and, if it exists, the roadmap |
+  | `offer` | application id | the job offer alone |
+  | `cv` | none | the profile CV |
+  | `notes` | application id, or none for all | titles and previews of the notes |
+  | `note` | note id | one note in full |
+  | `agenda` | none | the events of the next 30 days |
+  | `simulation` | interview id, or an application id for its latest simulation | score, feedback and the last turns |
+
+  Reading never changes anything: no CV is saved on the application, no
+  roadmap is generated. Any other field (`attachmentIds` included) answers 400.
+
+  ## Before the stream: plain HTTP errors
+
+  `{statusCode, code, message}`, checked in this order:
+
+  | status | code | case |
+  |---|---|---|
+  | 400 | none | badly formatted id or body, missing or unknown field |
+  | 404 | `tali.not_found` | conversation missing or someone else's |
+  | 409 | `tali.busy` | a reply is already streaming in this conversation |
+  | 429 | `tali.quota_exceeded` | the day's token budget is spent |
+  | 503 | `tali.unavailable` | Redis is down, or the model is not configured |
+
+  429 `tali.rate_limited` above 20 messages per minute.
+
+  ## The stream
+
+  ```
+  event: message.start    data: {"userMessageId":"…","assistantMessageId":"…"}
+  event: context.skipped  data: {"kind":"note","id":"…"}
+  event: text.delta       data: {"text":"Your CV covers "}
+  event: message.end      data: {"status":"complete","usage":{"in":3120,"out":410}}
+  event: error            data: {"code":"tali.upstream_error"}
+  ```
+
+  - `context.skipped`: an element that could not be read (missing, deleted,
+    someone else's). The message goes on without it.
+  - `text.delta`: the next piece of the reply; concatenate them.
+  - `message.end` closes a reply that ran to its end. `usage` counts tokens.
+  - `error` closes a reply that failed; no `message.end` follows. Codes:
+    `tali.upstream_error`, `tali.rate_limited` (the model's own limit),
+    `tali.timeout` (cut after 90 s), `tali.conversation_deleted`,
+    `tali.shutdown`, `tali.unavailable`.
+  - A `: ping` comment is sent every 15 s.
+
+  To stop the reply, abort the request. What was received is kept, with the
+  status `stopped`.
+}
