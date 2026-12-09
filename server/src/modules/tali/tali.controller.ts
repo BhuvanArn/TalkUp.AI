@@ -26,7 +26,6 @@ import {
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
-  ApiUnprocessableEntityResponse,
 } from "@nestjs/swagger";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import type { Response } from "express";
@@ -181,9 +180,9 @@ export class TaliController {
   @ApiProduces("text/event-stream")
   @ApiOkResponse({ description: "The stream of events." })
   @ApiBadRequestResponse({
-    description: "Badly formatted id or body, or unknown field.",
+    description:
+      "Badly formatted conversation id, or a body field that is missing, badly formatted or unknown.",
   })
-  @ApiUnprocessableEntityResponse({ description: "Missing `message`." })
   @ApiNotFoundResponse({
     description:
       "Conversation missing or owned by someone else (`tali.not_found`).",

@@ -48,7 +48,9 @@ describe("PostMessageDto", () => {
     ).resolves.toBeDefined();
   });
 
-  it("answers 422 when the message is missing", async () => {
+  // The pipe alone answers 422; on the route the global ValidationPipe runs
+  // first and answers 400.
+  it("answers 422 on its own when the message is missing", async () => {
     await expect(statusOf({})).resolves.toBe(422);
   });
 
