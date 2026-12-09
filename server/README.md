@@ -79,6 +79,7 @@ The `tali` module stores the conversations with Tali and streams its replies (`/
 
 - Its tables, `tali_conversation` and `tali_message`, are created by TypeORM `synchronize`, so only when `POSTGRES_SYNC=true`. Check that variable on production and on previews before deploying: without it the tables do not exist and every route answers 500.
 - A conversation is deleted 30 days after its last activity, by a daily job (03:00, server time). Deleting an account deletes its conversations.
+- `POST /tali/conversations` creates a conversation without a message. `GET /tali/conversations` leaves it out until its first message; `GET /tali/conversations/:id` returns it. The same daily job deletes the conversations still empty 24 hours after their creation.
 - `DELETE /tali/conversations/:id` deletes one conversation; `DELETE /tali/history` deletes the caller's whole history. `DELETE /tali/conversations` without an id does not exist, so a request that lost its id answers 404 and deletes nothing.
 
 | Variable | Default | Purpose |

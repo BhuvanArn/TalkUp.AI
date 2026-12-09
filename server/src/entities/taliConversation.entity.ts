@@ -14,7 +14,9 @@ import { user } from "./user.entity";
 
 // One conversation with Tali. Listed newest activity first, per user, hence the
 // first index; the retention purge filters on last_activity_at alone, hence the
-// second. Created by TypeORM synchronize (POSTGRES_SYNC=true) — no migration.
+// second. The daily purge of conversations left without a message reads the
+// table by created_at, without an index: once a day, on a small table.
+// Created by TypeORM synchronize (POSTGRES_SYNC=true) — no migration.
 @Index(["user_id", "last_activity_at"])
 @Index(["last_activity_at"])
 @Entity()

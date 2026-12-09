@@ -13,7 +13,7 @@ Les routes ci-dessous sont écrites sans le préfixe global : la route réelle e
 | D3 | Images | Un appel séparé, sans contexte, qui ne fait que décrire l'image ; la description entre dans le contexte de Tali | Validé, modèle à ajuster (D4) |
 | D4 | Modèle de vision | `gpt-oss-120b` (modèle du chat) ne lit pas les images. Un modèle de vision Groq réglable par `GROQ_VISION_MODEL`, choisi dans la liste à jour de [console.groq.com/docs/vision](https://console.groq.com/docs/vision) | Proposé |
 | D5 | Conversations | Enregistrées côté serveur, historique visible, « Nouvelle conversation » | Validé |
-| D6 | Durée de conservation | 30 jours après la dernière activité d'une conversation ; suppression à la main d'une conversation ou de tout l'historique | Validé |
+| D6 | Durée de conservation | 30 jours après la dernière activité d'une conversation ; 24 h après sa création pour une conversation restée sans message ; suppression à la main d'une conversation ou de tout l'historique | Validé |
 | D7 | Où vit la boucle d'agent | `server/`, nouveau module `tali`. `ai/llm-core` ne contient qu'un script de fine-tuning : rien à y toucher | Proposé |
 | D8 | Transport | SSE sur un `POST`, écrit avec `@Res()` d'Express, lu par `fetch` ; Arrêter = abandon de la requête | Proposé |
 | D9 | Réponses structurées | Un catalogue de cartes produites par appel d'outil avec schéma JSON, validées par le serveur ; le reste en Markdown (`marked` + `dompurify`) | Proposé |
@@ -79,7 +79,7 @@ Entités dans `server/src/entities/`, PK `uuidv7` (`@BeforeInsert`, comme les au
 | `conversation_id` | uuid | PK |
 | `user_id` | uuid | FK `user`, `onDelete: CASCADE` ; index `(user_id, last_activity_at)` |
 | `title` | varchar(120), null | Début du premier message, tronqué à 80 caractères (pas d'appel LLM) |
-| `created_at` | timestamptz | |
+| `created_at` | timestamptz | Base de la purge des conversations restées vides (24 h) ; pas d'index, la purge lit la table une fois par jour |
 | `last_activity_at` | timestamptz | **Mis à jour explicitement** à chaque message et chaque `regenerate` (`update(..., { last_activity_at: () => 'now()' })`) ; base de la purge, d'où un index sur cette colonne seule. Pas un `@UpdateDateColumn`, qui ne bouge pas quand on ajoute un message |
 
 ### `tali_message` (lot 2a)
@@ -123,6 +123,7 @@ Le fichier brut n'est jamais écrit (ni disque, ni base, ni stockage objet) : il
 
 - Une fois par jour, désactivable comme `isSimulationCronEnabled()` (previews, tests) ; idempotente, sans risque si plusieurs instances tournent.
 - Supprime par lots de 500 les conversations dont `last_activity_at` a plus de `TALI_RETENTION_DAYS = 30` jours ; messages et pièces jointes suivent par cascade.
+- Supprime par lots de 500 les conversations **vides** (aucune ligne dans `tali_message`) créées il y a plus de `TALI_EMPTY_CONVERSATION_TTL_HOURS = 24` heures. L'âge est calculé par la base (`created_at < now() - …`), comme pour les réponses orphelines. Les deux conditions, « toujours sans message » et « plus de 24 h », sont revérifiées dans le `DELETE` lui-même (`NOT EXISTS` sur `tali_message`) : une conversation qui reçoit son premier message entre la sélection et la suppression est gardée.
 - Passe en `error` les messages `streaming` de plus de 2 minutes (`TALI_STREAMING_ORPHAN_MS`). La date limite est calculée par la base (`created_at < now() - …`), pas par l'horloge de Node, et un index partiel sur `created_at` (`status = 'streaming'`) sert ce balayage. Cette durée doit rester supérieure ou égale à la durée de vie du verrou de flux (`TALI_LOCK_TTL_SEC`, 120 s).
 - Lot 5 : supprime les pièces jointes sans conversation créées il y a plus de 24 h.
 - La suppression du compte efface tout par cascade.
@@ -176,9 +177,9 @@ Dans les deux cas, un champ manquant, mal formé ou inconnu donne 400 (§16).
 
 | Méthode et route | Rôle | Limite |
 |------------------|------|--------|
-| `POST /tali/conversations` | Crée une conversation vide, renvoie `{conversationId, createdAt}` | 10/min |
-| `GET /tali/conversations?cursor=&limit=` | Liste `{items:[{conversationId, title, lastActivityAt}], nextCursor}` ; `limit` ≤ 50 (20 par défaut) ; curseur opaque = base64 de `lastActivityAt` + `conversationId` | 30/min |
-| `GET /tali/conversations/:id` | `{conversationId, title, lastActivityAt, messages:[…]}` ; les 100 derniers messages ; les messages `tool` sont renvoyés avec `labelKey` et `labelParams` | 30/min |
+| `POST /tali/conversations` | Crée une conversation vide, renvoie `{conversationId, createdAt}` ; absente de la liste jusqu'à son premier message, purgée au bout de 24 h si elle reste vide (§4) | 10/min |
+| `GET /tali/conversations?cursor=&limit=` | Liste `{items:[{conversationId, title, lastActivityAt}], nextCursor}` ; `limit` ≤ 50 (20 par défaut) ; curseur opaque = base64 de `lastActivityAt` + `conversationId` ; les conversations sans message n'y figurent pas | 30/min |
+| `GET /tali/conversations/:id` | `{conversationId, title, lastActivityAt, messages:[…]}` ; les 100 derniers messages ; les messages `tool` sont renvoyés avec `labelKey` et `labelParams` ; une conversation vide est renvoyée aussi (`title: null`, `messages: []`) | 30/min |
 | `DELETE /tali/conversations/:id` | 204 ; 409 `tali.busy` si un flux est en cours | 10/min |
 | `DELETE /tali/history` | Supprime tout l'historique (et, au lot 5, les pièces jointes non liées), 204. Route à part : `DELETE /tali/conversations` sans identifiant n'existe pas (§16) | 5/min |
 | `POST /tali/conversations/:id/messages` | Envoie un message, répond en SSE | 20/min + budget (§9) |
@@ -188,6 +189,8 @@ Dans les deux cas, un champ manquant, mal formé ou inconnu donne 400 (§16).
 | `DELETE /tali/attachments/:id` | Lot 5 : retire une pièce jointe pas encore envoyée | 10/min |
 
 **Pagination de la liste.** Le curseur porte sur `last_activity_at`, qui bouge à chaque message. Une conversation active peut donc sauter d'une page à l'autre pendant un parcours : elle remonte en tête, et peut manquer dans les pages lues ensuite ou apparaître deux fois. C'est accepté : le web recharge la première page après un envoi et dédoublonne par `conversationId`. Le curseur n'accepte que le format qu'on encode (une date ISO à la milliseconde avec `Z`, puis un UUID) ; tout le reste donne 400.
+
+**Conversations vides.** La liste ne renvoie que les conversations qui ont au moins un message : la requête porte un `EXISTS` sur `tali_message`, servi par l'index `(conversation_id, created_at, message_id)`. On ne se fie pas à `title IS NULL`, qui n'en est qu'un indice. Le filtre est dans la requête, sur les deux branches du curseur : la ligne lue en plus (`limit + 1`) est donc une conversation listée, et `nextCursor` reste juste. `GET /tali/conversations/:id` renvoie toujours une conversation vide, car le web l'ouvre juste après l'avoir créée.
 
 ### 6.1 Format des erreurs
 
@@ -421,7 +424,7 @@ Hors des lots 1 à 6. Esquissé pour ne pas bloquer le modèle de données.
 |-------|--------|
 | Minimisation | « Tali lit » montre ce qui part au modèle ; les outils lisent seulement ce qu'il demande et la fenêtre l'affiche ; pas de versions gardées par « Réessayer » |
 | Fichiers bruts | Jamais gardés : buffer en mémoire, texte extrait seulement ; images réencodées sans EXIF, envoyées au modèle de vision de Groq |
-| Durée | 30 jours après la dernière activité ; purge quotidienne ; suppression d'une conversation, de tout l'historique, ou du compte (cascade) |
+| Durée | 30 jours après la dernière activité ; 24 h après la création pour une conversation restée sans message ; purge quotidienne ; suppression d'une conversation, de tout l'historique, ou du compte (cascade) |
 | Survivance | Une donnée supprimée ailleurs peut rester dans une réponse ou une citation jusqu'à la purge ou la suppression de la conversation : on le dit |
 | Accès | Propriétaire vérifié partout, 404 pour autrui ; `userId` des outils pris dans la session |
 | Injection de prompt | Données hors du message système, entre balises ; libellés construits par le serveur ; liens externes non cliquables ; citations vérifiées ; aucune écriture avant le lot 7 |
@@ -464,7 +467,7 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 | Lot | Branche | Contenu | Dépend de |
 |-----|---------|---------|-----------|
 | 1 | `237-feat-tali-composer` | Web : la carte de A et la rangée « Tali lit » avec la candidature de la page, sur `/ai/chat` tel quel | #244 |
-| 2a | `237-feat-tali-conversations` | Serveur : module `tali`, entités `tali_conversation` et `tali_message`, CRUD, purge à 30 jours, Bruno | ce document |
+| 2a | `237-feat-tali-conversations` | Serveur : module `tali`, entités `tali_conversation` et `tali_message`, CRUD, purge à 30 jours, purge des conversations vides à 24 h, Bruno | ce document |
 | 2b | `237-feat-tali-stream` | Serveur : `messages` et `regenerate` en SSE sans outils, contexte par éléments (§5, tous les `kind`), lectures sans effet de bord, `InterviewReadService`, verrou, budget, arrêt propre, Bruno | 2a |
 | 3 | `237-feat-tali-streaming-web` | Web : passage à `/tali`, flux, Arrêter, Copier, Réessayer, Markdown, historique et « Nouvelle conversation », `refreshSession` partagé ; retrait de `/ai/chat` (serveur, web, Bruno) | 1, 2b |
 | 4 | `237-feat-tali-read-tools` | Serveur : outils en lecture, boucle d'agent, `context-sources`. Web : menu « Ajouter », statut des outils | 3 |
@@ -489,7 +492,7 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 - **`DELETE /tali/history`** : la suppression de tout l'historique a sa propre route. Express n'est pas en routage strict : `DELETE /tali/conversations/` (barre finale, ou identifiant vide côté client) serait tombé sur une route `DELETE /tali/conversations` et aurait tout supprimé. Sans cette route, la requête répond 404 et ne supprime rien.
 - **Champ manquant** : 400, pas 422. Le `ValidationPipe` global de `main.ts` passe avant `PostValidationPipe`, comme partout sur `staging`.
 - **`ValidationPipe` en ligne** : les routes de lecture et de requête posent un `ValidationPipe` sur la route (`whitelist`, `forbidNonWhitelisted`, `transform`), comme `notes.controller.ts`, et non `PostValidationPipe`, réservé aux corps (§6).
-- **Conversations vides, pour le lot 3** : `POST /tali/conversations` crée une conversation sans titre, visible dans la liste jusqu'à la purge. Le web doit la créer au premier message, ou masquer les conversations vides : à trancher par Bhuvan, rien de plus n'est fait au lot 2a.
+- **Conversations vides, pour le lot 3** : tranché par Bhuvan, et fait au lot 2a. `POST /tali/conversations` crée une conversation sans message ; elle n'apparaît pas dans `GET /tali/conversations` tant qu'elle n'a pas de message, et la purge quotidienne la supprime si elle est encore vide 24 h après sa création (§4). `GET /tali/conversations/:id` la renvoie toujours : le web peut donc la créer à l'ouverture du panneau et l'ouvrir aussitôt, sans rien masquer lui-même (§6).
 
 ### Lot 2b
 
