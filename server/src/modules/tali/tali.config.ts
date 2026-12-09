@@ -6,7 +6,13 @@ export const TALI_RETENTION_DAYS = 30;
 /** Conversations deleted per purge query. */
 export const TALI_PURGE_BATCH_SIZE = 500;
 
-/** A reply still `streaming` after this long was orphaned by a dead server. */
+/**
+ * A reply still `streaming` after this long was orphaned by a dead server.
+ *
+ * Must stay at or above the lifetime of the stream lock (lot 2b): while the
+ * lock is held a reply is legitimately `streaming`, and the sweep must not
+ * fail it under a live stream.
+ */
 export const TALI_STREAMING_ORPHAN_MS = 2 * 60 * 1000;
 
 /**
