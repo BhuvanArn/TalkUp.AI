@@ -21,7 +21,8 @@ settings {
 
 docs {
   Returns `{conversationId, title, lastActivityAt, messages}` with the 100 most
-  recent messages, oldest first.
+  recent messages, oldest first. A conversation without a message is returned
+  too, with `title: null` and `messages: []`, although the list leaves it out.
 
   A message is `{messageId, role, content, status, createdAt}`:
 
