@@ -3,18 +3,23 @@ import { HttpException, HttpStatus } from "@nestjs/common";
 /**
  * Closed list of Tali error codes. The web picks its i18n key from `code`;
  * `message` stays in English, for logs.
+ *
+ * Validation errors (400) and a missing session (401) are not in this list:
+ * they keep Nest's own body, without `code`, and the web shows them as a
+ * generic error.
  */
 export const TALI_ERROR = {
   NOT_FOUND: "tali.not_found",
-  BUSY: "tali.busy",
-  NOTHING_TO_REGENERATE: "tali.nothing_to_regenerate",
-  QUOTA_EXCEEDED: "tali.quota_exceeded",
   RATE_LIMITED: "tali.rate_limited",
-  UNAVAILABLE: "tali.unavailable",
-  UPSTREAM_ERROR: "tali.upstream_error",
-  TIMEOUT: "tali.timeout",
-  CONVERSATION_DELETED: "tali.conversation_deleted",
-  SHUTDOWN: "tali.shutdown",
+  // The codes below are raised by the message stream (lot 2b).
+  BUSY: "tali.busy", // (lot 2b)
+  NOTHING_TO_REGENERATE: "tali.nothing_to_regenerate", // (lot 2b)
+  QUOTA_EXCEEDED: "tali.quota_exceeded", // (lot 2b)
+  UNAVAILABLE: "tali.unavailable", // (lot 2b)
+  UPSTREAM_ERROR: "tali.upstream_error", // (lot 2b)
+  TIMEOUT: "tali.timeout", // (lot 2b)
+  CONVERSATION_DELETED: "tali.conversation_deleted", // (lot 2b)
+  SHUTDOWN: "tali.shutdown", // (lot 2b)
 } as const;
 
 export type TaliErrorCode = (typeof TALI_ERROR)[keyof typeof TALI_ERROR];

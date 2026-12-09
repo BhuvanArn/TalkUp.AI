@@ -40,8 +40,12 @@ import { TaliThrottlerFilter } from "./tali-throttler.filter";
 const MINUTE_MS = 60_000;
 
 /**
- * Tali, the interview-coaching assistant. Errors carry
+ * Tali, the interview-coaching assistant. Errors raised by the module carry
  * `{statusCode, code, message}`; `code` is one of the `tali.*` codes.
+ *
+ * Validation errors (400: a malformed id, limit or cursor) and a missing
+ * session (401) keep Nest's own body, without `code`: the web treats them as a
+ * generic error.
  *
  * Guard order matters: AccessTokenGuard sets `req.userId`, which the
  * ThrottlerGuard then uses to count per user. Every route is limited to the
