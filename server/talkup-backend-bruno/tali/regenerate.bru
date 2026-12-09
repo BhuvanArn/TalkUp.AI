@@ -1,0 +1,42 @@
+meta {
+  name: regenerate
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{host}}/tali/conversations/:id/regenerate
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-23819f37ab90
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Answers the last `user` message of the conversation again. No body.
+
+  Everything after that message (the previous reply) is deleted first: no
+  versions are kept. The context stored with the message is read again.
+
+  The reply is the same stream of server-sent events as `post message`, except
+  that `message.start` only carries `assistantMessageId`.
+
+  Before the stream, plain HTTP errors `{statusCode, code, message}`:
+
+  | status | code | case |
+  |---|---|---|
+  | 404 | `tali.not_found` | conversation missing or someone else's |
+  | 409 | `tali.busy` | a reply is already streaming in this conversation |
+  | 409 | `tali.nothing_to_regenerate` | the conversation has no `user` message |
+  | 429 | `tali.quota_exceeded` | the day's token budget is spent |
+  | 503 | `tali.unavailable` | Redis is down, or the model is not configured |
+
+  Limit: 10 per minute (429 `tali.rate_limited`).
+}

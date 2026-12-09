@@ -116,10 +116,15 @@ export function getGroqModel(): string {
 }
 
 // Lazily built so a missing GROQ_API_KEY does not crash app bootstrap — the
-// groq-sdk constructor throws on an empty key. Only the extraction callers
-// need it; they surface the failure as a 500 instead of taking the server down.
+// groq-sdk constructor throws on an empty key. Callers surface the failure
+// instead of taking the server down.
 let groqClient: Groq | undefined;
-function getGroq(): Groq {
+
+/**
+ * The server's shared Groq client. Its timeout and retries are defaults: a
+ * caller with other needs (Tali's stream) passes its own per request.
+ */
+export function getGroqClient(): Groq {
   if (!groqClient) {
     groqClient = new Groq({
       apiKey: process.env.GROQ_API_KEY,
@@ -167,7 +172,7 @@ export function cleanJsonReply(responseText: string): string {
  * it as JSON. Throws InternalServerErrorException on empty or unparsable output.
  */
 export async function extractWithGroq<T>(prompt: string): Promise<T> {
-  const completion = await getGroq().chat.completions.create({
+  const completion = await getGroqClient().chat.completions.create({
     model: getGroqModel(),
     messages: [{ role: "user", content: prompt }],
     temperature: 0,

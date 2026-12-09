@@ -82,7 +82,8 @@ export class tali_message {
   @Column({ type: "varchar", length: 120, nullable: true })
   model: string | null;
 
-  // Real usage, or an estimate (ceil(chars / 4)) after a stop.
+  // Real usage whenever the provider sent it, whatever the status; an
+  // estimate (ceil(chars / 4)) otherwise.
   @Column({ type: "int", nullable: true })
   tokens_in: number | null;
 
