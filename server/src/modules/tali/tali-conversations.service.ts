@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
+import { isUUID } from "class-validator";
 import { FindOptionsWhere, LessThan, Repository } from "typeorm";
 
 import { tali_conversation } from "@entities/taliConversation.entity";
@@ -25,9 +26,6 @@ import { taliNotFound } from "./tali.errors";
 /** Messages returned with a conversation: the most recent ones. */
 export const TALI_CONVERSATION_MESSAGE_LIMIT = 100;
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 const toIso = (value: Date | string): string => new Date(value).toISOString();
 
 /** Opaque list cursor: base64 of `lastActivityAt` + `conversationId`. */
@@ -49,7 +47,7 @@ export const decodeConversationCursor = (
   if (
     rest.length > 0 ||
     Number.isNaN(lastActivityAt.getTime()) ||
-    !UUID_PATTERN.test(conversationId ?? "")
+    !isUUID(conversationId)
   ) {
     throw new BadRequestException("Badly formatted cursor.");
   }
@@ -71,7 +69,7 @@ export class TaliConversationsService {
     );
     return {
       conversationId: saved.conversation_id,
-      createdAt: toIso(saved.created_at ?? new Date()),
+      createdAt: toIso(saved.created_at),
     };
   }
 
@@ -154,7 +152,7 @@ export class TaliConversationsService {
    * 404 (never 403) when the conversation is missing or someone else's: do not
    * leak other users' conversation ids.
    */
-  async findOwned(
+  private async findOwned(
     userId: string,
     conversationId: string,
   ): Promise<tali_conversation> {
@@ -165,7 +163,10 @@ export class TaliConversationsService {
     return row;
   }
 
-  /** Moves the conversation to the top of the list and resets its retention. */
+  /**
+   * Moves the conversation to the top of the list and resets its retention.
+   * Called on every message and regenerate (lot 2b).
+   */
   async touch(conversationId: string): Promise<void> {
     await this.conversationRepo.update(
       { conversation_id: conversationId },

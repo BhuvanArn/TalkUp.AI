@@ -71,14 +71,6 @@ describe("TaliConversationsService", () => {
         createdAt: "2026-12-01T10:00:00.000Z",
       });
     });
-
-    it("falls back to now when the driver returns no creation date", async () => {
-      conversationRepo.save.mockResolvedValue({ conversation_id: id(1) });
-
-      const result = await service.create(USER);
-
-      expect(Number.isNaN(Date.parse(result.createdAt))).toBe(false);
-    });
   });
 
   describe("list", () => {
