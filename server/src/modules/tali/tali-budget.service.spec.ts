@@ -6,14 +6,22 @@ import { TALI_ERROR } from "./tali.errors";
 describe("TaliBudgetService", () => {
   const origBudget = process.env.TALI_DAILY_TOKEN_BUDGET;
   let service: TaliBudgetService;
-  let redis: { get: jest.Mock; incrby: jest.Mock; expire: jest.Mock };
+  let redis: { get: jest.Mock; multi: jest.Mock };
+  let pipeline: { incrby: jest.Mock; expire: jest.Mock; exec: jest.Mock };
 
   beforeEach(() => {
     delete process.env.TALI_DAILY_TOKEN_BUDGET;
+    pipeline = {
+      incrby: jest.fn().mockReturnThis(),
+      expire: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([
+        [null, 1],
+        [null, 1],
+      ]),
+    };
     redis = {
       get: jest.fn().mockResolvedValue(null),
-      incrby: jest.fn().mockResolvedValue(1),
-      expire: jest.fn().mockResolvedValue(1),
+      multi: jest.fn(() => pipeline),
     };
     service = new TaliBudgetService(redis as any);
     jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
@@ -74,18 +82,21 @@ describe("TaliBudgetService", () => {
   it("adds the tokens and lets the counter expire after 48 hours", async () => {
     await service.add("u1", 365.2);
 
-    expect(redis.incrby).toHaveBeenCalledWith(taliBudgetKey("u1"), 366);
-    expect(redis.expire).toHaveBeenCalledWith(taliBudgetKey("u1"), 172800);
+    // Both commands leave in the same transaction.
+    expect(redis.multi).toHaveBeenCalledTimes(1);
+    expect(pipeline.incrby).toHaveBeenCalledWith(taliBudgetKey("u1"), 366);
+    expect(pipeline.expire).toHaveBeenCalledWith(taliBudgetKey("u1"), 172800);
+    expect(pipeline.exec).toHaveBeenCalledTimes(1);
   });
 
   it.each([0, -5, Number.NaN])("adds nothing for %p tokens", async (tokens) => {
     await service.add("u1", tokens);
 
-    expect(redis.incrby).not.toHaveBeenCalled();
+    expect(redis.multi).not.toHaveBeenCalled();
   });
 
   it("never throws when the increment fails", async () => {
-    redis.incrby.mockRejectedValue(new Error("down"));
+    pipeline.exec.mockRejectedValue(new Error("down"));
 
     await expect(service.add("u1", 10)).resolves.toBeUndefined();
     expect(Logger.prototype.warn).toHaveBeenCalled();

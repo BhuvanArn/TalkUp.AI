@@ -44,8 +44,12 @@ export class TaliBudgetService {
     if (!(tokens > 0)) return;
     const key = taliBudgetKey(userId);
     try {
-      await this.redis.incrby(key, Math.ceil(tokens));
-      await this.redis.expire(key, TALI_BUDGET_TTL_SEC);
+      // One round trip, so the counter never stays without an expiry.
+      await this.redis
+        .multi()
+        .incrby(key, Math.ceil(tokens))
+        .expire(key, TALI_BUDGET_TTL_SEC)
+        .exec();
     } catch (error) {
       this.logger.warn(
         `Could not count Tali tokens: ${(error as Error).message}`,
