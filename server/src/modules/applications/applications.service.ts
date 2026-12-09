@@ -36,6 +36,7 @@ import {
   isSafeFetchUrl,
 } from "../../common/utils/urlGuard";
 import { upsertByUser } from "../../common/utils/upsertByUser";
+import { toCvSnapshot } from "./cv-snapshot";
 
 /** Minimum text a job-offer PDF must yield before it is worth an LLM call. */
 const MIN_OFFER_PDF_TEXT_CHARS = 80;
@@ -315,16 +316,7 @@ export class ApplicationsService {
     userId: string,
   ): Promise<application["cv_details"]> {
     const cv = await this.userCvRepo.findOne({ where: { user_id: userId } });
-    return cv
-      ? {
-          desired_job: cv.desired_job,
-          resume: cv.resume,
-          experiences: cv.experiences,
-          education: cv.education,
-          technical_skills: cv.technical_skills,
-          languages: cv.languages,
-        }
-      : null;
+    return cv ? toCvSnapshot(cv) : null;
   }
 
   private hasCvDetails(cv: application["cv_details"]): boolean {
@@ -337,26 +329,23 @@ export class ApplicationsService {
 
   /**
    * Ensures application.cv_details is populated. If the snapshot is missing,
-   * copies the current profile CV (user_cv) and persists it on the application.
+   * the profile CV that `findOwnedForRead` falls back to is persisted on the
+   * application.
    */
   async ensureCvSnapshot(
     userId: string,
     applicationId: string,
   ): Promise<application> {
-    const row = await this.findOwned(userId, applicationId);
-    if (this.hasCvDetails(row.cv_details)) {
+    const { row, cvFilled } = await this.readWithCv(userId, applicationId);
+    if (!cvFilled) {
+      if (!this.hasCvDetails(row.cv_details)) {
+        this.logger.warn(
+          `No usable profile CV to snapshot for application ${applicationId} (user ${userId})`,
+        );
+      }
       return row;
     }
 
-    const snapshot = await this.buildCvSnapshot(userId);
-    if (!snapshot || !this.hasCvDetails(snapshot)) {
-      this.logger.warn(
-        `No usable profile CV to snapshot for application ${applicationId} (user ${userId})`,
-      );
-      return row;
-    }
-
-    row.cv_details = snapshot;
     const saved = await this.applicationRepo.save(row);
     this.logger.log(
       `Backfilled cv_details on application ${applicationId} from profile CV`,
@@ -365,20 +354,35 @@ export class ApplicationsService {
   }
 
   /**
-   * Read-only twin of `ensureCvSnapshot`, for Tali: same owner check and same
-   * fallback to the profile CV when the snapshot is empty, but the fallback is
-   * only set on the returned object and never saved.
+   * An owned application with the CV to use for it: its own snapshot, or the
+   * profile CV when the snapshot is empty. Read-only, for Tali: the fallback
+   * is only set on the returned object and never saved.
    */
   async findOwnedForRead(
     userId: string,
     applicationId: string,
   ): Promise<application> {
-    const row = await this.findOwned(userId, applicationId);
-    if (this.hasCvDetails(row.cv_details)) return row;
+    return (await this.readWithCv(userId, applicationId)).row;
+  }
+
+  /**
+   * The one place that decides which CV goes with an application. `cvFilled`
+   * tells that `cv_details` was empty and has just been completed, in memory,
+   * from the profile CV.
+   */
+  private async readWithCv(
+    userId: string,
+    applicationId: string,
+  ): Promise<{ row: application; cvFilled: boolean }> {
+    const row = await this.findOwnedRaw(userId, applicationId);
+    if (this.hasCvDetails(row.cv_details)) return { row, cvFilled: false };
 
     const snapshot = await this.buildCvSnapshot(userId);
-    if (snapshot && this.hasCvDetails(snapshot)) row.cv_details = snapshot;
-    return row;
+    if (!snapshot || !this.hasCvDetails(snapshot)) {
+      return { row, cvFilled: false };
+    }
+    row.cv_details = snapshot;
+    return { row, cvFilled: true };
   }
 
   async listForUser(userId: string): Promise<application[]> {
@@ -393,7 +397,7 @@ export class ApplicationsService {
     applicationId: string,
     changes: { status?: ApplicationStatus; interviewAt?: string | null },
   ): Promise<application> {
-    const row = await this.findOwned(userId, applicationId);
+    const row = await this.findOwnedRaw(userId, applicationId);
     if (changes.status !== undefined) {
       row.status = changes.status;
     }
@@ -406,7 +410,7 @@ export class ApplicationsService {
   }
 
   async remove(userId: string, applicationId: string): Promise<void> {
-    const row = await this.findOwned(userId, applicationId);
+    const row = await this.findOwnedRaw(userId, applicationId);
     await this.applicationRepo.remove(row);
   }
 
@@ -419,7 +423,7 @@ export class ApplicationsService {
     userId: string,
     applicationId: string,
   ): Promise<RoadmapExtraction> {
-    const row = await this.findOwned(userId, applicationId);
+    const row = await this.findOwnedRaw(userId, applicationId);
     if (row.roadmap) return row.roadmap;
     if (!row.offer_details && !row.cv_details) return this.emptyRoadmap();
     return this.generateOnce(row);
@@ -433,7 +437,7 @@ export class ApplicationsService {
     userId: string,
     applicationId: string,
   ): Promise<RoadmapExtraction> {
-    const row = await this.findOwned(userId, applicationId);
+    const row = await this.findOwnedRaw(userId, applicationId);
     return this.generateOnce(row);
   }
 
@@ -570,9 +574,12 @@ export class ApplicationsService {
       ${JSON.stringify(cv)}`;
   }
 
-  // 404 (not 403) when the row exists but belongs to someone else: do not leak
-  // other users' application ids.
-  private async findOwned(
+  /**
+   * The caller's application exactly as stored: no fallback to the profile CV
+   * (see `findOwnedForRead` for that). 404 (not 403) when the row exists but
+   * belongs to someone else: do not leak other users' application ids.
+   */
+  async findOwnedRaw(
     userId: string,
     applicationId: string,
   ): Promise<application> {

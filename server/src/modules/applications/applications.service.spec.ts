@@ -971,7 +971,7 @@ describe("ApplicationsService", () => {
       const p1 = service.getRoadmap("u1", "a1");
       const p2 = service.getRoadmap("u1", "a1");
       const p3 = service.getRoadmap("u1", "a1");
-      // Let all three get past `findOwned` and register/await the in-flight
+      // Let all three get past `findOwnedRaw` and register/await the in-flight
       // promise before we resolve the single Groq call.
       await new Promise((resolve) => setImmediate(resolve));
       resolveGroq({
