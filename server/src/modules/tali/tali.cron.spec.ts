@@ -1,5 +1,11 @@
 import { Logger } from "@nestjs/common";
-import { DataSource, FindOperator, UpdateQueryBuilder } from "typeorm";
+import {
+  DataSource,
+  DeleteQueryBuilder,
+  FindOperator,
+  SelectQueryBuilder,
+  UpdateQueryBuilder,
+} from "typeorm";
 
 import { tali_conversation } from "@entities/taliConversation.entity";
 import { tali_message, TaliMessageStatus } from "@entities/taliMessage.entity";
@@ -7,6 +13,10 @@ import { tali_message, TaliMessageStatus } from "@entities/taliMessage.entity";
 import { TaliRetentionCron } from "./tali.cron";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const NO_MESSAGE =
+  'NOT EXISTS (SELECT 1 FROM "tali_message" "m" WHERE "m"."conversation_id" = "tali_conversation"."conversation_id")';
+const OLDER_THAN_TTL =
+  '"created_at" < now() - make_interval(hours => :emptyTtlHours)';
 const rows = (count: number, offset = 0) =>
   Array.from({ length: count }, (_, i) => ({
     conversation_id: `c${offset + i}`,
@@ -95,6 +105,86 @@ describe("TaliRetentionCron", () => {
     expect(conversationRepo.delete).toHaveBeenCalledTimes(1);
   });
 
+  describe("empty conversations", () => {
+    const expectOlderThanTtl = (operator: FindOperator<Date>) => {
+      // The age is left to the database: no date comes from Node's clock.
+      expect(operator.type).toBe("raw");
+      expect(operator.getSql?.('"created_at"')).toBe(OLDER_THAN_TTL);
+      expect(operator.objectLiteralParameters).toEqual({ emptyTtlHours: 24 });
+    };
+
+    it("deletes those created over 24 hours ago", async () => {
+      // First select: the 30-day purge. Second: the empty conversations.
+      conversationRepo.find
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(rows(2));
+      conversationRepo.delete.mockResolvedValueOnce({ affected: 2 });
+
+      await cron.purge();
+
+      const { select, where, take } = conversationRepo.find.mock.calls[1][0];
+      expect(select).toEqual({ conversation_id: true });
+      expect(take).toBe(500);
+      expectOlderThanTtl(where.created_at);
+      expect(where.conversation_id.getSql?.("")).toBe(NO_MESSAGE);
+      expect(Logger.prototype.log).toHaveBeenCalledWith(
+        "Tali retention completed: deleted 0 conversations, deleted 2 empty conversations, failed 0 orphaned replies",
+      );
+    });
+
+    it("checks both conditions again in the delete", async () => {
+      conversationRepo.find.mockResolvedValueOnce(rows(2));
+      // One of the two got its first message since the select: it is kept.
+      conversationRepo.delete.mockResolvedValueOnce({ affected: 1 });
+
+      await expect(cron.purgeEmptyConversations()).resolves.toBe(1);
+
+      expect(conversationRepo.delete).toHaveBeenCalledTimes(1);
+      const where = conversationRepo.delete.mock.calls[0][0];
+      expect(Object.keys(where).sort()).toEqual([
+        "conversation_id",
+        "created_at",
+      ]);
+      expectOlderThanTtl(where.created_at);
+      expect(where.conversation_id.type).toBe("and");
+      const [ids, stillEmpty] = where.conversation_id.value;
+      expect(ids.type).toBe("in");
+      expect(ids.value).toEqual(["c0", "c1"]);
+      expect(stillEmpty.getSql?.("")).toBe(NO_MESSAGE);
+    });
+
+    it("keeps going by batches of 500 until one comes back short", async () => {
+      conversationRepo.find
+        .mockResolvedValueOnce(rows(500))
+        .mockResolvedValueOnce(rows(500, 500))
+        .mockResolvedValueOnce(rows(3, 1000));
+      conversationRepo.delete
+        .mockResolvedValueOnce({ affected: 500 })
+        .mockResolvedValueOnce({ affected: 499 })
+        .mockResolvedValueOnce({ affected: undefined });
+
+      await expect(cron.purgeEmptyConversations()).resolves.toBe(999);
+
+      expect(conversationRepo.find).toHaveBeenCalledTimes(3);
+      expect(conversationRepo.delete).toHaveBeenCalledTimes(3);
+    });
+
+    it("stops when a full batch is followed by an empty one", async () => {
+      conversationRepo.find
+        .mockResolvedValueOnce(rows(500))
+        .mockResolvedValueOnce([]);
+      conversationRepo.delete.mockResolvedValueOnce({ affected: 500 });
+
+      await expect(cron.purgeEmptyConversations()).resolves.toBe(500);
+      expect(conversationRepo.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it("deletes nothing when none is found", async () => {
+      await expect(cron.purgeEmptyConversations()).resolves.toBe(0);
+      expect(conversationRepo.delete).not.toHaveBeenCalled();
+    });
+  });
+
   it("fails replies left streaming for over 2 minutes", async () => {
     messageRepo.update.mockResolvedValueOnce({ affected: 4 });
 
@@ -147,6 +237,48 @@ describe("TaliRetentionCron", () => {
       expect(sent).toEqual([
         'UPDATE "tali_message" SET "status" = $1 WHERE ("status" = $2 AND "created_at" < now() - make_interval(secs => $3))',
         ["error", "streaming", 120],
+      ]);
+    });
+
+    it("sends the purge of empty conversations as SQL, re-checked in the delete", async () => {
+      const sent: [string, unknown[]][] = [];
+      jest
+        .spyOn(SelectQueryBuilder.prototype, "getMany")
+        .mockImplementation(function (
+          this: SelectQueryBuilder<tali_conversation>,
+        ) {
+          sent.push(this.getQueryAndParameters());
+          return Promise.resolve([
+            { conversation_id: "c0" },
+            { conversation_id: "c1" },
+          ] as tali_conversation[]);
+        });
+      jest
+        .spyOn(DeleteQueryBuilder.prototype, "execute")
+        .mockImplementation(function (
+          this: DeleteQueryBuilder<tali_conversation>,
+        ) {
+          sent.push(this.getQueryAndParameters());
+          return Promise.resolve({ affected: 1, raw: [] });
+        });
+      const realCron = new TaliRetentionCron(
+        dataSource.getRepository(tali_conversation),
+        dataSource.getRepository(tali_message),
+      );
+
+      await expect(realCron.purgeEmptyConversations()).resolves.toBe(1);
+
+      // The subquery names the outer table: a bare `conversation_id` there
+      // would be the message's own column, and every conversation would match.
+      expect(sent).toEqual([
+        [
+          `SELECT "tali_conversation"."conversation_id" AS "tali_conversation_conversation_id" FROM "tali_conversation" "tali_conversation" WHERE (("tali_conversation"."created_at" < now() - make_interval(hours => $1)) AND (${NO_MESSAGE})) LIMIT 500`,
+          [24],
+        ],
+        [
+          `DELETE FROM "tali_conversation" WHERE (("conversation_id" IN ($1, $2) AND ${NO_MESSAGE}) AND "created_at" < now() - make_interval(hours => $3))`,
+          ["c0", "c1", 24],
+        ],
       ]);
     });
 

@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
-import { LessThan } from "typeorm";
+import { DataSource, FindOperator, SelectQueryBuilder } from "typeorm";
 
 import { tali_conversation } from "@entities/taliConversation.entity";
 import {
@@ -18,6 +18,9 @@ import {
 import { TALI_ERROR } from "./tali.errors";
 
 const USER = "019ac5a6-ada7-7a96-9a38-23819f37ab90";
+const HAS_MESSAGE =
+  'EXISTS (SELECT 1 FROM "tali_message" "m" WHERE "m"."conversation_id" = "tali_conversation"."conversation_id")';
+const sqlOf = (operator: FindOperator<unknown>) => operator.getSql?.("");
 const id = (n: number) => `019ac5a6-ada7-7a96-9a38-0000000000${n + 10}`;
 
 const conversation = (n: number, title: string | null = `Title ${n}`) =>
@@ -82,11 +85,16 @@ describe("TaliConversationsService", () => {
 
       const result = await service.list(USER, {});
 
-      expect(conversationRepo.find).toHaveBeenCalledWith({
-        where: { user_id: USER },
-        order: { last_activity_at: "DESC", conversation_id: "DESC" },
-        take: 21,
+      const { where, order, take } = conversationRepo.find.mock.calls[0][0];
+      expect(Object.keys(where)).toEqual(["user_id", "conversation_id"]);
+      expect(where.user_id).toBe(USER);
+      // Conversations without a message are left out by the query.
+      expect(sqlOf(where.conversation_id)).toBe(HAS_MESSAGE);
+      expect(order).toEqual({
+        last_activity_at: "DESC",
+        conversation_id: "DESC",
       });
+      expect(take).toBe(21);
       expect(result).toEqual({
         items: [
           {
@@ -132,19 +140,109 @@ describe("TaliConversationsService", () => {
       const result = await service.list(USER, { cursor, limit: 2 });
 
       const at = conversation(2).last_activity_at;
-      expect(conversationRepo.find).toHaveBeenCalledWith({
-        where: [
-          { user_id: USER, last_activity_at: LessThan(at) },
-          {
-            user_id: USER,
-            last_activity_at: at,
-            conversation_id: LessThan(id(2)),
-          },
-        ],
-        order: { last_activity_at: "DESC", conversation_id: "DESC" },
-        take: 3,
+      const { where, order, take } = conversationRepo.find.mock.calls[0][0];
+      const [older, sameInstant] = where;
+      expect(where).toHaveLength(2);
+      expect(older.user_id).toBe(USER);
+      expect(older.last_activity_at.type).toBe("lessThan");
+      expect(older.last_activity_at.value).toEqual(at);
+      expect(sqlOf(older.conversation_id)).toBe(HAS_MESSAGE);
+      expect(sameInstant.user_id).toBe(USER);
+      expect(sameInstant.last_activity_at).toEqual(at);
+      // Both the keyset bound and the filter on empty conversations.
+      expect(sameInstant.conversation_id.type).toBe("and");
+      const [before, filled] = sameInstant.conversation_id.value;
+      expect(before.type).toBe("lessThan");
+      expect(before.value).toBe(id(2));
+      expect(sqlOf(filled)).toBe(HAS_MESSAGE);
+      expect(order).toEqual({
+        last_activity_at: "DESC",
+        conversation_id: "DESC",
       });
+      expect(take).toBe(3);
       expect(result.nextCursor).toBeNull();
+    });
+
+    it("gives no cursor when the page is exactly full", async () => {
+      // Empty conversations never reach the rows: the extra row alone decides.
+      conversationRepo.find.mockResolvedValue([
+        conversation(3),
+        conversation(2),
+      ]);
+
+      const result = await service.list(USER, { limit: 2 });
+
+      expect(result.items).toHaveLength(2);
+      expect(result.nextCursor).toBeNull();
+    });
+
+    describe("against the real entities", () => {
+      const COLUMNS =
+        '"tali_conversation"."conversation_id" AS "tali_conversation_conversation_id", "tali_conversation"."user_id" AS "tali_conversation_user_id", "tali_conversation"."title" AS "tali_conversation_title", "tali_conversation"."created_at" AS "tali_conversation_created_at", "tali_conversation"."last_activity_at" AS "tali_conversation_last_activity_at"';
+      const ORDER =
+        'ORDER BY "tali_conversation"."last_activity_at" DESC, "tali_conversation"."conversation_id" DESC';
+      let realService: TaliConversationsService;
+      let sent: [string, unknown[]] | undefined;
+
+      beforeAll(async () => {
+        // Metadata only: nothing connects to a database.
+        const dataSource = new DataSource({
+          type: "postgres",
+          entities: [`${__dirname}/../../entities/*.entity.{ts,js}`],
+        });
+        await (
+          dataSource as unknown as { buildMetadatas(): Promise<void> }
+        ).buildMetadatas();
+        realService = new TaliConversationsService(
+          dataSource.getRepository(tali_conversation),
+          dataSource.getRepository(tali_message),
+        );
+      });
+
+      beforeEach(() => {
+        sent = undefined;
+        jest
+          .spyOn(SelectQueryBuilder.prototype, "getMany")
+          .mockImplementation(function (
+            this: SelectQueryBuilder<tali_conversation>,
+          ) {
+            sent = this.getQueryAndParameters();
+            return Promise.resolve([
+              conversation(3),
+              conversation(2),
+              conversation(1),
+            ]);
+          });
+      });
+
+      afterEach(() => jest.restoreAllMocks());
+
+      it("lists only the conversations that have a message", async () => {
+        const result = await realService.list(USER, { limit: 2 });
+
+        expect(sent).toEqual([
+          `SELECT ${COLUMNS} FROM "tali_conversation" "tali_conversation" WHERE (("tali_conversation"."user_id" = $1) AND (${HAS_MESSAGE})) ${ORDER} LIMIT 3`,
+          [USER],
+        ]);
+        expect(result.items).toHaveLength(2);
+        expect(result.nextCursor).toBe(
+          encodeConversationCursor(conversation(2).last_activity_at, id(2)),
+        );
+      });
+
+      it("keeps the filter on both branches of the keyset", async () => {
+        const at = conversation(4).last_activity_at;
+
+        await realService.list(USER, {
+          limit: 2,
+          cursor: encodeConversationCursor(at, id(4)),
+        });
+
+        expect(sent).toEqual([
+          `SELECT ${COLUMNS} FROM "tali_conversation" "tali_conversation" WHERE (((("tali_conversation"."user_id" = $1) AND ("tali_conversation"."last_activity_at" < $2) AND (${HAS_MESSAGE}))) OR ((("tali_conversation"."user_id" = $3) AND ("tali_conversation"."last_activity_at" = $4) AND (("tali_conversation"."conversation_id" < $5 AND ${HAS_MESSAGE}))))) ${ORDER} LIMIT 3`,
+          [USER, at, USER, at, id(4)],
+        ]);
+      });
     });
 
     it.each([

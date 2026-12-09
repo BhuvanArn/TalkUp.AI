@@ -1,7 +1,14 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { isUUID } from "class-validator";
-import { FindOptionsWhere, LessThan, Repository } from "typeorm";
+import {
+  And,
+  FindOperator,
+  FindOptionsWhere,
+  LessThan,
+  Raw,
+  Repository,
+} from "typeorm";
 
 import { tali_conversation } from "@entities/taliConversation.entity";
 import {
@@ -63,6 +70,21 @@ export const decodeConversationCursor = (
   return { lastActivityAt, conversationId };
 };
 
+const MESSAGE_OF_CONVERSATION = `SELECT 1 FROM "tali_message" "m" WHERE "m"."conversation_id" = "tali_conversation"."conversation_id"`;
+
+/**
+ * Conditions on `conversation_id`: the conversation has at least one message,
+ * or none. Served by the index of `tali_message` on `conversation_id`.
+ *
+ * The outer column is named with its table on purpose. TypeORM writes it bare
+ * in a DELETE, and a bare `conversation_id` inside the subquery would be the
+ * message's own column, making the condition always true.
+ */
+export const hasMessage = (): FindOperator<string> =>
+  Raw(() => `EXISTS (${MESSAGE_OF_CONVERSATION})`);
+export const hasNoMessage = (): FindOperator<string> =>
+  Raw(() => `NOT EXISTS (${MESSAGE_OF_CONVERSATION})`);
+
 @Injectable()
 export class TaliConversationsService {
   constructor(
@@ -88,25 +110,35 @@ export class TaliConversationsService {
   ): Promise<ConversationListDto> {
     const limit = query.limit ?? TALI_LIST_DEFAULT_LIMIT;
 
+    // A conversation without a message is not listed: it shows up with its
+    // first message, or is purged after 24 hours.
     let where:
       | FindOptionsWhere<tali_conversation>
-      | FindOptionsWhere<tali_conversation>[] = { user_id: userId };
+      | FindOptionsWhere<tali_conversation>[] = {
+      user_id: userId,
+      conversation_id: hasMessage(),
+    };
     if (query.cursor) {
       // Keyset paging on (last_activity_at, conversation_id), both descending.
       const { lastActivityAt, conversationId } = decodeConversationCursor(
         query.cursor,
       );
       where = [
-        { user_id: userId, last_activity_at: LessThan(lastActivityAt) },
+        {
+          user_id: userId,
+          last_activity_at: LessThan(lastActivityAt),
+          conversation_id: hasMessage(),
+        },
         {
           user_id: userId,
           last_activity_at: lastActivityAt,
-          conversation_id: LessThan(conversationId),
+          conversation_id: And(LessThan(conversationId), hasMessage()),
         },
       ];
     }
 
-    // One extra row tells whether another page follows.
+    // One extra row tells whether another page follows. Empty conversations
+    // are filtered out by the query itself, so that row is a listed one.
     const rows = await this.conversationRepo.find({
       where,
       order: { last_activity_at: "DESC", conversation_id: "DESC" },

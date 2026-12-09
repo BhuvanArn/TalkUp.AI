@@ -3,6 +3,12 @@ import { isCronEnabled } from "@common/utils/cronEnabled";
 /** Conversations are purged this long after their last activity. */
 export const TALI_RETENTION_DAYS = 30;
 
+/**
+ * A conversation still without a message this long after its creation is
+ * purged. Until then it stays out of the list but can be opened by its id.
+ */
+export const TALI_EMPTY_CONVERSATION_TTL_HOURS = 24;
+
 /** Conversations deleted per purge query. */
 export const TALI_PURGE_BATCH_SIZE = 500;
 

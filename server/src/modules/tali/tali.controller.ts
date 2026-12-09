@@ -62,7 +62,11 @@ const MINUTE_MS = 60_000;
 export class TaliController {
   constructor(private readonly conversations: TaliConversationsService) {}
 
-  @ApiOperation({ summary: "Create an empty conversation with Tali." })
+  @ApiOperation({
+    summary: "Create an empty conversation with Tali.",
+    description:
+      "Until its first message the conversation is left out of the list, but can be read by its id. Still empty 24 hours after its creation, it is deleted by the daily retention job.",
+  })
   @ApiCreatedResponse({
     description: "Conversation created.",
     type: ConversationCreatedDto,
@@ -77,9 +81,11 @@ export class TaliController {
   @ApiOperation({
     summary:
       "List the caller's conversations, most recent activity first. Page with the opaque `nextCursor`.",
+    description:
+      "Conversations without a message are not listed. They can still be read by their id.",
   })
   @ApiOkResponse({
-    description: "A page of conversations.",
+    description: "A page of conversations, each with at least one message.",
     type: ConversationListDto,
   })
   @ApiBadRequestResponse({ description: "Badly formatted cursor or limit." })
