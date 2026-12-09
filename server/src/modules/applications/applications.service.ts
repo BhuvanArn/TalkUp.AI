@@ -364,6 +364,23 @@ export class ApplicationsService {
     return saved;
   }
 
+  /**
+   * Read-only twin of `ensureCvSnapshot`, for Tali: same owner check and same
+   * fallback to the profile CV when the snapshot is empty, but the fallback is
+   * only set on the returned object and never saved.
+   */
+  async findOwnedForRead(
+    userId: string,
+    applicationId: string,
+  ): Promise<application> {
+    const row = await this.findOwned(userId, applicationId);
+    if (this.hasCvDetails(row.cv_details)) return row;
+
+    const snapshot = await this.buildCvSnapshot(userId);
+    if (snapshot && this.hasCvDetails(snapshot)) row.cv_details = snapshot;
+    return row;
+  }
+
   async listForUser(userId: string): Promise<application[]> {
     return this.applicationRepo.find({
       where: { user_id: userId },

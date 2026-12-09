@@ -827,6 +827,69 @@ describe("ApplicationsService", () => {
     });
   });
 
+  describe("findOwnedForRead", () => {
+    it("returns the application as stored when it has a CV snapshot", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        cv_details: { resume: "Existing CV" },
+      } as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+
+      const result = await service.findOwnedForRead("u1", "a1");
+
+      expect(applicationRepo.findOne).toHaveBeenCalledWith({
+        where: { application_id: "a1", user_id: "u1" },
+      });
+      expect(result).toBe(row);
+      expect(cvRepo.findOne).not.toHaveBeenCalled();
+      expect(applicationRepo.save).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the profile CV without saving it", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue({
+        application_id: "a1",
+        user_id: "u1",
+        cv_details: null,
+      } as application);
+      cvRepo.findOne = jest.fn().mockResolvedValue({
+        user_id: "u1",
+        resume: "Profil réel",
+        technical_skills: ["React"],
+      });
+
+      const result = await service.findOwnedForRead("u1", "a1");
+
+      expect(result.cv_details).toEqual(
+        expect.objectContaining({ resume: "Profil réel" }),
+      );
+      expect(applicationRepo.save).not.toHaveBeenCalled();
+      expect(applicationRepo.update).not.toHaveBeenCalled();
+    });
+
+    it("leaves the CV empty when the profile has none worth reading", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue({
+        application_id: "a1",
+        user_id: "u1",
+        cv_details: null,
+      } as application);
+      cvRepo.findOne = jest.fn().mockResolvedValue({ user_id: "u1" });
+
+      const result = await service.findOwnedForRead("u1", "a1");
+
+      expect(result.cv_details).toBeNull();
+      expect(applicationRepo.save).not.toHaveBeenCalled();
+    });
+
+    it("answers 404 for an application that is missing or someone else's", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue(null);
+
+      await expect(service.findOwnedForRead("u1", "a1")).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
   describe("getRoadmap", () => {
     const ownedRow = () =>
       ({

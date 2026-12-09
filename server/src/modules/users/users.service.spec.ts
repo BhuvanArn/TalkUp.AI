@@ -611,6 +611,24 @@ describe("UsersService", () => {
     });
   });
 
+  describe("getProfileCv", () => {
+    it("reads the caller's profile CV", async () => {
+      const cv = { cv_id: "c1", user_id: USER_ID, resume: "Dev" };
+      cvRepo.findOne.mockResolvedValue(cv);
+
+      await expect(service.getProfileCv(USER_ID)).resolves.toBe(cv);
+      expect(cvRepo.findOne).toHaveBeenCalledWith({
+        where: { user_id: USER_ID },
+      });
+    });
+
+    it("returns null when the profile has no CV", async () => {
+      cvRepo.findOne.mockResolvedValue(null);
+
+      await expect(service.getProfileCv(USER_ID)).resolves.toBeNull();
+    });
+  });
+
   // ─── getCvStatus ────────────────────────────────────────────────────────────
 
   describe("getCvStatus", () => {
