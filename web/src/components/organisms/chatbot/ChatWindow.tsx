@@ -2,12 +2,17 @@ import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { TALI_NAME, TaliAvatar } from '@/components/atoms/tali-avatar';
 import { ChatMessage } from '@/components/molecules/chatbot/ChatMessage';
+import {
+  TaliAssistantMessage,
+  taliErrorKey,
+} from '@/components/organisms/tali/TaliAssistantMessage';
 import { TaliComposer } from '@/components/organisms/tali/TaliComposer';
 import { TaliContextRow } from '@/components/organisms/tali/TaliContextRow';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import type { TaliNotice } from '@/hooks/tali/useTaliStream';
 import type { TaliWelcome } from '@/hooks/ui/useTaliWelcome';
-import type { ParseKeys } from 'i18next';
-import { useEffect, useRef, useState } from 'react';
+import type { TaliMessage } from '@/services/tali/types';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -20,40 +25,36 @@ import { useTranslation } from 'react-i18next';
  * suggestions built from the user's data that drop into the field. Below,
  * « Tali lit » shows what Tali answers from (the application of the page, as a
  * removable chip), above the field card (piste B of `tali-fenetre`).
+ *
+ * The conversation stays pinned to its bottom while it was there: as an answer
+ * streams in, and as the field grows and takes height from it. Scrolled up to
+ * read, it stays where the user left it.
  */
 
-/**
- * Message content: a translation key for the app's own messages (error), or
- * raw text typed by the user or returned by the API. Keys are translated at
- * render so they follow a language switch.
- */
-export type MessageText = { key: ParseKeys<'app'> } | { raw: string };
+const formatTime = (iso: string, intlLocale: string) =>
+  new Date(iso).toLocaleTimeString(intlLocale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
-export interface Message {
-  /** Unique identifier for the message */
-  id: string;
-  /** Text content */
-  text: MessageText;
-  /** 'ai' for Tali's messages, 'user' for the user's */
-  variant: 'ai' | 'user';
-  /** When the message was sent; formatted in the active locale at render */
-  sentAt: Date;
-}
-
-const formatTime = (date: Date, intlLocale: string) =>
-  date.toLocaleTimeString(intlLocale, { hour: '2-digit', minute: '2-digit' });
+// Within this distance of the bottom, the conversation counts as at the bottom.
+const BOTTOM_SLACK = 4;
 
 interface ChatWindowProps {
   /** Whether the panel is open: Tali greets and moves only then */
   isOpen: boolean;
-  /** List of messages to display */
-  messages: Message[];
+  /** The conversation, oldest first (from the query cache) */
+  messages: TaliMessage[];
   /** Current value of the input */
   inputValue: string;
   /** Callback fired on input change */
   onInputChange: (value: string) => void;
   /** Callback fired when the user sends a message */
   onSend: () => void;
+  /** Stops the answer being written */
+  onStop: () => void;
+  /** Réessayer: answers the last question again */
+  onRetry: () => void;
   /** Closes the window */
   onClose: () => void;
   /** Puts a welcome suggestion in the field, without sending it */
@@ -62,8 +63,10 @@ interface ChatWindowProps {
   onRemoveScope: () => void;
   /** Welcome suggestions and grounding, from useTaliWelcome */
   welcome: TaliWelcome;
-  /** When true, Tali is writing its answer */
-  isTyping?: boolean;
+  /** When true, Tali is answering: sending is blocked, Stop is offered */
+  isStreaming?: boolean;
+  /** A request refused before Tali answered */
+  notice?: TaliNotice | null;
   /** Ref forwarded to the text input so the widget can focus it on open */
   inputRef?: React.Ref<HTMLTextAreaElement>;
 }
@@ -131,25 +134,57 @@ export const ChatWindow = ({
   inputValue,
   onInputChange,
   onSend,
+  onStop,
+  onRetry,
   onClose,
   onPickSuggestion,
   onRemoveScope,
   welcome,
-  isTyping = false,
+  isStreaming = false,
+  notice,
   inputRef,
 }: ChatWindowProps) => {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
 
+  // Tool steps arrive with lot 4: until then they are not shown.
+  const shown = messages.filter((m) => m.role !== 'tool');
+  const last = shown[shown.length - 1];
+
+  const toBottom = () => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  };
+
+  // Pinned to the bottom while it was there: the conversation grows as an
+  // answer streams, and its box shrinks as the field grows. The observer runs
+  // after layout and before paint, so the last line never shows under the
+  // field, even for a frame.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isTyping]);
+    const scroller = scrollRef.current;
+    const content = contentRef.current;
+    if (!scroller || !content || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) toBottom();
+    });
+    observer.observe(scroller);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
-  const isEmpty = messages.length === 0 && !isTyping;
+  // A new message (the user's question, a new answer) brings the bottom back.
+  useLayoutEffect(() => {
+    atBottom.current = true;
+    toBottom();
+  }, [shown.length]);
+
+  const isEmpty = shown.length === 0;
   // Tali looks at what it is busy with: the text it writes, or the field once
   // a question waits there.
-  const gaze = isTyping ? 'text' : inputValue.trim() ? 'field' : 'person';
+  const gaze = isStreaming ? 'text' : inputValue.trim() ? 'field' : 'person';
 
   return (
     <div className="flex h-full flex-col">
@@ -176,33 +211,59 @@ export const ChatWindow = ({
         </Button>
       </div>
 
-      <div className="flex flex-1 flex-col overflow-y-auto p-4">
-        {/* The welcome is not conversation: it stays out of the live log, so
+      <div
+        ref={scrollRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          atBottom.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK;
+        }}
+        className="flex flex-1 flex-col overflow-y-auto"
+      >
+        <div ref={contentRef} className="flex grow flex-col p-4">
+          {/* The welcome is not conversation: it stays out of the live log, so
             its suggestions are not read out as they appear. */}
-        {isEmpty && (
-          <Welcome
-            welcome={welcome}
-            onPick={onPickSuggestion}
-            isOpen={isOpen}
-          />
-        )}
-        <div
-          role="log"
-          aria-live="polite"
-          aria-label={t('chat.window.messages')}
-          className={`flex flex-col gap-4 ${isEmpty ? '' : 'mt-auto'}`}
-        >
-          {messages.map((msg) => (
-            <ChatMessage
-              key={msg.id}
-              variant={msg.variant}
-              message={'key' in msg.text ? t(msg.text.key) : msg.text.raw}
-              timestamp={formatTime(msg.sentAt, intlLocale)}
+          {isEmpty && (
+            <Welcome
+              welcome={welcome}
+              onPick={onPickSuggestion}
+              isOpen={isOpen}
             />
-          ))}
-          {isTyping && <ChatMessage variant="ai" isTyping />}
+          )}
+          <div
+            role="log"
+            aria-live="polite"
+            aria-label={t('chat.window.messages')}
+            className={`flex flex-col gap-4 ${isEmpty ? '' : 'mt-auto'}`}
+          >
+            {shown.map((msg) =>
+              msg.role === 'user' ? (
+                <ChatMessage
+                  key={msg.localKey ?? msg.messageId}
+                  message={msg.content}
+                  timestamp={formatTime(msg.createdAt, intlLocale)}
+                />
+              ) : (
+                <TaliAssistantMessage
+                  key={msg.localKey ?? msg.messageId}
+                  message={msg}
+                  timestamp={formatTime(msg.createdAt, intlLocale)}
+                  // Only the last answer can be asked again, once it has ended.
+                  onRetry={
+                    msg === last && !isStreaming && msg.status !== 'streaming'
+                      ? onRetry
+                      : undefined
+                  }
+                />
+              ),
+            )}
+          </div>
+          {notice && (
+            <p role="alert" className="mt-4 text-body-s text-error">
+              {t(taliErrorKey(notice.code))}
+            </p>
+          )}
         </div>
-        <div ref={bottomRef} />
       </div>
 
       <div className="shrink-0 px-4 pt-3 pb-4">
@@ -214,7 +275,8 @@ export const ChatWindow = ({
           value={inputValue}
           onChange={onInputChange}
           onSend={onSend}
-          isLoading={isTyping}
+          isLoading={isStreaming}
+          onStop={onStop}
           inputRef={inputRef}
         />
       </div>

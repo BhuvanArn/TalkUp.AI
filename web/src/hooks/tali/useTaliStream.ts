@@ -1,0 +1,305 @@
+import { TALI_KEYS } from '@/services/tali/hooks';
+import { createTaliConversation } from '@/services/tali/http';
+import {
+  TaliHttpError,
+  type TaliStreamRequest,
+  streamTali,
+} from '@/services/tali/stream';
+import type {
+  TaliContextItem,
+  TaliConversation,
+  TaliErrorCode,
+  TaliMessage,
+  TaliStreamEvent,
+} from '@/services/tali/types';
+import useTaliStore from '@/stores/useTaliStore';
+import { useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+/** A request Tali refused before answering: nothing was saved. */
+export interface TaliNotice {
+  /** The server's code; absent for a generic failure (network, 400, 500). */
+  code?: TaliErrorCode;
+}
+
+interface Options {
+  /** An element of « Tali lit » the server could not read (deleted, not owned). */
+  onContextSkipped?: (item: TaliContextItem) => void;
+}
+
+const isAbort = (error: unknown) =>
+  error instanceof DOMException && error.name === 'AbortError';
+
+const codeOf = (error: unknown): TaliErrorCode | undefined => {
+  if (error instanceof TaliHttpError) return error.code;
+  if (isAxiosError(error)) {
+    const code = (error.response?.data as { code?: unknown } | undefined)?.code;
+    return typeof code === 'string' && code.startsWith('tali.')
+      ? (code as TaliErrorCode)
+      : undefined;
+  }
+  return undefined;
+};
+
+const nowIso = () => new Date().toISOString();
+
+let localId = 0;
+const nextLocalId = (role: string) => `local-${role}-${(localId += 1)}`;
+
+/**
+ * Tali's answer stream (docs/architecture/tali-agent.md §12): sends a message
+ * or asks again, and writes each event into the conversation's query cache as
+ * it arrives, so the panel renders the cache and nothing else.
+ *
+ * - The first message of a new conversation creates it on the server.
+ * - Stop aborts the request; the server keeps what was written, as `stopped`.
+ * - A refusal before the stream (busy, quota, rate limit…) removes the
+ *   messages it had added and returns `false`, with a `notice` to show: the
+ *   caller puts the question back in the field.
+ */
+export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
+  const queryClient = useQueryClient();
+  const conversationId = useTaliStore((s) => s.conversationId);
+  const setConversationId = useTaliStore((s) => s.setConversationId);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [notice, setNotice] = useState<TaliNotice | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  // Synchronous guard: two clicks in one frame must not open two streams.
+  const busyRef = useRef(false);
+  const skippedRef = useRef(onContextSkipped);
+  skippedRef.current = onContextSkipped;
+
+  // The panel leaves the page (signed out, public page): stop listening.
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const patch = useCallback(
+    (id: string, fn: (c: TaliConversation) => TaliConversation) => {
+      queryClient.setQueryData<TaliConversation>(
+        TALI_KEYS.conversation(id),
+        (c) => (c ? fn(c) : c),
+      );
+    },
+    [queryClient],
+  );
+
+  const patchMessage = useCallback(
+    (id: string, messageId: string, fn: (m: TaliMessage) => TaliMessage) =>
+      patch(id, (c) => ({
+        ...c,
+        messages: c.messages.map((m) =>
+          m.messageId === messageId ? fn(m) : m,
+        ),
+      })),
+    [patch],
+  );
+
+  /**
+   * Runs one stream into the answer `answerId`. Returns `false` when the
+   * server refused before streaming.
+   */
+  const run = useCallback(
+    async (
+      id: string,
+      request: Pick<TaliStreamRequest, 'action' | 'body'>,
+      ids: { user?: string; answer: string },
+    ): Promise<boolean> => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      let answerId = ids.answer;
+      let userId = ids.user;
+      let ended = false;
+
+      const apply = (event: TaliStreamEvent) => {
+        switch (event.type) {
+          case 'message.start': {
+            const { userMessageId, assistantMessageId } = event.data;
+            patch(id, (c) => ({
+              ...c,
+              messages: c.messages.map((m) =>
+                m.messageId === answerId
+                  ? { ...m, messageId: assistantMessageId, localKey: answerId }
+                  : userId && userMessageId && m.messageId === userId
+                    ? { ...m, messageId: userMessageId, localKey: userId }
+                    : m,
+              ),
+            }));
+            answerId = assistantMessageId;
+            if (userMessageId) userId = userMessageId;
+            break;
+          }
+          case 'text.delta':
+            patchMessage(id, answerId, (m) => ({
+              ...m,
+              content: m.content + event.data.text,
+            }));
+            break;
+          case 'context.skipped':
+            skippedRef.current?.(event.data);
+            break;
+          case 'message.end':
+            ended = true;
+            patchMessage(id, answerId, (m) => ({
+              ...m,
+              status: event.data.status,
+            }));
+            break;
+          case 'error':
+            ended = true;
+            patchMessage(id, answerId, (m) => ({
+              ...m,
+              status: 'error',
+              errorCode: event.data.code,
+            }));
+            break;
+          // Tools arrive with lot 4.
+          default:
+            break;
+        }
+      };
+
+      try {
+        for await (const event of streamTali({
+          ...request,
+          conversationId: id,
+          signal: controller.signal,
+        })) {
+          apply(event);
+        }
+        // The connection closed without a last event (network, proxy).
+        if (!ended)
+          patchMessage(id, answerId, (m) => ({ ...m, status: 'error' }));
+        return true;
+      } catch (error) {
+        if (isAbort(error)) {
+          patchMessage(id, answerId, (m) => ({ ...m, status: 'stopped' }));
+          return true;
+        }
+        if (error instanceof TaliHttpError) {
+          setNotice({ code: error.code });
+          // A conversation deleted elsewhere, or purged: start a new one.
+          if (error.code === 'tali.not_found') setConversationId(null);
+          return false;
+        }
+        // The stream broke after it started (network): keep what arrived.
+        patchMessage(id, answerId, (m) => ({ ...m, status: 'error' }));
+        return true;
+      } finally {
+        abortRef.current = null;
+        queryClient.invalidateQueries({ queryKey: TALI_KEYS.conversations });
+      }
+    },
+    [patch, patchMessage, queryClient, setConversationId],
+  );
+
+  const send = useCallback(
+    async (text: string, context: TaliContextItem[]): Promise<boolean> => {
+      if (busyRef.current) return false;
+      busyRef.current = true;
+      setIsStreaming(true);
+      setNotice(null);
+      try {
+        let id = conversationId;
+        if (!id) {
+          try {
+            const created = await createTaliConversation();
+            id = created.conversationId;
+          } catch (error) {
+            setNotice({ code: codeOf(error) });
+            return false;
+          }
+          queryClient.setQueryData<TaliConversation>(
+            TALI_KEYS.conversation(id),
+            {
+              conversationId: id,
+              title: null,
+              lastActivityAt: nowIso(),
+              messages: [],
+            },
+          );
+          setConversationId(id);
+        }
+
+        const now = nowIso();
+        const user: TaliMessage = {
+          messageId: nextLocalId('user'),
+          role: 'user',
+          content: text,
+          status: 'complete',
+          createdAt: now,
+          ...(context.length ? { context } : {}),
+        };
+        const answer: TaliMessage = {
+          messageId: nextLocalId('assistant'),
+          role: 'assistant',
+          content: '',
+          status: 'streaming',
+          createdAt: now,
+        };
+        // Snapshot to restore if the server refuses before answering.
+        const before = queryClient.getQueryData<TaliConversation>(
+          TALI_KEYS.conversation(id),
+        );
+        patch(id, (c) => ({ ...c, messages: [...c.messages, user, answer] }));
+
+        const ok = await run(
+          id,
+          {
+            action: 'messages',
+            body: { message: text, ...(context.length ? { context } : {}) },
+          },
+          { user: user.messageId, answer: answer.messageId },
+        );
+        if (!ok && before)
+          queryClient.setQueryData(TALI_KEYS.conversation(id), before);
+        return ok;
+      } finally {
+        busyRef.current = false;
+        setIsStreaming(false);
+      }
+    },
+    [conversationId, patch, queryClient, run, setConversationId],
+  );
+
+  /** Réessayer: answers the last question again, replacing what followed it. */
+  const regenerate = useCallback(async () => {
+    const id = conversationId;
+    if (!id || busyRef.current) return;
+    const before = queryClient.getQueryData<TaliConversation>(
+      TALI_KEYS.conversation(id),
+    );
+    if (!before) return;
+    busyRef.current = true;
+    setIsStreaming(true);
+    setNotice(null);
+    try {
+      const lastUser = before.messages.map((m) => m.role).lastIndexOf('user');
+      if (lastUser === -1) return;
+      const answer: TaliMessage = {
+        messageId: nextLocalId('assistant'),
+        role: 'assistant',
+        content: '',
+        status: 'streaming',
+        createdAt: nowIso(),
+      };
+      patch(id, (c) => ({
+        ...c,
+        messages: [...c.messages.slice(0, lastUser + 1), answer],
+      }));
+      const ok = await run(
+        id,
+        { action: 'regenerate' },
+        { answer: answer.messageId },
+      );
+      if (!ok) queryClient.setQueryData(TALI_KEYS.conversation(id), before);
+    } finally {
+      busyRef.current = false;
+      setIsStreaming(false);
+    }
+  }, [conversationId, patch, queryClient, run]);
+
+  const stop = useCallback(() => abortRef.current?.abort(), []);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+
+  return { isStreaming, notice, dismissNotice, send, regenerate, stop };
+};

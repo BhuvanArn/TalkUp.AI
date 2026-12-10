@@ -182,16 +182,34 @@
     "upcomingInterviews_other": "{{count}} interviews coming up"
   },
   "chat": {
+    "answer": {
+      "copied": "Answer copied",
+      "copy": "Copy the answer",
+      "retry": "Try again",
+      "stopped": "Answer stopped."
+    },
     "ask": "Ask Tali",
     "close": "Hide Tali",
     "context": {
       "label": "Tali reads"
     },
     "error": "Sorry, I could not reach Tali right now. Please try again.",
+    "errors": {
+      "busy": "Tali is already answering in this conversation. Wait for the answer to finish.",
+      "deleted": "This conversation was deleted while Tali was answering.",
+      "notFound": "This conversation no longer exists. Your question is back in the field: send it to start a new one.",
+      "quota": "You have reached today’s limit with Tali. It resets tomorrow.",
+      "rateLimited": "Too many messages at once. Wait a minute, then try again.",
+      "shutdown": "Tali restarted while answering. Try again.",
+      "timeout": "Tali took too long to answer. Try again, or ask a shorter question.",
+      "unavailable": "Tali is not available right now. Try again in a few minutes.",
+      "upstream": "Tali’s answer was cut off. Try again."
+    },
     "input": {
       "label": "Chat message input",
       "placeholder": "Ask Tali a question…",
-      "send": "Send message"
+      "send": "Send message",
+      "stop": "Stop the answer"
     },
     "scope": {
       "label": "Application · {{company}}",

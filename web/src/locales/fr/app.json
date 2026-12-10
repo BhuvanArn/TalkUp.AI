@@ -182,16 +182,34 @@
     "upcomingInterviews_other": "{{count}} entretiens à venir"
   },
   "chat": {
+    "answer": {
+      "copied": "Réponse copiée",
+      "copy": "Copier la réponse",
+      "retry": "Réessayer",
+      "stopped": "Réponse arrêtée."
+    },
     "ask": "Demander à Tali",
     "close": "Masquer Tali",
     "context": {
       "label": "Tali lit"
     },
     "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
+    "errors": {
+      "busy": "Tali répond déjà dans cette conversation. Attendez la fin de sa réponse.",
+      "deleted": "Cette conversation a été supprimée pendant la réponse de Tali.",
+      "notFound": "Cette conversation n’existe plus. Votre question est revenue dans le champ : envoyez-la pour en commencer une nouvelle.",
+      "quota": "Vous avez atteint la limite d’échanges avec Tali pour aujourd’hui. Elle se renouvelle demain.",
+      "rateLimited": "Trop de messages d’un coup. Attendez une minute, puis réessayez.",
+      "shutdown": "Tali a redémarré pendant sa réponse. Réessayez.",
+      "timeout": "Tali a mis trop de temps à répondre. Réessayez, ou posez une question plus courte.",
+      "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
+      "upstream": "La réponse de Tali a été interrompue. Réessayez."
+    },
     "input": {
       "label": "Saisie du message",
       "placeholder": "Posez une question à Tali…",
-      "send": "Envoyer le message"
+      "send": "Envoyer le message",
+      "stop": "Arrêter la réponse"
     },
     "scope": {
       "label": "Candidature · {{company}}",

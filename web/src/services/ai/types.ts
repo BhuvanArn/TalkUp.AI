@@ -81,16 +81,10 @@ export interface VerbalAnalysisResponse {
   updated_at: string;
 }
 
-/** Role of a chatbot conversation turn. */
-export type ChatRole = 'user' | 'assistant';
-
-/** A single prior turn in the chatbot conversation. */
-export interface ChatHistoryItem {
-  role: ChatRole;
-  content: string;
-}
-
-/** The page a chat was opened from. Drives server-side context grounding. */
+/**
+ * The page Tali is open on. `services/tali/context.ts` turns it into the
+ * « Tali lit » elements sent with a message.
+ */
 export type ChatSurface =
   | 'roadmap'
   | 'simulation'
@@ -100,29 +94,12 @@ export type ChatSurface =
   | 'next-interview';
 
 /**
- * The current page's context — identifiers only. The server resolves the actual
- * data from these ids under the caller's ownership; the client never sends a
- * data blob.
+ * The current page's context — identifiers only. The server reloads the data
+ * from these ids under the caller's ownership; the client never sends content.
  */
 export interface ChatContext {
   surface: ChatSurface;
   applicationId?: string;
   interviewId?: string;
   noteId?: string;
-}
-
-/** Payload sent to the chatbot endpoint. */
-export interface ChatRequest {
-  /** The user's message. */
-  message: string;
-  /** Prior conversation turns, oldest first, excluding the current message. */
-  history?: ChatHistoryItem[];
-  /** The current page's surface + owned id(s), for grounded answers. */
-  context?: ChatContext;
-}
-
-/** Response returned by the chatbot endpoint. */
-export interface ChatResponse {
-  /** The assistant's generated reply. */
-  reply: string;
 }
