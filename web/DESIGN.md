@@ -198,6 +198,14 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - No floating button and no overlay on desktop. Escape closes Tali only from inside it; focus goes to the field on open and back to "Ask Tali" on close. The conversation is kept between two openings.
 - Pistes and decision: `docs/design/pistes/tali-panneau/`.
 
+### Tali's composer (`organisms/tali/TaliComposer`, `TaliContextRow`)
+
+- The field is a card: `rounded-card`, `p-3`, `border-border-input` on `background` (3:1 like any field), an accent ring while the field has focus. The textarea inside has no border of its own; a click anywhere in the card goes to it.
+- Two lines at rest, up to eight before it scrolls. Enter sends and Shift+Enter starts a new line; on a touch screen (`pointer: coarse`), Enter starts a new line and the button sends.
+- Send: `Button` `circled`, `accent`, 40 px on a phone and 32 px from `sm`, standard disabled colours while there is nothing to send or Tali answers. The field stays enabled.
+- « Tali lit » / "Tali reads": a labelled list above the card, of 28 px removable chips (`surface-raised`, `rounded-button`). Hidden when Tali reads nothing.
+- Pistes and decision: `docs/design/pistes/tali-fenetre/`.
+
 ### Tali's avatar (`atoms/tali-avatar`)
 
 - Three sizes, each drawn on its own: 56 (welcome), 32 (panel header), 24 (beside a message, "Ask Tali"). No other size; the cheeks are dropped at 24.
