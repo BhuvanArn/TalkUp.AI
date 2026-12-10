@@ -41,6 +41,7 @@ import {
   PiCaretLeft,
   PiCaretRight,
   PiCaretUpDown,
+  PiChatCircle,
   PiChartDonut,
   PiChartLine,
   PiCheck,
@@ -236,6 +237,8 @@ export const iconMap = {
   pencil: PiPencilSimple,
 
   // Tali icons
+  compose: PiNotePencil,
+  conversation: PiChatCircle,
   copy: PiCopy,
   copied: PiCheck,
   retry: PiArrowClockwise,

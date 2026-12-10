@@ -3,7 +3,13 @@ import { useChatContext } from '@/hooks/ui/useChatContext';
 import { changeLanguage } from '@/i18n';
 import { useApplications } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
-import { createTaliConversation } from '@/services/tali/http';
+import {
+  createTaliConversation,
+  deleteTaliConversation,
+  deleteTaliHistory,
+  getTaliConversation,
+  listTaliConversations,
+} from '@/services/tali/http';
 import { TaliHttpError, streamTali } from '@/services/tali/stream';
 import type { TaliStreamEvent } from '@/services/tali/types';
 import useTaliStore from '@/stores/useTaliStore';
@@ -41,6 +47,9 @@ const render = (ui: React.ReactElement) => {
 vi.mock('@/services/tali/http', () => ({
   createTaliConversation: vi.fn(),
   getTaliConversation: vi.fn(),
+  listTaliConversations: vi.fn(),
+  deleteTaliConversation: vi.fn(),
+  deleteTaliHistory: vi.fn(),
 }));
 
 vi.mock('@/services/tali/stream', async (importActual) => ({
@@ -61,6 +70,8 @@ vi.mock('@/services/applications/hooks', () => ({
 
 const mockedCreate = vi.mocked(createTaliConversation);
 const mockedStream = vi.mocked(streamTali);
+const mockedList = vi.mocked(listTaliConversations);
+const mockedGet = vi.mocked(getTaliConversation);
 
 /** A whole answer: start, the text in two deltas, end. */
 const answer = (text: string): TaliStreamEvent[] => [
@@ -108,6 +119,7 @@ const withApplications = (apps: Application[]) =>
 
 describe('ChatWidget', () => {
   beforeEach(() => {
+    mockedList.mockResolvedValue({ items: [], nextCursor: null });
     mockedCreate.mockResolvedValue({
       conversationId: 'c1',
       createdAt: '2026-12-10T10:00:00.000Z',
@@ -657,5 +669,288 @@ describe('ChatWidget', () => {
     openChat();
     const send = screen.getByRole('button', { name: 'Send message' });
     expect(send).toBeDisabled();
+  });
+
+  describe('conversations', () => {
+    const minutesAgo = (m: number) =>
+      new Date(Date.now() - m * 60_000).toISOString();
+    const daysAgo = (d: number) =>
+      new Date(Date.now() - d * 24 * 3600_000).toISOString();
+    const page = {
+      items: [
+        {
+          conversationId: 'k1',
+          title: 'Prepare Qonto',
+          lastActivityAt: minutesAgo(5),
+        },
+        {
+          conversationId: 'k2',
+          title: 'Ask the recruiter',
+          lastActivityAt: minutesAgo(30),
+        },
+        {
+          conversationId: 'k3',
+          title: 'Follow up with Alan',
+          lastActivityAt: daysAgo(3),
+        },
+        {
+          conversationId: 'k4',
+          title: 'Cover letter',
+          lastActivityAt: daysAgo(20),
+        },
+      ],
+      nextCursor: null,
+    };
+    const conversationK1 = {
+      conversationId: 'k1',
+      title: 'Prepare Qonto',
+      lastActivityAt: minutesAgo(5),
+      messages: [
+        {
+          messageId: 'q1',
+          role: 'user' as const,
+          content: 'Prepare Qonto',
+          status: 'complete' as const,
+          createdAt: minutesAgo(6),
+        },
+        {
+          messageId: 'a1',
+          role: 'assistant' as const,
+          content: 'Start with **Go**.',
+          status: 'complete' as const,
+          createdAt: minutesAgo(5),
+        },
+      ],
+    };
+
+    beforeEach(() => {
+      mockedList.mockResolvedValue(page);
+      mockedGet.mockResolvedValue(conversationK1);
+    });
+
+    it('offers to continue the last three conversations on the welcome', async () => {
+      render(<ChatWidget />);
+      openChat();
+
+      const first = await screen.findByRole('button', {
+        name: /Prepare Qonto/,
+      });
+      const resume = screen.getByRole('region', {
+        name: 'Continue a conversation',
+      });
+      expect(resume.querySelectorAll('li')).toHaveLength(3);
+      expect(screen.queryByText('Cover letter')).not.toBeInTheDocument();
+      // Already a new conversation: no button for one.
+      expect(
+        screen.queryByRole('button', { name: 'New conversation' }),
+      ).not.toBeInTheDocument();
+
+      fireEvent.click(first);
+
+      expect(await screen.findByText('Go')).toBeInTheDocument();
+      expect(mockedGet).toHaveBeenCalledWith('k1');
+      expect(useTaliStore.getState().conversationId).toBe('k1');
+      expect(
+        screen.queryByRole('heading', { name: 'Hi, I’m Tali' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('has no section to continue before a first conversation', async () => {
+      mockedList.mockResolvedValue({ items: [], nextCursor: null });
+      render(<ChatWidget />);
+      openChat();
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('region', { name: 'Continue a conversation' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(mockedList).toHaveBeenCalled();
+    });
+
+    it('says when the conversations cannot be loaded, and tries again', async () => {
+      mockedList.mockRejectedValueOnce(new Error('network'));
+      render(<ChatWidget />);
+      openChat();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Your conversations couldn’t be loaded.',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(
+        await screen.findByRole('button', { name: /Prepare Qonto/ }),
+      ).toBeInTheDocument();
+    });
+
+    it('goes back to the welcome with New conversation', async () => {
+      act(() => useTaliStore.setState({ conversationId: 'k1' }));
+      render(<ChatWidget />);
+      openChat();
+      expect(await screen.findByText('Go')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+
+      expect(
+        screen.getByRole('heading', { name: 'Hi, I’m Tali' }),
+      ).toBeInTheDocument();
+      expect(useTaliStore.getState().conversationId).toBeNull();
+    });
+
+    it('lists the whole history by date, and goes back', async () => {
+      act(() => useTaliStore.setState({ conversationId: 'k1' }));
+      mockedList.mockResolvedValue(page);
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'All history' }),
+      );
+
+      expect(
+        screen.getByRole('heading', { name: 'History' }),
+      ).toBeInTheDocument();
+      const back = screen.getByRole('button', {
+        name: 'Back to the conversation',
+      });
+      expect(back).toHaveFocus();
+      expect(
+        screen.getByRole('heading', { name: 'Today' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Previous 7 days' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Previous 30 days' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Cover letter')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Tali keeps a conversation for 30 days after your last message.',
+        ),
+      ).toBeInTheDocument();
+
+      fireEvent.click(back);
+      expect(
+        screen.queryByRole('heading', { name: 'History' }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Chat message input')).toBeInTheDocument();
+    });
+
+    it('deletes a conversation after a confirmation, and Cancel keeps it', async () => {
+      vi.mocked(deleteTaliConversation).mockResolvedValue(undefined);
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'All history' }),
+      );
+
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: 'Delete “Ask the recruiter”',
+        }),
+      );
+      const cancel = screen.getByRole('button', { name: 'Cancel' });
+      expect(cancel).toHaveFocus();
+      fireEvent.click(cancel);
+      expect(deleteTaliConversation).not.toHaveBeenCalled();
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Delete “Ask the recruiter”' }),
+      );
+      mockedList.mockResolvedValue({
+        ...page,
+        items: page.items.filter((c) => c.conversationId !== 'k2'),
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+      await waitFor(() =>
+        expect(screen.queryByText('Ask the recruiter')).not.toBeInTheDocument(),
+      );
+      expect(deleteTaliConversation).toHaveBeenCalledWith('k2');
+    });
+
+    it('clears the whole history after a confirmation', async () => {
+      vi.mocked(deleteTaliHistory).mockResolvedValue(undefined);
+      act(() => useTaliStore.setState({ conversationId: 'k1' }));
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'New conversation' }),
+      );
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'All history' }),
+      );
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Clear history' }),
+      );
+      expect(screen.getByText('Clear all history?')).toBeInTheDocument();
+      mockedList.mockResolvedValue({ items: [], nextCursor: null });
+      fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+
+      expect(
+        await screen.findByText('No conversations yet'),
+      ).toBeInTheDocument();
+      expect(deleteTaliHistory).toHaveBeenCalledTimes(1);
+      expect(useTaliStore.getState().conversationId).toBeNull();
+    });
+
+    it('lets an answer go on in the background, and blocks sending until it ends', async () => {
+      let finish: () => void = () => {};
+      mockedStream.mockImplementationOnce(async function* () {
+        yield {
+          type: 'message.start',
+          data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+        } as TaliStreamEvent;
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        yield {
+          type: 'text.delta',
+          data: { text: 'Done.' },
+        } as TaliStreamEvent;
+        yield {
+          type: 'message.end',
+          data: { status: 'complete' },
+        } as TaliStreamEvent;
+      });
+      mockedList.mockResolvedValue({
+        items: [
+          { conversationId: 'c1', title: 'hi', lastActivityAt: minutesAgo(0) },
+        ],
+        nextCursor: null,
+      });
+
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'hi' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'New conversation' }),
+      );
+
+      // On the welcome: the row says Tali answers; no Stop here, no sending.
+      expect(await screen.findByText('Tali is answering…')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'another' },
+      });
+      expect(
+        screen.getByRole('button', { name: 'Send message' }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole('button', { name: 'Stop the answer' }),
+      ).not.toBeInTheDocument();
+
+      await act(async () => finish());
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Send message' }),
+        ).toBeEnabled(),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /^hi/ }));
+      expect(await screen.findByText('Done.')).toBeInTheDocument();
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+    });
   });
 });

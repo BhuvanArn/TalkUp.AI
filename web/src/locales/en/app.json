@@ -205,6 +205,50 @@
       "unavailable": "Tali is not available right now. Try again in a few minutes.",
       "upstream": "Tali’s answer was cut off. Try again."
     },
+    "history": {
+      "answering": "Tali is answering…",
+      "back": "Back to the conversation",
+      "clear": {
+        "action": "Clear history",
+        "body": "All your conversations with Tali will be deleted. This can’t be undone.",
+        "confirm": "Clear all",
+        "title": "Clear all history?"
+      },
+      "delete": {
+        "body": "It can’t be recovered.",
+        "busyBody": "Stop the answer to delete it.",
+        "busyTitle": "Tali is still answering in this conversation.",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "error": "Couldn’t delete. Try again.",
+        "label": "Delete “{{title}}”",
+        "title": "Delete “{{title}}”?"
+      },
+      "empty": {
+        "action": "Ask Tali a question",
+        "body": "Your chats with Tali show up here. Tali keeps them for 30 days after your last message.",
+        "title": "No conversations yet"
+      },
+      "error": {
+        "body": "Check your connection, then try again. Your conversations are not lost.",
+        "title": "Your history couldn’t be loaded"
+      },
+      "groups": {
+        "month": "Previous 30 days",
+        "today": "Today",
+        "week": "Previous 7 days",
+        "yesterday": "Yesterday"
+      },
+      "more": "Show more",
+      "newConversation": "New conversation",
+      "resume": {
+        "all": "All history",
+        "error": "Your conversations couldn’t be loaded.",
+        "label": "Continue a conversation"
+      },
+      "retention": "Tali keeps a conversation for 30 days after your last message.",
+      "title": "History"
+    },
     "input": {
       "label": "Chat message input",
       "placeholder": "Ask Tali a question…",
