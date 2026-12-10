@@ -1,0 +1,26 @@
+meta {
+  name: create conversation
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/tali/conversations
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Creates an empty conversation. 201 with `{conversationId, createdAt}`.
+
+  Until its first message, the conversation is left out of `list
+  conversations`, but `get conversation` returns it by its id. Still empty 24
+  hours after its creation, it is deleted by the daily retention job.
+
+  Limit: 10 per minute.
+}

@@ -12,9 +12,10 @@ key.pem
 recordings/
 
 # Local design specs and implementation plans (not pushed).
-# docs/design/ is the exception: the shared Figma backlog lives there.
+# Exceptions: docs/design/ (the shared Figma backlog) and docs/architecture/ (architecture docs).
 docs/*
 !docs/design/
+!docs/architecture/
 
 # AI build artifacts and local dev files
 ai/core/server/build/
