@@ -181,4 +181,30 @@ describe('TaliComposer', () => {
     );
     expect(ref.current).toBe(field());
   });
+
+  it('turns Send into Stop while Tali answers, and keeps the field usable', () => {
+    const onStop = vi.fn();
+    const onSend = vi.fn();
+    render(
+      <TaliComposer
+        value="Next question"
+        onChange={() => {}}
+        onSend={onSend}
+        isLoading
+        onStop={onStop}
+      />,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Send message' }),
+    ).not.toBeInTheDocument();
+    const stop = screen.getByRole('button', { name: 'Stop the answer' });
+    expect(stop).toBeEnabled();
+    expect(field()).toBeEnabled();
+
+    fireEvent.click(stop);
+    expect(onStop).toHaveBeenCalledTimes(1);
+    // Enter does not send while Tali answers.
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(onSend).not.toHaveBeenCalled();
+  });
 });

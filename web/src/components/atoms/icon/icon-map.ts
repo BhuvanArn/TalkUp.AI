@@ -44,7 +44,9 @@ import {
   PiCaretUpDown,
   PiChartDonut,
   PiChartLine,
+  PiCheck,
   PiClock,
+  PiCopy,
   PiDotsThreeVertical,
   PiEnvelopeSimple,
   PiEye,
@@ -87,6 +89,7 @@ import {
   PiSignpost,
   PiSpeakerSimpleHighFill,
   PiSpeakerSlashFill,
+  PiStopFill,
   PiSun,
   PiTextAa,
   PiTextAlignCenter,
@@ -233,6 +236,12 @@ export const iconMap = {
   clock: PiClock,
   delete: PiTrash,
   pencil: PiPencilSimple,
+
+  // Tali icons
+  copy: PiCopy,
+  copied: PiCheck,
+  retry: PiArrowClockwise,
+  stop: PiStopFill,
 
   // Miscellaneous icons
   google: FcGoogle,
