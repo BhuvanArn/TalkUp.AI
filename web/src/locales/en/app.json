@@ -212,14 +212,13 @@
         "action": "Clear history",
         "body": "All your conversations with Tali will be deleted. This can’t be undone.",
         "confirm": "Clear all",
-        "title": "Clear all history?"
+        "title": "Clear all history?",
+        "bodyBusy": "The answer Tali is writing won’t be kept."
       },
       "delete": {
         "body": "It can’t be recovered.",
         "busyBody": "Stop the answer to delete it.",
         "busyTitle": "Tali is still answering in this conversation.",
-        "cancel": "Cancel",
-        "confirm": "Delete",
         "error": "Couldn’t delete. Try again.",
         "label": "Delete “{{title}}”",
         "title": "Delete “{{title}}”?"
@@ -247,7 +246,8 @@
         "label": "Continue a conversation"
       },
       "retention": "Tali keeps a conversation for 30 days after your last message.",
-      "title": "History"
+      "title": "History",
+      "stop": "Stop"
     },
     "input": {
       "label": "Chat message input",

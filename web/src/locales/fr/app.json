@@ -212,14 +212,13 @@
         "action": "Effacer l’historique",
         "body": "Toutes vos conversations avec Tali seront supprimées, sans retour possible.",
         "confirm": "Tout effacer",
-        "title": "Effacer tout l’historique ?"
+        "title": "Effacer tout l’historique ?",
+        "bodyBusy": "La réponse que Tali écrit ne sera pas gardée."
       },
       "delete": {
         "body": "Elle ne pourra pas être récupérée.",
         "busyBody": "Arrêtez la réponse pour pouvoir la supprimer.",
         "busyTitle": "Tali répond encore dans cette conversation.",
-        "cancel": "Annuler",
-        "confirm": "Supprimer",
         "error": "La suppression a échoué. Réessayez.",
         "label": "Supprimer « {{title}} »",
         "title": "Supprimer « {{title}} » ?"
@@ -247,7 +246,8 @@
         "label": "Reprendre une conversation"
       },
       "retention": "Tali garde une conversation 30 jours après votre dernier message.",
-      "title": "Historique"
+      "title": "Historique",
+      "stop": "Arrêter"
     },
     "input": {
       "label": "Saisie du message",
