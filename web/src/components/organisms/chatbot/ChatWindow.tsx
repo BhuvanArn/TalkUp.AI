@@ -8,6 +8,8 @@ import {
 } from '@/components/organisms/tali/TaliAssistantMessage';
 import { TaliComposer } from '@/components/organisms/tali/TaliComposer';
 import { TaliContextRow } from '@/components/organisms/tali/TaliContextRow';
+import { TaliConversationList } from '@/components/organisms/tali/TaliConversationList';
+import { TaliResume } from '@/components/organisms/tali/TaliResume';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import type { TaliNotice } from '@/hooks/tali/useTaliStream';
 import type { TaliWelcome } from '@/hooks/ui/useTaliWelcome';
@@ -29,7 +31,29 @@ import { useTranslation } from 'react-i18next';
  * The conversation stays pinned to its bottom while it was there: as an answer
  * streams in, and as the field grows and takes height from it. Scrolled up to
  * read, it stays where the user left it.
+ *
+ * Conversations (piste C of `tali-historique`): the welcome offers to continue
+ * the last three, « Nouvelle conversation » in the header brings the welcome
+ * back, and « Tout l'historique » opens the history in place of the
+ * conversation. An answer goes on while another conversation is on screen;
+ * sending waits for it everywhere, and Stop shows where it is written.
  */
+
+/** Where Tali is in its conversations, and how to move between them. */
+export interface TaliNavigation {
+  /** The conversation on screen, or the welcome (null) */
+  view: 'chat' | 'history';
+  conversationId: string | null;
+  /** The conversation Tali is answering in, if any */
+  streamingId: string | null;
+  /** The conversation on screen is still loading */
+  loading: boolean;
+  onNew: () => void;
+  onOpen: (conversationId: string) => void;
+  onShowHistory: () => void;
+  onBack: () => void;
+  onDeleted: (conversationId: string | 'all') => void;
+}
 
 const formatTime = (iso: string, intlLocale: string) =>
   new Date(iso).toLocaleTimeString(intlLocale, {
@@ -69,16 +93,20 @@ interface ChatWindowProps {
   notice?: TaliNotice | null;
   /** Ref forwarded to the text input so the widget can focus it on open */
   inputRef?: React.Ref<HTMLTextAreaElement>;
+  /** Conversations: the welcome, one conversation, or the history */
+  nav: TaliNavigation;
 }
 
 const Welcome = ({
   welcome,
   onPick,
   isOpen,
+  nav,
 }: {
   welcome: TaliWelcome;
   onPick: (text: string) => void;
   isOpen: boolean;
+  nav: TaliNavigation;
 }) => {
   const { t } = useTranslation('app');
   // Tali smiles once the panel is open: the change is the greeting. The panel
@@ -124,6 +152,11 @@ const Welcome = ({
           </li>
         ))}
       </ul>
+      <TaliResume
+        streamingId={nav.streamingId}
+        onOpen={nav.onOpen}
+        onShowAll={nav.onShowHistory}
+      />
     </div>
   );
 };
@@ -143,6 +176,7 @@ export const ChatWindow = ({
   isStreaming = false,
   notice,
   inputRef,
+  nav,
 }: ChatWindowProps) => {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
@@ -181,105 +215,186 @@ export const ChatWindow = ({
     toBottom();
   }, [shown.length]);
 
+  // Focus follows the view: the history opens on its way back, and the way
+  // back lands in the field.
+  const backRef = useRef<HTMLButtonElement>(null);
+  const historyOpen = nav.view === 'history';
+  useEffect(() => {
+    if (historyOpen) backRef.current?.focus({ preventScroll: true });
+  }, [historyOpen]);
+
   const isEmpty = shown.length === 0;
+  const isWelcome = isEmpty && !nav.conversationId;
+  // Stop sits where the answer is written; elsewhere, sending just waits.
+  const stopHere = isStreaming && nav.streamingId === nav.conversationId;
   // Tali looks at what it is busy with: the text it writes, or the field once
   // a question waits there.
   const gaze = isStreaming ? 'text' : inputValue.trim() ? 'field' : 'person';
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-3 pl-4 pr-2">
-        <TaliAvatar size={32} gaze={gaze} idle={isOpen} />
-        <div className="flex-1 min-w-0">
-          <p className="font-display text-body-l font-semibold leading-tight text-text">
-            {TALI_NAME}
-          </p>
-          <p className="text-body-s text-text-weaker">
-            {t('chat.window.role')}
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="text"
-          color="neutral"
-          size="sm"
-          squared
-          onClick={onClose}
-          aria-label={t('chat.close')}
-        >
-          <Icon icon="caret-double-right" size="sm" color="inherit" />
-        </Button>
-      </div>
-
-      <div
-        ref={scrollRef}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          atBottom.current =
-            el.scrollHeight - el.scrollTop - el.clientHeight <= BOTTOM_SLACK;
-        }}
-        className="flex flex-1 flex-col overflow-y-auto"
-      >
-        <div ref={contentRef} className="flex grow flex-col p-4">
-          {/* The welcome is not conversation: it stays out of the live log, so
-            its suggestions are not read out as they appear. */}
-          {isEmpty && (
-            <Welcome
-              welcome={welcome}
-              onPick={onPickSuggestion}
-              isOpen={isOpen}
-            />
-          )}
-          <div
-            role="log"
-            aria-live="polite"
-            aria-label={t('chat.window.messages')}
-            className={`flex flex-col gap-4 ${isEmpty ? '' : 'mt-auto'}`}
-          >
-            {shown.map((msg) =>
-              msg.role === 'user' ? (
-                <ChatMessage
-                  key={msg.localKey ?? msg.messageId}
-                  message={msg.content}
-                  timestamp={formatTime(msg.createdAt, intlLocale)}
-                />
-              ) : (
-                <TaliAssistantMessage
-                  key={msg.localKey ?? msg.messageId}
-                  message={msg}
-                  timestamp={formatTime(msg.createdAt, intlLocale)}
-                  // Only the last answer can be asked again, once it has ended.
-                  onRetry={
-                    msg === last && !isStreaming && msg.status !== 'streaming'
-                      ? onRetry
-                      : undefined
-                  }
-                />
-              ),
-            )}
+      {historyOpen ? (
+        <>
+          <div className="flex h-14 shrink-0 items-center gap-2 pr-2 pl-2">
+            <Button
+              ref={backRef}
+              type="button"
+              variant="text"
+              color="neutral"
+              size="sm"
+              squared
+              onClick={nav.onBack}
+              aria-label={t('chat.history.back')}
+              title={t('chat.history.back')}
+              className="max-sm:h-10 max-sm:w-10"
+            >
+              <Icon icon="arrow-left" size="sm" color="inherit" />
+            </Button>
+            <h2 className="flex-1 font-display text-body-l font-semibold text-text">
+              {t('chat.history.title')}
+            </h2>
+            <Button
+              type="button"
+              variant="text"
+              color="neutral"
+              size="sm"
+              squared
+              onClick={onClose}
+              aria-label={t('chat.close')}
+              className="max-sm:h-10 max-sm:w-10"
+            >
+              <Icon icon="caret-double-right" size="sm" color="inherit" />
+            </Button>
           </div>
-          {notice && (
-            <p role="alert" className="mt-4 text-body-s text-error">
-              {t(taliErrorKey(notice.code))}
-            </p>
-          )}
-        </div>
-      </div>
+          <TaliConversationList
+            currentId={nav.conversationId}
+            streamingId={nav.streamingId}
+            onOpen={nav.onOpen}
+            onStop={onStop}
+            onNew={nav.onNew}
+            onDeleted={nav.onDeleted}
+          />
+        </>
+      ) : (
+        <>
+          <div className="flex h-14 shrink-0 items-center gap-3 pl-4 pr-2">
+            <TaliAvatar size={32} gaze={gaze} idle={isOpen} />
+            <div className="flex-1 min-w-0">
+              <p className="font-display text-body-l font-semibold leading-tight text-text">
+                {TALI_NAME}
+              </p>
+              <p className="text-body-s text-text-weaker">
+                {t('chat.window.role')}
+              </p>
+            </div>
+            <div className="flex items-center gap-1">
+              {/* Not on the welcome: it is already a new conversation. */}
+              {!isWelcome && (
+                <Button
+                  type="button"
+                  variant="text"
+                  color="neutral"
+                  size="sm"
+                  squared
+                  onClick={nav.onNew}
+                  aria-label={t('chat.history.newConversation')}
+                  title={t('chat.history.newConversation')}
+                  className="max-sm:h-10 max-sm:w-10"
+                >
+                  <Icon icon="compose" size="sm" color="inherit" />
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="text"
+                color="neutral"
+                size="sm"
+                squared
+                onClick={onClose}
+                aria-label={t('chat.close')}
+                className="max-sm:h-10 max-sm:w-10"
+              >
+                <Icon icon="caret-double-right" size="sm" color="inherit" />
+              </Button>
+            </div>
+          </div>
 
-      <div className="shrink-0 px-4 pt-3 pb-4">
-        <TaliContextRow
-          application={welcome.scope}
-          onRemoveApplication={onRemoveScope}
-        />
-        <TaliComposer
-          value={inputValue}
-          onChange={onInputChange}
-          onSend={onSend}
-          isLoading={isStreaming}
-          onStop={onStop}
-          inputRef={inputRef}
-        />
-      </div>
+          <div
+            ref={scrollRef}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              atBottom.current =
+                el.scrollHeight - el.scrollTop - el.clientHeight <=
+                BOTTOM_SLACK;
+            }}
+            className="flex flex-1 flex-col overflow-y-auto"
+          >
+            <div ref={contentRef} className="flex grow flex-col p-4">
+              {/* The welcome is not conversation: it stays out of the live log, so
+            its suggestions are not read out as they appear. */}
+              {isWelcome && (
+                <Welcome
+                  welcome={welcome}
+                  onPick={onPickSuggestion}
+                  isOpen={isOpen}
+                  nav={nav}
+                />
+              )}
+              <div
+                role="log"
+                aria-live="polite"
+                aria-label={t('chat.window.messages')}
+                aria-busy={nav.loading || undefined}
+                className={`flex flex-col gap-4 ${isEmpty ? '' : 'mt-auto'}`}
+              >
+                {shown.map((msg) =>
+                  msg.role === 'user' ? (
+                    <ChatMessage
+                      key={msg.localKey ?? msg.messageId}
+                      message={msg.content}
+                      timestamp={formatTime(msg.createdAt, intlLocale)}
+                    />
+                  ) : (
+                    <TaliAssistantMessage
+                      key={msg.localKey ?? msg.messageId}
+                      message={msg}
+                      timestamp={formatTime(msg.createdAt, intlLocale)}
+                      // Only the last answer can be asked again, once it has ended.
+                      onRetry={
+                        msg === last &&
+                        !isStreaming &&
+                        msg.status !== 'streaming'
+                          ? onRetry
+                          : undefined
+                      }
+                    />
+                  ),
+                )}
+              </div>
+              {notice && (
+                <p role="alert" className="mt-4 text-body-s text-error">
+                  {t(taliErrorKey(notice.code))}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="shrink-0 px-4 pt-3 pb-4">
+            <TaliContextRow
+              application={welcome.scope}
+              onRemoveApplication={onRemoveScope}
+            />
+            <TaliComposer
+              value={inputValue}
+              onChange={onInputChange}
+              onSend={onSend}
+              isLoading={isStreaming}
+              onStop={stopHere ? onStop : undefined}
+              inputRef={inputRef}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 };

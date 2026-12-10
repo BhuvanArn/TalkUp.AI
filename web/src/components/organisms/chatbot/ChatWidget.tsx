@@ -1,5 +1,8 @@
 import { TALI_NAME } from '@/components/atoms/tali-avatar';
-import { ChatWindow } from '@/components/organisms/chatbot/ChatWindow';
+import {
+  ChatWindow,
+  type TaliNavigation,
+} from '@/components/organisms/chatbot/ChatWindow';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
@@ -75,6 +78,39 @@ export const ChatWidget = () => {
     )
       setConversationId(null);
   }, [conversation.error, setConversationId]);
+
+  // The welcome, a conversation, or the history in its place.
+  const [view, setView] = useState<TaliNavigation['view']>('chat');
+  const { dismissNotice } = stream;
+
+  // Each move lands in the field, ready for the next question; a notice
+  // belongs to the conversation it was shown in.
+  const goTo = useCallback(
+    (id: string | null) => {
+      setConversationId(id);
+      setView('chat');
+      dismissNotice();
+      requestAnimationFrame(() =>
+        inputRef.current?.focus({ preventScroll: true }),
+      );
+    },
+    [dismissNotice, setConversationId],
+  );
+
+  const nav: TaliNavigation = {
+    view,
+    conversationId,
+    streamingId: stream.streamingId,
+    loading: !!conversationId && conversation.isPending,
+    onNew: () => goTo(null),
+    onOpen: goTo,
+    onShowHistory: () => setView('history'),
+    onBack: () => goTo(conversationId),
+    // The conversation on screen is gone: back to the welcome, in the history.
+    onDeleted: (id) => {
+      if (id === 'all' || id === conversationId) setConversationId(null);
+    },
+  };
 
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
@@ -182,6 +218,7 @@ export const ChatWidget = () => {
           isStreaming={stream.isStreaming}
           notice={stream.notice}
           inputRef={inputRef}
+          nav={nav}
         />
       </div>
     </aside>

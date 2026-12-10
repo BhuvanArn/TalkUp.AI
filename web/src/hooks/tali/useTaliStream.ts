@@ -62,7 +62,10 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
   const queryClient = useQueryClient();
   const conversationId = useTaliStore((s) => s.conversationId);
   const setConversationId = useTaliStore((s) => s.setConversationId);
-  const [isStreaming, setIsStreaming] = useState(false);
+  // The conversation Tali is answering in, while it answers. It goes on when
+  // the user opens another conversation or the welcome; sending stays blocked
+  // everywhere until it ends. '' while a new conversation is being created.
+  const [streamingId, setStreamingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<TaliNotice | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   // Synchronous guard: two clicks in one frame must not open two streams.
@@ -196,7 +199,7 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
     async (text: string, context: TaliContextItem[]): Promise<boolean> => {
       if (busyRef.current) return false;
       busyRef.current = true;
-      setIsStreaming(true);
+      setStreamingId(conversationId ?? '');
       setNotice(null);
       try {
         let id = conversationId;
@@ -218,6 +221,7 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
             },
           );
           setConversationId(id);
+          setStreamingId(id);
         }
 
         const now = nowIso();
@@ -255,7 +259,7 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
         return ok;
       } finally {
         busyRef.current = false;
-        setIsStreaming(false);
+        setStreamingId(null);
       }
     },
     [conversationId, patch, queryClient, run, setConversationId],
@@ -270,7 +274,7 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
     );
     if (!before) return;
     busyRef.current = true;
-    setIsStreaming(true);
+    setStreamingId(id);
     setNotice(null);
     try {
       const lastUser = before.messages.map((m) => m.role).lastIndexOf('user');
@@ -294,12 +298,20 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
       if (!ok) queryClient.setQueryData(TALI_KEYS.conversation(id), before);
     } finally {
       busyRef.current = false;
-      setIsStreaming(false);
+      setStreamingId(null);
     }
   }, [conversationId, patch, queryClient, run]);
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
   const dismissNotice = useCallback(() => setNotice(null), []);
 
-  return { isStreaming, notice, dismissNotice, send, regenerate, stop };
+  return {
+    isStreaming: streamingId !== null,
+    streamingId,
+    notice,
+    dismissNotice,
+    send,
+    regenerate,
+    stop,
+  };
 };
