@@ -184,10 +184,13 @@
   "chat": {
     "ask": "Ask Tali",
     "close": "Hide Tali",
+    "context": {
+      "label": "Tali reads"
+    },
     "error": "Sorry, I could not reach Tali right now. Please try again.",
     "input": {
       "label": "Chat message input",
-      "placeholder": "Ask a question...",
+      "placeholder": "Ask Tali a question…",
       "send": "Send message"
     },
     "scope": {

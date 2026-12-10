@@ -248,6 +248,8 @@ describe('ChatWidget', () => {
       screen.getByRole('button', { name: 'Stop using the Qonto application' }),
     );
     expect(screen.queryByText('Application · Qonto')).not.toBeInTheDocument();
+    // The chip's button is gone: focus moves to the field, not the page.
+    expect(screen.getByLabelText('Chat message input')).toHaveFocus();
     expect(
       screen.getByRole('button', { name: 'Prepare for my next interview' }),
     ).toBeInTheDocument();

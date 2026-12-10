@@ -48,7 +48,7 @@ export const ChatWidget = () => {
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   // Monotonic counter for message ids — avoids duplicate React keys when a user
   // message and its AI reply land in the same millisecond.
   const msgId = useRef(0);
@@ -186,7 +186,12 @@ export const ChatWidget = () => {
           onSend={handleSend}
           onClose={close}
           onPickSuggestion={pickSuggestion}
-          onRemoveScope={() => setScopeRemoved(true)}
+          // The chip's button goes with it: focus moves to the field rather
+          // than falling to the page, where Escape would no longer close Tali.
+          onRemoveScope={() => {
+            setScopeRemoved(true);
+            inputRef.current?.focus();
+          }}
           welcome={welcome}
           isTyping={isTyping}
           inputRef={inputRef}
