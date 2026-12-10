@@ -182,17 +182,13 @@
     "upcomingInterviews_other": "{{count}} interviews coming up"
   },
   "chat": {
-    "close": "Close Tali",
+    "ask": "Ask Tali",
+    "close": "Hide Tali",
     "error": "Sorry, I could not reach Tali right now. Please try again.",
     "input": {
       "label": "Chat message input",
       "placeholder": "Ask a question...",
       "send": "Send message"
-    },
-    "open": "Open Tali",
-    "page": {
-      "description": "Tali is in the bottom-right corner of every page. Open it anywhere and ask about what you are looking at: your roadmap, a simulation, your agenda or your notes.",
-      "title": "Tali, your interview coach"
     },
     "scope": {
       "label": "Application · {{company}}",
@@ -400,7 +396,6 @@
     "agenda": "Agenda",
     "analytics": "Analytics",
     "applications": "Applications",
-    "assistant": "Assistant",
     "billing": "Billing",
     "cvAnalysis": "CV Analysis",
     "home": "Home",

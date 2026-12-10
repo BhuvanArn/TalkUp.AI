@@ -20,14 +20,14 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | What is still missing | Figma node |
 |---|---|---|
-| G1 Navigation | "Ask Tali" entry at the top of the nav (avatar + label, bordered); "Link Integrations" moves to Settings; the selected nav icon switches from outline to filled, in accent. #208 did the light sidebar surface and its hairline border. | 164:6, after 164:227 |
+| G1 Navigation | "Link Integrations" moves to Settings; the selected nav icon switches from outline to filled, in accent. #208 did the light sidebar surface and its hairline border, #237 the "Ask Tali" entry. | 164:6, after 164:227 |
 | G3 Organisation | Org dark palette has no Figma value: the code keeps `#2fc48f` (7.63:1 with `on-accent`). Needs a designer decision so dark org green does not read as the dark success mint `#8fdba4`. | 168:736, after 168:931 |
 
 ## Maquette (features not in code)
 
 | Item | Summary | Figma node |
 |---|---|---|
-| G2 / B / G7 Assistant panel | Tali in a right-hand column that **pushes** the page; nav collapses to an icon rail while it is open; page framed in a bordered 12 px "window". Replies are action receipts (done / pending with Confirm + Undo); changed objects get an accent border in the page. The floating button goes away (Tali's face since G6 opens the window until then). | 168:6, after 168:345; brainstorm 235:272; G7 215:296 |
+| G2 Action receipts | Tali's replies are action receipts (done / pending with Confirm + Undo); changed objects get an accent border in the page. Needs a confirmable, undoable action on the server and in the LLM (#237, slice 4). The panel itself (G2 / B / G7) is in code since #237. | 168:6, after 168:345; G7 215:296 |
 | Ap1 Application detail | "← All applications" back link; editable application name (popover, original title kept visible). Needs a custom-name field. | 179:137, after 179:460 |
 | Ap2 Application menu with search | Above 3 applications, the sidebar list becomes a counter + searchable selector; lighter hover `#f0f4fa`. | 179:822, after 179:1145 |
 | R2 Talking points under the roadmap | Talking points stacked under the path; title + "See more"; "Got it" and "Hide" per point with a hidden count (persisted). | 185:918, after 185:1379 |

@@ -1,8 +1,10 @@
+import { AskTali } from '@/components/organisms/sidebar/AskTali';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { changeLanguage } from '@/i18n';
 import { sendChatMessage } from '@/services/ai/http';
 import { useApplications } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
+import useTaliStore from '@/stores/useTaliStore';
 import {
   act,
   fireEvent,
@@ -13,7 +15,15 @@ import {
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ChatWidget } from './ChatWidget';
+import { ChatWidget as Panel } from './ChatWidget';
+
+// The panel opens from "Ask Tali" in the nav (G1): render both, as the app does.
+const ChatWidget = () => (
+  <>
+    <AskTali />
+    <Panel />
+  </>
+);
 
 vi.mock('@/services/ai/http', () => ({
   sendChatMessage: vi.fn(),
@@ -60,28 +70,38 @@ describe('ChatWidget', () => {
     // mockReturnValue — restore the default so a context test doesn't leak.
     mockedUseChatContext.mockReturnValue(undefined);
     withApplications([]);
+    act(() => useTaliStore.setState({ isOpen: false }));
   });
 
   const openChat = () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Open Tali' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Tali' }));
   };
+  // The panel stays mounted while closed: `inert` takes it out of reach.
+  const panel = () => screen.getByRole('complementary', { hidden: true });
 
-  it('renders the FAB closed by default', () => {
+  it('starts closed, and Ask Tali controls the panel', () => {
     render(<ChatWidget />);
-    expect(
-      screen.getByRole('button', { name: 'Open Tali' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    const ask = screen.getByRole('button', { name: 'Ask Tali' });
+    expect(ask).toHaveAttribute('aria-expanded', 'false');
+    expect(ask).toHaveAttribute('aria-controls', panel().id);
+    expect(panel()).toHaveAttribute('inert');
   });
 
-  it('the FAB is type="button" so it never submits a surrounding form', () => {
+  it('closes once unmounted, so the shell drops its column', () => {
+    const { unmount } = render(<ChatWidget />);
+    openChat();
+    unmount();
+    expect(useTaliStore.getState()).toMatchObject({ isOpen: false });
+  });
+
+  it('Ask Tali is type="button" so it never submits a surrounding form', () => {
     const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
     render(
       <form onSubmit={onSubmit}>
         <ChatWidget />
       </form>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open Tali' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Tali' }));
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -89,23 +109,51 @@ describe('ChatWidget', () => {
     render(<ChatWidget />);
     openChat();
 
-    expect(screen.getByRole('complementary')).toBeInTheDocument();
+    expect(panel()).not.toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: 'Ask Tali' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     const input = screen.getByLabelText('Chat message input');
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute('aria-label', 'Chat message input');
     expect(input).toHaveAttribute('name', 'message');
   });
 
-  it('closes on Escape and returns focus to the FAB', () => {
+  it('closes on Escape from inside and returns focus to Ask Tali', () => {
     render(<ChatWidget />);
     openChat();
 
-    act(() => {
-      fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(screen.getByLabelText('Chat message input'), {
+      key: 'Escape',
     });
 
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open Tali' })).toHaveFocus();
+    expect(panel()).toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: 'Ask Tali' })).toHaveFocus();
+  });
+
+  it('leaves Escape on the page to the page', () => {
+    render(<ChatWidget />);
+    openChat();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(panel()).not.toHaveAttribute('inert');
+  });
+
+  it('closes from its own close button and keeps the conversation', async () => {
+    mockedSendChatMessage.mockResolvedValueOnce({ reply: 'Kept.' });
+    render(<ChatWidget />);
+    openChat();
+    fireEvent.change(screen.getByLabelText('Chat message input'), {
+      target: { value: 'hi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(screen.getByText('Kept.')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Tali' }));
+    expect(panel()).toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: 'Ask Tali' })).toHaveFocus();
+    openChat();
+    expect(screen.getByText('Kept.')).toBeInTheDocument();
   });
 
   it('welcomes with who Tali is and three generic suggestions', () => {
@@ -215,9 +263,46 @@ describe('ChatWidget', () => {
     });
   });
 
-  it('winks when the pointer reaches the open button', () => {
+  it('smiles again at each opening', () => {
+    vi.useFakeTimers();
+    try {
+      render(<ChatWidget />);
+      const welcomeFace = () =>
+        screen
+          .getByRole('heading', { name: 'Hi, I’m Tali' })
+          .parentElement!.querySelector('svg');
+      openChat();
+      act(() => vi.advanceTimersByTime(250));
+      expect(welcomeFace()).toHaveAttribute('data-state', 'sourire');
+
+      act(() => useTaliStore.getState().close());
+      expect(welcomeFace()).toHaveAttribute('data-state', 'repos');
+      openChat();
+      expect(welcomeFace()).toHaveAttribute('data-state', 'repos');
+      act(() => vi.advanceTimersByTime(250));
+      expect(welcomeFace()).toHaveAttribute('data-state', 'sourire');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps focus where the user put it when Tali closes from elsewhere', () => {
+    render(
+      <>
+        <ChatWidget />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    openChat();
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    elsewhere.focus();
+    act(() => useTaliStore.getState().close());
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it('winks when the pointer reaches Ask Tali', () => {
     render(<ChatWidget />);
-    const fab = screen.getByRole('button', { name: 'Open Tali' });
+    const fab = screen.getByRole('button', { name: 'Ask Tali' });
     expect(fab.querySelector('svg')).toHaveAttribute('data-state', 'repos');
     fireEvent.mouseEnter(fab);
     expect(fab.querySelector('svg')).toHaveAttribute('data-state', 'clin');
@@ -232,7 +317,7 @@ describe('ChatWidget', () => {
     it('greets in French', async () => {
       await act(() => changeLanguage('fr'));
       render(<ChatWidget />);
-      fireEvent.click(screen.getByRole('button', { name: 'Ouvrir Tali' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Demander à Tali' }));
 
       expect(
         screen.getByRole('heading', { name: 'Bonjour, je suis Tali' }),

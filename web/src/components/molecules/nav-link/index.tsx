@@ -52,7 +52,8 @@ const NavLink = ({
       squared={isCollapsed}
       className={`w-full h-8 ${isCollapsed ? 'justify-center' : 'justify-start px-3'} ${isActive ? 'text-active bg-surface-sidebar-active' : 'text-idle'} py-2`}
     >
-      <Link to={to}>
+      {/* In the icon rail the label is hidden: it names the link instead. */}
+      <Link to={to} aria-label={isCollapsed ? label : undefined}>
         {icon && (
           <Icon
             icon={icon}
