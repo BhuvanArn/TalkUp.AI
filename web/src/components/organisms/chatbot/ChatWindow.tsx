@@ -2,10 +2,7 @@ import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { TALI_NAME, TaliAvatar } from '@/components/atoms/tali-avatar';
 import { ChatMessage } from '@/components/molecules/chatbot/ChatMessage';
-import {
-  TaliAssistantMessage,
-  taliErrorKey,
-} from '@/components/organisms/tali/TaliAssistantMessage';
+import { TaliAssistantMessage } from '@/components/organisms/tali/TaliAssistantMessage';
 import { TaliComposer } from '@/components/organisms/tali/TaliComposer';
 import { TaliContextRow } from '@/components/organisms/tali/TaliContextRow';
 import { TaliConversationList } from '@/components/organisms/tali/TaliConversationList';
@@ -13,6 +10,7 @@ import { TaliResume } from '@/components/organisms/tali/TaliResume';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import type { TaliNotice } from '@/hooks/tali/useTaliStream';
 import type { TaliWelcome } from '@/hooks/ui/useTaliWelcome';
+import { taliErrorKey } from '@/services/tali/errors';
 import type { TaliMessage } from '@/services/tali/types';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,8 +39,9 @@ import { useTranslation } from 'react-i18next';
 
 /** Where Tali is in its conversations, and how to move between them. */
 export interface TaliNavigation {
-  /** The conversation on screen, or the welcome (null) */
+  /** What the panel shows: a conversation (or the welcome), or the history */
   view: 'chat' | 'history';
+  /** The conversation on screen, or the welcome (null) */
   conversationId: string | null;
   /** The conversation Tali is answering in, if any */
   streamingId: string | null;
@@ -153,6 +152,7 @@ const Welcome = ({
         ))}
       </ul>
       <TaliResume
+        enabled={isOpen}
         streamingId={nav.streamingId}
         onOpen={nav.onOpen}
         onShowAll={nav.onShowHistory}

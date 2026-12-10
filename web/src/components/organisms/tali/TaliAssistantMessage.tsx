@@ -1,33 +1,16 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
-import type { TaliErrorCode, TaliMessage } from '@/services/tali/types';
+import { taliErrorKey } from '@/services/tali/errors';
+import type { TaliMessage } from '@/services/tali/types';
 import {
   isInternalPath,
   renderTaliMarkdown,
   splitStreamingMarkdown,
 } from '@/utils/taliMarkdown';
 import { useRouter } from '@tanstack/react-router';
-import type { ParseKeys } from 'i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-/** The text of each stream error, by the server's code (§6.1). */
-const ERROR_KEYS: Partial<Record<TaliErrorCode, ParseKeys<'app'>>> = {
-  'tali.busy': 'chat.errors.busy',
-  'tali.quota_exceeded': 'chat.errors.quota',
-  'tali.rate_limited': 'chat.errors.rateLimited',
-  'tali.unavailable': 'chat.errors.unavailable',
-  'tali.upstream_error': 'chat.errors.upstream',
-  'tali.timeout': 'chat.errors.timeout',
-  'tali.conversation_deleted': 'chat.errors.deleted',
-  'tali.shutdown': 'chat.errors.shutdown',
-  'tali.not_found': 'chat.errors.notFound',
-};
-
-/** The i18n key of an error, generic when the code is unknown or absent. */
-export const taliErrorKey = (code?: TaliErrorCode): ParseKeys<'app'> =>
-  (code && ERROR_KEYS[code]) || 'chat.error';
 
 // How long the copy button says the answer was copied.
 const COPIED_MS = 2000;
