@@ -2,17 +2,17 @@ import type { RoadmapExtraction } from "@common/utils/groqExtraction";
 import type { agenda_event } from "@entities/agenda.entity";
 
 /**
- * Compact grounding blocks for the chatbot and for Tali. Each formatter turns
- * owned rows the server already resolved into a short, plain-text section —
- * never raw JSON, always length-capped so a big roadmap or a long notes list
- * can't blow the context window or the token budget.
+ * Compact grounding blocks for Tali. Each formatter turns owned rows the
+ * server already resolved into a short, plain-text section — never raw JSON,
+ * always length-capped so a big roadmap or a long notes list can't blow the
+ * context window or the token budget.
  *
  * The wording is neutral and in the third person ("Notes for this
  * application:"): a block describes data, not a page someone is looking at,
  * because Tali reads the same blocks from anywhere in the app.
  *
  * These are pure functions of already-owned data: ownership and loading happen
- * upstream (in the resolver), mirroring the #154 pattern.
+ * upstream (in Tali's context resolver), mirroring the #154 pattern.
  */
 
 /** Hard cap per context block, matching the simulation context builder. */
@@ -53,48 +53,6 @@ export const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
   }
 
   return lines;
-};
-
-/** Roadmap (F6 preparation path) block: score, summary, gap topics, talking points. */
-export const formatRoadmapContext = (
-  app: { company_name?: string | null; job_title?: string | null },
-  roadmap: RoadmapExtraction,
-): string => {
-  const lines: string[] = [
-    `Preparation roadmap for the application: ${applicationHeading(app)}.`,
-    ...roadmapLines(roadmap),
-  ];
-
-  return truncateContext(lines.join("\n"));
-};
-
-/**
- * Next-interview block, for a chat opened away from any application page. It
- * says so plainly (the user is not looking at this application), then gives
- * the roadmap when one was already generated, then the application's job and
- * CV context. It never asks for a roadmap that does not exist yet.
- */
-export const formatNextInterviewContext = (
-  app: {
-    company_name?: string | null;
-    job_title?: string | null;
-    interview_at?: Date | null;
-  },
-  applicationContext: string,
-  roadmap: RoadmapExtraction | null,
-): string => {
-  const when = app.interview_at
-    ? ` on ${new Date(app.interview_at).toISOString()} (UTC)`
-    : "";
-  const lines = [
-    `The user is not on a page about a specific application. Their next interview is for ${applicationHeading(app)}${when}.`,
-  ];
-  // Roadmap first: it is short and the most specific, so the cap below cuts
-  // the long CV and job-offer text instead.
-  if (roadmap)
-    lines.push("Their preparation roadmap:", ...roadmapLines(roadmap));
-  if (applicationContext) lines.push(applicationContext);
-  return truncateContext(lines.join("\n"));
 };
 
 /** Simulation debrief block: the interview's score/feedback + transcript turns. */
@@ -189,9 +147,3 @@ export const formatNotesContext = (
   }
   return truncateContext(lines.join("\n"));
 };
-
-/** Wrap a resolved block as a system-prompt suffix, or empty when none. */
-export const wrapContextForPrompt = (block: string | null): string =>
-  block
-    ? `\n\n## Current page context\nUse the following real data about the user's current page or situation to ground your answers. If the user asks about something not covered here, say so briefly.\n\n${block}`
-    : "";
