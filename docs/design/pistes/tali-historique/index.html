@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Historique des conversations de Tali</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-10. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2,
+      .refs h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+      }
+
+      /* ---- Mockups: Tali's panel, the same code as tali-fenetre (decision: piste B with A's card) ---- */
+      .refs { max-width: 38rem; margin: 0 0 32px; }
+      .brief p, .decision p, .decision li { max-width: 38rem; }
+      .refs ul { margin: 0; padding-left: 20px; }
+      .refs li { margin-bottom: 6px; }
+      .mocks { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 16px; container-type: inline-size; }
+      .mocks figure { margin: 0; width: min(432px, 100%); }
+      .mocks figure.ph { width: min(390px, 100%); }
+      .mocks figure.wide { width: 100%; max-width: 1040px; }
+      .mocks figcaption { margin-top: 6px; font-size: 13px; color: var(--color-text-weak); }
+      .tp { position: relative; display: flex; flex-direction: column; width: 100%; height: 720px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-sidebar); color: var(--color-text); font: 400 14px/20px var(--font-body); }
+      .tp.tall { height: 800px; }
+      .tp.phone { height: 760px; }
+      .tp.short { height: 420px; }
+      .tp svg { display: block; flex: none; }
+      .tp .hd { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 8px 0 16px; flex: none; }
+      .tp .hd p { margin: 0; line-height: 1.2; }
+      .tp .hd .n { font: 600 16px/1.2 var(--font-display); }
+      .tp .hd .r { font-size: 12px; color: var(--color-text-weaker); }
+      .tp .hd .sp { flex: 1; }
+      .tp .hd .ibs { display: flex; gap: 4px; }
+      .tp .hd.sub { gap: 8px; padding-left: 8px; }
+      .tp .hd .tl { font: 600 16px/1.2 var(--font-display); }
+      .tp .ib { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-button); color: var(--color-text-weak); }
+      .tp .ib svg { width: 18px; height: 18px; }
+      .tp .ib.sm { width: 28px; height: 28px; }
+      .tp .ib.sm svg { width: 16px; height: 16px; }
+      .tp .ib.on { background: var(--color-surface-sidebar-hover); color: var(--color-text); }
+      .tp.phone .hd .ib { width: 40px; height: 40px; }
+      .tp .body { flex: 1; display: flex; flex-direction: column; gap: 20px; justify-content: flex-end; min-height: 0; padding: 16px; overflow: hidden; }
+      .tp .wel h5 { margin: 16px 0 4px; font: 600 20px/1.3 var(--font-display); }
+      .tp .wel p { margin: 0; color: var(--color-text-weaker); }
+      .tp .lab { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--color-text-weak); }
+      .tp .sugg { display: block; margin-top: 8px; padding: 9px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-button); background: var(--color-background); font-weight: 500; }
+      .tp .ft { flex: none; padding: 0 16px 16px; }
+      .tp .cmp { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--color-border-input); border-radius: var(--radius-card); background: var(--color-background); }
+      .tp .cmp .tx { min-height: 40px; color: var(--color-text); }
+      .tp .cmp .tx.ph { color: var(--color-text-weaker); }
+      .tp .cmp .bar { display: flex; align-items: center; gap: 8px; }
+      .tp .cmp .bar .sp { flex: 1; }
+      .tp .send { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); }
+      .tp .send.off { background: var(--color-surface-raised); color: var(--color-text-weaker); }
+      .tp .send svg { width: 16px; height: 16px; }
+      .tp.phone .send { width: 40px; height: 40px; }
+      .tp .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 2px 0 8px; border-radius: var(--radius-button); background: var(--color-surface-raised); font-size: 13px; color: var(--color-text-weak); white-space: nowrap; }
+      .tp .chip svg { width: 14px; height: 14px; }
+      .tp .chip .x { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--color-text-weaker); }
+      .tp .ctx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+      .tp .ctx .k { font-size: 12px; font-weight: 600; color: var(--color-text-weaker); }
+      .tp .me { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 85%; }
+      .tp .me .bub { padding: 8px 12px; border-radius: 12px; background: var(--color-surface-raised); }
+      .tp .ai { display: flex; gap: 10px; }
+      .tp .ai > div { flex: 1; min-width: 0; }
+      .tp .ai p { margin: 0 0 8px; }
+      .tp .acts { display: flex; gap: 2px; margin-left: -6px; }
+      .tp .think { display: flex; align-items: center; gap: 8px; color: var(--color-text-weaker); }
+      .tali .face { fill: var(--color-accent); }
+      .tali .fd { fill: var(--color-on-accent); }
+      .tali .fl { fill: none; stroke: var(--color-on-accent); stroke-width: 4; stroke-linecap: round; }
+      .tali { display: inline-flex; flex: none; }
+
+      /* Buttons drawn inside a mockup (spans: the page is a picture of the panel, not the panel) */
+      .tp .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-button); font: 500 14px/1 var(--font-display); white-space: nowrap; }
+      .tp .btn svg { width: 16px; height: 16px; }
+      .tp .btn.ghost { border: 1px solid var(--color-border-strong); background: var(--color-background); color: var(--color-text); }
+      .tp .btn.danger { background: var(--color-error); color: var(--color-on-accent); }
+      .tp .btn.primary { background: var(--color-accent); color: var(--color-on-accent); }
+      .tp .btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
+      .tp.phone .btn { height: 40px; }
+      .tp .lk { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--color-text-link); font-size: 13px; font-weight: 600; }
+      .tp .lk.danger { color: var(--color-error); }
+      .tp .lk svg { width: 16px; height: 16px; }
+      .tp .m { font-size: 12px; color: var(--color-text-weaker); font-variant-numeric: tabular-nums; }
+
+      /* The history list (A, and "All history" in B and C) */
+      .tp .hl { flex: 1; min-height: 0; overflow: hidden; padding: 0 8px 8px; }
+      .tp .grp { margin: 0; padding: 16px 8px 4px; font-size: 12px; font-weight: 600; color: var(--color-text-weaker); }
+      .tp .hr { display: flex; align-items: flex-start; gap: 8px; min-height: 48px; padding: 6px 4px 6px 8px; border-radius: var(--radius-button); }
+      .tp .hr .ht { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
+      .tp .hr .tt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .tp .hr .trash { visibility: hidden; color: var(--color-text-weaker); }
+      .tp .hr.hov { background: var(--color-surface-sidebar-hover); }
+      .tp .hr.hov .trash, .tp.phone .hr .trash, .tp .hr.cur .trash.show { visibility: visible; }
+      .tp.phone .hr .trash { width: 40px; height: 40px; }
+      .tp .hr.cur { background: var(--color-accent-weaker); }
+      .tp .hr.cur .tt { font-weight: 600; }
+      .tp .live { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .tp .cf { margin: 4px 0; padding: 12px; border: 1px solid var(--color-error-weak); border-radius: var(--radius-button); background: var(--color-error-weaker); }
+      .tp .cf p { margin: 0; }
+      .tp .cf .m { margin-top: 2px; }
+      .tp .cf .bt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+      .tp .hf { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 16px; border-top: 1px solid var(--color-border); }
+      .tp .sk { display: block; height: 10px; border-radius: 4px; background: var(--color-surface-raised); }
+      .tp .skr { display: flex; flex-direction: column; gap: 8px; padding: 12px 8px; }
+      .tp .state { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding: 24px; }
+      .tp .state b { font: 600 16px/1.3 var(--font-display); }
+      .tp .state p { margin: 0; color: var(--color-text-weaker); max-width: 32ch; }
+      .tp .state .btn { margin-top: 8px; }
+      .tp .warn { color: var(--color-error); }
+      .ill .a { fill: var(--color-surface-raised); stroke: var(--color-border-strong); stroke-width: 1.5; }
+      .ill .b { fill: var(--color-background); stroke: var(--color-border-strong); stroke-width: 1.5; }
+      .ill .c { fill: var(--color-accent); }
+      .ill .d { stroke: var(--color-border-strong); stroke-width: 3; stroke-linecap: round; }
+
+      /* B: the conversation title as a switcher, and its menu */
+      .tp .selbox { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 2px 8px; margin-left: -8px; border-radius: var(--radius-button); }
+      .tp .selbox.on { background: var(--color-surface-sidebar-hover); }
+      .tp .selbox .st { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--color-text-weak); }
+      .tp .el { min-width: 0; }
+      .tp .el > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .tp .selbox .st svg { width: 14px; height: 14px; }
+      .tp .menu { position: absolute; top: 52px; left: 8px; right: 8px; padding: 6px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-scrim) 12%, transparent); }
+      html[data-theme="dark"] .tp .menu { box-shadow: none; border-color: var(--color-border-strong); }
+      .tp .menu .mr { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border-radius: var(--radius-button); }
+      .tp .menu .mr > svg { width: 18px; height: 18px; color: var(--color-text-weak); }
+      .tp .menu .mr .el { flex: 1; }
+      .tp .menu .mr.strong { font-weight: 500; }
+      .tp .menu .mr.cur { background: var(--color-accent-weaker); }
+      .tp .menu .mr .ok { color: var(--color-text-link); }
+      .tp .menu hr { margin: 6px 0; border: 0; border-top: 1px solid var(--color-border); }
+      .tp .menu .cap { margin: 0; padding: 6px 8px 2px; font-size: 12px; font-weight: 600; color: var(--color-text-weaker); }
+      .tp .menu .note { margin: 0; padding: 8px; color: var(--color-text-weaker); }
+      .tp.phone .menu .mr { min-height: 48px; }
+
+      /* C: "Reprendre" on the welcome */
+      .tp .rph { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .tp .rr { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-top: 1px solid var(--color-border); }
+      .tp .rr:last-child { border-bottom: 1px solid var(--color-border); }
+      .tp .rr > svg { width: 16px; height: 16px; color: var(--color-text-weak); }
+      .tp .rr .el { flex: 1; }
+      .tp .rr.hov { background: var(--color-surface-sidebar-hover); }
+      .tp.phone .rr { min-height: 48px; }
+
+      /* Desktop: the page in its bordered window, Tali's 432 px column beside it */
+      .desk { display: flex; width: 100%; height: 800px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-sidebar); }
+      .desk .pg { flex: 1 1 auto; min-width: 0; padding: 8px 0 8px 8px; }
+      .desk .win { height: 100%; padding: 24px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-white); }
+      .desk .win h4 { margin: 0; font: 700 28px/1.25 var(--font-display); }
+      .desk .win > p { margin: 4px 0 24px; font-size: 12px; color: var(--color-text-weaker); }
+      .desk .card { max-width: 240px; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface-card); font-size: 13px; }
+      .desk .card b { display: block; font: 600 15px/1.3 var(--font-display); }
+      .desk .card span { display: block; color: var(--color-text-weaker); }
+      .desk .tp { flex: 0 0 432px; width: 432px; height: 100%; border: 0; border-radius: 0; }
+      @container (max-width: 900px) {
+        .desk .pg { display: none; }
+        .desk .tp { flex: 1 1 auto; width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Historique des conversations de Tali</h1>
+        <p class="meta">Pistes de design du 2026-12-10 : l’historique et « Nouvelle conversation »</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> outil de travail, dans la colonne de Tali (432 px, elle pousse la page dès 1024 px), plein écran sur téléphone.</p>
+        <p><strong>Utilisatrice :</strong> Léa Martin, cinq candidatures, un entretien chez Qonto samedi ; elle parle à Tali plusieurs fois par semaine et veut retrouver ce qu’il lui a dit mardi sur son CV, ou repartir de zéro sans traîner la conversation d’avant.</p>
+        <p><strong>Tâche principale :</strong> reprendre une conversation récente, ou en commencer une nouvelle, sans quitter la page où elle travaille ; plus rarement, supprimer ce qu’elle ne veut pas garder.</p>
+        <p><strong>Le concept, remis en question :</strong> un historique façon ChatGPT est-il la bonne réponse pour un coach qu’on ouvre à côté d’une candidature ? Les titres sont les 80 premiers caractères du premier message, donc souvent une suggestion répétée ; et tout disparaît 30 jours après la dernière activité. Léa n’archive pas, elle reprend : la piste C part de là.</p>
+        <p><strong>Registre Figma :</strong> G2 titre le panneau « New chat with Tali », sans dessiner d’historique ni de bouton dédié ; rien dans <code>figma-backlog.md</code> ne décrit la liste. Le code fait foi pour le reste (<code>web/DESIGN.md</code> § « Tali’s panel »).</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="../tali-fenetre/lot1-welcome-fr-1440-light.png" alt="Panneau de Tali aujourd’hui, accueil, français, clair, 1440 px" />
+          <figcaption>Aujourd’hui : accueil, FR, clair, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-fenetre/lot1-welcome-en-1440-dark.png" alt="Panneau de Tali aujourd’hui, accueil, anglais, sombre, 1440 px" />
+          <figcaption>Aujourd’hui : accueil, EN, sombre, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-fenetre/lot1-long-fr-390-dark.png" alt="Panneau de Tali aujourd’hui sur téléphone, français, sombre" />
+          <figcaption>Aujourd’hui : téléphone, FR, sombre, 390 px</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-fenetre/lot1-long-en-390-light.png" alt="Panneau de Tali aujourd’hui sur téléphone, anglais, clair" />
+          <figcaption>Aujourd’hui : téléphone, EN, clair, 390 px</figcaption>
+        </figure>
+      </section>
+      <section class="brief" aria-label="Note sur les captures"><p>Captures du lot 1 (<a href="../tali-fenetre/index.html">tali-fenetre</a>) : l’en-tête n’a pas changé depuis (avatar, « Tali », « Votre coach d’entretien », Masquer Tali). Rien n’y mène à une autre conversation, et un rechargement de la page rouvre l’accueil.</p></section>
+
+      <section class="refs" aria-labelledby="refs-title">
+        <h2 id="refs-title">Références</h2>
+        <ul>
+          <li><strong>GitHub Copilot Chat (VS Code), Copilot dans Edge</strong> : un assistant dans un panneau latéral étroit, avec « Nouvelle conversation » et un bouton d’historique dans l’en-tête ; l’historique remplace la conversation, une flèche ramène. On prend les deux boutons et l’écran qui remplace (piste A) ; on laisse la palette de commandes.</li>
+          <li><strong>ChatGPT</strong> : groupes Aujourd’hui, Hier, 7 jours, 30 jours, suppression par ligne. On prend les groupes, et « 30 derniers jours » colle à la durée de conservation de Tali ; on laisse la barre latérale, une deuxième colonne que 432 px n’ont pas.</li>
+          <li><strong>Notion AI (panneau latéral)</strong> : le titre de la conversation dans l’en-tête ouvre la liste des conversations récentes, « Nouvelle conversation » en tête. On le prend pour la piste B, avec le lien avec le « New chat with Tali » du Figma.</li>
+          <li><strong>Claude</strong> : quelques conversations récentes, puis « Tout voir » vers la liste complète. On prend ce dosage (B et C) ; on laisse les titres générés et le renommage, que le serveur ne fait pas.</li>
+          <li><strong>Principes TalkUp</strong> (<code>ai-assistant-ux.md</code>, <code>ux-laws.md</code>) : supprimer est un effet de bord qu’on confirme ; Zeigarnik « Continuer là où vous en étiez » ; état toujours visible en mots (« Tali répond… ») ; Arrêter à tout moment.</li>
+          <li>Références citées de mémoire, non revérifiées en ligne pour cette page.</li>
+        </ul>
+      </section>
+
+      <div class="pistes">
+
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : deux boutons et un écran Historique</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Faire ce que Léa connaît des assistants en panneau latéral : « Nouvelle conversation » et « Historique » toujours dans l’en-tête, l’historique à la place de la conversation, une flèche pour revenir.</dd></div>
+              <div><dt>Idée forte</dt><dd>Une liste groupée par date dont le dernier groupe s’appelle « 30 derniers jours » et dont le pied le dit : la conservation se lit dans la liste elle-même, pas dans une page d’aide.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Copilot Chat, Copilot dans Edge : deux boutons, écran qui remplace.</li><li>ChatGPT : groupes par date, suppression par ligne.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Jakob : la convention des assistants en panneau, rien à apprendre ; reconnaître plutôt que se souvenir : titre et heure de chaque conversation, la conversation ouverte surlignée.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>En-tête : 3 boutons d’icône de 32 px (40 px sur téléphone), 4 px entre eux, chacun nommé et avec son infobulle.</li><li>Lignes de 48 px au moins, titre sur 2 lignes au plus ; heure et groupes en <code>text-weaker</code> 12 px, 5,9:1 clair et 8,4:1 sombre sur <code>surface-sidebar</code> ; ligne ouverte en <code>accent-weaker</code>, titre à 13,9:1 / 11,7:1.</li><li>Supprimer : 32 px au survol ou au focus sur ordinateur, toujours visible en 40 px sur téléphone ; confirmation dans la ligne, bouton <code>error</code> 5,3:1 / 8,3:1.</li><li>États montrés : liste à quatre groupes avec un titre tronqué à 80 caractères, suppression d’une conversation, effacement de tout, réponse en cours, chargement, vide, erreur, 390 px.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Trois icônes dans un en-tête de 432 px, et l’historique cache la conversation : pour comparer deux réponses, Léa fait des allers-retours.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Garde l’en-tête du code (Tali, son rôle) au lieu du titre « New chat with Tali » de G2 : « Nouvelle conversation » devient un bouton nommé, pas un titre.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="A"></div></div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : le titre de la conversation est un sélecteur</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Dire à tout moment dans quelle conversation on est, et passer à une autre depuis cet endroit même, sans écran de plus pour les cinq dernières.</dd></div>
+              <div><dt>Idée forte</dt><dd>Sous « Tali », la ligne du rôle devient le titre de la conversation avec un chevron : « Nouvelle conversation » tant qu’elle est vide (le « New chat » du Figma), puis le début du premier message ; un clic ouvre les récentes.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Notion AI : titre de l’en-tête qui ouvre les conversations.</li><li>Claude : quelques récentes, puis « Tout l’historique ».</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Visibilité de l’état (Nielsen 1) : le titre dit où l’on est ; Hick : cinq récentes, le reste un clic plus loin ; Fitts : le menu s’ouvre sous le titre cliqué.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Sélecteur : 44 px de haut sur toute la largeur du nom ; titre en 12 px <code>text-weak</code> (10,8:1 / 10,2:1), coupé par une ellipse.</li><li>Menu : lignes de 40 px (48 px sur téléphone), 5 récentes, la conversation ouverte cochée en <code>accent-weaker</code> ; ombre légère en clair, bordure <code>border-strong</code> en sombre.</li><li>États montrés : accueil, menu sur une conversation, réponse en cours (Arrêter reste visible sous le menu), « Tout l’historique » avec suppression, chargement, vide, erreur dans le menu, 390 px.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>« Nouvelle conversation » demande deux clics, et le nom du rôle de Tali disparaît de l’en-tête ; un titre de 80 caractères ne tient pas en une ligne de 300 px, donc l’ellipse cache souvent ce qui distingue deux conversations.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>La plus proche de G2 : « Nouvelle conversation » est le titre d’une conversation vide ; elle remplace le rôle « Votre coach d’entretien » validé avec l’accueil (G6), à valider avec la designer.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="B"></div></div>
+        </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : l’accueil propose de reprendre</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Partir de ce que Léa fait vraiment : rouvrir Tali et reprendre ce qu’elle avait commencé ; l’accueil montre les trois dernières conversations sous les suggestions, l’historique complet est un clic plus loin.</dd></div>
+              <div><dt>Idée forte</dt><dd>« Nouvelle conversation » ramène à un accueil qui sert aussi de carrefour : suggestions pour commencer, « Reprendre » pour continuer ; après un rechargement de la page, la conversation de tout à l’heure est la première ligne.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Claude : quelques récentes sur l’écran d’accueil, « Tout voir ».</li><li>Cartes « Continuer » des applications de cours (Zeigarnik, <code>ux-laws.md</code>).</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Zeigarnik : ce qui est en cours se reprend d’un clic ; similarité : les reprises sont des lignes, pas des boutons comme les suggestions, parce qu’elles ouvrent une conversation au lieu de remplir le champ.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>En-tête : un seul bouton ajouté, « Nouvelle conversation », 32 px (40 px sur téléphone), absent de l’accueil.</li><li>« Reprendre » : 3 lignes de 40 px (48 px sur téléphone) séparées par un filet <code>border</code>, titre sur une ligne, heure en <code>text-weaker</code> 5,9:1 / 8,4:1 ; lien « Tout l’historique » en <code>text-link</code> 4,7:1 / 7,8:1, 24 px de haut.</li><li>Accueil complet : 496 px de contenu au-dessus du champ, il tient dans un écran de 800 px ; sous 720 px il défile.</li><li>États montrés : accueil avec reprises, conversation, nouvelle conversation pendant une réponse, chargement, erreur, aucune conversation (l’accueil d’aujourd’hui), 390 px.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Depuis une conversation, atteindre l’historique prend deux clics (Nouvelle conversation, puis Reprendre) ; l’accueil s’allonge de 150 px et passe sous le pli des petits écrans.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Garde l’en-tête du code ; « New chat with Tali » devient le bouton « Nouvelle conversation » ; ajoute à l’accueil validé (G6, piste B) une section « Reprendre » : à valider avec la designer.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="C"></div></div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste C, avec l’écran Historique de A derrière « Tout l’historique » : c’est la seule qui part de la reprise, ce que Léa fait le plus, et elle règle sans travail de plus le rechargement de la page, puisque la dernière conversation est la première ligne de l’accueil. On peut livrer en deux temps : d’abord « Nouvelle conversation » et « Reprendre » (une lecture de <code>GET /tali/conversations?limit=3</code>), puis la liste complète avec la suppression et « Effacer l’historique » ; B reste possible si la designer tient au titre de G2.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Réponse en cours : quand Léa ouvre l’historique ou une autre conversation, la réponse continue-t-elle hors de vue (le flux reste ouvert, la ligne dit « Tali répond… » avec Arrêter, comme dessiné) ou s’arrête-t-elle ? Et peut-on démarrer une nouvelle conversation pendant qu’une autre répond, ce qui ouvre deux flux sur le même budget ?</li>
+          <li>Suppression : confirmation dans la ligne (dessinée, il n’existe pas de route pour annuler) ou suppression retardée de 5 s côté web avec Annuler ? Et <code>DELETE /tali/history</code> pendant une réponse : 409 comme pour une conversation, ou la coupe-t-il en <code>tali.conversation_deleted</code> ?</li>
+          <li>Titres : une conversation commencée par une suggestion porte le texte de la suggestion, d’où deux « Que préparer pour mon entretien chez Qonto ? » dans la liste (dessiné). L’heure ou le jour suffit-il à les distinguer, ou faut-il un jour un titre généré ou le renommage (Ap1), qui demandent une route ?</li>
+          <li>Pistes A et B : garder la conversation ouverte après un rechargement (son identifiant en <code>sessionStorage</code>) ? La piste C s’en passe.</li>
+          <li>Hors de ces pistes : chercher dans l’historique (pas de route), et rattacher une conversation à sa candidature dans la liste (la liste ne renvoie pas le contexte des messages).</li>
+        </ul>
+        <h3>Choix de l’équipe</h3>
+        <p>À décider.</p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+    <script>
+      // Mockups of Tali's panel, built with the helpers of tali-fenetre (head, composer, tali, ib) so every
+      // figure is the real panel. Same persona (Léa Martin), same Qonto application, same eight conversations
+      // in every piste; today is Thursday 10 December 2026.
+      (() => {
+        // French spacing for the strings built here (fr-typo.mjs only sees static text).
+        const frTypo = (s) => s
+          .replace(/ ([?!;])/g, ' $1')
+          .replace(/ :/g, ' :')
+          .replace(/« /g, '« ').replace(/ »/g, ' »')
+          .replace(/(\d) (?=[^\d\s])/g, '$1 ');
+        const t = (fr, en) => `<span data-lang="fr">${frTypo(fr)}</span><span data-lang="en">${en}</span>`;
+        const ICON = {
+          hide: '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>',
+          plus: '<path d="M12 5v14M5 12h14"/>',
+          up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+          stop: '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>',
+          copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+          retry: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',
+          x: '<path d="M7 7l10 10M17 7L7 17"/>',
+          ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+          bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+          chat: '<path d="M5 5h14v10H9l-4 4z"/>',
+          hist: '<path d="M3.5 12a8.5 8.5 0 1 0 2.4-5.9"/><path d="M3.5 4v4h4"/><path d="M12 8v4l3 2"/>',
+          compose: '<path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5l3 3L12 15H9v-3z"/>',
+          back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+          trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+          down: '<path d="M6 9l6 6 6-6"/>',
+          right: '<path d="M9 6l6 6-6 6"/>',
+          warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+        };
+        const svg = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+        const FACE = {
+          repos: '<circle class="fd" cx="23" cy="27" r="3.4"/><circle class="fd" cx="41" cy="27" r="3.4"/><path class="fl" d="M23 39 Q32 45 41 39"/>',
+          sourire: '<path class="fl" d="M18 29 Q23 22 28 29"/><path class="fl" d="M36 29 Q41 22 46 29"/><path class="fl" d="M20 38 Q32 49 44 38"/>',
+        };
+        const tali = (size, face = 'repos') => `<span class="tali"><svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="face" width="64" height="64" rx="15"/>${FACE[face]}</svg></span>`;
+        // Icon buttons carry their name, so the audit sees what the real button would announce.
+        const ib = (k, fr, en, cls = '') => `<span class="ib ${cls}" role="img" aria-label="${fr}" title="${en}">${svg(k)}</span>`;
+        const hideBtn = () => ib('hide', 'Masquer Tali', 'Hide Tali');
+        const newBtn = () => ib('compose', 'Nouvelle conversation', 'New conversation');
+        const histBtn = (on = false) => ib('hist', 'Historique des conversations', 'Conversation history', on ? 'on' : '');
+        const role = () => `<div><p class="n">Tali</p><p class="r">${t('Votre coach d’entretien', 'Your interview coach')}</p></div>`;
+
+        // Headers: today's (A and C add buttons), the history screen's, and B's switcher.
+        const head = (buttons = '') => `<div class="hd">${tali(32)}${role()}<span class="sp"></span><span class="ibs">${buttons}${hideBtn()}</span></div>`;
+        const headHist = () => `<div class="hd sub">${ib('back', 'Retour à la conversation', 'Back to the conversation')}<p class="tl">${t('Historique', 'History')}</p><span class="sp"></span>${hideBtn()}</div>`;
+        const headB = (title, open = false) => `<div class="hd">${tali(32)}<span class="selbox${open ? ' on' : ''}"><span class="n">Tali</span><span class="st"><span class="el">${title}</span>${svg('down', 14)}</span></span>${hideBtn()}</div>`;
+
+        // The eight conversations (titles: the first message, cut at 80 characters by the server).
+        const cut = (s) => (s.length > 80 ? s.slice(0, 80).trimEnd() + '…' : s);
+        const C = {
+          c1: { fr: cut('Que préparer pour mon entretien chez Qonto samedi ? Surtout les questions techniques sur Go et PostgreSQL'), en: cut('What should I prepare for my Qonto interview on Saturday? Mostly the technical questions on Go and PostgreSQL'), w: ['14:25', '2:25 PM'] },
+          c2: { fr: 'Quelles questions poser au recruteur ?', en: 'What should I ask the recruiter?', w: ['11:02', '11:02 AM'] },
+          c3: { fr: 'Comment relancer Alan après 10 jours sans réponse ?', en: 'How do I follow up with Alan after 10 days without an answer?', w: ['18:40', '6:40 PM'] },
+          c4: { fr: 'Résumer ma feuille de route en 3 points', en: 'Sum up my roadmap in 3 points', w: ['09:15', '9:15 AM'] },
+          c5: { fr: 'Mon CV colle-t-il à l’offre Qonto ? Qu’est-ce qui manque ?', en: 'Does my CV fit the Qonto offer? What is missing?', w: ['mar.', 'Tue'] },
+          c6: { fr: 'Que préparer pour mon entretien chez Qonto ?', en: 'What should I prepare for my Qonto interview?', w: ['ven.', 'Fri'] },
+          c7: { fr: 'Un exemple STAR sur la refonte de l’API de facturation', en: 'A STAR example on rewriting the billing API', w: ['26 nov.', 'Nov 26'] },
+          c8: { fr: 'Lettre de motivation pour l’alternance chez Doctolib', en: 'Cover letter for the Doctolib apprenticeship', w: ['18 nov.', 'Nov 18'] },
+        };
+        const title = (k) => t(C[k].fr, C[k].en);
+        const when = (k) => t(...C[k].w);
+        const GROUPS = [
+          [t('Aujourd’hui', 'Today'), ['c1', 'c2']],
+          [t('Hier', 'Yesterday'), ['c3', 'c4']],
+          [t('7 derniers jours', 'Previous 7 days'), ['c5', 'c6']],
+          [t('30 derniers jours', 'Previous 30 days'), ['c7', 'c8']],
+        ];
+        const answering = () => t('Tali répond…', 'Tali is answering…');
+        const stopBtn = () => `<span class="btn ghost sm">${svg('stop', 14)}${t('Arrêter', 'Stop')}</span>`;
+
+        // One row of the history list. o: { cur, hov, live, confirm, busy }
+        const row = (k, o = {}) => {
+          if (o.confirm) return `<div class="cf"><p>${t(`Supprimer « ${C[k].fr} » ?`, `Delete “${C[k].en}”?`)}</p><p class="m">${t('Elle ne pourra pas être récupérée.', 'It can’t be recovered.')}</p><div class="bt"><span class="btn ghost">${t('Annuler', 'Cancel')}</span><span class="btn danger">${t('Supprimer', 'Delete')}</span></div></div>`;
+          const meta = o.live ? `<span class="live"><span class="m">${answering()}</span>${stopBtn()}</span>` : `<span class="m">${when(k)}</span>`;
+          const r = `<div class="hr${o.cur ? ' cur' : ''}${o.hov ? ' hov' : ''}"><div class="ht"><span class="tt">${title(k)}</span>${meta}</div>${ib('trash', 'Supprimer la conversation', 'Delete conversation', `trash${o.busy ? ' show' : ''}`)}</div>`;
+          if (!o.busy) return r;
+          return r + `<div class="cf"><p>${t('Tali répond encore dans cette conversation.', 'Tali is still answering in this conversation.')}</p><p class="m">${t('Arrêtez la réponse pour pouvoir la supprimer.', 'Stop the answer to delete it.')}</p><div class="bt"><span class="btn ghost">${t('Annuler', 'Cancel')}</span><span class="btn ghost">${svg('stop', 14)}${t('Arrêter la réponse', 'Stop the answer')}</span></div></div>`;
+        };
+        const list = (state = {}, groups = GROUPS) => `<div class="hl">${groups.map(([g, ks]) => `<p class="grp">${g}</p>${ks.map((k) => row(k, state[k])).join('')}`).join('')}</div>`;
+        const footer = (confirm = false) => confirm
+          ? `<div class="hf"><div class="cf"><p>${t('Effacer tout l’historique ?', 'Clear all history?')}</p><p class="m">${t('Toutes vos conversations avec Tali seront supprimées, sans retour possible.', 'All your conversations with Tali will be deleted. This can’t be undone.')}</p><div class="bt"><span class="btn ghost">${t('Annuler', 'Cancel')}</span><span class="btn danger">${t('Tout effacer', 'Clear all')}</span></div></div></div>`
+          : `<div class="hf"><span class="lk danger">${svg('trash', 16)}${t('Effacer l’historique', 'Clear history')}</span><span class="m">${t('Tali garde une conversation 30 jours après votre dernier message.', 'Tali keeps a conversation for 30 days after your last message.')}</span></div>`;
+        const histPanel = (inner, { cls = '', foot = footer() } = {}) => `<div class="tp ${cls}">${headHist()}${inner}${foot}</div>`;
+
+        // Shared states of the list
+        const skeleton = (n = 5) => `<div class="hl" aria-busy="true"><div class="skr"><span class="sk" style="width:30%"></span></div>${Array.from({ length: n }, (_, i) => `<div class="skr"><span class="sk" style="width:${[88, 64, 76, 58, 82][i % 5]}%"></span><span class="sk" style="width:18%"></span></div>`).join('')}</div>`;
+        const illus = () => `<svg class="ill" width="88" height="64" viewBox="0 0 88 64" aria-hidden="true"><rect class="a" x="18" y="4" width="62" height="36" rx="8"/><rect class="b" x="6" y="20" width="62" height="36" rx="8"/><path class="d" d="M18 33h30M18 43h18"/><circle class="c" cx="58" cy="44" r="5"/></svg>`;
+        const empty = () => `<div class="state">${illus()}<b>${t('Pas encore de conversation', 'No conversations yet')}</b><p>${t('Vos échanges avec Tali s’affichent ici. Il les garde 30 jours après votre dernier message.', 'Your chats with Tali show up here. Tali keeps them for 30 days after your last message.')}</p><span class="btn primary">${t('Poser une question à Tali', 'Ask Tali a question')}</span></div>`;
+        const error = () => `<div class="state"><span class="warn">${svg('warn', 24)}</span><b>${t('L’historique n’a pas pu être chargé', 'Your history couldn’t be loaded')}</b><p>${t('Vérifiez votre connexion, puis réessayez. Vos conversations ne sont pas perdues.', 'Check your connection, then try again. Your conversations are not lost.')}</p><span class="btn ghost">${svg('retry', 16)}${t('Réessayer', 'Try again')}</span></div>`;
+
+        // The conversation and the welcome, as in tali-fenetre
+        const scope = () => `<span class="chip">${svg('bag', 14)}${t('Candidature · Qonto', 'Application · Qonto')}<span class="x" role="img" aria-label="Retirer Qonto">${svg('x', 14)}</span></span>`;
+        const send = (state) => state === 'stop'
+          ? `<span class="send" role="img" aria-label="Arrêter la réponse" title="Stop">${svg('stop')}</span>`
+          : `<span class="send${state === 'off' ? ' off' : ''}" role="img" aria-label="Envoyer" title="Send">${svg('up')}</span>`;
+        const composer = (state = 'off') => `<div class="ctx"><span class="k">${t('Tali lit', 'Tali reads')}</span>${scope()}</div><div class="cmp"><div class="tx ph">${t('Posez une question à Tali…', 'Ask Tali a question…')}</div><div class="bar"><span class="sp"></span>${send(state)}</div></div>`;
+        const welcome = () => `<div class="wel">${tali(56, 'sourire')}<h5>${t('Bonjour, je suis Tali', 'Hi, I’m Tali')}</h5><p>${t('Votre coach IA. Je vous aide à préparer vos entretiens, question par question.', 'Your AI coach. I help you prepare your interviews, one question at a time.')}</p></div>`;
+        const suggestions = () => `<div><p class="lab">${t('Pour Qonto, samedi 12 déc., 14:25', 'For Qonto, Sat, Dec 12, 2:25 PM')}</p><span class="sugg">${t('Que préparer pour mon entretien chez Qonto ?', 'What should I prepare for my Qonto interview?')}</span><span class="sugg">${t('Quelles questions poser au recruteur ?', 'What should I ask the recruiter?')}</span><span class="sugg">${t('Résumer ma feuille de route en 3 points', 'Sum up my roadmap in 3 points')}</span></div>`;
+        const acts = () => `<div class="acts">${ib('copy', 'Copier la réponse', 'Copy', 'sm')}${ib('retry', 'Réessayer', 'Try again', 'sm')}</div>`;
+        const convC5 = () => `<div class="me"><div class="bub">${title('c5')}</div></div><div class="ai">${tali(24)}<div>
+            <p>${t('Plutôt oui : 4 des 6 compétences de l’offre sont dans votre CV.', 'Mostly yes: 4 of the 6 skills in the offer are in your CV.')}</p>
+            <p>${t('Il manque Kubernetes et une expérience des paiements. Pour l’entretien, préparez un exemple où vous avez fiabilisé un service, et dites ce que vous savez déjà de Kubernetes, même en projet.', 'Kubernetes and payments experience are missing. For the interview, prepare an example where you made a service more reliable, and say what you already know of Kubernetes, even from a project.')}</p>
+            ${acts()}</div></div>`;
+        const convC1 = () => `<div class="me"><div class="bub">${t('Que préparer pour mon entretien chez Qonto samedi ? Surtout les questions techniques sur Go et PostgreSQL.', 'What should I prepare for my Qonto interview on Saturday? Mostly the technical questions on Go and PostgreSQL.')}</div></div><div class="ai">${tali(24)}<div>
+            <p>${t('Pour un poste backend junior chez Qonto, attendez-vous à trois blocs : un exercice en Go, des questions sur PostgreSQL (index, transactions), puis un échange sur un projet que vous avez mené.', 'For a junior backend role at Qonto, expect three parts: a Go exercise, questions on PostgreSQL (indexes, transactions), then a talk about a project you led.')}</p>
+            <div class="think">${t('Tali écrit…', 'Tali is writing…')}</div></div></div>`;
+        const panel = (hd, body, foot, cls = '') => `<div class="tp ${cls}">${hd}<div class="body">${body}</div><div class="ft">${foot}</div></div>`;
+        const fig = (cap, h, cls = '') => `<figure class="${cls}">${h}<figcaption>${cap}</figcaption></figure>`;
+        // Desktop: the applications page in its window, the panel beside it.
+        const desk = (tp) => `<div class="desk"><div class="pg"><div class="win"><h4>${t('Candidatures', 'Applications')}</h4><p>${t('5 candidatures, 1 entretien à venir', '5 applications, 1 upcoming interview')}</p><div class="card"><b>Qonto</b><span>${t('Ingénieur logiciel backend (Go)', 'Backend software engineer (Go)')}</span><span>${t('Entretien le 12 déc. 2026', 'Interview on Dec 12, 2026')}</span></div></div></div>${tp}</div>`;
+
+        // B: the switcher's menu
+        const mrow = (k, o = {}) => `<div class="mr${o.cur ? ' cur' : ''}"><span class="el">${title(k)}</span>${o.live ? `<span class="m">${answering()}</span>` : `<span class="m">${when(k)}</span>`}${o.cur ? `<span class="ok">${svg('ok', 16)}</span>` : ''}</div>`;
+        const menu = (inner, { newCur = false, all = true } = {}) => `<div class="menu" role="presentation"><div class="mr strong${newCur ? ' cur' : ''}">${svg('compose')}<span class="el">${t('Nouvelle conversation', 'New conversation')}</span>${newCur ? `<span class="ok">${svg('ok', 16)}</span>` : ''}</div><hr>${inner}${all ? `<hr><div class="mr">${svg('hist')}<span class="el">${t('Tout l’historique', 'All history')}</span>${svg('right', 16)}</div>` : ''}</div>`;
+        const recent = (o = {}) => `<p class="cap">${t('Récentes', 'Recent')}</p>${['c1', 'c2', 'c3', 'c4', 'c5'].map((k) => mrow(k, o[k])).join('')}`;
+        const panelB = (hd, body, foot, extra, cls = '') => `<div class="tp ${cls}">${hd}<div class="body">${body}</div><div class="ft">${foot}</div>${extra}</div>`;
+
+        // C: "Reprendre" on the welcome
+        const resume = (o = {}) => {
+          const headRow = `<div class="rph"><p class="lab">${t('Reprendre une conversation', 'Continue a conversation')}</p>${o.err || o.loading ? '' : `<span class="lk">${t('Tout l’historique', 'All history')}</span>`}</div>`;
+          if (o.loading) return `<div aria-busy="true">${headRow}${[70, 85, 60].map((w) => `<div class="rr"><span class="sk" style="width:${w}%"></span></div>`).join('')}</div>`;
+          if (o.err) return `<div>${headRow}<div class="rr"><span class="warn">${svg('warn', 16)}</span><span class="m" style="flex:1">${t('Vos conversations n’ont pas pu être chargées.', 'Your conversations couldn’t be loaded.')}</span><span class="lk">${t('Réessayer', 'Try again')}</span></div></div>`;
+          const ks = o.keys || ['c1', 'c2', 'c3'];
+          return `<div>${headRow}<div>${ks.map((k, i) => `<div class="rr${o.hov === i ? ' hov' : ''}">${svg('chat', 16)}<span class="el">${title(k)}</span>${o.live === i ? `<span class="m">${answering()}</span>` : `<span class="m">${when(k)}</span>`}</div>`).join('')}</div></div>`;
+        };
+
+        const MOCKS = {
+          A: [
+            fig(t('Ordinateur, 1440 px : « Nouvelle conversation » et « Historique » à gauche de Masquer Tali', 'Desktop, 1440 px: “New conversation” and “History” left of Hide Tali'),
+              desk(panel(head(newBtn() + histBtn()), convC5(), composer(), 'tall')), 'wide'),
+            fig(t('Historique : quatre groupes, la conversation ouverte surlignée, Supprimer au survol', 'History: four groups, the open conversation highlighted, Delete on hover'),
+              histPanel(list({ c1: { cur: true }, c4: { hov: true } }))),
+            fig(t('Supprimer une conversation : confirmation dans la ligne (Annuler a le focus)', 'Delete a conversation: confirmation in the row (Cancel has focus)'),
+              histPanel(list({ c1: { cur: true }, c4: { confirm: true } }))),
+            fig(t('Effacer l’historique : confirmation en bas de la liste', 'Clear history: confirmation at the bottom of the list'),
+              histPanel(list({ c1: { cur: true } }), { foot: footer(true) })),
+            fig(t('Ouvert pendant une réponse : Arrêter sur la ligne, suppression bloquée avec la raison', 'Opened while Tali answers: Stop on the row, deletion blocked with the reason'),
+              histPanel(list({ c1: { cur: true, live: true, busy: true } }))),
+            fig(t('Chargement : des lignes fantômes à la place de la liste', 'Loading: placeholder rows instead of the list'), histPanel(skeleton(), { cls: 'short' })),
+            fig(t('Aucune conversation', 'No conversations'), histPanel(empty(), { cls: 'short', foot: '' })),
+            fig(t('Erreur de chargement', 'Loading error'), histPanel(error(), { cls: 'short', foot: '' })),
+            fig(t('Téléphone, 390 px : Supprimer toujours visible, 40 px', 'Phone, 390 px: Delete always visible, 40 px'),
+              histPanel(list({ c1: { cur: true } }), { cls: 'phone' }), 'ph'),
+          ],
+          B: [
+            fig(t('Ordinateur, 1440 px : une conversation vide s’appelle « Nouvelle conversation »', 'Desktop, 1440 px: an empty conversation is called “New conversation”'),
+              desk(panel(headB(t('Nouvelle conversation', 'New conversation')), welcome() + suggestions(), composer(), 'tall')), 'wide'),
+            fig(t('Le titre ouvert : « Nouvelle conversation », les 5 récentes, « Tout l’historique »', 'The title opened: “New conversation”, the 5 most recent, “All history”'),
+              panelB(headB(title('c5'), true), convC5(), composer(), menu(recent({ c5: { cur: true } })))),
+            fig(t('Pendant une réponse : la ligne dit « Tali répond… », Arrêter reste sous le menu', 'While Tali answers: the row says “Tali is answering…”, Stop stays below the menu'),
+              panelB(headB(title('c1'), true), convC1(), composer('stop'), menu(recent({ c1: { cur: true, live: true } })))),
+            fig(t('« Tout l’historique » : l’écran de la piste A, ici une suppression', '“All history”: piste A’s screen, here a deletion'),
+              histPanel(list({ c5: { cur: true }, c3: { confirm: true } }))),
+            fig(t('Menu en chargement', 'Menu loading'),
+              panelB(headB(t('Nouvelle conversation', 'New conversation'), true), '', composer(), menu(skeleton(3), { newCur: true, all: false }), 'short')),
+            fig(t('Menu sans conversation', 'Menu with no conversations'),
+              panelB(headB(t('Nouvelle conversation', 'New conversation'), true), '', composer(), menu(`<p class="note">${t('Vos conversations apparaîtront ici. Tali les garde 30 jours après votre dernier message.', 'Your conversations will show up here. Tali keeps them for 30 days after your last message.')}</p>`, { newCur: true, all: false }), 'short')),
+            fig(t('Menu en erreur', 'Menu error'),
+              panelB(headB(t('Nouvelle conversation', 'New conversation'), true), '', composer(), menu(`<div class="mr"><span class="warn">${svg('warn', 16)}</span><span class="m" style="flex:1">${t('Vos conversations n’ont pas pu être chargées.', 'Your conversations couldn’t be loaded.')}</span><span class="lk">${t('Réessayer', 'Try again')}</span></div>`, { newCur: true, all: false }), 'short')),
+            fig(t('Téléphone, 390 px : le menu sur toute la largeur, lignes de 48 px', 'Phone, 390 px: the menu full width, 48 px rows'),
+              panelB(headB(title('c5'), true), convC5(), composer(), menu(recent({ c5: { cur: true } })), 'phone'), 'ph'),
+          ],
+          C: [
+            fig(t('Ordinateur, 1440 px : l’accueil, puis « Reprendre une conversation » avec les 3 dernières', 'Desktop, 1440 px: the welcome, then “Continue a conversation” with the last 3'),
+              desk(panel(head(), welcome() + suggestions() + resume({ hov: 0 }), composer(), 'tall')), 'wide'),
+            fig(t('Dans une conversation : un seul bouton ajouté, « Nouvelle conversation »', 'In a conversation: one button added, “New conversation”'),
+              panel(head(newBtn()), convC5(), composer())),
+            fig(t('« Nouvelle conversation » pendant une réponse : elle continue, sa ligne le dit', '“New conversation” while Tali answers: it goes on, its row says so'),
+              panel(head(), welcome() + suggestions() + resume({ live: 0 }), composer(), 'tall')),
+            fig(t('Bas de l’accueil, chargement : les suggestions n’attendent pas', 'Bottom of the welcome, loading: the suggestions don’t wait'),
+              panel(head(), suggestions() + resume({ loading: true }), composer(), 'short')),
+            fig(t('Bas de l’accueil, erreur : une ligne, Réessayer', 'Bottom of the welcome, error: one row, Try again'),
+              panel(head(), suggestions() + resume({ err: true }), composer(), 'short')),
+            fig(t('Aucune conversation : pas de section, l’accueil d’aujourd’hui', 'No conversations: no section, today’s welcome'),
+              panel(head(), welcome() + suggestions(), composer(), 'short')),
+            fig(t('Téléphone, 390 px : l’accueil avec les reprises, lignes de 48 px', 'Phone, 390 px: the welcome with the conversations to continue, 48 px rows'),
+              panel(head(), welcome() + suggestions() + resume(), composer(), 'phone'), 'ph'),
+            fig(t('« Tout l’historique » : l’écran de la piste A ; la flèche ramène à l’accueil', '“All history”: piste A’s screen; the arrow goes back to the welcome'),
+              histPanel(list({}), { cls: 'phone' }), 'ph'),
+          ],
+        };
+        document.querySelectorAll('[data-mock]').forEach((el) => { el.innerHTML = MOCKS[el.dataset.mock].join(''); });
+      })();
+    </script>
+  </body>
+</html>
