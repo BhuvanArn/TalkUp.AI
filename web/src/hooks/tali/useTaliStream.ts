@@ -21,6 +21,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export interface TaliNotice {
   /** The server's code; absent for a generic failure (network, 400, 500). */
   code?: TaliErrorCode;
+  /** What was refused: a question (back in the field) or Réessayer */
+  action?: TaliStreamRequest['action'];
 }
 
 interface Options {
@@ -46,6 +48,13 @@ const nowIso = () => new Date().toISOString();
 
 let localId = 0;
 const nextLocalId = (role: string) => `local-${role}-${(localId += 1)}`;
+
+/**
+ * A message shown before the server gave it an id: stopped or failed before
+ * the stream started, it may never have reached the server.
+ */
+export const isLocalTaliMessage = (message: TaliMessage) =>
+  message.messageId.startsWith('local-');
 
 /**
  * Tali's answer stream (docs/architecture/tali-agent.md §12): sends a message
@@ -174,18 +183,28 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
           patchMessage(id, answerId, (m) => ({ ...m, status: 'error' }));
         return true;
       } catch (error) {
+        // Once the last event arrived, its status stands: Stop or a dropped
+        // connection in the moment before the stream closes changes nothing.
         if (isAbort(error)) {
-          patchMessage(id, answerId, (m) => ({ ...m, status: 'stopped' }));
+          if (!ended)
+            patchMessage(id, answerId, (m) => ({ ...m, status: 'stopped' }));
           return true;
         }
         if (error instanceof TaliHttpError) {
-          setNotice({ code: error.code });
+          setNotice({ code: error.code, action: request.action });
           // A conversation deleted elsewhere, or purged: start a new one.
-          if (error.code === 'tali.not_found') setConversationId(null);
+          if (error.code === 'tali.not_found') {
+            queryClient.removeQueries({
+              queryKey: TALI_KEYS.conversation(id),
+            });
+            if (useTaliStore.getState().conversationId === id)
+              setConversationId(null);
+          }
           return false;
         }
         // The stream broke after it started (network): keep what arrived.
-        patchMessage(id, answerId, (m) => ({ ...m, status: 'error' }));
+        if (!ended)
+          patchMessage(id, answerId, (m) => ({ ...m, status: 'error' }));
         return true;
       } finally {
         abortRef.current = null;
@@ -260,7 +279,11 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
           queryClient.removeQueries({ queryKey: TALI_KEYS.conversation(id) });
           if (useTaliStore.getState().conversationId === id)
             setConversationId(null);
-        } else if (!ok && before)
+        } else if (
+          !ok &&
+          before &&
+          queryClient.getQueryData(TALI_KEYS.conversation(id))
+        )
           queryClient.setQueryData(TALI_KEYS.conversation(id), before);
         return ok;
       } finally {
@@ -301,7 +324,9 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
         { action: 'regenerate' },
         { answer: answer.messageId },
       );
-      if (!ok) queryClient.setQueryData(TALI_KEYS.conversation(id), before);
+      // Restored unless the conversation is gone (removed on `not_found`).
+      if (!ok && queryClient.getQueryData(TALI_KEYS.conversation(id)))
+        queryClient.setQueryData(TALI_KEYS.conversation(id), before);
     } finally {
       busyRef.current = false;
       setStreamingId(null);

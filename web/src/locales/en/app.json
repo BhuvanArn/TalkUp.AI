@@ -197,7 +197,9 @@
     "errors": {
       "busy": "Tali is already answering in this conversation. Wait for the answer to finish.",
       "deleted": "This conversation was deleted while Tali was answering.",
+      "gone": "This conversation no longer exists.",
       "notFound": "This conversation no longer exists. Your question is back in the field: send it to start a new one.",
+      "nothingToRegenerate": "There is no question to answer again in this conversation.",
       "quota": "You have reached today’s limit with Tali. It resets tomorrow.",
       "rateLimited": "Too many messages at once. Wait a minute, then try again.",
       "shutdown": "Tali restarted while answering. Try again.",
@@ -238,6 +240,7 @@
         "week": "Previous 7 days",
         "yesterday": "Yesterday"
       },
+      "loadError": "This conversation couldn’t be loaded.",
       "more": "Show more",
       "newConversation": "New conversation",
       "resume": {
@@ -246,8 +249,8 @@
         "label": "Continue a conversation"
       },
       "retention": "Tali keeps a conversation for 30 days after your last message.",
-      "title": "History",
-      "stop": "Stop"
+      "stop": "Stop",
+      "title": "History"
     },
     "input": {
       "label": "Chat message input",

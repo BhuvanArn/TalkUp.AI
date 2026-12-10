@@ -13,8 +13,18 @@ const ERROR_KEYS: Partial<Record<TaliErrorCode, ParseKeys<'app'>>> = {
   'tali.conversation_deleted': 'chat.errors.deleted',
   'tali.shutdown': 'chat.errors.shutdown',
   'tali.not_found': 'chat.errors.notFound',
+  'tali.nothing_to_regenerate': 'chat.errors.nothingToRegenerate',
 };
 
-/** The i18n key of an error, generic when the code is unknown or absent. */
-export const taliErrorKey = (code?: TaliErrorCode): ParseKeys<'app'> =>
-  (code && ERROR_KEYS[code]) || 'chat.error';
+/**
+ * The i18n key of an error, generic when the code is unknown or absent.
+ * `notFound` says the question is back in the field: not after Réessayer,
+ * which puts nothing there.
+ */
+export const taliErrorKey = (
+  code?: TaliErrorCode,
+  action?: 'messages' | 'regenerate',
+): ParseKeys<'app'> =>
+  code === 'tali.not_found' && action === 'regenerate'
+    ? 'chat.errors.gone'
+    : (code && ERROR_KEYS[code]) || 'chat.error';
