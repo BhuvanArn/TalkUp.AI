@@ -546,6 +546,11 @@ describe('ChatWidget', () => {
     expect(input).toHaveValue('hi');
     // Nothing was saved: the question is not in the conversation.
     expect(screen.getByRole('log')).not.toHaveTextContent('hi');
+    // The conversation created for it is empty: back to the welcome.
+    expect(useTaliStore.getState().conversationId).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Hi, I’m Tali' }),
+    ).toBeInTheDocument();
   });
 
   it('shows the generic error when the conversation cannot be created', async () => {
@@ -774,7 +779,7 @@ describe('ChatWidget', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'Your conversations couldn’t be loaded.',
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
       expect(
         await screen.findByRole('button', { name: /Prepare Qonto/ }),
       ).toBeInTheDocument();

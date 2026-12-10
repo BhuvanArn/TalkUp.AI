@@ -203,10 +203,10 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
       setNotice(null);
       try {
         let id = conversationId;
+        const created = !id;
         if (!id) {
           try {
-            const created = await createTaliConversation();
-            id = created.conversationId;
+            id = (await createTaliConversation()).conversationId;
           } catch (error) {
             setNotice({ code: codeOf(error) });
             return false;
@@ -254,7 +254,13 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
           },
           { user: user.messageId, answer: answer.messageId },
         );
-        if (!ok && before)
+        if (!ok && created) {
+          // The conversation this message created stays empty (the server
+          // purges it within 24 h): back to the welcome, as before sending.
+          queryClient.removeQueries({ queryKey: TALI_KEYS.conversation(id) });
+          if (useTaliStore.getState().conversationId === id)
+            setConversationId(null);
+        } else if (!ok && before)
           queryClient.setQueryData(TALI_KEYS.conversation(id), before);
         return ok;
       } finally {
