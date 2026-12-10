@@ -43,7 +43,7 @@ describe('formatHistoryWhen', () => {
   it('is as short as its group allows', () => {
     expect(formatHistoryWhen(at(10, 14), now, 'fr-FR')).toBe('14:00');
     expect(formatHistoryWhen(at(9, 9), now, 'fr-FR')).toBe('09:00');
-    expect(formatHistoryWhen(at(8), now, 'fr-FR')).toBe('mar.');
-    expect(formatHistoryWhen(at(1), now, 'en-US')).toBe('Dec 1');
+    expect(formatHistoryWhen(at(8), now, 'fr-FR')).toBe('mar. 10:00');
+    expect(formatHistoryWhen(at(1), now, 'en-US')).toBe('Dec 1 10:00 AM');
   });
 });

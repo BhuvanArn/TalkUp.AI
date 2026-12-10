@@ -41,9 +41,10 @@ export const groupConversations = (
 };
 
 /**
- * When a conversation was last active, as short as its group allows: the time
- * today and yesterday, the weekday within a week, the date beyond. With two
- * conversations of the same title, this is what tells them apart.
+ * When a conversation was last active: the time today and yesterday, with the
+ * weekday within a week, with the date beyond (Bhuvan's choice: date and time,
+ * always). With two conversations of the same title, this is what tells them
+ * apart.
  */
 export const formatHistoryWhen = (
   iso: string,
@@ -51,19 +52,20 @@ export const formatHistoryWhen = (
   intlLocale: string,
 ): string => {
   const date = new Date(iso);
+  const time = date.toLocaleTimeString(intlLocale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   switch (historyGroupOf(iso, now)) {
     case 'today':
     case 'yesterday':
-      return date.toLocaleTimeString(intlLocale, {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      return time;
     case 'week':
-      return date.toLocaleDateString(intlLocale, { weekday: 'short' });
+      return `${date.toLocaleDateString(intlLocale, { weekday: 'short' })} ${time}`;
     default:
-      return date.toLocaleDateString(intlLocale, {
+      return `${date.toLocaleDateString(intlLocale, {
         day: 'numeric',
         month: 'short',
-      });
+      })} ${time}`;
   }
 };
