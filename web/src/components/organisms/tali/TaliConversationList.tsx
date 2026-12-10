@@ -1,14 +1,13 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { useLocale } from '@/hooks/i18n/useLocale';
-import { TALI_KEYS, useTaliConversations } from '@/services/tali/hooks';
 import {
-  deleteTaliConversation,
-  deleteTaliHistory,
-} from '@/services/tali/http';
+  useClearTaliHistory,
+  useDeleteTaliConversation,
+  useTaliConversations,
+} from '@/services/tali/hooks';
 import type { TaliConversationSummary } from '@/services/tali/types';
 import { formatHistoryWhen, groupConversations } from '@/utils/taliHistory';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -39,7 +38,7 @@ const Confirm = ({
   children: React.ReactNode;
   onCancel: () => void;
 }) => {
-  const { t } = useTranslation('app');
+  const { t } = useTranslation('common');
   const cancelRef = useRef<HTMLButtonElement>(null);
   // Cancel has the focus: Enter on a confirmation never deletes by mistake.
   useEffect(() => cancelRef.current?.focus(), []);
@@ -67,7 +66,7 @@ const Confirm = ({
           size="sm"
           onClick={onCancel}
         >
-          {t('chat.history.delete.cancel')}
+          {t('actions.cancel')}
         </Button>
         {children}
       </div>
@@ -97,9 +96,8 @@ export const TaliConversationList = ({
   onNew,
   onDeleted,
 }: TaliConversationListProps) => {
-  const { t } = useTranslation('app');
+  const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
-  const queryClient = useQueryClient();
   const list = useTaliConversations({ enabled: true });
   const [confirming, setConfirming] = useState<string | 'all' | null>(null);
   const [failed, setFailed] = useState(false);
@@ -109,23 +107,12 @@ export const TaliConversationList = ({
   const afterDelete = (id: string | 'all') => {
     setConfirming(null);
     setFailed(false);
-    if (id === 'all')
-      queryClient.removeQueries({ queryKey: ['tali', 'conversation'] });
-    else queryClient.removeQueries({ queryKey: TALI_KEYS.conversation(id) });
-    queryClient.invalidateQueries({ queryKey: TALI_KEYS.conversations });
     onDeleted(id);
   };
 
-  const removeOne = useMutation({
-    mutationFn: (id: string) => deleteTaliConversation(id),
-    onSuccess: (_, id) => afterDelete(id),
-    onError: () => setFailed(true),
-  });
-  const removeAll = useMutation({
-    mutationFn: () => deleteTaliHistory(),
-    onSuccess: () => afterDelete('all'),
-    onError: () => setFailed(true),
-  });
+  const removeOne = useDeleteTaliConversation();
+  const removeAll = useClearTaliHistory();
+  const onError = () => setFailed(true);
 
   const cancel = (id: string | 'all') => {
     setConfirming(null);
@@ -179,7 +166,7 @@ export const TaliConversationList = ({
               className="mt-1 shrink-0"
             >
               <Icon icon="stop" size="xs" color="inherit" />
-              {t('chat.input.stop')}
+              {t('chat.history.stop')}
             </Button>
           )}
           <Button
@@ -216,7 +203,7 @@ export const TaliConversationList = ({
                 onClick={onStop}
               >
                 <Icon icon="stop" size="xs" color="inherit" />
-                {t('chat.input.stop')}
+                {t('chat.history.stop')}
               </Button>
             </Confirm>
           ) : (
@@ -231,9 +218,14 @@ export const TaliConversationList = ({
                 color="error"
                 size="sm"
                 loading={removeOne.isPending}
-                onClick={() => removeOne.mutate(c.conversationId)}
+                onClick={() =>
+                  removeOne.mutate(c.conversationId, {
+                    onSuccess: () => afterDelete(c.conversationId),
+                    onError,
+                  })
+                }
               >
-                {t('chat.history.delete.confirm')}
+                {t('common:actions.delete')}
               </Button>
             </Confirm>
           ))}
@@ -324,7 +316,7 @@ export const TaliConversationList = ({
           className="mt-2"
         >
           {error && <Icon icon="retry" size="sm" color="inherit" />}
-          {t(error ? 'chat.answer.retry' : 'chat.history.empty.action')}
+          {error ? t('common:actions.retry') : t('chat.history.empty.action')}
         </Button>
       </div>
     );
@@ -367,7 +359,13 @@ export const TaliConversationList = ({
         {confirming === 'all' ? (
           <Confirm
             title={t('chat.history.clear.title')}
-            body={t('chat.history.clear.body')}
+            body={
+              // An answer being written is not kept once its conversation is
+              // gone (§6 of tali-agent.md): say so, rather than let it vanish.
+              streamingId
+                ? `${t('chat.history.clear.body')} ${t('chat.history.clear.bodyBusy')}`
+                : t('chat.history.clear.body')
+            }
             onCancel={() => cancel('all')}
           >
             <Button
@@ -376,7 +374,12 @@ export const TaliConversationList = ({
               color="error"
               size="sm"
               loading={removeAll.isPending}
-              onClick={() => removeAll.mutate()}
+              onClick={() =>
+                removeAll.mutate(undefined, {
+                  onSuccess: () => afterDelete('all'),
+                  onError,
+                })
+              }
             >
               {t('chat.history.clear.confirm')}
             </Button>
