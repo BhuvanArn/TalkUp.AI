@@ -1,7 +1,7 @@
 import type { AxiosRequestConfig } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import axiosInstance from './axiosInstance';
+import axiosInstance, { refreshSession } from './axiosInstance';
 
 /**
  * Drives the real interceptor with only the transport (adapter) swapped, so the
@@ -89,5 +89,47 @@ describe('axiosInstance 401 handling', () => {
     expect(requested).toEqual(['/v1/api/auth/status']);
     expect(requested.some((u) => u.includes('/refresh'))).toBe(false);
     expect(assigned).toEqual([]);
+  });
+
+  it('runs one refresh for parallel 401s and for refreshSession, then retries each request once', async () => {
+    setLocation('/applications');
+    const requested: string[] = [];
+    let release: () => void = () => {};
+    const refreshed = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    axiosInstance.defaults.adapter = async (config) => {
+      const url = config.url ?? '';
+      requested.push(url);
+      if (url.includes('/refresh')) {
+        await refreshed;
+        return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+      }
+      // Each request fails once, then succeeds on its retry.
+      if (requested.filter((u) => u === url).length === 1)
+        return unauthorized(config);
+      return { data: url, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    const a = axiosInstance.get('/v1/api/a');
+    const b = axiosInstance.get('/v1/api/b');
+    const fromFetch = refreshSession();
+    await new Promise((r) => setTimeout(r, 0));
+    release();
+
+    await expect(fromFetch).resolves.toBeUndefined();
+    expect((await a).data).toBe('/v1/api/a');
+    expect((await b).data).toBe('/v1/api/b');
+    expect(requested.filter((u) => u.includes('/refresh'))).toHaveLength(1);
+  });
+
+  it('refreshSession rejects and redirects when the refresh fails', async () => {
+    const assigned = setLocation('/applications');
+    axiosInstance.defaults.adapter = (config) => unauthorized(config);
+
+    await expect(refreshSession()).rejects.toThrow();
+    expect(assigned).toEqual(['/login']);
+    // The failed refresh is not kept: the next call tries again.
+    await expect(refreshSession()).rejects.toThrow();
   });
 });
