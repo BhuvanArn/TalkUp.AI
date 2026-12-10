@@ -8,6 +8,8 @@ import { Route } from './__root';
 
 const routerStateMock = vi.fn();
 const useAuthStatusMock = vi.fn();
+const useAuthMock = vi.fn(() => ({ isAuthenticated: false }));
+const emitAuthMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => <div data-testid="outlet" />,
@@ -66,7 +68,11 @@ vi.mock('@/components/organisms/landing-nav', () => ({
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ isAuthenticated: false }),
+  useAuth: () => useAuthMock(),
+}));
+
+vi.mock('@/utils/authEmitter', () => ({
+  emit: (v: boolean) => emitAuthMock(v),
 }));
 
 vi.mock('@/contexts/NavigationContext', () => ({
@@ -98,6 +104,7 @@ describe('RootComponent not-found shell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAuthStatusMock.mockReturnValue({ data: undefined, isLoading: true });
+    useAuthMock.mockReturnValue({ isAuthenticated: false });
   });
 
   it('hides the sidebar for an anonymous visitor', () => {
@@ -202,10 +209,100 @@ describe('RootComponent not-found shell', () => {
       data: { isAuthenticated: true },
       isLoading: false,
     });
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
     render(<RootComponent />);
     expect(screen.getByTestId('sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('outlet')).toBeInTheDocument();
     expect(screen.queryByTestId('not-found')).not.toBeInTheDocument();
+    expect(screen.getByTestId('tali-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar')).toHaveAttribute(
+      'data-ask-tali',
+      'true',
+    );
+  });
+
+  // Chatting signed out would 401 and bounce to /login.
+  it('offers no Tali on an app route while signed out', () => {
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname: '/applications' },
+    });
+    render(<RootComponent />);
+    expect(screen.queryByTestId('tali-panel')).not.toBeInTheDocument();
+    expect(screen.getByTestId('sidebar')).toHaveAttribute(
+      'data-ask-tali',
+      'false',
+    );
+  });
+
+  // A broken in-app link: the 404 swaps the auth query's key and waits for it.
+  // Waiting inside the same shell keeps Tali mounted, so its conversation and
+  // the nav's state survive.
+  it('keeps the shell and Tali from an app page to a 404 and back', () => {
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname: '/applications' },
+    });
+    const { rerender } = render(<RootComponent />);
+    const tali = screen.getByTestId('tali-panel');
+
+    routerStateMock.mockReturnValue(notFoundState);
+    useAuthStatusMock.mockReturnValue({ data: undefined, isLoading: true });
+    rerender(<RootComponent />);
+    expect(screen.getByTestId('not-found-pending')).toBeInTheDocument();
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    rerender(<RootComponent />);
+    expect(screen.getByTestId('not-found')).toHaveTextContent('authed');
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname: '/applications' },
+    });
+    rerender(<RootComponent />);
+    expect(screen.getByTestId('outlet')).toBeInTheDocument();
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+  });
+
+  // Loaded straight on a 404, no guard has run: AuthContext says signed out
+  // while the query says signed in. The root tells AuthContext, as guards do,
+  // so the sidebar shows the signed-in nav beside "Ask Tali".
+  it('signs AuthContext in when a 404 is loaded while signed in', () => {
+    routerStateMock.mockReturnValue(notFoundState);
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    render(<RootComponent />);
+    expect(emitAuthMock).toHaveBeenCalledWith(true);
+  });
+
+  it('leaves AuthContext alone on a 404 when it already agrees', () => {
+    routerStateMock.mockReturnValue(notFoundState);
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
+    render(<RootComponent />);
+
+    useAuthMock.mockReturnValue({ isAuthenticated: false });
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: false },
+      isLoading: false,
+    });
+    render(<RootComponent />);
+    expect(emitAuthMock).not.toHaveBeenCalled();
   });
 
   it('leaves a matched public route on the public shell', () => {
@@ -255,6 +352,7 @@ describe('RootComponent with Tali open', () => {
 
   beforeEach(() => {
     routerStateMock.mockReturnValue(appRoute);
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
     useAuthStatusMock.mockReturnValue({
       data: { isAuthenticated: true },
       isLoading: false,

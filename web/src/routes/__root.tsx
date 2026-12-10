@@ -5,6 +5,7 @@ import { NavigationProvider } from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
 import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import useTaliStore from '@/stores/useTaliStore';
+import { emit as emitAuth } from '@/utils/authEmitter';
 import {
   Outlet,
   createRootRoute,
@@ -35,12 +36,17 @@ const PUBLIC_SHELL_PATHS = new Set<string>([
   '/verify-email',
 ]);
 
-/** Its own component so only it, not the root, re-renders on a language switch. */
-const NotFoundPending = () => {
+/**
+ * Its own component so only it, not the root, re-renders on a language switch.
+ * `inShell`: it waits inside the app shell, which already paints the page.
+ */
+const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
   const { t } = useTranslation('landing');
   return (
     <div
-      className="min-h-screen w-full bg-background"
+      className={
+        inShell ? 'h-full w-full' : 'min-h-screen w-full bg-background'
+      }
       role="status"
       aria-busy="true"
       aria-label={t('notFound.loading')}
@@ -159,6 +165,15 @@ const RootComponent = () => {
   const { isAuthenticated } = useAuth();
   const usePublicShell = PUBLIC_SHELL_PATHS.has(pathname);
 
+  // Loaded straight on a 404, the app has run no guard, so AuthContext still
+  // says signed out: the sidebar would show the public nav (Login, Register)
+  // beside a working "Ask Tali". Tell it what the query found, as the guards do.
+  const authedNotFound =
+    isNotFoundMatch && authStatus?.isAuthenticated === true;
+  useEffect(() => {
+    if (authedNotFound && !isAuthenticated) emitAuth(true);
+  }, [authedNotFound, isAuthenticated]);
+
   if (isNotFoundMatch) {
     const isAuthed = authStatus?.isAuthenticated ?? false;
 
@@ -169,6 +184,18 @@ const RootComponent = () => {
     // Only a real in-flight fetch waits — an offline/paused query falls through and
     // renders the anonymous variant rather than hanging on a blank page.
     if (authLoading) {
+      // Already signed in within the app (a broken in-app link): wait inside
+      // the same shell, so the nav keeps its state and Tali stays open with
+      // its conversation.
+      if (isAuthenticated) {
+        return (
+          <NavigationProvider>
+            <AppShell withTali>
+              <NotFoundPending inShell />
+            </AppShell>
+          </NavigationProvider>
+        );
+      }
       return <NotFoundPending />;
     }
 
