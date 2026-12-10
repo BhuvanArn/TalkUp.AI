@@ -48,7 +48,7 @@ export const ChatWidget = () => {
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   // Monotonic counter for message ids — avoids duplicate React keys when a user
   // message and its AI reply land in the same millisecond.
   const msgId = useRef(0);
