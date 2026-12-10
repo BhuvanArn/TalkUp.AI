@@ -186,7 +186,12 @@ export const ChatWidget = () => {
           onSend={handleSend}
           onClose={close}
           onPickSuggestion={pickSuggestion}
-          onRemoveScope={() => setScopeRemoved(true)}
+          // The chip's button goes with it: focus moves to the field rather
+          // than falling to the page, where Escape would no longer close Tali.
+          onRemoveScope={() => {
+            setScopeRemoved(true);
+            inputRef.current?.focus();
+          }}
           welcome={welcome}
           isTyping={isTyping}
           inputRef={inputRef}
