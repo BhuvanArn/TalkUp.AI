@@ -510,3 +510,15 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 - **Les blocs de `/ai/chat`** sont réécrits à la troisième personne en même temps (formateurs partagés).
 - **`NotesService.findOne`** répond déjà 404 pour une note d'autrui (le §2 disait 403) : rien à convertir.
 - **Langue des blocs** : le bloc `application` réutilise le constructeur de la simulation (`buildSimulationContextFromApplication`), dont les titres sont en français, alors que le reste des blocs est en anglais. C'est accepté, et sans effet sur le modèle.
+
+### Lot 3
+
+- **Création de la conversation** : au premier message, pas à l'ouverture du panneau. Ouvrir Tali sans écrire ne crée rien, et « Nouvelle conversation » revient simplement à l'accueil (`conversationId: null` dans `useTaliStore`).
+- **`refreshSession()`** : une promesse partagée remplace `isRefreshing` et `failedQueue`. L'intercepteur d'axios et le flux de Tali attendent le même refresh ; en cas d'échec, la redirection vers `/login` reste la même.
+- **Refus avant le flux** (`tali.busy`, `tali.quota_exceeded`, `tali.rate_limited`, `tali.unavailable`, 400, 500) : rien n'a été enregistré, donc le web retire la question et la réponse vides qu'il avait affichées, remet la question dans le champ (s'il est vide) et affiche le message du code. `tali.not_found` ramène aussi à une nouvelle conversation.
+- **Erreur pendant le flux** : la réponse garde le texte reçu, passe en `error` et affiche le message de son code ; Réessayer la remplace. Une réponse en `error` relue depuis le serveur n'a pas de code (il n'est pas enregistré) et affiche le message générique.
+- **Arrêter** avant `message.start` : la réponse vide est marquée `stopped` côté web ; si le serveur n'avait pas encore reçu la requête, la question n'est pas enregistrée.
+- **Clés React stables** : un message garde son identifiant local comme clé après `message.start`, pour ne pas être monté de nouveau ni relu par la zone `role="log"`.
+- **Markdown** : `breaks: true` (un retour à la ligne du modèle reste un retour à la ligne) ; `h1` à `h3` deviennent `h3`, au-delà `h4` ; un tableau devient une ligne par rangée (cellules séparées par « · ») ; une image devient son texte alternatif ; un lien externe automatique (`https://…` nu) n'affiche que son domaine. `rel` est posé par un hook de DOMPurify, pas gardé du HTML. Un lien interne passe par le routeur.
+- **Messages `tool`** : masqués jusqu'au lot 4.
+- **Retrait de `/ai/chat`** : la route, `AiService.chat`, `resolveChatContext`, le client Groq d'`AiService`, ses DTO et son `.bru`. Les formateurs que seul le chat utilisait (`formatRoadmapContext`, `formatNextInterviewContext`, `wrapContextForPrompt`) sont retirés ; `chat-context.ts` ne garde que ce que lit Tali. La surface `next-interview` du web devient un élément `application` (§5.2).
