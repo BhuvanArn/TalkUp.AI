@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
  * « Tali lit » (piste B of `tali-fenetre`): what Tali answers from, in a row
  * above the field, each element removable before sending. For now the only
  * element is the application the page shows; the documents of « Ajouter »
- * and the attached files come with the next lots of #237. With nothing to
+ * and the attached files come with the next lots of issue 237. With nothing to
  * read, the row is not shown.
  */
 interface TaliContextRowProps {

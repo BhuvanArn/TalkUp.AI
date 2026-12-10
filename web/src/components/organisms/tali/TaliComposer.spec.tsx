@@ -63,6 +63,30 @@ describe('TaliComposer', () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
+  // Touch keyboards have no Shift+Enter: Enter starts a new line there, and
+  // the button sends.
+  it('keeps Enter for a new line on a touch screen', () => {
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(pointer: coarse)',
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      const onSend = vi.fn();
+      render(<Controlled onSend={onSend} initial="Hello" />);
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(onSend).not.toHaveBeenCalled();
+      fireEvent.click(send());
+      expect(onSend).toHaveBeenCalledTimes(1);
+    } finally {
+      matchMedia.mockRestore();
+    }
+  });
+
   it('blocks sending while Tali answers, but keeps the field usable', () => {
     const onSend = vi.fn();
     render(<Controlled onSend={onSend} initial="Hello" isLoading />);

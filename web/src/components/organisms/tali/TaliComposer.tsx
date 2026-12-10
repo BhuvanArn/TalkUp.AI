@@ -1,4 +1,6 @@
+import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import React, { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,8 +10,9 @@ import { useTranslation } from 'react-i18next';
  * Tali's message field, as a card (piste B of `tali-fenetre`, with the card
  * of piste A): a field of two lines that grows up to eight before it scrolls,
  * and the send button at the bottom right. Enter sends, Shift+Enter starts a
- * new line. Sending is blocked while Tali answers, but the field stays
- * enabled so keyboard focus is not lost.
+ * new line; on a touch screen, whose keyboard has no Shift+Enter, Enter starts
+ * a new line and the button sends. Sending is blocked while Tali answers, but
+ * the field stays enabled so keyboard focus is not lost.
  *
  * The card is the field's frame: a click anywhere in it goes to the field,
  * and it takes the focus ring while the field has focus.
@@ -44,6 +47,7 @@ export const TaliComposer = ({
 }: TaliComposerProps) => {
   const { t } = useTranslation('app');
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const touch = useMediaQuery('(pointer: coarse)');
   const canSend = value.trim().length > 0 && !isLoading;
 
   const send = () => {
@@ -70,7 +74,12 @@ export const TaliComposer = ({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter while an input method composes (Japanese, Chinese…) confirms the
     // word: it must not send.
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+    if (
+      e.key === 'Enter' &&
+      !e.shiftKey &&
+      !e.nativeEvent.isComposing &&
+      !touch
+    ) {
       e.preventDefault();
       send();
     }
@@ -82,7 +91,7 @@ export const TaliComposer = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) fieldRef.current?.focus();
       }}
-      className="flex cursor-text flex-col gap-2 rounded-card border border-border-strong bg-background p-3 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent"
+      className="flex cursor-text flex-col gap-2 rounded-card border border-border-input bg-background p-3 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent"
     >
       <textarea
         ref={setRefs}
@@ -93,21 +102,24 @@ export const TaliComposer = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="block w-full resize-none bg-transparent text-body-m text-text placeholder:text-text-weaker outline-none"
+        className="block w-full resize-none bg-transparent text-body-m text-text placeholder:text-text-weakest outline-none"
         style={{ minHeight: MIN_HEIGHT, maxHeight: MAX_HEIGHT }}
       />
       <div className="flex items-center justify-end">
-        {/* design-ok: a round send button, as in the assistants users know
-            (piste A of tali-fenetre, chosen on 2026-12-09). */}
-        <button
+        {/* 40 px on a phone, 32 px from 640 px. */}
+        <Button
           type="button"
+          variant="contained"
+          color="accent"
+          size="md"
+          circled
           onClick={send}
           disabled={!canSend}
           aria-label={t('chat.input.send')}
-          className="focus-ring inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-on-accent hover:bg-accent-hover disabled:cursor-default disabled:bg-surface-raised disabled:text-text-weaker sm:size-8"
+          className="shrink-0 sm:h-8 sm:w-8"
         >
           <Icon icon="arrow-up" size="sm" color="inherit" />
-        </button>
+        </Button>
       </div>
     </div>
   );
