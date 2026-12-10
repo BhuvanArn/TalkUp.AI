@@ -113,7 +113,8 @@ export const ChatWidget = () => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      // Signed out, the panel goes: the shell must not keep a column for it.
+      // Whenever the shell drops the panel (signed out, a public page), close
+      // it so the shell keeps no column for it.
       close();
     };
   }, [close]);
