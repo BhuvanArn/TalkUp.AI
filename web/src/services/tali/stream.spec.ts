@@ -78,6 +78,15 @@ describe('readSse', () => {
       { type: 'text.delta', data: { text: 'é' } },
     ]);
   });
+
+  it('keeps a CRLF split between two chunks as one line end', async () => {
+    const events = await collect(
+      readSse(
+        bodyOf('event: text.delta\r', '\ndata: {"text":"Hi"}\r\n\r', '\n'),
+      ),
+    );
+    expect(events).toEqual([{ type: 'text.delta', data: { text: 'Hi' } }]);
+  });
 });
 
 describe('streamTali', () => {
@@ -146,10 +155,26 @@ describe('streamTali', () => {
     expect(error).toMatchObject({ status: 400, code: undefined });
   });
 
-  it('gives up when the refresh fails', async () => {
+  it('gives up when the refresh fails, as a refusal', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
     vi.mocked(refreshSession).mockRejectedValueOnce(new Error('expired'));
-    await expect(collect(request())).rejects.toThrow('expired');
+    const error = await collect(request()).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TaliHttpError);
+    expect(error).toMatchObject({ status: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns no response at all (offline) into a refusal', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const error = await collect(request()).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TaliHttpError);
+    expect(error).toMatchObject({ status: 0, code: undefined });
+  });
+
+  it('lets an abort through as an abort', async () => {
+    fetchMock.mockRejectedValueOnce(new DOMException('stop', 'AbortError'));
+    await expect(collect(request())).rejects.toMatchObject({
+      name: 'AbortError',
+    });
   });
 });

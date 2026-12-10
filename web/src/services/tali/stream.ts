@@ -72,7 +72,10 @@ export async function* readSse(
     for (;;) {
       const { value, done } = await reader.read();
       buffer += decoder.decode(value, { stream: !done });
-      // The spec allows CRLF and CR line ends as well as LF.
+      // The spec allows CRLF and CR line ends as well as LF. A CR at the end of
+      // a chunk waits for the next one: with its LF, it is one line end.
+      const held = !done && buffer.endsWith('\r') ? '\r' : '';
+      if (held) buffer = buffer.slice(0, -1);
       buffer = buffer.replace(/\r\n?/g, '\n');
       let end = buffer.indexOf('\n\n');
       while (end !== -1) {
@@ -81,6 +84,7 @@ export async function* readSse(
         if (event) yield event;
         end = buffer.indexOf('\n\n');
       }
+      buffer += held;
       if (done) break;
     }
   } finally {
@@ -112,7 +116,8 @@ export interface TaliStreamRequest {
 /**
  * Opens the stream and yields its events. A 401 before the stream refreshes
  * the session through axios's shared refresh, then tries once more. Any other
- * error before the stream throws a `TaliHttpError`; an abort throws the
+ * failure before the stream (an HTTP error, no network, a failed refresh)
+ * throws a `TaliHttpError`: nothing reached Tali. An abort throws the
  * `AbortError` of `fetch`.
  */
 export async function* streamTali({
@@ -122,7 +127,7 @@ export async function* streamTali({
   signal,
 }: TaliStreamRequest): AsyncGenerator<TaliStreamEvent> {
   const url = `${API_BASE_URL}${API_ROUTES.tali}/conversations/${encodeURIComponent(conversationId)}/${action}`;
-  const send = () =>
+  const request = () =>
     fetch(url, {
       method: 'POST',
       credentials: 'include',
@@ -133,10 +138,24 @@ export async function* streamTali({
       body: JSON.stringify(body ?? {}),
       signal,
     });
+  // No response at all (offline, DNS): the question never reached the server.
+  const send = async () => {
+    try {
+      return await request();
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError')
+        throw error;
+      throw new TaliHttpError(0);
+    }
+  };
 
   let response = await send();
   if (response.status === 401) {
-    await refreshSession();
+    try {
+      await refreshSession();
+    } catch {
+      throw new TaliHttpError(401);
+    }
     response = await send();
   }
   if (!response.ok || !response.body) {
