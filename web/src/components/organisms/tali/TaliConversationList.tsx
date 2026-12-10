@@ -102,12 +102,26 @@ export const TaliConversationList = ({
   const [confirming, setConfirming] = useState<string | 'all' | null>(null);
   const [failed, setFailed] = useState(false);
   const deleteButtons = useRef(new Map<string, HTMLButtonElement>());
+  const openButtons = useRef(new Map<string, HTMLButtonElement>());
   const clearButton = useRef<HTMLButtonElement>(null);
+  const emptyAction = useRef<HTMLButtonElement>(null);
 
-  const afterDelete = (id: string | 'all') => {
+  // The confirmation that had the focus is gone: the focus goes to the next
+  // conversation (the previous one for the last), or to the empty history.
+  // Never to the page, where Escape would no longer close Tali.
+  const afterDelete = (id: string | 'all', next?: string) => {
     setConfirming(null);
     setFailed(false);
     onDeleted(id);
+    requestAnimationFrame(() =>
+      ((next && openButtons.current.get(next)) || emptyAction.current)?.focus(),
+    );
+  };
+
+  const neighbourOf = (id: string) => {
+    const ids = (list.data ?? []).map((c) => c.conversationId);
+    const i = ids.indexOf(id);
+    return ids[i + 1] ?? ids[i - 1];
   };
 
   const removeOne = useDeleteTaliConversation();
@@ -138,6 +152,10 @@ export const TaliConversationList = ({
           }`}
         >
           <button
+            ref={(node) => {
+              if (node) openButtons.current.set(c.conversationId, node);
+              else openButtons.current.delete(c.conversationId);
+            }}
             type="button"
             onClick={() => onOpen(c.conversationId)}
             aria-current={c.conversationId === currentId ? 'true' : undefined}
@@ -218,12 +236,13 @@ export const TaliConversationList = ({
                 color="error"
                 size="sm"
                 loading={removeOne.isPending}
-                onClick={() =>
+                onClick={() => {
+                  const next = neighbourOf(c.conversationId);
                   removeOne.mutate(c.conversationId, {
-                    onSuccess: () => afterDelete(c.conversationId),
+                    onSuccess: () => afterDelete(c.conversationId, next),
                     onError,
-                  })
-                }
+                  });
+                }}
               >
                 {t('common:actions.delete')}
               </Button>
@@ -312,6 +331,7 @@ export const TaliConversationList = ({
           variant={error ? 'outlined' : 'contained'}
           color={error ? 'neutral' : 'accent'}
           size="sm"
+          ref={emptyAction}
           onClick={error ? () => list.refetch() : onNew}
           className="mt-2"
         >
