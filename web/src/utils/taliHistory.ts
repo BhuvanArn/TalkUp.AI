@@ -7,18 +7,21 @@ import type { TaliConversationSummary } from '@/services/tali/types';
  */
 export type TaliHistoryGroup = 'today' | 'yesterday' | 'week' | 'month';
 
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+// Midnight `daysAgo` days before `date`, by the calendar: a day is not always
+// 24 hours long (clock changes).
+const startOfDay = (date: Date, daysAgo = 0) =>
+  new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() - daysAgo,
+  ).getTime();
 
 /** The group of a date, in the user's own time zone. */
 export const historyGroupOf = (iso: string, now: Date): TaliHistoryGroup => {
-  const today = startOfDay(now);
   const day = startOfDay(new Date(iso));
-  if (day >= today) return 'today';
-  if (day >= today - DAY_MS) return 'yesterday';
-  if (day >= today - 7 * DAY_MS) return 'week';
+  if (day >= startOfDay(now)) return 'today';
+  if (day >= startOfDay(now, 1)) return 'yesterday';
+  if (day >= startOfDay(now, 7)) return 'week';
   return 'month';
 };
 

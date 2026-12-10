@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 
 import {
   deleteTaliConversation,
@@ -57,14 +58,24 @@ export const useClearTaliHistory = () => {
  * as it arrives, so the query never refetches on its own: it is read once,
  * when an older conversation is opened.
  */
-export const useTaliConversation = (conversationId: string | null) =>
-  useQuery({
+export const useTaliConversation = (conversationId: string | null) => {
+  const queryClient = useQueryClient();
+  const fallback = queryClient.getDefaultOptions().queries?.retry ?? 3;
+  return useQuery({
     queryKey: TALI_KEYS.conversation(conversationId ?? ''),
     queryFn: () => getTaliConversation(conversationId as string),
     enabled: !!conversationId,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    // A deleted conversation will not come back: no retry, the panel goes
+    // back to the welcome at once. Other failures retry as the app's default.
+    retry: (failures, error) => {
+      if (isAxiosError(error) && error.response?.status === 404) return false;
+      if (typeof fallback === 'function') return fallback(failures, error);
+      return typeof fallback === 'number' ? failures < fallback : fallback;
+    },
   });
+};
 
 /**
  * The history, page by page, most recent activity first. A conversation that
