@@ -8,7 +8,10 @@ import { TaliContextRow } from '@/components/organisms/tali/TaliContextRow';
 import { TaliConversationList } from '@/components/organisms/tali/TaliConversationList';
 import { TaliResume } from '@/components/organisms/tali/TaliResume';
 import { useLocale } from '@/hooks/i18n/useLocale';
-import type { TaliNotice } from '@/hooks/tali/useTaliStream';
+import {
+  type TaliNotice,
+  isLocalTaliMessage,
+} from '@/hooks/tali/useTaliStream';
 import type { TaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import { taliErrorKey } from '@/services/tali/errors';
 import type { TaliMessage } from '@/services/tali/types';
@@ -47,6 +50,10 @@ export interface TaliNavigation {
   streamingId: string | null;
   /** The conversation on screen is still loading */
   loading: boolean;
+  /** The conversation on screen could not be loaded (not a 404) */
+  loadFailed: boolean;
+  /** Loads the conversation on screen again */
+  onReload: () => void;
   onNew: () => void;
   onOpen: (conversationId: string) => void;
   onShowHistory: () => void;
@@ -178,7 +185,7 @@ export const ChatWindow = ({
   inputRef,
   nav,
 }: ChatWindowProps) => {
-  const { t } = useTranslation('app');
+  const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -193,10 +200,19 @@ export const ChatWindow = ({
     if (el) el.scrollTop = el.scrollHeight;
   };
 
+  // Focus follows the view: the history opens on its way back, and the way
+  // back lands in the field.
+  const backRef = useRef<HTMLButtonElement>(null);
+  const historyOpen = nav.view === 'history';
+  useEffect(() => {
+    if (historyOpen) backRef.current?.focus({ preventScroll: true });
+  }, [historyOpen]);
+
   // Pinned to the bottom while it was there: the conversation grows as an
   // answer streams, and its box shrinks as the field grows. The observer runs
   // after layout and before paint, so the last line never shows under the
-  // field, even for a frame.
+  // field, even for a frame. The history replaces the scroll area: back from
+  // it, the new one is observed.
   useEffect(() => {
     const scroller = scrollRef.current;
     const content = contentRef.current;
@@ -207,21 +223,14 @@ export const ChatWindow = ({
     observer.observe(scroller);
     observer.observe(content);
     return () => observer.disconnect();
-  }, []);
+  }, [historyOpen]);
 
-  // A new message (the user's question, a new answer) brings the bottom back.
+  // A new message (the user's question, a new answer), another conversation
+  // or the way back from the history bring the bottom back.
   useLayoutEffect(() => {
     atBottom.current = true;
     toBottom();
-  }, [shown.length]);
-
-  // Focus follows the view: the history opens on its way back, and the way
-  // back lands in the field.
-  const backRef = useRef<HTMLButtonElement>(null);
-  const historyOpen = nav.view === 'history';
-  useEffect(() => {
-    if (historyOpen) backRef.current?.focus({ preventScroll: true });
-  }, [historyOpen]);
+  }, [shown.length, nav.conversationId, historyOpen]);
 
   const isEmpty = shown.length === 0;
   const isWelcome = isEmpty && !nav.conversationId;
@@ -359,11 +368,14 @@ export const ChatWindow = ({
                       key={msg.localKey ?? msg.messageId}
                       message={msg}
                       timestamp={formatTime(msg.createdAt, intlLocale)}
-                      // Only the last answer can be asked again, once it has ended.
+                      // Only the last answer can be asked again, once it has
+                      // ended, and only if the server has it: one stopped
+                      // before it started may not exist there.
                       onRetry={
                         msg === last &&
                         !isStreaming &&
-                        msg.status !== 'streaming'
+                        msg.status !== 'streaming' &&
+                        !isLocalTaliMessage(msg)
                           ? onRetry
                           : undefined
                       }
@@ -371,9 +383,32 @@ export const ChatWindow = ({
                   ),
                 )}
               </div>
+              {nav.loadFailed && (
+                <div
+                  role="alert"
+                  className="mt-auto flex items-center gap-2.5 text-body-s"
+                >
+                  <Icon
+                    icon="warning"
+                    size="sm"
+                    color="inherit"
+                    className="text-error"
+                  />
+                  <span className="flex-1 text-text-weaker">
+                    {t('chat.history.loadError')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={nav.onReload}
+                    className="focus-ring min-h-6 cursor-pointer rounded-button font-semibold text-text-link hover:underline"
+                  >
+                    {t('common:actions.retry')}
+                  </button>
+                </div>
+              )}
               {notice && (
                 <p role="alert" className="mt-4 text-body-s text-error">
-                  {t(taliErrorKey(notice.code))}
+                  {t(taliErrorKey(notice.code, notice.action))}
                 </p>
               )}
             </div>
@@ -388,7 +423,8 @@ export const ChatWindow = ({
               value={inputValue}
               onChange={onInputChange}
               onSend={onSend}
-              isLoading={isStreaming}
+              // Sending also waits for the conversation to load.
+              isLoading={isStreaming || nav.loading || nav.loadFailed}
               onStop={stopHere ? onStop : undefined}
               inputRef={inputRef}
             />

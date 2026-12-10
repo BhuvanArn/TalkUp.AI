@@ -102,6 +102,8 @@ export const ChatWidget = () => {
     conversationId,
     streamingId: stream.streamingId,
     loading: !!conversationId && conversation.isPending,
+    loadFailed: !!conversationId && conversation.isError,
+    onReload: () => conversation.refetch(),
     onNew: () => goTo(null),
     onOpen: goTo,
     onShowHistory: () => setView('history'),
@@ -114,13 +116,18 @@ export const ChatWidget = () => {
 
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
-    if (!text || stream.isStreaming) return;
+    // A conversation not loaded yet (or that failed to load) has nothing to
+    // write the question and its answer into: sending waits for it.
+    const unloaded = !!conversationId && !conversation.data;
+    if (!text || stream.isStreaming || unloaded) return;
     setInputValue('');
     const accepted = await sendToTali(text, toTaliContext(welcome.context));
     // Refused before Tali answered: the question comes back to the field,
     // unless the user already started another one.
     if (!accepted && !useTaliStore.getState().draft) setInputValue(text);
   }, [
+    conversationId,
+    conversation.data,
     inputValue,
     stream.isStreaming,
     sendToTali,

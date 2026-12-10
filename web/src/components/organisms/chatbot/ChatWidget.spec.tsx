@@ -249,6 +249,46 @@ describe('ChatWidget', () => {
     expect(mockedStream).not.toHaveBeenCalled();
   });
 
+  it('puts the question back when Tali cannot be reached at all', async () => {
+    // No response (offline): the stream refuses before it starts.
+    mockedStream.mockImplementationOnce(() => {
+      throw new TaliHttpError(0);
+    });
+
+    render(<ChatWidget />);
+    openChat();
+
+    const input = screen.getByLabelText('Chat message input');
+    fireEvent.change(input, { target: { value: 'hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /could not reach Tali/,
+    );
+    expect(input).toHaveValue('hi');
+    expect(
+      screen.getByRole('heading', { name: 'Hi, I’m Tali' }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers no Try again for an answer stopped before it started', async () => {
+    mockedStream.mockImplementationOnce(() => {
+      throw new DOMException('stopped', 'AbortError');
+    });
+
+    render(<ChatWidget />);
+    openChat();
+    fireEvent.change(screen.getByLabelText('Chat message input'), {
+      target: { value: 'hi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(await screen.findByText('Answer stopped.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Try again' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('waits for the applications before showing suggestions, outside the live log', () => {
     mockedUseApplications.mockReturnValue({
       data: undefined,
@@ -870,6 +910,10 @@ describe('ChatWidget', () => {
         expect(screen.queryByText('Ask the recruiter')).not.toBeInTheDocument(),
       );
       expect(deleteTaliConversation).toHaveBeenCalledWith('k2');
+      // The focus goes to the next conversation, not to the page.
+      await waitFor(() =>
+        expect(document.activeElement).toHaveTextContent('Follow up with Alan'),
+      );
     });
 
     it('clears the whole history after a confirmation', async () => {
@@ -896,6 +940,31 @@ describe('ChatWidget', () => {
       ).toBeInTheDocument();
       expect(deleteTaliHistory).toHaveBeenCalledTimes(1);
       expect(useTaliStore.getState().conversationId).toBeNull();
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Ask Tali a question' }),
+        ).toHaveFocus(),
+      );
+    });
+
+    it('says when a conversation cannot be loaded, and waits for it to send', async () => {
+      mockedGet.mockRejectedValueOnce(new Error('500'));
+      act(() => useTaliStore.setState({ conversationId: 'k1', draft: 'hi' }));
+      render(<ChatWidget />);
+      openChat();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'This conversation couldn’t be loaded.',
+      );
+      expect(
+        screen.getByRole('button', { name: 'Send message' }),
+      ).toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByText('Go')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Send message' }),
+      ).toBeEnabled();
     });
 
     it('lets an answer go on in the background, and blocks sending until it ends', async () => {
