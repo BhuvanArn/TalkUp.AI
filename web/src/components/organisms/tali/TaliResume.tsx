@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 const RESUME_COUNT = 3;
 
 interface TaliResumeProps {
+  /** Whether Tali's panel is open: the conversations load only then */
+  enabled: boolean;
   /** The conversation Tali is answering in, if any: its row says so */
   streamingId?: string | null;
   /** Opens a conversation */
@@ -26,17 +28,18 @@ interface TaliResumeProps {
  * conversation yet, the section is not there.
  *
  * @example
- * <TaliResume onOpen={open} onShowAll={showHistory} streamingId={id} />
+ * <TaliResume enabled={isOpen} onOpen={open} onShowAll={showHistory} />
  */
 export const TaliResume = ({
+  enabled,
   streamingId,
   onOpen,
   onShowAll,
 }: TaliResumeProps) => {
-  const { t } = useTranslation('app');
+  const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
   const { data, isPending, isError, refetch } = useTaliConversations({
-    enabled: true,
+    enabled,
   });
 
   const items = (data ?? []).slice(0, RESUME_COUNT);
@@ -96,7 +99,7 @@ export const TaliResume = ({
             onClick={() => refetch()}
             className="focus-ring min-h-6 cursor-pointer rounded-button text-body-s font-semibold text-text-link hover:underline"
           >
-            {t('chat.answer.retry')}
+            {t('common:actions.retry')}
           </button>
         </div>
       ) : (

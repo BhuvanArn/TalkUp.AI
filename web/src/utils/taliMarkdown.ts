@@ -1,6 +1,8 @@
 import DOMPurify from 'dompurify';
 import { Marked, type Tokens } from 'marked';
 
+import { isInAppPath } from './in-app-path';
+
 /**
  * Markdown of Tali's answers (docs/architecture/tali-agent.md §7.6).
  *
@@ -40,7 +42,7 @@ const escapeHtml = (text: string) =>
     .replace(/'/g, '&#39;');
 
 /** An app path: `/notes`, not `//host` (protocol-relative) nor `/\host`. */
-export const isInternalPath = (href: string) => /^\/(?![/\\])/.test(href);
+export const isInternalPath = (href: string): boolean => isInAppPath(href);
 
 const domainOf = (href: string): string | null => {
   try {

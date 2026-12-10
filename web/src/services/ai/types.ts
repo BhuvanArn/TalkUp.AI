@@ -94,8 +94,9 @@ export type ChatSurface =
   | 'next-interview';
 
 /**
- * The current page's context — identifiers only. The server reloads the data
- * from these ids under the caller's ownership; the client never sends content.
+ * The current page's context — identifiers only. Never sent as is: Tali's
+ * request converts it with `toTaliContext` (`services/tali/context.ts`), and
+ * the server reloads the data from the ids under the caller's ownership.
  */
 export interface ChatContext {
   surface: ChatSurface;

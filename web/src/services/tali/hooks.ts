@@ -1,12 +1,55 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
-import { getTaliConversation, listTaliConversations } from './http';
+import {
+  deleteTaliConversation,
+  deleteTaliHistory,
+  getTaliConversation,
+  listTaliConversations,
+} from './http';
 
 /** Query keys of Tali (docs/architecture/tali-agent.md §12). */
 export const TALI_KEYS = {
   conversations: ['tali', 'conversations'] as const,
+  /** Prefix of every conversation's key */
+  allConversations: ['tali', 'conversation'] as const,
   conversation: (conversationId: string) =>
     ['tali', 'conversation', conversationId] as const,
+};
+
+/** Deletes one conversation: its messages leave the cache, the list reloads. */
+export const useDeleteTaliConversation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (conversationId: string) =>
+      deleteTaliConversation(conversationId),
+    onSuccess: (_, conversationId) => {
+      queryClient.removeQueries({
+        queryKey: TALI_KEYS.conversation(conversationId),
+      });
+      return queryClient.invalidateQueries({
+        queryKey: TALI_KEYS.conversations,
+      });
+    },
+  });
+};
+
+/** Deletes the whole history: every conversation leaves the cache. */
+export const useClearTaliHistory = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => deleteTaliHistory(),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: TALI_KEYS.allConversations });
+      return queryClient.invalidateQueries({
+        queryKey: TALI_KEYS.conversations,
+      });
+    },
+  });
 };
 
 /**
