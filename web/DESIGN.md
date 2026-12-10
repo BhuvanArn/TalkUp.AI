@@ -202,9 +202,25 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - The field is a card: `rounded-card`, `p-3`, `border-border-input` on `background` (3:1 like any field), an accent ring while the field has focus. The textarea inside has no border of its own; a click anywhere in the card goes to it.
 - Two lines at rest, up to eight before it scrolls. Enter sends and Shift+Enter starts a new line; on a touch screen (`pointer: coarse`), Enter starts a new line and the button sends.
-- Send: `Button` `circled`, `accent`, 40 px on a phone and 32 px from `sm`, standard disabled colours while there is nothing to send or Tali answers. The field stays enabled.
+- Send: `Button` `circled`, `accent`, 40 px on a phone and 32 px from `sm`, standard disabled colours while there is nothing to send. While Tali answers in the conversation on screen, it becomes Stop (`stop` icon, "Stop the answer"); in another conversation it stays disabled until the answer ends. The field stays enabled.
 - « Tali lit » / "Tali reads": a labelled list above the card, of 28 px removable chips (`surface-raised`, `rounded-button`). Hidden when Tali reads nothing.
 - Pistes and decision: `docs/design/pistes/tali-fenetre/`.
+
+### Tali's answers (`organisms/tali/TaliAssistantMessage`)
+
+- No bubble: the 24 px avatar beside the text, the user's question alone in a bubble. Before the first word, the avatar talks and "Tali is writing…" stands in.
+- Markdown, rendered by `utils/taliMarkdown.ts` and sanitised with DOMPurify (closed tag list, `href` only): headings drop to `h3`/`h4`, only app paths stay links (routed in place), an external link becomes its label and domain. Styles in `styles/tali-answer.css`, from the tokens.
+- While it streams, finished paragraphs are rendered and the one being written stays plain text, so half a list or a link never flashes.
+- Below an ended answer: Copy and Try again (28 px `text` icon buttons, Try again on the last answer only), then the time. "Answer stopped." in `text-weaker` after Stop; an error in `text-error`.
+- The conversation stays pinned to its bottom while it was there, as an answer streams and as the field grows; scrolled up, it stays put.
+
+### Tali's conversations (`organisms/tali/TaliResume`, `TaliConversationList`)
+
+- The welcome offers « Reprendre une conversation » / "Continue a conversation": the three most recent, as rows (not buttons like the suggestions), and "All history". No section without a conversation.
+- "New conversation" (`compose` icon) in the header, except on the welcome. The history replaces the conversation in the panel, with a way back in its header.
+- History: groups Today / Yesterday / Previous 7 days / Previous 30 days (nothing is kept longer), the open conversation in `accent-weaker`, titles on two lines, then the time (with the weekday or the date past yesterday).
+- Delete in each row, shown on hover or focus with a pointer and always on touch; confirmation inside the row (Cancel focused, Escape cancels). Clear history at the bottom, with how long Tali keeps a conversation. A conversation Tali is answering in shows "Tali is answering…" and Stop, and cannot be deleted until the answer ends.
+- Pistes and decision: `docs/design/pistes/tali-historique/`.
 
 ### Tali's avatar (`atoms/tali-avatar`)
 

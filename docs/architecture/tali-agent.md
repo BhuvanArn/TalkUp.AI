@@ -24,6 +24,8 @@ Les routes ci-dessous sont écrites sans le préfixe global : la route réelle e
 
 ## 2. Ce qui existe (vérifié dans le code)
 
+> État relevé avant le lot 1. Depuis le lot 3 (2026-12-10), `POST /ai/chat` et la conversation dans le `useState` de `ChatWidget` n'existent plus, `marked` est installé, et le refresh d'axios passe par `refreshSession()` exporté (§16).
+
 - **Chat actuel** : `POST /ai/chat` (`server/src/modules/ai/ai.controller.ts`), une réponse en un bloc, `max_tokens: 512`, 20 requêtes/minute par utilisatrice. Appel direct à Groq (`groq-sdk`) sans `timeout` ni `maxRetries`, modèle `getGroqModel()`, par défaut `openai/gpt-oss-120b`.
 - **Contexte par identifiants** : le client envoie `{surface, applicationId?, interviewId?, noteId?}`. `AiService.resolveChatContext` (privé) charge par des services qui vérifient le propriétaire ; `chat-context.ts` formate (6 000 caractères au plus par bloc) et injecte dans le prompt **système**. Un échec de résolution est silencieux.
 - **Effets de bord des lectures** :
