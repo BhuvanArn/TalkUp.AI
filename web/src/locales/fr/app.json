@@ -184,10 +184,13 @@
   "chat": {
     "ask": "Demander à Tali",
     "close": "Masquer Tali",
+    "context": {
+      "label": "Tali lit"
+    },
     "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
     "input": {
       "label": "Saisie du message",
-      "placeholder": "Posez une question…",
+      "placeholder": "Posez une question à Tali…",
       "send": "Envoyer le message"
     },
     "scope": {
