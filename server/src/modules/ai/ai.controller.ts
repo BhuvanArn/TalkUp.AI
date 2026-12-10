@@ -18,12 +18,9 @@ import {
   ApiOkResponse,
   ApiExtraModels,
   ApiNotFoundResponse,
-  ApiOperation,
-  ApiInternalServerErrorResponse,
 } from "@nestjs/swagger";
 
 import { UsePipes } from "@nestjs/common/decorators/core/use-pipes.decorator";
-import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
@@ -37,8 +34,6 @@ import { GetInterviewsQueryDto } from "./dto/getInterviewsQuery.dto";
 import { CreateAiTranscriptsDto } from "./dto/createAiTranscripts.dto";
 import { CreateAiInterviewResponseDto } from "./dto/createAiInterviewResponse.dto";
 import { InterviewSessionDto } from "./dto/interviewSession.dto";
-import { ChatDto } from "./dto/chat.dto";
-import { ChatResponseDto } from "./dto/chatResponse.dto";
 
 @ApiTags("AI")
 @Controller("ai")
@@ -50,35 +45,6 @@ export class AiController {
   @Get("capacity")
   async getCapacity() {
     return this.aiService.getCapacity();
-  }
-
-  @ApiOperation({
-    summary: "Send a message to Tali, the interview coach, and get a reply.",
-  })
-  @ApiOkResponse({
-    description: "The assistant's reply to the message.",
-    type: ChatResponseDto,
-  })
-  @ApiBadRequestResponse({
-    description: "Badly formatted parameter.",
-  })
-  @ApiUnprocessableEntityResponse({
-    description: "Missing parameter in request.",
-  })
-  @ApiInternalServerErrorResponse({
-    description: "The assistant is unavailable.",
-  })
-  @UsePipes(new PostValidationPipe())
-  // Class-level AccessTokenGuard runs first (sets req.userId); ThrottlerGuard
-  // then enforces the per-user budget on this LLM-cost endpoint.
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
-  @Post("chat")
-  async chat(
-    @Body() chatDto: ChatDto,
-    @UserId() userId: string,
-  ): Promise<ChatResponseDto> {
-    return this.aiService.chat(chatDto, userId);
   }
 
   @ApiCreatedResponse({

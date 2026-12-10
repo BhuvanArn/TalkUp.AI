@@ -19,18 +19,6 @@ import { SimulationContextService } from "../simulation/simulation-context.servi
 import { SimulationPromotionService } from "../simulation/simulation-promotion.service";
 import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal-analysis.service";
 import { ApplicationsService } from "../applications/applications.service";
-import { AgendaService } from "../agenda/agenda.service";
-import { NotesService } from "../notes/notes.service";
-import { ChatRole } from "./dto/chat.dto";
-
-const mockGroqCreate = jest.fn();
-
-jest.mock("groq-sdk", () => ({
-  __esModule: true,
-  default: jest.fn().mockImplementation(() => ({
-    chat: { completions: { create: mockGroqCreate } },
-  })),
-}));
 
 describe("AiService", () => {
   let service: AiService;
@@ -52,12 +40,8 @@ describe("AiService", () => {
   let mockContext: any;
   let mockVerbalAnalysis: any;
   let mockApplicationsService: any;
-  let mockAgendaService: any;
-  let mockNotesService: any;
 
   beforeEach(async () => {
-    mockGroqCreate.mockReset();
-
     mockAiInterviewRepo = {
       findOne: jest.fn(),
       create: jest.fn((dto) => ({ interview_id: "new-id", ...dto })),
@@ -111,16 +95,6 @@ describe("AiService", () => {
 
     mockApplicationsService = {
       ensureCvSnapshot: jest.fn(),
-      getRoadmap: jest.fn(),
-    };
-
-    mockAgendaService = {
-      listForRange: jest.fn(),
-    };
-
-    mockNotesService = {
-      findAll: jest.fn(),
-      findOne: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -143,8 +117,6 @@ describe("AiService", () => {
           useValue: mockVerbalAnalysis,
         },
         { provide: ApplicationsService, useValue: mockApplicationsService },
-        { provide: AgendaService, useValue: mockAgendaService },
-        { provide: NotesService, useValue: mockNotesService },
       ],
     }).compile();
 
@@ -756,279 +728,6 @@ describe("AiService", () => {
           "user-1",
         ),
       ).rejects.toThrow(InternalServerErrorException);
-    });
-  });
-
-  describe("chat", () => {
-    it("returns the assistant reply and passes system + history + user turns", async () => {
-      mockGroqCreate.mockResolvedValueOnce({
-        choices: [{ message: { content: "  Use the STAR method.  " } }],
-      });
-
-      const res = await service.chat(
-        {
-          message: "How do I answer behavioral questions?",
-          history: [
-            { role: ChatRole.USER, content: "hi" },
-            { role: ChatRole.ASSISTANT, content: "hello" },
-          ],
-        },
-        "user-1",
-      );
-
-      expect(res).toEqual({ reply: "Use the STAR method." });
-
-      const callArg = mockGroqCreate.mock.calls[0][0];
-      expect(callArg.model).toBe("openai/gpt-oss-120b");
-      expect(callArg.messages[0].role).toBe("system");
-      expect(callArg.messages).toHaveLength(4);
-      expect(callArg.messages[callArg.messages.length - 1]).toEqual({
-        role: "user",
-        content: "How do I answer behavioral questions?",
-      });
-    });
-
-    it("works with no history provided", async () => {
-      mockGroqCreate.mockResolvedValueOnce({
-        choices: [{ message: { content: "Sure!" } }],
-      });
-
-      const res = await service.chat({ message: "help" }, "user-1");
-
-      expect(res).toEqual({ reply: "Sure!" });
-      expect(mockGroqCreate.mock.calls[0][0].messages).toHaveLength(2);
-    });
-
-    it("throws InternalServerErrorException when the LLM call fails", async () => {
-      mockGroqCreate.mockRejectedValueOnce(new Error("provider down"));
-
-      await expect(service.chat({ message: "help" }, "user-1")).rejects.toThrow(
-        InternalServerErrorException,
-      );
-    });
-
-    it("throws InternalServerErrorException when the completion is empty", async () => {
-      mockGroqCreate.mockResolvedValueOnce({
-        choices: [{ message: { content: "   " } }],
-      });
-
-      await expect(service.chat({ message: "help" }, "user-1")).rejects.toThrow(
-        InternalServerErrorException,
-      );
-    });
-
-    describe("context grounding", () => {
-      const systemOf = () =>
-        mockGroqCreate.mock.calls[0][0].messages[0].content;
-
-      it("injects roadmap context resolved from an owned application", async () => {
-        mockApplicationsService.ensureCvSnapshot.mockResolvedValue({
-          company_name: "Datadog",
-          job_title: "SRE",
-        });
-        mockApplicationsService.getRoadmap.mockResolvedValue({
-          match_score: 72,
-          summary: "Solid fit",
-          topics: [
-            {
-              title: "Kubernetes",
-              priority: "HIGH",
-              rationale: "gap",
-              gap: true,
-            },
-          ],
-          talking_points: [{ mission: "on-call", angle: "ran pager duty" }],
-        });
-        mockGroqCreate.mockResolvedValueOnce({
-          choices: [{ message: { content: "ok" } }],
-        });
-
-        await service.chat(
-          {
-            message: "why this topic?",
-            context: { surface: "roadmap", applicationId: "app-1" } as any,
-          },
-          "user-1",
-        );
-
-        expect(mockApplicationsService.getRoadmap).toHaveBeenCalledWith(
-          "user-1",
-          "app-1",
-        );
-        expect(systemOf()).toContain("Current page context");
-        expect(systemOf()).toContain("Kubernetes");
-        expect(systemOf()).toContain("72/100");
-      });
-
-      it("grounds on the next interview without generating a roadmap", async () => {
-        mockApplicationsService.ensureCvSnapshot.mockResolvedValue({
-          company_name: "Qonto",
-          job_title: "Backend engineer",
-          interview_at: new Date("2026-12-10T13:00:00.000Z"),
-          roadmap: null,
-        });
-        mockGroqCreate.mockResolvedValueOnce({
-          choices: [{ message: { content: "ok" } }],
-        });
-
-        await service.chat(
-          {
-            message: "what should I prepare?",
-            context: {
-              surface: "next-interview",
-              applicationId: "app-1",
-            } as any,
-          },
-          "user-1",
-        );
-
-        expect(mockApplicationsService.ensureCvSnapshot).toHaveBeenCalledWith(
-          "user-1",
-          "app-1",
-        );
-        // A message away from the roadmap page must not pay for an LLM roadmap.
-        expect(mockApplicationsService.getRoadmap).not.toHaveBeenCalled();
-        expect(systemOf()).toContain(
-          "not on a page about a specific application",
-        );
-        expect(systemOf()).toContain("Backend engineer at Qonto");
-        expect(systemOf()).not.toContain("viewing the preparation roadmap");
-      });
-
-      it("adds the roadmap to the next interview when one already exists", async () => {
-        mockApplicationsService.ensureCvSnapshot.mockResolvedValue({
-          company_name: "Qonto",
-          job_title: "Backend engineer",
-          interview_at: null,
-          roadmap: {
-            match_score: 72,
-            summary: "",
-            topics: [
-              { title: "Go", priority: "HIGH", rationale: "core", gap: false },
-            ],
-            talking_points: [],
-          },
-        });
-        mockGroqCreate.mockResolvedValueOnce({
-          choices: [{ message: { content: "ok" } }],
-        });
-
-        await service.chat(
-          {
-            message: "sum up my roadmap",
-            context: {
-              surface: "next-interview",
-              applicationId: "app-1",
-            } as any,
-          },
-          "user-1",
-        );
-
-        expect(mockApplicationsService.getRoadmap).not.toHaveBeenCalled();
-        expect(systemOf()).toContain("72/100");
-        expect(systemOf()).toContain("Go");
-      });
-
-      it("injects the user's upcoming agenda events", async () => {
-        mockAgendaService.listForRange.mockResolvedValue([
-          {
-            title: "Datadog interview",
-            start_at: new Date("2026-08-01T09:00:00.000Z"),
-            location: "Zoom",
-          },
-        ]);
-        mockGroqCreate.mockResolvedValueOnce({
-          choices: [{ message: { content: "ok" } }],
-        });
-
-        await service.chat(
-          {
-            message: "when is my next interview?",
-            context: { surface: "agenda" } as any,
-          },
-          "user-1",
-        );
-
-        // Pin the caller's id: the whole feature rests on grounding only ever
-        // touching the authenticated user's own rows.
-        expect(mockAgendaService.listForRange).toHaveBeenCalledWith(
-          "user-1",
-          expect.any(Date),
-          expect.any(Date),
-        );
-        expect(systemOf()).toContain("Datadog interview");
-      });
-
-      it("grounds an open note on that note alone", async () => {
-        mockNotesService.findOne.mockResolvedValue({
-          title: "Datadog prep",
-          content: "<p>Ask about the on-call rotation</p>",
-        });
-        mockGroqCreate.mockResolvedValueOnce({
-          choices: [{ message: { content: "ok" } }],
-        });
-
-        await service.chat(
-          {
-            message: "summarise this note",
-            context: { surface: "notes", noteId: "note-abc" } as any,
-          },
-          "user-1",
-        );
-
-        expect(mockNotesService.findOne).toHaveBeenCalledWith(
-          "user-1",
-          "note-abc",
-        );
-        // The open note must win over the list path, or the assistant answers
-        // about every note except the one on screen.
-        expect(mockNotesService.findAll).not.toHaveBeenCalled();
-        expect(systemOf()).toContain("Ask about the on-call rotation");
-      });
-
-      it("degrades to no context (still replies) when resolution throws", async () => {
-        // A foreign/missing application makes the owner-guarded loader throw;
-        // the chat must still answer, just without grounding.
-        mockApplicationsService.ensureCvSnapshot.mockRejectedValue(
-          new Error("not found"),
-        );
-        mockGroqCreate.mockResolvedValueOnce({
-          choices: [{ message: { content: "generic reply" } }],
-        });
-
-        const res = await service.chat(
-          {
-            message: "hi",
-            context: { surface: "roadmap", applicationId: "foreign" } as any,
-          },
-          "user-1",
-        );
-
-        expect(res).toEqual({ reply: "generic reply" });
-        expect(systemOf()).not.toContain("Current page context");
-      });
-
-      it("scopes notes context to the application when applicationId is given", async () => {
-        mockNotesService.findAll.mockResolvedValue([
-          { title: "Prep", content: "<p>Ask about on-call</p>" },
-        ]);
-        mockGroqCreate.mockResolvedValueOnce({
-          choices: [{ message: { content: "ok" } }],
-        });
-
-        await service.chat(
-          {
-            message: "what did I note?",
-            context: { surface: "notes", applicationId: "app-1" } as any,
-          },
-          "user-1",
-        );
-
-        expect(mockNotesService.findAll).toHaveBeenCalledWith("user-1", {
-          applicationId: "app-1",
-        });
-        expect(systemOf()).toContain("Ask about on-call");
-      });
     });
   });
 

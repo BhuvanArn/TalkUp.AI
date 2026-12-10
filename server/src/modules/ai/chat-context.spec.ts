@@ -1,111 +1,19 @@
 import type { RoadmapExtraction } from "@common/utils/groqExtraction";
 
 import {
-  formatRoadmapContext,
   formatSimulationContext,
   formatAgendaContext,
   formatNotesContext,
-  formatNextInterviewContext,
   roadmapLines,
   truncateContext,
-  wrapContextForPrompt,
   MAX_CHAT_CONTEXT_CHARS,
 } from "./chat-context";
 
 describe("chat-context formatters", () => {
-  describe("formatRoadmapContext", () => {
-    it("includes the score, summary, topics and talking points", () => {
-      const out = formatRoadmapContext(
-        { company_name: "Datadog", job_title: "SRE" },
-        {
-          match_score: 72,
-          summary: "Solid fit",
-          topics: [
-            {
-              title: "Kubernetes",
-              priority: "HIGH",
-              rationale: "core gap",
-              gap: true,
-            },
-          ],
-          talking_points: [{ mission: "on-call", angle: "ran pager duty" }],
-        },
-      );
-      expect(out).toContain("SRE at Datadog");
-      expect(out).toContain("72/100");
-      expect(out).toContain("Solid fit");
-      expect(out).toContain("Kubernetes");
-      expect(out).toContain("[gap]");
-      expect(out).toContain("on-call");
-    });
-  });
-
-  describe("formatNextInterviewContext", () => {
-    const roadmap: RoadmapExtraction = {
-      match_score: 64,
-      summary: "Good base",
-      topics: [],
-      talking_points: [{ mission: "payments", angle: "idempotent retries" }],
-    };
-
-    it("says the user is not on the application, with its date and context", () => {
-      const out = formatNextInterviewContext(
-        {
-          company_name: "Qonto",
-          job_title: "Backend engineer",
-          interview_at: new Date("2026-12-10T13:00:00.000Z"),
-        },
-        "Job offer: Go services",
-        null,
-      );
-      expect(out).toContain("not on a page about a specific application");
-      expect(out).toContain("Backend engineer at Qonto");
-      expect(out).toContain("2026-12-10T13:00:00.000Z");
-      expect(out).toContain("Job offer: Go services");
-      expect(out).not.toContain("Match score");
-      expect(out).not.toContain("viewing");
-    });
-
-    it("appends an existing roadmap", () => {
-      const out = formatNextInterviewContext(
-        { company_name: "Qonto", job_title: null, interview_at: null },
-        "",
-        roadmap,
-      );
-      expect(out).toContain("for Qonto.");
-      expect(out).toContain("Their preparation roadmap:");
-      expect(out).toContain("64/100");
-      expect(out).toContain("idempotent retries");
-    });
-
-    it("keeps the roadmap when a long CV and offer hit the cap", () => {
-      const out = formatNextInterviewContext(
-        { company_name: "Qonto", job_title: null, interview_at: null },
-        "x".repeat(8000),
-        roadmap,
-      );
-      expect(out.length).toBeLessThanOrEqual(MAX_CHAT_CONTEXT_CHARS + 20);
-      expect(out).toContain("64/100");
-      expect(out).toContain("idempotent retries");
-    });
-
-    it("survives a cached roadmap without topic lists", () => {
-      const out = formatNextInterviewContext(
-        { company_name: "Qonto", job_title: null, interview_at: null },
-        "",
-        { match_score: 50, summary: "" } as unknown as RoadmapExtraction,
-      );
-      expect(out).toContain("50/100");
-    });
-  });
-
   describe("neutral wording", () => {
     it("describes the data, not a page someone is looking at", () => {
       const blocks = [
-        formatRoadmapContext(
-          {},
-          { match_score: 1, summary: "", topics: [], talking_points: [] },
-        ),
+        formatSimulationContext({}, {}, []),
         formatSimulationContext(null, {}, []),
         formatSimulationContext({ job_title: "SRE" }, {}, []),
         formatAgendaContext([]),
@@ -126,6 +34,27 @@ describe("chat-context formatters", () => {
   });
 
   describe("roadmapLines", () => {
+    it("lists the score, summary, topics and talking points", () => {
+      const out = roadmapLines({
+        match_score: 72,
+        summary: "Solid fit",
+        topics: [
+          {
+            title: "Kubernetes",
+            priority: "HIGH",
+            rationale: "core gap",
+            gap: true,
+          },
+        ],
+        talking_points: [{ mission: "on-call", angle: "ran pager duty" }],
+      }).join("\n");
+      expect(out).toContain("72/100");
+      expect(out).toContain("Solid fit");
+      expect(out).toContain("Kubernetes");
+      expect(out).toContain("[gap]");
+      expect(out).toContain("on-call");
+    });
+
     it("tolerates a roadmap without topics or talking points", () => {
       expect(
         roadmapLines({ match_score: 40 } as unknown as RoadmapExtraction),
@@ -209,24 +138,9 @@ describe("chat-context formatters", () => {
     });
   });
 
-  describe("truncation + wrapping", () => {
-    it("caps a block that overruns the max length and marks it truncated", () => {
-      // The roadmap block is unbounded in topic count, so it is the surface
-      // that can actually overrun the cap — notes are pre-sliced to 20 short
-      // previews and never get near it.
-      const roadmap = {
-        match_score: 70,
-        summary: "s",
-        topics: Array.from({ length: 200 }, (_, i) => ({
-          priority: "high",
-          gap: false,
-          title: `Topic ${i}`,
-          rationale: "y".repeat(100),
-        })),
-        talking_points: [],
-      } as unknown as RoadmapExtraction;
-
-      const out = formatRoadmapContext({ job_title: "Dev" }, roadmap);
+  describe("truncation", () => {
+    it("caps a block that overruns the default max length and marks it truncated", () => {
+      const out = truncateContext("y".repeat(MAX_CHAT_CONTEXT_CHARS + 500));
 
       expect(out.length).toBeLessThanOrEqual(MAX_CHAT_CONTEXT_CHARS + 20);
       expect(out).toContain("…(truncated)");
@@ -236,11 +150,6 @@ describe("chat-context formatters", () => {
       const out = formatNotesContext([{ title: "N", content: "short" }], "all");
 
       expect(out).not.toContain("…(truncated)");
-    });
-
-    it("wraps a block under a context heading and returns '' for null", () => {
-      expect(wrapContextForPrompt("hello")).toContain("Current page context");
-      expect(wrapContextForPrompt(null)).toBe("");
     });
   });
 });
