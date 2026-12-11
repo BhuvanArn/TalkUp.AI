@@ -77,7 +77,6 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
           value={strValue}
           type={revealed ? 'text' : 'password'}
           aria-describedby={describedBy}
-          hasVisibleLabel={Boolean(label)}
           className={cn('w-full', showToggle && 'pr-10', className)}
         />
 

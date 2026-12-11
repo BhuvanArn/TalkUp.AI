@@ -31,7 +31,8 @@ const LandingNav = () => {
 
   // Same query (and cache key) the root layout already runs on every public
   // page, so this adds no request. Guest CTAs show until the user is known to
-  // be signed in: on `/` (signed-in users are redirected away) they never wait.
+  // be signed in. `/` redirects once that status is authenticated (index
+  // route); this nav does not wait on it either way.
   const { data: authStatus } = useAuthStatus();
   const isAuthenticated = authStatus?.isAuthenticated ?? false;
 

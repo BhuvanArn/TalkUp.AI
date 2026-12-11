@@ -97,8 +97,10 @@ export const RegisterForm = ({
             <div className="flex flex-col gap-2">
               <InputMolecule
                 id="username"
+                autoComplete="username"
                 inputType="base"
                 type="text"
+                name="username"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -119,8 +121,10 @@ export const RegisterForm = ({
             <div className="flex flex-col gap-2">
               <InputMolecule
                 id="email"
+                autoComplete="email"
                 inputType="base"
                 type="email"
+                name="email"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -141,6 +145,7 @@ export const RegisterForm = ({
             <div className="flex flex-col gap-2">
               <PasswordField
                 id="password"
+                name="password"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
@@ -167,8 +172,10 @@ export const RegisterForm = ({
             <div className="flex flex-col gap-2">
               <InputMolecule
                 id="organizationCode"
+                autoComplete="off"
                 inputType="base"
                 type="text"
+                name="organizationCode"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}

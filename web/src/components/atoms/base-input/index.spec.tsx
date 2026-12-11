@@ -55,27 +55,29 @@ describe('BaseInput', () => {
       render(<BaseInput disabled />);
       const input = screen.getByRole('textbox');
       expect(input).toBeDisabled();
-      expect(input).toHaveAttribute('aria-disabled', 'true');
+      expect(input).not.toHaveAttribute('aria-disabled');
     });
 
     it('should render as readonly when readOnly prop is true', () => {
       render(<BaseInput readOnly />);
       const input = screen.getByRole('textbox');
       expect(input).toHaveAttribute('readonly');
-      expect(input).toHaveAttribute('aria-readonly', 'true');
+      expect(input).not.toHaveAttribute('aria-readonly');
     });
 
     it('should render as required when required prop is true', () => {
       render(<BaseInput required />);
       const input = screen.getByRole('textbox');
       expect(input).toBeRequired();
-      expect(input).toHaveAttribute('aria-required', 'true');
+      expect(input).not.toHaveAttribute('aria-required');
     });
 
-    it('should have proper aria-label from name prop', () => {
+    it('keeps the field name off the accessible name', () => {
       render(<BaseInput name="email" />);
       const input = screen.getByRole('textbox');
-      expect(input).toHaveAttribute('aria-label', 'email');
+      expect(input).toHaveAttribute('name', 'email');
+      expect(input).not.toHaveAttribute('aria-label');
+      expect(input).not.toHaveAccessibleName('email');
     });
   });
 
@@ -123,9 +125,11 @@ describe('BaseInput', () => {
 
   describe('Password type functionality', () => {
     it('should render password input when type is password', () => {
-      render(<BaseInput type="password" />);
-      const input = screen.getByRole('textbox');
+      const { container } = render(<BaseInput type="password" />);
+      const input = container.querySelector('input');
       expect(input).toHaveAttribute('type', 'password');
+      // A password field has no ARIA role: it must not pose as a textbox.
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
 
     it('should not show password visibility toggle for non-password types', () => {
@@ -149,14 +153,14 @@ describe('BaseInput', () => {
     });
 
     it('should render date type input', () => {
-      render(<BaseInput type="date" />);
-      const input = screen.getByRole('textbox');
+      const { container } = render(<BaseInput type="date" />);
+      const input = container.querySelector('input');
       expect(input).toHaveAttribute('type', 'date');
     });
 
     it('should render time type input', () => {
-      render(<BaseInput type="time" />);
-      const input = screen.getByRole('textbox');
+      const { container } = render(<BaseInput type="time" />);
+      const input = container.querySelector('input');
       expect(input).toHaveAttribute('type', 'time');
     });
   });
@@ -200,35 +204,69 @@ describe('BaseInput', () => {
       expect(input).toBeInTheDocument();
     });
 
-    it('should have aria-label from name prop', () => {
-      render(<BaseInput name="username" />);
-      const input = screen.getByRole('textbox');
-      expect(input).toHaveAccessibleName('username');
+    it('uses a caller aria-label instead of the field name or a visible label', () => {
+      render(
+        <>
+          <label htmlFor="email">Email address</label>
+          <BaseInput id="email" name="email" aria-label="Work email" />
+        </>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Work email' });
+      expect(input).toHaveAttribute('aria-label', 'Work email');
+      expect(input).toHaveAttribute('name', 'email');
+      expect(
+        screen.queryByRole('textbox', { name: 'Email address' }),
+      ).not.toBeInTheDocument();
     });
 
-    it('should have aria-required when required', () => {
-      render(<BaseInput required />);
-      const input = screen.getByRole('textbox');
-      expect(input).toHaveAttribute('aria-required', 'true');
+    it('uses a caller aria-labelledby instead of the field name', () => {
+      render(
+        <>
+          <span id="email-label">Work email</span>
+          <label htmlFor="email">Email address</label>
+          <BaseInput id="email" name="email" aria-labelledby="email-label" />
+        </>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Work email' });
+      expect(input).toHaveAttribute('aria-labelledby', 'email-label');
+      expect(input).not.toHaveAttribute('aria-label');
+      expect(input).not.toHaveAccessibleName('email');
     });
 
-    it('should have aria-disabled when disabled', () => {
-      render(<BaseInput disabled />);
-      const input = screen.getByRole('textbox');
-      expect(input).toHaveAttribute('aria-disabled', 'true');
+    it('uses an associated visible label when no aria name is passed', () => {
+      render(
+        <>
+          <label htmlFor="email">Email address</label>
+          <BaseInput id="email" name="email" />
+        </>,
+      );
+      const input = screen.getByRole('textbox', { name: 'Email address' });
+      expect(input).not.toHaveAttribute('aria-label');
+      expect(input).toHaveAttribute('name', 'email');
     });
 
-    it('should have aria-readonly when readonly', () => {
-      render(<BaseInput readOnly />);
-      const input = screen.getByRole('textbox');
-      expect(input).toHaveAttribute('aria-readonly', 'true');
+    it.each([
+      ['text', 'textbox'],
+      ['email', 'textbox'],
+      ['tel', 'textbox'],
+      ['search', 'searchbox'],
+      ['number', 'spinbutton'],
+    ])('keeps the native role of a %s field (%s)', (type, role) => {
+      render(<BaseInput type={type} />);
+      const input = screen.getByRole(role);
+      expect(input).toHaveAttribute('type', type);
+      expect(input).not.toHaveAttribute('role');
     });
 
-    it('renders as required when required prop is true', () => {
-      render(<BaseInput required />);
-      const inputElement = screen.getByRole('textbox', { name: 'input' });
-      expect(inputElement).toHaveAttribute('required');
-      expect(inputElement).toHaveAttribute('aria-required', 'true');
+    it('leaves required, disabled and readonly to the native attributes', () => {
+      render(<BaseInput required disabled readOnly />);
+      const input = screen.getByRole('textbox');
+      expect(input).toBeRequired();
+      expect(input).toBeDisabled();
+      expect(input).toHaveAttribute('readonly');
+      expect(input).not.toHaveAttribute('aria-required');
+      expect(input).not.toHaveAttribute('aria-disabled');
+      expect(input).not.toHaveAttribute('aria-readonly');
     });
 
     it('passes additional HTML attributes to the input element', () => {

@@ -25,7 +25,7 @@ export interface TextAreaProps
  * @param {Props} props - The props for the TextArea component.
  * @param {string} [props.id] - The id of the textarea element.
  * @param {string} [props.value=''] - The current value of the textarea.
- * @param {string} [props.name='textarea'] - The name attribute of the textarea.
+ * @param {string} [props.name='textarea'] - Form field name. Never the accessible name.
  * @param {string} [props.placeholder='Enter text'] - Placeholder text for the textarea.
  * @param {number} [props.rows=3] - Number of visible text lines.
  * @param {number} [props.cols] - Number of visible columns.
@@ -74,12 +74,9 @@ export const TextArea: React.FC<TextAreaProps> = ({
       required={required}
       rows={rows}
       cols={cols}
-      aria-label={name}
-      role="textbox"
-      aria-multiline="true"
-      aria-disabled={disabled}
-      aria-readonly={readOnly}
-      aria-required={required}
+      // No role or aria-multiline/disabled/readonly/required: a <textarea> is
+      // natively a multiline textbox and assistive tech reads the native
+      // attributes, as in BaseInput.
       className={cn(
         'p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled border-border-input',
         resizeClass,

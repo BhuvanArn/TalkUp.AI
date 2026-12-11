@@ -1,6 +1,12 @@
-import { getRouteConfig } from '@/config/routes.config';
+import {
+  AUTH_STATUS_QUERY_KEY,
+  AUTH_STATUS_STALE_TIME,
+} from '@/config/auth-status';
+import { APP_HOME, getRouteConfig } from '@/config/routes.config';
 import axiosInstance from '@/services/axiosInstance';
+import { queryClient } from '@/services/query-client';
 import { emit as emitAuth } from '@/utils/authEmitter';
+import { onlineManager } from '@tanstack/react-query';
 import { redirect } from '@tanstack/react-router';
 import axios from 'axios';
 
@@ -74,18 +80,73 @@ export const checkAuthStatus = async ({
   }
 };
 
+const authStatusQuery = {
+  queryKey: AUTH_STATUS_QUERY_KEY,
+  queryFn: () => checkAuthStatus(),
+  staleTime: AUTH_STATUS_STALE_TIME,
+};
+
+/**
+ * The status a guard decides on, read from the cache `useAuthStatus` fills.
+ *
+ * A cached status that lets the visitor through is used as is: a navigation
+ * inside the app then waits for no round trip. Once stale it is revalidated in
+ * the background; that answer updates the cache but moves no one by itself (a
+ * 401 still reaches /login through the axios interceptor).
+ *
+ * A redirect is never decided on cached data. When the cached status would move
+ * the visitor (signed out on a protected route, signed in on /login, a role that
+ * does not match), the server is asked first: the session may have started in
+ * another tab, or the role changed. Without a cached status, the request is the
+ * same one the root layout's query may already have in flight, not a second one.
+ *
+ * Login, email verification and logout clear the cache, so a previous session's
+ * status never survives a sign-in in this tab. A sign-in, sign-out or account
+ * switch in another tab is only seen here once the status goes stale (60 s);
+ * until then this tab may open the previous account's pages and show what it
+ * had cached for them, until a refetch is refused (401 → refresh → /login, or
+ * 403). Before guards read this cache, the same stale status already drove what
+ * those pages rendered (`useAuthStatus`).
+ *
+ * Two cases fall back to a direct `checkAuthStatus()`, which answers whatever
+ * happens, as guards did before: offline, where React Query would pause the
+ * request and hold the navigation until the network returns; and a
+ * `queryClient.clear()` (login, logout) cancelling the request mid-flight, which
+ * would otherwise make the guard throw something other than a redirect.
+ */
+const guardAuthStatus = async (
+  letsThrough: (status: AuthStatus) => boolean,
+): Promise<AuthStatus> => {
+  const cached = queryClient.getQueryData<AuthStatus>(AUTH_STATUS_QUERY_KEY);
+
+  if (cached && letsThrough(cached)) {
+    void queryClient.prefetchQuery(authStatusQuery);
+    return cached;
+  }
+
+  if (!onlineManager.isOnline()) {
+    return checkAuthStatus();
+  }
+
+  return queryClient
+    .fetchQuery({ ...authStatusQuery, staleTime: 0 })
+    .catch(() => checkAuthStatus());
+};
+
 /**
  * Creates an authentication guard function for a given route path.
  *
  * The returned async function checks if the route requires authentication.
- * If authentication is required, it verifies authentication status with the backend.
+ * If authentication is required, it reads the authentication status (cached, or
+ * from the backend; see `guardAuthStatus`).
  * If not authenticated, it redirects to the login page. When the route config
  * lists `roles`, the caller's org role must match one of them (requireRole
- * behavior from the design's B4 plumbing), otherwise it redirects home.
+ * behavior from the design's B4 plumbing). A mismatch means the caller is
+ * already signed in, so they go to the app home rather than the guest landing.
  *
  * @param routePath - The path of the route to guard.
  * @returns An async function that enforces authentication for the specified route.
- * @throws Redirects to the login page if authentication fails, or to '/' on role mismatch.
+ * @throws Redirects to the login page if authentication fails, or to the app home on role mismatch.
  */
 export const createAuthGuard = (routePath: string) => {
   return async () => {
@@ -95,7 +156,11 @@ export const createAuthGuard = (routePath: string) => {
       return;
     }
 
-    const status = await checkAuthStatus();
+    const hasAllowedRole = (status: AuthStatus) =>
+      !config.roles || config.roles.includes(status.role ?? '');
+    const status = await guardAuthStatus(
+      (cached) => cached.isAuthenticated && hasAllowedRole(cached),
+    );
 
     if (!status.isAuthenticated) {
       throw redirect({
@@ -106,38 +171,25 @@ export const createAuthGuard = (routePath: string) => {
       });
     }
 
-    if (config.roles && !config.roles.includes(status.role ?? '')) {
-      throw redirect({ to: '/' });
-    }
-  };
-};
-
-/**
- * Creates a guard for routes that render different content based on auth status.
- * If authenticated, redirects to the given target route.
- * If not authenticated, allows the route to render.
- *
- * @param target - Route to redirect authenticated users to.
- */
-export const createAuthRedirectGuard = (target: string) => {
-  return async () => {
-    const { isAuthenticated } = await checkAuthStatus();
-
-    if (isAuthenticated) {
-      throw redirect({ to: target });
+    if (!hasAllowedRole(status)) {
+      throw redirect({ to: APP_HOME });
     }
   };
 };
 
 /**
  * Creates a guard function for public routes such as '/login' and '/register'.
- * If the user is already authenticated, they are redirected to '/'.
+ * If the user is already authenticated, they are redirected to the app home.
  * Otherwise, the route is accessible.
+ *
+ * The guard does not read `?redirect=`. That param is honored by the login and
+ * verify-email flows after a successful sign-in, not by bouncing an existing
+ * session off these pages.
  *
  * @param routePath - The path of the route to guard (e.g., '/login', '/register').
  * @returns An asynchronous guard function to be used in route protection.
  *
- * @throws Redirects to '/' if the user is already authenticated.
+ * @throws Redirects to the app home if the user is already authenticated.
  */
 export const createPublicRouteGuard = (routePath: string) => {
   return async () => {
@@ -150,11 +202,13 @@ export const createPublicRouteGuard = (routePath: string) => {
       return;
     }
 
-    const { isAuthenticated } = await checkAuthStatus();
+    const { isAuthenticated } = await guardAuthStatus(
+      (cached) => !cached.isAuthenticated,
+    );
 
     if (isAuthenticated) {
       throw redirect({
-        to: '/',
+        to: APP_HOME,
       });
     }
   };

@@ -45,6 +45,7 @@
       "descriptionPlaceholder": "Ajouter une description",
       "editTitle": "Modifier l’événement",
       "end": "Fin",
+      "endTime": "Heure de fin",
       "errors": {
         "endBeforeStart": "L’heure de fin doit être postérieure à l’heure de début.",
         "invalidDate": "Date ou heure invalide.",
@@ -52,6 +53,7 @@
         "titleRequired": "Veuillez saisir un titre pour votre événement."
       },
       "start": "Début",
+      "startTime": "Heure de début",
       "titleLabel": "Titre de l’événement",
       "titlePlaceholder": "Ajouter un titre",
       "update": "Mettre à jour"
@@ -217,7 +219,7 @@
       "currentDetail": "CV enregistré sur votre profil, mis à jour le {{date}}",
       "currentDetailNoDate": "CV enregistré sur votre profil",
       "dropTitle": "Glissez-déposez votre CV ici, ou <browse>parcourez vos fichiers</browse>",
-      "error": "Nous n’avons pas pu lire ce CV. Utilisez un PDF au texte sélectionnable (pas un scan ni une photo).",
+      "error": "Nous n’avons pas pu lire ce CV. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, droite et bien éclairée.",
       "errorKept": "L’offre d’emploi, la date d’entretien et votre consentement sont conservés.",
       "legend": "Quel CV TalkUp doit-il utiliser ?",
       "loading": "Vérification de votre CV enregistré…",
@@ -255,7 +257,7 @@
       "errors": {
         "kept": "Votre CV, la date d’entretien et votre consentement sont conservés.",
         "link": "Nous n’avons pas pu lire cette page. Vérifiez le lien ou importez l’offre en PDF.",
-        "pdf": "Nous n’avons pas pu lire ce PDF. Utilisez un PDF au texte sélectionnable, ou collez le lien de l’offre."
+        "pdf": "Nous n’avons pas pu lire ce PDF. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, ou collez le lien de l’offre."
       },
       "helper": "TalkUp extraira automatiquement les informations de l’annonce.",
       "invalid": "Saisissez le lien complet de l’offre, commençant par https://",
@@ -326,6 +328,7 @@
     },
     "phone": {
       "helper": "Votre numéro de téléphone, indicatif du pays compris (par exemple +33612345678).",
+      "label": "Numéro de téléphone",
       "placeholder": "+33612345678"
     },
     "project": {
@@ -521,6 +524,12 @@
     "goToCvAnalysis": "Aller à l’analyse de CV",
     "loadError": "Impossible de charger votre parcours de préparation.",
     "loading": "Création de votre parcours de préparation…",
+    "loadingSteps": {
+      "gaps": "Les écarts entre votre CV et l’offre",
+      "order": "Classés du plus urgent au moins urgent",
+      "prepare": "Avec ce qu’il faut préparer pour chacun"
+    },
+    "loadingSummary": "Nous construisons votre parcours de préparation à partir de votre CV et de l’offre de {{company}}.",
     "myNotes": "Mes notes",
     "priority": {
       "high": "HAUTE",
@@ -531,6 +540,16 @@
     "regenerateError": "Impossible de régénérer : réessayez dans une minute.",
     "regenerating": "Régénération…",
     "retrying": "Nouvelle tentative…",
+    "score": {
+      "explanation": "Une IA lit votre CV et l’offre, puis estime de 0 à 100 à quel point votre CV couvre ce que l’offre demande. C’est une estimation, pas une probabilité d’embauche.",
+      "how": "Comment est-il calculé ?",
+      "loading": "Calcul du score…",
+      "loadingHint": "L’IA compare votre CV à l’offre",
+      "partial": "Correspondance partielle",
+      "strong": "Bonne correspondance",
+      "value": "Score de compatibilité {{score}} %",
+      "weak": "Correspondance faible"
+    },
     "sources": "Sources",
     "sourcesModal": {
       "close": "Fermer les sources",
@@ -558,10 +577,9 @@
       "title": "À aborder pendant votre entretien"
     },
     "timeline": {
-      "goal": "Objectif : prêt pour le poste",
-      "goalBy": "Prêt pour le poste d’ici le {{date}}",
-      "matchScore": "Score de compatibilité",
-      "matchScoreValue": "Score de compatibilité {{score}} %"
+      "goalDate": "le {{date}}",
+      "goalNoDate": "Fixez la date d’entretien pour planifier vos semaines.",
+      "goalTitle": "Prêt pour l’entretien"
     },
     "topic": {
       "details": "Détails : {{title}}",

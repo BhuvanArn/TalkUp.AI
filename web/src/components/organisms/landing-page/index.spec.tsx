@@ -40,6 +40,14 @@ vi.mock('@/hooks/stats/usePublicStats', () => ({
   usePublicStats: () => usePublicStatsMock(),
 }));
 
+// The hero reports a view only for a resolved signed-out visitor. These
+// tests cover the page itself, so auth status is already that visitor.
+vi.mock('@/hooks/auth/useServices', () => ({
+  useAuthStatus: () => ({
+    data: { isAuthenticated: false, role: null, organizationId: null },
+  }),
+}));
+
 const trackEventMock = vi.fn();
 const heroVariantMock = vi.fn(() => 'a');
 vi.mock('@/utils/analytics', async (importOriginal) => {
@@ -47,6 +55,7 @@ vi.mock('@/utils/analytics', async (importOriginal) => {
   return {
     ...actual,
     getHeroVariant: () => heroVariantMock(),
+    persistHeroVariant: vi.fn(),
     trackEvent: (...args: unknown[]) => trackEventMock(...args),
     trackHeroView: (heroVariant: string) =>
       trackEventMock('hero_view', { heroVariant }),

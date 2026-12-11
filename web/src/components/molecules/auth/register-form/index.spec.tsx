@@ -58,9 +58,22 @@ describe('RegisterForm', () => {
       ).toBeInTheDocument();
       expect(screen.getByText(/Create your account/i)).toBeInTheDocument();
 
-      expect(screen.getByLabelText(/^username$/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^username$/i)).toHaveAttribute(
+        'name',
+        'username',
+      );
+      expect(screen.getByLabelText(/^email$/i)).toHaveAttribute(
+        'name',
+        'email',
+      );
+      expect(screen.getByLabelText(/^password$/i)).toHaveAttribute(
+        'name',
+        'password',
+      );
+      expect(screen.getByLabelText(/organization code/i)).toHaveAttribute(
+        'name',
+        'organizationCode',
+      );
 
       expect(
         screen.getByRole('button', { name: /Register/i }),

@@ -146,7 +146,6 @@ export const VerifyEmailForm = ({
                 }
                 onBlur={field.handleBlur}
                 placeholder="000000"
-                hasVisibleLabel
                 aria-invalid={field.state.meta.errors.length > 0}
                 className="w-full text-center font-mono text-h3 tabular-nums tracking-[0.35em] placeholder:tracking-[0.35em] py-3"
               />

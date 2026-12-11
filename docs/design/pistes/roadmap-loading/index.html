@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chargement du parcours</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-07. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups (R1) ---- */
+      .page {
+        width: 1184px;
+        padding: 44px 64px 32px;
+        background: var(--color-white);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      .page.phone {
+        width: 390px;
+        padding: 24px 16px;
+      }
+      .page h3.title {
+        margin: 0;
+      }
+      .head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 32px;
+        align-items: start;
+      }
+      .head .title {
+        grid-column: 1 / -1;
+        color: var(--color-text-idle);
+      }
+      .phone .head {
+        grid-template-columns: 1fr;
+      }
+      .phone .title {
+        font-size: var(--font-size-h3);
+      }
+      .summary {
+        max-width: 38rem;
+        margin: 0 0 16px;
+        color: var(--color-text-weak);
+      }
+      .pill {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: center;
+        padding: 8px 16px;
+        border-radius: var(--radius-button);
+        background: var(--color-accent-weaker);
+        color: var(--color-accent-hover);
+      }
+      .pill u {
+        text-underline-offset: 3px;
+      }
+      /* Score card */
+      .score {
+        position: relative;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        min-width: 248px;
+        padding: 16px 20px;
+        border: 1px solid var(--color-success-weak);
+        border-radius: var(--radius-card);
+        background: var(--color-success-weaker);
+      }
+      .score.mid {
+        border-color: var(--color-border);
+        background: var(--color-surface);
+      }
+      .score .what {
+        display: grid;
+        gap: 2px;
+      }
+      .score .label {
+        color: var(--color-text);
+      }
+      .score .how {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-accent-hover);
+        font: inherit;
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .dark .score .how {
+        color: var(--color-accent);
+      }
+      .score .why {
+        max-width: 16rem;
+        margin: 4px 0 0;
+        color: var(--color-text-weak);
+      }
+      .ring {
+        position: relative;
+        flex: none;
+        width: 64px;
+        height: 64px;
+      }
+      .ring svg {
+        width: 64px;
+        height: 64px;
+        transform: rotate(-90deg);
+      }
+      .ring .track {
+        stroke: var(--color-border-strong);
+      }
+      .ring .arc {
+        stroke: var(--color-success);
+      }
+      .ring.accent .arc {
+        stroke: var(--color-accent);
+      }
+      .ring .arc.stub {
+        stroke: var(--color-text-weakest);
+      }
+      .ring b {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 600 14px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--color-text);
+        white-space: nowrap;
+      }
+      .pop {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 2;
+        width: 300px;
+        padding: 16px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-background);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+      }
+      .dark .pop {
+        box-shadow: none;
+        border-color: var(--color-border-strong);
+      }
+      .pop p {
+        margin: 8px 0 0;
+        color: var(--color-text-weak);
+      }
+      /* Tabs */
+      .tabs {
+        display: flex;
+        gap: 4px;
+        margin: 24px 0 24px;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .tabs span {
+        padding: 12px 20px;
+        border-bottom: 2.5px solid transparent;
+        color: var(--color-text-weaker);
+      }
+      .tabs span.on {
+        border-color: var(--color-accent);
+        color: var(--color-text);
+      }
+      /* Grey track with white cards */
+      .trackbox {
+        padding: 24px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-raised);
+      }
+      .rail {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(232px, 1fr);
+        gap: 16px;
+        overflow-x: auto;
+      }
+      .rail.wrap {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+        gap: 24px 16px;
+      }
+      .col {
+        display: grid;
+        grid-template-rows: 32px auto;
+        gap: 16px;
+      }
+      .node {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .node::after {
+        content: "";
+        position: absolute;
+        left: 40px;
+        right: -12px;
+        top: 50%;
+        height: 2px;
+        background: var(--color-border-input);
+        transform: translateY(-50%);
+      }
+      .col.last .node::after {
+        display: none;
+      }
+      .dot {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+        font: 600 13px/1 var(--font-body);
+      }
+      .dot.goal {
+        background: var(--color-success-weak);
+        color: var(--color-success);
+        border: 2px solid var(--color-success);
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .card .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: var(--color-text-weaker);
+      }
+      .chip {
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .chip.HIGH {
+        background: var(--color-error-weak);
+        color: var(--color-error-active);
+      }
+      .chip.MED {
+        background: var(--color-warning-weak);
+        color: var(--color-warning-active);
+      }
+      .chip.LOW {
+        background: var(--color-success-weak);
+        color: var(--color-success-active);
+      }
+      .card h4 {
+        margin: 0;
+        color: var(--color-text);
+      }
+      .card p {
+        margin: 0;
+        color: var(--color-text-weak);
+      }
+      .card .gap {
+        color: var(--color-error);
+      }
+      .card .more {
+        color: var(--color-accent-hover);
+      }
+      .dark .card .more {
+        color: var(--color-accent);
+      }
+      .goalcard {
+        display: grid;
+        align-self: start;
+        align-content: start;
+        gap: 4px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-success-weaker);
+        border: 1px solid var(--color-success-weak);
+      }
+      .goalcard strong {
+        color: var(--color-success-active);
+        font: 600 16px/1.3 var(--font-display);
+      }
+      .dark .goalcard strong {
+        color: var(--color-success);
+      }
+      .goalcard span {
+        color: var(--color-text-weak);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-top: 24px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 24px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-button);
+        font: 500 14px/1 var(--font-display);
+      }
+      .btn.primary {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .btn.outline {
+        border-color: var(--color-accent);
+        color: var(--color-accent);
+      }
+      .btn.quiet {
+        border-color: var(--color-border-strong);
+        color: var(--color-text-weak);
+        padding: 0 16px;
+      }
+      .btn.quiet:first-of-type {
+        margin-left: auto;
+      }
+      /* Scroll hint on the 8-topic state */
+      .scrollbox {
+        position: relative;
+      }
+      .scrollbox::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: 96px;
+        background: linear-gradient(to left, var(--color-surface-raised) 25%, transparent); /* design-ok: scroll-hint fade already shipped in roadmap-timeline, not decoration */
+      }
+      .scrollbox .nudge {
+        position: absolute;
+        right: 8px;
+        top: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--color-border);
+        border-radius: 999px;
+        background: var(--color-background);
+        color: var(--color-accent);
+      }
+      /* Phone: vertical stepper */
+      .phone .trackbox {
+        padding: 16px;
+      }
+      .vlist {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .vlist li {
+        display: grid;
+        grid-template-columns: 32px 1fr;
+        gap: 12px;
+      }
+      .phone .score {
+        min-width: 0;
+        margin-top: 8px;
+      }
+      .phone .actions .btn {
+        flex: 1 1 100%;
+        justify-content: center;
+      }
+      .phone .actions .btn.quiet {
+        flex: 1 1 40%;
+        margin-left: 0;
+      }
+      /* States strip */
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+        padding: 24px;
+        border-top: 1px solid var(--color-border);
+        background: var(--color-white);
+      }
+      .states figure {
+        margin: 0;
+      }
+      .states figcaption {
+        margin-top: 8px;
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      .canvas-note {
+        margin: 0;
+        padding: 12px 24px;
+        color: var(--color-text-weak);
+        font-size: 13px;
+        background: var(--color-white);
+        border-top: 1px solid var(--color-border);
+      }
+      .piste-canvas .label-row {
+        margin: 0;
+        padding: 12px 24px 0;
+        background: var(--color-white);
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+
+      /* ---- Loading pistes ---- */
+      .sk { display: block; border-radius: 6px; background: var(--color-surface-raised); animation: pulse 1.6s ease-in-out infinite; }
+      .trackbox .sk { background: var(--color-surface); }
+      @keyframes pulse { 50% { opacity: 0.45; } }
+      .card.skel { gap: 10px; }
+      .status { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; color: var(--color-text); }
+      .status small { color: var(--color-text-weak); font-size: 14px; }
+      .spin { width: 20px; height: 20px; flex: none; border: 2px solid var(--color-border); border-top-color: var(--color-accent); border-radius: 999px; animation: spin 0.9s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .ring.loading svg { animation: spin 1.2s linear infinite; }
+      .ring.loading .arc { stroke: var(--color-accent); }
+      .score.wait { background: var(--color-surface); border-color: var(--color-border); }
+      .dot.wait { background: var(--color-surface-raised); color: var(--color-text-weakest); border-color: var(--color-border); }
+      .dot.lit { animation: lit 2.4s ease-in-out infinite; }
+      .col:nth-child(2) .dot.lit { animation-delay: 0.6s; }
+      .col:nth-child(3) .dot.lit { animation-delay: 1.2s; }
+      .col:nth-child(4) .dot.lit { animation-delay: 1.8s; }
+      @keyframes lit { 0%, 100% { background: var(--color-surface-raised); color: var(--color-text-weakest); } 25% { background: var(--color-accent); color: var(--color-on-accent); } }
+      .card.ghost { border: 1px dashed var(--color-border-strong); background: transparent; box-shadow: none; }
+      .card.ghost p { color: var(--color-text-weak); }
+      .btn.off { opacity: 0.5; }
+      @media (prefers-reduced-motion: reduce) {
+        .sk, .spin, .ring.loading svg, .dot.lit { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Feuille de route : l’état de chargement</h1>
+        <p class="meta">Pistes de design du 2026-12-07, suite de la revue de la PR 232</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">Côte à côte</button>
+        <button type="button" data-theme-toggle aria-pressed="false">Sombre</button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">Vue organisation</button>
+      </div>
+      <p class="keys"><kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante, <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue, <kbd>O</kbd> vue organisation</p>
+    </header>
+
+    <main>
+<section class="brief" aria-labelledby="brief-title">
+  <h2 id="brief-title">Cadrage</h2>
+  <p><strong>Mode :</strong> Operate.</p>
+  <p><strong>Utilisateur :</strong> une candidate qui ouvre pour la première fois le parcours d’une candidature (Qonto, Product Designer).</p>
+  <p><strong>Tâche principale :</strong> attendre quelques secondes que l’IA crée le parcours, sans croire que la page est cassée.</p>
+  <p><strong>Le concept, remis en question :</strong> un squelette générique est-il la bonne attente, alors que le titre, la date d’entretien et les onglets sont déjà connus et que seule l’IA travaille ?</p>
+  <p><strong>Registre Figma :</strong> R1 (retiré du backlog par la PR 232). L’état de chargement n’y figure pas.</p>
+</section>
+
+<section class="avant" aria-label="Avant">
+  <figure><img src="avant-light-1440.png" alt="Chargement aujourd’hui, clair, 1440 px" /><figcaption>Aujourd’hui : un squelette de l’ancienne page (pas de carte de score, pas de bande grise), le titre connu remplacé par un bloc gris, la phrase seule sous les blocs</figcaption></figure>
+  <figure><img src="avant-dark-1440.png" alt="Chargement aujourd’hui, sombre, 1440 px" /><figcaption>Aujourd’hui, sombre</figcaption></figure>
+</section>
+
+      <div class="pistes">
+
+<section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+  <div class="piste-meta">
+    <h2 id="piste-A-title">Piste A : un squelette fidèle et une ligne de statut</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Que l’attente ressemble déjà à la page qui arrive, et dire clairement ce qui se passe.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Le squelette reprend la vraie mise en page (carte de score, bande grise, cartes d’étapes, barre d’actions), et la phrase de statut entre dans la bande, avec un petit spinner, au lieu de flotter seule sous les blocs.</dd></div>
+      <div><dt>Références</dt><dd><ul><li data-lang="fr">LinkedIn, fil : des squelettes à la forme exacte des publications. On prend la forme fidèle. On laisse le reflet animé (shimmer), plus bruyant qu’une pulsation.</li><li data-lang="fr">Linear, chargement d’un ticket : le titre connu s’affiche tout de suite, seul le corps attend. On prend l’idée d’afficher ce qu’on connaît déjà.</li></ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Continuité (Gestalt) : rien ne saute quand le contenu arrive, les blocs gris sont remplacés à la même place. Seuil de Doherty : le spinner et la phrase montrent qu’il se passe quelque chose quand l’IA prend plusieurs secondes.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul><li>Commun aux deux : le titre, la pastille d’entretien, les onglets, la carte « Prêt pour l’entretien » et « Mes notes » sont réels dès le début (on les connaît déjà). Simulation, Sources et Régénérer sont grisés tant qu’il n’y a pas de parcours. Zone en aria-busy, phrase de statut en role="status" (annoncée une fois). Animations coupées avec prefers-reduced-motion.</li><li>Pulsation de 1,6 s (opacité 1 → 0,45), en surface sur la bande grise et en surface-raised dans l’en-tête. Spinner de 20 px, trait de 2 px, un tour en 0,9 s.</li><li>Mêmes dimensions que la page finie : carte de score de 331 × 98 px, cartes d’étapes de 232 px, bande grise et barre d’actions identiques.</li></ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Reste un squelette : c’est propre, mais neutre, et ça ne dit rien du travail en cours au-delà d’une phrase.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">L’état de chargement n’est pas dans le Figma R1 : ajout.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">1440 px, zone de contenu, pendant la génération</span><span data-lang="en">1440 px, content area, while generating</span></p>
+    <div class="page" aria-busy="true">
+  <div class="head">
+    <h3 class="title text-h1"><span lang="fr">Product Designer chez Qonto</span></h3>
+    <div>
+      <span class="sk" style="width:560px;max-width:100%;height:14px;margin:4px 0 8px"></span><span class="sk" style="width:440px;max-width:100%;height:14px;margin-bottom:16px"></span>
+      <span class="pill text-body-s"><span class="text-body-m"><span data-lang="fr">Entretien le 10 déc. 2026</span><span data-lang="en">Interview on 10 Dec 2026</span></span><span>• <span data-lang="fr">3 jours restants</span><span data-lang="en">3 days left</span></span><u><span data-lang="fr">Modifier</span><span data-lang="en">Edit</span></u></span>
+    </div>
+    <div class="score wait"><span class="ring" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/></svg></span><div class="what" style="gap:8px"><span class="sk" style="width:180px;height:18px"></span><span class="sk" style="width:140px;height:12px"></span></div></div>
+  </div>
+  <div class="tabs text-button-m"><span class="on"><span data-lang="fr">Parcours de préparation</span><span data-lang="en">Preparation path</span></span><span><span data-lang="fr">Points à aborder en entretien</span><span data-lang="en">Interview talking points</span></span></div>
+      <div class="trackbox">
+        <p class="status text-body-m" role="status"><span class="spin" aria-hidden="true"></span><span><span data-lang="fr">Création de votre parcours de préparation…</span><span data-lang="en">Building your preparation path…</span> <small><span data-lang="fr">L’IA compare votre CV à l’offre.</span><span data-lang="en">The AI is comparing your CV with the offer.</span></small></span></p>
+        <div class="rail"><div class="col"><div class="node"><span class="dot wait" aria-hidden="true">1</span></div>
+  <article class="card skel"><div class="top"><span class="sk" style="width:48px;height:12px"></span><span class="sk" style="width:56px;height:18px;border-radius:999px"></span></div><span class="sk" style="width:80%;height:18px"></span><span class="sk" style="width:100%;height:12px"></span><span class="sk" style="width:70%;height:12px"></span></article></div><div class="col"><div class="node"><span class="dot wait" aria-hidden="true">2</span></div>
+  <article class="card skel"><div class="top"><span class="sk" style="width:48px;height:12px"></span><span class="sk" style="width:56px;height:18px;border-radius:999px"></span></div><span class="sk" style="width:80%;height:18px"></span><span class="sk" style="width:100%;height:12px"></span><span class="sk" style="width:70%;height:12px"></span></article></div><div class="col"><div class="node"><span class="dot wait" aria-hidden="true">3</span></div>
+  <article class="card skel"><div class="top"><span class="sk" style="width:48px;height:12px"></span><span class="sk" style="width:56px;height:18px;border-radius:999px"></span></div><span class="sk" style="width:80%;height:18px"></span><span class="sk" style="width:100%;height:12px"></span><span class="sk" style="width:70%;height:12px"></span></article></div><div class="col last"><div class="node"><span class="dot goal" aria-hidden="true">✓</span></div>
+  <div class="goalcard"><strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong><span class="text-body-s"><span data-lang="fr">le 10 déc. 2026, dans 3 jours</span><span data-lang="en">on 10 Dec 2026, in 3 days</span></span></div></div></div>
+  <div class="actions">
+    <span class="btn primary off"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start simulation</span> →</span>
+    <span class="btn outline"><span data-lang="fr">Mes notes</span><span data-lang="en">My notes</span></span>
+    <span class="btn quiet off"><span data-lang="fr">Sources</span><span data-lang="en">Sources</span></span>
+    <span class="btn quiet off"><span data-lang="fr">Régénérer</span><span data-lang="en">Regenerate</span></span>
+  </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+  <div class="piste-meta">
+    <h2 id="piste-B-title">Piste B : l’anneau et le chemin servent de chargement</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Montrer ce que l’IA est en train de faire pour cette candidature, avec les éléments mêmes de la page.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">L’anneau du score tourne (c’est lui qui attend), et les points du chemin s’allument l’un après l’autre en boucle. Les cartes en pointillés annoncent ce qui va arriver dedans (les écarts, l’ordre, quoi préparer), au lieu de rectangles gris.</dd></div>
+      <div><dt>Références</dt><dd><ul><li data-lang="fr">Perplexity et ChatGPT (recherche) : pendant que l’IA travaille, on dit ce qu’elle fait plutôt qu’un spinner muet. On prend l’idée de nommer le travail. On laisse les fausses étapes qui défilent : ici, les phrases décrivent le résultat attendu, pas une progression inventée.</li><li data-lang="fr">Stripe, paiement en cours : l’élément qui attend s’anime lui-même (le bouton). On prend l’anneau comme indicateur.</li></ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Effet de travail visible (labor illusion, Buell et Norton) : voir le travail rend l’attente plus acceptable. Similarité : les points qui s’allument sont ceux du vrai chemin.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul><li>Commun aux deux : le titre, la pastille d’entretien, les onglets, la carte « Prêt pour l’entretien » et « Mes notes » sont réels dès le début (on les connaît déjà). Simulation, Sources et Régénérer sont grisés tant qu’il n’y a pas de parcours. Zone en aria-busy, phrase de statut en role="status" (annoncée une fois). Animations coupées avec prefers-reduced-motion.</li><li>Anneau : arc accent de 25 % qui tourne en 1,2 s. Points : un toutes les 0,6 s, cycle de 2,4 s, du gris à l’accent. Cartes : bordure pointillée border-strong, texte text-weak en text-body-s.</li><li>Sans animation (prefers-reduced-motion) : arc fixe, points gris, la phrase de statut suffit.</li></ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Plus de code et plus de mouvement à l’écran. Les phrases des cartes doivent rester vraies, sinon on promet un contenu qui n’arrive pas (par exemple quand l’offre ne liste aucune mission).</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">L’état de chargement n’est pas dans le Figma R1 : ajout.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">1440 px, zone de contenu, pendant la génération</span><span data-lang="en">1440 px, content area, while generating</span></p>
+    <div class="page" aria-busy="true">
+  <div class="head">
+    <h3 class="title text-h1"><span lang="fr">Product Designer chez Qonto</span></h3>
+    <div>
+      <p class="summary text-body-m" role="status"><span data-lang="fr">Nous construisons votre parcours de préparation à partir de votre CV et de l’offre de Qonto.</span><span data-lang="en">We are building your preparation path from your CV and the Qonto offer.</span></p>
+      <span class="pill text-body-s"><span class="text-body-m"><span data-lang="fr">Entretien le 10 déc. 2026</span><span data-lang="en">Interview on 10 Dec 2026</span></span><span>• <span data-lang="fr">3 jours restants</span><span data-lang="en">3 days left</span></span><u><span data-lang="fr">Modifier</span><span data-lang="en">Edit</span></u></span>
+    </div>
+    <div class="score wait"><span class="ring loading" aria-hidden="true"><svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc" cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="40 163.4"/></svg></span><div class="what"><span class="label text-h6"><span data-lang="fr">Calcul du score…</span><span data-lang="en">Scoring…</span></span><span class="text-body-s" style="color:var(--color-text-weak)"><span data-lang="fr">L’IA compare votre CV à l’offre</span><span data-lang="en">The AI is comparing your CV with the offer</span></span></div></div>
+  </div>
+  <div class="tabs text-button-m"><span class="on"><span data-lang="fr">Parcours de préparation</span><span data-lang="en">Preparation path</span></span><span><span data-lang="fr">Points à aborder en entretien</span><span data-lang="en">Interview talking points</span></span></div>
+      <div class="trackbox">
+        <div class="rail"><div class="col"><div class="node"><span class="dot lit" aria-hidden="true">1</span></div>
+  <article class="card ghost"><p class="text-body-s"><span data-lang="fr">Les écarts entre votre CV et l’offre</span><span data-lang="en">The gaps between your CV and the offer</span></p></article></div><div class="col"><div class="node"><span class="dot lit" aria-hidden="true">2</span></div>
+  <article class="card ghost"><p class="text-body-s"><span data-lang="fr">Classés du plus urgent au moins urgent</span><span data-lang="en">Ranked from most to least urgent</span></p></article></div><div class="col"><div class="node"><span class="dot lit" aria-hidden="true">3</span></div>
+  <article class="card ghost"><p class="text-body-s"><span data-lang="fr">Avec ce qu’il faut préparer pour chacun</span><span data-lang="en">With what to prepare for each one</span></p></article></div><div class="col last"><div class="node"><span class="dot goal" aria-hidden="true">✓</span></div>
+  <div class="goalcard"><strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong><span class="text-body-s"><span data-lang="fr">le 10 déc. 2026, dans 3 jours</span><span data-lang="en">on 10 Dec 2026, in 3 days</span></span></div></div></div>
+  <div class="actions">
+    <span class="btn primary off"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start simulation</span> →</span>
+    <span class="btn outline"><span data-lang="fr">Mes notes</span><span data-lang="en">My notes</span></span>
+    <span class="btn quiet off"><span data-lang="fr">Sources</span><span data-lang="en">Sources</span></span>
+    <span class="btn quiet off"><span data-lang="fr">Régénérer</span><span data-lang="en">Regenerate</span></span>
+  </div>
+      </div>
+    </div>
+  </div>
+</section>
+      </div>
+
+<section class="decision" id="decision" aria-labelledby="decision-title">
+  <h2 id="decision-title">Décision</h2>
+  <h3>Recommandation</h3>
+  <p>Piste B. L’attente dure le temps d’un appel à l’IA (plusieurs secondes la première fois) : montrer le travail sur l’anneau et le chemin rassure davantage qu’un squelette neutre. A est plus sûre et moins coûteuse : c’est le bon choix si l’on préfère une attente discrète.</p>
+  <h3>Questions bloquantes</h3>
+  <ul>
+    <li>Le même état sert aussi au rechargement rapide d’un parcours déjà en cache (une fraction de seconde) : on garde la même animation, ou rien pendant les 300 premières millisecondes ?</li>
+    <li>Pour B : les trois phrases des cartes vous conviennent-elles ?</li>
+  </ul>
+  <h3>Choix de l’équipe</h3>
+  <ul>
+    <li>Piste B retenue.</li>
+    <li>Parcours déjà en cache : on garde la même animation, sans délai de 300 ms.</li>
+    <li>Les trois phrases des cartes restent telles quelles.</li>
+    <li>En plus : le caractère « ✓ » de l’étape « Prêt pour l’entretien » devient une vraie icône (celle du jeu d’icônes de l’app), dans le chargement comme dans le parcours.</li>
+  </ul>
+  <h3>Après</h3>
+  <figure><img src="apres-light-1440.png" alt="Chargement avec la piste B, clair, 1440 px" /><figcaption>Pendant le calcul : l’anneau tourne, les pastilles s’allument tour à tour, l’objectif est déjà daté</figcaption></figure>
+  <figure><img src="apres-dark-1440.png" alt="Chargement avec la piste B, sombre, 1440 px" /><figcaption>Pendant le calcul, sombre</figcaption></figure>
+  <figure><img src="apres-arrivee-light-1440.png" alt="Parcours arrivé, clair, 1440 px" /><figcaption>Le parcours arrive : la carte de score garde exactement sa place et sa taille (331 × 98 px, mesuré avant et après)</figcaption></figure>
+</section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

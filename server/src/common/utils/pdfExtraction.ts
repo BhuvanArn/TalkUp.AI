@@ -9,16 +9,8 @@ import {
   extractWithGroq,
   isCvExtractionEmpty,
 } from "./groqExtraction";
-
-// `pdf-parse-debugging-disabled` is an untyped CommonJS module whose entire
-// export IS the parse function (`module.exports = Pdf`). With `esModuleInterop`
-// off (see server/tsconfig.json) a default import compiles to `.default`, which
-// is undefined at runtime, so we bind the CJS export directly via `require` and
-// give it a local call signature.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const pdfParse: (
-  buffer: Buffer,
-) => Promise<{ text: string }> = require("pdf-parse-debugging-disabled");
+import { ocrPdf } from "./pdfOcr";
+import { readPdfText } from "./pdfText";
 
 /** Minimal shape of the multer file we consume (avoids depending on the global
  * Express.Multer namespace, which is not in this project's tsconfig `types`). */
@@ -56,21 +48,42 @@ export function pdfFileFilter(
 /**
  * Returns the trimmed text of a PDF. A buffer that is not a PDF (the upload
  * filter accepts by extension, so one can get here) becomes a clean 400.
+ *
+ * When the text layer is shorter than `minChars` (a scan, a photo), the pages
+ * are read by OCR instead. If that fails or times out, the short text layer is
+ * returned: callers turn a text under `minChars` into their own "unreadable"
+ * 400. Only lengths are logged, never the text: a CV is personal data.
  */
 export async function extractPdfText(
   file: UploadedPdf,
   logger: Logger,
+  minChars: number,
 ): Promise<string> {
+  let text: string;
   try {
-    const { text } = await pdfParse(file.buffer);
-    return (text ?? "").trim();
+    text = await readPdfText(file.buffer);
   } catch (error) {
     // Most failures are a non-PDF upload, but a genuine library fault lands
     // here too: log it so it stays visible instead of a silent 400.
-    logger.warn(`pdfParse failed: ${error}`);
+    logger.warn(`PDF text extraction failed: ${error}`);
     throw new BadRequestException(
       "The file is not a valid PDF or could not be parsed.",
     );
+  }
+  if (text.length >= minChars) return text;
+
+  const started = Date.now();
+  try {
+    const ocrText = await ocrPdf(file.buffer);
+    logger.log(
+      `PDF text layer too short (${text.length} chars): OCR read ${ocrText.length} chars in ${Date.now() - started} ms`,
+    );
+    return ocrText.length > text.length ? ocrText : text;
+  } catch (error) {
+    logger.warn(
+      `PDF text layer too short (${text.length} chars) and OCR failed after ${Date.now() - started} ms: ${error}`,
+    );
+    return text;
   }
 }
 
@@ -127,7 +140,11 @@ export async function extractCvFromPdf(
   logger: Logger,
   userId: string,
 ): Promise<NormalizedCv> {
-  const text = await extractPdfText(file, logger);
+  const text = await extractPdfText(
+    file,
+    logger,
+    MIN_CV_EXTRACTABLE_TEXT_CHARS,
+  );
   if (text.length < MIN_CV_EXTRACTABLE_TEXT_CHARS) {
     logger.warn(
       `CV extraction: insufficient extractable text (${text.length} chars) for user ${userId}`,

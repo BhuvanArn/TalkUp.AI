@@ -311,7 +311,7 @@
         "list": {
           "account": "Informations de compte : nom, adresse e-mail, empreinte (hash) du mot de passe et informations de profil que vous choisissez de fournir.",
           "career": "Données de carrière : fichiers de CV, contenu extrait de votre CV, candidatures, postes visés, notes et historique de préparation aux entretiens.",
-          "simulation": "Données de simulation : audio, vidéo, transcriptions et retours sur votre comportement générés pendant les entretiens simulés.",
+          "simulation": "Données de simulation : audio et transcriptions des simulations vocales, et analyse verbale de votre parole (clarté, politesse, vocabulaire, registre et tics de langage). La caméra est un aperçu local uniquement ; la vidéo n’est pas envoyée à nos serveurs.",
           "usage": "Données d’utilisation : pages consultées, fonctionnalités utilisées, informations sur l’appareil et le navigateur, et horodatages approximatifs des journaux.",
           "communication": "Données de communication : messages que vous envoyez à notre équipe d’assistance ou via les fonctionnalités de coaching de l’application."
         }

@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Choisir une heure au clavier dans l’événement</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-06. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      /* ---- Mockups: the Début / Fin block of the event modal, at its real width (352 px of content). ---- */
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        padding: 24px;
+      }
+      .state {
+        flex: 0 1 384px;
+        min-width: 0;
+        margin: 0;
+      }
+      .state > figcaption {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text-weak);
+      }
+      .m-modal {
+        width: 100%;
+        padding: 16px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        min-height: 300px;
+      }
+      .m-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .m-col {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+      }
+      .m-label {
+        color: var(--color-idle);
+      }
+      .m-field {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 40px;
+        padding: 0 8px 0 12px;
+        font-family: var(--font-body);
+        font-size: var(--font-size-body-m);
+        color: var(--color-text);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+      }
+      .m-field.is-focus {
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 2px var(--color-accent);
+      }
+      .m-field.is-error {
+        border-color: var(--color-error);
+      }
+      .m-field .caret {
+        display: inline-block;
+        width: 1px;
+        height: 18px;
+        margin-left: 1px;
+        background: var(--color-text);
+        vertical-align: middle;
+      }
+      .m-field svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        color: var(--color-icon);
+      }
+      .m-seg {
+        padding: 0 1px;
+        border-radius: 2px;
+      }
+      .m-seg.is-on {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+      }
+      .m-pop {
+        position: relative;
+        margin-top: 4px;
+        padding: 4px 0;
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button);
+      }
+      .m-opt {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 36px;
+        padding: 0 12px;
+        font-size: var(--font-size-body-m);
+        color: var(--color-text);
+      }
+      .m-opt.is-active {
+        background: var(--color-surface-raised);
+        box-shadow: inset 3px 0 0 var(--color-accent);
+      }
+      .m-opt.is-selected {
+        font-weight: 600;
+      }
+      .m-opt svg {
+        width: 16px;
+        height: 16px;
+        color: var(--color-accent);
+      }
+      .m-native-pick {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        width: 120px;
+        margin-top: 4px;
+        padding: 4px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button);
+      }
+      .m-native-pick span {
+        display: block;
+        padding: 6px 0;
+        text-align: center;
+        font-size: var(--font-size-body-m);
+        color: var(--color-text);
+        border-radius: 4px;
+      }
+      .m-native-pick span.is-on {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+      }
+      .m-error {
+        margin: 0;
+        font-size: var(--font-size-body-s);
+        color: var(--color-error);
+      }
+      .m-sr {
+        max-width: 384px;
+        margin: 8px 0 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      .m-sr q {
+        font-style: italic;
+      }
+      .real {
+        display: block;
+        width: 384px;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+      }
+      html[data-theme="dark"] .only-light,
+      html:not([data-theme="dark"]) .only-dark {
+        display: none;
+      }
+      .keytable {
+        width: calc(100% - 48px);
+        max-width: 600px;
+        margin: 0 24px 24px;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .keytable th,
+      .keytable td {
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .keytable th {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .keytable td {
+        color: var(--color-text-weak);
+      }
+      @media (max-width: 720px) {
+        .keytable {
+          margin: 0 16px 16px;
+          width: calc(100% - 32px);
+        }
+        .states {
+          padding: 16px;
+        }
+      }
+
+      .brief p {
+        max-width: 35rem;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Choisir une heure au clavier dans l’événement</h1>
+        <p class="meta">Pistes de design du 2026-12-06</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> Operate, la fenêtre « Créer un événement » de l’agenda (issue 227, point 1).</p>
+        <p><strong>Utilisateur :</strong> un candidat qui note un entretien ou une relance, souvent au clavier sur ordinateur, parfois sur téléphone.</p>
+        <p><strong>Tâche principale :</strong> saisir vite une heure de début et de fin justes, sans souris.</p>
+        <p><strong>Le concept, remis en question :</strong> une liste maison de 96 quarts d’heure à côté d’un champ date natif est-elle la bonne réponse, ou le navigateur sait-il déjà faire ? Aujourd’hui, au clavier, on ne peut que taper : les flèches, Échap, Début/Fin ne font rien (vérifié dans l’app), la liste n’est pas annoncée, et elle déborde sur « Annuler » en s’ouvrant avec l’heure choisie en bas.</p>
+        <p><strong>Registre Figma :</strong> aucun élément du backlog ; à 390 px la fenêtre dépend de M1 (la barre latérale la décale encore).</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-light-1440.png" alt="Fenêtre Créer un événement, liste de l’heure de début ouverte, thème clair" />
+          <figcaption>Aujourd’hui, clair, 1440 px : liste ouverte au clic, 09:00 en bas, la liste couvre « Annuler »</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-1440.png" alt="La même fenêtre en thème sombre" />
+          <figcaption>Aujourd’hui, sombre, 1440 px : la sélection n’est qu’une teinte (bg-primary/10)</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-light-390.png" alt="La même fenêtre à 390 px, décalée par la barre latérale" />
+          <figcaption>Aujourd’hui, clair, 390 px (FR) : fenêtre décalée par la barre latérale (M1)</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-390-en.png" alt="La même fenêtre à 390 px en anglais, thème sombre" />
+          <figcaption>Aujourd’hui, sombre, 390 px (EN)</figcaption>
+        </figure>
+      </section>
+
+      <div class="pistes">
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : champ à saisir + liste, en vraie combobox</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Garder ce qui marche (taper « 1430 », « 9 ») et rendre la liste utilisable et annoncée au clavier, selon le modèle WAI-ARIA 1.2 « combobox modifiable avec listbox ».</dd></div>
+              <div><dt>Idée forte</dt><dd>La saisie ne filtre pas la liste : elle y saute, l’heure arrondie au quart d’heure devient l’option active, et Entrée la valide.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li><a href="https://calendar.google.com">Google Agenda</a>, champ d’heure de l’événement : on tape librement, la liste suit ; on retient le saut, on laisse la liste au pas de 30 min.</li>
+                <li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/">WAI-ARIA APG, Combobox</a> : rôles et touches repris tels quels ; on laisse le filtrage (aria-autocomplete="list"), inutile sur des heures.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Jakob (le clavier se comporte comme dans Google Agenda et les listes système) et Hick (le saut évite de parcourir 96 options).</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Options 36 px, texte 14 px (text-body-m, au lieu de 12 px aujourd’hui) ; 5 options visibles (188 px), l’heure choisie centrée à l’ouverture.</li>
+                <li>Option active : surface-raised + barre accent 3 px (3,0:1 minimum exigé ; accent/surface 4,69:1 clair, 8,37:1 sombre) ; option choisie : coche + gras, pas seulement une teinte.</li>
+                <li>Texte des options : 13,94:1 clair, 11,67:1 sombre ; bord du champ 3,00:1 clair (limite), 3,40:1 sombre sur la fenêtre.</li>
+                <li>Rôles : input role="combobox" aria-expanded aria-controls aria-activedescendant aria-autocomplete="none" ; ul role="listbox" ; li role="option" aria-selected.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Le plus de code à nous : focus, défilement, annonces et tests lecteur d’écran (NVDA, VoiceOver) à porter nous-mêmes.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun élément du backlog ; propose text-body-m dans la liste au lieu de text-body-s (tokens existants).</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="states">
+              <figure class="state">
+                <figcaption><span data-lang="fr">1. Ouverte au clavier (↓ ou Alt+↓), 14:30 choisie</span><span data-lang="en">1. Opened from the keyboard (↓ or Alt+↓), 14:30 chosen</span></figcaption>
+                <div class="m-modal">
+                  <div class="m-grid">
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Début</span><span data-lang="en">Start</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div>
+                        <div class="m-field is-focus"><span>14:30<span class="caret"></span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                        <div class="m-pop">
+                          <div class="m-opt">14:00</div>
+                          <div class="m-opt">14:15</div>
+                          <div class="m-opt is-active is-selected">14:30<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.75"/></svg></div>
+                          <div class="m-opt">14:45</div>
+                          <div class="m-opt">15:00</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Fin</span><span data-lang="en">End</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div class="m-field">15:30<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <p class="m-sr"><span data-lang="fr">NVDA : <q>Heure de début, liste déroulante modifiable, développée, 14:30, sélectionné, 59 sur 96</q></span><span data-lang="en">NVDA: <q lang="en">Start time, combo box, editable, expanded, 14:30, selected, 59 of 96</q></span></p>
+              </figure>
+              <figure class="state">
+                <figcaption><span data-lang="fr">2. On tape « 1430 » sur 09:00 : la liste saute, Entrée valide</span><span data-lang="en">2. Typing “1430” over 09:00: the list jumps, Enter commits</span></figcaption>
+                <div class="m-modal">
+                  <div class="m-grid">
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Début</span><span data-lang="en">Start</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div>
+                        <div class="m-field is-focus"><span>1430<span class="caret"></span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                        <div class="m-pop">
+                          <div class="m-opt">14:00</div>
+                          <div class="m-opt">14:15</div>
+                          <div class="m-opt is-active">14:30</div>
+                          <div class="m-opt">14:45</div>
+                          <div class="m-opt">15:00</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Fin</span><span data-lang="en">End</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div class="m-field">10:00<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <p class="m-sr"><span data-lang="fr">L’option active est annoncée (<q>14:30, 59 sur 96</q>) sans être choisie : pas de coche avant Entrée ou la sortie du champ.</span><span data-lang="en">The active option is announced (<q lang="en">14:30, 59 of 96</q>) but not chosen yet: no check until Enter or leaving the field.</span></p>
+              </figure>
+            </div>
+            <table class="keytable">
+              <caption class="visually-hidden">Clavier, piste A</caption>
+              <thead><tr><th scope="col">Action</th><th scope="col">Piste A</th></tr></thead>
+              <tbody>
+                <tr><td>↓ / ↑, Alt+↓</td><td>Ouvre la liste sur l’heure choisie ; puis option suivante / précédente (le focus reste dans le champ).</td></tr>
+                <tr><td>Début / Fin, PgPréc / PgSuiv</td><td>Liste ouverte : 00:00 / 23:45, puis ± 1 h (4 options) ; liste fermée : curseur du texte, comme un champ normal.</td></tr>
+                <tr><td>Entrée</td><td>Valide l’option active et ferme ; ne soumet pas le formulaire si la liste est ouverte.</td></tr>
+                <tr><td>Échap</td><td>Ferme la liste et rend la valeur d’avant ; un second Échap reste à la fenêtre.</td></tr>
+                <tr><td>Tab, clic dehors</td><td>Valide la saisie arrondie (« 1430 » → 14:30, « 9 » → 09:00, « 14:37 » → 14:30), comme aujourd’hui.</td></tr>
+                <tr><td>390 px</td><td>inputMode="numeric" : clavier chiffres ; la liste reste tactile (options de 36 px, sous les 44 px des actions principales).</td></tr>
+                <tr><td>EN</td><td>Toujours 24 h, comme l’axe de l’agenda ; aucune nouvelle chaîne.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : champ heure natif, comme la date à côté</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Confier l’heure au navigateur, exactement comme la date juste au-dessus, et supprimer la liste maison.</dd></div>
+              <div><dt>Idée forte</dt><dd>input type="time" step="900" : segments heures et minutes réglables aux flèches, et la roue du téléphone sur mobile.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li><a href="https://calendar.apple.com">Calendrier Apple</a> (iOS) : roue native heures/minutes ; on retient la roue sur téléphone, on laisse le pas de 5 min.</li>
+                <li><a href="https://design-system.service.gov.uk/components/date-input/">GOV.UK Design System</a> : préférer les contrôles natifs quand ils suffisent ; on laisse leurs champs séparés.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Jakob (le contrôle de l’appareil) et cohérence interne : date et heure deviennent deux champs du même type.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Mesuré dans l’app (Chromium) : ↑ sur les heures 09:00 → 10:00, → puis ↑ sur les minutes 10:00 → 10:15 (le pas de 15 min est respecté), taper « 1430 » → 14:30.</li>
+                <li>Mesuré : « 14:37 » est accepté tel quel avec validity.stepMismatch ; « 9 » ne change que l’heure (les minutes restent).</li>
+                <li>Hauteur 39 px, comme le champ date ; bordure et contrastes identiques au champ date d’aujourd’hui.</li>
+                <li>Le format (24 h ou 02:30 PM) suit la langue du navigateur ou du système, pas la langue choisie dans TalkUp.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>On perd l’arrondi au quart d’heure (il faut une erreur ou accepter toute minute) et la maîtrise du format et du rendu du sélecteur, qui change selon navigateur et lecteur d’écran.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun ; une nouvelle phrase d’erreur en FR et EN si le quart d’heure reste obligatoire.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="states">
+              <figure class="state">
+                <figcaption><span data-lang="fr">1. Capture réelle dans l’app (Chromium, FR)</span><span data-lang="en">1. Real capture in the app (Chromium, FR system)</span></figcaption>
+                <img class="real only-light" src="b-native-light.png" alt="Début et Fin avec un champ date et un champ heure natifs, thème clair" />
+                <img class="real only-dark" src="b-native-dark.png" alt="Les mêmes champs en thème sombre" />
+                <p class="m-sr"><span data-lang="fr">Lecture : chaque segment est un champ numérique (<q>heures, 14</q>, <q>minutes, 30</q>) ; le texte exact varie selon NVDA, JAWS et VoiceOver.</span><span data-lang="en">Reading: each segment is a numeric field (<q lang="en">hours, 14</q>, <q lang="en">minutes, 30</q>); the exact words vary across NVDA, JAWS and VoiceOver.</span></p>
+              </figure>
+              <figure class="state">
+                <figcaption><span data-lang="fr">2. Sélecteur du navigateur (Chrome ordinateur)</span><span data-lang="en">2. Browser picker (desktop Chrome)</span></figcaption>
+                <div class="m-modal">
+                  <div class="m-grid">
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Début</span><span data-lang="en">Start</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div>
+                        <div class="m-field is-focus"><span><span class="m-seg is-on">14</span>:<span class="m-seg">30</span></span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor"/><path d="M8 5v3l2 1.5" fill="none" stroke="currentColor"/></svg></div>
+                        <div class="m-native-pick" aria-hidden="true">
+                          <span>13</span><span>00</span>
+                          <span class="is-on">14</span><span>15</span>
+                          <span>15</span><span class="is-on">30</span>
+                          <span>16</span><span>45</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Fin</span><span data-lang="en">End</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div class="m-field">15:30<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor"/><path d="M8 5v3l2 1.5" fill="none" stroke="currentColor"/></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <p class="m-sr"><span data-lang="fr">Dessiné par le navigateur : ni nos couleurs ni notre police ; iOS montre une roue, Android un cadran.</span><span data-lang="en">Drawn by the browser: not our colours or font; iOS shows a wheel, Android a dial.</span></p>
+              </figure>
+              <figure class="state">
+                <figcaption><span data-lang="fr">3. Si le quart d’heure reste obligatoire : « 14:37 »</span><span data-lang="en">3. If quarter hours stay mandatory: “14:37”</span></figcaption>
+                <div class="m-modal">
+                  <div class="m-grid">
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Début</span><span data-lang="en">Start</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div class="m-field is-error">14:37<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor"/><path d="M8 5v3l2 1.5" fill="none" stroke="currentColor"/></svg></div>
+                      <p class="m-error"><span data-lang="fr">Choisissez un quart d’heure, par exemple 14:30 ou 14:45.</span><span data-lang="en">Pick a quarter hour, for example 14:30 or 14:45.</span></p>
+                    </div>
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Fin</span><span data-lang="en">End</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div class="m-field">15:30<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor"/><path d="M8 5v3l2 1.5" fill="none" stroke="currentColor"/></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <p class="m-sr"><span data-lang="fr">Erreur 12 px : 5,07:1 clair, 8,34:1 sombre ; liée par aria-describedby, aria-invalid sur le champ.</span><span data-lang="en">12 px error: 5.07:1 light, 8.34:1 dark; tied with aria-describedby, aria-invalid on the field.</span></p>
+              </figure>
+            </div>
+            <table class="keytable">
+              <caption class="visually-hidden">Clavier, piste B</caption>
+              <thead><tr><th scope="col">Action</th><th scope="col">Piste B</th></tr></thead>
+              <tbody>
+                <tr><td>↑ / ↓</td><td>Change le segment actif (heures ± 1, minutes ± 15).</td></tr>
+                <tr><td>← / →</td><td>Passe d’un segment à l’autre.</td></tr>
+                <tr><td>Ouvrir le sélecteur</td><td>Selon le navigateur (Chrome : Alt+↓ ou Espace sur l’icône) ; pas de liste de quarts d’heure.</td></tr>
+                <tr><td>Saisie « 1430 », « 9 », « 14:37 »</td><td>14:30 ; 09:xx (minutes gardées) ; 14:37 non arrondi.</td></tr>
+                <tr><td>390 px</td><td>Roue iOS / cadran Android : le meilleur geste tactile des trois pistes.</td></tr>
+                <tr><td>EN</td><td>Le format suit le système : sur un poste réglé en anglais (US), 02:30 PM, même si TalkUp est en français.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : liste fermée, sans saisie libre</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Rendre une heure invalide impossible : on choisit l’un des 96 quarts d’heure, rien d’autre.</dd></div>
+              <div><dt>Idée forte</dt><dd>Réutiliser l’atome SelectorInput (un select natif) déjà présent dans l’app : zéro code d’accessibilité à écrire.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li><a href="https://outlook.office.com/calendar">Outlook (web)</a>, liste d’heures de la réunion : on retient le choix borné ; on laisse sa saisie libre.</li>
+                <li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/">APG, combobox « select-only »</a> : même modèle, ici confié au select natif.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Prévention des erreurs (Nielsen n° 5) contre Hick : aucune erreur possible, mais 96 options à parcourir sans raccourci.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Mesuré (Chromium, select à 96 options) : taper « 14:30 » → 14:30, « 1430 » → 14:00, « 9 » → aucun effet (les options commencent par « 09 »).</li>
+                <li>Champ 40 px, style de SelectorInput ; la liste ouverte est dessinée par le système (environ 20 lignes sur ordinateur).</li>
+                <li>Contrastes identiques au champ d’aujourd’hui (texte 14,64:1 clair, 13,89:1 sombre).</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>On perd les raccourcis tapés (« 1430 », « 9 ») et toute minute hors quart d’heure ; parcourir 96 options aux flèches est long.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="states">
+              <figure class="state">
+                <figcaption><span data-lang="fr">1. Fermée, focus clavier</span><span data-lang="en">1. Closed, keyboard focus</span></figcaption>
+                <div class="m-modal">
+                  <div class="m-grid">
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Début</span><span data-lang="en">Start</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div class="m-field is-focus">14:30<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                    </div>
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Fin</span><span data-lang="en">End</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div class="m-field">15:30<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <p class="m-sr"><span data-lang="fr">NVDA : <q>Heure de début, liste déroulante, 14:30</q></span><span data-lang="en">NVDA: <q lang="en">Start time, combo box, 14:30</q></span></p>
+              </figure>
+              <figure class="state">
+                <figcaption><span data-lang="fr">2. Ouverte (liste du système)</span><span data-lang="en">2. Open (system list)</span></figcaption>
+                <div class="m-modal">
+                  <div class="m-grid">
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Début</span><span data-lang="en">Start</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div>
+                        <div class="m-field is-focus">14:30<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                        <div class="m-pop" aria-hidden="true">
+                          <div class="m-opt">13:45</div>
+                          <div class="m-opt">14:00</div>
+                          <div class="m-opt">14:15</div>
+                          <div class="m-opt is-active">14:30</div>
+                          <div class="m-opt">14:45</div>
+                          <div class="m-opt">15:00</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="m-col">
+                      <span class="m-label text-label-m"><span data-lang="fr">Fin</span><span data-lang="en">End</span></span>
+                      <div class="m-field">08/12/2026<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></div>
+                      <div class="m-field">15:30<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+                    </div>
+                  </div>
+                </div>
+                <p class="m-sr"><span data-lang="fr">Approximation : le rendu réel est celui du système (couleurs, police, hauteur des lignes).</span><span data-lang="en">Approximation: the real list is drawn by the system (colours, font, row height).</span></p>
+              </figure>
+            </div>
+            <table class="keytable">
+              <caption class="visually-hidden">Clavier, piste C</caption>
+              <thead><tr><th scope="col">Action</th><th scope="col">Piste C</th></tr></thead>
+              <tbody>
+                <tr><td>↑ / ↓, Début / Fin</td><td>Option précédente / suivante, première / dernière (natif).</td></tr>
+                <tr><td>Alt+↓, Espace</td><td>Ouvre la liste du système ; Entrée valide, Échap ferme.</td></tr>
+                <tr><td>Saisie « 1430 », « 9 », « 14:37 »</td><td>14:00 ; rien ; impossible (recherche sur le début du texte « 14:30 »).</td></tr>
+                <tr><td>390 px</td><td>Roue iOS / liste plein écran Android avec 96 lignes.</td></tr>
+                <tr><td>EN</td><td>Libellés des options écrits par nous : 24 h comme l’agenda, ou 12 h si l’équipe le veut.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste A : c’est la seule qui garde les raccourcis tapés et l’arrondi au quart d’heure qui existent aujourd’hui, dans le format 24 h de l’agenda quelle que soit la langue, avec un modèle clavier connu (APG) ; son coût est le code et les tests lecteur d’écran à écrire. Si l’équipe préfère zéro code d’accessibilité, B est le repli, à condition de trancher l’arrondi (erreur ou minutes libres) et d’accepter le format 12 h imposé par certains systèmes.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Le quart d’heure reste-t-il obligatoire, ou un entretien à 14:10 doit-il pouvoir s’écrire tel quel ? (A arrondit, B affiche une erreur ou accepte tout, C l’impose.)</li>
+          <li>En anglais, 24 h partout comme l’axe de l’agenda, ou 12 h (02:30 PM) ? B ne laisse pas le choix : c’est le système qui décide.</li>
+          <li>Accepte-t-on un sélecteur dessiné par le navigateur (B, C) dans une fenêtre aux couleurs de TalkUp, en sombre comme en clair ?</li>
+          <li>À 390 px, la fenêtre reste décalée par la barre latérale tant que M1 n’est pas fait : on corrige ici ou on attend M1 ?</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <p>Piste A, choisie par Bhuvan le 6 décembre 2026, avec un écart : <strong>pas d’arrondi au quart d’heure</strong>. Une heure tapée est gardée telle quelle (« 1410 » → 14:10) ; la liste reste au pas de 15 min et la saisie la fait seulement défiler jusqu’au quart d’heure le plus proche, sans le rendre actif : Entrée, Tab ou la sortie du champ valident l’heure tapée. Une option ne devient active qu’aux flèches.</p>
+        <ul>
+          <li>Format : 24 h dans les deux langues, comme l’agenda.</li>
+          <li>Sélecteur du navigateur : sans objet avec A.</li>
+          <li>Décalage à 390 px : on attend M1.</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

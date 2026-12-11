@@ -1,17 +1,20 @@
+import { APP_HOME } from '@/config/routes.config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  usePostLogin,
   usePostRegister,
   usePostRegisterOrganization,
   usePostVerifyEmail,
 } from './useServices';
 
-const { trackEvent, heroVariantData } = vi.hoisted(() => ({
+const { trackEvent, heroVariantData, navigate } = vi.hoisted(() => ({
   trackEvent: vi.fn(),
   heroVariantData: vi.fn(() => ({})),
+  navigate: vi.fn(),
 }));
 
 vi.mock('@/utils/analytics', () => ({ trackEvent, heroVariantData }));
@@ -21,7 +24,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 vi.mock('@tanstack/react-router', () => ({
-  useRouter: () => ({ navigate: vi.fn() }),
+  useRouter: () => ({ navigate }),
 }));
 
 vi.mock('react-hot-toast', () => ({
@@ -30,6 +33,7 @@ vi.mock('react-hot-toast', () => ({
 
 vi.mock('@/services/auth/http', () => ({
   default: vi.fn().mockImplementation(() => ({
+    postLogin: vi.fn().mockResolvedValue({}),
     postRegister: vi.fn().mockResolvedValue({}),
     postRegisterOrganization: vi.fn().mockResolvedValue({}),
     postVerifyEmail: vi.fn().mockResolvedValue({}),
@@ -51,6 +55,8 @@ const wrapper = ({ children }: { children: React.ReactNode }) =>
 describe('auth mutations analytics', () => {
   beforeEach(() => {
     trackEvent.mockClear();
+    navigate.mockClear();
+    window.history.replaceState({}, '', '/login');
   });
 
   it.each([
@@ -119,6 +125,87 @@ describe('auth mutations analytics', () => {
         }),
       );
       expect(trackEvent).toHaveBeenCalledWith('email_verified', { flow });
+    },
+  );
+
+  it('sends a new account to verify-email aimed at the app home', async () => {
+    const { result } = renderHook(() => usePostRegister(), { wrapper });
+    await act(() =>
+      result.current.mutateAsync({
+        username: 'lea',
+        email: 'lea@example.com',
+        password: 'Secret123!',
+      }),
+    );
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/verify-email',
+      search: { email: 'lea@example.com', redirect: APP_HOME },
+    });
+  });
+
+  it('follows the redirect chosen for email verification', async () => {
+    const { result } = renderHook(() => usePostVerifyEmail(), { wrapper });
+    await act(() =>
+      result.current.mutateAsync({
+        email: 'lea@example.com',
+        otpCode: '123456',
+        redirectTo: '/organization',
+      }),
+    );
+    expect(navigate).toHaveBeenCalledWith({ to: '/organization' });
+  });
+
+  it('sends a signed-in user to the app home when login has no redirect', async () => {
+    const { result } = renderHook(() => usePostLogin(), { wrapper });
+    await act(() =>
+      result.current.mutateAsync({
+        email: 'lea@example.com',
+        password: 'Secret123!',
+      }),
+    );
+    expect(navigate).toHaveBeenCalledWith({ to: APP_HOME });
+  });
+
+  it('keeps an explicit redirect search param after login', async () => {
+    window.history.replaceState({}, '', '/login?redirect=/notes');
+    const { result } = renderHook(() => usePostLogin(), { wrapper });
+    await act(() =>
+      result.current.mutateAsync({
+        email: 'lea@example.com',
+        password: 'Secret123!',
+      }),
+    );
+    expect(navigate).toHaveBeenCalledWith({ to: '/notes' });
+  });
+
+  it('keeps an explicit redirect to the landing after login', async () => {
+    window.history.replaceState({}, '', '/login?redirect=/');
+    const { result } = renderHook(() => usePostLogin(), { wrapper });
+    await act(() =>
+      result.current.mutateAsync({
+        email: 'lea@example.com',
+        password: 'Secret123!',
+      }),
+    );
+    expect(navigate).toHaveBeenCalledWith({ to: '/' });
+  });
+
+  it.each(['//evil.example', '/\\evil.example', 'https://evil.example/phish'])(
+    'ignores an off-app redirect after login (%s)',
+    async (redirect) => {
+      window.history.replaceState(
+        {},
+        '',
+        `/login?redirect=${encodeURIComponent(redirect)}`,
+      );
+      const { result } = renderHook(() => usePostLogin(), { wrapper });
+      await act(() =>
+        result.current.mutateAsync({
+          email: 'lea@example.com',
+          password: 'Secret123!',
+        }),
+      );
+      expect(navigate).toHaveBeenCalledWith({ to: APP_HOME });
     },
   );
 
