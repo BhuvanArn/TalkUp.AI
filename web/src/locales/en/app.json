@@ -182,16 +182,81 @@
     "upcomingInterviews_other": "{{count}} interviews coming up"
   },
   "chat": {
+    "answer": {
+      "copied": "Answer copied",
+      "copy": "Copy the answer",
+      "retry": "Try again",
+      "stopped": "Answer stopped."
+    },
     "ask": "Ask Tali",
     "close": "Hide Tali",
     "context": {
       "label": "Tali reads"
     },
     "error": "Sorry, I could not reach Tali right now. Please try again.",
+    "errors": {
+      "busy": "Tali is already answering in this conversation. Wait for the answer to finish.",
+      "deleted": "This conversation was deleted while Tali was answering.",
+      "gone": "This conversation no longer exists.",
+      "notFound": "This conversation no longer exists. Your question is back in the field: send it to start a new one.",
+      "nothingToRegenerate": "There is no question to answer again in this conversation.",
+      "quota": "You have reached today’s limit with Tali. It resets tomorrow.",
+      "rateLimited": "Too many messages at once. Wait a minute, then try again.",
+      "shutdown": "Tali restarted while answering. Try again.",
+      "timeout": "Tali took too long to answer. Try again, or ask a shorter question.",
+      "unavailable": "Tali is not available right now. Try again in a few minutes.",
+      "upstream": "Tali’s answer was cut off. Try again."
+    },
+    "history": {
+      "answering": "Tali is answering…",
+      "back": "Back to the conversation",
+      "clear": {
+        "action": "Clear history",
+        "body": "All your conversations with Tali will be deleted. This can’t be undone.",
+        "confirm": "Clear all",
+        "title": "Clear all history?",
+        "bodyBusy": "The answer Tali is writing won’t be kept."
+      },
+      "delete": {
+        "body": "It can’t be recovered.",
+        "busyBody": "Stop the answer to delete it.",
+        "busyTitle": "Tali is still answering in this conversation.",
+        "error": "Couldn’t delete. Try again.",
+        "label": "Delete “{{title}}”",
+        "title": "Delete “{{title}}”?"
+      },
+      "empty": {
+        "action": "Ask Tali a question",
+        "body": "Your chats with Tali show up here. Tali keeps them for 30 days after your last message.",
+        "title": "No conversations yet"
+      },
+      "error": {
+        "body": "Check your connection, then try again. Your conversations are not lost.",
+        "title": "Your history couldn’t be loaded"
+      },
+      "groups": {
+        "month": "Previous 30 days",
+        "today": "Today",
+        "week": "Previous 7 days",
+        "yesterday": "Yesterday"
+      },
+      "loadError": "This conversation couldn’t be loaded.",
+      "more": "Show more",
+      "newConversation": "New conversation",
+      "resume": {
+        "all": "All history",
+        "error": "Your conversations couldn’t be loaded.",
+        "label": "Continue a conversation"
+      },
+      "retention": "Tali keeps a conversation for 30 days after your last message.",
+      "stop": "Stop",
+      "title": "History"
+    },
     "input": {
       "label": "Chat message input",
       "placeholder": "Ask Tali a question…",
-      "send": "Send message"
+      "send": "Send message",
+      "stop": "Stop the answer"
     },
     "scope": {
       "label": "Application · {{company}}",

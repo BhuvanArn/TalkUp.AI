@@ -73,6 +73,29 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Tali (coaching assistant)
+
+The `tali` module stores the conversations with Tali and streams its replies (`/v1/api/tali/...`).
+
+- Its tables, `tali_conversation` and `tali_message`, are created by TypeORM `synchronize`, so only when `POSTGRES_SYNC=true`. Check that variable on production and on previews before deploying: without it the tables do not exist and every route answers 500.
+- A conversation is deleted 30 days after its last activity, by a daily job (03:00, server time). Deleting an account deletes its conversations.
+- `POST /tali/conversations` creates a conversation without a message. `GET /tali/conversations` leaves it out until its first message; `GET /tali/conversations/:id` returns it. The same daily job deletes the conversations still empty 24 hours after their creation.
+- `DELETE /tali/conversations/:id` deletes one conversation; `DELETE /tali/history` deletes the caller's whole history. `DELETE /tali/conversations` without an id does not exist, so a request that lost its id answers 404 and deletes nothing.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `TALI_CRON_ENABLED` | on, except in Railway PR previews (`RAILWAY_ENVIRONMENT_NAME` ending in `-pr-<n>`) | `true` or `false` forces the daily retention job on or off. |
+| `TALI_DAILY_TOKEN_BUDGET` | `200000` | Tokens one user may spend per UTC day. Above it, messages answer 429 `tali.quota_exceeded`. |
+
+Replies also depend on variables that already exist:
+
+- `GROQ_API_KEY` and `GROQ_MODEL` (default `openai/gpt-oss-120b`). Without a key, messages answer 503 `tali.unavailable`.
+- `REDIS_URL`. Redis holds the lock that allows one reply at a time per conversation (`tali:lock:<conversationId>`) and the daily token counter (`tali:tokens:<userId>:<YYYY-MM-DD>`). When it is down, messages answer 503: the model is not called without them.
+
+Replies are streamed as server-sent events on a `POST` (`conversations/:id/messages` and `conversations/:id/regenerate`). A proxy in front of the server must not buffer them, and must tolerate a response that stays open for up to 90 seconds; the server sends `X-Accel-Buffering: no` and a comment every 15 seconds to that end. Check this on the production proxy.
+
+These variables are listed in `.env.example`: set them there locally, and in the deployment environment, when you need a value other than the default.
+
 ## Open using Bruno
 
 We created a collection for Bruno users to facilitate api tests.

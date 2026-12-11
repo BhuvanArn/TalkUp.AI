@@ -182,16 +182,81 @@
     "upcomingInterviews_other": "{{count}} entretiens à venir"
   },
   "chat": {
+    "answer": {
+      "copied": "Réponse copiée",
+      "copy": "Copier la réponse",
+      "retry": "Réessayer",
+      "stopped": "Réponse arrêtée."
+    },
     "ask": "Demander à Tali",
     "close": "Masquer Tali",
     "context": {
       "label": "Tali lit"
     },
     "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
+    "errors": {
+      "busy": "Tali répond déjà dans cette conversation. Attendez la fin de sa réponse.",
+      "deleted": "Cette conversation a été supprimée pendant la réponse de Tali.",
+      "gone": "Cette conversation n’existe plus.",
+      "notFound": "Cette conversation n’existe plus. Votre question est revenue dans le champ : envoyez-la pour en commencer une nouvelle.",
+      "nothingToRegenerate": "Il n’y a pas de question à laquelle répondre de nouveau dans cette conversation.",
+      "quota": "Vous avez atteint la limite d’échanges avec Tali pour aujourd’hui. Elle se renouvelle demain.",
+      "rateLimited": "Trop de messages d’un coup. Attendez une minute, puis réessayez.",
+      "shutdown": "Tali a redémarré pendant sa réponse. Réessayez.",
+      "timeout": "Tali a mis trop de temps à répondre. Réessayez, ou posez une question plus courte.",
+      "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
+      "upstream": "La réponse de Tali a été interrompue. Réessayez."
+    },
+    "history": {
+      "answering": "Tali répond…",
+      "back": "Retour à la conversation",
+      "clear": {
+        "action": "Effacer l’historique",
+        "body": "Toutes vos conversations avec Tali seront supprimées, sans retour possible.",
+        "confirm": "Tout effacer",
+        "title": "Effacer tout l’historique ?",
+        "bodyBusy": "La réponse que Tali écrit ne sera pas gardée."
+      },
+      "delete": {
+        "body": "Elle ne pourra pas être récupérée.",
+        "busyBody": "Arrêtez la réponse pour pouvoir la supprimer.",
+        "busyTitle": "Tali répond encore dans cette conversation.",
+        "error": "La suppression a échoué. Réessayez.",
+        "label": "Supprimer « {{title}} »",
+        "title": "Supprimer « {{title}} » ?"
+      },
+      "empty": {
+        "action": "Poser une question à Tali",
+        "body": "Vos échanges avec Tali s’affichent ici. Il les garde 30 jours après votre dernier message.",
+        "title": "Pas encore de conversation"
+      },
+      "error": {
+        "body": "Vérifiez votre connexion, puis réessayez. Vos conversations ne sont pas perdues.",
+        "title": "L’historique n’a pas pu être chargé"
+      },
+      "groups": {
+        "month": "30 derniers jours",
+        "today": "Aujourd’hui",
+        "week": "7 derniers jours",
+        "yesterday": "Hier"
+      },
+      "loadError": "Cette conversation n’a pas pu être chargée.",
+      "more": "Afficher plus",
+      "newConversation": "Nouvelle conversation",
+      "resume": {
+        "all": "Tout l’historique",
+        "error": "Vos conversations n’ont pas pu être chargées.",
+        "label": "Reprendre une conversation"
+      },
+      "retention": "Tali garde une conversation 30 jours après votre dernier message.",
+      "stop": "Arrêter",
+      "title": "Historique"
+    },
     "input": {
       "label": "Saisie du message",
       "placeholder": "Posez une question à Tali…",
-      "send": "Envoyer le message"
+      "send": "Envoyer le message",
+      "stop": "Arrêter la réponse"
     },
     "scope": {
       "label": "Candidature · {{company}}",

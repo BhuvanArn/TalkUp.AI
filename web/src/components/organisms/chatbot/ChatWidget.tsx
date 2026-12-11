@@ -1,23 +1,20 @@
 import { TALI_NAME } from '@/components/atoms/tali-avatar';
 import {
   ChatWindow,
-  Message,
-  MessageText,
+  type TaliNavigation,
 } from '@/components/organisms/chatbot/ChatWindow';
+import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
-import { sendChatMessage } from '@/services/ai/http';
-import { ChatHistoryItem } from '@/services/ai/types';
+import { toTaliContext } from '@/services/tali/context';
+import { useTaliConversation } from '@/services/tali/hooks';
+import type { TaliContextItem } from '@/services/tali/types';
 import useTaliStore, {
   TALI_PANEL_ID,
   TALI_TRIGGER_ID,
 } from '@/stores/useTaliStore';
+import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-
-// How many prior turns to send as context. Keeps the request small and bounded
-// (the server also caps history), while giving the model enough to stay coherent.
-const HISTORY_LIMIT = 10;
 
 /**
  * ChatWidget
@@ -28,12 +25,17 @@ const HISTORY_LIMIT = 10;
  * full screen on a phone. "Ask Tali" in the nav opens it (G1).
  *
  * The panel stays mounted while closed, hidden, so the conversation and the
- * field keep their content between two openings.
+ * field keep their content between two openings. The conversation lives on
+ * the server (`/tali`): its messages come from the query cache, which the
+ * answer stream fills as it arrives (`useTaliStream`).
  */
 export const ChatWidget = () => {
-  const { t } = useTranslation('app');
   const isOpen = useTaliStore((s) => s.isOpen);
   const close = useTaliStore((s) => s.close);
+  const conversationId = useTaliStore((s) => s.conversationId);
+  const setConversationId = useTaliStore((s) => s.setConversationId);
+  const inputValue = useTaliStore((s) => s.draft);
+  const setInputValue = useTaliStore((s) => s.setDraft);
   // The page the widget is on right now — sent as grounding context so the
   // assistant can answer about what the user is looking at.
   const pageContext = useChatContext();
@@ -42,18 +44,8 @@ export const ChatWidget = () => {
     enabled: isOpen,
     scopeRemoved,
   });
-  // Messages hold keys and Dates, not translated or formatted text: ChatWindow
-  // renders them in the active language.
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputValue, setInputValue] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  // Monotonic counter for message ids — avoids duplicate React keys when a user
-  // message and its AI reply land in the same millisecond.
-  const msgId = useRef(0);
-  // Guards against setting state after unmount when a reply resolves late.
-  const mounted = useRef(true);
 
   // A different application on screen brings its chip back.
   const scopeId = welcome.candidateId ?? pageContext?.applicationId;
@@ -61,58 +53,90 @@ export const ChatWidget = () => {
     setScopeRemoved(false);
   }, [scopeId]);
 
+  // The server could not read the application of the chip (deleted, or no
+  // longer the user's): the chip goes, as if removed by hand.
+  const onContextSkipped = useCallback(
+    (item: TaliContextItem) => {
+      if (
+        item.kind === 'application' &&
+        item.id === welcome.scope?.applicationId
+      )
+        setScopeRemoved(true);
+    },
+    [welcome.scope?.applicationId],
+  );
+
+  const conversation = useTaliConversation(conversationId);
+  const stream = useTaliStream({ onContextSkipped });
+  const { send: sendToTali } = stream;
+
+  // A conversation deleted or purged meanwhile: back to a new one.
+  useEffect(() => {
+    if (
+      isAxiosError(conversation.error) &&
+      conversation.error.response?.status === 404
+    )
+      setConversationId(null);
+  }, [conversation.error, setConversationId]);
+
+  // The welcome, a conversation, or the history in its place.
+  const [view, setView] = useState<TaliNavigation['view']>('chat');
+  const { dismissNotice } = stream;
+
+  // Each move lands in the field, ready for the next question; a notice
+  // belongs to the conversation it was shown in.
+  const goTo = useCallback(
+    (id: string | null) => {
+      setConversationId(id);
+      setView('chat');
+      dismissNotice();
+      requestAnimationFrame(() =>
+        inputRef.current?.focus({ preventScroll: true }),
+      );
+    },
+    [dismissNotice, setConversationId],
+  );
+
+  const nav: TaliNavigation = {
+    view,
+    conversationId,
+    streamingId: stream.streamingId,
+    loading: !!conversationId && conversation.isPending,
+    loadFailed: !!conversationId && conversation.isError,
+    onReload: () => conversation.refetch(),
+    onNew: () => goTo(null),
+    onOpen: goTo,
+    onShowHistory: () => setView('history'),
+    onBack: () => goTo(conversationId),
+    // The conversation on screen is gone: back to the welcome, in the history.
+    onDeleted: (id) => {
+      if (id === 'all' || id === conversationId) setConversationId(null);
+    },
+  };
+
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
-    if (!text || isTyping) return;
-
-    const userMsg: Message = {
-      id: `user-${(msgId.current += 1)}`,
-      text: { raw: text },
-      variant: 'user',
-      sentAt: new Date(),
-    };
-
-    // Snapshot the prior turns before appending the new user message so we send
-    // history that excludes the current question, matching the API contract.
-    const history: ChatHistoryItem[] = messages
-      .slice(-HISTORY_LIMIT)
-      .map((m) => ({
-        role: m.variant === 'ai' ? 'assistant' : 'user',
-        content: 'key' in m.text ? t(m.text.key) : m.text.raw,
-      }));
-
-    setMessages((prev) => [...prev, userMsg]);
+    // A conversation not loaded yet (or that failed to load) has nothing to
+    // write the question and its answer into: sending waits for it.
+    const unloaded = !!conversationId && !conversation.data;
+    if (!text || stream.isStreaming || unloaded) return;
     setInputValue('');
-    setIsTyping(true);
-
-    let replyText: MessageText = { key: 'chat.error' };
-    try {
-      const { reply } = await sendChatMessage({
-        message: text,
-        history,
-        ...(welcome.context ? { context: welcome.context } : {}),
-      });
-      replyText = { raw: reply };
-    } catch {
-      // Fall back to the error message; the details are logged in the service.
-    }
-
-    if (!mounted.current) return;
-
-    const aiMsg: Message = {
-      id: `ai-${(msgId.current += 1)}`,
-      text: replyText,
-      variant: 'ai',
-      sentAt: new Date(),
-    };
-    setMessages((prev) => [...prev, aiMsg]);
-    setIsTyping(false);
-  }, [inputValue, isTyping, messages, welcome.context, t]);
+    const accepted = await sendToTali(text, toTaliContext(welcome.context));
+    // Refused before Tali answered: the question comes back to the field,
+    // unless the user already started another one.
+    if (!accepted && !useTaliStore.getState().draft) setInputValue(text);
+  }, [
+    conversationId,
+    conversation.data,
+    inputValue,
+    stream.isStreaming,
+    sendToTali,
+    setInputValue,
+    welcome.context,
+  ]);
 
   useEffect(() => {
-    mounted.current = true;
     return () => {
-      mounted.current = false;
       // Whenever the shell drops the panel (signed out, a public page), close
       // it so the shell keeps no column for it.
       close();
@@ -122,10 +146,13 @@ export const ChatWidget = () => {
   const panelRef = useRef<HTMLElement>(null);
 
   // A suggestion waits in the field: the user can edit it before sending.
-  const pickSuggestion = useCallback((text: string) => {
-    setInputValue(text);
-    inputRef.current?.focus();
-  }, []);
+  const pickSuggestion = useCallback(
+    (text: string) => {
+      setInputValue(text);
+      inputRef.current?.focus();
+    },
+    [setInputValue],
+  );
 
   // Focus follows the panel. On open it goes to the field, so keyboard and
   // screen-reader users land there rather than in the page beside it;
@@ -180,10 +207,12 @@ export const ChatWidget = () => {
       <div className="h-full w-full sm:w-108">
         <ChatWindow
           isOpen={isOpen}
-          messages={messages}
+          messages={conversationId ? (conversation.data?.messages ?? []) : []}
           inputValue={inputValue}
           onInputChange={setInputValue}
           onSend={handleSend}
+          onStop={stream.stop}
+          onRetry={stream.regenerate}
           onClose={close}
           onPickSuggestion={pickSuggestion}
           // The chip's button goes with it: focus moves to the field rather
@@ -193,8 +222,10 @@ export const ChatWidget = () => {
             inputRef.current?.focus();
           }}
           welcome={welcome}
-          isTyping={isTyping}
+          isStreaming={stream.isStreaming}
+          notice={stream.notice}
           inputRef={inputRef}
+          nav={nav}
         />
       </div>
     </aside>

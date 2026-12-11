@@ -11,18 +11,32 @@ interface TaliStore {
   open: () => void;
   close: () => void;
   toggle: () => void;
+  /**
+   * The conversation on screen; null for a new one, which the server only
+   * creates when its first message is sent.
+   */
+  conversationId: string | null;
+  setConversationId: (conversationId: string | null) => void;
+  /** What waits in the message field */
+  draft: string;
+  setDraft: (draft: string) => void;
 }
 
 /**
  * Tali's panel state (backlog G2), shared by the nav entry that opens it, the
  * panel itself and the app shell, which pushes the page aside while it is open.
- * Not persisted: Tali starts closed on each visit.
+ * The messages live in TanStack Query (`['tali', 'conversation', id]`), not
+ * here. Not persisted: Tali starts closed, on a new conversation, on each visit.
  */
 const useTaliStore = create<TaliStore>((set) => ({
   isOpen: false,
   open: () => set({ isOpen: true }),
   close: () => set({ isOpen: false }),
   toggle: () => set((s) => ({ isOpen: !s.isOpen })),
+  conversationId: null,
+  setConversationId: (conversationId) => set({ conversationId }),
+  draft: '',
+  setDraft: (draft) => set({ draft }),
 }));
 
 export default useTaliStore;

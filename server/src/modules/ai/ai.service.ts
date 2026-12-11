@@ -11,10 +11,6 @@ import {
 import { InjectRepository } from "@nestjs/typeorm";
 import { FindOptionsOrder, In, Repository } from "typeorm";
 
-import Groq from "groq-sdk";
-
-import { getGroqModel } from "@common/utils/groqExtraction";
-
 import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_transcript } from "@entities/aiTranscript.entity";
 
@@ -29,16 +25,6 @@ import { GetInterviewsQueryDto } from "./dto/getInterviewsQuery.dto";
 import { CreateAiTranscriptsDto } from "./dto/createAiTranscripts.dto";
 import { CreateAiInterviewResponseDto } from "./dto/createAiInterviewResponse.dto";
 import { InterviewSessionDto } from "./dto/interviewSession.dto";
-import { ChatDto, ChatSurface, ChatContextDto } from "./dto/chat.dto";
-import { ChatResponseDto } from "./dto/chatResponse.dto";
-import {
-  formatRoadmapContext,
-  formatSimulationContext,
-  formatAgendaContext,
-  formatNotesContext,
-  formatNextInterviewContext,
-  wrapContextForPrompt,
-} from "./chat-context";
 
 import { SimulationCapacityService } from "../simulation/simulation-capacity.service";
 import { SimulationContextService } from "../simulation/simulation-context.service";
@@ -47,32 +33,11 @@ import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal
 import { loadSimulationConfig } from "../simulation/simulation.config";
 import { ApplicationsService } from "../applications/applications.service";
 import { buildSimulationContextFromApplication } from "../simulation/simulation-application-context";
-import { AgendaService } from "../agenda/agenda.service";
-import { NotesService } from "../notes/notes.service";
-
-const CHATBOT_SYSTEM_PROMPT =
-  "You are Tali, a friendly interview-preparation coach embedded in the " +
-  "TalkUp app. Help users prepare for job interviews: explain frameworks (STAR, " +
-  "RICE, MoSCoW), suggest answers, review their reasoning, and give concise, " +
-  "actionable advice. Keep replies short (a few sentences), encouraging, and " +
-  "focused on interview preparation. If asked something unrelated, gently steer " +
-  "back to interview prep. Mock interviews are run by Sophie, the AI recruiter " +
-  "of the simulations: you are the coach, never the interviewer.";
+import { InterviewReadService } from "./interview-read.service";
 
 @Injectable()
 export class AiService {
   private readonly logger: Logger;
-
-  // Lazily built so a missing GROQ_API_KEY does not crash app bootstrap — the
-  // groq-sdk constructor throws on an empty key. Only the chat route needs it and
-  // surfaces the failure as a 500 instead of taking the whole server down.
-  private _groq?: Groq;
-  private get groq(): Groq {
-    if (!this._groq) {
-      this._groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-    }
-    return this._groq;
-  }
 
   constructor(
     @InjectRepository(ai_interview)
@@ -84,199 +49,13 @@ export class AiService {
     private readonly promotion: SimulationPromotionService,
     private readonly verbalAnalysis: SimulationVerbalAnalysisService,
     private readonly applicationsService: ApplicationsService,
-    private readonly agendaService: AgendaService,
-    private readonly notesService: NotesService,
+    private readonly interviewRead: InterviewReadService,
   ) {
     this.logger = new Logger(AiService.name);
   }
 
   async getCapacity() {
     return this.capacity.getSnapshot();
-  }
-
-  async chat(dto: ChatDto, userId: string): Promise<ChatResponseDto> {
-    // Resolve the current page's data from the caller's OWNED ids and inject it
-    // as grounding context. Never trust a client-supplied context blob (#154).
-    const contextBlock = dto.context
-      ? await this.resolveChatContext(dto.context, userId)
-      : null;
-
-    const systemPrompt =
-      CHATBOT_SYSTEM_PROMPT + wrapContextForPrompt(contextBlock);
-
-    const messages: Groq.Chat.Completions.ChatCompletionMessageParam[] = [
-      { role: "system", content: systemPrompt },
-      ...(dto.history ?? []).map((turn) => ({
-        role: turn.role,
-        content: turn.content,
-      })),
-      { role: "user" as const, content: dto.message },
-    ];
-
-    try {
-      const completion = await this.groq.chat.completions.create({
-        model: getGroqModel(),
-        messages,
-        temperature: 0.6,
-        max_tokens: 512,
-      });
-
-      const reply = completion.choices[0]?.message?.content?.trim();
-
-      if (!reply) {
-        throw new Error("Empty completion returned by the LLM provider.");
-      }
-
-      return { reply };
-    } catch (error) {
-      this.logger.error(
-        `Chatbot completion failed: ${(error as Error).message}`,
-        (error as Error).stack,
-      );
-      throw new InternalServerErrorException(
-        "The assistant is unavailable right now. Please try again.",
-      );
-    }
-  }
-
-  /**
-   * Resolve a compact grounding block for the current page from the caller's
-   * OWNED ids. Each branch loads via an owner-guarded service (throws on a
-   * foreign/missing id), so a client can only ground on its own data. A
-   * resolution failure degrades to no context rather than failing the whole
-   * chat — the assistant just answers without page grounding.
-   */
-  private async resolveChatContext(
-    context: ChatContextDto,
-    userId: string,
-  ): Promise<string | null> {
-    try {
-      switch (context.surface) {
-        case ChatSurface.ROADMAP: {
-          if (!context.applicationId) return null;
-          const app = await this.applicationsService.ensureCvSnapshot(
-            userId,
-            context.applicationId,
-          );
-          const roadmap = await this.applicationsService.getRoadmap(
-            userId,
-            context.applicationId,
-          );
-          return formatRoadmapContext(app, roadmap);
-        }
-
-        case ChatSurface.CV: {
-          if (!context.applicationId) return null;
-          // Same owned application data the roadmap grounds on, minus the path —
-          // useful before a roadmap exists (the CV-analysis surface).
-          const app = await this.applicationsService.ensureCvSnapshot(
-            userId,
-            context.applicationId,
-          );
-          return buildSimulationContextFromApplication(app) || null;
-        }
-
-        case ChatSurface.NEXT_INTERVIEW: {
-          if (!context.applicationId) return null;
-          // Reads the roadmap only if it already exists: a chat message away
-          // from the roadmap page must not pay for a generation.
-          const app = await this.applicationsService.ensureCvSnapshot(
-            userId,
-            context.applicationId,
-          );
-          return formatNextInterviewContext(
-            app,
-            buildSimulationContextFromApplication(app),
-            app.roadmap ?? null,
-          );
-        }
-
-        case ChatSurface.SIMULATION: {
-          const interviewId =
-            context.interviewId ??
-            (context.applicationId
-              ? await this.latestInterviewIdForApplication(
-                  userId,
-                  context.applicationId,
-                )
-              : null);
-          if (!interviewId) return null;
-
-          const interview = await this.getInterviewById(
-            interviewId,
-            userId,
-            true,
-          );
-          const analysis = await this.verbalAnalysis
-            .getForInterview(interviewId, userId)
-            .catch(() => null);
-          const app = context.applicationId
-            ? await this.applicationsService
-                .ensureCvSnapshot(userId, context.applicationId)
-                .catch(() => null)
-            : null;
-          return formatSimulationContext(
-            app,
-            interview,
-            interview.transcripts,
-            analysis?.overall_score ?? null,
-          );
-        }
-
-        case ChatSurface.AGENDA: {
-          // Upcoming events over the next 30 days.
-          const from = new Date();
-          const to = new Date(from.getTime() + 30 * 24 * 60 * 60 * 1000);
-          const events = await this.agendaService.listForRange(
-            userId,
-            from,
-            to,
-          );
-          return formatAgendaContext(events);
-        }
-
-        case ChatSurface.NOTES: {
-          // Most specific wins: one open note grounds on itself, an
-          // application-scoped list on that application, otherwise all notes.
-          if (context.noteId) {
-            const note = await this.notesService.findOne(
-              userId,
-              context.noteId,
-            );
-            return formatNotesContext([note], "note");
-          }
-          const notes = context.applicationId
-            ? await this.notesService.findAll(userId, {
-                applicationId: context.applicationId,
-              })
-            : await this.notesService.findAll(userId, {});
-          return formatNotesContext(
-            notes,
-            context.applicationId ? "application" : "all",
-          );
-        }
-
-        default:
-          return null;
-      }
-    } catch (error) {
-      this.logger.warn(
-        `Chat context resolution failed for surface ${context.surface} (user ${userId}): ${(error as Error).message}`,
-      );
-      return null;
-    }
-  }
-
-  /** Most recent interview the user ran for an application, or null. */
-  private async latestInterviewIdForApplication(
-    userId: string,
-    applicationId: string,
-  ): Promise<string | null> {
-    const interview = await this.aiInterviewRepository.findOne({
-      where: { user_id: userId, application_id: applicationId },
-      order: { created_at: "DESC" },
-    });
-    return interview?.interview_id ?? null;
   }
 
   async createInterview(
@@ -651,41 +430,17 @@ export class AiService {
     }
   }
 
+  /** Kept on the service for the simulation routes; the read lives in InterviewReadService. */
   async getInterviewById(
     interviewId: string,
     userId: string,
     getTranscripts: boolean = false,
   ) {
-    try {
-      const interview = await this.aiInterviewRepository.findOne({
-        where: { user_id: userId, interview_id: interviewId },
-      });
-
-      if (!interview) {
-        this.logger.warn(
-          `AI interview with id ${interviewId} not found for user ${userId}.`,
-        );
-        throw new NotFoundException("AI interview not found.");
-      }
-
-      const transcripts = getTranscripts
-        ? await this.aiTranscriptRepository.find({
-            where: { interview_id: interviewId },
-            order: { inserted_at: "ASC" },
-          })
-        : [];
-      return { ...interview, transcripts };
-    } catch (error) {
-      if (error instanceof NotFoundException) throw error;
-
-      this.logger.error(
-        `Failed to check existing interview for user ${userId} and id ${interviewId}: ${(error as Error).message}`,
-        (error as Error).stack,
-      );
-      throw new InternalServerErrorException(
-        "Internal server error while getting the interview.",
-      );
-    }
+    return this.interviewRead.getInterviewById(
+      interviewId,
+      userId,
+      getTranscripts,
+    );
   }
 
   /**

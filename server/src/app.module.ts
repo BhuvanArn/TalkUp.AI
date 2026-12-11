@@ -23,6 +23,7 @@ import { AgendaModule } from "./modules/agenda/agenda.module";
 import { OrganizationModule } from "./modules/organization/organization.module";
 import { NotesModule } from "./modules/notes/notes.module";
 import { StatsModule } from "./modules/stats/stats.module";
+import { TaliModule } from "./modules/tali/tali.module";
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { StatsModule } from "./modules/stats/stats.module";
       },
     }),
     AiModule,
+    TaliModule,
     OrganizationModule,
     ApplicationsModule,
     // Global JwtService: default expiry matches access tokens; AuthService still passes
