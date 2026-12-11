@@ -2,7 +2,14 @@ import { changeLanguage } from '@/i18n';
 import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { formatDurationISO, formatRelativeDate, formatTime } from './time';
+import {
+  dateInputToIso,
+  formatDurationISO,
+  formatRelativeDate,
+  formatTime,
+  isCompleteDateInput,
+  isoToDateInput,
+} from './time';
 
 describe('formatTime', () => {
   it('formats seconds to HH:MM:SS', () => {
@@ -21,6 +28,24 @@ describe('formatDurationISO', () => {
     expect(formatDurationISO(90)).toBe('PT1M30S');
     expect(formatDurationISO(3600)).toBe('PT1H0S');
     expect(formatDurationISO(3661)).toBe('PT1H1M1S');
+  });
+});
+
+describe('date input helpers', () => {
+  it('round-trips a picked day through a local-midnight ISO', () => {
+    const iso = dateInputToIso('2026-12-15');
+    expect(iso).toBe(new Date(2026, 11, 15).toISOString());
+    expect(isoToDateInput(iso)).toBe('2026-12-15');
+  });
+
+  it('gives an empty input value for no date', () => {
+    expect(isoToDateInput(null)).toBe('');
+  });
+
+  it('tells a full day from a year still being typed', () => {
+    expect(isCompleteDateInput('2026-12-15')).toBe(true);
+    expect(isCompleteDateInput('0202-12-15')).toBe(false);
+    expect(isCompleteDateInput('')).toBe(false);
   });
 });
 

@@ -1,6 +1,11 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useUpdateApplicationInterviewAt } from '@/services/applications/hooks';
+import {
+  dateInputToIso,
+  isCompleteDateInput,
+  isoToDateInput,
+} from '@/utils/time';
 import { format } from 'date-fns';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,22 +21,6 @@ interface InterviewDatePillProps {
 }
 
 const MS_PER_DAY = 86_400_000;
-
-/**
- * The date input yields a bare `YYYY-MM-DD`. `new Date(str)` would parse that
- * as UTC midnight, which renders one day earlier west of UTC. Build a LOCAL
- * date instead so the stored ISO round-trips to the same calendar day the
- * user picked (same rationale as the application-card date input).
- */
-const dateInputToIso = (value: string): string => {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toISOString();
-};
-
-/** ISO string -> the `YYYY-MM-DD` a `<input type="date">` expects, in LOCAL
- * time so the value shown matches the stored calendar day (see above). */
-const isoToDateInput = (iso: string): string =>
-  format(new Date(iso), 'yyyy-MM-dd');
 
 /**
  * Interview-date pill. One clickable control in both states:
@@ -125,7 +114,7 @@ export const InterviewDatePill = ({
         key={interviewAt ?? 'unset'}
         className="absolute inset-0 cursor-pointer opacity-0"
         onChange={(event) => {
-          if (!event.target.value) return;
+          if (!isCompleteDateInput(event.target.value)) return;
           updateInterviewAt.mutate({
             applicationId,
             interviewAt: dateInputToIso(event.target.value),

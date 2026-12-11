@@ -3,6 +3,7 @@ import { ThrottlerGuard } from "@nestjs/throttler";
 
 import { applyMockAccessTokenGuard } from "@src/test/utils/mock-guards";
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
+import { MatchScoreStatus } from "@common/enums/MatchScoreStatus";
 import { UserStatus } from "@common/enums/UserStatus";
 import { RoadmapExtraction } from "@common/utils/groqExtraction";
 import { application } from "@entities/application.entity";
@@ -64,6 +65,9 @@ describe("ApplicationsController", () => {
       remove: jest.fn().mockResolvedValue(undefined),
       getRoadmap: jest.fn().mockResolvedValue(roadmapFixture),
       regenerateRoadmap: jest.fn().mockResolvedValue(roadmapFixture),
+      matchScoreStatus: jest.fn((r: application) =>
+        r.roadmap ? MatchScoreStatus.READY : MatchScoreStatus.PENDING,
+      ),
     };
 
     const moduleBuilder = Test.createTestingModule({
@@ -104,6 +108,10 @@ describe("ApplicationsController", () => {
     expect(dto.applicationId).toBe("a1");
     expect(dto.companyName).toBe("Datadog");
     expect(dto.status).toBe(ApplicationStatus.SENT);
+    // The roadmap is being generated in the background.
+    expect(dto.matchScore).toBeNull();
+    expect(dto.matchScoreStatus).toBe(MatchScoreStatus.PENDING);
+    expect(mockService.matchScoreStatus).toHaveBeenCalledWith(row);
   });
 
   it("passes the uploaded offer and CV files and reads saveCv from a multipart string", async () => {
@@ -140,6 +148,7 @@ describe("ApplicationsController", () => {
     expect(list).toHaveLength(1);
     expect(list[0].jobTitle).toBe("SRE");
     expect(list[0].matchScore).toBeNull();
+    expect(list[0].matchScoreStatus).toBe(MatchScoreStatus.PENDING);
   });
 
   it("lists the match score of an application whose roadmap exists", async () => {
@@ -148,6 +157,7 @@ describe("ApplicationsController", () => {
     ]);
     const list = await controller.list(mockUser);
     expect(list[0].matchScore).toBe(roadmapFixture.match_score);
+    expect(list[0].matchScoreStatus).toBe(MatchScoreStatus.READY);
   });
 
   it("updates the status", async () => {
@@ -159,6 +169,7 @@ describe("ApplicationsController", () => {
       interviewAt: undefined,
     });
     expect(dto.status).toBe(ApplicationStatus.INTERVIEW);
+    expect(dto.matchScoreStatus).toBe(MatchScoreStatus.PENDING);
   });
 
   it("updates the interview date", async () => {
