@@ -119,6 +119,101 @@ export const renderTaliMarkdown = (markdown: string): string => {
   }
 };
 
+// What « Copier » puts in the clipboard is built from the rendered HTML, not
+// from the Markdown: the clipboard then holds what the answer shows, and an
+// external link's full address, hidden on screen, does not come back there.
+
+const BLOCK_TAGS = new Set(['P', 'H3', 'H4', 'PRE', 'UL', 'OL', 'BLOCKQUOTE']);
+
+const parseHtml = (html: string): HTMLElement =>
+  new DOMParser().parseFromString(html, 'text/html').body;
+
+// Spaces and line breaks collapse as on screen; only `<br>` breaks a line.
+const inlineText = (node: Node): string => {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return (node.textContent ?? '').replace(/\s+/g, ' ');
+  }
+  if (!(node instanceof Element)) return '';
+  if (node.tagName === 'BR') return '\n';
+  return [...node.childNodes].map(inlineText).join('');
+};
+
+const tidy = (text: string) => text.replace(/[ \t]*\n[ \t]*/g, '\n').trim();
+
+const prefixLines = (text: string, first: string, others: string) =>
+  text
+    .split('\n')
+    .map((line, i) => (i === 0 ? first + line : line ? others + line : line))
+    .join('\n');
+
+const listText = (list: Element): string =>
+  [...list.children]
+    .filter((item) => item.tagName === 'LI')
+    .map((item, i) => {
+      const marker = list.tagName === 'OL' ? `${i + 1}. ` : '- ';
+      const inner = blocksOf(item).join('\n');
+      return prefixLines(inner, marker, ' '.repeat(marker.length));
+    })
+    .join('\n');
+
+const blockText = (block: Element): string => {
+  switch (block.tagName) {
+    case 'PRE':
+      return (block.textContent ?? '').replace(/\n$/, '');
+    case 'UL':
+    case 'OL':
+      return listText(block);
+    case 'BLOCKQUOTE':
+      return blocksOf(block)
+        .map((text) => prefixLines(text, '> ', '> '))
+        .join('\n>\n');
+    default:
+      return tidy(inlineText(block));
+  }
+};
+
+// The blocks of an element as text; loose inline content counts as a block.
+function blocksOf(parent: Element): string[] {
+  const blocks: string[] = [];
+  let inline = '';
+  const flush = () => {
+    if (tidy(inline)) blocks.push(tidy(inline));
+    inline = '';
+  };
+  for (const child of parent.childNodes) {
+    if (child instanceof Element && BLOCK_TAGS.has(child.tagName)) {
+      flush();
+      blocks.push(blockText(child));
+    } else {
+      inline += inlineText(child);
+    }
+  }
+  flush();
+  return blocks.filter(Boolean);
+}
+
+/**
+ * The plain text of an answer rendered by `renderTaliMarkdown`, as it reads
+ * on screen: paragraphs apart, list items with `-` or their number, code
+ * blocks as written, a link as its text.
+ */
+export const taliAnswerText = (html: string): string =>
+  blocksOf(parseHtml(html)).join('\n\n');
+
+/**
+ * The same answer as HTML to paste into a mail or a document: the sanitised
+ * markup, with app links made absolute so they still lead to the app.
+ */
+export const taliAnswerClipboardHtml = (html: string, origin: string) => {
+  const body = parseHtml(html);
+  for (const link of body.querySelectorAll('a[href]')) {
+    const href = link.getAttribute('href') ?? '';
+    if (isInternalPath(href)) link.setAttribute('href', origin + href);
+    else link.removeAttribute('href');
+  }
+  return body.innerHTML;
+};
+
 /**
  * Splits an answer that is still streaming: the finished paragraphs, to render
  * as Markdown, and the paragraph being written, to show as plain text so a

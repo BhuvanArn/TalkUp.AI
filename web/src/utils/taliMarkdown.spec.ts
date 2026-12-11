@@ -4,7 +4,77 @@ import {
   isInternalPath,
   renderTaliMarkdown,
   splitStreamingMarkdown,
+  taliAnswerClipboardHtml,
+  taliAnswerText,
 } from './taliMarkdown';
+
+describe('taliAnswerText', () => {
+  const textOf = (markdown: string) =>
+    taliAnswerText(renderTaliMarkdown(markdown));
+
+  it('reads as the answer shows: no Markdown marks, paragraphs apart', () => {
+    expect(textOf('### Plan\n\n**Bold** and *em*, `code`.\n\nNext.')).toBe(
+      'Plan\n\nBold and em, code.\n\nNext.',
+    );
+  });
+
+  it('keeps an external link as its text and domain, never its address', () => {
+    const text = textOf(
+      'Read [this guide](https://evil.example/?d=secret) or https://x.example/p?d=cv.',
+    );
+    expect(text).toBe('Read this guide (evil.example) or x.example.');
+  });
+
+  it('keeps an app link as its text', () => {
+    expect(textOf('See [your notes](/notes).')).toBe('See your notes.');
+  });
+
+  it('marks list items, numbers them and indents nested ones', () => {
+    expect(textOf('- one\n- two\n  - deep\n\n1. first\n2. second')).toBe(
+      '- one\n- two\n  - deep\n\n1. first\n2. second',
+    );
+  });
+
+  it('keeps loose list items and line breaks inside them', () => {
+    expect(textOf('1. first\n   more\n\n2. second')).toBe(
+      '1. first\n   more\n2. second',
+    );
+  });
+
+  it('keeps a code block as written and quotes a blockquote', () => {
+    expect(
+      textOf('```\nlet a = 1;\n  a++;\n```\n\n> quoted\n> again\n\n> two'),
+    ).toBe('let a = 1;\n  a++;\n\n> quoted\n> again\n\n> two');
+  });
+
+  it('keeps a flattened table one line per row', () => {
+    expect(textOf('| a | b |\n|---|---|\n| 1 | 2 |')).toBe('a · b\n1 · 2');
+  });
+
+  it('is empty for an empty answer', () => {
+    expect(taliAnswerText('')).toBe('');
+  });
+});
+
+describe('taliAnswerClipboardHtml', () => {
+  it('makes app links absolute and keeps the formatting', () => {
+    const html = taliAnswerClipboardHtml(
+      renderTaliMarkdown('**See** [your notes](/notes).'),
+      'https://app.example',
+    );
+    expect(html).toContain('<strong>See</strong>');
+    expect(html).toContain('href="https://app.example/notes"');
+  });
+
+  it('carries no external address', () => {
+    const html = taliAnswerClipboardHtml(
+      renderTaliMarkdown('Read [this guide](https://evil.example/?d=secret).'),
+      'https://app.example',
+    );
+    expect(html).not.toContain('secret');
+    expect(html).toContain('this guide (evil.example)');
+  });
+});
 
 describe('renderTaliMarkdown', () => {
   it('renders the allowed formatting', () => {

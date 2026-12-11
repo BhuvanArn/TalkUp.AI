@@ -7,6 +7,8 @@ import {
   isInternalPath,
   renderTaliMarkdown,
   splitStreamingMarkdown,
+  taliAnswerClipboardHtml,
+  taliAnswerText,
 } from '@/utils/taliMarkdown';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -68,12 +70,34 @@ export const TaliAssistantMessage = ({
     );
   }
 
+  // Copies what the answer shows, never its Markdown: an external link's
+  // address stays out of the clipboard as it stays off the screen. Plain text
+  // and HTML together, so a mail or a document keeps the formatting. The
+  // ClipboardItem is built before any await (Safari wants it in the click).
   const copy = async () => {
+    const text = taliAnswerText(html);
+    const { clipboard } = navigator;
     try {
-      await navigator.clipboard.writeText(content);
+      if (typeof ClipboardItem === 'undefined' || !clipboard.write) {
+        throw new Error('No rich clipboard');
+      }
+      await clipboard.write([
+        new ClipboardItem({
+          'text/plain': new Blob([text], { type: 'text/plain' }),
+          'text/html': new Blob(
+            [taliAnswerClipboardHtml(html, window.location.origin)],
+            { type: 'text/html' },
+          ),
+        }),
+      ]);
       setCopied(true);
     } catch {
-      // Clipboard refused (permissions, insecure context): nothing to undo.
+      try {
+        await clipboard.writeText(text);
+        setCopied(true);
+      } catch {
+        // Clipboard refused (permissions, insecure context): nothing to undo.
+      }
     }
   };
 
