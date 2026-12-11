@@ -356,7 +356,8 @@ Le modèle produit une carte en appelant un **outil d'affichage** dont le schém
 
 - `marked`, puis `dompurify` avec une liste fermée de balises : `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, `code`, `pre`, `h3`, `h4`, `blockquote`, `a` ;
 - **liens** : seuls les chemins internes de l'app (commençant par `/`) restent cliquables. Un lien externe est rendu en texte avec son domaine visible, pour qu'un modèle trompé par une donnée ne puisse pas fabriquer `https://x/?d=<CV>`. Tout `a` porte `rel="noopener noreferrer nofollow"` ;
-- pendant le flux, on rend par paragraphe terminé, plus le paragraphe en cours en texte brut.
+- pendant le flux, on rend par paragraphe terminé, plus le paragraphe en cours en texte brut ;
+- **Copier** copie la réponse telle qu'elle s'affiche, jamais son Markdown : du texte brut (puces `-`, numéros, blocs de code tels quels) et le HTML nettoyé, liens internes rendus absolus. L'adresse d'un lien externe reste hors du presse-papiers comme elle reste hors de l'écran.
 
 ## 8. Ingestion des fichiers (lot 5)
 

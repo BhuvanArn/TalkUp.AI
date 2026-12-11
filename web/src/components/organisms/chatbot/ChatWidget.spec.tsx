@@ -685,28 +685,90 @@ describe('ChatWidget', () => {
     expect(screen.getAllByText('hi')).toHaveLength(1);
   });
 
-  it('copies the Markdown of an answer', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-    replyWith(answer('Use **STAR**.'));
+  describe('copy', () => {
+    const copyAnswer = async (markdown: string) => {
+      replyWith(answer(markdown));
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'hi' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Copy the answer' }),
+      );
+    };
 
-    render(<ChatWidget />);
-    openChat();
-    fireEvent.change(screen.getByLabelText('Chat message input'), {
-      target: { value: 'hi' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Copy the answer' }),
-    );
+    // jsdom's Blob has no text().
+    const readBlob = (blob: Blob) =>
+      new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsText(blob);
+      });
 
-    expect(writeText).toHaveBeenCalledWith('Use **STAR**.');
-    expect(
-      await screen.findByRole('button', { name: 'Answer copied' }),
-    ).toBeInTheDocument();
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('copies the answer as it shows, as plain text and HTML', async () => {
+      const write = vi.fn().mockResolvedValue(undefined);
+      const writeText = vi.fn();
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { write, writeText },
+        configurable: true,
+      });
+      class FakeClipboardItem {
+        constructor(readonly items: Record<string, Blob>) {}
+      }
+      vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+
+      await copyAnswer('Use **STAR**, see [this](https://evil.example/?d=cv).');
+
+      expect(
+        await screen.findByRole('button', { name: 'Answer copied' }),
+      ).toBeInTheDocument();
+      expect(writeText).not.toHaveBeenCalled();
+      const item = write.mock.calls[0][0][0] as FakeClipboardItem;
+      expect(await readBlob(item.items['text/plain'])).toBe(
+        'Use STAR, see this (evil.example).',
+      );
+      const html = await readBlob(item.items['text/html']);
+      expect(html).toContain('<strong>STAR</strong>');
+      expect(html).not.toContain('d=cv');
+    });
+
+    it('falls back to plain text without a rich clipboard', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
+      vi.stubGlobal('ClipboardItem', undefined);
+
+      await copyAnswer('Use **STAR**.');
+
+      expect(
+        await screen.findByRole('button', { name: 'Answer copied' }),
+      ).toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith('Use STAR.');
+    });
+
+    it('says nothing was copied when the clipboard refuses', async () => {
+      const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
+      vi.stubGlobal('ClipboardItem', undefined);
+
+      await copyAnswer('Use **STAR**.');
+
+      await waitFor(() => expect(writeText).toHaveBeenCalled());
+      expect(
+        screen.getByRole('button', { name: 'Copy the answer' }),
+      ).toBeInTheDocument();
+    });
   });
 
   it('does not send when the input is empty', () => {
