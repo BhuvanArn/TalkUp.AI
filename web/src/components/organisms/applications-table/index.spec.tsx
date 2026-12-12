@@ -287,6 +287,7 @@ describe('ApplicationsTable', () => {
         onSortChange={vi.fn()}
         query="zebra"
         onOpenTraining={vi.fn()}
+        onInterviewAtChange={vi.fn()}
       />,
     );
     const button = table().getByRole('button', { name: 'Zebra Data Dream' });

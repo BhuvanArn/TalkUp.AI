@@ -1042,22 +1042,25 @@ describe("ApplicationsService", () => {
       } as application;
       applicationRepo.findOne = jest.fn().mockResolvedValue(row);
 
-      const named = await service.updateApplication("u1", "a1", {
+      await service.updateApplication("u1", "a1", {
         customName: "  Qonto · Backend Go ",
       });
-      expect(named.custom_name).toBe("Qonto · Backend Go");
-      expect(named.status).toBe(ApplicationStatus.SENT);
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { custom_name: "Qonto · Backend Go" },
+      );
 
-      const blank = await service.updateApplication("u1", "a1", {
-        customName: "   ",
-      });
-      expect(blank.custom_name).toBeNull();
+      await service.updateApplication("u1", "a1", { customName: "   " });
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { custom_name: null },
+      );
 
-      row.custom_name = "Qonto";
-      const cleared = await service.updateApplication("u1", "a1", {
-        customName: null,
-      });
-      expect(cleared.custom_name).toBeNull();
+      await service.updateApplication("u1", "a1", { customName: null });
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { custom_name: null },
+      );
     });
 
     it("leaves the custom name alone when it is not sent", async () => {
@@ -1069,10 +1072,13 @@ describe("ApplicationsService", () => {
       } as application;
       applicationRepo.findOne = jest.fn().mockResolvedValue(row);
 
-      const updated = await service.updateApplication("u1", "a1", {
+      await service.updateApplication("u1", "a1", {
         status: ApplicationStatus.INTERVIEW,
       });
-      expect(updated.custom_name).toBe("Qonto");
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { status: ApplicationStatus.INTERVIEW },
+      );
     });
 
     it("throws NotFound for an application owned by someone else", async () => {
