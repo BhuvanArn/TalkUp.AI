@@ -1033,6 +1033,54 @@ describe("ApplicationsService", () => {
       expect(applicationRepo.update).not.toHaveBeenCalled();
     });
 
+    it("sets a trimmed custom name, and clears it on blank or null", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        status: ApplicationStatus.SENT,
+        custom_name: null,
+      } as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+
+      await service.updateApplication("u1", "a1", {
+        customName: "  Qonto · Backend Go ",
+      });
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { custom_name: "Qonto · Backend Go" },
+      );
+
+      await service.updateApplication("u1", "a1", { customName: "   " });
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { custom_name: null },
+      );
+
+      await service.updateApplication("u1", "a1", { customName: null });
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { custom_name: null },
+      );
+    });
+
+    it("leaves the custom name alone when it is not sent", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        status: ApplicationStatus.SENT,
+        custom_name: "Qonto",
+      } as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+
+      await service.updateApplication("u1", "a1", {
+        status: ApplicationStatus.INTERVIEW,
+      });
+      expect(applicationRepo.update).toHaveBeenLastCalledWith(
+        { application_id: "a1" },
+        { status: ApplicationStatus.INTERVIEW },
+      );
+    });
+
     it("throws NotFound for an application owned by someone else", async () => {
       applicationRepo.findOne = jest.fn().mockResolvedValue(null);
       await expect(

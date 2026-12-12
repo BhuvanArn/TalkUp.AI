@@ -8,6 +8,7 @@ const baseApplication: Application = {
   applicationId: 'app-1',
   companyName: 'Datadog',
   jobTitle: 'SRE',
+  customName: null,
   status: 'sent',
   offerUrl: 'https://example.com/job',
   offerDetails: null,
