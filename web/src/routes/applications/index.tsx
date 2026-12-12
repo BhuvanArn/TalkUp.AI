@@ -366,6 +366,9 @@ export function ApplicationsPage() {
             onSortChange={(sort, dir) => setSearch({ sort, dir })}
             query={effective.q}
             onOpenTraining={openTraining}
+            onInterviewAtChange={(applicationId, interviewAt) =>
+              updateInterviewAt.mutate({ applicationId, interviewAt })
+            }
             emptyState={noResults}
           />
         )}

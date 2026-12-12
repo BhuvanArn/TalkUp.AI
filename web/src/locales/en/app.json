@@ -151,8 +151,11 @@
     "table": {
       "company": "Company",
       "interview": "Interview",
-      "interviewNotSet": "Not set",
+      "interviewAdd": "Add the interview date",
+      "interviewToSet": "Interview date not set: click to add it",
       "match": "Match",
+      "matchFailedHint": "No score: the calculation didn’t finish. Open the preparation path to run it again.",
+      "matchPending": "Calculating",
       "none": "None",
       "role": "Role",
       "status": "Status",
