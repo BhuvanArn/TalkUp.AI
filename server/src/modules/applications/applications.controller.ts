@@ -125,7 +125,10 @@ export class ApplicationsController {
       saveCv: dto.saveCv === true || dto.saveCv === "true",
       interviewAt: dto.interviewAt,
     });
-    return GetApplicationDto.fromEntity(row);
+    return GetApplicationDto.fromEntity(
+      row,
+      this.applicationsService.matchScoreStatus(row),
+    );
   }
 
   @ApiOperation({ summary: "List the current user's applications" })
@@ -134,7 +137,12 @@ export class ApplicationsController {
   @Get()
   async list(@CurrentUser() user: user): Promise<GetApplicationDto[]> {
     const rows = await this.applicationsService.listForUser(user.user_id);
-    return rows.map((row) => GetApplicationDto.fromEntity(row));
+    return rows.map((row) =>
+      GetApplicationDto.fromEntity(
+        row,
+        this.applicationsService.matchScoreStatus(row),
+      ),
+    );
   }
 
   @ApiOperation({
@@ -158,7 +166,10 @@ export class ApplicationsController {
       id,
       { status: dto.status, interviewAt: dto.interviewAt },
     );
-    return GetApplicationDto.fromEntity(row);
+    return GetApplicationDto.fromEntity(
+      row,
+      this.applicationsService.matchScoreStatus(row),
+    );
   }
 
   @ApiOperation({ summary: "Delete an application" })
@@ -175,7 +186,8 @@ export class ApplicationsController {
   }
 
   @ApiOperation({
-    summary: "Get the preparation roadmap (lazily generated and cached)",
+    summary:
+      "Get the preparation roadmap (generated in the background after creation; generated here if still missing, then cached)",
   })
   @ApiOkResponse({ description: "The roadmap", type: GetRoadmapDto })
   @ApiNotFoundResponse({ description: "Application not found" })

@@ -59,8 +59,9 @@ export class application {
   @Column({ type: "json", nullable: true })
   cv_details: CvExtraction | null;
 
-  // LLM-generated preparation path (F6). Null until the roadmap is first
-  // requested; cached afterwards and only overwritten by an explicit
+  // LLM-generated preparation path (F6). Generated in the background right
+  // after creation (older rows: when the list is read, or when the roadmap is
+  // first requested); cached afterwards and only overwritten by an explicit
   // regenerate. Column is applied by TypeORM synchronize — no migration.
   @Column({ type: "json", nullable: true })
   roadmap: RoadmapExtraction | null;

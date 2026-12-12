@@ -1,5 +1,7 @@
 import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { Tooltip } from '@/components/atoms/tooltip';
+import { AddInterviewDate } from '@/components/molecules/add-interview-date';
 import { STATUS_LABEL_KEYS } from '@/components/molecules/application-card';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { firstDir, sortApplications } from '@/services/applications/filters';
@@ -42,6 +44,8 @@ interface ApplicationsTableProps {
   /** Search text, marked in the company and role. */
   query?: string;
   onOpenTraining: (applicationId: string) => void;
+  /** Sets the interview date from the calendar button of an empty cell. */
+  onInterviewAtChange: (applicationId: string, interviewAt: string) => void;
   /** Shown in place of the rows when `applications` is empty (no result). */
   emptyState?: ReactNode;
 }
@@ -59,6 +63,30 @@ const StatusLabel = ({ status }: { status: ApplicationStatus }) => {
   );
 };
 
+/** Icon in place of a score that is not coming (piste C): the tooltip says
+ * why and where to retry. Focusable so keyboard users reach the tooltip. The
+ * hint is the name itself (it starts with "No score"), not a description, so
+ * screen readers read it once. */
+const MatchUnavailable = () => {
+  const { t } = useTranslation('app');
+  const InfoIcon = iconMap.info;
+  return (
+    <Tooltip content={t('applications.table.matchFailedHint')} describe={false}>
+      {(trigger) => (
+        <span
+          role="img"
+          tabIndex={0}
+          aria-label={t('applications.table.matchFailedHint')}
+          {...trigger}
+          className="focus-ring text-text-weakest -ml-2 inline-flex h-8 w-8 items-center justify-center rounded-md align-middle"
+        >
+          <InfoIcon size={16} aria-hidden="true" />
+        </span>
+      )}
+    </Tooltip>
+  );
+};
+
 /**
  * Table view of the applications (Figma Ap4): one 40 px row per application,
  * sortable by any column, newest update first by default. Below `md` it turns
@@ -72,6 +100,7 @@ export const ApplicationsTable = ({
   onSortChange,
   query,
   onOpenTraining,
+  onInterviewAtChange,
   emptyState,
 }: ApplicationsTableProps) => {
   const { t } = useTranslation('app');
@@ -104,14 +133,40 @@ export const ApplicationsTable = ({
   const interviewCell = (app: Application) => {
     const date = formatDate(app.interviewAt);
     if (date) return date;
-    if (app.status === 'interview') {
+    if (app.status === 'interview' || app.status === 'sent') {
       return (
-        <span className="text-text-weak">
-          {t('applications.table.interviewNotSet')}
-        </span>
+        <AddInterviewDate
+          label={
+            app.status === 'interview'
+              ? t('applications.table.interviewToSet')
+              : t('applications.table.interviewAdd')
+          }
+          // Only an Interview application really misses its date: always
+          // shown there, revealed on hover for a sent one.
+          revealOnHover={app.status === 'sent'}
+          onChange={(iso) => onInterviewAtChange(app.applicationId, iso)}
+        />
       );
     }
     return none;
+  };
+
+  // The score is generated in the background after creation: a bar the size
+  // of the number pulses while it comes (static under reduced motion), and the
+  // number takes its exact place once it lands.
+  const matchCell = (app: Application) => {
+    if (app.matchScore !== null)
+      return formatPercent(app.matchScore, intlLocale);
+    if (app.matchScoreStatus === 'failed') return <MatchUnavailable />;
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="bg-border-input inline-block h-2.5 w-9 rounded-full align-[-1px] motion-safe:animate-pulse"
+        />
+        <span className="sr-only">{t('applications.table.matchPending')}</span>
+      </>
+    );
   };
 
   const company = (app: Application) =>
@@ -184,7 +239,7 @@ export const ApplicationsTable = ({
             {rows.map((app) => (
               <tr
                 key={app.applicationId}
-                className="even:bg-surface hover:bg-surface-hover"
+                className="group even:bg-surface hover:bg-surface-hover"
               >
                 <td className="h-10 px-2 whitespace-nowrap">
                   <button
@@ -205,9 +260,7 @@ export const ApplicationsTable = ({
                   {interviewCell(app)}
                 </td>
                 <td className="h-10 px-4 whitespace-nowrap">
-                  {app.matchScore === null
-                    ? none
-                    : formatPercent(app.matchScore, intlLocale)}
+                  {matchCell(app)}
                 </td>
                 <td className="text-text-weak h-10 px-4 whitespace-nowrap">
                   {ago(app.updatedAt)}

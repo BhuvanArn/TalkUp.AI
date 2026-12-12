@@ -16,8 +16,10 @@ settings {
 }
 
 docs {
-  Returns the preparation roadmap (lazily generated on first request, then
-  cached on the application row).
+  Returns the preparation roadmap, cached on the application row. It is
+  generated in the background after creation (older applications: when the
+  list is read); if it is still missing, this request generates it, which also
+  retries one whose background generation failed.
 
   Response (Roadmap):
   - match_score (0-100): how well the CV matches the offer.

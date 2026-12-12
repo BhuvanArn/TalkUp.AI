@@ -12,6 +12,7 @@ import { QueryDeepPartialEntity } from "typeorm/query-builder/QueryPartialEntity
 import { application } from "@entities/application.entity";
 import { user_cv } from "@entities/userCV.entity";
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
+import { MatchScoreStatus } from "@common/enums/MatchScoreStatus";
 import {
   JobOfferExtraction,
   MAX_LLM_INPUT_CHARS,
@@ -39,6 +40,26 @@ import { upsertByUser } from "../../common/utils/upsertByUser";
 
 /** Minimum text a job-offer PDF must yield before it is worth an LLM call. */
 const MIN_OFFER_PDF_TEXT_CHARS = 80;
+
+/**
+ * Most roadmaps one user can have generating at once. Reading the list starts
+ * the missing ones up to this cap; the next read (the client polls while a
+ * score is pending) starts the rest, so a backlog drains a few at a time.
+ */
+export const MAX_ROADMAPS_IN_FLIGHT_PER_USER = 2;
+
+/**
+ * How long a failed roadmap waits before the list may try it again, once. A
+ * transient Groq error (429, timeout) then heals on its own, while a broken
+ * offer costs at most one extra call.
+ */
+export const FAILED_ROADMAP_RETRY_MS = 10 * 60_000;
+
+interface FailedRoadmap {
+  failedAt: number;
+  /** The list already used its one automatic retry. */
+  autoRetried: boolean;
+}
 
 /** Which input of the analysis form a 400 is about, so the client can send
  * the user back to the right step. */
@@ -95,6 +116,19 @@ export class ApplicationsService {
     Promise<RoadmapExtraction>
   >();
 
+  // Applications whose last generation failed. The list retries each one once,
+  // FAILED_ROADMAP_RETRY_MS after the failure, never in a loop: polling cannot
+  // turn a broken offer or an LLM outage into a stream of paid calls. Opening
+  // the roadmap always retries, and a success clears the mark. Process-local
+  // like the lock above: a restart forgets it, which costs at most one more try
+  // per failed application.
+  private readonly failedRoadmaps = new Map<string, FailedRoadmap>();
+
+  // The generation each application currently trusts. A re-create replaces the
+  // CV snapshot and a remove deletes the row: a generation started before
+  // either must not write its roadmap, nor mark the row as failed.
+  private readonly generationTokens = new Map<string, object>();
+
   constructor(
     @InjectRepository(application)
     private readonly applicationRepo: Repository<application>,
@@ -148,6 +182,14 @@ export class ApplicationsService {
       cvSnapshot,
       interviewAt,
     );
+    // The score shows in the list, so build the roadmap now rather than when
+    // the user first opens it. Not awaited: creation answers right away, and
+    // the client polls the list until the score is there. A new or changed
+    // application deserves a fresh try even if an earlier one failed.
+    if (!saved.roadmap) {
+      this.forgetRoadmap(saved.application_id);
+      this.generateInBackground(saved);
+    }
     if (uploadedCv && saveCv) {
       // Best effort: the application already exists, so failing the request
       // here would invite a retry that creates a duplicate (offer PDFs never
@@ -364,10 +406,84 @@ export class ApplicationsService {
     return saved;
   }
 
+  /**
+   * Lists the user's applications and starts the roadmaps still missing
+   * (applications created before roadmaps were built at creation, or whose
+   * generation was lost to a restart), most recently updated first and at most
+   * MAX_ROADMAPS_IN_FLIGHT_PER_USER at a time.
+   */
   async listForUser(userId: string): Promise<application[]> {
-    return this.applicationRepo.find({
+    const rows = await this.applicationRepo.find({
       where: { user_id: userId },
       order: { updated_at: "DESC" },
+    });
+    this.backfillRoadmaps(rows);
+    return rows;
+  }
+
+  /**
+   * Where the row's match score stands. Every application that can have a
+   * score and has not failed is `pending`: either generating, or waiting for
+   * the next list read to start it.
+   */
+  matchScoreStatus(row: application): MatchScoreStatus {
+    if (row.roadmap) return MatchScoreStatus.READY;
+    // A retry of a failed one is pending again while it runs.
+    if (this.inFlightRoadmaps.has(row.application_id)) {
+      return MatchScoreStatus.PENDING;
+    }
+    if (
+      !this.canGenerateRoadmap(row) ||
+      this.failedRoadmaps.has(row.application_id)
+    ) {
+      return MatchScoreStatus.FAILED;
+    }
+    return MatchScoreStatus.PENDING;
+  }
+
+  private canGenerateRoadmap(row: application): boolean {
+    return Boolean(row.offer_details || row.cv_details);
+  }
+
+  private backfillRoadmaps(rows: application[]): void {
+    let running = rows.filter((row) =>
+      this.inFlightRoadmaps.has(row.application_id),
+    ).length;
+    for (const row of rows) {
+      if (running >= MAX_ROADMAPS_IN_FLIGHT_PER_USER) return;
+      if (!this.isDueForBackfill(row)) continue;
+      const failed = this.failedRoadmaps.get(row.application_id);
+      if (failed) failed.autoRetried = true;
+      this.generateInBackground(row);
+      running += 1;
+    }
+  }
+
+  /** Missing, not running, and either never failed or failed long enough ago
+   * for its one automatic retry. */
+  private isDueForBackfill(row: application): boolean {
+    if (
+      row.roadmap ||
+      !this.canGenerateRoadmap(row) ||
+      this.inFlightRoadmaps.has(row.application_id)
+    ) {
+      return false;
+    }
+    const failed = this.failedRoadmaps.get(row.application_id);
+    return (
+      !failed ||
+      (!failed.autoRetried &&
+        Date.now() - failed.failedAt >= FAILED_ROADMAP_RETRY_MS)
+    );
+  }
+
+  /** Starts a generation nobody awaits: a failure is logged and leaves the roadmap null. */
+  private generateInBackground(row: application): void {
+    if (!this.canGenerateRoadmap(row)) return;
+    this.generateOnce(row).catch((error: unknown) => {
+      this.logger.warn(
+        `Roadmap not generated for application ${row.application_id}: ${error instanceof Error ? error.message : String(error)}`,
+      );
     });
   }
 
@@ -376,26 +492,33 @@ export class ApplicationsService {
     applicationId: string,
     changes: { status?: ApplicationStatus; interviewAt?: string | null },
   ): Promise<application> {
-    const row = await this.findOwned(userId, applicationId);
+    await this.findOwned(userId, applicationId);
+    const set: QueryDeepPartialEntity<application> = {};
     if (changes.status !== undefined) {
-      row.status = changes.status;
+      set.status = changes.status;
     }
     if (changes.interviewAt !== undefined) {
-      row.interview_at = changes.interviewAt
+      set.interview_at = changes.interviewAt
         ? new Date(changes.interviewAt)
         : null;
     }
-    return this.applicationRepo.save(row);
+    // Write these columns only, so a roadmap landing from a background
+    // generation in the meantime is not overwritten with the null read here.
+    if (Object.keys(set).length > 0) {
+      await this.applicationRepo.update({ application_id: applicationId }, set);
+    }
+    return this.findOwned(userId, applicationId);
   }
 
   async remove(userId: string, applicationId: string): Promise<void> {
     const row = await this.findOwned(userId, applicationId);
     await this.applicationRepo.remove(row);
+    this.forgetRoadmap(applicationId);
   }
 
   /**
-   * Lazily builds the F6 preparation roadmap. Cached on the row after the
-   * first generation; both-null offer/cv short-circuits to an empty roadmap
+   * Returns the F6 preparation roadmap, built in the background after creation;
+   * generated here if still missing, then cached on the row; both-null offer/cv short-circuits to an empty roadmap
    * so we never spend an LLM call on nothing.
    */
   async getRoadmap(
@@ -427,14 +550,45 @@ export class ApplicationsService {
    * (e.g. a regenerate) can start fresh.
    */
   private generateOnce(row: application): Promise<RoadmapExtraction> {
-    const existing = this.inFlightRoadmaps.get(row.application_id);
+    const id = row.application_id;
+    const existing = this.inFlightRoadmaps.get(id);
     if (existing) return existing;
 
-    const promise = this.generateAndSaveRoadmap(row).finally(() => {
-      this.inFlightRoadmaps.delete(row.application_id);
-    });
-    this.inFlightRoadmaps.set(row.application_id, promise);
+    const token = {};
+    this.generationTokens.set(id, token);
+    const isCurrent = () => this.generationTokens.get(id) === token;
+    const promise = this.generateAndSaveRoadmap(row, isCurrent)
+      .then(
+        (roadmap) => {
+          if (isCurrent()) this.failedRoadmaps.delete(id);
+          return roadmap;
+        },
+        (error: unknown) => {
+          if (isCurrent()) {
+            this.failedRoadmaps.set(id, {
+              failedAt: Date.now(),
+              autoRetried: this.failedRoadmaps.get(id)?.autoRetried ?? false,
+            });
+          }
+          throw error;
+        },
+      )
+      .finally(() => {
+        if (isCurrent()) {
+          this.inFlightRoadmaps.delete(id);
+          this.generationTokens.delete(id);
+        }
+      });
+    this.inFlightRoadmaps.set(id, promise);
     return promise;
+  }
+
+  /** Drops every generation state of an application: a generation still
+   * running for it becomes stale and will neither write nor mark a failure. */
+  private forgetRoadmap(id: string): void {
+    this.generationTokens.delete(id);
+    this.inFlightRoadmaps.delete(id);
+    this.failedRoadmaps.delete(id);
   }
 
   /** Valid-but-empty roadmap; fresh object each time so callers cannot share state. */
@@ -444,12 +598,24 @@ export class ApplicationsService {
 
   private async generateAndSaveRoadmap(
     row: application,
+    isCurrent: () => boolean,
   ): Promise<RoadmapExtraction> {
     const raw = await extractWithGroq<RoadmapExtraction>(
       this.buildRoadmapPrompt(row.offer_details, row.cv_details),
     );
-    row.roadmap = this.normalizeRoadmap(raw);
-    await this.applicationRepo.save(row);
+    const roadmap = this.normalizeRoadmap(raw);
+    // Built from a CV that has since been replaced, or for a removed row.
+    if (!isCurrent()) return roadmap;
+    // Write the roadmap column only: the row was read before the LLM call,
+    // which now often runs in the background right after creation, and a full
+    // save would put back a status or date the user changed meanwhile. Keep
+    // updated_at: a score landing is not something the user did, and the list
+    // is sorted by it (TypeORM would otherwise set it to now).
+    await this.applicationRepo.update({ application_id: row.application_id }, {
+      roadmap,
+      updated_at: () => "updated_at",
+    } as QueryDeepPartialEntity<application>);
+    row.roadmap = roadmap;
     this.logger.log(`Roadmap generated for application ${row.application_id}`);
     return row.roadmap;
   }
