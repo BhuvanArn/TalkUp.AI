@@ -1,0 +1,28 @@
+meta {
+  name: delete conversation
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{host}}/tali/conversations/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-23819f37ab90
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Deletes one conversation and its messages. 204, no body.
+
+  404 `tali.not_found` when the conversation is missing or someone else's.
+
+  Limit: 10 per minute.
+}

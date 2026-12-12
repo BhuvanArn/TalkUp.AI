@@ -1,0 +1,26 @@
+meta {
+  name: delete history
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{host}}/tali/history
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Deletes the caller's whole history of conversations with Tali. 204, no body.
+
+  This is its own route on purpose: `DELETE /tali/conversations` without an id
+  does not exist (404), so a client that loses the id of the conversation it
+  meant to delete cannot wipe the history.
+
+  Limit: 5 per minute.
+}
