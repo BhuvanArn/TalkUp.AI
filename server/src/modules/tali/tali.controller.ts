@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -6,6 +7,7 @@ import {
   HttpStatus,
   Post,
   Query,
+  Res,
   UseFilters,
   UseGuards,
   UsePipes,
@@ -13,20 +15,25 @@ import {
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import type { Response } from "express";
 
 import { ParamId } from "@common/decorators/paramId.decorator";
 import { UserId } from "@common/decorators/userId.decorator";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
+import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 
 import {
   ConversationCreatedDto,
@@ -34,10 +41,25 @@ import {
   ConversationListDto,
 } from "./dto/conversationResponse.dto";
 import { ListConversationsQueryDto } from "./dto/listConversationsQuery.dto";
+import { PostMessageDto } from "./dto/postMessage.dto";
 import { TaliConversationsService } from "./tali-conversations.service";
+import { TaliStreamService } from "./tali-stream.service";
 import { TaliThrottlerFilter } from "./tali-throttler.filter";
 
 const MINUTE_MS = 60_000;
+
+const SSE_EVENTS = [
+  "The reply is a stream of server-sent events (`text/event-stream`):",
+  "",
+  '- `message.start` — `{"userMessageId","assistantMessageId"}` (a regenerate only sends `assistantMessageId`);',
+  '- `context.skipped` — `{"kind","id"}`: an element Tali could not read (missing, deleted, someone else\'s); the message goes on without it;',
+  '- `text.delta` — `{"text"}`: the next piece of the reply;',
+  '- `message.end` — `{"status":"complete","usage":{"in","out"}}`;',
+  '- `error` — `{"code"}`: `tali.upstream_error`, `tali.rate_limited`, `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
+  "",
+  "A `: ping` comment is sent every 15 s. To stop the reply, abort the request: what was received is kept with the status `stopped`.",
+  "Errors found before the stream starts are plain HTTP errors, `{statusCode, code, message}`.",
+].join("\n");
 
 /**
  * Tali, the interview-coaching assistant. Errors raised by the module carry
@@ -60,7 +82,10 @@ const MINUTE_MS = 60_000;
 @UseGuards(AccessTokenGuard, ThrottlerGuard)
 @UseFilters(TaliThrottlerFilter)
 export class TaliController {
-  constructor(private readonly conversations: TaliConversationsService) {}
+  constructor(
+    private readonly conversations: TaliConversationsService,
+    private readonly stream: TaliStreamService,
+  ) {}
 
   @ApiOperation({
     summary: "Create an empty conversation with Tali.",
@@ -145,6 +170,9 @@ export class TaliController {
     description:
       "Conversation missing or owned by someone else (`tali.not_found`).",
   })
+  @ApiConflictResponse({
+    description: "A reply is streaming in this conversation (`tali.busy`).",
+  })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete("conversations/:id")
   async deleteConversation(
@@ -152,5 +180,80 @@ export class TaliController {
     @ParamId() id: string,
   ): Promise<void> {
     await this.conversations.remove(userId, id);
+  }
+
+  @ApiOperation({
+    summary: "Send a message to Tali; the reply is streamed.",
+    description: SSE_EVENTS,
+  })
+  @ApiProduces("text/event-stream")
+  @ApiOkResponse({ description: "The stream of events." })
+  @ApiBadRequestResponse({
+    description:
+      "Badly formatted conversation id, or a body field that is missing, badly formatted or unknown.",
+  })
+  @ApiNotFoundResponse({
+    description:
+      "Conversation missing or owned by someone else (`tali.not_found`).",
+  })
+  @ApiConflictResponse({
+    description:
+      "A reply is already streaming in this conversation (`tali.busy`).",
+  })
+  @ApiTooManyRequestsResponse({
+    description:
+      "Rate limit reached (`tali.rate_limited`) or daily token budget spent (`tali.quota_exceeded`).",
+  })
+  @ApiServiceUnavailableResponse({
+    description: "Redis or the model is unavailable (`tali.unavailable`).",
+  })
+  @Throttle({ default: { limit: 20, ttl: MINUTE_MS } })
+  @UsePipes(new PostValidationPipe())
+  @HttpCode(HttpStatus.OK)
+  @Post("conversations/:id/messages")
+  async postMessage(
+    @UserId() userId: string,
+    @ParamId() id: string,
+    @Body() body: PostMessageDto,
+    @Res() res: Response,
+  ): Promise<void> {
+    // Everything that can fail with an HTTP error happens in `prepare`. Once
+    // `stream` has flushed the headers, errors travel as SSE events.
+    const run = await this.stream.prepareMessage(userId, id, body);
+    await this.stream.stream(run, res);
+  }
+
+  @ApiOperation({
+    summary:
+      "Answer the last message again; the reply is streamed. The previous reply is deleted, not kept as a version.",
+    description: SSE_EVENTS,
+  })
+  @ApiProduces("text/event-stream")
+  @ApiOkResponse({ description: "The stream of events." })
+  @ApiBadRequestResponse({ description: "Badly formatted conversation id." })
+  @ApiNotFoundResponse({
+    description:
+      "Conversation missing or owned by someone else (`tali.not_found`).",
+  })
+  @ApiConflictResponse({
+    description:
+      "A reply is already streaming (`tali.busy`), or the conversation has no message to answer (`tali.nothing_to_regenerate`).",
+  })
+  @ApiTooManyRequestsResponse({
+    description:
+      "Rate limit reached (`tali.rate_limited`) or daily token budget spent (`tali.quota_exceeded`).",
+  })
+  @ApiServiceUnavailableResponse({
+    description: "Redis or the model is unavailable (`tali.unavailable`).",
+  })
+  @HttpCode(HttpStatus.OK)
+  @Post("conversations/:id/regenerate")
+  async regenerate(
+    @UserId() userId: string,
+    @ParamId() id: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const run = await this.stream.prepareRegenerate(userId, id);
+    await this.stream.stream(run, res);
   }
 }

@@ -1,0 +1,209 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { In, Repository } from "typeorm";
+
+import type { tali_conversation } from "@entities/taliConversation.entity";
+import {
+  tali_message,
+  TaliContextRef,
+  TaliMessageRole,
+  TaliMessageStatus,
+} from "@entities/taliMessage.entity";
+
+import { TaliConversationsService } from "./tali-conversations.service";
+import type { TaliLlmMessage } from "./tali-llm.service";
+import { makeTaliTitle, selectTaliHistory } from "./tali-prompt";
+import { TALI_ERROR, TaliErrorCode } from "./tali.errors";
+
+/** Earlier messages loaded to build the history; the token budget cuts further. */
+const HISTORY_ROWS = 80;
+
+/** Postgres: insert or update violates a foreign key. */
+const PG_FOREIGN_KEY_VIOLATION = "23503";
+
+/**
+ * Whether a write failed because the conversation it points to is gone: it was
+ * deleted since the caller checked it.
+ */
+export const isForeignKeyViolation = (error: unknown): boolean => {
+  const failure = error as {
+    code?: string;
+    driverError?: { code?: string };
+  } | null;
+  return (
+    (failure?.code ?? failure?.driverError?.code) === PG_FOREIGN_KEY_VIOLATION
+  );
+};
+
+/** The final state of a reply, stored when its stream ends. */
+export interface TaliReplyOutcome {
+  text: string;
+  status: TaliMessageStatus;
+  tokensIn: number | null;
+  tokensOut: number | null;
+}
+
+/**
+ * The messages of a conversation as the stream writes and reads them. Owns the
+ * `tali_message` rows of a turn: the `user` message, the reply from
+ * `streaming` to its final state, what a retry deletes, and the history sent
+ * back to the model. Admission (lock, budget) and the stream itself live in
+ * `TaliStreamService`.
+ */
+@Injectable()
+export class TaliMessagesService {
+  private readonly logger = new Logger(TaliMessagesService.name);
+
+  constructor(
+    @InjectRepository(tali_message)
+    private readonly messageRepo: Repository<tali_message>,
+    private readonly conversations: TaliConversationsService,
+  ) {}
+
+  /**
+   * Stores a `user` message, and titles the conversation with its start when
+   * it has no title yet.
+   */
+  async recordUserMessage(
+    conversation: Pick<tali_conversation, "conversation_id" | "title">,
+    message: { messageId: string; content: string; context: TaliContextRef[] },
+  ): Promise<void> {
+    await this.messageRepo.save(
+      this.messageRepo.create({
+        message_id: message.messageId,
+        conversation_id: conversation.conversation_id,
+        role: TaliMessageRole.USER,
+        content: message.content,
+        context: message.context.length ? message.context : null,
+        status: TaliMessageStatus.COMPLETE,
+      }),
+    );
+    if (!conversation.title) {
+      await this.conversations.setTitle(
+        conversation.conversation_id,
+        makeTaliTitle(message.content),
+      );
+    }
+  }
+
+  /**
+   * Creates the reply in `streaming` and bumps the conversation's activity.
+   * To be called with the conversation's lock held.
+   */
+  async createReply(
+    conversationId: string,
+    assistantMessageId: string,
+    model: string,
+  ): Promise<void> {
+    await this.failLeftoverStreams(conversationId);
+    await this.messageRepo.save(
+      this.messageRepo.create({
+        message_id: assistantMessageId,
+        conversation_id: conversationId,
+        role: TaliMessageRole.ASSISTANT,
+        content: "",
+        status: TaliMessageStatus.STREAMING,
+        model,
+      }),
+    );
+    await this.conversations.touch(conversationId);
+  }
+
+  /**
+   * For a retry: returns the last `user` message after deleting everything
+   * that follows it (its reply and tool messages — no versions are kept).
+   * Null, and nothing deleted, when the conversation has no `user` message.
+   */
+  async rewindToLastUserMessage(
+    conversationId: string,
+  ): Promise<tali_message | null> {
+    const lastUser = await this.messageRepo.findOne({
+      where: { conversation_id: conversationId, role: TaliMessageRole.USER },
+      order: { created_at: "DESC", message_id: "DESC" },
+    });
+    if (!lastUser) return null;
+
+    // One query, on the order of the conversation: (created_at, message_id).
+    // A row comparison, so a message of the same millisecond with a smaller id
+    // (an earlier reply) is kept.
+    await this.messageRepo
+      .createQueryBuilder()
+      .delete()
+      .where(
+        "conversation_id = :id AND (created_at, message_id) > (:at, :mid)",
+        {
+          id: conversationId,
+          at: lastUser.created_at,
+          mid: lastUser.message_id,
+        },
+      )
+      .execute();
+
+    return lastUser;
+  }
+
+  /**
+   * Earlier `user` and `assistant` messages that fit the history budget,
+   * oldest first. Replies in `error` are left out, and so are the rows of the
+   * turn being answered (`excludeIds`).
+   */
+  async loadHistory(
+    conversationId: string,
+    excludeIds: string[],
+  ): Promise<TaliLlmMessage[]> {
+    const rows = await this.messageRepo.find({
+      where: {
+        conversation_id: conversationId,
+        role: In([TaliMessageRole.USER, TaliMessageRole.ASSISTANT]),
+        status: In([TaliMessageStatus.COMPLETE, TaliMessageStatus.STOPPED]),
+      },
+      order: { created_at: "DESC", message_id: "DESC" },
+      take: HISTORY_ROWS,
+    });
+    return selectTaliHistory(
+      rows.filter((row) => !excludeIds.includes(row.message_id)),
+    );
+  }
+
+  /**
+   * Stores the reply's final state. Returns an error code when it could not:
+   * the conversation was deleted while the reply streamed (its rows went with
+   * it, so nothing is kept), or the database failed.
+   */
+  async persistReply(
+    assistantMessageId: string,
+    reply: TaliReplyOutcome,
+  ): Promise<TaliErrorCode | null> {
+    try {
+      const result = await this.messageRepo.update(
+        { message_id: assistantMessageId },
+        {
+          content: reply.text,
+          status: reply.status,
+          tokens_in: reply.tokensIn,
+          tokens_out: reply.tokensOut,
+        },
+      );
+      return result.affected === 0 ? TALI_ERROR.CONVERSATION_DELETED : null;
+    } catch (error) {
+      const pgCode = (error as { code?: string }).code;
+      this.logger.error(
+        `Could not store a Tali reply: ${(error as Error).name}`,
+      );
+      return pgCode === PG_FOREIGN_KEY_VIOLATION
+        ? TALI_ERROR.CONVERSATION_DELETED
+        : TALI_ERROR.UNAVAILABLE;
+    }
+  }
+
+  /**
+   * With the lock held, no other reply can be streaming here: one still marked
+   * so was left by a server that died, and would otherwise wait for the cron.
+   */
+  private async failLeftoverStreams(conversationId: string): Promise<void> {
+    await this.messageRepo.update(
+      { conversation_id: conversationId, status: TaliMessageStatus.STREAMING },
+      { status: TaliMessageStatus.ERROR },
+    );
+  }
+}

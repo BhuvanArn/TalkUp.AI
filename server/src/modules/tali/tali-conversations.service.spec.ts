@@ -15,6 +15,7 @@ import {
   encodeConversationCursor,
   TaliConversationsService,
 } from "./tali-conversations.service";
+import { TaliLockService } from "./tali-lock.service";
 import { TALI_ERROR } from "./tali.errors";
 
 const USER = "019ac5a6-ada7-7a96-9a38-23819f37ab90";
@@ -36,6 +37,7 @@ describe("TaliConversationsService", () => {
   let service: TaliConversationsService;
   let conversationRepo: any;
   let messageRepo: any;
+  let lock: { isLocked: jest.Mock };
 
   beforeEach(async () => {
     conversationRepo = {
@@ -47,6 +49,7 @@ describe("TaliConversationsService", () => {
       update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
     messageRepo = { find: jest.fn().mockResolvedValue([]) };
+    lock = { isLocked: jest.fn().mockResolvedValue(false) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -56,6 +59,7 @@ describe("TaliConversationsService", () => {
           useValue: conversationRepo,
         },
         { provide: getRepositoryToken(tali_message), useValue: messageRepo },
+        { provide: TaliLockService, useValue: lock },
       ],
     }).compile();
 
@@ -196,6 +200,7 @@ describe("TaliConversationsService", () => {
         realService = new TaliConversationsService(
           dataSource.getRepository(tali_conversation),
           dataSource.getRepository(tali_message),
+          { isLocked: jest.fn() } as unknown as TaliLockService,
         );
       });
 
@@ -379,8 +384,14 @@ describe("TaliConversationsService", () => {
   });
 
   describe("remove", () => {
+    beforeEach(() => {
+      conversationRepo.findOne.mockResolvedValue(conversation(1));
+    });
+
     it("deletes the caller's conversation", async () => {
       await service.remove(USER, id(1));
+
+      expect(lock.isLocked).toHaveBeenCalledWith(id(1));
 
       expect(conversationRepo.delete).toHaveBeenCalledWith({
         conversation_id: id(1),
@@ -388,7 +399,28 @@ describe("TaliConversationsService", () => {
       });
     });
 
-    it("answers 404 when nothing was deleted", async () => {
+    it("answers 404, before looking at the lock, when it is not the caller's", async () => {
+      conversationRepo.findOne.mockResolvedValue(null);
+
+      await expect(service.remove(USER, id(1))).rejects.toMatchObject({
+        status: 404,
+        code: TALI_ERROR.NOT_FOUND,
+      });
+      expect(lock.isLocked).not.toHaveBeenCalled();
+      expect(conversationRepo.delete).not.toHaveBeenCalled();
+    });
+
+    it("answers 409 while a reply is streaming, and deletes nothing", async () => {
+      lock.isLocked.mockResolvedValue(true);
+
+      await expect(service.remove(USER, id(1))).rejects.toMatchObject({
+        status: 409,
+        code: TALI_ERROR.BUSY,
+      });
+      expect(conversationRepo.delete).not.toHaveBeenCalled();
+    });
+
+    it("answers 404 when it was deleted in the meantime", async () => {
       conversationRepo.delete.mockResolvedValue({ affected: 0 });
 
       await expect(service.remove(USER, id(1))).rejects.toMatchObject({
@@ -398,8 +430,10 @@ describe("TaliConversationsService", () => {
     });
   });
 
-  it("removeAll deletes only the caller's conversations", async () => {
+  it("removeAll deletes only the caller's conversations, streaming or not", async () => {
     await service.removeAll(USER);
+
+    expect(lock.isLocked).not.toHaveBeenCalled();
 
     expect(conversationRepo.delete).toHaveBeenCalledWith({ user_id: USER });
   });
@@ -410,5 +444,14 @@ describe("TaliConversationsService", () => {
     const [where, patch] = conversationRepo.update.mock.calls[0];
     expect(where).toEqual({ conversation_id: id(1) });
     expect(patch.last_activity_at()).toBe("now()");
+  });
+
+  it("setTitle titles the conversation", async () => {
+    await service.setTitle(id(1), "What is missing from my CV?");
+
+    expect(conversationRepo.update).toHaveBeenCalledWith(
+      { conversation_id: id(1) },
+      { title: "What is missing from my CV?" },
+    );
   });
 });

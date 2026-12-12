@@ -13,6 +13,7 @@ import { ai_transcript } from "@entities/aiTranscript.entity";
 import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
 
 import { AiService } from "./ai.service";
+import { InterviewReadService } from "./interview-read.service";
 import { SimulationCapacityService } from "../simulation/simulation-capacity.service";
 import { SimulationContextService } from "../simulation/simulation-context.service";
 import { SimulationPromotionService } from "../simulation/simulation-promotion.service";
@@ -125,6 +126,7 @@ describe("AiService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AiService,
+        InterviewReadService,
         {
           provide: getRepositoryToken(ai_interview),
           useValue: mockAiInterviewRepo,

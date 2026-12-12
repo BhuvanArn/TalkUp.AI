@@ -41,3 +41,17 @@ export const taliNotFound = (): TaliException =>
     TALI_ERROR.NOT_FOUND,
     "Conversation not found.",
   );
+
+export const taliBusy = (): TaliException =>
+  new TaliException(
+    HttpStatus.CONFLICT,
+    TALI_ERROR.BUSY,
+    "A reply is already streaming in this conversation.",
+  );
+
+export const taliUnavailable = (reason: string): TaliException =>
+  new TaliException(
+    HttpStatus.SERVICE_UNAVAILABLE,
+    TALI_ERROR.UNAVAILABLE,
+    reason,
+  );

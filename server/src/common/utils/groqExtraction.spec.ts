@@ -11,7 +11,25 @@ jest.mock("groq-sdk", () => ({
 
 const mockGroqCreate = jest.fn();
 
-import { extractWithGroq, isCvExtractionEmpty } from "./groqExtraction";
+import Groq from "groq-sdk";
+
+import {
+  extractWithGroq,
+  getGroqClient,
+  isCvExtractionEmpty,
+} from "./groqExtraction";
+
+describe("getGroqClient", () => {
+  it("builds the shared client once, with a 30 s timeout", () => {
+    const first = getGroqClient();
+
+    expect(getGroqClient()).toBe(first);
+    expect(Groq).toHaveBeenCalledTimes(1);
+    expect(Groq).toHaveBeenCalledWith(
+      expect.objectContaining({ timeout: 30000 }),
+    );
+  });
+});
 
 describe("extractWithGroq", () => {
   beforeEach(() => mockGroqCreate.mockReset());
