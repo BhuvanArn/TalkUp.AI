@@ -31,6 +31,7 @@ except Exception:
 from .enumMcs import EnumMcs
 from .notifications import Notifications
 from .openrouter import generate_openrouter_response
+from .personas import VOICE_MALE, VOICE_MARC, index_piper_voices, select_voice
 from .settings import STSSettings
 
 NOTIFIER = Notifications()
@@ -43,6 +44,7 @@ class STSModels:
 	settings: STSSettings
 	whisper_model: WhisperModel
 	piper_voice: PiperVoice
+	piper_voices: dict[str, PiperVoice]
 	llm_backend: str
 	vllm_engine: object | None
 	vllm_sampling_params: object | None
@@ -327,6 +329,30 @@ def load_models(settings: STSSettings) -> STSModels:
 
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Loading Piper TTS model...")
 	piper_voice = PiperVoice.load(settings.piper_voice_path)
+
+	def _load_optional_piper(path: str, label: str):
+		if Path(path).is_file():
+			voice = PiperVoice.load(path)
+			NOTIFIER.send_notification(
+				EnumMcs.MicroservicesNames.STS,
+				0,
+				f"Piper {label} voice loaded ({path})",
+			)
+			return voice
+		NOTIFIER.send_notification(
+			EnumMcs.MicroservicesNames.STS,
+			1,
+			f"Piper {label} voice missing at {path}",
+		)
+		return None
+
+	piper_voices = index_piper_voices(
+		piper_voice,
+		{
+			VOICE_MALE: _load_optional_piper(settings.piper_voice_male_path, "Louis"),
+			VOICE_MARC: _load_optional_piper(settings.piper_voice_marc_path, "Marc"),
+		},
+	)
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Piper TTS model loaded")
 
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "============================================================")
@@ -347,6 +373,7 @@ def load_models(settings: STSSettings) -> STSModels:
 		settings=settings,
 		whisper_model=whisper_model,
 		piper_voice=piper_voice,
+		piper_voices=piper_voices,
 		llm_backend=llm_backend,
 		vllm_engine=llm_engine,
 		vllm_sampling_params=llm_sampling_params,
@@ -431,27 +458,31 @@ def _pcm_chunk_to_wav(chunk) -> bytes:
 		wav_file.writeframes(pcm_bytes)
 	return wav_buffer.getvalue()
 
-def synthesize_tts_chunks(models: STSModels, text: str):
+def synthesize_tts_chunks(models: STSModels, text: str, voice_id: str | None = None):
 	"""
 	Synthesizes TTS chunks from the given text using the specified models.
 
 	Every yielded chunk is a self-contained WAV so the web client can decode it
 	directly with AudioContext.decodeAudioData.
+
+	voice_id selects Sophie (Siwis), Louis (Tom) or Marc (Gilles). An unknown
+	id, or a file that failed to load, falls back to the default voice.
 	"""
-	if hasattr(models.piper_voice, "synthesize_stream"):
-		for chunk in models.piper_voice.synthesize_stream(text):
+	voice = select_voice(models.piper_voices, voice_id, models.piper_voice)
+	if hasattr(voice, "synthesize_stream"):
+		for chunk in voice.synthesize_stream(text):
 			wav_bytes = _pcm_chunk_to_wav(chunk)
 			if wav_bytes:
 				yield wav_bytes
 		return
 
-	if hasattr(models.piper_voice, "synthesize"):
+	if hasattr(voice, "synthesize"):
 		wav_buffer = io.BytesIO()
 		with wave.open(wav_buffer, "wb") as wav_file:
 			try:
-				models.piper_voice.synthesize(text, wav_file)
+				voice.synthesize(text, wav_file)
 			except TypeError:
-				models.piper_voice.synthesize(text=text, wav_file=wav_file)
+				voice.synthesize(text=text, wav_file=wav_file)
 		wav_bytes = wav_buffer.getvalue()
 		if wav_bytes:
 			yield wav_bytes

@@ -1,9 +1,12 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { RecruiterSelectPage } from '@/components/organisms/recruiter-select';
 import { SimulationWorkspace } from '@/components/organisms/simulation-workspace';
+import type { RecruiterPersonaId } from '@/config/recruiter-personas';
 import { useApplications } from '@/services/applications/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { formatJobAtCompany } from '@/utils/jobAtCompany';
 import { Link, createFileRoute } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const BackIcon = iconMap['arrow-left'];
@@ -41,6 +44,7 @@ function BackToRoadmap({ applicationId }: { applicationId: string }) {
 function ApplicationSimulations() {
   const { t } = useTranslation('app');
   const { applicationId } = Route.useParams();
+  const [personaId, setPersonaId] = useState<RecruiterPersonaId | null>(null);
   const { data: applications, isLoading } = useApplications();
   const application = applications?.find(
     (item) => item.applicationId === applicationId,
@@ -67,11 +71,22 @@ function ApplicationSimulations() {
   // creation, or a direct deep-link); contextLabel is cosmetic and simply
   // omitted until the list catches up. The workspace carries its own `p-6`, so
   // the wrapper stays padding-free and only the back link adds the top strip.
+  if (!personaId) {
+    return (
+      <div className="min-h-full bg-surface">
+        <BackToRoadmap applicationId={applicationId} />
+        <RecruiterSelectPage onStart={setPersonaId} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <BackToRoadmap applicationId={applicationId} />
       <SimulationWorkspace
         applicationId={applicationId}
+        personaId={personaId}
+        onChangeRecruiter={() => setPersonaId(null)}
         // No page title here: arriving from the roadmap already sets the
         // context, and the interview-context line below identifies the offer.
         title=""

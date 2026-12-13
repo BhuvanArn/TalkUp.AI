@@ -15,7 +15,9 @@ import numpy as np
 from dataclasses import dataclass
 from .audio_decode import decode_audio_to_float32
 from .models import STSModels, generate_ai_response, synthesize_tts_chunks
-from .simulation_brief import build_messages_for_turn, build_messages_for_opening
+from .personas import resolve_persona_id, voice_id_for
+from .role_guard import enforce_recruiter_role, refusal_for_role_inversion
+from .simulation_brief import SimulationBriefStore, build_messages_for_turn, build_messages_for_opening
 from .session_context import (
 	append_session_history,
 	append_assistant_turn,
@@ -63,8 +65,39 @@ def _should_drop_segment(segment) -> bool:
 	)
 
 
-def _build_repeat_result(models: STSModels) -> STSResult:
-	audio_chunks = list(synthesize_tts_chunks(models, REPEAT_PROMPT))
+def _persona_binding(interview_id: str | None) -> tuple[str, str]:
+	"""Persona and Piper voice for this turn. Brief wins, then the Nest session."""
+	from .session_context import fetch_session_context
+
+	if not interview_id:
+		persona_id = resolve_persona_id(None)
+		return persona_id, voice_id_for(persona_id)
+
+	state = SimulationBriefStore.get(interview_id)
+	if state is not None and state.brief.persona_id:
+		persona_id = resolve_persona_id(state.brief.persona_id)
+		return persona_id, voice_id_for(persona_id)
+
+	session = fetch_session_context(interview_id)
+	if isinstance(session, dict):
+		raw_id = session.get("personaId")
+		# The persona picks the voice. A stored voiceId can be stale (Marc used
+		# to share Tom, and before that a female model).
+		if isinstance(raw_id, str) and raw_id.strip():
+			persona_id = resolve_persona_id(raw_id)
+			return persona_id, voice_id_for(persona_id)
+		raw_voice = session.get("voiceId")
+		persona_id = resolve_persona_id(None)
+		if isinstance(raw_voice, str) and raw_voice.strip():
+			return persona_id, raw_voice.strip()
+		return persona_id, voice_id_for(persona_id)
+
+	persona_id = resolve_persona_id(None)
+	return persona_id, voice_id_for(persona_id)
+
+
+def _build_repeat_result(models: STSModels, voice_id: str | None = None) -> STSResult:
+	audio_chunks = list(synthesize_tts_chunks(models, REPEAT_PROMPT, voice_id))
 	return STSResult(
 		transcription="",
 		ai_response=REPEAT_PROMPT,
@@ -124,12 +157,14 @@ def process_sts_request(
 	]
 	user_text = re.sub(r"\s+", " ", " ".join(kept)).strip()
 
+	persona_id, voice_id = _persona_binding(interview_id)
+
 	if not user_text or len(user_text) < 2:
-		return _build_repeat_result(models)
+		return _build_repeat_result(models, voice_id)
 
 	is_valid, _reason = validate_transcription(user_text)
 	if not is_valid:
-		return _build_repeat_result(models)
+		return _build_repeat_result(models, voice_id)
 
 	flow = InterviewFlowStore.get(interview_id) if interview_id else None
 	history = fetch_session_history(interview_id) if interview_id else []
@@ -144,15 +179,21 @@ def process_sts_request(
 		presentation_done,
 	)
 
-	messages = build_messages_for_turn(
-		models.settings.system_prompt,
-		interview_id,
-		user_text,
-		extra_instruction=extra_instruction,
-	)
-
-	ai_response = generate_ai_response(models, messages)
-	audio_chunks = list(synthesize_tts_chunks(models, ai_response))
+	refusal = refusal_for_role_inversion(user_text, persona_id)
+	if refusal:
+		ai_response = refusal
+	else:
+		messages = build_messages_for_turn(
+			models.settings.system_prompt,
+			interview_id,
+			user_text,
+			extra_instruction=extra_instruction,
+		)
+		ai_response = enforce_recruiter_role(
+			generate_ai_response(models, messages),
+			persona_id,
+		)
+	audio_chunks = list(synthesize_tts_chunks(models, ai_response, voice_id))
 
 	simulation_complete = False
 	if interview_id and ai_response:
@@ -189,6 +230,8 @@ def generate_opening_greeting(
 	# once, the opening greeting is stale: replaying or regenerating it would
 	# make the recruiter say "welcome, please introduce yourself" mid-interview.
 	# Stay silent in that case and let the normal turn flow resume.
+	persona_id, voice_id = _persona_binding(interview_id)
+
 	if count_user_turns(fetch_session_history(interview_id)) > 0:
 		return STSResult(transcription="", ai_response="", audio_chunks=[])
 
@@ -199,7 +242,7 @@ def generate_opening_greeting(
 		# left in silence, rather than generating a second, different one.
 		stored_greeting = find_stored_opening_greeting(interview_id)
 		if stored_greeting:
-			audio_chunks = list(synthesize_tts_chunks(models, stored_greeting))
+			audio_chunks = list(synthesize_tts_chunks(models, stored_greeting, voice_id))
 			return STSResult(
 				transcription="",
 				ai_response=stored_greeting,
@@ -212,11 +255,14 @@ def generate_opening_greeting(
 		interview_id,
 	)
 
-	ai_response = generate_ai_response(models, messages)
+	ai_response = enforce_recruiter_role(
+		generate_ai_response(models, messages),
+		persona_id,
+	)
 	if not ai_response:
 		return STSResult(transcription="", ai_response="", audio_chunks=[])
 
-	audio_chunks = list(synthesize_tts_chunks(models, ai_response))
+	audio_chunks = list(synthesize_tts_chunks(models, ai_response, voice_id))
 	flow.greeting_sent = True
 	append_assistant_turn(interview_id, ai_response)
 

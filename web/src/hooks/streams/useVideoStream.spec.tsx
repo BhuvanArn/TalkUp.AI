@@ -66,4 +66,50 @@ describe('useVideoStream', () => {
     expect(mockAudioTrack.stop).toHaveBeenCalled();
     expect(mockVideoTrack.stop).toHaveBeenCalled();
   });
+
+  it('opens the camera on mount when the simulation should start immediately', async () => {
+    localStorage.clear();
+    const mockStream = {
+      getTracks: () => [],
+      getAudioTracks: () => [],
+      getVideoTracks: () => [],
+      removeTrack: vi.fn(),
+    };
+    const getUserMedia = vi.fn().mockResolvedValue(mockStream);
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+
+    function TestComponent() {
+      const { videoRef } = useVideoStream({ autoStart: true });
+      return (
+        // eslint-disable-next-line jsx-a11y/media-has-caption
+        <video ref={videoRef} data-testid="video" />
+      );
+    }
+
+    await act(async () => {
+      render(<TestComponent />);
+      await Promise.resolve();
+    });
+
+    expect(getUserMedia).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a stored interview for the resume path', async () => {
+    localStorage.setItem('currentInterviewID', 'existing');
+    const getUserMedia = vi.fn().mockResolvedValue({});
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+
+    function TestComponent() {
+      const { videoRef } = useVideoStream({ autoStart: true });
+      return (
+        // eslint-disable-next-line jsx-a11y/media-has-caption
+        <video ref={videoRef} />
+      );
+    }
+
+    render(<TestComponent />);
+
+    expect(getUserMedia).not.toHaveBeenCalled();
+    localStorage.clear();
+  });
 });

@@ -56,6 +56,16 @@ export class CreateAiInterviewDto {
   jobContext?: string;
 
   @ApiPropertyOptional({
+    description:
+      "Recruiter persona id (sophie-martin, louis-moreau, marc-bernard). Unknown values fall back to sophie-martin.",
+    example: "louis-moreau",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  personaId?: string;
+
+  @ApiPropertyOptional({
     description: "The current status of the AI interview request.",
     example: AiInterviewStatus.ASKED,
     default: AiInterviewStatus.ASKED,

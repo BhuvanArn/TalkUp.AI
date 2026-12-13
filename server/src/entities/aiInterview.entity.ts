@@ -51,6 +51,14 @@ export class ai_interview {
   @Column({ type: "uuid", nullable: true, name: "application_id" })
   application_id: string | null;
 
+  /**
+   * Recruiter persona chosen before the simulation. Nullable for rows created
+   * before F18; a missing id resolves to Sophie Martin. Applied by TypeORM
+   * synchronize — no migration.
+   */
+  @Column({ type: "varchar", length: 64, nullable: true, name: "persona_id" })
+  persona_id: string | null;
+
   @CreateDateColumn({
     type: "timestamp with time zone",
     default: () => "CURRENT_TIMESTAMP",
