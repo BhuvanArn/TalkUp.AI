@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -160,5 +160,39 @@ describe('useInterviewSession restore', () => {
     expect(toast.error).toHaveBeenCalledWith(
       'Unable to resume the simulation right now. Reload the page to try again.',
     );
+  });
+
+  it('sends the selected persona when the interview starts', async () => {
+    mockCreateInterview.mockResolvedValue({
+      interviewID: 'new-1',
+      status: 'ready',
+      entrypoint: 'wss://example.test/ws',
+      queuePosition: 0,
+    });
+    mockUpdateInterview.mockResolvedValue(undefined);
+    const onSessionEnd = vi.fn();
+
+    const { result } = renderHook(() =>
+      useInterviewSession({
+        onConnect,
+        onDisconnect,
+        onSessionEnd,
+        personaId: 'louis-moreau',
+      }),
+    );
+
+    await act(async () => {
+      await result.current.handleStreamToggle(true);
+    });
+
+    expect(mockCreateInterview).toHaveBeenCalledWith(
+      expect.objectContaining({ personaId: 'louis-moreau' }),
+    );
+
+    await act(async () => {
+      await result.current.handleStreamToggle(false);
+    });
+
+    expect(onSessionEnd).toHaveBeenCalledTimes(1);
   });
 });

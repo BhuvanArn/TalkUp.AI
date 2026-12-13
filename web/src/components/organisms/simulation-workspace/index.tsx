@@ -1,3 +1,4 @@
+import { Button } from '@/components/atoms/button';
 import InfoBox from '@/components/molecules/info-box';
 import NotesEditor from '@/components/molecules/notes-editor/notes-editor';
 import SimulationQueueBanner from '@/components/molecules/simulation-queue-banner';
@@ -8,10 +9,14 @@ import SimulationVideoArea from '@/components/organisms/simulation-video-area';
 import VerbalAnalysisPanel from '@/components/organisms/verbal-analysis-panel';
 import { WebSocketDebugPanel } from '@/components/organisms/websocket-debug-panel';
 import {
-  RECRUITER_DISPLAY_NAME,
-  RECRUITER_DISPLAY_ROLE_KEY,
   clearAvatarFallbackForced,
+  getRecruiterAvatar,
 } from '@/config/recruiter-avatar';
+import {
+  DEFAULT_PERSONA_ID,
+  type RecruiterPersonaId,
+  getRecruiterPersona,
+} from '@/config/recruiter-personas';
 import {
   WebSocketPacket,
   useAudioPlayback,
@@ -34,6 +39,10 @@ export interface SimulationWorkspaceProps {
   title?: string;
   description?: string;
   contextLabel?: string;
+  /** Recruiter chosen on the selection page. */
+  personaId?: RecruiterPersonaId;
+  /** Returns to the selection page. Hidden while a call is running. */
+  onChangeRecruiter?: () => void;
 }
 
 export function SimulationWorkspace({
@@ -41,6 +50,8 @@ export function SimulationWorkspace({
   title,
   description,
   contextLabel,
+  personaId = DEFAULT_PERSONA_ID,
+  onChangeRecruiter,
 }: SimulationWorkspaceProps) {
   const { t } = useTranslation('app');
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
@@ -61,6 +72,8 @@ export function SimulationWorkspace({
   const readyStateRef = useRef(ReadyState.CONNECTING);
   const interviewIDRef = useRef<string | null>(null);
   const greetingSentRef = useRef(false);
+  const persona = getRecruiterPersona(personaId);
+  const avatar = getRecruiterAvatar(personaId);
 
   const handleResumeStream = useCallback(() => {
     if (videoStreamToggleRef.current) {
@@ -96,6 +109,7 @@ export function SimulationWorkspace({
     handleStreamToggle,
   } = useInterviewSession({
     applicationId,
+    personaId,
     onConnect: (url) => connectRef.current(url),
     onDisconnect: (code, reason) => disconnectRef.current(code, reason),
     onBeforeDisconnect: handleBeforeDisconnect,
@@ -168,11 +182,8 @@ export function SimulationWorkspace({
     }
   }, []);
 
-  const {
-    mode: detectedAvatarMode,
-    avatarUrl,
-    fallbackReason: capabilityFallbackReason,
-  } = useRecruiterAvatarCapability();
+  const { mode: detectedAvatarMode, fallbackReason: capabilityFallbackReason } =
+    useRecruiterAvatarCapability();
 
   const effectiveAvatarMode = avatarModeOverride ?? detectedAvatarMode;
 
@@ -305,6 +316,17 @@ export function SimulationWorkspace({
             </p>
           ) : null}
         </div>
+        {!isCallActive && !isQueued && onChangeRecruiter ? (
+          <Button
+            type="button"
+            variant="outlined"
+            color="neutral"
+            size="sm"
+            onClick={onChangeRecruiter}
+          >
+            {t('recruiter.personas.change')}
+          </Button>
+        ) : null}
       </div>
 
       {isQueued && (
@@ -319,10 +341,15 @@ export function SimulationWorkspace({
       <div className="grid grid-cols-[1fr_20rem] gap-6">
         <div>
           <SimulationVideoArea
+            autoStart
             isAiSpeaking={isAiSpeaking}
             isAwaitingAiResponse={isAwaitingAiResponse}
             speechTurn={speechTurn}
-            avatarUrl={avatarUrl}
+            recruiterName={persona.name}
+            recruiterRole={t(persona.roleKey)}
+            portraitUrl={avatar.portraitUrl}
+            avatarUrl={avatar.modelUrl}
+            avatarTuning={avatar.tuning}
             avatarMode={effectiveAvatarMode}
             avatarFallbackReason={
               runtimeFallbackReason ?? capabilityFallbackReason
@@ -360,8 +387,8 @@ export function SimulationWorkspace({
           )}
 
           <InfoBox
-            title={RECRUITER_DISPLAY_NAME}
-            text={`${t(RECRUITER_DISPLAY_ROLE_KEY)}. ${avatarStatusText}`}
+            title={persona.name}
+            text={`${t(persona.roleKey)}. ${avatarStatusText}`}
             icon="members"
           />
 

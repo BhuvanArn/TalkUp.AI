@@ -520,11 +520,43 @@
       "starting": "Démarrage du moteur 3D…",
       "viewport": "Préparation de l’affichage…"
     },
-    "role": "Recruteuse IT",
+    "role": "Recruteuse",
+    "personas": {
+      "title": "Choisissez votre recruteur",
+      "hint": "Vous terminez toujours votre réponse. Le choix change le ton, les questions et le niveau d'exigence, pas le rythme.",
+      "confirm": "Choisir ce recruteur",
+      "dismiss": "Continuer avec Sophie Martin",
+      "change": "Changer de recruteur",
+      "start": "Commencer la simulation",
+      "startHint": "Sélectionnez un recruteur pour commencer la simulation.",
+      "levels": {
+        "supportive": "Bienveillant",
+        "technical": "Très technique",
+        "challenging": "Exigeant",
+        "random": "Aléatoire"
+      },
+      "random": {
+        "name": "Recruteur aléatoire",
+        "role": "L’un des trois",
+        "description": "Un recruteur est tiré au sort quand vous commencez."
+      },
+      "sophie": {
+        "role": "Recruteuse",
+        "description": "Questions chaleureuses sur le parcours, la motivation et le travail en équipe. Pas de grill technique."
+      },
+      "louis": {
+        "role": "Recruteur technique",
+        "description": "Creuse l'architecture et les arbitrages, et relance une réponse trop vague."
+      },
+      "marc": {
+        "role": "Recruteur exigeant",
+        "description": "Challenge les raisonnements faibles et demande de justifier les choix."
+      }
+    },
     "speaking": "Parle…",
     "status": {
       "interactive": "Avatar 3D interactif activé.",
-      "static": "Image statique de la recruteuse affichée."
+      "static": "Portrait statique affiché."
     },
     "thinking": "Réfléchit…",
     "unavailable": "Avatar 3D indisponible"
@@ -627,7 +659,7 @@
     }
   },
   "simulations": {
-    "applicationDescription": "Entraînez-vous avec la recruteuse IA sur cette offre d’emploi.",
+    "applicationDescription": "Entraînez-vous avec le recruteur IA sur cette offre d’emploi.",
     "backToRoadmap": "Retour à la feuille de route",
     "description": "Entraînez-vous à des entretiens dans un cadre sans risque.",
     "history": {

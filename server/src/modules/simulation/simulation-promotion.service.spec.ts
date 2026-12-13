@@ -21,6 +21,7 @@ describe("SimulationPromotionService", () => {
     type: "technical",
     language: "French",
     job_context: "CV summary and job offer details",
+    persona_id: "louis-moreau",
     status: AiInterviewStatus.QUEUED,
   } as ai_interview;
 
@@ -34,6 +35,7 @@ describe("SimulationPromotionService", () => {
   let mockContext: {
     deleteContext: jest.Mock;
     buildSystemPrompt: jest.Mock;
+    resolveSessionPersona: jest.Mock;
     storeContext: jest.Mock;
   };
   let mockWsToken: { buildEntrypoint: jest.Mock };
@@ -56,6 +58,10 @@ describe("SimulationPromotionService", () => {
     mockContext = {
       deleteContext: jest.fn(),
       buildSystemPrompt: jest.fn().mockReturnValue("SYSTEM"),
+      resolveSessionPersona: jest.fn().mockReturnValue({
+        personaId: "sophie-martin",
+        voiceId: "fr_FR-siwis-medium",
+      }),
       storeContext: jest.fn(),
     };
     mockWsToken = {
@@ -106,6 +112,10 @@ describe("SimulationPromotionService", () => {
         "queued-1",
         "user-1",
         "SYSTEM",
+        {
+          personaId: "sophie-martin",
+          voiceId: "fr_FR-siwis-medium",
+        },
       );
       expect(mockHttp.axiosRef.post).toHaveBeenCalledWith(
         "http://ai.local:9000/process/initialization",
@@ -231,6 +241,7 @@ describe("SimulationPromotionService", () => {
           type: "technical",
           language: "French",
           jobContext: "CV summary and job offer details",
+          personaId: "louis-moreau",
         }),
       );
     });

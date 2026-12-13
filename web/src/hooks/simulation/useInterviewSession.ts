@@ -53,6 +53,10 @@ function isTerminalSessionRestoreError(error: unknown): boolean {
 export interface UseInterviewSessionProps {
   /** Application whose CV and job offer are sent to the AI at session init. */
   applicationId?: string;
+  /** Recruiter persona id. The server resolves an unknown id to Sophie Martin. */
+  personaId?: string;
+  /** Called when the live interview stops, so the picker can ask again. */
+  onSessionEnd?: () => void;
   /** Callback to connect to WebSocket with the given URL */
   onConnect: (url: string) => void;
   /** Callback to disconnect from WebSocket */
@@ -134,6 +138,8 @@ async function waitForReadyEntrypoint(
  */
 export function useInterviewSession({
   applicationId,
+  personaId,
+  onSessionEnd,
   onConnect,
   onDisconnect,
   onBeforeDisconnect,
@@ -309,6 +315,7 @@ export function useInterviewSession({
           const created = await createInterview({
             type: 'technical',
             language: 'French',
+            ...(personaId ? { personaId } : {}),
             ...(applicationId ? { applicationId } : {}),
           });
 
@@ -397,10 +404,18 @@ export function useInterviewSession({
         setIsQueued(false);
         setInputUrl('');
         setInterviewID(null);
+        onSessionEnd?.();
         processingRef.current = false;
       }
     },
-    [applicationId, onConnect, onDisconnect, onBeforeDisconnect],
+    [
+      applicationId,
+      personaId,
+      onConnect,
+      onDisconnect,
+      onBeforeDisconnect,
+      onSessionEnd,
+    ],
   );
 
   return {
