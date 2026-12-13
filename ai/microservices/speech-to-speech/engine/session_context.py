@@ -14,7 +14,6 @@ from typing import Any
 
 from .notifications import Notifications
 from .enumMcs import EnumMcs
-from .role_guard import guard_system_prompt
 from .simulation_brief import SimulationBriefStore
 
 NOTIFIER = Notifications()
@@ -165,11 +164,9 @@ def build_messages_from_nest_session(
 	user_text: str,
 	extra_instruction: str = "",
 ) -> list[dict[str, str]]:
-	system_prompt = guard_system_prompt(
-		session.get("systemPrompt") or default_system_prompt,
-		user_text,
-		extra_instruction,
-	)
+	system_prompt = session.get("systemPrompt") or default_system_prompt
+	if extra_instruction:
+		system_prompt = f"{system_prompt}\n\n{extra_instruction}"
 	history = session.get("history") or []
 
 	messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]

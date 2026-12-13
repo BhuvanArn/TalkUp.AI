@@ -23,6 +23,7 @@ import {
   AiInterviewStatus,
 } from "@common/enums/AiInterviewStatus";
 
+import { resolvePersona } from "../simulation/recruiter-personas";
 import { CreateAiInterviewDto } from "./dto/createAiInterview.dto";
 import { PutAiInterviewDto } from "./dto/putAiInterview.dto";
 import { GetInterviewsQueryDto } from "./dto/getInterviewsQuery.dto";
@@ -287,6 +288,7 @@ export class AiService {
         language: dto.language,
         job_context: resolved.jobContext,
         application_id: resolved.applicationId,
+        persona_id: resolved.sessionDto.personaId ?? null,
         status: AiInterviewStatus.QUEUED,
       });
 
@@ -665,10 +667,7 @@ export class AiService {
       return {
         jobContext: jobContext || null,
         applicationId: dto.applicationId,
-        sessionDto: {
-          ...dto,
-          jobContext: jobContext || undefined,
-        },
+        sessionDto: this.sessionDtoWithPersona(dto, jobContext || undefined),
       };
     }
 
@@ -676,10 +675,19 @@ export class AiService {
     return {
       jobContext: legacyContext,
       applicationId: null,
-      sessionDto: {
-        ...dto,
-        jobContext: legacyContext ?? undefined,
-      },
+      sessionDto: this.sessionDtoWithPersona(dto, legacyContext ?? undefined),
+    };
+  }
+
+  /** Normalizes personaId so a queued interview and the live prompt share one id. */
+  private sessionDtoWithPersona(
+    dto: CreateAiInterviewDto,
+    jobContext: string | undefined,
+  ): CreateAiInterviewDto {
+    return {
+      ...dto,
+      personaId: resolvePersona(dto.personaId).id,
+      jobContext,
     };
   }
 }

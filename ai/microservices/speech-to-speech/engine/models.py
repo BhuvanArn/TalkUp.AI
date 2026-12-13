@@ -31,7 +31,7 @@ except Exception:
 from .enumMcs import EnumMcs
 from .notifications import Notifications
 from .openrouter import generate_openrouter_response
-from .role_guard import enforce_recruiter_role
+from .personas import VOICE_MALE, VOICE_MARC, index_piper_voices, select_voice
 from .settings import STSSettings
 
 NOTIFIER = Notifications()
@@ -44,6 +44,7 @@ class STSModels:
 	settings: STSSettings
 	whisper_model: WhisperModel
 	piper_voice: PiperVoice
+	piper_voices: dict[str, PiperVoice]
 	llm_backend: str
 	vllm_engine: object | None
 	vllm_sampling_params: object | None
@@ -86,19 +87,6 @@ def _sanitize_llm_response(text: str) -> str:
 	cleaned = " ".join(filtered_lines).strip()
 	cleaned = re.sub(r"\s{2,}", " ", cleaned)
 	return _strip_bracket_placeholders(cleaned)
-
-
-def _finalize_llm_text(text: str) -> str:
-	"""Sanitize, then replace a reply that slipped into the candidate role."""
-	cleaned = _sanitize_llm_response(text)
-	guarded = enforce_recruiter_role(cleaned)
-	if cleaned and guarded != cleaned:
-		NOTIFIER.send_notification(
-			EnumMcs.MicroservicesNames.STS,
-			1,
-			"Role guard replaced a reply that broke the recruiter role",
-		)
-	return guarded
 
 
 def _is_valid_vllm_model_dir(model_path: str) -> tuple[bool, str]:
@@ -341,6 +329,30 @@ def load_models(settings: STSSettings) -> STSModels:
 
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Loading Piper TTS model...")
 	piper_voice = PiperVoice.load(settings.piper_voice_path)
+
+	def _load_optional_piper(path: str, label: str):
+		if Path(path).is_file():
+			voice = PiperVoice.load(path)
+			NOTIFIER.send_notification(
+				EnumMcs.MicroservicesNames.STS,
+				0,
+				f"Piper {label} voice loaded ({path})",
+			)
+			return voice
+		NOTIFIER.send_notification(
+			EnumMcs.MicroservicesNames.STS,
+			1,
+			f"Piper {label} voice missing at {path}",
+		)
+		return None
+
+	piper_voices = index_piper_voices(
+		piper_voice,
+		{
+			VOICE_MALE: _load_optional_piper(settings.piper_voice_male_path, "Louis"),
+			VOICE_MARC: _load_optional_piper(settings.piper_voice_marc_path, "Marc"),
+		},
+	)
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Piper TTS model loaded")
 
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "============================================================")
@@ -361,6 +373,7 @@ def load_models(settings: STSSettings) -> STSModels:
 		settings=settings,
 		whisper_model=whisper_model,
 		piper_voice=piper_voice,
+		piper_voices=piper_voices,
 		llm_backend=llm_backend,
 		vllm_engine=llm_engine,
 		vllm_sampling_params=llm_sampling_params,
@@ -381,13 +394,13 @@ def generate_ai_response(models: STSModels, messages: list[dict[str, str]]) -> s
 				max_tokens=models.settings.llm_max_new_tokens,
 				base_url=models.settings.openrouter_base_url,
 			)
-			return _finalize_llm_text(text)
+			return _sanitize_llm_response(text)
 		except Exception:
 			return "Je rencontre une indisponibilite temporaire du modele de reponse. Peux-tu reformuler ta phrase ?"
 
 	if models.llm_backend == "vllm" and models.vllm_engine is not None and models.vllm_sampling_params is not None:
 		response = models.vllm_engine.chat(messages=messages, sampling_params=models.vllm_sampling_params)
-		return _finalize_llm_text(response.outputs[0].text)
+		return _sanitize_llm_response(response.outputs[0].text)
 
 	if models.llm_backend == "hf" and models.hf_model is not None and models.hf_tokenizer is not None:
 		try:
@@ -419,7 +432,7 @@ def generate_ai_response(models: STSModels, messages: list[dict[str, str]]) -> s
 			generated_tokens = output[0][prompt_tokens:]
 			text = models.hf_tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
 			if text:
-				return _finalize_llm_text(text)
+				return _sanitize_llm_response(text)
 		except Exception as err:
 			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, f"Transformers generation failed ({type(err).__name__}): {err}")
 			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, traceback.format_exc().strip())
@@ -445,27 +458,31 @@ def _pcm_chunk_to_wav(chunk) -> bytes:
 		wav_file.writeframes(pcm_bytes)
 	return wav_buffer.getvalue()
 
-def synthesize_tts_chunks(models: STSModels, text: str):
+def synthesize_tts_chunks(models: STSModels, text: str, voice_id: str | None = None):
 	"""
 	Synthesizes TTS chunks from the given text using the specified models.
 
 	Every yielded chunk is a self-contained WAV so the web client can decode it
 	directly with AudioContext.decodeAudioData.
+
+	voice_id selects Sophie (Siwis), Louis (Tom) or Marc (Gilles). An unknown
+	id, or a file that failed to load, falls back to the default voice.
 	"""
-	if hasattr(models.piper_voice, "synthesize_stream"):
-		for chunk in models.piper_voice.synthesize_stream(text):
+	voice = select_voice(models.piper_voices, voice_id, models.piper_voice)
+	if hasattr(voice, "synthesize_stream"):
+		for chunk in voice.synthesize_stream(text):
 			wav_bytes = _pcm_chunk_to_wav(chunk)
 			if wav_bytes:
 				yield wav_bytes
 		return
 
-	if hasattr(models.piper_voice, "synthesize"):
+	if hasattr(voice, "synthesize"):
 		wav_buffer = io.BytesIO()
 		with wave.open(wav_buffer, "wb") as wav_file:
 			try:
-				models.piper_voice.synthesize(text, wav_file)
+				voice.synthesize(text, wav_file)
 			except TypeError:
-				models.piper_voice.synthesize(text=text, wav_file=wav_file)
+				voice.synthesize(text=text, wav_file=wav_file)
 		wav_bytes = wav_buffer.getvalue()
 		if wav_bytes:
 			yield wav_bytes

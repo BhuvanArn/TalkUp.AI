@@ -201,6 +201,48 @@ describe("AiService", () => {
       expect(res.queuePosition).toBe(1);
     });
 
+    it("persists a known persona and falls back to Sophie for an unknown id", async () => {
+      mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
+      mockAiInterviewRepo.save.mockResolvedValueOnce({
+        interview_id: "new-id",
+      });
+
+      await service.createInterview(
+        {
+          type: "Technical",
+          language: "French",
+          personaId: "louis-moreau",
+        } as any,
+        "user-1",
+      );
+
+      expect(mockAiInterviewRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ persona_id: "louis-moreau" }),
+      );
+      expect(mockPromotion.prepareReadySession).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ personaId: "louis-moreau" }),
+      );
+
+      mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
+      mockAiInterviewRepo.save.mockResolvedValueOnce({
+        interview_id: "new-id-2",
+      });
+
+      await service.createInterview(
+        {
+          type: "Technical",
+          language: "French",
+          personaId: "someone-else",
+        } as any,
+        "user-1",
+      );
+
+      expect(mockAiInterviewRepo.create).toHaveBeenLastCalledWith(
+        expect.objectContaining({ persona_id: "sophie-martin" }),
+      );
+    });
+
     it("persists jobContext when interview is queued", async () => {
       mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
       mockCapacity.tryAcquireSlot.mockResolvedValueOnce({
@@ -271,6 +313,7 @@ describe("AiService", () => {
         expect.anything(),
         expect.objectContaining({
           jobContext: expect.stringContaining("Profil développeur web"),
+          personaId: "sophie-martin",
         }),
       );
     });

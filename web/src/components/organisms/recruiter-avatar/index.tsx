@@ -22,7 +22,11 @@ export function RecruiterAvatarPanel({
   isAiSpeaking,
   isAwaitingAiResponse,
   speechTurn,
+  recruiterName,
+  recruiterRole,
+  portraitUrl,
   avatarUrl,
+  avatarTuning,
   avatarMode,
   capabilityFallbackReason,
   onFallbackRequest,
@@ -43,7 +47,12 @@ export function RecruiterAvatarPanel({
   const use3d = wants3d && !runtimeFallback;
 
   if (avatarMode === 'loading' && !runtimeFallback) {
-    return <RecruiterAvatarLoading />;
+    return (
+      <RecruiterAvatarLoading
+        recruiterName={recruiterName}
+        recruiterRole={recruiterRole}
+      />
+    );
   }
 
   if (!use3d) {
@@ -51,6 +60,9 @@ export function RecruiterAvatarPanel({
       <RecruiterAvatarFallback
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
+        recruiterName={recruiterName}
+        recruiterRole={recruiterRole}
+        portraitUrl={portraitUrl}
         fallbackReason={
           runtimeFallback ? t(runtimeFallback) : capabilityFallbackReason
         }
@@ -59,10 +71,20 @@ export function RecruiterAvatarPanel({
   }
 
   return (
-    <Suspense fallback={<RecruiterAvatarLoading />}>
+    <Suspense
+      fallback={
+        <RecruiterAvatarLoading
+          recruiterName={recruiterName}
+          recruiterRole={recruiterRole}
+        />
+      }
+    >
       <RecruiterAvatar3D
         active={active}
         avatarUrl={avatarUrl}
+        avatarTuning={avatarTuning}
+        recruiterName={recruiterName}
+        recruiterRole={recruiterRole}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
         speechTurn={speechTurn}
