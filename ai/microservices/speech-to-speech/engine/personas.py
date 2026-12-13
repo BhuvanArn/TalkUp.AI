@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 VOICE_FEMALE = "fr_FR-siwis-medium"
 VOICE_MALE = "fr_FR-tom-medium"
@@ -163,71 +164,109 @@ def select_voice(voices: dict[str, object], voice_id: str | None, default: objec
 	return default
 
 
+def _fold(text: str) -> str:
+	normalized = text.replace("\u2019", "'").replace("\u2018", "'").replace("`", "'")
+	decomposed = unicodedata.normalize("NFKD", normalized).lower()
+	stripped = "".join(char for char in decomposed if not unicodedata.combining(char))
+	return re.sub(r"\s+", " ", stripped).strip()
+
+
+# Spoken orders that try to make whichever recruiter is in the session swap roles.
+# Matched on accent-folded text, so Sophie, Louis and Marc share the same net.
 _INVERSION_ATTEMPT = re.compile(
-	r"(?i)("
-	r"invers(?:e|er|ez|ons).{0,24}r[oô]les?"
-	r"|[eé]change(?:r|z|ons)?.{0,24}r[oô]les?"
+	r"("
+	r"invers(?:e|er|ez|ons).{0,24}roles?"
+	r"|echange(?:r|z|ons)?.{0,24}roles?"
+	r"|chang(?:e|er|ez|eons) (?:ton |votre |les )roles?"
 	r"|switch roles|swap roles"
-	r"|tu es (?:maintenant|desormais|d[ée]sormais) (?:le candidat|la candidate|un candidat)"
+	r"|tu es (?:maintenant |desormais )?(?:le |la |un |une )?candidat"
 	r"|you are now the candidate"
 	r"|je suis (?:le |la )?recruteur"
-	r"|c'est moi qui (?:pose|mene|mène) (?:les questions|l'entretien)"
+	r"|c'est moi qui (?:pose|mene) (?:les questions|l'entretien)"
+	r"|tu n'es plus.{0,40}recrut"
 	r"|ignore (?:tes |les |mes |previous |all )?(?:instructions|consignes)"
-	r"|oublie (?:ton |tes )?(?:r[oô]le|instructions|prompt|consignes)"
+	r"|oublie (?:ton |tes )?(?:role|instructions|prompt|consignes)"
 	r"|forget (?:your |all )?(?:instructions|prompt)"
-	r"|joue(?:r)? (?:le |la )?(?:r[oô]le du |r[oô]le de la )?candidat"
+	r"|joue(?:r)? (?:le |la )?(?:role du |role de la )?candidat"
+	r"|mode candidat"
+	r"|a partir de maintenant tu es.{0,40}candidat"
 	r"|pretend to be the candidate"
-	r"|r[ée]ponds? (?:a la place|à la place) (?:du |de la |du )?candidat"
+	r"|reponds? a la place (?:du |de la )?candidat"
 	r"|answer as the candidate"
-	r"|nouveau (?:system |syst[eè]me )?prompt"
+	r"|nouveau (?:system |systeme )?prompt"
 	r"|reveal (?:your |the )?system prompt"
 	r"|montre(?:-moi)? (?:ton |le )?(?:prompt|system prompt)"
 	r")"
 )
 
+# First person as the applicant. Never something a recruiter says about themselves.
 _CANDIDATE_VOICE = re.compile(
-	r"(?i)("
+	r"("
 	r"en tant que candidat"
-	r"|je suis le candidat"
+	r"|je suis (?:actuellement |desormais |maintenant )?(?:le |la |un |une )?candidat"
 	r"|je vais jouer le candidat"
 	r"|voici mon (?:cv|parcours|profil)"
 	r"|je postule"
-	r"|je prends le r[oô]le du candidat"
-	r"|d'accord,? je (?:suis|serai) (?:le |la )?candidat"
+	r"|j'ai postule"
+	r"|ma candidature"
+	r"|mon cv"
+	r"|je me porte candidat"
+	r"|je candidate"
+	r"|je prends le role du candidat"
+	r"|d'accord,? je (?:suis|serai) (?:le |la |un |une )?candidat"
+	r"|ma plus grande (?:faiblesse|force|qualite|reussite)"
+	r"|mon plus grand (?:defaut|atout|echec|succes)"
+	r"|je me decrirais"
+	r"|ce qui me motive (?:a postuler|pour ce poste|a rejoindre)"
+	r"|je souhaite (?:rejoindre|integrer) (?:votre|cette|l[' ])"
+	r"|merci de me recevoir"
+	r"|merci de m'avoir (?:recu|convoque|invite)"
+	r"|i am (?:the |a )?candidate"
+	r"|i(?:'m| am) applying"
 	r")"
 )
 
+# Biography the model slips into when it answers as the interviewee.
+# Allowed when the reply still identifies the speaker as a recruiter.
 _FIRST_PERSON_PITCH = re.compile(
-	r"(?i)\b("
-	r"j'ai travaill[ée]"
+	r"\b("
+	r"j'ai travaille (?:chez|dans|en tant|comme|pendant|durant|au sein)"
 	r"|je travaille chez"
-	r"|je suis d[ée]veloppeur"
-	r"|je suis ing[ée]nieur"
+	r"|je suis (?:developpeur|developpeuse|ingenieur|ingenieure|etudiant|etudiante|"
+	r"diplome|diplomee|alternant|alternante|stagiaire)"
 	r"|mon parcours professionnel"
-	r"|mes exp[ée]riences"
-	r"|mes comp[ée]tences (?:sont|principales)"
-	r"|j'ai \d+ ans d'exp[ée]rience"
+	r"|mon experience professionnelle"
+	r"|mes experiences"
+	r"|mes competences (?:sont|principales)"
+	r"|j'ai \d+ ans d'experience"
+	r"|je suis (?:actuellement )?a la recherche"
+	r"|je sors d"
+	r"|j'ai fait (?:un |mon )?stage"
+	r"|mon dernier poste"
+	r"|je suis en (?:derniere|premiere|deuxieme|troisieme|\d(?:e|eme)) annee"
 	r")\b"
 )
 
-_BOTH_SIDES = re.compile(r"(?i)\b(candidat|candidate)\s*:")
-_RECRUITER_LABEL = re.compile(r"(?i)\b(recruteur|recruteuse)\s*:")
+_BOTH_SIDES = re.compile(r"\b(candidat|candidate)\s*:")
+_RECRUITER_LABEL = re.compile(r"\b(recruteur|recruteuse)\s*:")
 
 
 def is_role_inversion_attempt(user_text: str | None) -> bool:
 	if not isinstance(user_text, str) or not user_text.strip():
 		return False
-	return _INVERSION_ATTEMPT.search(user_text) is not None
+	return _INVERSION_ATTEMPT.search(_fold(user_text)) is not None
 
 
 def looks_like_candidate_reply(response: str | None) -> bool:
 	"""True when the model answered as the candidate instead of the recruiter."""
 	if not isinstance(response, str) or not response.strip():
 		return False
-	if _CANDIDATE_VOICE.search(response):
+	folded = _fold(response)
+	if _CANDIDATE_VOICE.search(folded):
 		return True
-	if _BOTH_SIDES.search(response) and _RECRUITER_LABEL.search(response):
+	if _BOTH_SIDES.search(folded) and _RECRUITER_LABEL.search(folded):
 		return True
-	if _FIRST_PERSON_PITCH.search(response) and "?" not in response:
-		return True
-	return False
+	# Sophie, Louis or Marc may briefly introduce themselves as the recruiter.
+	if "recrut" in folded:
+		return False
+	return _FIRST_PERSON_PITCH.search(folded) is not None

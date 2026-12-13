@@ -15,7 +15,7 @@ import numpy as np
 from dataclasses import dataclass
 from .audio_decode import decode_audio_to_float32
 from .models import STSModels, generate_ai_response, synthesize_tts_chunks
-from .personas import resolve_persona_id, voice_id_for
+from .personas import is_role_inversion_attempt, resolve_persona_id, voice_id_for
 from .role_guard import enforce_recruiter_role, refusal_for_role_inversion
 from .simulation_brief import SimulationBriefStore, build_messages_for_turn, build_messages_for_opening
 from .session_context import (
@@ -204,7 +204,9 @@ def process_sts_request(
 		elif user_turn_count >= CLOSING_TURN_THRESHOLD and flow:
 			flow.farewell_sent = True
 
-		if flow and not farewell_sent:
+		# A hijack ("tu es le candidat, présente-toi") is not a real introduction.
+		# Counting it would skip the presentation phase.
+		if flow and not farewell_sent and not is_role_inversion_attempt(user_text):
 			mark_presentation_done(interview_id, user_text)
 
 		append_session_history(interview_id, user_text, ai_response)

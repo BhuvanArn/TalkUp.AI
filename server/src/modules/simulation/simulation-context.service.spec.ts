@@ -65,9 +65,24 @@ describe("SimulationContextService", () => {
       } as CreateAiInterviewDto);
 
       expect(louis).toContain("Louis Moreau");
+      expect(louis).toContain("Garde-fous de role");
       expect(louis).not.toContain("Sophie Martin");
       expect(fallback).toContain("Sophie Martin");
       expect(fallback).not.toContain("Louis Moreau");
+    });
+
+    it("keeps the same role guardrails for Marc", () => {
+      const marc = service.buildSystemPrompt({
+        type: "general",
+        language: "French",
+        personaId: "marc-bernard",
+      } as CreateAiInterviewDto);
+
+      expect(marc).toContain("Marc Bernard");
+      expect(marc).toContain("Garde-fous de role");
+      expect(marc).toContain("TOUJOURS le recruteur");
+      expect(marc).not.toContain("Sophie Martin");
+      expect(marc).not.toContain("Louis Moreau");
     });
 
     it("redacts role-inversion instructions hidden in the job context", () => {
