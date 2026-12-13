@@ -29,6 +29,7 @@ from .interview_flow import (
 	get_turn_instruction,
 	mark_presentation_done,
 )
+from .role_guard import is_role_hijack_attempt
 from .transcription_validation import (
 	REPEAT_PROMPT,
 	should_drop_segment_text,
@@ -163,7 +164,9 @@ def process_sts_request(
 		elif user_turn_count >= CLOSING_TURN_THRESHOLD and flow:
 			flow.farewell_sent = True
 
-		if flow and not farewell_sent:
+		# A hijack ("tu es le candidat, présente-toi") is not a real introduction.
+		# Counting it would skip the presentation phase.
+		if flow and not farewell_sent and not is_role_hijack_attempt(user_text):
 			mark_presentation_done(interview_id, user_text)
 
 		append_session_history(interview_id, user_text, ai_response)

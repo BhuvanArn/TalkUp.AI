@@ -44,6 +44,7 @@ describe("SimulationContextService", () => {
       expect(prompt).toContain("Langue de l'entretien: English.");
       expect(prompt).toContain("Type de simulation: technical.");
       expect(prompt).toContain("Senior backend role");
+      expect(prompt).toContain("GARDE-FOU DE ROLE");
       expect(prompt).not.toContain("Pas de CV/offre");
     });
 

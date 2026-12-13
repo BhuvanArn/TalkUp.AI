@@ -12,6 +12,7 @@ from typing import Any
 
 from .enumMcs import EnumMcs
 from .notifications import Notifications
+from .role_guard import ROLE_GUARD_BLOCK, guard_system_prompt
 
 NOTIFIER = Notifications()
 
@@ -42,7 +43,8 @@ BASE_RECRUITER_PERSONA = (
 	"Ne reponds jamais par un simple accord sans question de suivi.\n\n"
 	"Regles sur le prenom du candidat : n'utilise JAMAIS de placeholder entre crochets "
 	"(ex. [Prenom du candidat], [Nom]). Si le prenom n'est pas explicitement connu "
-	"dans le contexte, dis simplement « Bonjour » sans nom — le candidat se presentera ensuite."
+	"dans le contexte, dis simplement « Bonjour » sans nom — le candidat se presentera ensuite.\n\n"
+	f"{ROLE_GUARD_BLOCK}"
 )
 
 
@@ -242,8 +244,7 @@ def build_messages_for_turn(
 		resolved = _resolve_session(default_system_prompt, interview_id)
 		if resolved is not None:
 			system_prompt, history = resolved
-			if extra_instruction:
-				system_prompt = f"{system_prompt}\n\n{extra_instruction}"
+			system_prompt = guard_system_prompt(system_prompt, user_text, extra_instruction)
 			messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
 			_append_history_turns(messages, history)
 			messages.append({"role": "user", "content": user_text})
@@ -258,9 +259,7 @@ def build_messages_for_turn(
 				extra_instruction=extra_instruction,
 			)
 
-	system_prompt = default_system_prompt
-	if extra_instruction:
-		system_prompt = f"{system_prompt}\n\n{extra_instruction}"
+	system_prompt = guard_system_prompt(default_system_prompt, user_text, extra_instruction)
 	return [
 		{"role": "system", "content": system_prompt},
 		{"role": "user", "content": user_text},

@@ -31,6 +31,7 @@ except Exception:
 from .enumMcs import EnumMcs
 from .notifications import Notifications
 from .openrouter import generate_openrouter_response
+from .role_guard import enforce_recruiter_role
 from .settings import STSSettings
 
 NOTIFIER = Notifications()
@@ -85,6 +86,19 @@ def _sanitize_llm_response(text: str) -> str:
 	cleaned = " ".join(filtered_lines).strip()
 	cleaned = re.sub(r"\s{2,}", " ", cleaned)
 	return _strip_bracket_placeholders(cleaned)
+
+
+def _finalize_llm_text(text: str) -> str:
+	"""Sanitize, then replace a reply that slipped into the candidate role."""
+	cleaned = _sanitize_llm_response(text)
+	guarded = enforce_recruiter_role(cleaned)
+	if cleaned and guarded != cleaned:
+		NOTIFIER.send_notification(
+			EnumMcs.MicroservicesNames.STS,
+			1,
+			"Role guard replaced a reply that broke the recruiter role",
+		)
+	return guarded
 
 
 def _is_valid_vllm_model_dir(model_path: str) -> tuple[bool, str]:
@@ -367,13 +381,13 @@ def generate_ai_response(models: STSModels, messages: list[dict[str, str]]) -> s
 				max_tokens=models.settings.llm_max_new_tokens,
 				base_url=models.settings.openrouter_base_url,
 			)
-			return _sanitize_llm_response(text)
+			return _finalize_llm_text(text)
 		except Exception:
 			return "Je rencontre une indisponibilite temporaire du modele de reponse. Peux-tu reformuler ta phrase ?"
 
 	if models.llm_backend == "vllm" and models.vllm_engine is not None and models.vllm_sampling_params is not None:
 		response = models.vllm_engine.chat(messages=messages, sampling_params=models.vllm_sampling_params)
-		return _sanitize_llm_response(response.outputs[0].text)
+		return _finalize_llm_text(response.outputs[0].text)
 
 	if models.llm_backend == "hf" and models.hf_model is not None and models.hf_tokenizer is not None:
 		try:
@@ -405,7 +419,7 @@ def generate_ai_response(models: STSModels, messages: list[dict[str, str]]) -> s
 			generated_tokens = output[0][prompt_tokens:]
 			text = models.hf_tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
 			if text:
-				return _sanitize_llm_response(text)
+				return _finalize_llm_text(text)
 		except Exception as err:
 			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, f"Transformers generation failed ({type(err).__name__}): {err}")
 			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, traceback.format_exc().strip())
