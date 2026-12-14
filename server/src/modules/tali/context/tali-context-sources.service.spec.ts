@@ -66,15 +66,15 @@ describe("sources cursor", () => {
 
 describe("TaliContextSourcesService", () => {
   let service: TaliContextSourcesService;
-  let applications: { listForUser: jest.Mock };
+  let applications: { listSummariesForUser: jest.Mock };
   let users: { getProfileCv: jest.Mock };
-  let notes: { findAll: jest.Mock };
+  let notes: { countByApplication: jest.Mock };
   let interviews: { latestCompletedInterviewsByApplication: jest.Mock };
 
   beforeEach(() => {
     jest.useFakeTimers({ now: NOW });
     applications = {
-      listForUser: jest.fn().mockResolvedValue([
+      listSummariesForUser: jest.fn().mockResolvedValue([
         app("a-later"),
         app("a-soon", {
           company_name: null,
@@ -90,17 +90,16 @@ describe("TaliContextSourcesService", () => {
       }),
     };
     notes = {
-      findAll: jest.fn().mockResolvedValue([
-        {
-          application_id: "a-soon",
-          updated_at: new Date("2026-12-05T08:00:00.000Z"),
-        },
-        {
-          application_id: "a-soon",
-          updated_at: new Date("2026-12-06T08:00:00.000Z"),
-        },
-        { application_id: null, updated_at: new Date() },
-      ]),
+      countByApplication: jest
+        .fn()
+        .mockResolvedValue(
+          new Map([
+            [
+              "a-soon",
+              { count: 2, updatedAt: new Date("2026-12-06T08:00:00.000Z") },
+            ],
+          ]),
+        ),
     };
     interviews = {
       latestCompletedInterviewsByApplication: jest.fn().mockResolvedValue(
@@ -129,8 +128,8 @@ describe("TaliContextSourcesService", () => {
   it("lists the CV, then each application with its documents, the next interview first", async () => {
     const result = await service.list(USER);
 
-    expect(applications.listForUser).toHaveBeenCalledWith(USER);
-    expect(notes.findAll).toHaveBeenCalledWith(USER, {});
+    expect(applications.listSummariesForUser).toHaveBeenCalledWith(USER);
+    expect(notes.countByApplication).toHaveBeenCalledWith(USER);
     expect(
       interviews.latestCompletedInterviewsByApplication,
     ).toHaveBeenCalledWith(USER);
@@ -215,7 +214,7 @@ describe("TaliContextSourcesService", () => {
   });
 
   it("names an application by its job in labels when its company is not known", async () => {
-    applications.listForUser.mockResolvedValue([
+    applications.listSummariesForUser.mockResolvedValue([
       app("a1", { company_name: null, offer_details: { job_title: "PM" } }),
     ]);
     interviews.latestCompletedInterviewsByApplication.mockResolvedValue(
@@ -226,9 +225,9 @@ describe("TaliContextSourcesService", () => {
         ],
       ]),
     );
-    notes.findAll.mockResolvedValue([
-      { application_id: "a1", updated_at: UPDATED },
-    ]);
+    notes.countByApplication.mockResolvedValue(
+      new Map([["a1", { count: 1, updatedAt: UPDATED }]]),
+    );
 
     const { items } = await service.list(USER);
 
@@ -244,10 +243,10 @@ describe("TaliContextSourcesService", () => {
 
   it("offers no CV when there is none or it is empty, and no offer without details", async () => {
     users.getProfileCv.mockResolvedValue({ resume: "" });
-    applications.listForUser.mockResolvedValue([
+    applications.listSummariesForUser.mockResolvedValue([
       app("a1", { offer_details: null, company_name: null, job_title: null }),
     ]);
-    notes.findAll.mockResolvedValue([]);
+    notes.countByApplication.mockResolvedValue(new Map());
     interviews.latestCompletedInterviewsByApplication.mockResolvedValue(
       new Map(),
     );
@@ -274,12 +273,12 @@ describe("TaliContextSourcesService", () => {
 
   describe("pages", () => {
     beforeEach(() => {
-      notes.findAll.mockResolvedValue([]);
+      notes.countByApplication.mockResolvedValue(new Map());
       interviews.latestCompletedInterviewsByApplication.mockResolvedValue(
         new Map(),
       );
       // Two rows each: the application and its offer.
-      applications.listForUser.mockResolvedValue(
+      applications.listSummariesForUser.mockResolvedValue(
         Array.from({ length: 12 }, (_, i) =>
           app(`a${String(i).padStart(2, "0")}`),
         ),
@@ -313,7 +312,7 @@ describe("TaliContextSourcesService", () => {
 
     it("ends on a full page when exactly 20 rows fit", async () => {
       users.getProfileCv.mockResolvedValue(null);
-      applications.listForUser.mockResolvedValue(
+      applications.listSummariesForUser.mockResolvedValue(
         Array.from({ length: 10 }, (_, i) => app(`a${i}`)),
       );
 
@@ -333,7 +332,7 @@ describe("TaliContextSourcesService", () => {
       await expect(service.list(USER, "nope")).rejects.toBeInstanceOf(
         BadRequestException,
       );
-      expect(applications.listForUser).not.toHaveBeenCalled();
+      expect(applications.listSummariesForUser).not.toHaveBeenCalled();
     });
   });
 });

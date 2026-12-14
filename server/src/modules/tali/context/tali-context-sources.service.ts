@@ -3,7 +3,10 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import type { application } from "@entities/application.entity";
 
 import { InterviewReadService } from "../../ai/interview-read.service";
-import { ApplicationsService } from "../../applications/applications.service";
+import {
+  ApplicationsService,
+  type ApplicationSummary,
+} from "../../applications/applications.service";
 import { NotesService } from "../../notes/notes.service";
 import { UsersService } from "../../users/users.service";
 import {
@@ -102,10 +105,12 @@ export class TaliContextSourcesService {
 
   async list(userId: string, cursor?: string): Promise<ContextSourcesDto> {
     const offset = decodeSourcesCursor(cursor);
-    const [cv, apps, notes, simulations] = await Promise.all([
+    // Light reads: the applications without their offer text, CV or roadmap,
+    // and the notes counted, not read.
+    const [cv, apps, notesByApplication, simulations] = await Promise.all([
       offset === 0 ? this.users.getProfileCv(userId) : null,
-      this.applications.listForUser(userId),
-      this.notes.findAll(userId, {}),
+      this.applications.listSummariesForUser(userId),
+      this.notes.countByApplication(userId),
       this.interviews.latestCompletedInterviewsByApplication(userId),
     ]);
 
@@ -117,21 +122,6 @@ export class TaliContextSourcesService {
         labelKey: "tali.source.cv",
         updatedAt: toIso(cv.updated_at),
       });
-    }
-
-    const notesByApplication = new Map<
-      string,
-      { count: number; updatedAt: number }
-    >();
-    for (const note of notes) {
-      if (!note.application_id) continue;
-      const entry = notesByApplication.get(note.application_id) ?? {
-        count: 0,
-        updatedAt: 0,
-      };
-      entry.count++;
-      entry.updatedAt = Math.max(entry.updatedAt, time(note.updated_at) ?? 0);
-      notesByApplication.set(note.application_id, entry);
     }
 
     const ordered = orderForSources(apps, Date.now());
@@ -158,8 +148,8 @@ export class TaliContextSourcesService {
 
   /** The application, then its offer, notes and simulation when they exist. */
   private rowsOf(
-    app: application,
-    notesByApplication: Map<string, { count: number; updatedAt: number }>,
+    app: ApplicationSummary,
+    notesByApplication: Map<string, { count: number; updatedAt: Date }>,
     simulations: Map<
       string,
       { interview_id: string; created_at: Date; updated_at: Date }
@@ -213,7 +203,7 @@ export class TaliContextSourcesService {
         id,
         labelKey: "tali.source.notes",
         labelParams: { ...withCompany, count: appNotes.count },
-        updatedAt: new Date(appNotes.updatedAt).toISOString(),
+        updatedAt: toIso(appNotes.updatedAt),
         ...belongs,
       });
     }
