@@ -22,6 +22,7 @@ import { TaliMessagesService } from "./tali-messages.service";
 import { TaliStreamService } from "./tali-stream.service";
 import { TaliController } from "./tali.controller";
 import { TaliRetentionCron } from "./tali.cron";
+import { TaliToolsService } from "./tools/tali-tools.service";
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { TaliRetentionCron } from "./tali.cron";
     TaliLlmService,
     TaliMessagesService,
     TaliStreamService,
+    TaliToolsService,
     TaliRetentionCron,
     AccessTokenGuard,
   ],

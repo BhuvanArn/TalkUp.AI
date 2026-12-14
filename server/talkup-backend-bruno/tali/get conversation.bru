@@ -30,8 +30,13 @@ docs {
   - `status`: `streaming`, `complete`, `stopped` or `error`;
   - a `user` message also carries `context`, the “Tali reads” elements sent
     with it (identifiers only);
-  - a `tool` message also carries `tool`, `labelKey` and `labelParams`. The web
-    translates the label; the tool's result is never stored.
+  - a `tool` message also carries `tool`, `labelKey`, `labelParams` and `ok`
+    (false when the tool read nothing), and `target`, the element it read
+    (`{kind, id?}`, as in a message's `context`) when the read succeeded. The
+    web translates the label; the tool's result is never stored.
+
+  The `tool` messages of a reply come right **after** it: the reply's row is
+  created when its stream starts, before Tali calls any tool.
 
   404 `tali.not_found` when the conversation is missing or someone else's.
 

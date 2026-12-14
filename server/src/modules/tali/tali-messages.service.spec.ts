@@ -130,6 +130,51 @@ describe("TaliMessagesService", () => {
     });
   });
 
+  describe("recordToolCall", () => {
+    const part = {
+      tool: "get_application",
+      labelKey: "tali.tool.readApplication",
+      labelParams: { company: "Qonto" },
+    };
+
+    it("stores the tool and its label, never a result", async () => {
+      await service.recordToolCall(CONVERSATION, part, true);
+
+      expect(messageRepo.save).toHaveBeenCalledWith({
+        conversation_id: CONVERSATION,
+        role: TaliMessageRole.TOOL,
+        content: "",
+        parts: { ...part, ok: true },
+        status: TaliMessageStatus.COMPLETE,
+      });
+    });
+
+    it("stores a call that read nothing as an error", async () => {
+      await service.recordToolCall(CONVERSATION, part, false);
+
+      expect(messageRepo.save.mock.calls[0][0]).toMatchObject({
+        parts: { ok: false },
+        status: TaliMessageStatus.ERROR,
+      });
+    });
+
+    it("never throws: a lost row must not break the stream", async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, "warn")
+        .mockImplementation(() => undefined);
+      messageRepo.save.mockRejectedValue(
+        Object.assign(new Error("fk"), { code: "23503" }),
+      );
+
+      await expect(
+        service.recordToolCall(CONVERSATION, part, true),
+      ).resolves.toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(
+        "Could not store a Tali tool call: Error",
+      );
+    });
+  });
+
   describe("rewindToLastUserMessage", () => {
     const at = new Date("2026-12-09T10:00:00.000Z");
     const lastUser = {

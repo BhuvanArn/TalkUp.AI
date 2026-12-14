@@ -20,16 +20,26 @@ import {
 import { PostMessageDto } from "./dto/postMessage.dto";
 import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
-import { TaliLlmService } from "./tali-llm.service";
+import {
+  TaliLlmMessage,
+  TaliLlmService,
+  TaliLlmToolCall,
+} from "./tali-llm.service";
 import { TaliLockService } from "./tali-lock.service";
 import {
   isForeignKeyViolation,
   TaliMessagesService,
 } from "./tali-messages.service";
-import { buildTaliMessages, countPromptChars } from "./tali-prompt";
+import {
+  buildTaliMessages,
+  countPromptChars,
+  taliToolError,
+} from "./tali-prompt";
 import { TaliSseWriter } from "./tali-sse";
 import {
   estimateTokens,
+  TALI_MAX_TOOL_CALLS_PER_ROUND,
+  TALI_MAX_TOOL_ROUNDS,
   TALI_PING_INTERVAL_MS,
   TALI_STREAM_TIMEOUT_MS,
 } from "./tali.config";
@@ -41,6 +51,8 @@ import {
   taliNotFound,
   taliUnavailable,
 } from "./tali.errors";
+import { TaliToolsService } from "./tools/tali-tools.service";
+import { TALI_TOOLS } from "./tools/tali-tools";
 
 /** A reply admitted for streaming: every check that answers in plain HTTP passed. */
 export interface TaliRun {
@@ -119,6 +131,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     private readonly budget: TaliBudgetService,
     private readonly llm: TaliLlmService,
     private readonly context: TaliContextService,
+    private readonly tools: TaliToolsService,
   ) {}
 
   /** Admits a new message: stores it and creates the reply in `streaming`. */
@@ -292,6 +305,60 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     return isForeignKeyViolation(error) ? taliNotFound() : error;
   }
 
+  /**
+   * Runs the tool calls of a round, one after the other, and returns what goes
+   * back to the model, one `tool` message per call. A known tool is shown
+   * (`tool.start`, then `tool.end`) and stored; its label comes from the
+   * database, so `tool.start` is sent once the read is done. Calls past the
+   * cap of a round, and tools that do not exist, are only answered with an
+   * error. Stops at an abort: the reply is over.
+   */
+  private async runTools(
+    run: TaliRun,
+    calls: TaliLlmToolCall[],
+    sse: TaliSseWriter,
+    abort: AbortController,
+  ): Promise<TaliLlmMessage[]> {
+    const results: TaliLlmMessage[] = [];
+    for (const [index, call] of calls.entries()) {
+      if (index >= TALI_MAX_TOOL_CALLS_PER_ROUND) {
+        results.push({
+          role: "tool",
+          tool_call_id: call.id,
+          content: taliToolError("too_many_calls"),
+        });
+        continue;
+      }
+      // The reads take no signal: an abort stops waiting for them.
+      const outcome = await unlessAborted(abort.signal, () =>
+        this.tools.execute(run.userId, call),
+      );
+      if (!outcome) break;
+
+      if (outcome.part) {
+        const { tool, labelKey, labelParams } = outcome.part;
+        sse.event("tool.start", {
+          callId: call.id,
+          tool,
+          labelKey,
+          labelParams: labelParams ?? {},
+        });
+        await this.messages.recordToolCall(
+          run.conversationId,
+          outcome.part,
+          outcome.ok,
+        );
+        sse.event("tool.end", { callId: call.id, ok: outcome.ok });
+      }
+      results.push({
+        role: "tool",
+        tool_call_id: call.id,
+        content: outcome.output,
+      });
+    }
+    return results;
+  }
+
   private async execute(
     run: TaliRun,
     res: Response,
@@ -327,8 +394,24 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     if (!timeout) cutOff();
 
     let text = "";
-    let usage: { in: number; out: number } | null = null;
-    let promptChars = 0;
+    // Tokens of the rounds already over, and the round under way: every round
+    // is billed, tool rounds included.
+    const spent = { in: 0, out: 0, real: false };
+    let round: {
+      promptChars: number;
+      outChars: number;
+      usage: { in: number; out: number } | null;
+    } | null = null;
+    // The provider's usage when it sent one, an estimate of what was sent and
+    // produced otherwise.
+    const settleRound = () => {
+      if (!round) return;
+      spent.in += round.usage?.in ?? estimateTokens(round.promptChars);
+      spent.out += round.usage?.out ?? estimateTokens(round.outChars);
+      if (round.usage) spent.real = true;
+      round = null;
+    };
+    let toolRounds = 0;
     let llmStarted = false;
     let skipped = 0;
     let failure: TaliErrorCode | null = null;
@@ -372,22 +455,64 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         );
 
         if (resolved && history && !abort.signal.aborted) {
-          const messages = buildTaliMessages({
+          const messages: TaliLlmMessage[] = buildTaliMessages({
             blocks: resolved.blocks,
             history,
             message: run.message,
           });
-          promptChars = countPromptChars(messages);
 
           llmStarted = true;
-          for await (const event of this.llm.stream(messages, abort.signal)) {
-            if (event.usage) usage = event.usage;
-            if (event.text) {
-              text += event.text;
-              sse.event("text.delta", { text: event.text });
+          // Rounds of tool calls, at most TALI_MAX_TOOL_ROUNDS; then one more
+          // call without tools, which can only answer.
+          for (;;) {
+            const offerTools = toolRounds < TALI_MAX_TOOL_ROUNDS;
+            round = {
+              promptChars: countPromptChars(messages),
+              outChars: 0,
+              usage: null,
+            };
+            let roundText = "";
+            let calls: TaliLlmToolCall[] = [];
+            // A copy: the conversation grows after the round.
+            for await (const event of this.llm.stream(
+              [...messages],
+              abort.signal,
+              offerTools ? TALI_TOOLS : undefined,
+            )) {
+              if (event.usage) round.usage = event.usage;
+              if (event.text) {
+                // Text of an earlier round stays; a new round starts a new
+                // paragraph.
+                const piece =
+                  !roundText && text ? `\n\n${event.text}` : event.text;
+                roundText += event.text;
+                text += piece;
+                round.outChars += event.text.length;
+                sse.event("text.delta", { text: piece });
+              }
+              if (event.toolCalls) {
+                calls = event.toolCalls;
+                round.outChars += countPromptChars([
+                  { role: "assistant", content: null, tool_calls: calls },
+                ]);
+              }
             }
+            settleRound();
+            if (!calls.length || !offerTools || abort.signal.aborted) break;
+
+            toolRounds++;
+            messages.push({
+              role: "assistant",
+              content: roundText || null,
+              tool_calls: calls,
+            });
+            for (const result of await this.runTools(run, calls, sse, abort)) {
+              messages.push(result);
+            }
+            if (abort.signal.aborted) break;
           }
-          // The model spent its whole output on reasoning, or sent nothing.
+          // The model spent its whole output on reasoning or tools, or sent
+          // nothing.
           if (!abort.signal.aborted && !text) {
             failure = TALI_ERROR.UPSTREAM_ERROR;
           }
@@ -421,11 +546,12 @@ export class TaliStreamService implements BeforeApplicationShutdown {
 
       // The provider's usage whenever it sent one, whatever the outcome: that
       // is what was billed. Otherwise an estimate of what was sent and
-      // produced.
-      const realUsage = usage as { in: number; out: number } | null;
+      // produced. A round cut by an error or an abort counts too.
+      settleRound();
+      const realUsage = spent.real;
       if (llmStarted) {
-        tokensIn = realUsage ? realUsage.in : estimateTokens(promptChars);
-        tokensOut = realUsage ? realUsage.out : estimateTokens(text.length);
+        tokensIn = spent.in;
+        tokensOut = spent.out;
       }
 
       const persistError = await this.messages.persistReply(
@@ -507,7 +633,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
       this.logger.log(
         `Tali message: conversation=${run.conversationId} status=${status}` +
           ` code=${code ?? "-"} durationMs=${Date.now() - run.lockedAt}` +
-          ` toolRounds=0 tokensIn=${tokensIn} tokensOut=${tokensOut}` +
+          ` toolRounds=${toolRounds} tokensIn=${tokensIn} tokensOut=${tokensOut}` +
           ` contextRead=${run.context.length - skipped} contextSkipped=${skipped}`,
       );
     }

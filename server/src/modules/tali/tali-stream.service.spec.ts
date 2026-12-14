@@ -9,6 +9,7 @@ import { FakeSseResponse } from "@src/test/utils/fake-sse-response";
 import { TaliContextKind } from "./dto/postMessage.dto";
 import type { TaliLlmEvent } from "./tali-llm.service";
 import { TaliRun, TaliStreamService } from "./tali-stream.service";
+import { TALI_TOOLS } from "./tools/tali-tools";
 import { TALI_ERROR, TaliException } from "./tali.errors";
 
 const USER = "user-1";
@@ -67,11 +68,13 @@ describe("TaliStreamService", () => {
     rewindToLastUserMessage: jest.Mock;
     loadHistory: jest.Mock;
     persistReply: jest.Mock;
+    recordToolCall: jest.Mock;
   };
   let lock: { acquire: jest.Mock; release: jest.Mock };
   let budget: { assertAvailable: jest.Mock; add: jest.Mock };
   let llm: { isAvailable: jest.Mock; model: jest.Mock; stream: jest.Mock };
   let context: { resolve: jest.Mock };
+  let tools: { execute: jest.Mock };
   let res: FakeSseResponse;
   let logSpy: jest.SpyInstance;
 
@@ -87,6 +90,7 @@ describe("TaliStreamService", () => {
       rewindToLastUserMessage: jest.fn().mockResolvedValue(null),
       loadHistory: jest.fn().mockResolvedValue([]),
       persistReply: jest.fn().mockResolvedValue(null),
+      recordToolCall: jest.fn().mockResolvedValue(undefined),
     };
     lock = {
       acquire: jest.fn().mockResolvedValue(true),
@@ -110,6 +114,7 @@ describe("TaliStreamService", () => {
     context = {
       resolve: jest.fn().mockResolvedValue({ blocks: [], skipped: [] }),
     };
+    tools = { execute: jest.fn() };
     service = new TaliStreamService(
       conversations as any,
       messages as any,
@@ -117,6 +122,7 @@ describe("TaliStreamService", () => {
       budget as any,
       llm as any,
       context as any,
+      tools as any,
     );
     res = new FakeSseResponse();
     logSpy = jest
@@ -515,6 +521,351 @@ describe("TaliStreamService", () => {
       expect(line).toContain("tokensIn=120 tokensOut=7");
       expect(line).not.toContain("CV");
       expect(line).not.toContain("SQL");
+    });
+
+    describe("tools", () => {
+      const toolCall = (id: string, name = "get_application") => ({
+        id,
+        type: "function" as const,
+        function: { name, arguments: `{"applicationId":"${APP}"}` },
+      });
+      const readApplication = {
+        part: {
+          tool: "get_application",
+          labelKey: "tali.tool.readApplication",
+          labelParams: { company: "Qonto" },
+        },
+        ok: true,
+        output: '<data source="tool:get_application">\nQonto\n</data>',
+      };
+
+      beforeEach(() => {
+        tools.execute.mockResolvedValue(readApplication);
+      });
+
+      it("reads with a tool, shows it, stores it, then streams the answer", async () => {
+        llm.stream
+          .mockImplementationOnce(
+            streamOf(
+              { usage: { in: 100, out: 10 } },
+              { toolCalls: [toolCall("call-1")] },
+            ),
+          )
+          .mockImplementationOnce(
+            streamOf(
+              { text: "Qonto wants SQL." },
+              { usage: { in: 300, out: 20 } },
+            ),
+          );
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events()).toEqual([
+          {
+            event: "message.start",
+            data: {
+              userMessageId: "m-user",
+              assistantMessageId: "m-assistant",
+            },
+          },
+          {
+            event: "tool.start",
+            data: {
+              callId: "call-1",
+              tool: "get_application",
+              labelKey: "tali.tool.readApplication",
+              labelParams: { company: "Qonto" },
+            },
+          },
+          { event: "tool.end", data: { callId: "call-1", ok: true } },
+          { event: "text.delta", data: { text: "Qonto wants SQL." } },
+          {
+            event: "message.end",
+            // Every round is billed.
+            data: { status: "complete", usage: { in: 400, out: 30 } },
+          },
+        ]);
+        expect(tools.execute).toHaveBeenCalledWith(USER, toolCall("call-1"));
+        expect(messages.recordToolCall).toHaveBeenCalledWith(
+          CONVERSATION,
+          readApplication.part,
+          true,
+        );
+        expect(budget.add).toHaveBeenCalledWith(USER, 430);
+        expect(stored()).toMatchObject({
+          content: "Qonto wants SQL.",
+          tokens_in: 400,
+          tokens_out: 30,
+        });
+
+        // Tools are offered; the second round gets the call and its result.
+        const [first, second] = llm.stream.mock.calls;
+        expect(first[2]).toBe(TALI_TOOLS);
+        expect(second[2]).toBe(TALI_TOOLS);
+        expect(first[0]).toHaveLength(2);
+        expect(second[0].slice(2)).toEqual([
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: [toolCall("call-1")],
+          },
+          {
+            role: "tool",
+            tool_call_id: "call-1",
+            content: readApplication.output,
+          },
+        ]);
+        expect(logSpy.mock.calls[0][0]).toContain("toolRounds=1");
+      });
+
+      it("keeps the text written before a tool call, and starts a new paragraph after it", async () => {
+        llm.stream
+          .mockImplementationOnce(
+            streamOf({ text: "Let me look." }, { toolCalls: [toolCall("c1")] }),
+          )
+          .mockImplementationOnce(
+            streamOf({ text: "Found" }, { text: " it." }),
+          );
+
+        await service.stream(run(), res.asResponse());
+
+        const deltas = res
+          .events()
+          .filter((e) => e.event === "text.delta")
+          .map((e) => e.data.text);
+        expect(deltas).toEqual(["Let me look.", "\n\nFound", " it."]);
+        expect(stored()?.content).toBe("Let me look.\n\nFound it.");
+        expect(llm.stream.mock.calls[1][0][2]).toMatchObject({
+          role: "assistant",
+          content: "Let me look.",
+        });
+      });
+
+      it("stops offering tools after 4 rounds: the last call can only answer", async () => {
+        llm.stream.mockImplementation(async function* (
+          _messages: unknown,
+          _signal: AbortSignal,
+          offered?: unknown,
+        ) {
+          if (offered) yield { toolCalls: [toolCall(`c${Math.random()}`)] };
+          else yield { text: "Here is what I found." };
+        });
+
+        await service.stream(run(), res.asResponse());
+
+        expect(llm.stream).toHaveBeenCalledTimes(5);
+        expect(llm.stream.mock.calls.map((c) => Boolean(c[2]))).toEqual([
+          true,
+          true,
+          true,
+          true,
+          false,
+        ]);
+        expect(tools.execute).toHaveBeenCalledTimes(4);
+        expect(stored()).toMatchObject({
+          content: "Here is what I found.",
+          status: TaliMessageStatus.COMPLETE,
+        });
+        expect(logSpy.mock.calls[0][0]).toContain("toolRounds=4");
+      });
+
+      it("ends the reply when the model calls a tool it was not offered", async () => {
+        llm.stream.mockImplementation(async function* () {
+          yield { toolCalls: [toolCall(`c${Math.random()}`)] };
+        });
+
+        await service.stream(run(), res.asResponse());
+
+        expect(llm.stream).toHaveBeenCalledTimes(5);
+        expect(tools.execute).toHaveBeenCalledTimes(4);
+        // No text at all: an upstream error, as for an empty reply.
+        expect(res.events().at(-1)).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.UPSTREAM_ERROR },
+        });
+      });
+
+      it("runs 5 calls of a round at most and answers the others with an error", async () => {
+        const calls = Array.from({ length: 7 }, (_, i) => toolCall(`c${i}`));
+        llm.stream
+          .mockImplementationOnce(streamOf({ toolCalls: calls }))
+          .mockImplementationOnce(streamOf({ text: "Done." }));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(tools.execute).toHaveBeenCalledTimes(5);
+        expect(
+          res.events().filter((e) => e.event === "tool.start"),
+        ).toHaveLength(5);
+        const results = llm.stream.mock.calls[1][0].filter(
+          (m: { role: string }) => m.role === "tool",
+        );
+        expect(
+          results.map((m: { tool_call_id: string }) => m.tool_call_id),
+        ).toEqual(calls.map((c) => c.id));
+        expect(results[5].content).toBe('{"error":"too_many_calls"}');
+        expect(results[6].content).toBe('{"error":"too_many_calls"}');
+      });
+
+      it("neither shows nor stores a tool that does not exist", async () => {
+        tools.execute.mockResolvedValue({
+          part: null,
+          ok: false,
+          output: '{"error":"unknown_tool"}',
+        });
+        llm.stream
+          .mockImplementationOnce(
+            streamOf({ toolCalls: [toolCall("c1", "delete_account")] }),
+          )
+          .mockImplementationOnce(streamOf({ text: "I cannot do that." }));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().map((e) => e.event)).not.toContain("tool.start");
+        expect(messages.recordToolCall).not.toHaveBeenCalled();
+        expect(llm.stream.mock.calls[1][0].at(-1)).toEqual({
+          role: "tool",
+          tool_call_id: "c1",
+          content: '{"error":"unknown_tool"}',
+        });
+      });
+
+      it("shows and stores a read that found nothing as not ok", async () => {
+        tools.execute.mockResolvedValue({
+          part: { tool: "get_note", labelKey: "tali.tool.readNote" },
+          ok: false,
+          output: '{"error":"not_found"}',
+        });
+        llm.stream
+          .mockImplementationOnce(
+            streamOf({ toolCalls: [toolCall("c1", "get_note")] }),
+          )
+          .mockImplementationOnce(streamOf({ text: "That note is gone." }));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().filter((e) => e.event.startsWith("tool."))).toEqual(
+          [
+            {
+              event: "tool.start",
+              data: {
+                callId: "c1",
+                tool: "get_note",
+                labelKey: "tali.tool.readNote",
+                labelParams: {},
+              },
+            },
+            { event: "tool.end", data: { callId: "c1", ok: false } },
+          ],
+        );
+        expect(messages.recordToolCall).toHaveBeenCalledWith(
+          CONVERSATION,
+          { tool: "get_note", labelKey: "tali.tool.readNote" },
+          false,
+        );
+        expect(stored()?.status).toBe(TaliMessageStatus.COMPLETE);
+      });
+
+      it("estimates each round the provider sent no usage for", async () => {
+        llm.stream
+          .mockImplementationOnce(streamOf({ toolCalls: [toolCall("c1")] }))
+          .mockImplementationOnce(streamOf({ text: "12345678" }));
+
+        await service.stream(run(), res.asResponse());
+
+        const chars = (messages: any[]) =>
+          messages.reduce(
+            (total: number, m: { content: string | null }) =>
+              total + (m.content?.length ?? 0),
+            0,
+          );
+        const [first, second] = llm.stream.mock.calls;
+        const callChars =
+          "get_application".length + toolCall("c1").function.arguments.length;
+        expect(stored()).toMatchObject({
+          tokens_in:
+            Math.ceil(chars(first[0]) / 4) +
+            Math.ceil((chars(second[0]) + callChars) / 4),
+          tokens_out: Math.ceil(callChars / 4) + 2,
+        });
+      });
+
+      it("charges the tool rounds of a reply that failed afterwards", async () => {
+        llm.stream
+          .mockImplementationOnce(
+            streamOf(
+              { usage: { in: 100, out: 10 } },
+              { toolCalls: [toolCall("c1")] },
+            ),
+          )
+          .mockImplementationOnce(failingStream(new Error("boom")));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().at(-1)).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.UPSTREAM_ERROR },
+        });
+        // The failed round has no usage and no text: only its prompt is
+        // estimated, and the real usage of the first round is charged.
+        const promptChars = llm.stream.mock.calls[1][0].reduce(
+          (total: number, m: { content: string | null }) =>
+            total + (m.content?.length ?? 0),
+          0,
+        );
+        const callChars =
+          "get_application".length + toolCall("c1").function.arguments.length;
+        const tokensIn = 100 + Math.ceil((promptChars + callChars) / 4);
+        expect(stored()).toMatchObject({
+          status: TaliMessageStatus.ERROR,
+          tokens_in: tokensIn,
+          tokens_out: 10,
+        });
+        expect(budget.add).toHaveBeenCalledWith(USER, tokensIn + 10);
+      });
+
+      it("stops while a tool reads: no other round, the reply is stopped", async () => {
+        let release: () => void = () => undefined;
+        tools.execute.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              release = () => resolve(readApplication);
+            }),
+        );
+        llm.stream.mockImplementationOnce(
+          streamOf({ text: "Looking." }, { toolCalls: [toolCall("c1")] }),
+        );
+
+        const done = service.stream(run(), res.asResponse());
+        await waitFor(() => tools.execute.mock.calls.length === 1);
+        res.clientCloses();
+        await done;
+        release();
+
+        expect(llm.stream).toHaveBeenCalledTimes(1);
+        expect(res.events().map((e) => e.event)).not.toContain("tool.start");
+        expect(messages.recordToolCall).not.toHaveBeenCalled();
+        expect(stored()).toMatchObject({
+          content: "Looking.",
+          status: TaliMessageStatus.STOPPED,
+        });
+      });
+
+      it("stops between two calls of a round", async () => {
+        tools.execute.mockImplementationOnce(async () => {
+          res.clientCloses();
+          return readApplication;
+        });
+        llm.stream.mockImplementationOnce(
+          streamOf({ toolCalls: [toolCall("c1"), toolCall("c2")] }),
+        );
+
+        await service.stream(run(), res.asResponse());
+
+        expect(tools.execute).toHaveBeenCalledTimes(1);
+        expect(llm.stream).toHaveBeenCalledTimes(1);
+        expect(stored()?.status).toBe(TaliMessageStatus.STOPPED);
+      });
     });
 
     describe("stop", () => {

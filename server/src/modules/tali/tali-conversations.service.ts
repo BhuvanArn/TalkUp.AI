@@ -14,6 +14,7 @@ import { tali_conversation } from "@entities/taliConversation.entity";
 import {
   tali_message,
   TaliMessageRole,
+  TaliMessageStatus,
   TaliToolPart,
 } from "@entities/taliMessage.entity";
 
@@ -258,6 +259,9 @@ export class TaliConversationsService {
       message.tool = part.tool;
       message.labelKey = part.labelKey;
       message.labelParams = part.labelParams ?? {};
+      // Rows stored before `ok` was kept say it through their status.
+      message.ok = part.ok ?? row.status !== TaliMessageStatus.ERROR;
+      if (part.target) message.target = part.target;
     }
     return message;
   }

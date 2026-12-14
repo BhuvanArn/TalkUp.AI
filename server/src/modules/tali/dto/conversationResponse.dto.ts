@@ -116,6 +116,20 @@ export class MessageDto {
     example: { company: "Qonto" },
   })
   labelParams?: Record<string, string | number>;
+
+  @ApiPropertyOptional({
+    description:
+      "`tool` messages: whether the tool read something (false: missing, someone else's, or an invalid call).",
+    example: true,
+  })
+  ok?: boolean;
+
+  @ApiPropertyOptional({
+    type: ContextRefDto,
+    description:
+      "`tool` messages that read something: the element read, as a `context` element (`kind`, and `id` when it has one). Absent for `list_applications`.",
+  })
+  target?: ContextRefDto;
 }
 
 @ApiSchema({
