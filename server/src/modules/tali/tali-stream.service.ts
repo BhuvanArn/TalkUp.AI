@@ -468,6 +468,19 @@ export class TaliStreamService implements BeforeApplicationShutdown {
           // Set when the model botched a tool call: the next call, the last,
           // goes without tools and can only answer.
           let forceAnswer = false;
+          // Set when that call continues the text the botched round streamed.
+          let continuing = false;
+          // The botched round's calls are dropped. Its text was streamed and
+          // stays: it goes back to the model as the start of its answer, with
+          // no instruction, so the last call carries on from it instead of
+          // starting the answer again.
+          const answerWithoutTools = (partial: string) => {
+            if (partial) {
+              messages.push({ role: "assistant", content: partial });
+              continuing = true;
+            }
+            forceAnswer = true;
+          };
           for (;;) {
             const offerTools =
               !forceAnswer && toolRounds < TALI_MAX_TOOL_ROUNDS;
@@ -488,9 +501,11 @@ export class TaliStreamService implements BeforeApplicationShutdown {
                 if (event.usage) round.usage = event.usage;
                 if (event.text) {
                   // Text of an earlier round stays; a new round starts a new
-                  // paragraph.
+                  // paragraph, unless it continues the botched round's text.
                   const piece =
-                    !roundText && text ? `\n\n${event.text}` : event.text;
+                    !roundText && text && !continuing
+                      ? `\n\n${event.text}`
+                      : event.text;
                   roundText += event.text;
                   text += piece;
                   round.outChars += event.text.length;
@@ -519,7 +534,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
               this.logger.warn(
                 "Tali tool call refused by the provider; answering without tools",
               );
-              forceAnswer = true;
+              answerWithoutTools(roundText);
               continue;
             }
             settleRound();
@@ -535,7 +550,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
               this.logger.warn(
                 "Tali tool call with malformed arguments; answering without tools",
               );
-              forceAnswer = true;
+              answerWithoutTools(roundText);
               continue;
             }
 

@@ -960,6 +960,102 @@ describe("TaliStreamService", () => {
           });
           expect(logSpy.mock.calls[0][0]).toContain("toolRounds=0");
         });
+
+        describe("with text streamed before the botched call", () => {
+          const deltas = () =>
+            res
+              .events()
+              .filter((e) => e.event === "text.delta")
+              .map((e) => e.data.text);
+          const badArguments = {
+            id: "c2",
+            type: "function" as const,
+            function: { name: "get_note", arguments: '{"noteId":' },
+          };
+
+          it.each([
+            [
+              "Groq refuses the call (error event)",
+              () => failingStream(refused, { text: "Your CV " }),
+            ],
+            [
+              "Groq refuses the call (x_groq.error)",
+              () =>
+                failingStream(
+                  Object.assign(new Error("stopped early"), {
+                    providerError: "tool_use_failed",
+                  }),
+                  { text: "Your CV " },
+                ),
+            ],
+            [
+              "the arguments are not JSON",
+              () =>
+                streamOf(
+                  { text: "Your CV " },
+                  { toolCalls: [toolCall("c1"), badArguments] },
+                ),
+            ],
+          ])(
+            "keeps that text and lets the retry continue it when %s",
+            async (_label, botched) => {
+              llm.stream
+                .mockImplementationOnce(botched())
+                .mockImplementationOnce(
+                  streamOf({ text: "covers the offer." }),
+                );
+
+              await service.stream(run(), res.asResponse());
+
+              const first = llm.stream.mock.calls[0][0];
+              const retry = llm.stream.mock.calls[1][0];
+              // The retry continues the partial answer: no instruction, no
+              // call of the botched round.
+              expect(retry).toEqual([
+                ...first,
+                { role: "assistant", content: "Your CV " },
+              ]);
+              expect(llm.stream.mock.calls[1][2]).toBeUndefined();
+              expect(tools.execute).not.toHaveBeenCalled();
+              expect(res.events().map((e) => e.event)).not.toContain(
+                "tool.start",
+              );
+              // Streamed once, continued without a new paragraph.
+              expect(deltas()).toEqual(["Your CV ", "covers the offer."]);
+              expect(stored()).toMatchObject({
+                content: "Your CV covers the offer.",
+                status: TaliMessageStatus.COMPLETE,
+              });
+            },
+          );
+
+          it("continues only the botched round's text after a tool round", async () => {
+            llm.stream
+              .mockImplementationOnce(
+                streamOf(
+                  { text: "Let me look." },
+                  { toolCalls: [toolCall("c1")] },
+                ),
+              )
+              .mockImplementationOnce(
+                failingStream(refused, { text: "Qonto wants " }),
+              )
+              .mockImplementationOnce(streamOf({ text: "a PM." }));
+
+            await service.stream(run(), res.asResponse());
+
+            expect(llm.stream.mock.calls[2][0].at(-1)).toEqual({
+              role: "assistant",
+              content: "Qonto wants ",
+            });
+            expect(deltas()).toEqual([
+              "Let me look.",
+              "\n\nQonto wants ",
+              "a PM.",
+            ]);
+            expect(stored()?.content).toBe("Let me look.\n\nQonto wants a PM.");
+          });
+        });
       });
 
       it("stops between two calls of a round", async () => {
