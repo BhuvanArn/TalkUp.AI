@@ -121,6 +121,8 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
       let answerId = ids.answer;
       let userId = ids.user;
       let ended = false;
+      // Each read's `tool` message, by the call that made it.
+      const reads = new Map<string, string>();
 
       const apply = (event: TaliStreamEvent) => {
         switch (event.type) {
@@ -141,11 +143,53 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
             break;
           }
           case 'text.delta':
+            // The text that follows a read ends its status line.
             patchMessage(id, answerId, (m) => ({
               ...m,
               content: m.content + event.data.text,
+              reading: undefined,
             }));
             break;
+          case 'tool.start': {
+            // A read, saved by the server as a `tool` message after the
+            // answer: the cache keeps the same order, so the answer names it
+            // the same way before and after a reload.
+            const { callId, tool, labelKey, labelParams } = event.data;
+            const read: TaliMessage = {
+              messageId: nextLocalId('tool'),
+              role: 'tool',
+              content: '',
+              status: 'complete',
+              createdAt: nowIso(),
+              tool,
+              labelKey,
+              ...(labelParams ? { labelParams } : {}),
+            };
+            reads.set(callId, read.messageId);
+            patch(id, (c) => ({
+              ...c,
+              messages: [
+                ...c.messages.map((m) =>
+                  m.messageId === answerId
+                    ? { ...m, reading: { labelKey, labelParams } }
+                    : m,
+                ),
+                read,
+              ],
+            }));
+            break;
+          }
+          case 'tool.end': {
+            const readId = reads.get(event.data.callId);
+            const { ok } = event.data;
+            if (readId)
+              patchMessage(id, readId, (m) => ({
+                ...m,
+                ok,
+                status: ok ? 'complete' : 'error',
+              }));
+            break;
+          }
           case 'context.skipped':
             skippedRef.current?.(event.data);
             break;
@@ -164,7 +208,6 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
               errorCode: event.data.code,
             }));
             break;
-          // Tools arrive with lot 4.
           default:
             break;
         }
