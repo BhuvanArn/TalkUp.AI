@@ -205,6 +205,16 @@ def test_restart_resumes_past_the_presentation(answers: int, expected: str) -> N
 	InterviewFlowStore.clear(interview_id)
 
 
+@pytest.mark.parametrize(
+	("answers", "expected"),
+	[(FAREWELL_FROM_TURN - 1, False), (FAREWELL_FROM_TURN, True)],
+)
+def test_restart_remembers_the_turn_based_farewell(answers: int, expected: bool) -> None:
+	state = InterviewFlowState()
+	state.resume_from_history(answers)
+	assert state.farewell_sent is expected
+
+
 def test_history_does_not_end_the_presentation_of_a_running_interview() -> None:
 	for started_at, answers in ((None, 1), (1000.0, 5)):
 		state = InterviewFlowState(started_at=started_at)

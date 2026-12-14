@@ -151,12 +151,14 @@ class InterviewFlowState:
 
 		`answer_count` is the answers already in the history, the current one
 		excluded. A fresh flow (clock never started) with at least two of them is
-		past the presentation, at the phase that count had reached. The clock is
-		left as is: only answer-count thresholds apply until start_clock runs.
+		past the presentation, at the phase that count had reached, and has said
+		goodbye if the count reached the farewell answer. The clock is left as
+		is: only answer-count thresholds apply until start_clock runs.
 		"""
 		if self.started_at is None and answer_count >= 2:
 			self.presentation_done = True
 			self.phase = resolve_phase(answer_count, True, previous_phase=self.phase)
+			self.farewell_sent = answer_count >= FAREWELL_FROM_TURN
 
 
 class InterviewFlowStore:
@@ -165,7 +167,8 @@ class InterviewFlowStore:
 
 	Lost on restart. The clock restarts with the opening greeting, or with the
 	next answer when the interview is already under way, and the phase is
-	inferred again from the answer count.
+	inferred again from the answer count. So is the farewell, except one
+	triggered by time: it cannot be recovered and may be said a second time.
 
 	Without a service restart, the clock only restarts when the greeting is
 	(re)played to a candidate who has not answered yet.
