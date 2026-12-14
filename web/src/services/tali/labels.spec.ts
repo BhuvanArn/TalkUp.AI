@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SOURCE_ICONS,
   sourceCompany,
+  taliPageChip,
   taliReads,
   taliSourceChip,
   taliSourceKind,
@@ -190,5 +191,57 @@ describe('taliSourceChip', () => {
         i18next.getFixedT('fr', 'app'),
       ).removeLabel,
     ).toBe('Ne plus utiliser la candidature sans nom');
+  });
+});
+
+describe('taliPageChip', () => {
+  const t = i18next.getFixedT('en', 'app');
+
+  it('names an application, its notes and its simulation like « Add »', () => {
+    expect(taliPageChip({ kind: 'application', id: 'a1' }, 'Qonto', t)).toEqual(
+      {
+        icon: SOURCE_ICONS.application,
+        label: 'Application · Qonto',
+        removeLabel: 'Stop using the Qonto application',
+      },
+    );
+    expect(taliPageChip({ kind: 'simulation', id: 'a1' }, 'Qonto', t)).toEqual({
+      icon: SOURCE_ICONS.simulation,
+      label: 'Simulation · Qonto',
+      removeLabel: 'Stop using your Qonto simulation',
+    });
+    expect(taliPageChip({ kind: 'notes', id: 'a1' }, 'Qonto', t).label).toBe(
+      'Notes · Qonto',
+    );
+    expect(
+      taliPageChip({ kind: 'application', id: 'a1' }, undefined, t),
+    ).toMatchObject({
+      label: 'Application · Untitled application',
+      removeLabel: 'Stop using the untitled application',
+    });
+    expect(taliPageChip({ kind: 'cv' }, undefined, t).label).toBe('My CV');
+  });
+
+  it('has words of its own for the agenda, all the notes and one note', () => {
+    expect(taliPageChip({ kind: 'agenda' }, undefined, t)).toEqual({
+      icon: 'agenda',
+      label: 'My agenda',
+      removeLabel: 'Stop using my agenda',
+    });
+    expect(taliPageChip({ kind: 'notes' }, undefined, t)).toEqual({
+      icon: 'notes',
+      label: 'All my notes',
+      removeLabel: 'Stop using my notes',
+    });
+    expect(taliPageChip({ kind: 'note', id: 'n1' }, undefined, t)).toEqual({
+      icon: 'notes',
+      label: 'This note',
+      removeLabel: 'Stop using this note',
+    });
+    const fr = i18next.getFixedT('fr', 'app');
+    expect(taliPageChip({ kind: 'agenda' }, undefined, fr)).toMatchObject({
+      label: 'Mon agenda',
+      removeLabel: 'Ne plus utiliser mon agenda',
+    });
   });
 });

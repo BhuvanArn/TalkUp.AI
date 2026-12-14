@@ -2,6 +2,7 @@ import type { IconName } from '@/components/atoms/icon/icon-map';
 import type { TFunction } from 'i18next';
 
 import type {
+  TaliContextItem,
   TaliContextSource,
   TaliContextSourceKind,
   TaliMessage,
@@ -167,9 +168,19 @@ export interface TaliSourceChip {
 export const taliSourceChip = (
   source: TaliContextSource,
   t: TFunction<'app'>,
+): TaliSourceChip =>
+  chipOf(
+    taliSourceKind(source.labelKey, source.kind),
+    sourceCompany(source),
+    t,
+  );
+
+/** A chip of a kind of « Ajouter », under its company if it has one. */
+const chipOf = (
+  kind: TaliSourceKind,
+  named: string | undefined,
+  t: TFunction<'app'>,
 ): TaliSourceChip => {
-  const kind = taliSourceKind(source.labelKey, source.kind);
-  const named = sourceCompany(source);
   const company = named ?? t('chat.sources.untitled');
   return {
     icon: SOURCE_ICONS[kind],
@@ -185,4 +196,42 @@ export const taliSourceChip = (
         ? t(`chat.sources.remove.${kind}`, { company })
         : t(`chat.sources.removeUntitled.${kind}`),
   };
+};
+
+/**
+ * The chip of an element the page designates (docs/architecture/tali-agent.md
+ * §5.2): the same words as « Ajouter » for an application, its notes or its
+ * simulation, under `company` (its company, or its job when the company is
+ * not known); words of its own for the agenda, all the notes and one note,
+ * which « Ajouter » does not offer.
+ */
+export const taliPageChip = (
+  item: TaliContextItem,
+  company: string | undefined,
+  t: TFunction<'app'>,
+): TaliSourceChip => {
+  switch (item.kind) {
+    case 'agenda':
+      return {
+        icon: 'agenda',
+        label: t('chat.context.chip.agenda'),
+        removeLabel: t('chat.context.remove.agenda'),
+      };
+    case 'note':
+      return {
+        icon: 'notes',
+        label: t('chat.context.chip.note'),
+        removeLabel: t('chat.context.remove.note'),
+      };
+    case 'notes':
+      if (!item.id)
+        return {
+          icon: 'notes',
+          label: t('chat.context.chip.notes'),
+          removeLabel: t('chat.context.remove.notes'),
+        };
+      return chipOf('notes', company, t);
+    default:
+      return chipOf(item.kind, company, t);
+  }
 };

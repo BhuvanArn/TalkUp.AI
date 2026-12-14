@@ -18,10 +18,12 @@ export interface TaliChip {
  * TaliContextRow
  *
  * « Tali lit » (piste B of `tali-fenetre`): what Tali answers from, in a row
- * above the field, each element removable before sending. The application of
- * the page comes first, then the documents added with « + » (piste A of
- * `tali-ajouter`). With nothing to read, the row is not shown. A notice under
- * the chips says why sending waits (more than Tali reads at once).
+ * above the field, each element removable before sending: one chip per
+ * element sent. What the page designates comes first, then the documents
+ * added with « + » (piste A of `tali-ajouter`). The chips wrap; a name too
+ * long for the panel is cut with an ellipsis, its remove button still in
+ * view. With nothing to read, the row is not shown. A notice under the chips
+ * says why sending waits (more than Tali reads at once).
  */
 interface TaliContextRowProps {
   chips: TaliChip[];
@@ -46,21 +48,31 @@ export const TaliContextRow = ({
       <span id={labelId} className="text-body-s font-semibold text-text-weaker">
         {t('chat.context.label')}
       </span>
-      <ul aria-labelledby={labelId} className="flex flex-wrap gap-1.5">
+      <ul
+        aria-labelledby={labelId}
+        className="flex min-w-0 max-w-full flex-wrap gap-1.5"
+      >
         {chips.map((chip) => (
           <li
             key={chip.key}
-            className="inline-flex h-7 items-center gap-2 rounded-button bg-surface-raised pl-2 pr-0.5 text-body-s text-text-weak max-sm:h-8"
+            className="inline-flex h-7 max-w-full items-center gap-2 rounded-button bg-surface-raised pl-2 pr-0.5 text-body-s text-text-weak max-sm:h-8"
           >
-            <Icon icon={chip.icon} size="xs" color="inherit" />
-            {chip.label}
+            <Icon
+              icon={chip.icon}
+              size="xs"
+              color="inherit"
+              className="shrink-0"
+            />
+            <span title={chip.label} className="min-w-0 truncate">
+              {chip.label}
+            </span>
             <IconAction
               icon="times"
               size="xs"
               color="text-weakest"
               onClick={() => onRemove(chip.key)}
               ariaLabel={chip.removeLabel}
-              className="hover:bg-surface-raised-hover max-sm:h-8 max-sm:w-8"
+              className="shrink-0 hover:bg-surface-raised-hover max-sm:h-8 max-sm:w-8"
             />
           </li>
         ))}

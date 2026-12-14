@@ -206,8 +206,18 @@
     "ask": "Ask Tali",
     "close": "Hide Tali",
     "context": {
+      "chip": {
+        "agenda": "My agenda",
+        "note": "This note",
+        "notes": "All my notes"
+      },
       "label": "Tali reads",
-      "over": "Tali reads up to {{max}} items: remove one to send."
+      "over": "Tali reads up to {{max}} items: remove one to send.",
+      "remove": {
+        "agenda": "Stop using my agenda",
+        "note": "Stop using this note",
+        "notes": "Stop using my notes"
+      }
     },
     "error": "Sorry, I could not reach Tali right now. Please try again.",
     "errors": {
@@ -275,10 +285,6 @@
       "placeholder": "Ask Tali a question…",
       "send": "Send message",
       "stop": "Stop the answer"
-    },
-    "scope": {
-      "label": "Application · {{company}}",
-      "remove": "Stop using the {{company}} application"
     },
     "typing": "Tali is writing…",
     "welcome": {

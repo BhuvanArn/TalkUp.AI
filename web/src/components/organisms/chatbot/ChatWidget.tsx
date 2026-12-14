@@ -7,6 +7,7 @@ import type { TaliChip } from '@/components/organisms/tali/TaliContextRow';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
+import { useApplications } from '@/services/applications/hooks';
 import {
   TALI_CONTEXT_MAX,
   heldBy,
@@ -16,7 +17,7 @@ import {
   toTaliContext,
 } from '@/services/tali/context';
 import { useTaliConversation } from '@/services/tali/hooks';
-import { taliSourceChip } from '@/services/tali/labels';
+import { taliPageChip, taliSourceChip } from '@/services/tali/labels';
 import type { TaliContextItem, TaliContextSource } from '@/services/tali/types';
 import useTaliStore, {
   TALI_PANEL_ID,
@@ -40,10 +41,12 @@ import { useTranslation } from 'react-i18next';
  * answer stream fills as it arrives (`useTaliStream`).
  *
  * « Tali lit » holds what the page designates and the documents added with
- * « + », six elements at most; the added ones stay for the next questions of
- * the conversation, and go with a new one. The page's elements change with
- * the page while the added ones stay, so a move can take « Tali lit » past
- * six: sending then waits, and « Tali lit » says to remove one.
+ * « + », six elements at most, each shown as a chip that removes it: what is
+ * sent, and counted, is what is shown. The added ones stay for the next
+ * questions of the conversation, and go with a new one. The page's elements
+ * change with the page (a removed one comes back on another page) while the
+ * added ones stay, so a move can take « Tali lit » past six: sending then
+ * waits, and « Tali lit » says to remove one.
  */
 export const ChatWidget = () => {
   const { t } = useTranslation('app');
@@ -65,62 +68,80 @@ export const ChatWidget = () => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // The documents added with « + », in the order they were added.
   const [added, setAdded] = useState<TaliContextSource[]>([]);
+  // The page's elements removed by hand, by key, until the page changes.
+  const [pageRemoved, setPageRemoved] = useState<string[]>([]);
+  // The names of the page's applications, for their chips.
+  const { data: apps } = useApplications({ enabled: isOpen });
 
-  // A different application on screen brings its chip back.
+  // Another page, or a different application on screen, brings its chips back.
   const scopeId = welcome.candidateId ?? pageContext?.applicationId;
+  const pageKey = [
+    pageContext?.surface,
+    pageContext?.applicationId,
+    pageContext?.noteId,
+    scopeId,
+  ].join('|');
   useEffect(() => {
     setScopeRemoved(false);
-  }, [scopeId]);
+    setPageRemoved([]);
+  }, [pageKey]);
 
-  // The server could not read the application of the chip (deleted, or no
-  // longer the user's): the chip goes, as if removed by hand.
-  // An added document the server could not read goes the same way.
-  const onContextSkipped = useCallback(
+  // What the page designates, less what was removed. Once the application's
+  // chip is removed the welcome grounds on nothing, but the page's other
+  // elements (a simulation beside its application) keep their own chips.
+  const pageItems = useMemo(() => {
+    const list: TaliContextItem[] = [];
+    for (const item of toTaliContext(welcome.context ?? pageContext))
+      if (
+        !pageRemoved.includes(keyOf(item)) &&
+        !list.some((i) => sameItem(i, item))
+      )
+        list.push(item);
+    return list;
+  }, [welcome.context, pageContext, pageRemoved]);
+
+  // What is sent: the page's elements, then the added ones, each once (a
+  // simulation the page already names counts once too).
+  const selected = useMemo(() => {
+    const list = [...pageItems];
+    for (const source of added)
+      if (!heldBy(list, source)) list.push(itemOf(source));
+    return list;
+  }, [pageItems, added]);
+
+  // One chip per element sent, in the same order.
+  const companyOf = (id?: string) => {
+    if (id && id === welcome.scope?.applicationId)
+      return welcome.scope.companyName;
+    const app = id ? apps?.find((a) => a.applicationId === id) : undefined;
+    return app?.companyName?.trim() || app?.jobTitle?.trim() || undefined;
+  };
+  const chips: TaliChip[] = selected.map((item) => {
+    const key = keyOf(item);
+    const source = added.find((s) => sameItem(itemOf(s), item));
+    return source
+      ? { key, ...taliSourceChip(source, t) }
+      : { key, ...taliPageChip(item, companyOf(item.id), t) };
+  });
+
+  // An element goes with what stands for it: a simulation added by hand
+  // goes with the page's simulation of its application.
+  const removeItem = useCallback(
     (item: TaliContextItem) => {
       if (
         item.kind === 'application' &&
         item.id === welcome.scope?.applicationId
       )
         setScopeRemoved(true);
-      setAdded((list) => list.filter((s) => !sameItem(itemOf(s), item)));
+      setPageRemoved((keys) => [...keys, keyOf(item)]);
+      setAdded((list) => list.filter((s) => !heldBy([item], s)));
     },
     [welcome.scope?.applicationId],
   );
 
-  // What is sent: the page's elements, then the added ones, each once (a
-  // simulation the page already names counts once too).
-  const selected = useMemo(() => {
-    const list: TaliContextItem[] = [];
-    for (const item of toTaliContext(welcome.context))
-      if (!list.some((i) => sameItem(i, item))) list.push(item);
-    for (const source of added)
-      if (!heldBy(list, source)) list.push(itemOf(source));
-    return list;
-  }, [welcome.context, added]);
-
-  const scopeItem: TaliContextItem | undefined = welcome.scope
-    ? { kind: 'application', id: welcome.scope.applicationId }
-    : undefined;
-  const chips: TaliChip[] = [];
-  if (welcome.scope && scopeItem)
-    chips.push({
-      key: keyOf(scopeItem),
-      icon: 'applications',
-      label: t('chat.scope.label', { company: welcome.scope.companyName }),
-      removeLabel: t('chat.scope.remove', {
-        company: welcome.scope.companyName,
-      }),
-    });
-  for (const source of added) {
-    const key = keyOf(itemOf(source));
-    if (chips.some((c) => c.key === key)) continue;
-    chips.push({ key, ...taliSourceChip(source, t) });
-  }
-
-  const removeItem = (item: TaliContextItem) => {
-    if (scopeItem && sameItem(item, scopeItem)) setScopeRemoved(true);
-    setAdded((list) => list.filter((s) => !sameItem(itemOf(s), item)));
-  };
+  // An element the server could not read (deleted, or no longer the user's)
+  // goes, as if removed by hand.
+  const onContextSkipped = removeItem;
 
   const toggleSource = (source: TaliContextSource, on: boolean) => {
     const item = itemOf(source);

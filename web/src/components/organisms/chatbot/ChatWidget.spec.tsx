@@ -426,6 +426,122 @@ describe('ChatWidget', () => {
     expect(screen.queryByText('Application · Qonto')).not.toBeInTheDocument();
   });
 
+  describe('« Tali reads » shows each element the page sends', () => {
+    const chipTexts = () =>
+      within(screen.getByRole('list', { name: 'Tali reads' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent);
+    const send = async (text = 'hi') => {
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: text },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      await waitFor(() =>
+        expect(screen.getByText('Sure.')).toBeInTheDocument(),
+      );
+    };
+
+    it.each([
+      {
+        page: 'the agenda',
+        context: { surface: 'agenda' as const },
+        chips: ['My agenda'],
+        sent: [{ kind: 'agenda' }],
+      },
+      {
+        page: 'a note',
+        context: { surface: 'notes' as const, noteId: 'n1' },
+        chips: ['This note'],
+        sent: [{ kind: 'note', id: 'n1' }],
+      },
+      {
+        page: 'all the notes',
+        context: { surface: 'notes' as const },
+        chips: ['All my notes'],
+        sent: [{ kind: 'notes' }],
+      },
+      {
+        page: 'the notes of an application',
+        context: { surface: 'notes' as const, applicationId: 'a1' },
+        chips: ['Notes · Qonto'],
+        sent: [{ kind: 'notes', id: 'a1' }],
+      },
+      {
+        page: 'a simulation',
+        context: { surface: 'simulation' as const, applicationId: 'a1' },
+        chips: ['Simulation · Qonto', 'Application · Qonto'],
+        sent: [
+          { kind: 'simulation', id: 'a1' },
+          { kind: 'application', id: 'a1' },
+        ],
+      },
+      {
+        page: 'an application not loaded here',
+        context: { surface: 'roadmap' as const, applicationId: 'a9' },
+        chips: ['Application · Untitled application'],
+        sent: [{ kind: 'application', id: 'a9' }],
+      },
+    ])(
+      'on $page, one chip per element sent',
+      async ({ context, chips, sent }) => {
+        withApplications([qonto]);
+        mockedUseChatContext.mockReturnValue(context);
+        replyWith(answer('Sure.'));
+        render(<ChatWidget />);
+        openChat();
+
+        expect(chipTexts()).toEqual(chips);
+        await send();
+        expect(sentBody()?.context).toEqual(sent);
+        expect(sent).toHaveLength(chips.length);
+      },
+    );
+
+    it('removes a page element by its chip, the others staying', async () => {
+      withApplications([qonto]);
+      mockedUseChatContext.mockReturnValue({
+        surface: 'simulation',
+        applicationId: 'a1',
+      });
+      replyWith(answer('Sure.'));
+      render(<ChatWidget />);
+      openChat();
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Stop using the Qonto application',
+        }),
+      );
+      expect(chipTexts()).toEqual(['Simulation · Qonto']);
+      expect(screen.getByLabelText('Chat message input')).toHaveFocus();
+      await send();
+      expect(sentBody()?.context).toEqual([{ kind: 'simulation', id: 'a1' }]);
+    });
+
+    it('sends nothing once the agenda chip is removed, and brings it back on another page', async () => {
+      mockedUseChatContext.mockReturnValue({ surface: 'agenda' });
+      replyWith(answer('Sure.'));
+      const { rerender } = render(<ChatWidget />);
+      openChat();
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Stop using my agenda' }),
+      );
+      expect(
+        screen.queryByRole('list', { name: 'Tali reads' }),
+      ).not.toBeInTheDocument();
+      await send();
+      expect(sentBody()).toEqual({ message: 'hi' });
+
+      mockedUseChatContext.mockReturnValue({ surface: 'notes' });
+      rerender(<ChatWidget />);
+      expect(chipTexts()).toEqual(['All my notes']);
+      mockedUseChatContext.mockReturnValue({ surface: 'agenda' });
+      rerender(<ChatWidget />);
+      expect(chipTexts()).toEqual(['My agenda']);
+    });
+  });
+
   it('smiles again at each opening', () => {
     vi.useFakeTimers();
     try {
@@ -1679,6 +1795,89 @@ describe('ChatWidget', () => {
       expect(item(/^My CV/)).not.toHaveAttribute('aria-disabled');
       fireEvent.click(item(/^My CV/));
       expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+    });
+
+    it('counts the agenda of the page as one of the 6, with its chip', async () => {
+      mockedUseChatContext.mockReturnValue({ surface: 'agenda' });
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      fireEvent.click(item(/^My CV/));
+      for (const name of [/^Notes/, /^Simulation/])
+        fireEvent.click(
+          within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
+        );
+      const alan = group('Alan');
+      fireEvent.click(
+        within(alan).getByRole('menuitemcheckbox', { name: /^Offer/ }),
+      );
+      expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+      fireEvent.click(
+        within(alan).getByRole('menuitemcheckbox', { name: /^Notes/ }),
+      );
+
+      // Six chips, the agenda first: the limit is reached with six shown.
+      const chips = within(
+        screen.getByRole('list', { name: 'Tali reads' }),
+      ).getAllByRole('listitem');
+      expect(chips).toHaveLength(6);
+      expect(chips[0]).toHaveTextContent('My agenda');
+      expect(
+        screen.getByText(
+          'Tali reads 6 items at most. Remove one to add another.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(alan).getByRole('menuitemcheckbox', {
+          name: /^The whole application/,
+        }),
+      ).toHaveAttribute('aria-disabled', 'true');
+
+      fireEvent.keyDown(item(/^My CV/), { key: 'Escape' });
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Stop using my agenda' }),
+      );
+      expect(
+        within(screen.getByRole('list', { name: 'Tali reads' })).getAllByRole(
+          'listitem',
+        ),
+      ).toHaveLength(5);
+      await openAdd();
+      expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+    });
+
+    it("removes a simulation added by hand with the page's chip that holds it", async () => {
+      withApplications([qonto]);
+      const { rerender } = render(<ChatWidget />);
+      openChat();
+      await openAdd();
+      fireEvent.click(
+        within(group(/^Qonto/)).getByRole('menuitemcheckbox', {
+          name: /^Simulation/,
+        }),
+      );
+      fireEvent.keyDown(item(/^My CV/), { key: 'Escape' });
+      mockedUseChatContext.mockReturnValue({
+        surface: 'simulation',
+        applicationId: 'a1',
+      });
+      rerender(<ChatWidget />);
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Stop using your Qonto simulation',
+        }),
+      );
+      const chips = screen.getByRole('list', { name: 'Tali reads' });
+      expect(within(chips).getAllByRole('listitem')).toHaveLength(1);
+      expect(chips).toHaveTextContent('Application · Qonto');
+      await openAdd();
+      expect(
+        within(group(/^Qonto/)).getByRole('menuitemcheckbox', {
+          name: /^Simulation/,
+        }),
+      ).toHaveAttribute('aria-checked', 'false');
     });
 
     it('blocks sending, and says why, when a move takes « Tali reads » past 6', async () => {

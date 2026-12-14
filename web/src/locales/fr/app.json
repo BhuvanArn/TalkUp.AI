@@ -206,8 +206,18 @@
     "ask": "Demander à Tali",
     "close": "Masquer Tali",
     "context": {
+      "chip": {
+        "agenda": "Mon agenda",
+        "note": "Cette note",
+        "notes": "Toutes mes notes"
+      },
       "label": "Tali lit",
-      "over": "Tali lit au plus {{max}} éléments : retirez-en un pour envoyer."
+      "over": "Tali lit au plus {{max}} éléments : retirez-en un pour envoyer.",
+      "remove": {
+        "agenda": "Ne plus utiliser mon agenda",
+        "note": "Ne plus utiliser cette note",
+        "notes": "Ne plus utiliser mes notes"
+      }
     },
     "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
     "errors": {
@@ -275,10 +285,6 @@
       "placeholder": "Posez une question à Tali…",
       "send": "Envoyer le message",
       "stop": "Arrêter la réponse"
-    },
-    "scope": {
-      "label": "Candidature · {{company}}",
-      "remove": "Ne plus utiliser la candidature {{company}}"
     },
     "typing": "Tali écrit…",
     "welcome": {

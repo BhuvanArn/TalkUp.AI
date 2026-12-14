@@ -86,7 +86,8 @@ interface TaliAddMenuProps {
  * At the limit of « Tali lit », the reason is said on top and the other rows
  * are dimmed. On the page of an application already in « Tali lit », its
  * offer says « Déjà dans la candidature ». On a simulation's page, its row is
- * checked and says « Déjà sur la page »: the page sends it already.
+ * checked and says « Déjà sur la page »: the page sends it already, and its
+ * chip in « Tali lit » removes it.
  */
 export const TaliAddMenu = ({
   id,
