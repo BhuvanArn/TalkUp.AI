@@ -1383,6 +1383,54 @@ describe('ChatWidget', () => {
       ).not.toBeInTheDocument();
     });
 
+    it('shows an application a next page repeats once, without repeating its rows', async () => {
+      // Alan was updated between the two requests: the next page, cut by
+      // position, starts with it again.
+      const repeated = {
+        items: [
+          ...ofApp('a2', alanGroup, [['application'], ['offer']]),
+          ...page2.items,
+        ],
+        nextCursor: null,
+      };
+      mockedSources
+        .mockResolvedValueOnce(page1)
+        .mockResolvedValueOnce(repeated);
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: 'Show more' }),
+      );
+      expect(
+        await screen.findByRole('group', { name: 'Doctolib' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('group').map((g) => g.getAttribute('aria-label')),
+      ).toEqual([
+        'Your profile',
+        expect.stringMatching(/^Qonto, interview /),
+        'Alan',
+        'Doctolib',
+      ]);
+      expect(
+        within(group('Alan'))
+          .getAllByRole('menuitemcheckbox')
+          .map((r) => r.textContent),
+      ).toEqual([
+        'The whole applicationOffer, the application’s CV, roadmap',
+        'OfferJunior Backend Developer',
+        'Notes1 note',
+      ]);
+      // No two rows with the same React key.
+      expect(
+        errors.mock.calls.some((c) => String(c[0]).includes('same key')),
+      ).toBe(false);
+      errors.mockRestore();
+    });
+
     it('adds and removes chips, and sends them with the question', async () => {
       replyWith(answer('Read.'));
       render(<ChatWidget />);

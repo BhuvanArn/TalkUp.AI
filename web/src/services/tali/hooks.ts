@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
+import { itemOf, keyOf } from './context';
 import {
   deleteTaliConversation,
   deleteTaliHistory,
@@ -105,6 +106,10 @@ export const useTaliConversations = ({ enabled }: { enabled: boolean }) =>
  * What « Ajouter » offers, page by page (§7.4). Read only once the menu opens,
  * and again at the next opening after a minute: a note or a simulation made
  * meanwhile shows up.
+ *
+ * The cursor is a position: when the applications change between two pages,
+ * the next one can repeat rows of the one before (§16, lot 4). A row already
+ * there is dropped, by its kind and id.
  */
 export const useTaliContextSources = ({ enabled }: { enabled: boolean }) =>
   useInfiniteQuery({
@@ -114,5 +119,13 @@ export const useTaliContextSources = ({ enabled }: { enabled: boolean }) =>
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
     staleTime: 60_000,
-    select: (data) => data.pages.flatMap((p) => p.items),
+    select: (data) => {
+      const seen = new Set<string>();
+      return data.pages
+        .flatMap((p) => p.items)
+        .filter((s) => {
+          const key = keyOf(itemOf(s));
+          return !seen.has(key) && !!seen.add(key);
+        });
+    },
   });

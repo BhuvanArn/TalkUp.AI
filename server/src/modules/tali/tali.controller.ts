@@ -160,7 +160,7 @@ export class TaliController {
   @ApiOperation({
     summary: "List the documents Tali can read, as offered by “Add”.",
     description:
-      "By pages of 20 rows at most, without content: the profile CV (first page only), then for each application (the next interview first, ties by id) the application, its offer, its notes and its latest completed simulation, each only when Tali can read it. An application's rows are never split across pages, so a page may hold fewer than 20. Page with the opaque `nextCursor`. Every row of an application carries `applicationId` and a `group` (company, job title, interview date). A `simulation` row's `id` is the interview id. Send a row back as a `context` element (`kind`, `id`) of a message.",
+      "By pages of 20 rows at most, without content: the profile CV (first page only), then for each application (those with an upcoming interview first, the soonest first; then the others, most recently updated first; ties by application id) the application, its offer, its notes and its latest completed simulation, each only when Tali can read it. An application's rows are never split across pages, so a page may hold fewer than 20. Page with the opaque `nextCursor`. The cursor is a position in that order: if the applications change between two requests, a page can repeat or skip rows of the previous one, so drop a row already received (same `kind` and `id`). Every row of an application carries `applicationId` and a `group` (company, job title, interview date). A `simulation` row's `id` is the interview id. Send a row back as a `context` element (`kind`, `id`) of a message.",
   })
   @ApiOkResponse({
     description: "A page of documents, in the order to show them.",

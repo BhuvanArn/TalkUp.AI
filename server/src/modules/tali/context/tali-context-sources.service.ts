@@ -50,9 +50,15 @@ export const decodeSourcesCursor = (cursor: string | undefined): number => {
 };
 
 /**
- * A total order, the same from one page to the next. Applications with an
- * interview still to come first, the soonest first; then the others, most
- * recently updated first. Ties go by application id.
+ * A total order: applications with an interview still to come first, the
+ * soonest first; then the others, most recently updated first. Ties go by
+ * application id.
+ *
+ * Pages are cut from it by position (the offset cursor), so they line up only
+ * while nothing changes between two requests: an application added or
+ * updated, or an interview that passes, shifts the rows, and the next page can
+ * repeat or skip some. The web drops a row it already has; a keyset cursor
+ * (the sort key of the last application) would remove the limit.
  */
 export const orderForSources = <
   T extends Pick<application, "application_id" | "interview_at" | "updated_at">,

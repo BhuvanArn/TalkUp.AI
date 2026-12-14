@@ -1,7 +1,7 @@
 import { Icon } from '@/components/atoms/icon';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useDismiss } from '@/hooks/ui/useDismiss';
-import { heldBy, itemOf, sameItem } from '@/services/tali/context';
+import { heldBy, itemOf, keyOf, sameItem } from '@/services/tali/context';
 import { useTaliContextSources } from '@/services/tali/hooks';
 import {
   SOURCE_ICONS,
@@ -25,7 +25,11 @@ interface Group {
   rows: TaliContextSource[];
 }
 
-/** The CV under « Votre profil », then each application's rows, in order. */
+/**
+ * The CV under « Votre profil », then each application's rows, in order. An
+ * application a later page repeats (§16, lot 4) stays one group, where it was
+ * first.
+ */
 const toGroups = (items: TaliContextSource[]): Group[] => {
   const groups: Group[] = [];
   for (const item of items) {
@@ -179,7 +183,7 @@ export const TaliAddMenu = ({
   const shownRows = groups.reduce((n, g) => n + g.rows.length, 0);
   // Roving tab stop: the row last focused, else the first one, so the list
   // can be reached and scrolled from the keyboard.
-  const rowKey = (s: TaliContextSource) => `${s.kind}:${s.id ?? ''}`;
+  const rowKey = (s: TaliContextSource) => keyOf(itemOf(s));
   const [focused, setFocused] = useState<string | null>(null);
   const visibleKeys = groups.flatMap((g) => g.rows.map(rowKey));
   const current =

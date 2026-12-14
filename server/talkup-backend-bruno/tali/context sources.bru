@@ -38,6 +38,10 @@ docs {
     above and paste it); `nextCursor` is null on the last page. The cursor is
     opaque; one the server did not make answers 400 (Nest's body, no `code`),
     like the cursor of `list conversations`. An unknown parameter answers 400.
+  - The cursor is a position in the order above: if the applications change
+    between two requests (one added or updated, an interview that passed), a
+    page can repeat rows of the previous one or skip some. Drop a row already
+    received (same `kind` and `id`).
 
   ```json
   {
