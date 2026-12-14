@@ -209,7 +209,7 @@ describe("TaliAttachmentsService", () => {
     it("answers 404 for a file missing, someone else's or sent", async () => {
       repo.delete.mockResolvedValue({ affected: 0 });
       await expect(service.remove(USER, FILE_A)).rejects.toMatchObject({
-        response: { code: TALI_ERROR.NOT_FOUND },
+        response: { code: TALI_ERROR.ATTACHMENT_NOT_FOUND },
       });
     });
   });
@@ -236,7 +236,7 @@ describe("TaliAttachmentsService", () => {
       repo.update.mockResolvedValueOnce({ affected: 1 });
       await expect(
         service.link(USER, [FILE_A, FILE_B], CONVERSATION, MESSAGE),
-      ).rejects.toMatchObject({ response: { code: TALI_ERROR.NOT_FOUND } });
+      ).rejects.toMatchObject({ response: { code: TALI_ERROR.ATTACHMENT_NOT_FOUND } });
       expect(repo.update).toHaveBeenLastCalledWith(
         { message_id: MESSAGE },
         { conversation_id: null, message_id: null },

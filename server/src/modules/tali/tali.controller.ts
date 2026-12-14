@@ -248,7 +248,7 @@ export class TaliController {
   })
   @ApiNotFoundResponse({
     description:
-      "Conversation missing or owned by someone else, or a file of `attachmentIds` missing, someone else's or already sent (`tali.not_found`).",
+      "Conversation missing or owned by someone else (`tali.not_found`), or a file of `attachmentIds` missing, someone else's or already sent (`tali.attachment_not_found`; none is joined).",
   })
   @ApiConflictResponse({
     description:
@@ -375,7 +375,7 @@ export class TaliController {
   @ApiBadRequestResponse({ description: "Badly formatted attachment id." })
   @ApiNotFoundResponse({
     description:
-      "File missing, someone else's, or already sent (`tali.not_found`).",
+      "File missing, someone else's, or already sent (`tali.attachment_not_found`).",
   })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete("attachments/:id")

@@ -81,7 +81,8 @@ docs {
   | status | code | case |
   |---|---|---|
   | 400 | none | badly formatted id or body, missing or unknown field |
-  | 404 | `tali.not_found` | conversation missing or someone else's, or a file of `attachmentIds` missing, someone else's or already sent (none is joined then) |
+  | 404 | `tali.not_found` | conversation missing or someone else's |
+| 404 | `tali.attachment_not_found` | a file of `attachmentIds` missing (deleted 24 h after its upload), someone else's or already sent; none is joined |
   | 409 | `tali.busy` | a reply is already streaming in this conversation |
   | 429 | `tali.quota_exceeded` | the day's token budget is spent |
   | 503 | `tali.unavailable` | Redis is down, or the model is not configured |

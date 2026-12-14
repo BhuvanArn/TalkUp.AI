@@ -212,7 +212,8 @@ Liste fermée des codes :
 
 | Code | HTTP avant le flux | Cas |
 |------|--------------------|-----|
-| `tali.not_found` | 404 | Conversation, élément ou pièce jointe absente ou d'autrui |
+| `tali.not_found` | 404 | Conversation ou élément absent ou d'autrui |
+| `tali.attachment_not_found` | 404 | Lot 5 : pièce jointe absente, d'autrui ou déjà envoyée (§16) |
 | `tali.busy` | 409 | Un flux est déjà en cours dans cette conversation |
 | `tali.nothing_to_regenerate` | 409 | `regenerate` sur une conversation sans message `user` |
 | `tali.quota_exceeded` | 429 | Budget du jour épuisé |
@@ -593,7 +594,7 @@ Corrections après le smoke de la PR #252 sur le vrai modèle (`openai/gpt-oss-1
 - **Scan** : un PDF dont le texte fait moins de 80 caractères est lu par OCR (3 premières pages) ; le meilleur des deux textes gagne. Les 30 s d'un fichier couvrent la lecture et l'OCR.
 - **Un fichier par requête** (décision de Bhuvan) : la route accepte jusqu'à 3 fichiers, mais le web en envoie un par requête, trois à la fois au plus, pour montrer la progression de chacun ; la limite de 10 par minute suffit à trois messages avec trois fichiers.
 - **Erreurs de la requête entière** : 413 `file.too_large` (un fichier au-delà de 10 Mo, coupé par Multer), 400 `file.too_many` (plus de 3 fichiers), 400 sans code (aucun fichier, ou un autre champ) : `TaliUploadFilter`.
-- **Liaison au message** : `attachmentIds` est lié avant l'enregistrement du message, en une seule mise à jour conditionnelle (fichiers de l'utilisatrice, pas encore envoyés). S'il en manque un, aucun n'est lié et le message répond 404 `tali.not_found`. Si l'enregistrement du message échoue ensuite, les fichiers redeviennent « non envoyés ». Le Réessayer retrouve les fichiers par l'identifiant du message `user`, sans rien de plus.
-- **Suppression** : `DELETE /tali/attachments/:id` ne retire qu'un fichier pas encore envoyé (404 sinon) ; un fichier envoyé part avec sa conversation (`CASCADE`). `DELETE /tali/history` supprime aussi les fichiers jamais envoyés. Le cron les supprime 24 h après leur envoi au serveur, par lots de 500, la condition vérifiée de nouveau au moment de supprimer.
+- **Liaison au message** : `attachmentIds` est lié avant l'enregistrement du message, en une seule mise à jour conditionnelle (fichiers de l'utilisatrice, pas encore envoyés). S'il en manque un, aucun n'est lié et le message répond 404 avec un nouveau code, `tali.attachment_not_found` : `tali.not_found` dit au web que la conversation n'existe plus, et il la quitterait. Si l'enregistrement du message échoue ensuite, les fichiers redeviennent « non envoyés ». Le Réessayer retrouve les fichiers par l'identifiant du message `user`, sans rien de plus.
+- **Suppression** : `DELETE /tali/attachments/:id` ne retire qu'un fichier pas encore envoyé (404 `tali.attachment_not_found` sinon) ; un fichier envoyé part avec sa conversation (`CASCADE`). `DELETE /tali/history` supprime aussi les fichiers jamais envoyés. Le cron les supprime 24 h après leur envoi au serveur, par lots de 500, la condition vérifiée de nouveau au moment de supprimer.
 - **Nom du fichier** : Multer lit le nom en Latin-1 ; il est relu en UTF-8 quand c'est valide, puis privé de son chemin et des caractères de contrôle, et coupé à 255 caractères.
 - **`GET /tali/conversations/:id`** : un message `user` porte `attachments` quand des fichiers lui ont été joints.

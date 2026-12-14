@@ -230,7 +230,11 @@ describe("TaliStreamService", () => {
 
       it("refuses the message, storing nothing, when a file cannot be joined", async () => {
         attachments.link.mockRejectedValue(
-          new TaliException(404, TALI_ERROR.NOT_FOUND, "Attachment not found."),
+          new TaliException(
+            404,
+            TALI_ERROR.ATTACHMENT_NOT_FOUND,
+            "Attachment not found.",
+          ),
         );
 
         await expect(
@@ -238,7 +242,10 @@ describe("TaliStreamService", () => {
             message: "Hi",
             attachmentIds: [FILE],
           }),
-        ).rejects.toMatchObject({ status: 404, code: TALI_ERROR.NOT_FOUND });
+        ).rejects.toMatchObject({
+          status: 404,
+          code: TALI_ERROR.ATTACHMENT_NOT_FOUND,
+        });
         expect(messages.recordUserMessage).not.toHaveBeenCalled();
         expect(attachments.unlink).not.toHaveBeenCalled();
         expect(lock.release).toHaveBeenCalledTimes(1);

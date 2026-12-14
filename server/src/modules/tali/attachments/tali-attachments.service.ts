@@ -67,7 +67,7 @@ export const toAttachmentDto = (row: tali_attachment): AttachmentDto => ({
 const attachmentNotFound = (): TaliException =>
   new TaliException(
     HttpStatus.NOT_FOUND,
-    TALI_ERROR.NOT_FOUND,
+    TALI_ERROR.ATTACHMENT_NOT_FOUND,
     "Attachment not found.",
   );
 
