@@ -3,9 +3,12 @@ import {
   buildTaliDataMessage,
   buildTaliMessages,
   countPromptChars,
+  formatTaliToolOutput,
   makeTaliTitle,
   selectTaliHistory,
   TALI_SYSTEM_PROMPT,
+  taliToolError,
+  wrapTaliData,
 } from "./tali-prompt";
 
 const block = (patch: Record<string, unknown> = {}) => ({
@@ -161,6 +164,80 @@ describe("Tali prompt", () => {
         { role: "user", content: "de" },
       ]),
     ).toBe(5);
+  });
+
+  it("countPromptChars counts the tool calls and their results too", () => {
+    expect(
+      countPromptChars([
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            {
+              id: "c1",
+              type: "function",
+              function: { name: "get_note", arguments: '{"a":1}' },
+            },
+          ],
+        },
+        { role: "tool", tool_call_id: "c1", content: "abcd" },
+        { role: "assistant", content: "ok" },
+      ]),
+    ).toBe(8 + 7 + 4 + 2);
+  });
+
+  it("tells the model how to use its tools, and that their results are data", () => {
+    expect(TALI_SYSTEM_PROMPT).toContain('<data source="tool:..."');
+    expect(TALI_SYSTEM_PROMPT).toContain('{"error":"not_found"}');
+    expect(TALI_SYSTEM_PROMPT).toMatch(/never invent one/);
+  });
+
+  describe("wrapTaliData", () => {
+    it("puts the id of the element between the source and the label", () => {
+      expect(
+        wrapTaliData({
+          source: "application",
+          id: "019ac5a6",
+          label: "Qonto",
+          text: "t",
+        }),
+      ).toBe(
+        '<data source="application" id="019ac5a6" label="Qonto">\nt\n</data>',
+      );
+    });
+
+    it("keeps an id inside its attribute", () => {
+      const out = wrapTaliData({
+        source: "note",
+        id: 'x" evil="1>',
+        text: "t",
+      });
+
+      expect(out.split("\n")[0]).toBe('<data source="note" id="x evil= 1">');
+    });
+  });
+
+  describe("formatTaliToolOutput", () => {
+    it("names the tool in the source", () => {
+      expect(formatTaliToolOutput("get_profile_cv", { text: "CV" })).toBe(
+        '<data source="tool:get_profile_cv">\nCV\n</data>',
+      );
+    });
+
+    it("keeps a short output whole and caps a long one at 6 000 characters", () => {
+      const exact = formatTaliToolOutput("x", { text: "y".repeat(6000) });
+      expect(exact).toContain("y".repeat(6000));
+      expect(exact).not.toContain("truncated");
+
+      const long = formatTaliToolOutput("x", { text: "y".repeat(6001) });
+      const inside = long.split("\n").slice(1, -1).join("\n");
+      expect(inside).toHaveLength(6000);
+      expect(inside.endsWith("\n…(truncated)")).toBe(true);
+    });
+  });
+
+  it("taliToolError is a JSON error for the model", () => {
+    expect(taliToolError("not_found")).toBe('{"error":"not_found"}');
   });
 
   it("makeTaliTitle keeps the start of the message on one line", () => {

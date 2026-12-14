@@ -71,6 +71,52 @@ export const formatOfferContext = (
   return truncateContext(brief, MAX_CHAT_CONTEXT_CHARS);
 };
 
+/** Applications listed by the `list_applications` tool, at most this many. */
+export const TALI_APPLICATION_LIST_MAX = 30;
+
+const isoOrNull = (value: Date | string | null | undefined): string | null => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
+/**
+ * One line per application, with its id so the model can read it next. The
+ * list comes most recently updated first, as `listForUser` returns it.
+ */
+export const formatApplicationsListContext = (
+  apps: Pick<
+    application,
+    | "application_id"
+    | "company_name"
+    | "job_title"
+    | "status"
+    | "interview_at"
+    | "applied_at"
+    | "offer_details"
+  >[],
+): string => {
+  if (!apps.length) return "No application matches.";
+
+  const lines = [`Applications (${apps.length}, most recently updated first):`];
+  for (const app of apps.slice(0, TALI_APPLICATION_LIST_MAX)) {
+    const parts = [
+      `id: ${app.application_id}`,
+      applicationLabel(app) || "untitled",
+      `status: ${app.status}`,
+    ];
+    const interview = isoOrNull(app.interview_at);
+    if (interview) parts.push(`interview: ${interview}`);
+    const applied = isoOrNull(app.applied_at);
+    if (applied) parts.push(`applied: ${applied}`);
+    lines.push(`- ${parts.join(" | ")}`);
+  }
+  if (apps.length > TALI_APPLICATION_LIST_MAX) {
+    lines.push(`…and ${apps.length - TALI_APPLICATION_LIST_MAX} more.`);
+  }
+  return truncateContext(lines.join("\n"), MAX_CHAT_CONTEXT_CHARS);
+};
+
 /** The profile CV alone, or null when it holds nothing worth reading. */
 export const formatProfileCvContext = (cv: user_cv): string | null => {
   const details = toCvSnapshot(cv);

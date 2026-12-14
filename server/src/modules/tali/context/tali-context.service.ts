@@ -24,7 +24,10 @@ import {
   formatProfileCvContext,
 } from "./tali-context.formatters";
 
-const AGENDA_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Days of agenda an `agenda` element reads. */
+export const TALI_AGENDA_CONTEXT_DAYS = 30;
 
 /** A resolved element: untrusted data, to be sent to the model as such. */
 export interface TaliContextBlock {
@@ -33,7 +36,32 @@ export interface TaliContextBlock {
   /** Built from the database, never from the client or the model. */
   label: string;
   text: string;
+  /**
+   * What the labels shown to the user are made of (a tool's `labelParams`),
+   * also read from the database.
+   */
+  meta?: { company?: string; title?: string };
 }
+
+/** Options of a single read; the defaults are those of a context element. */
+export interface TaliReadOptions {
+  /** `agenda`: how many days ahead. */
+  agendaDays?: number;
+}
+
+/** The company of an application, as stored or as read in its offer. */
+export const companyOf = (app: {
+  company_name?: string | null;
+  offer_details?: { company_name?: string | null } | null;
+}): string | undefined =>
+  app.company_name || app.offer_details?.company_name || undefined;
+
+const companyMeta = (
+  app: Parameters<typeof companyOf>[0] | null,
+): TaliContextBlock["meta"] => {
+  const company = app ? companyOf(app) : undefined;
+  return company ? { company } : {};
+};
 
 export interface TaliResolvedContext {
   blocks: TaliContextBlock[];
@@ -97,7 +125,7 @@ export class TaliContextService {
     const results = await Promise.all(
       refs.map(async (ref) => {
         try {
-          return await this.resolveOne(userId, ref);
+          return await this.read(userId, ref);
         } catch (error) {
           // Kind and error type only: never an id's content, never data.
           this.logger.warn(
@@ -117,10 +145,15 @@ export class TaliContextService {
     return { blocks, skipped };
   }
 
-  /** Throws when the element cannot be read; every failure means "skipped". */
-  private async resolveOne(
+  /**
+   * Reads one element. Throws when it cannot be read — missing, deleted or
+   * someone else's: a `NotFoundException`. Shared by the context of a message,
+   * where a failure means "skipped", and by Tali's read tools.
+   */
+  async read(
     userId: string,
     ref: TaliContextRef,
+    options: TaliReadOptions = {},
   ): Promise<TaliContextBlock> {
     const kind = ref.kind as TaliContextKind;
     const base = ref.id ? { kind, id: ref.id } : { kind };
@@ -135,6 +168,7 @@ export class TaliContextService {
           ...base,
           label: applicationLabel(app),
           text: formatApplicationContext(app),
+          meta: companyMeta(app),
         };
       }
 
@@ -148,6 +182,7 @@ export class TaliContextService {
           ...base,
           label: applicationLabel(app),
           text: formatOfferContext(app),
+          meta: companyMeta(app),
         };
       }
 
@@ -161,7 +196,12 @@ export class TaliContextService {
       case TaliContextKind.NOTES: {
         if (!ref.id) {
           const notes = await this.notes.findAll(userId, {});
-          return { ...base, label: "", text: formatNotesContext(notes, "all") };
+          return {
+            ...base,
+            label: "",
+            text: formatNotesContext(notes, "all"),
+            meta: {},
+          };
         }
         // Checks the application is the caller's: a foreign id is a 404, not
         // an empty list that would confirm nothing but still be an answer.
@@ -173,6 +213,7 @@ export class TaliContextService {
           ...base,
           label: applicationLabel(app),
           text: formatNotesContext(notes, "application"),
+          meta: companyMeta(app),
         };
       }
 
@@ -182,12 +223,14 @@ export class TaliContextService {
           ...base,
           label: note.title,
           text: formatNotesContext([note], "note"),
+          meta: note.title ? { title: note.title } : {},
         };
       }
 
       case TaliContextKind.AGENDA: {
         const from = new Date();
-        const to = new Date(from.getTime() + AGENDA_WINDOW_MS);
+        const days = options.agendaDays ?? TALI_AGENDA_CONTEXT_DAYS;
+        const to = new Date(from.getTime() + days * DAY_MS);
         const events = await this.agenda.listForRange(userId, from, to);
         return { ...base, label: "", text: formatAgendaContext(events) };
       }
@@ -234,6 +277,7 @@ export class TaliContextService {
       kind: TaliContextKind.SIMULATION,
       id,
       label: app ? applicationLabel(app) : "",
+      meta: companyMeta(app),
       text: formatSimulationContext(
         app,
         interview,

@@ -1,0 +1,235 @@
+import { isUUID } from "class-validator";
+
+import { ApplicationStatus } from "@common/enums/ApplicationStatus";
+
+/** The read tools Tali can call (§7.3). None of them writes anything. */
+export enum TaliToolName {
+  LIST_APPLICATIONS = "list_applications",
+  GET_APPLICATION = "get_application",
+  GET_PROFILE_CV = "get_profile_cv",
+  LIST_NOTES = "list_notes",
+  GET_NOTE = "get_note",
+  LIST_AGENDA = "list_agenda",
+  GET_SIMULATION_DEBRIEF = "get_simulation_debrief",
+}
+
+/** A tool as Groq expects it: a function with a JSON Schema. */
+export interface TaliToolDefinition {
+  type: "function";
+  function: {
+    name: TaliToolName;
+    description: string;
+    parameters: Record<string, unknown>;
+  };
+}
+
+/** Arguments of a call, once validated. Ids are UUIDs, bounds are checked. */
+export interface TaliToolArgs {
+  status?: ApplicationStatus;
+  applicationId?: string;
+  noteId?: string;
+  interviewId?: string;
+  days?: number;
+}
+
+export const TALI_AGENDA_DEFAULT_DAYS = 30;
+export const TALI_AGENDA_MAX_DAYS = 60;
+
+/** The i18n key of the label shown while a tool runs; the web translates it. */
+export const TALI_TOOL_LABEL_KEYS: Record<TaliToolName, string> = {
+  [TaliToolName.LIST_APPLICATIONS]: "tali.tool.listApplications",
+  [TaliToolName.GET_APPLICATION]: "tali.tool.readApplication",
+  [TaliToolName.GET_PROFILE_CV]: "tali.tool.readCv",
+  [TaliToolName.LIST_NOTES]: "tali.tool.listNotes",
+  [TaliToolName.GET_NOTE]: "tali.tool.readNote",
+  [TaliToolName.LIST_AGENDA]: "tali.tool.readAgenda",
+  [TaliToolName.GET_SIMULATION_DEBRIEF]: "tali.tool.readSimulation",
+};
+
+const uuidProperty = (description: string) => ({
+  type: "string",
+  format: "uuid",
+  description,
+});
+
+const tool = (
+  name: TaliToolName,
+  description: string,
+  properties: Record<string, unknown> = {},
+): TaliToolDefinition => ({
+  type: "function",
+  function: {
+    name,
+    description,
+    parameters: { type: "object", properties, additionalProperties: false },
+  },
+});
+
+/** What the model is offered. Every tool reads the caller's own data only. */
+export const TALI_TOOLS: TaliToolDefinition[] = [
+  tool(
+    TaliToolName.LIST_APPLICATIONS,
+    "List the user's job applications: id, job, company, status, interview date. Use the ids it returns to read one application, its notes or its simulation.",
+    {
+      status: {
+        type: "string",
+        enum: Object.values(ApplicationStatus),
+        description: "Only the applications with this status.",
+      },
+    },
+  ),
+  tool(
+    TaliToolName.GET_APPLICATION,
+    "Read one job application: the job, the offer, the CV used for it and its preparation roadmap when it exists.",
+    { applicationId: uuidProperty("Id of the application.") },
+  ),
+  tool(TaliToolName.GET_PROFILE_CV, "Read the CV saved in the user's profile."),
+  tool(
+    TaliToolName.LIST_NOTES,
+    "List the user's notes (titles and short previews), all of them or those of one application.",
+    {
+      applicationId: uuidProperty(
+        "Only the notes of this application. Omit for every note.",
+      ),
+    },
+  ),
+  tool(TaliToolName.GET_NOTE, "Read one note in full.", {
+    noteId: uuidProperty("Id of the note."),
+  }),
+  tool(
+    TaliToolName.LIST_AGENDA,
+    "List the user's agenda events from now on, soonest first.",
+    {
+      days: {
+        type: "integer",
+        minimum: 1,
+        maximum: TALI_AGENDA_MAX_DAYS,
+        description: `How many days ahead to look. ${TALI_AGENDA_DEFAULT_DAYS} by default.`,
+      },
+    },
+  ),
+  tool(
+    TaliToolName.GET_SIMULATION_DEBRIEF,
+    "Read the debrief of an interview simulation: score, feedback and the last turns. Give either an application id (its latest simulation) or an interview id, not both.",
+    {
+      applicationId: uuidProperty(
+        "Id of the application whose latest simulation to read.",
+      ),
+      interviewId: uuidProperty("Id of the simulation interview."),
+    },
+  ),
+];
+
+const TOOL_NAMES = Object.values(TaliToolName) as string[];
+
+export const isTaliToolName = (name: string): name is TaliToolName =>
+  TOOL_NAMES.includes(name);
+
+const INVALID = Symbol("invalid");
+type Checked<T> = T | undefined | typeof INVALID;
+
+/** An optional field: absent and null both mean "not given". */
+const optional = <T>(
+  value: unknown,
+  check: (value: unknown) => T | typeof INVALID,
+): Checked<T> =>
+  value === undefined || value === null ? undefined : check(value);
+
+const uuid = (value: unknown): Checked<string> =>
+  optional(value, (v) =>
+    typeof v === "string" && isUUID(v) ? v.toLowerCase() : INVALID,
+  );
+
+const status = (value: unknown): Checked<ApplicationStatus> =>
+  optional(value, (v) =>
+    (Object.values(ApplicationStatus) as unknown[]).includes(v)
+      ? (v as ApplicationStatus)
+      : INVALID,
+  );
+
+const days = (value: unknown): Checked<number> =>
+  optional(value, (v) => {
+    const n =
+      typeof v === "string" && /^\d{1,3}$/.test(v.trim()) ? Number(v) : v;
+    return typeof n === "number" &&
+      Number.isInteger(n) &&
+      n >= 1 &&
+      n <= TALI_AGENDA_MAX_DAYS
+      ? n
+      : INVALID;
+  });
+
+/**
+ * The arguments the model wrote, as an object. Null when they are not JSON or
+ * not an object. No arguments at all is an empty object.
+ */
+export const parseToolArguments = (
+  raw: string | null | undefined,
+): Record<string, unknown> | null => {
+  if (!raw || !raw.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Validates the arguments of a call against its tool. Null when one is
+ * malformed or a required one is missing. Fields a tool does not take are
+ * ignored: they cannot change what it reads.
+ */
+export const validateToolArgs = (
+  name: TaliToolName,
+  raw: Record<string, unknown>,
+): TaliToolArgs | null => {
+  const fields = {
+    status: status(raw.status),
+    applicationId: uuid(raw.applicationId),
+    noteId: uuid(raw.noteId),
+    interviewId: uuid(raw.interviewId),
+    days: days(raw.days),
+  };
+  const valid = <K extends keyof typeof fields>(...keys: K[]) =>
+    keys.every((key) => fields[key] !== INVALID);
+  const pick = <K extends keyof TaliToolArgs>(
+    ...keys: K[]
+  ): Pick<TaliToolArgs, K> => {
+    const args: Pick<TaliToolArgs, K> = {} as Pick<TaliToolArgs, K>;
+    for (const key of keys) {
+      const value = fields[key];
+      if (value !== undefined) (args as Record<string, unknown>)[key] = value;
+    }
+    return args;
+  };
+
+  switch (name) {
+    case TaliToolName.LIST_APPLICATIONS:
+      return valid("status") ? pick("status") : null;
+    case TaliToolName.GET_APPLICATION:
+      return valid("applicationId") && fields.applicationId
+        ? pick("applicationId")
+        : null;
+    case TaliToolName.GET_PROFILE_CV:
+      return {};
+    case TaliToolName.LIST_NOTES:
+      return valid("applicationId") ? pick("applicationId") : null;
+    case TaliToolName.GET_NOTE:
+      return valid("noteId") && fields.noteId ? pick("noteId") : null;
+    case TaliToolName.LIST_AGENDA:
+      return valid("days") ? pick("days") : null;
+    case TaliToolName.GET_SIMULATION_DEBRIEF: {
+      if (!valid("applicationId", "interviewId")) return null;
+      // Exactly one of the two.
+      if (Boolean(fields.applicationId) === Boolean(fields.interviewId)) {
+        return null;
+      }
+      return pick("applicationId", "interviewId");
+    }
+    default:
+      return null;
+  }
+};

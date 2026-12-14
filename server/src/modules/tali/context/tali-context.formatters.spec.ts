@@ -4,6 +4,7 @@ import type { user_cv } from "@entities/userCV.entity";
 import {
   applicationLabel,
   formatApplicationContext,
+  formatApplicationsListContext,
   formatOfferContext,
   formatProfileCvContext,
   TALI_APPLICATION_CONTEXT_CHARS,
@@ -22,6 +23,49 @@ const app = (patch: Partial<application> = {}) =>
   }) as unknown as application;
 
 describe("Tali context formatters", () => {
+  describe("formatApplicationsListContext", () => {
+    it("lists each application with its id, job, status and dates", () => {
+      const text = formatApplicationsListContext([
+        app({
+          status: "interview" as any,
+          interview_at: new Date("2026-12-20T09:00:00.000Z"),
+          applied_at: new Date("2026-12-01T09:00:00.000Z"),
+        }),
+        app({
+          application_id: "a2",
+          company_name: null as any,
+          job_title: null as any,
+          offer_details: null,
+          status: "sent" as any,
+          interview_at: null,
+          applied_at: "not a date" as any,
+        }),
+      ]);
+
+      expect(text).toContain("Applications (2");
+      expect(text).toContain(
+        "- id: a1 | Product Manager — Qonto | status: interview | interview: 2026-12-20T09:00:00.000Z | applied: 2026-12-01T09:00:00.000Z",
+      );
+      expect(text).toContain("- id: a2 | untitled | status: sent");
+      expect(text).not.toContain("not a date");
+    });
+
+    it("says so when nothing matches", () => {
+      expect(formatApplicationsListContext([])).toBe("No application matches.");
+    });
+
+    it("stops at 30 applications and says how many are left", () => {
+      const many = Array.from({ length: 33 }, (_, i) =>
+        app({ application_id: `a${i}` }),
+      );
+
+      const text = formatApplicationsListContext(many);
+
+      expect(text.match(/^- id:/gm)).toHaveLength(30);
+      expect(text).toContain("…and 3 more.");
+    });
+  });
+
   describe("applicationLabel", () => {
     it("joins the job and the company", () => {
       expect(applicationLabel(app())).toBe("Product Manager — Qonto");

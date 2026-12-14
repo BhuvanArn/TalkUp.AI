@@ -246,6 +246,55 @@ describe("TaliContextService", () => {
     expect(block.text).toContain("Qonto interview");
   });
 
+  it("read: an agenda of another length, for a tool", async () => {
+    await service.read(USER, { kind: "agenda" }, { agendaDays: 7 });
+
+    const [, from, to] = agenda.listForRange.mock.calls[0];
+    expect(to.getTime() - from.getTime()).toBe(7 * 24 * 60 * 60 * 1000);
+  });
+
+  it("read: throws a 404 for what it cannot read, where resolve skips", async () => {
+    applications.findOwnedForRead.mockRejectedValue(
+      new NotFoundException("Application not found."),
+    );
+
+    await expect(
+      service.read(USER, { kind: "application", id: APP }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it.each([
+    ["application", APP, { company: "Qonto" }],
+    ["offer", APP, { company: "Qonto" }],
+    ["notes", APP, { company: "Qonto" }],
+    ["notes", undefined, {}],
+    ["note", NOTE, { title: "Qonto prep" }],
+  ])("%s: labelled for the tools from the database", async (kind, id, meta) => {
+    const block = await service.read(USER, id ? { kind, id } : { kind });
+
+    expect(block.meta).toEqual(meta);
+  });
+
+  it("labels by the company of the offer when the application has none", async () => {
+    applications.findOwnedRaw.mockResolvedValue({
+      ...application,
+      company_name: null,
+      offer_details: { company_name: "Alan" },
+    });
+
+    const block = await service.read(USER, { kind: "offer", id: APP });
+
+    expect(block.meta).toEqual({ company: "Alan" });
+  });
+
+  it("labels a note without a title with nothing", async () => {
+    notes.findOne.mockResolvedValue({ title: "", content: "" });
+
+    const block = await service.read(USER, { kind: "note", id: NOTE });
+
+    expect(block.meta).toEqual({});
+  });
+
   it("simulation: the latest interview of an application", async () => {
     interviews.latestInterviewIdForApplication.mockResolvedValue(INTERVIEW);
 

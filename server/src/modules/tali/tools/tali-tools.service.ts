@@ -1,0 +1,178 @@
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+
+import type { TaliToolPart } from "@entities/taliMessage.entity";
+
+import { ApplicationsService } from "../../applications/applications.service";
+import {
+  TaliContextBlock,
+  TaliContextService,
+} from "../context/tali-context.service";
+import { formatApplicationsListContext } from "../context/tali-context.formatters";
+import { TaliContextKind } from "../dto/postMessage.dto";
+import type { TaliLlmToolCall } from "../tali-llm.service";
+import { formatTaliToolOutput, taliToolError } from "../tali-prompt";
+import {
+  isTaliToolName,
+  parseToolArguments,
+  TALI_AGENDA_DEFAULT_DAYS,
+  TALI_TOOL_LABEL_KEYS,
+  TaliToolArgs,
+  TaliToolName,
+  validateToolArgs,
+} from "./tali-tools";
+
+/** A note title shown in a label stays short. */
+const LABEL_TITLE_MAX_CHARS = 80;
+
+/** What a tool call gave. */
+export interface TaliToolOutcome {
+  /**
+   * The tool and its label, as shown and stored. Null for a tool that does
+   * not exist: the model's text is never shown or stored.
+   */
+  part: TaliToolPart | null;
+  ok: boolean;
+  /** What goes back to the model: a <data> block, or `{"error":…}`. */
+  output: string;
+}
+
+/**
+ * Runs Tali's read tools for the caller.
+ *
+ * The user is the session's, never the model's. The model's arguments are
+ * validated (UUIDs, bounds) and every read goes through the owner-checked
+ * readers of the context. A failure is handed back to the model as
+ * `{"error":…}`: it never throws, so a tool cannot break the stream. The label
+ * is built from the database, never from the arguments.
+ */
+@Injectable()
+export class TaliToolsService {
+  private readonly logger = new Logger(TaliToolsService.name);
+
+  constructor(
+    private readonly context: TaliContextService,
+    private readonly applications: ApplicationsService,
+  ) {}
+
+  async execute(
+    userId: string,
+    call: TaliLlmToolCall,
+  ): Promise<TaliToolOutcome> {
+    const name = call.function.name;
+    if (!isTaliToolName(name)) {
+      return { part: null, ok: false, output: taliToolError("unknown_tool") };
+    }
+
+    const part: TaliToolPart = {
+      tool: name,
+      labelKey: TALI_TOOL_LABEL_KEYS[name],
+    };
+    const raw = parseToolArguments(call.function.arguments);
+    const args = raw ? validateToolArgs(name, raw) : null;
+    if (!args) {
+      return { part, ok: false, output: taliToolError("invalid_arguments") };
+    }
+
+    try {
+      const block = await this.run(userId, name, args);
+      const labelParams = this.labelParams(name, block);
+      const read: TaliToolPart = { ...part };
+      if (Object.keys(labelParams).length) read.labelParams = labelParams;
+      // What was read, as a context element the web can show or add again.
+      // A list of applications is not one.
+      if (name !== TaliToolName.LIST_APPLICATIONS) {
+        read.target = block.id
+          ? { kind: block.kind, id: block.id }
+          : { kind: block.kind };
+      }
+      return {
+        part: read,
+        ok: true,
+        output: formatTaliToolOutput(name, block),
+      };
+    } catch (error) {
+      const notFound = error instanceof NotFoundException;
+      // The tool and the error type only: never an id, never data.
+      this.logger.warn(`Tali tool ${name} failed: ${(error as Error).name}`);
+      return {
+        part,
+        ok: false,
+        output: taliToolError(notFound ? "not_found" : "unavailable"),
+      };
+    }
+  }
+
+  private async run(
+    userId: string,
+    name: TaliToolName,
+    args: TaliToolArgs,
+  ): Promise<TaliContextBlock> {
+    switch (name) {
+      case TaliToolName.LIST_APPLICATIONS: {
+        const all = await this.applications.listForUser(userId);
+        const apps = args.status
+          ? all.filter((app) => app.status === args.status)
+          : all;
+        return {
+          kind: TaliContextKind.APPLICATION,
+          label: "",
+          text: formatApplicationsListContext(apps),
+        };
+      }
+      case TaliToolName.GET_APPLICATION:
+        return this.context.read(userId, {
+          kind: TaliContextKind.APPLICATION,
+          id: args.applicationId,
+        });
+      case TaliToolName.GET_PROFILE_CV:
+        return this.context.read(userId, { kind: TaliContextKind.CV });
+      case TaliToolName.LIST_NOTES:
+        return this.context.read(
+          userId,
+          args.applicationId
+            ? { kind: TaliContextKind.NOTES, id: args.applicationId }
+            : { kind: TaliContextKind.NOTES },
+        );
+      case TaliToolName.GET_NOTE:
+        return this.context.read(userId, {
+          kind: TaliContextKind.NOTE,
+          id: args.noteId,
+        });
+      case TaliToolName.LIST_AGENDA:
+        return this.context.read(
+          userId,
+          { kind: TaliContextKind.AGENDA },
+          { agendaDays: args.days ?? TALI_AGENDA_DEFAULT_DAYS },
+        );
+      case TaliToolName.GET_SIMULATION_DEBRIEF:
+        // The reader takes an application id (its latest simulation) or an
+        // interview id; validation let exactly one through.
+        return this.context.read(userId, {
+          kind: TaliContextKind.SIMULATION,
+          id: args.applicationId ?? args.interviewId,
+        });
+      default:
+        throw new NotFoundException("Unknown tool.");
+    }
+  }
+
+  /** `{company}` or `{title}`, from the database; empty when unknown. */
+  private labelParams(
+    name: TaliToolName,
+    block: TaliContextBlock,
+  ): Record<string, string> {
+    const meta = block.meta ?? {};
+    switch (name) {
+      case TaliToolName.GET_APPLICATION:
+      case TaliToolName.LIST_NOTES:
+      case TaliToolName.GET_SIMULATION_DEBRIEF:
+        return meta.company ? { company: meta.company } : {};
+      case TaliToolName.GET_NOTE:
+        return meta.title
+          ? { title: meta.title.slice(0, LABEL_TITLE_MAX_CHARS) }
+          : {};
+      default:
+        return {};
+    }
+  }
+}

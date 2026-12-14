@@ -119,6 +119,114 @@ describe("TaliLlmService", () => {
     expect(JSON.stringify(events)).not.toContain("private");
   });
 
+  it("offers no tools unless it is given some", async () => {
+    mockCreate.mockResolvedValue(chunks());
+
+    await collect(service);
+
+    expect(mockCreate.mock.calls[0][0]).not.toHaveProperty("tools");
+    expect(mockCreate.mock.calls[0][0]).not.toHaveProperty("tool_choice");
+  });
+
+  it("offers the tools it is given, the model choosing", async () => {
+    mockCreate.mockResolvedValue(chunks());
+    const tools = [
+      {
+        type: "function" as const,
+        function: {
+          name: "get_profile_cv" as any,
+          description: "Read the CV.",
+          parameters: { type: "object", properties: {} },
+        },
+      },
+    ];
+
+    for await (const _ of service.stream(
+      [{ role: "user", content: "Hi" }],
+      new AbortController().signal,
+      tools,
+    )) {
+      // drained
+    }
+
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({
+      tools,
+      tool_choice: "auto",
+      stream: true,
+    });
+  });
+
+  it("puts the streamed pieces of tool calls together and yields them once, at the end", async () => {
+    mockCreate.mockResolvedValue(
+      chunks(
+        { choices: [{ delta: { content: "Let me look." } }] },
+        {
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  {
+                    index: 1,
+                    id: "call-b",
+                    function: { name: "get_note", arguments: '{"noteId":' },
+                  },
+                  {
+                    index: 0,
+                    id: "call-a",
+                    function: { name: "get_profile_cv", arguments: "" },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+        {
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  { index: 1, function: { arguments: '"n1"}' } },
+                  { index: 2, function: { name: "list_agenda" } },
+                ],
+              },
+            },
+          ],
+        },
+        {
+          choices: [{ delta: {}, finish_reason: "tool_calls" }],
+          x_groq: { usage: { prompt_tokens: 50, completion_tokens: 20 } },
+        },
+      ),
+    );
+
+    const events = await collect(service);
+
+    expect(events).toEqual([
+      { text: "Let me look." },
+      { usage: { in: 50, out: 20 } },
+      {
+        toolCalls: [
+          {
+            id: "call-a",
+            type: "function",
+            function: { name: "get_profile_cv", arguments: "" },
+          },
+          {
+            id: "call-b",
+            type: "function",
+            function: { name: "get_note", arguments: '{"noteId":"n1"}' },
+          },
+          // No id sent: one is made up, so its result can be matched.
+          {
+            id: "call_2",
+            type: "function",
+            function: { name: "list_agenda", arguments: "" },
+          },
+        ],
+      },
+    ]);
+  });
+
   it("fails when the provider reports it stopped early", async () => {
     mockCreate.mockResolvedValue(
       chunks(

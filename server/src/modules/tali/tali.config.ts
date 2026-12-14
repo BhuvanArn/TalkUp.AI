@@ -70,3 +70,18 @@ export function loadTaliDailyTokenBudget(): number {
 
 /** Token estimate when the provider gave no usage: about 4 characters each. */
 export const estimateTokens = (chars: number): number => Math.ceil(chars / 4);
+
+/**
+ * Rounds of tool calls per reply. After the last one the model is called once
+ * more without tools, which forces it to answer.
+ */
+export const TALI_MAX_TOOL_ROUNDS = 4;
+
+/**
+ * Tool calls run per round. The model may ask for more at once: the extra
+ * ones are answered with an error and neither run, shown nor stored.
+ */
+export const TALI_MAX_TOOL_CALLS_PER_ROUND = 5;
+
+/** Cap on what a tool hands back to the model, its <data> tags left out. */
+export const TALI_TOOL_OUTPUT_MAX_CHARS = 6000;

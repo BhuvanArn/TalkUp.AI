@@ -3,16 +3,43 @@ import { Injectable } from "@nestjs/common";
 import { getGroqClient, getGroqModel } from "@common/utils/groqExtraction";
 
 import { TALI_GROQ_TIMEOUT_MS, TALI_MAX_OUTPUT_TOKENS } from "./tali.config";
+import type { TaliToolDefinition } from "./tools/tali-tools";
 
-export interface TaliLlmMessage {
-  role: "system" | "user" | "assistant";
-  content: string;
+/** A tool call the model wrote. Its arguments are untrusted JSON text. */
+export interface TaliLlmToolCall {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
 }
 
-/** A piece of the reply, or the real token usage sent with the last chunk. */
+export type TaliLlmMessage =
+  | { role: "system" | "user"; content: string }
+  /**
+   * A reply. With `tool_calls`, a round that ended in tool calls, sent back
+   * with their results; its content is then null when it had no text.
+   */
+  | {
+      role: "assistant";
+      content: string | null;
+      tool_calls?: TaliLlmToolCall[];
+    }
+  | { role: "tool"; tool_call_id: string; content: string };
+
+/**
+ * A piece of the reply, the real token usage sent with the last chunk, or —
+ * once the round is over — the tools the model asked for.
+ */
 export interface TaliLlmEvent {
   text?: string;
   usage?: { in: number; out: number };
+  toolCalls?: TaliLlmToolCall[];
+}
+
+/** Tool calls arrive in pieces, keyed by their index in the round. */
+interface PendingToolCall {
+  id: string;
+  name: string;
+  arguments: string;
 }
 
 /**
@@ -31,20 +58,26 @@ export class TaliLlmService {
   }
 
   /**
-   * Streams a reply. Aborting ends the iteration, or rejects with
+   * Streams one round of a reply. Aborting ends the iteration, or rejects with
    * `APIUserAbortError` before the first chunk.
-   * Only `delta.content` is read: the model's reasoning is never read, kept or
-   * passed on.
+   * Only `delta.content` and `delta.tool_calls` are read: the model's
+   * reasoning is never read, kept or passed on.
+   *
+   * With `tools`, the model may end the round with tool calls instead of, or
+   * after, some text: they are put together from their streamed pieces and
+   * yielded once, when the stream ends. Without `tools` it can only answer.
    */
   async *stream(
     messages: TaliLlmMessage[],
     signal: AbortSignal,
+    tools?: TaliToolDefinition[],
   ): AsyncGenerator<TaliLlmEvent> {
     const model = this.model();
     const stream = await getGroqClient().chat.completions.create(
       {
         model,
         messages,
+        ...(tools?.length ? { tools, tool_choice: "auto" as const } : {}),
         temperature: 0.6,
         max_completion_tokens: TALI_MAX_OUTPUT_TOKENS,
         stream: true,
@@ -57,12 +90,28 @@ export class TaliLlmService {
       { signal, timeout: TALI_GROQ_TIMEOUT_MS, maxRetries: 1 },
     );
 
+    const pending = new Map<number, PendingToolCall>();
     for await (const chunk of stream) {
       if (chunk.x_groq?.error) {
         throw new Error("The provider stopped the stream early.");
       }
-      const text = chunk.choices?.[0]?.delta?.content;
+      const delta = chunk.choices?.[0]?.delta;
+      const text = delta?.content;
       if (text) yield { text };
+
+      for (const piece of delta?.tool_calls ?? []) {
+        const call = pending.get(piece.index) ?? {
+          id: "",
+          name: "",
+          arguments: "",
+        };
+        if (piece.id && !call.id) call.id = piece.id;
+        if (piece.function?.name && !call.name) call.name = piece.function.name;
+        if (piece.function?.arguments) {
+          call.arguments += piece.function.arguments;
+        }
+        pending.set(piece.index, call);
+      }
 
       const usage = chunk.x_groq?.usage;
       if (usage) {
@@ -70,6 +119,19 @@ export class TaliLlmService {
           usage: { in: usage.prompt_tokens, out: usage.completion_tokens },
         };
       }
+    }
+
+    if (pending.size) {
+      yield {
+        toolCalls: [...pending.entries()]
+          .sort(([a], [b]) => a - b)
+          .map(([index, call]) => ({
+            // Results are matched to calls by id: one must exist.
+            id: call.id || `call_${index}`,
+            type: "function" as const,
+            function: { name: call.name, arguments: call.arguments },
+          })),
+      };
     }
   }
 }
