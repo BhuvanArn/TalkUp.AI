@@ -140,10 +140,12 @@ const inlineText = (node: Node): string => {
 
 const tidy = (text: string) => text.replace(/[ \t]*\n[ \t]*/g, '\n').trim();
 
-const prefixLines = (text: string, first: string, others: string) =>
+// `blank`: what an empty line gets. A list leaves it empty; a quote marks it,
+// or a blank line inside a quoted code block would end the quote.
+const prefixLines = (text: string, first: string, others: string, blank = '') =>
   text
     .split('\n')
-    .map((line, i) => (i === 0 ? first + line : line ? others + line : line))
+    .map((line, i) => (i === 0 ? first + line : line ? others + line : blank))
     .join('\n');
 
 const listText = (list: Element): string =>
@@ -165,7 +167,7 @@ const blockText = (block: Element): string => {
       return listText(block);
     case 'BLOCKQUOTE':
       return blocksOf(block)
-        .map((text) => prefixLines(text, '> ', '> '))
+        .map((text) => prefixLines(text, '> ', '> ', '>'))
         .join('\n>\n');
     default:
       return tidy(inlineText(block));

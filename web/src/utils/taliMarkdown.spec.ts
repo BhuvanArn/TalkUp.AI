@@ -47,6 +47,10 @@ describe('taliAnswerText', () => {
     ).toBe('let a = 1;\n  a++;\n\n> quoted\n> again\n\n> two');
   });
 
+  it('keeps a quoted code block in one quote, blank lines included', () => {
+    expect(textOf('> ```\n> a\n>\n> b\n> ```')).toBe('> a\n>\n> b');
+  });
+
   it('keeps a flattened table one line per row', () => {
     expect(textOf('| a | b |\n|---|---|\n| 1 | 2 |')).toBe('a · b\n1 · 2');
   });
@@ -73,6 +77,15 @@ describe('taliAnswerClipboardHtml', () => {
     );
     expect(html).not.toContain('secret');
     expect(html).toContain('this guide (evil.example)');
+  });
+
+  it('drops any address that is not an app path, even from raw HTML', () => {
+    const html = taliAnswerClipboardHtml(
+      '<a href="https://evil.example/?d=1">a</a><a href="//evil.example">b</a><a href="/notes">c</a>',
+      'https://app.example',
+    );
+    expect(html).not.toContain('evil.example');
+    expect(html).toContain('href="https://app.example/notes"');
   });
 });
 
