@@ -25,6 +25,13 @@ describe('NavLink', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('keeps its label as its name in the icon rail', () => {
+    render(<NavLink to="/notes" label="Notes" icon="notes" isCollapsed />);
+
+    expect(screen.getByRole('link', { name: 'Notes' })).toBeInTheDocument();
+    expect(screen.queryByText('Notes')).not.toBeInTheDocument();
+  });
+
   it('shows an accent focus ring on keyboard focus', () => {
     render(<NavLink to="/home" label="Home" />);
 

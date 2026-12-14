@@ -35,13 +35,6 @@ export const rootNavigationContext: NavigationContext = {
       showInNav: true,
       order: 3,
     },
-    {
-      to: '/ai-chat',
-      labelKey: 'navigation.assistant',
-      icon: 'chat',
-      showInNav: true,
-      order: 4,
-    },
   ],
 };
 

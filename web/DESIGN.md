@@ -185,11 +185,22 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 ### Navigation and shell
 
 - Sidebar: `bg-surface-sidebar border-r border-border`; selected item `bg-surface-sidebar-active`; hover is subtle.
-- The selected nav icon switching to its filled variant, and "Ask Tali" at the top of the nav, are Figma decisions not implemented yet (backlog).
+- The selected nav icon switching to its filled variant is a Figma decision not implemented yet (backlog).
+- "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
+- Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
+
+### Tali's panel (`organisms/chatbot/ChatWidget`)
+
+- From `lg` (1024 px), Tali is a third column of the shell, `27rem` (432 px) wide, that **pushes** the page instead of covering it. While it is open the nav folds into its rail (and gets its own state back on close, unless the user changed it meanwhile), and the page sits in a bordered window: `my-2`, `rounded-card` (12 px), `border-border`, on the `surface-sidebar` shell.
+- Below `lg` it slides over the page from the right, 432 px wide, full width on a phone.
+- Open, close and push animate together in 240 ms `ease-out`; none under reduced motion.
+- The header hides Tali with a double chevron (`caret-double-right`, "Hide Tali" / "Masquer Tali"), not a cross: the panel moves aside, the conversation stays.
+- No floating button and no overlay on desktop. Escape closes Tali only from inside it; focus goes to the field on open and back to "Ask Tali" on close. The conversation is kept between two openings.
+- Pistes and decision: `docs/design/pistes/tali-panneau/`.
 
 ### Tali's avatar (`atoms/tali-avatar`)
 
-- Three sizes, each drawn on its own: 56 (welcome, floating button), 32 (window header), 24 (beside a message). No other size; the cheeks are dropped at 24.
+- Three sizes, each drawn on its own: 56 (welcome), 32 (panel header), 24 (beside a message, "Ask Tali"). No other size; the cheeks are dropped at 24.
 - `accent` tile, `on-accent` face: it follows the theme and the organization view through the tokens, never a hex.
 - Decorative (`aria-hidden`): the text around it names Tali. Its name is `TALI_NAME`, not a locale key.
 - At most one avatar per screen moves on its own (`idle`); the others only react to a state change. Under reduced motion it changes face without moving.

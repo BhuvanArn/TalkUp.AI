@@ -1,5 +1,6 @@
 import { changeLanguage } from '@/i18n';
-import { act, render, screen } from '@testing-library/react';
+import useTaliStore from '@/stores/useTaliStore';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +8,8 @@ import { Route } from './__root';
 
 const routerStateMock = vi.fn();
 const useAuthStatusMock = vi.fn();
+const useAuthMock = vi.fn(() => ({ isAuthenticated: false }));
+const emitAuthMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => <div data-testid="outlet" />,
@@ -29,7 +32,35 @@ vi.mock('@/hooks/auth/useServices', () => ({
 }));
 
 vi.mock('@/components/organisms/sidebar', () => ({
-  default: () => <div data-testid="sidebar" />,
+  default: ({
+    isCollapsed,
+    setIsCollapsed,
+    askTali,
+    framed,
+    inert,
+  }: {
+    isCollapsed: boolean;
+    setIsCollapsed: (collapsed: boolean) => void;
+    askTali?: boolean;
+    framed?: boolean;
+    inert?: boolean;
+  }) => (
+    <div
+      data-testid="sidebar"
+      data-collapsed={String(isCollapsed)}
+      data-ask-tali={String(!!askTali)}
+      data-framed={String(!!framed)}
+      data-inert={String(!!inert)}
+    >
+      <button type="button" onClick={() => setIsCollapsed(!isCollapsed)}>
+        toggle nav
+      </button>
+    </div>
+  ),
+}));
+
+vi.mock('@/components/organisms/chatbot/ChatWidget', () => ({
+  ChatWidget: () => <div data-testid="tali-panel" />,
 }));
 
 vi.mock('@/components/organisms/landing-nav', () => ({
@@ -37,7 +68,11 @@ vi.mock('@/components/organisms/landing-nav', () => ({
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ isAuthenticated: false }),
+  useAuth: () => useAuthMock(),
+}));
+
+vi.mock('@/utils/authEmitter', () => ({
+  emit: (v: boolean) => emitAuthMock(v),
 }));
 
 vi.mock('@/contexts/NavigationContext', () => ({
@@ -69,6 +104,7 @@ describe('RootComponent not-found shell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAuthStatusMock.mockReturnValue({ data: undefined, isLoading: true });
+    useAuthMock.mockReturnValue({ isAuthenticated: false });
   });
 
   it('hides the sidebar for an anonymous visitor', () => {
@@ -156,6 +192,12 @@ describe('RootComponent not-found shell', () => {
     render(<RootComponent />);
     expect(screen.getByTestId('sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('not-found')).toHaveTextContent('authed');
+    // The same shell as the app: Tali is there too.
+    expect(screen.getByTestId('tali-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar')).toHaveAttribute(
+      'data-ask-tali',
+      'true',
+    );
   });
 
   it('leaves a matched app route on the normal sidebar shell', () => {
@@ -167,10 +209,100 @@ describe('RootComponent not-found shell', () => {
       data: { isAuthenticated: true },
       isLoading: false,
     });
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
     render(<RootComponent />);
     expect(screen.getByTestId('sidebar')).toBeInTheDocument();
     expect(screen.getByTestId('outlet')).toBeInTheDocument();
     expect(screen.queryByTestId('not-found')).not.toBeInTheDocument();
+    expect(screen.getByTestId('tali-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('sidebar')).toHaveAttribute(
+      'data-ask-tali',
+      'true',
+    );
+  });
+
+  // Chatting signed out would 401 and bounce to /login.
+  it('offers no Tali on an app route while signed out', () => {
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname: '/applications' },
+    });
+    render(<RootComponent />);
+    expect(screen.queryByTestId('tali-panel')).not.toBeInTheDocument();
+    expect(screen.getByTestId('sidebar')).toHaveAttribute(
+      'data-ask-tali',
+      'false',
+    );
+  });
+
+  // A broken in-app link: the 404 swaps the auth query's key and waits for it.
+  // Waiting inside the same shell keeps Tali mounted, so its conversation and
+  // the nav's state survive.
+  it('keeps the shell and Tali from an app page to a 404 and back', () => {
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname: '/applications' },
+    });
+    const { rerender } = render(<RootComponent />);
+    const tali = screen.getByTestId('tali-panel');
+
+    routerStateMock.mockReturnValue(notFoundState);
+    useAuthStatusMock.mockReturnValue({ data: undefined, isLoading: true });
+    rerender(<RootComponent />);
+    expect(screen.getByTestId('not-found-pending')).toBeInTheDocument();
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    rerender(<RootComponent />);
+    expect(screen.getByTestId('not-found')).toHaveTextContent('authed');
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname: '/applications' },
+    });
+    rerender(<RootComponent />);
+    expect(screen.getByTestId('outlet')).toBeInTheDocument();
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+  });
+
+  // Loaded straight on a 404, no guard has run: AuthContext says signed out
+  // while the query says signed in. The root tells AuthContext, as guards do,
+  // so the sidebar shows the signed-in nav beside "Ask Tali".
+  it('signs AuthContext in when a 404 is loaded while signed in', () => {
+    routerStateMock.mockReturnValue(notFoundState);
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    render(<RootComponent />);
+    expect(emitAuthMock).toHaveBeenCalledWith(true);
+  });
+
+  it('leaves AuthContext alone on a 404 when it already agrees', () => {
+    routerStateMock.mockReturnValue(notFoundState);
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
+    render(<RootComponent />);
+
+    useAuthMock.mockReturnValue({ isAuthenticated: false });
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: false },
+      isLoading: false,
+    });
+    render(<RootComponent />);
+    expect(emitAuthMock).not.toHaveBeenCalled();
   });
 
   it('leaves a matched public route on the public shell', () => {
@@ -186,6 +318,110 @@ describe('RootComponent not-found shell', () => {
     expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
     expect(screen.getByTestId('outlet')).toBeInTheDocument();
     expect(screen.queryByTestId('not-found')).not.toBeInTheDocument();
+  });
+});
+
+describe('RootComponent with Tali open', () => {
+  const appRoute = {
+    matches: [{ status: 'success' }],
+    location: { pathname: '/applications' },
+  };
+  // A viewport that can cross 1024 px: `resize` fires the change listeners.
+  let wideNow = true;
+  const listeners = new Set<() => void>();
+  const matchMediaAt = (wide: boolean) => {
+    wideNow = wide;
+    return vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          get matches() {
+            return query.includes('min-width') ? wideNow : false;
+          },
+          media: query,
+          addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+          removeEventListener: (_: string, cb: () => void) =>
+            listeners.delete(cb),
+        }) as unknown as MediaQueryList,
+    );
+  };
+  const resize = (wide: boolean) =>
+    act(() => {
+      wideNow = wide;
+      listeners.forEach((cb) => cb());
+    });
+
+  beforeEach(() => {
+    routerStateMock.mockReturnValue(appRoute);
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+  });
+  afterEach(() => {
+    // Close Tali while the router mock still answers: the shell re-renders.
+    act(() => useTaliStore.setState({ isOpen: false }));
+    vi.mocked(window.matchMedia).mockRestore?.();
+  });
+
+  const sidebar = () => screen.getByTestId('sidebar');
+  const shell = () => sidebar().parentElement!;
+
+  it('pushes the page, frames it and folds the nav, then restores the nav', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    expect(shell()).not.toHaveAttribute('data-tali');
+
+    act(() => useTaliStore.getState().open());
+    expect(shell()).toHaveAttribute('data-tali', 'open');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+    expect(sidebar()).toHaveAttribute('data-framed', 'true');
+    expect(screen.getByRole('main')).toHaveClass('rounded-card');
+
+    act(() => useTaliStore.getState().close());
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    expect(sidebar()).toHaveAttribute('data-framed', 'false');
+  });
+
+  it('keeps the nav as the user set it while Tali was open', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    act(() => useTaliStore.getState().open());
+    fireEvent.click(screen.getByRole('button', { name: 'toggle nav' }));
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+
+    act(() => useTaliStore.getState().close());
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+  });
+
+  it('leaves the nav alone below 1024 px, and puts the page out of reach behind Tali', () => {
+    matchMediaAt(false);
+    render(<RootComponent />);
+    act(() => useTaliStore.getState().open());
+    expect(shell()).not.toHaveAttribute('data-tali');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    expect(sidebar()).toHaveAttribute('data-inert', 'true');
+    expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
+
+    act(() => useTaliStore.getState().close());
+    expect(sidebar()).toHaveAttribute('data-inert', 'false');
+    expect(screen.getByRole('main')).not.toHaveAttribute('inert');
+  });
+
+  it('follows the viewport across 1024 px while Tali is open', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    act(() => useTaliStore.getState().open());
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+
+    resize(false);
+    expect(shell()).not.toHaveAttribute('data-tali');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+
+    resize(true);
+    expect(shell()).toHaveAttribute('data-tali', 'open');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
   });
 });
 

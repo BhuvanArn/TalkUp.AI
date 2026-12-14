@@ -46,7 +46,7 @@ Surface modes (from `taste.md`): most of TalkUp is **Operate** (app screens). La
 
 ## 4. Personas: Tali and Sophie
 
-- **Tali** is the coach (name validated at the seminar: "Tali est bien pour le moment"). Blue squircle smiley avatar, with states. Entry: "Ask Tali" at the top of the nav (desktop), a Tali tab (mobile). Opens a **right column that pushes the page**, never a floating bubble that covers content. Tali **acts** on the site (rename an application, add to agenda): replies are action receipts with **Undo** for reversible actions and **Confirm** for side effects; the changed object is highlighted in the page. None of this is in the code yet: backlog G1/G2/G6/B. See `ai-assistant-ux.md`.
+- **Tali** is the coach (name validated at the seminar: "Tali est bien pour le moment"). Blue squircle smiley avatar, with states. Entry: "Ask Tali" at the top of the nav (desktop), a Tali tab (mobile). Opens a **right column that pushes the page**, never a floating bubble that covers content. Tali **acts** on the site (rename an application, add to agenda): replies are action receipts with **Undo** for reversible actions and **Confirm** for side effects; the changed object is highlighted in the page. The avatar, the welcome (G6), the pushing column and "Ask Tali" (G2/B/G7, part of G1) are in the code: `web/DESIGN.md` § "Tali's panel". The action receipts are not yet (backlog G2 Action receipts). See `ai-assistant-ux.md`.
 - **Sophie** is the AI recruiter in simulations. Distinct name, distinct role: never mix the two voices.
 - The old blue→green gradient chat bubble, the "TalkUp AI" header and "Powered by" are gone. Do not bring them back.
 

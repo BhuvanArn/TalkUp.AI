@@ -76,7 +76,7 @@ Always: state what changed, a time window for Undo if any, and an activity log t
 
 ## 8. Tali specifics (target design, backlog)
 
-Not in the code yet (backlog G1, G2, G6, B): treat as Figma-sourced when a task touches them.
+In the code since #237: the avatar and its states, the welcome (G6), the column that pushes the page and "Ask Tali" (G2/B/G7, part of G1); see `web/DESIGN.md` § "Tali's panel" and the pistes in `docs/design/pistes/tali-avatar-accueil/` and `tali-panneau/`. Still Figma-only: the action receipts (backlog "G2 Action receipts") and the rest of G1.
 - Avatar: blue squircle smiley, states (idle, thinking, acting, happy). « on revient aux smiley, on a ajouté un layer "Avatar bot" avec des états ».
 - Panel title "New chat with Tali", expand / collapse, composer with attach and send.
 - On marketing pages, Tali appears as a speech card commenting on the product, not as a chatbot.

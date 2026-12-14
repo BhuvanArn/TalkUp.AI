@@ -1,14 +1,17 @@
-import { TaliAvatar } from '@/components/atoms/tali-avatar';
+import { TALI_NAME } from '@/components/atoms/tali-avatar';
 import {
   ChatWindow,
   Message,
   MessageText,
 } from '@/components/organisms/chatbot/ChatWindow';
 import { useChatContext } from '@/hooks/ui/useChatContext';
-import { useDragFAB } from '@/hooks/ui/useDragFAB';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import { sendChatMessage } from '@/services/ai/http';
 import { ChatHistoryItem } from '@/services/ai/types';
+import useTaliStore, {
+  TALI_PANEL_ID,
+  TALI_TRIGGER_ID,
+} from '@/stores/useTaliStore';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -16,19 +19,21 @@ import { useTranslation } from 'react-i18next';
 // (the server also caps history), while giving the model enough to stay coherent.
 const HISTORY_LIMIT = 10;
 
-// How long Tali's wink lasts when the pointer reaches the open button.
-const WINK_MS = 560;
-
 /**
  * ChatWidget
  *
- * Tali, the interview coach, mounted app-wide for signed-in users. Until the
- * assistant gets its column and its nav entry (backlog G1/G2), it opens from a
- * draggable button that is Tali's own face.
+ * Tali, the interview coach, mounted app-wide for signed-in users (backlog
+ * G2). From 1024 px it is the right-hand column of the app shell, which pushes
+ * the page aside instead of covering it; below that it slides over the page,
+ * full screen on a phone. "Ask Tali" in the nav opens it (G1).
+ *
+ * The panel stays mounted while closed, hidden, so the conversation and the
+ * field keep their content between two openings.
  */
 export const ChatWidget = () => {
   const { t } = useTranslation('app');
-  const [isOpen, setIsOpen] = useState(false);
+  const isOpen = useTaliStore((s) => s.isOpen);
+  const close = useTaliStore((s) => s.close);
   // The page the widget is on right now — sent as grounding context so the
   // assistant can answer about what the user is looking at.
   const pageContext = useChatContext();
@@ -42,20 +47,13 @@ export const ChatWidget = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [winking, setWinking] = useState(false);
 
-  const fabRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // Monotonic counter for message ids — avoids duplicate React keys when a user
   // message and its AI reply land in the same millisecond.
   const msgId = useRef(0);
   // Guards against setting state after unmount when a reply resolves late.
   const mounted = useRef(true);
-  const winkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-
-  const { position, onMouseDown, onTouchStart, isDragging } = useDragFAB();
 
   // A different application on screen brings its chip back.
   const scopeId = welcome.candidateId ?? pageContext?.applicationId;
@@ -115,25 +113,13 @@ export const ChatWidget = () => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      clearTimeout(winkTimer.current);
+      // Whenever the shell drops the panel (signed out, a public page), close
+      // it so the shell keeps no column for it.
+      close();
     };
-  }, []);
+  }, [close]);
 
-  const handleFabClick = () => {
-    if (isDragging.current) return;
-    setIsOpen((prev) => !prev);
-  };
-
-  const wink = () => {
-    if (isOpen || winking) return;
-    setWinking(true);
-    winkTimer.current = setTimeout(() => setWinking(false), WINK_MS);
-  };
-
-  const closeChat = useCallback(() => {
-    setIsOpen(false);
-    fabRef.current?.focus();
-  }, []);
+  const panelRef = useRef<HTMLElement>(null);
 
   // A suggestion waits in the field: the user can edit it before sending.
   const pickSuggestion = useCallback((text: string) => {
@@ -141,63 +127,71 @@ export const ChatWidget = () => {
     inputRef.current?.focus();
   }, []);
 
+  // Focus follows the panel. On open it goes to the field, so keyboard and
+  // screen-reader users land there rather than in the page beside it;
+  // `preventScroll`, or the still-narrow column scrolls sideways to show the
+  // field and its content jumps while it slides in. On close it goes back to
+  // "Ask Tali", after the render: below `lg` the page and the nav are inert
+  // while Tali is open, so the trigger cannot take focus any earlier. Only when
+  // focus was in the panel, or lost with it: a click elsewhere keeps its focus.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) closeChat();
-    };
-    document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
-  }, [isOpen, closeChat]);
-
-  // Move focus into the panel when it opens so keyboard and screen-reader users
-  // land inside the dialog rather than tabbing through the page behind it.
-  useEffect(() => {
-    if (isOpen) inputRef.current?.focus();
+    if (isOpen) {
+      inputRef.current?.focus({ preventScroll: true });
+    } else if (wasOpen.current) {
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        panelRef.current?.contains(active)
+      ) {
+        document.getElementById(TALI_TRIGGER_ID)?.focus();
+      }
+    }
+    wasOpen.current = isOpen;
   }, [isOpen]);
 
   return (
-    <div
-      className="fixed z-50"
-      style={{
-        bottom: `${24 - position.y}px`,
-        right: `${24 - position.x}px`,
+    <aside
+      id={TALI_PANEL_ID}
+      ref={panelRef}
+      aria-label={TALI_NAME}
+      // Closed: out of reach at once, while it still slides away.
+      inert={!isOpen}
+      // Escape closes Tali only from inside it: on the page beside it, Escape
+      // belongs to the page (a modal, a menu).
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') close();
       }}
+      // `overflow-clip`, not `hidden`: a clipped box cannot be scrolled, so
+      // focusing the field while the column is still narrow cannot shift its
+      // content sideways.
+      // Closed, it is also invisible once it has slid away. Only closing
+      // transitions visibility, so it stays visible while it slides out;
+      // opening shows it at once, so the field can take focus straight away.
+      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
+        isOpen
+          ? 'visible translate-x-0 transition-[translate]'
+          : 'invisible translate-x-full transition-[translate,visibility]'
+      }`}
     >
-      {isOpen && (
-        <div className="absolute bottom-16 right-0 origin-bottom-right">
-          <ChatWindow
-            messages={messages}
-            inputValue={inputValue}
-            onInputChange={setInputValue}
-            onSend={handleSend}
-            onClose={closeChat}
-            onPickSuggestion={pickSuggestion}
-            onRemoveScope={() => setScopeRemoved(true)}
-            welcome={welcome}
-            isTyping={isTyping}
-            inputRef={inputRef}
-          />
-        </div>
-      )}
-
-      {/* Tali's face is the open button until the nav entry exists (G1). */}
-      <button
-        type="button"
-        ref={fabRef}
-        onClick={handleFabClick}
-        onMouseDown={onMouseDown}
-        onTouchStart={onTouchStart}
-        onMouseEnter={wink}
-        onFocus={(e) => {
-          // Keyboard focus only: a click also focuses the button.
-          if (e.currentTarget.matches(':focus-visible')) wink();
-        }}
-        aria-label={isOpen ? t('chat.close') : t('chat.open')}
-        aria-expanded={isOpen}
-        className="focus-ring block cursor-grab rounded-card shadow-lg select-none active:cursor-grabbing"
-      >
-        <TaliAvatar size={56} state={winking ? 'clin' : 'repos'} />
-      </button>
-    </div>
+      {/* Fixed width: while the column opens or closes, the content slides
+          with its left edge instead of reflowing at every frame. */}
+      <div className="h-full w-full sm:w-108">
+        <ChatWindow
+          isOpen={isOpen}
+          messages={messages}
+          inputValue={inputValue}
+          onInputChange={setInputValue}
+          onSend={handleSend}
+          onClose={close}
+          onPickSuggestion={pickSuggestion}
+          onRemoveScope={() => setScopeRemoved(true)}
+          welcome={welcome}
+          isTyping={isTyping}
+          inputRef={inputRef}
+        />
+      </div>
+    </aside>
   );
 };

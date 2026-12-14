@@ -12,6 +12,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AskTali } from './AskTali';
 import { ContextNavigation } from './ContextNavigation';
 import { OrgViewFlip } from './OrgViewFlip';
 import { PublicNavigation } from './PublicNavigation';
@@ -47,7 +48,13 @@ const orgInitials = (name: string) =>
  *
  * @component
  */
-const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
+const Sidebar = ({
+  isCollapsed,
+  setIsCollapsed,
+  askTali = false,
+  framed = false,
+  inert = false,
+}: SidebarProps) => {
   const { t } = useTranslation('app');
   const { isLoading, contextType } = useNavigation();
   const { isAuthenticated } = useAuth();
@@ -64,7 +71,8 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
 
   return (
     <aside
-      className={`h-screen border-r border-border bg-surface-sidebar px-4 pt-4 pb-5 transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'}`}
+      inert={inert}
+      className={`h-screen border-r bg-surface-sidebar px-4 pt-4 pb-5 transition-[width,border-color] duration-240 ease-out motion-reduce:transition-none ${isCollapsed ? 'w-16' : 'w-64'} ${framed ? 'border-transparent' : 'border-border'}`}
     >
       <div className={`${isCollapsed && 'w-8'} flex flex-col gap-4 h-full`}>
         <div
@@ -94,6 +102,9 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
               />
             </Button>
           </div>
+
+          {/* "Ask Tali" opens Tali's panel (backlog G1). */}
+          {askTali && <AskTali isCollapsed={isCollapsed} />}
 
           {!isCollapsed && (
             <div className="flex w-full justify-between items-center">
