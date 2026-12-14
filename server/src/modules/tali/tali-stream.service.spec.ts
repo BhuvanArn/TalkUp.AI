@@ -433,6 +433,17 @@ describe("TaliStreamService", () => {
       expect(messages.createReply).not.toHaveBeenCalled();
     });
 
+    it("gives Try again the files of the question it answers again", async () => {
+      messages.rewindToLastUserMessage.mockResolvedValue(lastUser);
+
+      const result = await service.prepareRegenerate(USER, CONVERSATION);
+      await service.stream(result, res.asResponse());
+
+      // Nothing to link: the files are already on the question.
+      expect(attachments.link).not.toHaveBeenCalled();
+      expect(attachments.forPrompt).toHaveBeenCalledWith(CONVERSATION, "m5");
+    });
+
     it("rewinds to the last user message and answers it again", async () => {
       messages.rewindToLastUserMessage.mockResolvedValue(lastUser);
 

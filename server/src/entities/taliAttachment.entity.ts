@@ -37,7 +37,8 @@ export enum TaliAttachmentReadBy {
  * Created by TypeORM synchronize (POSTGRES_SYNC=true): no migration.
  */
 // The files of a conversation, in order; the purge of those never sent reads
-// them by user, then by age.
+// them by age (conversation_id null). A user's unsent files, for "delete my
+// history".
 @Index(["conversation_id", "created_at"])
 @Index(["user_id", "created_at"])
 @Entity()

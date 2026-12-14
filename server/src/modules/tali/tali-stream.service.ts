@@ -164,7 +164,10 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     try {
       const context = normalizeTaliContext(dto.context);
       // First: a file missing or already sent refuses the message (404)
-      // before anything is stored.
+      // before anything is stored. Not one transaction with the insert: if
+      // the insert fails, the files are unlinked below; only a crash between
+      // the two leaves them on a message that does not exist, where the user
+      // no longer sees them and the purge of the conversation removes them.
       await this.attachments.link(
         userId,
         dto.attachmentIds ?? [],
