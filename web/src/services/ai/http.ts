@@ -76,7 +76,7 @@ export const heartbeatInterview = async (
 };
 
 /**
- * Send a message to the TalkUp AI chatbot and return its reply.
+ * Send a message to Tali, the interview coach, and return its reply.
  *
  * @param request - The message and optional prior conversation history.
  * @returns A Promise resolving to the assistant's reply.

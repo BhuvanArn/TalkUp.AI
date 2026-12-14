@@ -56,7 +56,7 @@ export const ChatInput = React.forwardRef<HTMLInputElement, ChatInputProps>(
         onKeyDown={handleKeyDown}
         placeholder={placeholder ?? t('chat.input.placeholder')}
         disabled={disabled}
-        className="flex-1 rounded-xl bg-background focus:bg-surface"
+        className="flex-1 h-10 rounded-button bg-background"
       />
     );
   },

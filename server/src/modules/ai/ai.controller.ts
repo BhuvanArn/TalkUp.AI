@@ -53,7 +53,7 @@ export class AiController {
   }
 
   @ApiOperation({
-    summary: "Send a message to the TalkUp AI chatbot and get a reply.",
+    summary: "Send a message to Tali, the interview coach, and get a reply.",
   })
   @ApiOkResponse({
     description: "The assistant's reply to the message.",

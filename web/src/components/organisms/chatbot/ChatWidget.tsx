@@ -1,5 +1,4 @@
-import { Button } from '@/components/atoms/button';
-import { Icon } from '@/components/atoms/icon';
+import { TaliAvatar } from '@/components/atoms/tali-avatar';
 import {
   ChatWindow,
   Message,
@@ -7,38 +6,43 @@ import {
 } from '@/components/organisms/chatbot/ChatWindow';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useDragFAB } from '@/hooks/ui/useDragFAB';
+import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import { sendChatMessage } from '@/services/ai/http';
 import { ChatHistoryItem } from '@/services/ai/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** Id of the greeting message, which is not sent to the API as history. */
-const WELCOME_ID = 'welcome';
-
 // How many prior turns to send as context. Keeps the request small and bounded
 // (the server also caps history), while giving the model enough to stay coherent.
 const HISTORY_LIMIT = 10;
 
+// How long Tali's wink lasts when the pointer reaches the open button.
+const WINK_MS = 560;
+
+/**
+ * ChatWidget
+ *
+ * Tali, the interview coach, mounted app-wide for signed-in users. Until the
+ * assistant gets its column and its nav entry (backlog G1/G2), it opens from a
+ * draggable button that is Tali's own face.
+ */
 export const ChatWidget = () => {
   const { t } = useTranslation('app');
   const [isOpen, setIsOpen] = useState(false);
   // The page the widget is on right now — sent as grounding context so the
   // assistant can answer about what the user is looking at.
-  const chatContext = useChatContext();
-  // Computed on mount so the welcome timestamp reflects when the chat is first
-  // rendered, not when the module was loaded. Messages hold keys and Dates, not
-  // translated or formatted text: ChatWindow renders them in the active
-  // language.
-  const [messages, setMessages] = useState<Message[]>(() => [
-    {
-      id: WELCOME_ID,
-      text: { key: 'chat.welcome' },
-      variant: 'ai',
-      sentAt: new Date(),
-    },
-  ]);
+  const pageContext = useChatContext();
+  const [scopeRemoved, setScopeRemoved] = useState(false);
+  const welcome = useTaliWelcome(pageContext, {
+    enabled: isOpen,
+    scopeRemoved,
+  });
+  // Messages hold keys and Dates, not translated or formatted text: ChatWindow
+  // renders them in the active language.
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [winking, setWinking] = useState(false);
 
   const fabRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -47,8 +51,17 @@ export const ChatWidget = () => {
   const msgId = useRef(0);
   // Guards against setting state after unmount when a reply resolves late.
   const mounted = useRef(true);
+  const winkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
   const { position, onMouseDown, onTouchStart, isDragging } = useDragFAB();
+
+  // A different application on screen brings its chip back.
+  const scopeId = welcome.candidateId ?? pageContext?.applicationId;
+  useEffect(() => {
+    setScopeRemoved(false);
+  }, [scopeId]);
 
   const handleSend = useCallback(async () => {
     const text = inputValue.trim();
@@ -64,7 +77,6 @@ export const ChatWidget = () => {
     // Snapshot the prior turns before appending the new user message so we send
     // history that excludes the current question, matching the API contract.
     const history: ChatHistoryItem[] = messages
-      .filter((m) => m.id !== WELCOME_ID)
       .slice(-HISTORY_LIMIT)
       .map((m) => ({
         role: m.variant === 'ai' ? 'assistant' : 'user',
@@ -80,7 +92,7 @@ export const ChatWidget = () => {
       const { reply } = await sendChatMessage({
         message: text,
         history,
-        ...(chatContext ? { context: chatContext } : {}),
+        ...(welcome.context ? { context: welcome.context } : {}),
       });
       replyText = { raw: reply };
     } catch {
@@ -97,12 +109,13 @@ export const ChatWidget = () => {
     };
     setMessages((prev) => [...prev, aiMsg]);
     setIsTyping(false);
-  }, [inputValue, isTyping, messages, chatContext, t]);
+  }, [inputValue, isTyping, messages, welcome.context, t]);
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      clearTimeout(winkTimer.current);
     };
   }, []);
 
@@ -111,9 +124,21 @@ export const ChatWidget = () => {
     setIsOpen((prev) => !prev);
   };
 
+  const wink = () => {
+    if (isOpen || winking) return;
+    setWinking(true);
+    winkTimer.current = setTimeout(() => setWinking(false), WINK_MS);
+  };
+
   const closeChat = useCallback(() => {
     setIsOpen(false);
     fabRef.current?.focus();
+  }, []);
+
+  // A suggestion waits in the field: the user can edit it before sending.
+  const pickSuggestion = useCallback((text: string) => {
+    setInputValue(text);
+    inputRef.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -139,37 +164,40 @@ export const ChatWidget = () => {
       }}
     >
       {isOpen && (
-        <div className="absolute bottom-16 right-0 transition-all duration-200 origin-bottom-right">
+        <div className="absolute bottom-16 right-0 origin-bottom-right">
           <ChatWindow
             messages={messages}
             inputValue={inputValue}
             onInputChange={setInputValue}
             onSend={handleSend}
+            onClose={closeChat}
+            onPickSuggestion={pickSuggestion}
+            onRemoveScope={() => setScopeRemoved(true)}
+            welcome={welcome}
             isTyping={isTyping}
             inputRef={inputRef}
           />
         </div>
       )}
 
-      {/* ── FAB ── */}
-      <Button
-        circled
+      {/* Tali's face is the open button until the nav entry exists (G1). */}
+      <button
         type="button"
         ref={fabRef}
         onClick={handleFabClick}
         onMouseDown={onMouseDown}
         onTouchStart={onTouchStart}
+        onMouseEnter={wink}
+        onFocus={(e) => {
+          // Keyboard focus only: a click also focuses the button.
+          if (e.currentTarget.matches(':focus-visible')) wink();
+        }}
         aria-label={isOpen ? t('chat.close') : t('chat.open')}
         aria-expanded={isOpen}
-        className="w-14 h-14 bg-brand-gradient shadow-lg cursor-grab active:cursor-grabbing select-none hover:scale-105"
+        className="focus-ring block cursor-grab rounded-card shadow-lg select-none active:cursor-grabbing"
       >
-        <Icon
-          icon={isOpen ? 'times' : 'chat'}
-          size="md"
-          color="white"
-          className="transition-all duration-300"
-        />
-      </Button>
+        <TaliAvatar size={56} state={winking ? 'clin' : 'repos'} />
+      </button>
     </div>
   );
 };

@@ -27,8 +27,7 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | Summary | Figma node |
 |---|---|---|
-| G2 / B / G7 Assistant panel | Tali in a right-hand column that **pushes** the page; nav collapses to an icon rail while it is open; page framed in a bordered 12 px "window". Replies are action receipts (done / pending with Confirm + Undo); changed objects get an accent border in the page. Floating FAB, gradient header and `bg-brand-gradient` go away. | 168:6, after 168:345; brainstorm 235:272; G7 215:296 |
-| G6 Assistant avatar and welcome | "Avatar Bot" squircle smiley with states (Repos, Sourire, Clin d'œil, Parle), light + dark; welcome screen "Hi, I'm Tali" + capabilities line + 3 suggestion chips. Tali coaches, Sophie recruits. | 201:353, after 201:692; component 230:429 |
+| G2 / B / G7 Assistant panel | Tali in a right-hand column that **pushes** the page; nav collapses to an icon rail while it is open; page framed in a bordered 12 px "window". Replies are action receipts (done / pending with Confirm + Undo); changed objects get an accent border in the page. The floating button goes away (Tali's face since G6 opens the window until then). | 168:6, after 168:345; brainstorm 235:272; G7 215:296 |
 | R2 Talking points under the roadmap | Talking points stacked under the path; title + "See more"; "Got it" and "Hide" per point with a hidden count (persisted). | 185:918, after 185:1379 |
 | M1 Mobile navigation and list | Bottom tab bar (Applications, CV, Agenda, Notes, Tali), 56 px targets; top bar with logo, search, avatar; status tabs instead of kanban columns. | 188:137, after 188:142 |
 | M2 Mobile simulations | Simulations are desktop-only on mobile: illustrated explainer + "Email me the link" + "Review my talking points". | 188:239, after 188:244 |
@@ -51,7 +50,7 @@ someone picks them up.
 
 - One-off radii in page-level components: `rounded-[10px]` (agenda, progression,
   notes, note-card, editor-toolbar, next-event-card, unsaved-changes-cta,
-  AppearanceSettings), `rounded-[20px]` (agenda, progression, ChatWindow),
+  AppearanceSettings), `rounded-[20px]` (agenda, progression),
   `rounded-[5px]`/`[6px]` (calendar-list), `rounded-[15px]` (notes-editor).
   Map them to `rounded-button` / `rounded-card`.
 - Toaster is hard-coded white with `#24242d` text in every theme
@@ -73,5 +72,4 @@ someone picks them up.
 - Raw Tailwind palette in organisms (websocket-debug-panel, verbal-analysis-panel,
   editor-toolbar, notes-editor, stats-card, simulation-queue-banner,
   simulation-history-table, info-box, simulation-video-area `bg-gray-800/50`).
-- `bg-brand-gradient` (chatbot only) and the spinning squares in
-  `ConvincingBanner`.
+- The spinning squares in `ConvincingBanner`.

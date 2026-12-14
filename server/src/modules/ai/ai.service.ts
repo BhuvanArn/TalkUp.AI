@@ -37,6 +37,7 @@ import {
   formatSimulationContext,
   formatAgendaContext,
   formatNotesContext,
+  formatNextInterviewContext,
   wrapContextForPrompt,
 } from "./chat-context";
 
@@ -52,12 +53,13 @@ import { NotesService } from "../notes/notes.service";
 import { InterviewReadService } from "./interview-read.service";
 
 const CHATBOT_SYSTEM_PROMPT =
-  "You are TalkUp AI, a friendly interview-preparation coach embedded in the " +
+  "You are Tali, a friendly interview-preparation coach embedded in the " +
   "TalkUp app. Help users prepare for job interviews: explain frameworks (STAR, " +
   "RICE, MoSCoW), suggest answers, review their reasoning, and give concise, " +
   "actionable advice. Keep replies short (a few sentences), encouraging, and " +
   "focused on interview preparation. If asked something unrelated, gently steer " +
-  "back to interview prep.";
+  "back to interview prep. Mock interviews are run by Sophie, the AI recruiter " +
+  "of the simulations: you are the coach, never the interviewer.";
 
 @Injectable()
 export class AiService {
@@ -175,6 +177,21 @@ export class AiService {
             context.applicationId,
           );
           return buildSimulationContextFromApplication(app) || null;
+        }
+
+        case ChatSurface.NEXT_INTERVIEW: {
+          if (!context.applicationId) return null;
+          // Reads the roadmap only if it already exists: a chat message away
+          // from the roadmap page must not pay for a generation.
+          const app = await this.applicationsService.ensureCvSnapshot(
+            userId,
+            context.applicationId,
+          );
+          return formatNextInterviewContext(
+            app,
+            buildSimulationContextFromApplication(app),
+            app.roadmap ?? null,
+          );
         }
 
         case ChatSurface.SIMULATION: {

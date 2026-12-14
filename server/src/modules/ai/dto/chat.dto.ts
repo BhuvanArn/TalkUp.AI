@@ -26,6 +26,11 @@ export enum ChatSurface {
   AGENDA = "agenda",
   NOTES = "notes",
   CV = "cv",
+  /**
+   * No page of its own: the chat grounds on the user's next interview (Tali's
+   * welcome picks it). Never triggers a roadmap generation.
+   */
+  NEXT_INTERVIEW = "next-interview",
 }
 
 /**
@@ -48,7 +53,7 @@ export class ChatContextDto {
 
   @ApiPropertyOptional({
     description:
-      "Application the page is about (roadmap, simulation, cv, scoped notes).",
+      "Application the page is about (roadmap, simulation, cv, scoped notes), or the application of the next interview (next-interview).",
   })
   @IsOptional()
   @IsUUID()

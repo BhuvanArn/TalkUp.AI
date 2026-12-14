@@ -1,31 +1,26 @@
-import { ChatAvatar } from '@/components/atoms/chatbot/ChatAvatar';
-import { ChatBubble } from '@/components/atoms/chatbot/ChatBubble';
-import { TypingIndicator } from '@/components/atoms/chatbot/TypingIndicator';
+import { TaliAvatar } from '@/components/atoms/tali-avatar';
+import { useTranslation } from 'react-i18next';
 
 /**
  * ChatMessage
  *
- * Combines ChatAvatar + ChatBubble + timestamp into a single message row.
- * Handles both 'ai' and 'user' layout (mirrored for user messages).
- * Optionally renders a TypingIndicator instead of a bubble when isTyping is true.
- *
- * @param props - ChatMessageProps
- * @returns A full message row as a React functional component.
+ * One turn of the conversation with Tali. Tali's turns are plain text next to
+ * its avatar (less chat, more answer); the user's turns sit in a quiet bubble
+ * on the right. While Tali writes, its avatar talks and the state is said in
+ * words.
  *
  * @example
- * <ChatMessage variant="ai" message="Hello!" timestamp="10:30" />
- * <ChatMessage variant="user" message="Tell me about interviews." timestamp="10:31" />
+ * <ChatMessage variant="ai" message="Start with your latest project." timestamp="14:02" />
  * <ChatMessage variant="ai" isTyping />
  */
-
 interface ChatMessageProps {
   /** The text content of the message */
   message?: string;
-  /** 'ai' for assistant, 'user' for current user */
+  /** 'ai' for Tali, 'user' for the current user */
   variant: 'ai' | 'user';
   /** Formatted timestamp string (e.g. "10:30") */
   timestamp?: string;
-  /** When true, renders a TypingIndicator instead of a bubble */
+  /** When true, shows Tali talking and "Tali is writing…" instead of a message */
   isTyping?: boolean;
 }
 
@@ -35,26 +30,38 @@ export const ChatMessage = ({
   timestamp,
   isTyping = false,
 }: ChatMessageProps) => {
-  const isAi = variant === 'ai';
+  const { t } = useTranslation('app');
+
+  if (variant === 'user') {
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <p className="max-w-[85%] rounded-card bg-surface-raised px-3 py-2 text-body-m text-text whitespace-pre-wrap">
+          {message}
+        </p>
+        {timestamp && (
+          <span className="text-body-s text-text-weaker">{timestamp}</span>
+        )}
+      </div>
+    );
+  }
+
+  if (isTyping) {
+    return (
+      // No own live region: this sits inside ChatWindow's role="log", which
+      // announces it once.
+      <div className="flex items-center gap-2">
+        <TaliAvatar size={24} state="parle" />
+        <span className="text-body-s text-text-weaker">{t('chat.typing')}</span>
+      </div>
+    );
+  }
 
   return (
-    <div
-      className={`flex items-end gap-2 ${isAi ? 'flex-row' : 'flex-row-reverse'}`}
-    >
-      <ChatAvatar variant={variant} />
-
-      <div
-        className={`flex flex-col gap-1 ${isAi ? 'items-start' : 'items-end'}`}
-      >
-        {isTyping ? (
-          <div className="bg-surface border border-border rounded-2xl rounded-bl-sm">
-            <TypingIndicator />
-          </div>
-        ) : (
-          message && <ChatBubble message={message} variant={variant} />
-        )}
-
-        {timestamp && !isTyping && (
+    <div className="grid grid-cols-[24px_1fr] gap-2 items-start">
+      <TaliAvatar size={24} />
+      <div className="flex flex-col gap-1">
+        <p className="text-body-m text-text whitespace-pre-wrap">{message}</p>
+        {timestamp && (
           <span className="text-body-s text-text-weaker">{timestamp}</span>
         )}
       </div>
