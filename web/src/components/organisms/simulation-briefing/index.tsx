@@ -100,7 +100,7 @@ function Step({
         className={cn(
           'text-label-m flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
           error
-            ? 'bg-error-weak text-error'
+            ? 'bg-error-weak text-error-hover'
             : 'bg-surface-raised text-text-weak',
         )}
       >
@@ -182,7 +182,7 @@ export default function SimulationBriefing({
                   </span>
                 ) : null}
                 {isBlocked ? (
-                  <span className="bg-error-weak text-error text-label-s rounded-full px-2 py-0.5">
+                  <span className="bg-error-weak text-error-hover text-label-s rounded-full px-2 py-0.5">
                     {micState === 'denied'
                       ? t('simulations.briefing.mic.badgeDenied')
                       : t('simulations.briefing.mic.badgeMissing')}

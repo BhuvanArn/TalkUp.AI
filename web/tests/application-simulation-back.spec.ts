@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// #195: from an application's simulation page, an in-app "Back to roadmap"
+// #195: from an application's simulation page, an in-app "Back to the application"
 // control must return to that application's roadmap route, so the
 // roadmap → simulate → back loop never needs the browser back arrow.
 const app = {
@@ -45,7 +45,7 @@ test('back control on the simulation page returns to the application roadmap', a
 }) => {
   await page.goto(`/applications/${app.applicationId}/simulations`);
 
-  const back = page.getByRole('link', { name: /back to roadmap/i });
+  const back = page.getByRole('link', { name: /back to the application/i });
   await expect(back).toBeVisible();
 
   await back.click();

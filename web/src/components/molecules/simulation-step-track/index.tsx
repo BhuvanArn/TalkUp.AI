@@ -21,13 +21,16 @@ export default function SimulationStepTrack({
   return (
     <ol
       aria-label={t('simulations.room.steps')}
-      className="grid min-w-0 flex-1 grid-cols-6 gap-1"
+      className="flex min-w-0 flex-1 gap-1"
     >
       {INTERVIEW_PHASES.map((id, index) => (
         <li
           key={id}
           aria-current={index === current ? 'step' : undefined}
-          className="flex min-w-0 flex-col gap-2"
+          className={cn(
+            'flex min-w-0 flex-1 flex-col gap-2',
+            index === current && 'max-lg:flex-[3]',
+          )}
         >
           <span
             aria-hidden="true"

@@ -116,7 +116,7 @@ const AppShell = ({
         <main className="bg-surface h-full w-full overflow-auto">
           {children}
         </main>
-        <TanStackRouterDevtools position="top-right" />
+        <TanStackRouterDevtools position="bottom-left" />
       </div>
     );
   }

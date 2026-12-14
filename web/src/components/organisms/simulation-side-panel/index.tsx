@@ -55,7 +55,7 @@ export default function SimulationSidePanel({
       hidden={tab === null}
       className={cn(
         'bg-background text-text rounded-card min-h-0 flex-col overflow-hidden text-left',
-        'max-lg:absolute max-lg:inset-x-2 max-lg:top-2 max-lg:bottom-28 max-lg:z-40',
+        'max-lg:absolute max-lg:inset-x-2 max-lg:top-2 max-lg:bottom-28 max-lg:z-40 max-sm:bottom-40',
         'lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:mr-4 lg:mb-4',
         tab === null ? 'hidden' : 'flex',
       )}

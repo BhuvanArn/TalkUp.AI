@@ -39,7 +39,9 @@ export function RecruiterAvatarFallback({
         className="h-full w-full object-cover object-[center_25%]"
       />
 
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10">
+      <div
+        className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/70 to-transparent px-4 pb-4 pt-10" // design-ok: scrim keeping text legible over the scene, pre-existing
+      >
         <p className="text-sm font-semibold text-on-media">{recruiterName}</p>
         <p className="text-xs text-on-media/80">{role}</p>
       </div>
