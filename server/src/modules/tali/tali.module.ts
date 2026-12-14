@@ -4,6 +4,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { RedisModule } from "@common/redis/redis.module";
 
+import { tali_attachment } from "@entities/taliAttachment.entity";
 import { tali_conversation } from "@entities/taliConversation.entity";
 import { tali_message } from "@entities/taliMessage.entity";
 import { user } from "@entities/user.entity";
@@ -13,6 +14,8 @@ import { AiModule } from "../ai/ai.module";
 import { ApplicationsModule } from "../applications/applications.module";
 import { NotesModule } from "../notes/notes.module";
 import { UsersModule } from "../users/users.module";
+import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
+import { TaliVisionService } from "./attachments/tali-vision.service";
 import { TaliContextSourcesService } from "./context/tali-context-sources.service";
 import { TaliContextService } from "./context/tali-context.service";
 import { TaliBudgetService } from "./tali-budget.service";
@@ -27,7 +30,12 @@ import { TaliToolsService } from "./tools/tali-tools.service";
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([tali_conversation, tali_message, user]),
+    TypeOrmModule.forFeature([
+      tali_conversation,
+      tali_message,
+      tali_attachment,
+      user,
+    ]),
     RedisModule,
     // InterviewReadService, for simulation debriefs.
     AiModule,
@@ -48,6 +56,8 @@ import { TaliToolsService } from "./tools/tali-tools.service";
     TaliStreamService,
     TaliToolsService,
     TaliRetentionCron,
+    TaliAttachmentsService,
+    TaliVisionService,
     AccessTokenGuard,
   ],
 })

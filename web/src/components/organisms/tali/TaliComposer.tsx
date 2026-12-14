@@ -22,6 +22,9 @@ import { useTranslation } from 'react-i18next';
  * menu of the documents Tali can read; the menu itself is drawn by the panel,
  * above the card.
  *
+ * The files of the message (lot 5) sit at the top of the card, above the
+ * field; pasting a file (a screenshot) in the field adds it.
+ *
  * @example
  * <TaliComposer value={value} onChange={setValue} onSend={send} isLoading={isStreaming} onStop={stop} />
  */
@@ -52,6 +55,10 @@ interface TaliComposerProps {
     /** The button, so the menu can give the focus back to it */
     ref: React.Ref<HTMLButtonElement>;
   };
+  /** The files of the message, at the top of the card */
+  files?: React.ReactNode;
+  /** Files pasted in the field; without it, a paste is only text */
+  onPasteFiles?: (files: File[]) => void;
 }
 
 // Fallback for `text-body-m` (14 px at 1.5) when the line height can't be read.
@@ -71,6 +78,8 @@ export const TaliComposer = ({
   blockedBy,
   inputRef,
   add,
+  files,
+  onPasteFiles,
 }: TaliComposerProps) => {
   const { t } = useTranslation('app');
   const ownFieldRef = useRef<HTMLTextAreaElement | null>(null);
@@ -143,6 +152,7 @@ export const TaliComposer = ({
       }}
       className="flex cursor-text flex-col gap-2 rounded-card border border-border-input bg-background p-3 has-[textarea:focus]:border-accent has-[textarea:focus]:ring-1 has-[textarea:focus]:ring-accent"
     >
+      {files}
       <div className="relative">
         <textarea
           ref={fieldRef}
@@ -155,6 +165,16 @@ export const TaliComposer = ({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
+          onPaste={(e) => {
+            const pasted = Array.from(e.clipboardData?.files ?? []);
+            if (!onPasteFiles || !pasted.length) return;
+            // Word or Excel put a picture of the text beside the text: the
+            // text is what the user copied.
+            if (e.clipboardData.getData('text/plain')) return;
+            // A file pasted is joined, not written in the field.
+            e.preventDefault();
+            onPasteFiles(pasted);
+          }}
           className={`${TEXT_CLASS} placeholder:text-text-weakest outline-none`}
         />
         {/* The measuring copy: same width and text, out of sight and of reach. */}

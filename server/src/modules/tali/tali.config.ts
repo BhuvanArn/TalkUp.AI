@@ -93,3 +93,75 @@ export const TALI_MAX_TOOL_CALLS_PER_ROUND = 5;
 
 /** Cap on what a tool hands back to the model, its <data> tags left out. */
 export const TALI_TOOL_OUTPUT_MAX_CHARS = 6000;
+
+// ---- Attachments (lot 5) ----
+
+/** Largest file Tali reads, in bytes. */
+export const TALI_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Files joined to one message, and sent in one upload request. */
+export const TALI_ATTACHMENTS_PER_MESSAGE = 3;
+
+/** A PDF with more pages is refused (`pdf.too_many_pages`). */
+export const TALI_ATTACHMENT_MAX_PDF_PAGES = 20;
+
+/** Text kept from one file, cut beyond. */
+export const TALI_ATTACHMENT_MAX_CHARS = 40_000;
+
+/** A PDF text layer shorter than this is a scan: it is read by OCR. */
+export const TALI_ATTACHMENT_MIN_TEXT_CHARS = 80;
+
+/** Whole time to read one file: OCR, vision and waiting for a slot included. */
+export const TALI_ATTACHMENT_READ_TIMEOUT_MS = 30_000;
+
+/** Time given to the vision model, within the file's own budget. */
+export const TALI_VISION_TIMEOUT_MS = 20_000;
+
+/** Output cap of the vision model's description. */
+export const TALI_VISION_MAX_OUTPUT_TOKENS = 2048;
+
+/** Longest side of an image once re-encoded, before the vision model. */
+export const TALI_IMAGE_MAX_SIDE_PX = 2000;
+
+/**
+ * Largest image read, in pixels, from its header: decoding allocates 4 bytes
+ * a pixel before the image is shrunk. 50 million covers a phone photo
+ * (12 to 50 MP) and refuses a small file that declares a huge bitmap.
+ */
+export const TALI_IMAGE_MAX_PIXELS = 50_000_000;
+
+/**
+ * Characters of the files joined to the message being answered, all files
+ * together, sent in full in the data message. The files of earlier messages
+ * only send a short entry, unless they are short (below): the model reads
+ * them again with `read_attachment`.
+ */
+export const TALI_ATTACHMENT_PROMPT_BUDGET_CHARS = 24_000;
+
+/**
+ * An earlier file this short goes in full, from what the budget leaves: on the
+ * real model, an entry alone did not make Tali reread a file the question did
+ * not name (smoke of PR #255).
+ */
+export const TALI_ATTACHMENT_SHORT_CHARS = 2000;
+
+/** Start of an earlier file shown in its entry, so the model knows what it is. */
+export const TALI_ATTACHMENT_PREVIEW_CHARS = 300;
+
+/** Earlier files listed in the data message, the most recent first. */
+export const TALI_ATTACHMENT_CATALOGUE_MAX = 10;
+
+/** What `read_attachment` hands back at once; the model asks for more by offset. */
+export const TALI_ATTACHMENT_TOOL_MAX_CHARS = 12_000;
+
+/** A file uploaded and never sent is purged this long after its upload. */
+export const TALI_ATTACHMENT_ORPHAN_TTL_HOURS = 24;
+
+/**
+ * The Groq model that describes images, from `GROQ_VISION_MODEL`. No default:
+ * Groq's vision models are previews that come and go (§15). Null when unset:
+ * images are then read by OCR only.
+ */
+export function getTaliVisionModel(): string | null {
+  return process.env.GROQ_VISION_MODEL?.trim() || null;
+}

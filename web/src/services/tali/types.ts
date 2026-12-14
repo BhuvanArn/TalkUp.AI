@@ -36,7 +36,43 @@ export type TaliErrorCode =
   | 'tali.timeout'
   | 'tali.conversation_deleted'
   | 'tali.shutdown'
-  | 'tali.truncated';
+  | 'tali.truncated'
+  | 'tali.attachment_not_found';
+
+/** How the server read a file (lot 5). */
+export type TaliAttachmentReadBy = 'text' | 'ocr' | 'vision';
+
+/** A file read by the server, as it answers it: never the file itself. */
+export interface TaliAttachment {
+  attachmentId: string;
+  kind: 'pdf' | 'image';
+  fileName: string;
+  /** A PDF's pages; null for an image */
+  pages: number | null;
+  /** Set when only the first pages of a scan were read */
+  pagesRead: number | null;
+  readBy: TaliAttachmentReadBy;
+  /** The text was cut at 40 000 characters */
+  truncated: boolean;
+}
+
+/** Why the server refused a file (§8). */
+export type TaliFileErrorCode =
+  | 'file.too_large'
+  | 'file.too_many'
+  | 'file.type_unsupported'
+  | 'pdf.too_many_pages'
+  | 'file.unreadable'
+  | 'image.unreadable'
+  | 'image.too_large';
+
+/** One row of `POST /tali/attachments`. */
+export interface TaliAttachmentUploadItem {
+  fileName: string;
+  status: 'ready' | 'failed';
+  errorCode?: TaliFileErrorCode;
+  attachment?: TaliAttachment;
+}
 
 export interface TaliMessage {
   messageId: string;
@@ -46,6 +82,8 @@ export interface TaliMessage {
   status: TaliMessageStatus;
   createdAt: string;
   context?: TaliContextItem[];
+  /** A question's files (lot 5) */
+  attachments?: TaliAttachment[];
   tool?: string;
   labelKey?: string;
   labelParams?: Record<string, string | number>;
@@ -130,6 +168,8 @@ export interface TaliContextSourcePage {
 export interface TaliPostMessage {
   message: string;
   context?: TaliContextItem[];
+  /** Files uploaded and not sent yet, 3 at most (lot 5) */
+  attachmentIds?: string[];
 }
 
 /** Events of the answer stream (§6.2). */

@@ -4,6 +4,7 @@ import {
   type TaliNavigation,
 } from '@/components/organisms/chatbot/ChatWindow';
 import type { TaliChip } from '@/components/organisms/tali/TaliContextRow';
+import { useTaliAttachments } from '@/hooks/tali/useTaliAttachments';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
@@ -18,7 +19,11 @@ import {
 } from '@/services/tali/context';
 import { useTaliConversation } from '@/services/tali/hooks';
 import { taliPageChip, taliSourceChip } from '@/services/tali/labels';
-import type { TaliContextItem, TaliContextSource } from '@/services/tali/types';
+import type {
+  TaliAttachment,
+  TaliContextItem,
+  TaliContextSource,
+} from '@/services/tali/types';
 import useTaliStore, {
   TALI_PANEL_ID,
   TALI_TRIGGER_ID,
@@ -47,6 +52,10 @@ import { useTranslation } from 'react-i18next';
  * change with the page (a removed one comes back on another page) while the
  * added ones stay, so a move can take « Tali lit » past six: sending then
  * waits, and « Tali lit » says to remove one.
+ *
+ * The files of the message (lot 5) are uploaded as soon as they are picked
+ * and wait in the card, like the draft, until the message is sent; sending
+ * waits while one is read. A message the server refuses gives them back.
  */
 export const ChatWidget = () => {
   const { t } = useTranslation('app');
@@ -163,9 +172,12 @@ export const ChatWidget = () => {
   // Past the limit, the server would refuse the message: sending waits.
   const overLimit = selected.length > TALI_CONTEXT_MAX;
 
+  const attachments = useTaliAttachments();
+  const { take: takeFiles, restore: restoreFiles } = attachments;
+
   const conversation = useTaliConversation(conversationId);
   const stream = useTaliStream({ onContextSkipped });
-  const { send: sendToTali } = stream;
+  const { send: sendToTali, lastNotice } = stream;
 
   // A conversation deleted or purged meanwhile: back to a new one.
   useEffect(() => {
@@ -217,21 +229,40 @@ export const ChatWidget = () => {
     // A conversation not loaded yet (or that failed to load) has nothing to
     // write the question and its answer into: sending waits for it.
     const unloaded = !!conversationId && !conversation.data;
-    if (!text || stream.isStreaming || unloaded || overLimit) return;
+    if (
+      !text ||
+      stream.isStreaming ||
+      unloaded ||
+      overLimit ||
+      attachments.reading
+    )
+      return;
     setInputValue('');
-    const accepted = await sendToTali(text, selected);
+    // Every tile leaves the card; only the files read go with the question.
+    const files = takeFiles();
+    const ready = files.flatMap((f) =>
+      f.state === 'ready' && f.attachment ? [f.attachment] : [],
+    ) satisfies TaliAttachment[];
+    const accepted = await sendToTali(text, selected, ready);
     // Refused before Tali answered: the question comes back to the field,
-    // unless the user already started another one.
-    if (!accepted && !useTaliStore.getState().draft) setInputValue(text);
+    // unless the user already started another one, and its files to the card.
+    if (!accepted) {
+      if (!useTaliStore.getState().draft) setInputValue(text);
+      restoreFiles(files, lastNotice()?.code === 'tali.attachment_not_found');
+    }
   }, [
+    attachments.reading,
     conversationId,
     conversation.data,
     inputValue,
     overLimit,
     stream.isStreaming,
     sendToTali,
+    lastNotice,
     setInputValue,
     selected,
+    takeFiles,
+    restoreFiles,
   ]);
 
   useEffect(() => {
@@ -333,6 +364,14 @@ export const ChatWidget = () => {
           notice={stream.notice}
           inputRef={inputRef}
           nav={nav}
+          files={{
+            pending: attachments.files,
+            ignored: attachments.ignored,
+            reading: attachments.reading,
+            full: attachments.full,
+            onAdd: attachments.add,
+            onRemove: attachments.remove,
+          }}
         />
       </div>
     </aside>

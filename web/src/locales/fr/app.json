@@ -233,7 +233,8 @@
       "timeout": "Tali a mis trop de temps à répondre. Réessayez, ou posez une question plus courte.",
       "truncated": "La réponse a été coupée : demandez la suite, ou réessayez.",
       "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
-      "upstream": "La réponse de Tali a été interrompue. Réessayez."
+      "upstream": "La réponse de Tali a été interrompue. Réessayez.",
+      "attachmentGone": "Un de vos fichiers n’est plus disponible. Votre question est de retour dans le champ : retirez les fichiers signalés, puis importez-les de nouveau."
     },
     "history": {
       "answering": "Tali répond…",
@@ -416,6 +417,14 @@
         "reading": "Lecture de votre simulation…",
         "noun": "votre simulation"
       },
+      "readAttachment": {
+        "reading": "Lecture du fichier « {{name}} »…",
+        "noun": "le fichier « {{name}} »"
+      },
+      "readAttachmentAny": {
+        "reading": "Lecture d’un fichier…",
+        "noun": "un fichier"
+      },
       "other": {
         "reading": "Lecture de vos documents…",
         "noun": "vos documents"
@@ -424,6 +433,48 @@
       "failed": "Tali n’a pas pu lire {{what}}.",
       "others_one": "{{count}} autre",
       "others_other": "{{count}} autres"
+    },
+    "attach": {
+      "import": "Importer un fichier",
+      "importMeta": "PDF, PNG, JPG ou WEBP, 10 Mo au plus",
+      "importFull": "3 fichiers par message au plus : retirez-en un.",
+      "drop": "Déposez vos fichiers ici",
+      "dropMeta": "PDF, PNG, JPG ou WEBP, 10 Mo au plus, 3 par message",
+      "list": "Fichiers de votre message",
+      "sentList": "Fichiers joints à cette question",
+      "kept": "Fichiers de cette conversation",
+      "keptNote": "Tali peut relire ces fichiers si votre question le demande.",
+      "remove": "Retirer {{name}}",
+      "uploading": "Envoi… {{percent}}",
+      "sending": "envoi en cours",
+      "reading": "Lecture…",
+      "describing": "Tali décrit l’image…",
+      "status": "{{name}} : {{state}}",
+      "waiting": "Tali lit encore un fichier",
+      "ignored_one": "Tali lit 3 fichiers par message au plus : {{count}} fichier n’a pas été ajouté.",
+      "ignored_other": "Tali lit 3 fichiers par message au plus : {{count}} fichiers n’ont pas été ajoutés.",
+      "meta": {
+        "pdf_one": "PDF, {{count}} page",
+        "pdf_other": "PDF, {{count}} pages",
+        "scan_one": "Scan : {{count}} page lue",
+        "scan_other": "Scan : {{count}} pages lues",
+        "scanPartial": "Scan : pages 1 à {{read}} lues sur {{count}}",
+        "imageVision": "Image décrite par Tali",
+        "imageOcr": "Image : seul son texte a été lu",
+        "partial": "{{what}}, lu en partie"
+      },
+      "error": {
+        "tooLarge": "{{size}} : Tali lit les fichiers de 10 Mo au plus.",
+        "tooMany": "Tali lit 3 fichiers par message au plus.",
+        "type": "Format non pris en charge : PDF, PNG, JPG ou WEBP.",
+        "pages": "Plus de 20 pages : Tali en lit 20 au plus.",
+        "unreadable": "Tali n’a trouvé aucun texte dans ce fichier.",
+        "image": "Tali n’a pas pu lire cette image.",
+        "imageSize": "Image trop grande : 50 mégapixels au plus. Réduisez-la, puis réessayez.",
+        "upload": "L’envoi a échoué : retirez le fichier, puis réessayez.",
+        "gone": "Fichier plus disponible : retirez-le, puis importez-le de nouveau.",
+        "rateLimited": "Trop de fichiers d’un coup : attendez une minute, puis réessayez."
+      }
     }
   },
   "cv": {

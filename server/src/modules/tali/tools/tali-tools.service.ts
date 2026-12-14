@@ -3,6 +3,7 @@ import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import type { TaliToolPart } from "@entities/taliMessage.entity";
 
 import { ApplicationsService } from "../../applications/applications.service";
+import { TaliAttachmentsService } from "../attachments/tali-attachments.service";
 import {
   TaliContextBlock,
   TaliContextService,
@@ -10,7 +11,12 @@ import {
 import { formatApplicationsListContext } from "../context/tali-context.formatters";
 import { TaliContextKind } from "../dto/postMessage.dto";
 import type { TaliLlmToolCall } from "../tali-llm.service";
-import { formatTaliToolOutput, taliToolError } from "../tali-prompt";
+import {
+  formatTaliToolOutput,
+  taliToolError,
+  wrapTaliData,
+} from "../tali-prompt";
+import { TALI_ATTACHMENT_TOOL_MAX_CHARS } from "../tali.config";
 import { TALI_DEFAULT_TIME_ZONE } from "../tali-time";
 import {
   isTaliToolName,
@@ -56,13 +62,19 @@ export class TaliToolsService {
   constructor(
     private readonly context: TaliContextService,
     private readonly applications: ApplicationsService,
+    private readonly attachments: TaliAttachmentsService,
   ) {}
 
-  /** `timeZone`: the user's, already checked; dates are written in it. */
+  /**
+   * `timeZone`: the user's, already checked; dates are written in it.
+   * `conversationId`: the conversation answered, whose files alone
+   * `read_attachment` reads.
+   */
   async execute(
     userId: string,
     call: TaliLlmToolCall,
     timeZone: string = TALI_DEFAULT_TIME_ZONE,
+    conversationId?: string,
   ): Promise<TaliToolOutcome> {
     const name = call.function.name;
     if (!isTaliToolName(name)) {
@@ -83,6 +95,10 @@ export class TaliToolsService {
       tool: name,
       labelKey: TALI_TOOL_LABEL_KEYS[name],
     };
+
+    if (name === TaliToolName.READ_ATTACHMENT) {
+      return this.readAttachment(userId, conversationId, args, part);
+    }
 
     try {
       const block = await this.run(userId, name, args, timeZone);
@@ -110,6 +126,61 @@ export class TaliToolsService {
         ok: false,
         output: taliToolError(notFound ? "not_found" : "unavailable"),
       };
+    }
+  }
+
+  /**
+   * A file of this conversation, 12 000 characters from `offset`. A file of
+   * another conversation is `not_found`, like someone else's. Its label is the
+   * file's name, as stored.
+   */
+  private async readAttachment(
+    userId: string,
+    conversationId: string | undefined,
+    args: TaliToolArgs,
+    part: TaliToolPart,
+  ): Promise<TaliToolOutcome> {
+    try {
+      const file =
+        conversationId && args.attachmentId
+          ? await this.attachments.findInConversation(
+              userId,
+              conversationId,
+              args.attachmentId,
+            )
+          : null;
+      if (!file) {
+        return { part, ok: false, output: taliToolError("not_found") };
+      }
+      const text = file.extracted_text;
+      const from = Math.min(args.offset ?? 0, text.length);
+      const to = Math.min(text.length, from + TALI_ATTACHMENT_TOOL_MAX_CHARS);
+      const range =
+        from === 0 && to === text.length
+          ? "The whole file."
+          : `Characters ${from} to ${to} of ${text.length}.` +
+            (to < text.length
+              ? ` Call read_attachment again with offset ${to} to read on.`
+              : "");
+      return {
+        part: {
+          ...part,
+          labelParams: { name: file.file_name.slice(0, LABEL_TITLE_MAX_CHARS) },
+          target: { kind: "attachment", id: file.attachment_id },
+        },
+        ok: true,
+        output: wrapTaliData({
+          source: `tool:${TaliToolName.READ_ATTACHMENT}`,
+          id: file.attachment_id,
+          label: file.file_name,
+          text: `${range}\n\n${text.slice(from, to)}`,
+        }),
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Tali tool ${TaliToolName.READ_ATTACHMENT} failed: ${(error as Error).name}`,
+      );
+      return { part, ok: false, output: taliToolError("unavailable") };
     }
   }
 

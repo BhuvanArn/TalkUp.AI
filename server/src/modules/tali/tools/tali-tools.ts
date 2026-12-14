@@ -2,6 +2,8 @@ import { isUUID } from "class-validator";
 
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 
+import { TALI_ATTACHMENT_MAX_CHARS } from "../tali.config";
+
 /** The read tools Tali can call (§7.3). None of them writes anything. */
 export enum TaliToolName {
   LIST_APPLICATIONS = "list_applications",
@@ -11,6 +13,7 @@ export enum TaliToolName {
   GET_NOTE = "get_note",
   LIST_AGENDA = "list_agenda",
   GET_SIMULATION_DEBRIEF = "get_simulation_debrief",
+  READ_ATTACHMENT = "read_attachment",
 }
 
 /** A tool as Groq expects it: a function with a JSON Schema. */
@@ -30,6 +33,9 @@ export interface TaliToolArgs {
   noteId?: string;
   interviewId?: string;
   days?: number;
+  attachmentId?: string;
+  /** Characters of a file to skip, to read on from there. */
+  offset?: number;
 }
 
 export const TALI_AGENDA_DEFAULT_DAYS = 30;
@@ -44,6 +50,7 @@ export const TALI_TOOL_LABEL_KEYS: Record<TaliToolName, string> = {
   [TaliToolName.GET_NOTE]: "tali.tool.readNote",
   [TaliToolName.LIST_AGENDA]: "tali.tool.readAgenda",
   [TaliToolName.GET_SIMULATION_DEBRIEF]: "tali.tool.readSimulation",
+  [TaliToolName.READ_ATTACHMENT]: "tali.tool.readAttachment",
 };
 
 /*
@@ -126,6 +133,18 @@ export const TALI_TOOLS: TaliToolDefinition[] = [
       interviewId: uuidProperty("Id of the simulation interview."),
     },
   ),
+  tool(
+    TaliToolName.READ_ATTACHMENT,
+    `Read a file the user joined to this conversation (a block with source="attachment"): its text, or the description of an image, 12 000 characters at a time.`,
+    {
+      attachmentId: uuidProperty("Id of the file, from its block."),
+      offset: {
+        type: ["integer", "null"],
+        description:
+          "Characters to skip, to read on where an earlier read stopped. 0 by default.",
+      },
+    },
+  ),
 ];
 
 const TOOL_NAMES = Object.values(TaliToolName) as string[];
@@ -175,6 +194,18 @@ const days = (value: unknown): Checked<number> =>
       : INVALID;
   });
 
+const offset = (value: unknown): Checked<number> =>
+  optional(value, (v) => {
+    const n =
+      typeof v === "string" && /^\d{1,6}$/.test(v.trim()) ? Number(v) : v;
+    return typeof n === "number" &&
+      Number.isInteger(n) &&
+      n >= 0 &&
+      n <= TALI_ATTACHMENT_MAX_CHARS
+      ? n
+      : INVALID;
+  });
+
 /**
  * The arguments the model wrote, as an object. Null when they are not JSON or
  * not an object. No arguments at all is an empty object.
@@ -212,6 +243,8 @@ export const validateToolArgs = (
     noteId: uuid(raw.noteId),
     interviewId: uuid(raw.interviewId),
     days: days(raw.days),
+    attachmentId: uuid(raw.attachmentId),
+    offset: offset(raw.offset),
   };
   const valid = <K extends keyof typeof fields>(...keys: K[]) =>
     keys.every((key) => fields[key] !== INVALID);
@@ -249,6 +282,10 @@ export const validateToolArgs = (
       }
       return pick("applicationId", "interviewId");
     }
+    case TaliToolName.READ_ATTACHMENT:
+      return valid("attachmentId", "offset") && fields.attachmentId
+        ? pick("attachmentId", "offset")
+        : null;
     default:
       return null;
   }

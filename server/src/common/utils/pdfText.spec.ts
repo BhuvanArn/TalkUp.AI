@@ -2,7 +2,12 @@ import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
 import { MAX_LLM_INPUT_CHARS } from "./groqExtraction";
-import { MAX_PDF_TEXT_PAGES, pdfJsFolder, readPdfText } from "./pdfText";
+import {
+  MAX_PDF_TEXT_PAGES,
+  pdfJsFolder,
+  readPdf,
+  readPdfText,
+} from "./pdfText";
 import { textPdf } from "../../test/utils/text-pdf";
 
 /** Real PDFs printed by Chromium (Playwright `page.pdf()`), see the README. */
@@ -89,5 +94,39 @@ describe("readPdfText", () => {
     const url = pdfJsFolder(folder);
     expect(url.endsWith("/")).toBe(true);
     expect(existsSync(url + file)).toBe(true);
+  });
+});
+
+describe("readPdf", () => {
+  it("gives the text with the number of pages", async () => {
+    await expect(
+      readPdf(textPdf([["Page one"], ["Page two"]])),
+    ).resolves.toEqual({ text: "Page one\nPage two", pages: 2 });
+  });
+
+  it("reads nothing of a PDF over maxPages, but counts its pages", async () => {
+    const pages = Array.from({ length: 4 }, (_, i) => [`Page ${i + 1}`]);
+    await expect(readPdf(textPdf(pages), 8000, 3)).resolves.toEqual({
+      text: "",
+      pages: 4,
+    });
+  });
+
+  it("reads no page once its signal is aborted", async () => {
+    const abort = new AbortController();
+    abort.abort();
+    await expect(
+      readPdf(textPdf([["Page one"]]), 8000, 20, abort.signal),
+    ).resolves.toEqual({ text: "", pages: 1 });
+  });
+
+  it("reads on past 8 000 characters when maxChars allows it", async () => {
+    const filler = Array.from({ length: 50 }, () => "x".repeat(80));
+    const pages = Array.from({ length: 4 }, (_, i) => [
+      `Page ${i + 1}`,
+      ...filler,
+    ]);
+    const { text } = await readPdf(textPdf(pages), 40_000);
+    expect(text).toContain("Page 4");
   });
 });

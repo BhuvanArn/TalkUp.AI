@@ -25,6 +25,10 @@ export const TALI_ERROR = {
   PROVIDER_BUSY: "tali.provider_busy",
   // The answer reached the output cap: its text is kept (lot 4).
   TRUNCATED: "tali.truncated",
+  // A file of `attachmentIds`, or the one to delete, is missing, someone
+  // else's or already sent; not `tali.not_found`, which says the
+  // conversation is gone (lot 5).
+  ATTACHMENT_NOT_FOUND: "tali.attachment_not_found",
 } as const;
 
 export type TaliErrorCode = (typeof TALI_ERROR)[keyof typeof TALI_ERROR];

@@ -37,7 +37,7 @@ jest.mock("tesseract.js", () => ({
     mockCreateWorker(...args),
 }));
 
-import { MAX_CONCURRENT_OCR, ocrPdf } from "./pdfOcr";
+import { MAX_CONCURRENT_OCR, ocrImage, ocrPdf } from "./pdfOcr";
 
 const line = (text: string, confidence: number) => ({ text, confidence });
 const result = (...lines: ReturnType<typeof line>[]) => ({
@@ -138,6 +138,31 @@ describe("ocrPdf lifecycle", () => {
     const second = mockCreateWorker.mock.calls[1][2].langPath;
     expect(second).not.toBe(first);
     expect(existsSync(join(second, "fra.traineddata.gz"))).toBe(true);
+    expectNoWorkerLeft();
+  });
+});
+
+describe("ocrImage", () => {
+  beforeEach(() => {
+    recognize = reads("Hello");
+    mockCreateWorker.mockClear();
+  });
+
+  it("reads the lines of an image Tesseract is sure of", async () => {
+    recognize = async () =>
+      result(line("Backend Software Engineer", 93), line("~~ ;", 20));
+    await expect(ocrImage(Buffer.from("jpeg"))).resolves.toBe(
+      "Backend Software Engineer",
+    );
+    expectNoWorkerLeft();
+  });
+
+  it("rejects at the timeout, and leaves no worker", async () => {
+    recognize = hangs;
+    await expect(ocrImage(Buffer.from("jpeg"), 50)).rejects.toThrow(
+      "OCR timed out after 50 ms",
+    );
+    await sleep(20);
     expectNoWorkerLeft();
   });
 });

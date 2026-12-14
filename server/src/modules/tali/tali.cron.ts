@@ -6,6 +6,7 @@ import { And, In, LessThan, Raw, Repository } from "typeorm";
 import { tali_conversation } from "@entities/taliConversation.entity";
 import { tali_message, TaliMessageStatus } from "@entities/taliMessage.entity";
 
+import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import { hasNoMessage } from "./tali-conversations.service";
 import {
   isTaliCronEnabled,
@@ -31,6 +32,7 @@ export class TaliRetentionCron implements OnModuleInit {
     private readonly conversationRepo: Repository<tali_conversation>,
     @InjectRepository(tali_message)
     private readonly messageRepo: Repository<tali_message>,
+    private readonly attachments: TaliAttachmentsService,
   ) {}
 
   /**
@@ -55,8 +57,9 @@ export class TaliRetentionCron implements OnModuleInit {
       const deleted = await this.purgeExpiredConversations();
       const deletedEmpty = await this.purgeEmptyConversations();
       const failed = await this.failOrphanedStreams();
+      const deletedFiles = await this.attachments.purgeUnsent();
       this.logger.log(
-        `Tali retention completed: deleted ${deleted} conversations, deleted ${deletedEmpty} empty conversations, failed ${failed} orphaned replies`,
+        `Tali retention completed: deleted ${deleted} conversations, deleted ${deletedEmpty} empty conversations, failed ${failed} orphaned replies, deleted ${deletedFiles} unsent files`,
       );
     } catch (error) {
       this.logger.error("Tali retention failed", (error as Error).stack);

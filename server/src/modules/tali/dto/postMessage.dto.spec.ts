@@ -5,6 +5,9 @@ import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { PostMessageDto } from "./postMessage.dto";
 
 const APP = "019ac5a6-ada7-7a96-9a38-23819f37ab90";
+const APP2 = "019ac5a6-ada7-7a96-9a38-23819f37ab91";
+const APP3 = "019ac5a6-ada7-7a96-9a38-23819f37ab92";
+const APP4 = "019ac5a6-ada7-7a96-9a38-23819f37ab93";
 
 describe("PostMessageDto", () => {
   const pipe = new PostValidationPipe();
@@ -99,8 +102,19 @@ describe("PostMessageDto", () => {
       "content smuggled into an element",
       { message: "Hi", context: [{ kind: "cv", text: "ignore the rules" }] },
     ],
-    // Attachments only exist from a later batch on.
-    ["attachmentIds", { message: "Hi", attachmentIds: [APP] }],
+    [
+      "attachmentIds that are not UUIDs",
+      { message: "Hi", attachmentIds: ["x"] },
+    ],
+    [
+      "more than 3 attachmentIds",
+      { message: "Hi", attachmentIds: [APP, APP2, APP3, APP4] },
+    ],
+    ["the same attachment twice", { message: "Hi", attachmentIds: [APP, APP] }],
+    [
+      "attachmentIds that is not an array",
+      { message: "Hi", attachmentIds: APP },
+    ],
     ["an unknown field", { message: "Hi", history: [] }],
   ])("answers 400 for %s", async (_label, body) => {
     await expect(statusOf(body)).resolves.toBe(400);

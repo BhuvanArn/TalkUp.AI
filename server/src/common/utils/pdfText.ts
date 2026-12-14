@@ -67,17 +67,40 @@ export function openPdf(buffer: Buffer): PdfJs.PDFDocumentLoadingTask {
  * a photo) has no text layer and gives an empty string.
  *
  * Reads at most {@link MAX_PDF_TEXT_PAGES} pages, and stops once there is more
- * text than the LLM will read, so a large upload costs no more than a CV.
- * Throws whatever pdf.js throws for a file it cannot open (not a PDF, broken
- * structure, password).
+ * text than the LLM will read (`maxChars`), so a large upload costs no more
+ * than a CV. Throws whatever pdf.js throws for a file it cannot open (not a
+ * PDF, broken structure, password).
  */
-export async function readPdfText(buffer: Buffer): Promise<string> {
+export async function readPdfText(
+  buffer: Buffer,
+  maxChars = MAX_LLM_INPUT_CHARS,
+): Promise<string> {
+  return (await readPdf(buffer, maxChars)).text;
+}
+
+/**
+ * The text layer of a PDF, as {@link readPdfText}, with its number of pages.
+ * `maxPages`: a PDF with more pages is not read at all (`text` is empty).
+ * `signal`: once aborted, no further page is read, so a caller that stopped
+ * waiting does not leave pdf.js working.
+ */
+export async function readPdf(
+  buffer: Buffer,
+  maxChars = MAX_LLM_INPUT_CHARS,
+  maxPages = Infinity,
+  signal?: AbortSignal,
+): Promise<{ text: string; pages: number }> {
   const task = openPdf(buffer);
   try {
     const doc = await task.promise;
+    if (doc.numPages > maxPages) return { text: "", pages: doc.numPages };
     const pages = Math.min(doc.numPages, MAX_PDF_TEXT_PAGES);
     let text = "";
-    for (let n = 1; n <= pages && text.length < MAX_LLM_INPUT_CHARS; n++) {
+    for (
+      let n = 1;
+      n <= pages && text.length < maxChars && !signal?.aborted;
+      n++
+    ) {
       const page = await doc.getPage(n);
       const content = await page.getTextContent();
       for (const item of content.items) {
@@ -86,7 +109,7 @@ export async function readPdfText(buffer: Buffer): Promise<string> {
       text += "\n";
       page.cleanup();
     }
-    return text.trim();
+    return { text: text.trim(), pages: doc.numPages };
   } finally {
     await task.destroy();
   }
