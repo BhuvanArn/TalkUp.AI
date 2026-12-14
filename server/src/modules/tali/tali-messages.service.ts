@@ -113,8 +113,9 @@ export class TaliMessagesService {
   /**
    * Stores a tool call of the reply being streamed: the tool, its label,
    * `ok` and what it read, never its result. `ok` is kept in `parts` and in
-   * the status: `complete` when it read something, `error` when it did not. Sorted after the reply's row, which exists since the start of
-   * the stream; a retry deletes them with it.
+   * the status: `complete` when it read something, `error` when it did not.
+   * Sorted after the reply's row, which exists since the start of the
+   * stream; a retry deletes them with it.
    *
    * Never throws: a lost row must not break the stream. When the conversation
    * was deleted meanwhile, the reply's own update reports it.

@@ -23,7 +23,8 @@ docs {
   Answers the last `user` message of the conversation again. No body.
 
   Everything after that message (the previous reply and its `tool` messages)
-  is deleted first: no versions are kept. The context stored with the message is read again.
+  is deleted first: no versions are kept. The context stored with the message
+  is read again.
 
   The reply is the same stream of server-sent events as `post message`, except
   that `message.start` only carries `assistantMessageId`.
