@@ -9,13 +9,13 @@ from __future__ import annotations
 import pytest
 
 from engine.interview_flow import (
-	CLOSING_AFTER_SECONDS,
-	FAREWELL_AFTER_SECONDS,
-	FAREWELL_TURN_THRESHOLD,
-	MOTIVATION_AFTER_SECONDS,
+	CLOSING_FROM_SECONDS,
+	FAREWELL_FROM_SECONDS,
+	FAREWELL_FROM_TURN,
+	MOTIVATION_FROM_SECONDS,
 	PHASES,
-	QUESTIONS_AFTER_SECONDS,
-	SKILLS_AFTER_SECONDS,
+	QUESTIONS_FROM_SECONDS,
+	SKILLS_FROM_SECONDS,
 	InterviewFlowStore,
 	count_user_turns,
 	get_phase_instruction,
@@ -61,7 +61,7 @@ def test_looks_like_name_only() -> None:
 def test_short_acknowledgement_stays_in_presentation_not_name_only() -> None:
 	instruction = get_phase_instruction(
 		user_turn_count=1,
-		presentation_done=False,
+		phase="presentation",
 		latest_user_text="Oui bien sur.",
 	)
 	assert "PRESENTATION" in instruction
@@ -71,7 +71,7 @@ def test_short_acknowledgement_stays_in_presentation_not_name_only() -> None:
 def test_presentation_phase_before_experience() -> None:
 	instruction = get_phase_instruction(
 		user_turn_count=1,
-		presentation_done=False,
+		phase="presentation",
 		latest_user_text="Bonjour, je m'appelle Mathéo.",
 	)
 	assert "PRESENTATION" in instruction
@@ -79,7 +79,7 @@ def test_presentation_phase_before_experience() -> None:
 
 	still_presenting = get_phase_instruction(
 		user_turn_count=3,
-		presentation_done=False,
+		phase="presentation",
 		latest_user_text="Je suis en master informatique cette annee.",
 	)
 	assert "PRESENTATION" in still_presenting
@@ -87,7 +87,7 @@ def test_presentation_phase_before_experience() -> None:
 
 	parcours = get_phase_instruction(
 		user_turn_count=3,
-		presentation_done=True,
+		phase="background",
 		latest_user_text="Je suis développeur depuis 3 ans.",
 	)
 	assert "PARCOURS" in parcours
@@ -96,10 +96,11 @@ def test_presentation_phase_before_experience() -> None:
 def test_closing_instruction_after_threshold() -> None:
 	instruction = get_turn_instruction(
 		[],
-		FAREWELL_TURN_THRESHOLD,
+		FAREWELL_FROM_TURN,
 		"Merci beaucoup",
 		farewell_sent=False,
-		presentation_done=True,
+		farewell_due=True,
+		phase="closing",
 	)
 	assert "conclure" in instruction.lower()
 	assert "historique" in instruction.lower()
@@ -111,7 +112,8 @@ def test_farewell_ack_when_farewell_sent() -> None:
 		5,
 		"Au revoir",
 		farewell_sent=True,
-		presentation_done=True,
+		farewell_due=False,
+		phase="closing",
 	)
 	assert "termine" in instruction.lower()
 
@@ -189,11 +191,11 @@ def test_elapsed_time_counts_from_the_greeting(monkeypatch: pytest.MonkeyPatch) 
 	("elapsed", "expected"),
 	[
 		(0, "background"),
-		(SKILLS_AFTER_SECONDS - 1, "background"),
-		(SKILLS_AFTER_SECONDS, "skills"),
-		(MOTIVATION_AFTER_SECONDS, "motivation"),
-		(QUESTIONS_AFTER_SECONDS, "questions"),
-		(CLOSING_AFTER_SECONDS, "closing"),
+		(SKILLS_FROM_SECONDS - 1, "background"),
+		(SKILLS_FROM_SECONDS, "skills"),
+		(MOTIVATION_FROM_SECONDS, "motivation"),
+		(QUESTIONS_FROM_SECONDS, "questions"),
+		(CLOSING_FROM_SECONDS, "closing"),
 	],
 )
 def test_elapsed_time_moves_the_phase(elapsed: float, expected: str) -> None:
@@ -215,9 +217,9 @@ def test_turn_count_still_moves_the_phase(turn: int, expected: str) -> None:
 
 
 def test_time_does_not_skip_the_presentation() -> None:
-	assert resolve_phase(3, False, QUESTIONS_AFTER_SECONDS) == "presentation"
+	assert resolve_phase(3, False, QUESTIONS_FROM_SECONDS) == "presentation"
 	# The closing time wins, so a short-spoken candidate still gets an ending.
-	assert resolve_phase(3, False, CLOSING_AFTER_SECONDS) == "closing"
+	assert resolve_phase(3, False, CLOSING_FROM_SECONDS) == "closing"
 
 
 def test_phase_never_goes_back() -> None:
@@ -227,15 +229,15 @@ def test_phase_never_goes_back() -> None:
 
 
 def test_farewell_is_due_on_turns() -> None:
-	assert is_farewell_due(FAREWELL_TURN_THRESHOLD - 1, 0, "closing") is False
-	assert is_farewell_due(FAREWELL_TURN_THRESHOLD, 0, "closing") is True
+	assert is_farewell_due(FAREWELL_FROM_TURN - 1, 0, "closing") is False
+	assert is_farewell_due(FAREWELL_FROM_TURN, 0, "closing") is True
 
 
 def test_farewell_is_due_on_time_after_a_closing_turn() -> None:
-	assert is_farewell_due(3, FAREWELL_AFTER_SECONDS - 1, "closing") is False
-	assert is_farewell_due(3, FAREWELL_AFTER_SECONDS, "closing") is True
+	assert is_farewell_due(3, FAREWELL_FROM_SECONDS - 1, "closing") is False
+	assert is_farewell_due(3, FAREWELL_FROM_SECONDS, "closing") is True
 	# A long answer jumped past both thresholds: wrap up before the goodbye.
-	assert is_farewell_due(3, FAREWELL_AFTER_SECONDS, "questions") is False
+	assert is_farewell_due(3, FAREWELL_FROM_SECONDS, "questions") is False
 
 
 def _run_turn(turn: int, elapsed: float, previous: str) -> tuple[str, str]:
@@ -245,10 +247,8 @@ def _run_turn(turn: int, elapsed: float, previous: str) -> tuple[str, str]:
 		turn,
 		"Merci",
 		farewell_sent=False,
-		presentation_done=True,
-		elapsed_seconds=elapsed,
+		farewell_due=is_farewell_due(turn, elapsed, previous),
 		phase=phase,
-		previous_phase=previous,
 	)
 	return phase, instruction
 
@@ -258,23 +258,23 @@ def test_closing_comes_before_the_farewell_on_turns() -> None:
 	assert phase == "closing"
 	assert "CONCLUSION" in instruction
 
-	phase, instruction = _run_turn(FAREWELL_TURN_THRESHOLD, 0, phase)
+	phase, instruction = _run_turn(FAREWELL_FROM_TURN, 0, phase)
 	assert phase == "closing"
 	assert "conclure" in instruction
 
 
 def test_closing_comes_before_the_farewell_on_time() -> None:
-	phase, instruction = _run_turn(5, CLOSING_AFTER_SECONDS, "questions")
+	phase, instruction = _run_turn(5, CLOSING_FROM_SECONDS, "questions")
 	assert phase == "closing"
 	assert "CONCLUSION" in instruction
 
-	phase, instruction = _run_turn(6, FAREWELL_AFTER_SECONDS, phase)
+	phase, instruction = _run_turn(6, FAREWELL_FROM_SECONDS, phase)
 	assert phase == "closing"
 	assert "conclure" in instruction
 
 
 def test_late_turn_wraps_up_before_the_farewell() -> None:
-	phase, instruction = _run_turn(5, FAREWELL_AFTER_SECONDS + 60, "questions")
+	phase, instruction = _run_turn(5, FAREWELL_FROM_SECONDS + 60, "questions")
 	assert phase == "closing"
 	assert "CONCLUSION" in instruction
 
@@ -285,7 +285,7 @@ def test_time_based_instruction_follows_the_phase() -> None:
 		3,
 		"J'ai mene ce projet.",
 		farewell_sent=False,
-		presentation_done=True,
-		elapsed_seconds=MOTIVATION_AFTER_SECONDS,
+		farewell_due=False,
+		phase=resolve_phase(3, True, MOTIVATION_FROM_SECONDS),
 	)
 	assert "MOTIVATION" in instruction

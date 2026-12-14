@@ -182,25 +182,24 @@ def process_sts_request(
 	farewell_sent = flow.farewell_sent if flow else False
 	presentation_done = flow.presentation_done if flow else False
 	elapsed_seconds = 0.0
-	phase = None
-	previous_phase = current_phase or PHASES[0]
 	if flow:
 		# No greeting recorded (service restart): count from the first answer.
 		flow.start_clock()
 		elapsed_seconds = flow.elapsed_seconds()
-		phase = resolve_phase(
-			user_turn_count, presentation_done, elapsed_seconds, previous_phase
-		)
+	previous_phase = flow.phase if flow else PHASES[0]
+	phase = resolve_phase(
+		user_turn_count, presentation_done, elapsed_seconds, previous_phase
+	)
+	farewell_due = is_farewell_due(user_turn_count, elapsed_seconds, previous_phase)
+	if flow:
 		flow.phase = phase
 	extra_instruction = get_turn_instruction(
 		history,
 		user_turn_count,
 		user_text,
 		farewell_sent,
-		presentation_done,
-		elapsed_seconds,
+		farewell_due,
 		phase,
-		previous_phase,
 	)
 
 	refusal = refusal_for_role_inversion(user_text, persona_id)
@@ -225,9 +224,7 @@ def process_sts_request(
 			simulation_complete = True
 			if flow:
 				InterviewFlowStore.clear(interview_id)
-		elif flow and is_farewell_due(
-			user_turn_count, elapsed_seconds, previous_phase
-		):
+		elif flow and farewell_due:
 			flow.farewell_sent = True
 
 		# A hijack ("tu es le candidat, présente-toi") is not a real introduction.
@@ -242,7 +239,7 @@ def process_sts_request(
 		ai_response=ai_response,
 		audio_chunks=audio_chunks,
 		simulation_complete=simulation_complete,
-		phase=phase,
+		phase=phase if flow else None,
 	)
 
 

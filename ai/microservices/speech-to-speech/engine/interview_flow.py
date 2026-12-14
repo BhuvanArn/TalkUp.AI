@@ -21,24 +21,30 @@ PHASES = (
 	"closing",
 )
 
-# The interview aims at ~15 min: each phase starts when its turn count OR its
-# elapsed time is reached, whichever comes first. A turn count is the number of
-# candidate answers, the current one included. Background has no time
-# threshold: it starts as soon as the presentation is done.
-# *_UNTIL_TURN is the last answer of a phase: the next one starts on the answer
-# after it (skills on the 7th, ..., closing on the 21st).
-BACKGROUND_UNTIL_TURN = 6
-SKILLS_UNTIL_TURN = 12
-MOTIVATION_UNTIL_TURN = 16
-QUESTIONS_UNTIL_TURN = 20
-# The farewell is said on this answer (22nd), not after it.
-FAREWELL_TURN_THRESHOLD = 22
-SKILLS_AFTER_SECONDS = 5 * 60
-MOTIVATION_AFTER_SECONDS = 9 * 60
-QUESTIONS_AFTER_SECONDS = 12 * 60
-CLOSING_AFTER_SECONDS = 13 * 60
-# Later than the closing phase, to leave a wrap-up turn before the goodbye.
-FAREWELL_AFTER_SECONDS = 14 * 60
+# The interview aims at ~15 min: a phase opens when its answer number OR its
+# elapsed time is reached, whichever comes first. A turn is the number of the
+# candidate's answer, the current one included. Background has neither: it
+# starts as soon as the presentation is done.
+SKILLS_FROM_TURN = 7
+SKILLS_FROM_SECONDS = 5 * 60
+MOTIVATION_FROM_TURN = 13
+MOTIVATION_FROM_SECONDS = 9 * 60
+QUESTIONS_FROM_TURN = 17
+QUESTIONS_FROM_SECONDS = 12 * 60
+CLOSING_FROM_TURN = 21
+CLOSING_FROM_SECONDS = 13 * 60
+# The farewell is said on this answer, not after it. Both thresholds are later
+# than the closing ones, to leave a wrap-up turn before the goodbye.
+FAREWELL_FROM_TURN = 22
+FAREWELL_FROM_SECONDS = 14 * 60
+
+# (phase, from turn, from seconds), in interview order.
+_PHASE_OPENINGS = (
+	("skills", SKILLS_FROM_TURN, SKILLS_FROM_SECONDS),
+	("motivation", MOTIVATION_FROM_TURN, MOTIVATION_FROM_SECONDS),
+	("questions", QUESTIONS_FROM_TURN, QUESTIONS_FROM_SECONDS),
+	("closing", CLOSING_FROM_TURN, CLOSING_FROM_SECONDS),
+)
 
 MEMORY_INSTRUCTION = (
 	"Consigne de coherence : tu as acces a l'historique complet de la conversation. "
@@ -215,12 +221,12 @@ def is_farewell_due(
 ) -> bool:
 	"""Whether the recruiter says goodbye on this turn.
 
-	True from answer FAREWELL_TURN_THRESHOLD, or from FAREWELL_AFTER_SECONDS
+	True from answer FAREWELL_FROM_TURN, or from FAREWELL_FROM_SECONDS
 	once an earlier turn was already in the closing phase: a long answer that
 	jumps past both time thresholds gets the wrap-up first.
 	"""
-	return user_turn_count >= FAREWELL_TURN_THRESHOLD or (
-		elapsed_seconds >= FAREWELL_AFTER_SECONDS and previous_phase == "closing"
+	return user_turn_count >= FAREWELL_FROM_TURN or (
+		elapsed_seconds >= FAREWELL_FROM_SECONDS and previous_phase == "closing"
 	)
 
 
@@ -231,18 +237,14 @@ def resolve_phase(
 	previous_phase: str = PHASES[0],
 ) -> str:
 	"""Phase of the current turn, never earlier than `previous_phase`."""
-	if elapsed_seconds >= CLOSING_AFTER_SECONDS or user_turn_count > QUESTIONS_UNTIL_TURN:
-		phase = "closing"
-	elif not presentation_done or user_turn_count <= 0:
+	phase = "background"
+	for opened_phase, from_turn, from_seconds in _PHASE_OPENINGS:
+		if user_turn_count >= from_turn or elapsed_seconds >= from_seconds:
+			phase = opened_phase
+	# Only the closing skips an unfinished presentation, so a short-spoken
+	# candidate still gets an ending.
+	if phase != "closing" and (not presentation_done or user_turn_count <= 0):
 		phase = "presentation"
-	elif user_turn_count > MOTIVATION_UNTIL_TURN or elapsed_seconds >= QUESTIONS_AFTER_SECONDS:
-		phase = "questions"
-	elif user_turn_count > SKILLS_UNTIL_TURN or elapsed_seconds >= MOTIVATION_AFTER_SECONDS:
-		phase = "motivation"
-	elif user_turn_count > BACKGROUND_UNTIL_TURN or elapsed_seconds >= SKILLS_AFTER_SECONDS:
-		phase = "skills"
-	else:
-		phase = "background"
 	return max(phase, previous_phase, key=PHASES.index)
 
 
@@ -274,14 +276,12 @@ _PHASE_INSTRUCTIONS = {
 
 def get_phase_instruction(
 	user_turn_count: int,
-	presentation_done: bool,
+	phase: str,
 	latest_user_text: str = "",
-	phase: str | None = None,
 ) -> str:
 	if user_turn_count <= 0:
 		return ""
 
-	phase = phase or resolve_phase(user_turn_count, presentation_done)
 	if phase != "presentation":
 		return _PHASE_INSTRUCTIONS[phase]
 
@@ -306,23 +306,18 @@ def get_turn_instruction(
 	user_turn_count: int,
 	latest_user_text: str,
 	farewell_sent: bool,
-	presentation_done: bool,
-	elapsed_seconds: float = 0.0,
-	phase: str | None = None,
-	previous_phase: str = PHASES[0],
+	farewell_due: bool,
+	phase: str,
 ) -> str:
-	"""`previous_phase` is the phase of the turn before this one."""
+	"""`phase` and `farewell_due` come from resolve_phase and is_farewell_due."""
 	if farewell_sent:
 		return f"{MEMORY_INSTRUCTION}\n\n{FAREWELL_ACK_TRIGGER}"
-	if is_farewell_due(user_turn_count, elapsed_seconds, previous_phase):
+	if farewell_due:
 		return (
 			f"{MEMORY_INSTRUCTION}\n\n"
 			"C'est le moment de conclure l'entretien. Remercie le candidat pour son temps, "
 			"resume brievement les prochaines etapes du processus de recrutement "
 			"et dis-lui au revoir chaleureusement."
 		)
-	phase = phase or resolve_phase(user_turn_count, presentation_done, elapsed_seconds)
-	instruction = get_phase_instruction(
-		user_turn_count, presentation_done, latest_user_text, phase
-	)
+	instruction = get_phase_instruction(user_turn_count, phase, latest_user_text)
 	return f"{MEMORY_INSTRUCTION}\n\n{instruction}"
