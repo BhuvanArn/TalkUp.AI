@@ -278,6 +278,11 @@ export class UsersService {
     };
   }
 
+  /** The user's saved profile CV, or null. Read-only (used by Tali). */
+  getProfileCv(userId: string): Promise<user_cv | null> {
+    return this.user_cvRepo.findOne({ where: { user_id: userId } });
+  }
+
   /** Reports the saved profile CV, so the analysis flow can offer to reuse it. */
   async getCvStatus(userId: string): Promise<GetCvStatusDto> {
     const cv = await this.user_cvRepo.findOne({

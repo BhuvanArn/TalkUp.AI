@@ -2,10 +2,14 @@ import type { RoadmapExtraction } from "@common/utils/groqExtraction";
 import type { agenda_event } from "@entities/agenda.entity";
 
 /**
- * Compact grounding blocks for the chatbot. Each formatter turns owned rows the
- * server already resolved into a short, plain-text section for the system
- * prompt — never raw JSON, always length-capped so a big roadmap or a long
- * notes list can't blow the context window or the token budget.
+ * Compact grounding blocks for the chatbot and for Tali. Each formatter turns
+ * owned rows the server already resolved into a short, plain-text section —
+ * never raw JSON, always length-capped so a big roadmap or a long notes list
+ * can't blow the context window or the token budget.
+ *
+ * The wording is neutral and in the third person ("Notes for this
+ * application:"): a block describes data, not a page someone is looking at,
+ * because Tali reads the same blocks from anywhere in the app.
  *
  * These are pure functions of already-owned data: ownership and loading happen
  * upstream (in the resolver), mirroring the #154 pattern.
@@ -14,25 +18,25 @@ import type { agenda_event } from "@entities/agenda.entity";
 /** Hard cap per context block, matching the simulation context builder. */
 export const MAX_CHAT_CONTEXT_CHARS = 6000;
 
-const truncate = (text: string): string =>
-  text.length <= MAX_CHAT_CONTEXT_CHARS
-    ? text
-    : `${text.slice(0, MAX_CHAT_CONTEXT_CHARS)}\n…(truncated)`;
+export const truncateContext = (
+  text: string,
+  maxChars: number = MAX_CHAT_CONTEXT_CHARS,
+): string =>
+  text.length <= maxChars ? text : `${text.slice(0, maxChars)}\n…(truncated)`;
 
 const applicationHeading = (app: {
   company_name?: string | null;
   job_title?: string | null;
 }): string => {
   const parts = [app.job_title, app.company_name].filter(Boolean);
-  return parts.length ? parts.join(" at ") : "this application";
+  return parts.length ? parts.join(" at ") : "untitled";
 };
 
-/** Score, summary, gap topics and talking points of a roadmap. */
-const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
+/** Score, summary, gap topics and talking points of a roadmap, one per line. */
+export const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
   const lines: string[] = [`Match score: ${roadmap.match_score}/100.`];
   if (roadmap.summary) lines.push(`Summary: ${roadmap.summary}`);
 
-  // Optional chaining: a malformed cached roadmap must not drop the whole block.
   if (roadmap.topics?.length) {
     lines.push("Preparation topics (priority — title — why):");
     for (const t of roadmap.topics) {
@@ -55,13 +59,14 @@ const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
 export const formatRoadmapContext = (
   app: { company_name?: string | null; job_title?: string | null },
   roadmap: RoadmapExtraction,
-): string =>
-  truncate(
-    [
-      `The user is viewing the preparation roadmap for ${applicationHeading(app)}.`,
-      ...roadmapLines(roadmap),
-    ].join("\n"),
-  );
+): string => {
+  const lines: string[] = [
+    `Preparation roadmap for the application: ${applicationHeading(app)}.`,
+    ...roadmapLines(roadmap),
+  ];
+
+  return truncateContext(lines.join("\n"));
+};
 
 /**
  * Next-interview block, for a chat opened away from any application page. It
@@ -89,7 +94,7 @@ export const formatNextInterviewContext = (
   if (roadmap)
     lines.push("Their preparation roadmap:", ...roadmapLines(roadmap));
   if (applicationContext) lines.push(applicationContext);
-  return truncate(lines.join("\n"));
+  return truncateContext(lines.join("\n"));
 };
 
 /** Simulation debrief block: the interview's score/feedback + transcript turns. */
@@ -104,8 +109,8 @@ export const formatSimulationContext = (
   overallScore?: number | null,
 ): string => {
   const lines: string[] = [
-    `The user is reviewing a simulation${
-      app ? ` for ${applicationHeading(app)}` : ""
+    `Interview simulation${
+      app ? ` for the application: ${applicationHeading(app)}` : ""
     }.`,
   ];
   if (interview.status) lines.push(`Session status: ${interview.status}.`);
@@ -124,15 +129,15 @@ export const formatSimulationContext = (
     }
   }
 
-  return truncate(lines.join("\n"));
+  return truncateContext(lines.join("\n"));
 };
 
-/** Agenda block: the user's upcoming events, next one first. */
+/** Agenda block: the upcoming events, next one first. */
 export const formatAgendaContext = (events: agenda_event[]): string => {
   if (!events.length) {
-    return "The user's agenda has no upcoming events.";
+    return "The agenda has no upcoming events.";
   }
-  const lines = ["The user's upcoming agenda events (soonest first):"];
+  const lines = ["Upcoming agenda events (soonest first):"];
   for (const e of events) {
     const when = e.start_at
       ? new Date(e.start_at).toISOString()
@@ -140,7 +145,7 @@ export const formatAgendaContext = (events: agenda_event[]): string => {
     const loc = e.location ? ` @ ${e.location}` : "";
     lines.push(`- ${when}: ${e.title}${loc}`);
   }
-  return truncate(lines.join("\n"));
+  return truncateContext(lines.join("\n"));
 };
 
 const stripHtml = (html: string | null | undefined): string =>
@@ -150,9 +155,9 @@ const stripHtml = (html: string | null | undefined): string =>
     .trim();
 
 /**
- * Notes block. A single open note ("note" scope) is grounded in full — the user
- * is looking straight at it and will ask about its body. A list is grounded as
- * titles + short previews, since it only needs to support "which note said…".
+ * Notes block. A single note ("note" scope) is grounded in full — questions
+ * will be about its body. A list is grounded as titles + short previews, since
+ * it only needs to support "which note said…".
  */
 export const formatNotesContext = (
   notes: { title: string; content?: string | null }[],
@@ -161,30 +166,28 @@ export const formatNotesContext = (
   if (!notes.length) {
     if (scope === "note") return "The note is empty.";
     return scope === "application"
-      ? "The user has no notes for this application yet."
-      : "The user has no notes yet.";
+      ? "There are no notes for this application yet."
+      : "There are no notes yet.";
   }
 
   if (scope === "note") {
     const [note] = notes;
     const body = stripHtml(note.content);
-    return truncate(
-      `The user is reading the note "${note.title}".${
-        body ? `\n\nIts content:\n${body}` : "\n\nIt has no content yet."
+    return truncateContext(
+      `Note "${note.title}".${
+        body ? `\n\nContent:\n${body}` : "\n\nIt has no content yet."
       }`,
     );
   }
 
   const lines = [
-    scope === "application"
-      ? "The user's notes for this application:"
-      : "The user's notes:",
+    scope === "application" ? "Notes for this application:" : "Notes:",
   ];
   for (const n of notes.slice(0, 20)) {
     const preview = stripHtml(n.content).slice(0, 200);
     lines.push(`- ${n.title}${preview ? `: ${preview}` : ""}`);
   }
-  return truncate(lines.join("\n"));
+  return truncateContext(lines.join("\n"));
 };
 
 /** Wrap a resolved block as a system-prompt suffix, or empty when none. */

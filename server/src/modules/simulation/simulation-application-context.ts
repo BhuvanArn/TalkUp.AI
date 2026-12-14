@@ -92,12 +92,20 @@ function appendCvSection(sections: string[], cv: CvExtraction): void {
   appendLine(sections, "Langues", cv.languages);
 }
 
+/** What the brief reads of an application; a caller may hold only part of it. */
+export type SimulationContextSource = Partial<
+  Pick<
+    application,
+    "company_name" | "job_title" | "offer_url" | "offer_details" | "cv_details"
+  >
+>;
+
 /**
  * Builds a structured free-text brief from an owned application row.
  * Used server-side only — never trust client-supplied jobContext when applicationId is set.
  */
 export function buildSimulationContextFromApplication(
-  app: application,
+  app: SimulationContextSource,
 ): string {
   const sections: string[] = [];
 

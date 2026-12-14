@@ -12,6 +12,7 @@ const make = (id: string, status: Application['status']): Application => ({
   applicationId: id,
   companyName: `Co ${id}`,
   jobTitle: 'Role',
+  customName: null,
   status,
   offerUrl: null,
   offerDetails: null,
@@ -20,6 +21,7 @@ const make = (id: string, status: Application['status']): Application => ({
   interviewAt: null,
   updatedAt: '2026-07-08T00:00:00.000Z',
   matchScore: null,
+  matchScoreStatus: 'failed',
 });
 
 describe('ApplicationsKanban', () => {

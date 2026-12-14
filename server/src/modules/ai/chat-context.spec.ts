@@ -6,6 +6,8 @@ import {
   formatAgendaContext,
   formatNotesContext,
   formatNextInterviewContext,
+  roadmapLines,
+  truncateContext,
   wrapContextForPrompt,
   MAX_CHAT_CONTEXT_CHARS,
 } from "./chat-context";
@@ -94,6 +96,47 @@ describe("chat-context formatters", () => {
         { match_score: 50, summary: "" } as unknown as RoadmapExtraction,
       );
       expect(out).toContain("50/100");
+    });
+  });
+
+  describe("neutral wording", () => {
+    it("describes the data, not a page someone is looking at", () => {
+      const blocks = [
+        formatRoadmapContext(
+          {},
+          { match_score: 1, summary: "", topics: [], talking_points: [] },
+        ),
+        formatSimulationContext(null, {}, []),
+        formatSimulationContext({ job_title: "SRE" }, {}, []),
+        formatAgendaContext([]),
+        formatAgendaContext([{ title: "E", start_at: null } as any]),
+        formatNotesContext([], "all"),
+        formatNotesContext([{ title: "N", content: "" }], "note"),
+        formatNotesContext([{ title: "N" }], "application"),
+        formatNotesContext([{ title: "N" }], "all"),
+      ];
+      for (const block of blocks) {
+        expect(block).not.toMatch(/the user|viewing|reviewing|reading/i);
+      }
+      expect(blocks[0]).toContain("untitled");
+      expect(blocks[2]).toContain("for the application: SRE");
+      expect(blocks[4]).toContain("unknown time");
+      expect(blocks[6]).toContain("It has no content yet.");
+    });
+  });
+
+  describe("roadmapLines", () => {
+    it("tolerates a roadmap without topics or talking points", () => {
+      expect(
+        roadmapLines({ match_score: 40 } as unknown as RoadmapExtraction),
+      ).toEqual(["Match score: 40/100."]);
+    });
+  });
+
+  describe("truncateContext", () => {
+    it("cuts at the given length", () => {
+      expect(truncateContext("abcdef", 3)).toBe("abc\n…(truncated)");
+      expect(truncateContext("abc", 3)).toBe("abc");
     });
   });
 

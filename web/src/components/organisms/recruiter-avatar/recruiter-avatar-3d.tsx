@@ -53,6 +53,9 @@ function ensureRendererRunning(head: TalkingHead, container: HTMLElement) {
 export function RecruiterAvatar3D({
   active,
   avatarUrl,
+  avatarTuning = RECRUITER_AVATAR_SHOW_OPTIONS,
+  recruiterName = RECRUITER_DISPLAY_NAME,
+  recruiterRole,
   isAwaitingAiResponse,
   speechTurn,
   onLoadError,
@@ -163,7 +166,14 @@ export function RecruiterAvatar3D({
         await withTimeout(
           head.showAvatar({
             url: objectUrl,
-            ...RECRUITER_AVATAR_SHOW_OPTIONS,
+            lipsyncLang: 'fr',
+            avatarMute: true,
+            avatarMood: 'neutral',
+            avatarIdleEyeContact: 0.35,
+            avatarIdleHeadMove: 0.4,
+            avatarSpeakingEyeContact: 0.65,
+            avatarSpeakingHeadMove: 0.35,
+            ...avatarTuning,
           }),
           AVATAR_LOAD_TIMEOUT_MS,
           'recruiter.fallback.parseTimeout',
@@ -212,7 +222,7 @@ export function RecruiterAvatar3D({
       }
       disposeHead();
     };
-  }, [active, avatarUrl, disposeHead]);
+  }, [active, avatarUrl, avatarTuning, disposeHead]);
 
   const playSpeechTurn = useCallback(
     async (turn: AiSpeechTurn) => {
@@ -286,11 +296,9 @@ export function RecruiterAvatar3D({
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-24 z-10 bg-gradient-to-t from-black/70 to-transparent px-4 pb-3 pt-8">
-        <p className="text-sm font-semibold text-on-media">
-          {RECRUITER_DISPLAY_NAME}
-        </p>
+        <p className="text-sm font-semibold text-on-media">{recruiterName}</p>
         <p className="text-xs text-on-media/80">
-          {t(RECRUITER_DISPLAY_ROLE_KEY)}
+          {recruiterRole ?? t(RECRUITER_DISPLAY_ROLE_KEY)}
         </p>
       </div>
 

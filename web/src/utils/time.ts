@@ -1,6 +1,28 @@
 import { getLanguage } from '@/i18n';
 import { getLocale } from '@/i18n/locale';
+import { format } from 'date-fns';
 import i18next from 'i18next';
+
+/**
+ * `<input type="date">` yields a bare `YYYY-MM-DD`. `new Date(str)` would
+ * parse it as UTC midnight, which renders one day earlier west of UTC. Build a
+ * LOCAL date instead so the stored ISO round-trips to the calendar day picked.
+ */
+export const dateInputToIso = (value: string): string => {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day).toISOString();
+};
+
+/** Whether a date input holds a full day. Typing the year from the keyboard
+ * fires a change per digit (0002, 0020, 0202, 2026): only the last is a real
+ * date, so anything before 1900 is a year still being typed. */
+export const isCompleteDateInput = (value: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && Number(value.slice(0, 4)) >= 1900;
+
+/** Stored ISO -> the `YYYY-MM-DD` a date input expects, in LOCAL time so it
+ * shows the stored calendar day (see above). Empty for no date. */
+export const isoToDateInput = (iso: string | null): string =>
+  iso ? format(new Date(iso), 'yyyy-MM-dd') : '';
 
 /**
  * Formats a time duration (e.g., seconds) into a human-readable string (e.g., 00:03:45).

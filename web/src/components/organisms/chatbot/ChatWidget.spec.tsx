@@ -37,6 +37,7 @@ const mockedUseApplications = vi.mocked(useApplications);
 const qonto = {
   applicationId: 'a1',
   companyName: 'Qonto',
+  customName: null,
   jobTitle: 'Backend engineer (Go)',
   status: 'interview',
   offerUrl: null,
@@ -46,6 +47,7 @@ const qonto = {
   interviewAt: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString(),
   updatedAt: '2026-11-20T09:00:00Z',
   matchScore: 72,
+  matchScoreStatus: 'ready',
 } satisfies Application;
 
 const withApplications = (apps: Application[]) =>
@@ -152,7 +154,9 @@ describe('ChatWidget', () => {
   });
 
   it('offers a roadmap summary only once the roadmap exists', () => {
-    withApplications([{ ...qonto, matchScore: null }]);
+    withApplications([
+      { ...qonto, matchScore: null, matchScoreStatus: 'failed' },
+    ]);
     render(<ChatWidget />);
     openChat();
     expect(

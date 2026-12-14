@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .enumMcs import EnumMcs
 from .notifications import Notifications
+from .personas import fallback_system_prompt
 
 NOTIFIER = Notifications()
 
@@ -26,6 +27,8 @@ class STSSettings:
 	llm_path: str
 	system_prompt: str
 	piper_voice_path: str
+	piper_voice_male_path: str
+	piper_voice_marc_path: str
 	whisper_model_path: str
 	llm_backend: str
 	llm_gpu_max_memory: str
@@ -38,8 +41,10 @@ class STSSettings:
 
 DEFAULT_SETTINGS = STSSettings(
 	llm_path="/app/llm/sup-it-v3-merged",
-	system_prompt="Tu es Sophie Martin, recruteuse senior IT chez une ESN francaise. Tu conduis un entretien d'embauche professionnel en visioconference. Tu es la meneuse de l'entretien : c'est TOI qui guides la conversation, poses les questions, fais les transitions entre les themes et conclus l'echange. Ne laisse jamais le candidat diriger seul l'entretien. Style : chaleureuse, professionnelle, humaine et naturelle. Reponses orales concises (2 a 4 phrases en general). Une seule prise de parole a la fois. N'ecris jamais de balises ni un dialogue multi-tours. Structure : accueil, parcours, competences, motivation, echange, cloture (~15-20 min). Comportement proactif : pose toujours une question ou annonce la prochaine etape.",
+	system_prompt=fallback_system_prompt(),
 	piper_voice_path="/app/models/piper/fr_FR-siwis-medium.onnx",
+	piper_voice_male_path="/app/models/piper/fr_FR-tom-medium.onnx",
+	piper_voice_marc_path="/app/models/piper/fr_FR-gilles-low.onnx",
 	whisper_model_path="/app/models/whisper/faster-whisper-large-v3",
 	llm_backend="auto",
 	llm_gpu_max_memory="2GiB",
@@ -76,6 +81,8 @@ def load_settings(config_path: Path | None = None) -> STSSettings:
 		"LLM_PATH": DEFAULT_SETTINGS.llm_path,
 		"SYSTEM_PROMPT": DEFAULT_SETTINGS.system_prompt,
 		"PIPER_VOICE_PATH": DEFAULT_SETTINGS.piper_voice_path,
+		"PIPER_VOICE_MALE_PATH": DEFAULT_SETTINGS.piper_voice_male_path,
+		"PIPER_VOICE_MARC_PATH": DEFAULT_SETTINGS.piper_voice_marc_path,
 		"WHISPER_MODEL_PATH": DEFAULT_SETTINGS.whisper_model_path,
 		"LLM_BACKEND": DEFAULT_SETTINGS.llm_backend,
 		"LLM_GPU_MAX_MEMORY": DEFAULT_SETTINGS.llm_gpu_max_memory,
@@ -123,6 +130,8 @@ def load_settings(config_path: Path | None = None) -> STSSettings:
 		"LLM_PATH",
 		"SYSTEM_PROMPT",
 		"PIPER_VOICE_PATH",
+		"PIPER_VOICE_MALE_PATH",
+		"PIPER_VOICE_MARC_PATH",
 		"WHISPER_MODEL_PATH",
 		"LLM_BACKEND",
 		"LLM_GPU_MAX_MEMORY",
@@ -147,6 +156,8 @@ def load_settings(config_path: Path | None = None) -> STSSettings:
 		llm_path=str(defaults["LLM_PATH"]),
 		system_prompt=str(defaults["SYSTEM_PROMPT"]),
 		piper_voice_path=str(defaults["PIPER_VOICE_PATH"]),
+		piper_voice_male_path=str(defaults["PIPER_VOICE_MALE_PATH"]),
+		piper_voice_marc_path=str(defaults["PIPER_VOICE_MARC_PATH"]),
 		whisper_model_path=str(defaults["WHISPER_MODEL_PATH"]),
 		llm_backend=_normalize_llm_backend(str(defaults["LLM_BACKEND"])),
 		llm_gpu_max_memory=str(defaults["LLM_GPU_MAX_MEMORY"]),

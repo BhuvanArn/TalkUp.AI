@@ -15,6 +15,8 @@ export interface CreateAiInterviewDto {
   applicationId?: string;
   /** Legacy free-text context (ignored when applicationId is set). */
   jobContext?: string;
+  /** Recruiter persona. Unknown ids fall back to Sophie Martin on the server. */
+  personaId?: string;
 }
 
 export type SimulationSessionPhase = 'ready' | 'queued' | 'active';

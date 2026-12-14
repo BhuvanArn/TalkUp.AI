@@ -125,7 +125,10 @@ export class ApplicationsController {
       saveCv: dto.saveCv === true || dto.saveCv === "true",
       interviewAt: dto.interviewAt,
     });
-    return GetApplicationDto.fromEntity(row);
+    return GetApplicationDto.fromEntity(
+      row,
+      this.applicationsService.matchScoreStatus(row),
+    );
   }
 
   @ApiOperation({ summary: "List the current user's applications" })
@@ -134,15 +137,25 @@ export class ApplicationsController {
   @Get()
   async list(@CurrentUser() user: user): Promise<GetApplicationDto[]> {
     const rows = await this.applicationsService.listForUser(user.user_id);
-    return rows.map((row) => GetApplicationDto.fromEntity(row));
+    return rows.map((row) =>
+      GetApplicationDto.fromEntity(
+        row,
+        this.applicationsService.matchScoreStatus(row),
+      ),
+    );
   }
 
   @ApiOperation({
-    summary: "Update an application's tracking status and/or interview date",
+    summary:
+      "Update an application's tracking status, interview date and/or custom name",
   })
   @ApiOkResponse({
     description: "The updated application",
     type: GetApplicationDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      "Invalid status or interviewAt, or customName not a string or over 120 characters",
   })
   @ApiNotFoundResponse({ description: "Application not found" })
   @ApiUnauthorizedResponse()
@@ -156,9 +169,16 @@ export class ApplicationsController {
     const row = await this.applicationsService.updateApplication(
       user.user_id,
       id,
-      { status: dto.status, interviewAt: dto.interviewAt },
+      {
+        status: dto.status,
+        interviewAt: dto.interviewAt,
+        customName: dto.customName,
+      },
     );
-    return GetApplicationDto.fromEntity(row);
+    return GetApplicationDto.fromEntity(
+      row,
+      this.applicationsService.matchScoreStatus(row),
+    );
   }
 
   @ApiOperation({ summary: "Delete an application" })
@@ -175,7 +195,8 @@ export class ApplicationsController {
   }
 
   @ApiOperation({
-    summary: "Get the preparation roadmap (lazily generated and cached)",
+    summary:
+      "Get the preparation roadmap (generated in the background after creation; generated here if still missing, then cached)",
   })
   @ApiOkResponse({ description: "The roadmap", type: GetRoadmapDto })
   @ApiNotFoundResponse({ description: "Application not found" })

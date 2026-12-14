@@ -108,6 +108,18 @@
       "messageUnnamed": "This removes this application and its training progress. This action cannot be undone.",
       "title": "Delete this application?"
     },
+    "detail": {
+      "back": "All applications",
+      "offer": "Offer: {{title}}",
+      "rename": "Rename the application",
+      "renameForm": {
+        "error": "The name could not be saved. Try again.",
+        "label": "Application name",
+        "original": "Original offer: {{title}}",
+        "reset": "Use the offer title",
+        "tooLong": "{{max}} characters at most ({{length}} typed)."
+      }
+    },
     "empty": {
       "cta": "Start a CV + offer analysis",
       "description": "Import your CV and a job offer that interests you, and TalkUp creates your application with a tailored training path.",
@@ -151,8 +163,11 @@
     "table": {
       "company": "Company",
       "interview": "Interview",
-      "interviewNotSet": "Not set",
+      "interviewAdd": "Add the interview date",
+      "interviewToSet": "Interview date not set: click to add it",
       "match": "Match",
+      "matchFailedHint": "No score: the calculation didn’t finish. Open the preparation path to run it again.",
+      "matchPending": "Calculating",
       "none": "None",
       "role": "Role",
       "status": "Status",
@@ -523,11 +538,43 @@
       "starting": "Starting 3D engine…",
       "viewport": "Preparing viewport…"
     },
-    "role": "IT Recruiter",
+    "role": "Non-technical recruiter",
+    "personas": {
+      "title": "Choose your recruiter",
+      "hint": "You always get to finish your answer. The choice changes the tone, the questions and how demanding the interview is, not the pace.",
+      "confirm": "Use this recruiter",
+      "dismiss": "Continue with Sophie Martin",
+      "change": "Change recruiter",
+      "start": "Start the simulation",
+      "startHint": "Select a recruiter to start the simulation.",
+      "levels": {
+        "supportive": "Supportive",
+        "technical": "Highly technical",
+        "challenging": "Challenging",
+        "random": "Random"
+      },
+      "random": {
+        "name": "Random recruiter",
+        "role": "Any of the three",
+        "description": "One recruiter is drawn at random when you start."
+      },
+      "sophie": {
+        "role": "Non-technical recruiter",
+        "description": "Warm questions about your path, motivation and teamwork. No technical grilling."
+      },
+      "louis": {
+        "role": "Technical recruiter",
+        "description": "Digs into architecture and trade-offs, and follows up when an answer stays vague."
+      },
+      "marc": {
+        "role": "Demanding recruiter",
+        "description": "Challenges weak reasoning and asks you to justify your choices."
+      }
+    },
     "speaking": "Speaking…",
     "status": {
       "interactive": "Interactive 3D avatar active.",
-      "static": "Static interviewer image active."
+      "static": "Static portrait displayed."
     },
     "thinking": "Thinking…",
     "unavailable": "3D avatar unavailable"
@@ -605,6 +652,8 @@
   },
   "sidebar": {
     "applicationFallback": "Application",
+    "applicationsCount_one": "{{count}} application",
+    "applicationsCount_other": "{{count}} applications",
     "banner": {
       "badge": "New",
       "cta": "Try it out",
@@ -617,7 +666,15 @@
     "linkIntegrations": "Link Integrations",
     "linkedinIntegration": "LinkedIn integration",
     "loading": "Loading...",
-    "orgView": "Organization view"
+    "orgView": "Organization view",
+    "picker": {
+      "all": "All applications",
+      "label": "Switch application",
+      "noResult": "No application matches “{{query}}”.",
+      "placeholder": "Choose an application",
+      "results": "{{shown}} of {{total}}",
+      "search": "Search an application"
+    }
   },
   "simulations": {
     "applicationDescription": "Practice with the AI recruiter for this job offer.",

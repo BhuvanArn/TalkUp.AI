@@ -180,7 +180,7 @@ describe('Simulations', () => {
     // The debug panel is gated behind VITE_SHOW_WS_DEBUG; enable it so the
     // panel-rendering assertions below have something to find.
     vi.stubEnv('VITE_SHOW_WS_DEBUG', 'true');
-    router.history.push('/simulations');
+    router.history.push('/simulations?personaId=sophie-martin');
 
     await act(async () => {
       await router.load();
@@ -189,6 +189,28 @@ describe('Simulations', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('shows the recruiter page first and starts only after a choice', async () => {
+    router.history.push('/simulations');
+    renderWithProviders(<RouterProvider router={router} />);
+
+    const start = await screen.findByRole('button', {
+      name: /start the simulation/i,
+    });
+    expect(start).toBeDisabled();
+    expect(
+      screen.queryByRole('heading', { name: /WebSocket Connection/i }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Louis Moreau/i }));
+    expect(start).toBeEnabled();
+    fireEvent.click(start);
+
+    expect(
+      await screen.findByRole('heading', { name: /WebSocket Connection/i }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Louis Moreau/i).length).toBeGreaterThan(0);
   });
 
   it('renders the main heading correctly', async () => {
@@ -218,11 +240,15 @@ describe('Simulations', () => {
 
   it('renders the recruiter info box and the verbal analysis panel in sidebar', async () => {
     renderWithProviders(<RouterProvider router={router} />);
-    expect(await screen.findByText(/Sophie Martin/i)).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText(/Sophie Martin/i)).length,
+    ).toBeGreaterThan(0);
     // The old "Real time advice" info box was replaced by the verbal-analysis
     // panel, which shows its "Verbal analysis" placeholder until the first turn.
     expect(screen.getByText(/Verbal analysis/i)).toBeInTheDocument();
-    expect(screen.getByText(/IT Recruiter/)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Non-technical recruiter/).length,
+    ).toBeGreaterThan(0);
   });
 
   describe('in French', () => {
@@ -241,7 +267,7 @@ describe('Simulations', () => {
         ),
       ).toBeInTheDocument();
       expect(screen.getByText('Analyse verbale')).toBeInTheDocument();
-      expect(screen.getByText(/Recruteuse IT/)).toBeInTheDocument();
+      expect(screen.getAllByText(/Recruteuse/).length).toBeGreaterThan(0);
     });
   });
 

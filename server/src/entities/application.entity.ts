@@ -45,6 +45,13 @@ export class application {
   @Column({ nullable: true })
   job_title: string;
 
+  // Name the candidate gives the application (Figma Ap1), e.g. "Qonto ·
+  // Backend Go" to tell apart several offers at one company. Null shows the
+  // offer's job title and company, which stay as extracted. Column is applied
+  // by TypeORM synchronize — no migration.
+  @Column({ type: "varchar", length: 120, nullable: true, default: null })
+  custom_name: string | null;
+
   @Column({ type: "varchar", default: ApplicationStatus.SENT })
   status: ApplicationStatus;
 
@@ -59,8 +66,9 @@ export class application {
   @Column({ type: "json", nullable: true })
   cv_details: CvExtraction | null;
 
-  // LLM-generated preparation path (F6). Null until the roadmap is first
-  // requested; cached afterwards and only overwritten by an explicit
+  // LLM-generated preparation path (F6). Generated in the background right
+  // after creation (older rows: when the list is read, or when the roadmap is
+  // first requested); cached afterwards and only overwritten by an explicit
   // regenerate. Column is applied by TypeORM synchronize — no migration.
   @Column({ type: "json", nullable: true })
   roadmap: RoadmapExtraction | null;

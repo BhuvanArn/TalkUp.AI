@@ -13,6 +13,7 @@ const app = (
   applicationId: id,
   companyName,
   jobTitle: 'Role',
+  customName: null,
   status,
   offerUrl: null,
   offerDetails: null,
@@ -21,6 +22,7 @@ const app = (
   interviewAt: null,
   updatedAt: '2026-12-01T00:00:00.000Z',
   matchScore: null,
+  matchScoreStatus: 'failed',
 });
 
 const apps = [

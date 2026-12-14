@@ -1,5 +1,5 @@
 import type { Application } from '@/services/applications/types';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,6 +9,7 @@ const app = (overrides: Partial<Application>): Application => ({
   applicationId: 'a',
   companyName: 'Qonto',
   jobTitle: 'Data engineer',
+  customName: null,
   status: 'sent',
   offerUrl: null,
   offerDetails: null,
@@ -17,6 +18,7 @@ const app = (overrides: Partial<Application>): Application => ({
   interviewAt: null,
   updatedAt: '2026-12-01T00:00:00.000Z',
   matchScore: null,
+  matchScoreStatus: 'failed',
   ...overrides,
 });
 
@@ -28,6 +30,7 @@ const apps = [
     status: 'interview',
     interviewAt: '2026-12-11T09:00:00.000Z',
     matchScore: 81,
+    matchScoreStatus: 'ready',
   }),
   app({ applicationId: '3', companyName: 'Leboncoin', status: 'interview' }),
 ];
@@ -40,6 +43,111 @@ const companyCells = () =>
     .map((row) => within(row).getAllByRole('cell')[0].textContent);
 
 describe('ApplicationsTable', () => {
+  it('pulses a bar while the score is calculated, and explains a score that is not coming', async () => {
+    const user = userEvent.setup();
+    render(
+      <ApplicationsTable
+        applications={[
+          app({
+            applicationId: '1',
+            companyName: 'Qonto',
+            matchScoreStatus: 'pending',
+          }),
+          app({
+            applicationId: '2',
+            companyName: 'Alan',
+            matchScoreStatus: 'failed',
+          }),
+        ]}
+        sortKey="company"
+        sortDir="asc"
+        onSortChange={vi.fn()}
+        onOpenTraining={vi.fn()}
+        onInterviewAtChange={vi.fn()}
+      />,
+    );
+    const matchCell = (company: string) =>
+      within(
+        table().getByRole('row', { name: new RegExp(company) }),
+      ).getAllByRole('cell')[4];
+    expect(matchCell('Qonto')).toHaveTextContent('Calculating');
+    // The bar stops under reduced motion (motion-safe).
+    expect(
+      matchCell('Qonto').querySelector('[class*="motion-safe:animate-pulse"]'),
+    ).not.toBeNull();
+
+    // A failed score is an icon whose tooltip says why, on keyboard focus.
+    const icon = within(matchCell('Alan')).getByRole('img', {
+      name: /^No score: the calculation didn.t finish/,
+    });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    // Tab to it, like a keyboard user.
+    while (document.activeElement !== icon) await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'Open the preparation path to run it again',
+    );
+    // Named by the hint, not described by it too: read once.
+    expect(icon).not.toHaveAttribute('aria-describedby');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('sets a missing interview date from the calendar button, for sent and interview applications only', () => {
+    const onInterviewAtChange = vi.fn();
+    render(
+      <ApplicationsTable
+        applications={[
+          app({ applicationId: '1', companyName: 'Qonto', status: 'sent' }),
+          app({ applicationId: '2', companyName: 'Alan', status: 'interview' }),
+          app({
+            applicationId: '3',
+            companyName: 'Mirakl',
+            status: 'accepted',
+          }),
+        ]}
+        sortKey="company"
+        sortDir="asc"
+        onSortChange={vi.fn()}
+        onOpenTraining={vi.fn()}
+        onInterviewAtChange={onInterviewAtChange}
+      />,
+    );
+    const row = (company: string) =>
+      within(table().getByRole('row', { name: new RegExp(company) }));
+    // Interview column: always shown. Sent: revealed on row hover or focus.
+    const interview = row('Alan').getByLabelText(
+      'Interview date not set: click to add it',
+    );
+    expect(interview.closest('label')).not.toHaveClass('opacity-0');
+    const sent = row('Qonto').getByLabelText('Add the interview date');
+    expect(sent.closest('label')).toHaveClass('opacity-0');
+    expect(row('Mirakl').queryByLabelText(/interview date/i)).toBeNull();
+
+    fireEvent.change(interview, { target: { value: '2026-12-15' } });
+    expect(onInterviewAtChange).toHaveBeenCalledWith(
+      '2',
+      new Date(2026, 11, 15).toISOString(),
+    );
+  });
+
+  it('shows a custom name first and the company in the role cell', () => {
+    render(
+      <ApplicationsTable
+        applications={[
+          app({ applicationId: '9', customName: 'Mon alternance' }),
+        ]}
+        sortKey="updated"
+        sortDir="desc"
+        onSortChange={vi.fn()}
+        onOpenTraining={vi.fn()}
+        onInterviewAtChange={vi.fn()}
+      />,
+    );
+    const cells = within(table().getAllByRole('row')[1]).getAllByRole('cell');
+    expect(cells[0]).toHaveTextContent('Mon alternance');
+    expect(cells[1]).toHaveTextContent('Qonto · Data engineer');
+  });
+
   it('sorts by the given column and marks it with aria-sort', () => {
     render(
       <ApplicationsTable
@@ -48,6 +156,7 @@ describe('ApplicationsTable', () => {
         sortDir="desc"
         onSortChange={vi.fn()}
         onOpenTraining={vi.fn()}
+        onInterviewAtChange={vi.fn()}
       />,
     );
     // No score yet goes last.
@@ -70,6 +179,7 @@ describe('ApplicationsTable', () => {
         sortDir="desc"
         onSortChange={onSortChange}
         onOpenTraining={vi.fn()}
+        onInterviewAtChange={vi.fn()}
       />,
     );
     await user.click(table().getByRole('button', { name: /Last update/ }));
@@ -98,6 +208,7 @@ describe('ApplicationsTable', () => {
           sortDir="asc"
           onSortChange={vi.fn()}
           onOpenTraining={vi.fn()}
+          onInterviewAtChange={vi.fn()}
         />,
       );
       const [alan, leboncoin, qonto, swile] = table()
@@ -108,10 +219,16 @@ describe('ApplicationsTable', () => {
       expect(alan).toHaveTextContent('11 Dec');
       expect(alan).not.toHaveTextContent('2026');
       expect(swile).toHaveTextContent('5 Jan 2027');
-      // An interview without a date asks for one; an empty value is an empty
-      // cell that screen readers read as "None", with no dash.
-      expect(leboncoin).toHaveTextContent('Not set');
-      expect(leboncoin).toHaveTextContent('None');
+      // An interview without a date offers to set it; a score that is not
+      // coming is an icon named from "No score"; no dash anywhere.
+      expect(
+        within(leboncoin).getByLabelText(
+          'Interview date not set: click to add it',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(leboncoin).getByRole('img', { name: /^No score/ }),
+      ).toBeInTheDocument();
       expect(leboncoin).not.toHaveTextContent('—');
       // The status is a word, not a coloured pill.
       expect(within(qonto).getByText('Sent')).not.toHaveClass('rounded-full');
@@ -128,6 +245,7 @@ describe('ApplicationsTable', () => {
         sortDir="asc"
         onSortChange={vi.fn()}
         onOpenTraining={vi.fn()}
+        onInterviewAtChange={vi.fn()}
         emptyState={<p>Nothing here</p>}
       />,
     );
@@ -146,6 +264,7 @@ describe('ApplicationsTable', () => {
         onSortChange={vi.fn()}
         query="qon"
         onOpenTraining={onOpenTraining}
+        onInterviewAtChange={vi.fn()}
       />,
     );
     await user.click(table().getByRole('button', { name: /^Qon\s?to$/ }));
@@ -155,5 +274,29 @@ describe('ApplicationsTable', () => {
         .getAllByText('Qon')
         .every((el) => el.tagName === 'MARK'),
     ).toBe(true);
+  });
+
+  it('keeps the spaces around a highlight in the company cell', () => {
+    render(
+      <ApplicationsTable
+        applications={[
+          app({ applicationId: '9', customName: 'Zebra Data Dream' }),
+        ]}
+        sortKey="updated"
+        sortDir="desc"
+        onSortChange={vi.fn()}
+        query="zebra"
+        onOpenTraining={vi.fn()}
+        onInterviewAtChange={vi.fn()}
+      />,
+    );
+    const button = table().getByRole('button', { name: 'Zebra Data Dream' });
+    // The flex button holds one inline span: the mark and the text after it
+    // stay in one line box, so the space between them is kept.
+    expect(button.children).toHaveLength(1);
+    expect(button.firstElementChild?.tagName).toBe('SPAN');
+    expect(button.firstElementChild).toHaveTextContent('Zebra Data Dream', {
+      normalizeWhitespace: false,
+    });
   });
 });

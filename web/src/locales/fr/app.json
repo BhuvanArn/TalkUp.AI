@@ -108,6 +108,18 @@
       "messageUnnamed": "Cette action supprime cette candidature et votre progression d’entraînement. Elle est irréversible.",
       "title": "Supprimer cette candidature ?"
     },
+    "detail": {
+      "back": "Toutes les candidatures",
+      "offer": "Offre : {{title}}",
+      "rename": "Renommer la candidature",
+      "renameForm": {
+        "error": "Le nom n'a pas pu être enregistré. Réessayez.",
+        "label": "Nom de la candidature",
+        "original": "Offre d'origine : {{title}}",
+        "reset": "Revenir au titre de l'offre",
+        "tooLong": "{{max}} caractères au maximum ({{length}} saisis)."
+      }
+    },
     "empty": {
       "cta": "Lancer une analyse CV + offre",
       "description": "Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.",
@@ -151,8 +163,11 @@
     "table": {
       "company": "Entreprise",
       "interview": "Entretien",
-      "interviewNotSet": "À fixer",
+      "interviewAdd": "Ajouter la date d’entretien",
+      "interviewToSet": "Date d’entretien à fixer : cliquez pour l’ajouter",
       "match": "Compatibilité",
+      "matchFailedHint": "Score indisponible : le calcul n’a pas abouti. Ouvrez le parcours pour le relancer.",
+      "matchPending": "Calcul en cours",
       "none": "Aucun",
       "role": "Poste",
       "status": "Statut",
@@ -523,11 +538,43 @@
       "starting": "Démarrage du moteur 3D…",
       "viewport": "Préparation de l’affichage…"
     },
-    "role": "Recruteuse IT",
+    "role": "Recruteuse",
+    "personas": {
+      "title": "Choisissez votre recruteur",
+      "hint": "Vous terminez toujours votre réponse. Le choix change le ton, les questions et le niveau d'exigence, pas le rythme.",
+      "confirm": "Choisir ce recruteur",
+      "dismiss": "Continuer avec Sophie Martin",
+      "change": "Changer de recruteur",
+      "start": "Commencer la simulation",
+      "startHint": "Sélectionnez un recruteur pour commencer la simulation.",
+      "levels": {
+        "supportive": "Bienveillant",
+        "technical": "Très technique",
+        "challenging": "Exigeant",
+        "random": "Aléatoire"
+      },
+      "random": {
+        "name": "Recruteur aléatoire",
+        "role": "L’un des trois",
+        "description": "Un recruteur est tiré au sort quand vous commencez."
+      },
+      "sophie": {
+        "role": "Recruteuse",
+        "description": "Questions chaleureuses sur le parcours, la motivation et le travail en équipe. Pas de grill technique."
+      },
+      "louis": {
+        "role": "Recruteur technique",
+        "description": "Creuse l'architecture et les arbitrages, et relance une réponse trop vague."
+      },
+      "marc": {
+        "role": "Recruteur exigeant",
+        "description": "Challenge les raisonnements faibles et demande de justifier les choix."
+      }
+    },
     "speaking": "Parle…",
     "status": {
       "interactive": "Avatar 3D interactif activé.",
-      "static": "Image statique de la recruteuse affichée."
+      "static": "Portrait statique affiché."
     },
     "thinking": "Réfléchit…",
     "unavailable": "Avatar 3D indisponible"
@@ -605,6 +652,8 @@
   },
   "sidebar": {
     "applicationFallback": "Candidature",
+    "applicationsCount_one": "{{count}} candidature",
+    "applicationsCount_other": "{{count}} candidatures",
     "banner": {
       "badge": "Nouveau",
       "cta": "Essayer",
@@ -617,10 +666,18 @@
     "linkIntegrations": "Connecter des comptes",
     "linkedinIntegration": "Intégration LinkedIn",
     "loading": "Chargement…",
-    "orgView": "Vue organisation"
+    "orgView": "Vue organisation",
+    "picker": {
+      "all": "Toutes les candidatures",
+      "label": "Changer de candidature",
+      "noResult": "Aucune candidature ne correspond à « {{query}} ».",
+      "placeholder": "Choisir une candidature",
+      "results": "{{shown}} sur {{total}}",
+      "search": "Rechercher une candidature"
+    }
   },
   "simulations": {
-    "applicationDescription": "Entraînez-vous avec la recruteuse IA sur cette offre d’emploi.",
+    "applicationDescription": "Entraînez-vous avec le recruteur IA sur cette offre d’emploi.",
     "backToRoadmap": "Retour à la feuille de route",
     "description": "Entraînez-vous à des entretiens dans un cadre sans risque.",
     "history": {

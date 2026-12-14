@@ -25,6 +25,7 @@ function createDtoFromInterview(interview: ai_interview): CreateAiInterviewDto {
     type: interview.type,
     language: interview.language,
     jobContext: interview.job_context ?? undefined,
+    personaId: interview.persona_id ?? undefined,
     status: AiInterviewStatus.ASKED,
   };
 }
@@ -58,10 +59,12 @@ export class SimulationPromotionService {
   ): Promise<ReadySessionPayload> {
     const userId = interview.user_id as string;
     const systemPrompt = this.context.buildSystemPrompt(dto);
+    const persona = this.context.resolveSessionPersona(dto);
     await this.context.storeContext(
       interview.interview_id,
       userId,
       systemPrompt,
+      persona,
     );
 
     await this.callAiInitialization();

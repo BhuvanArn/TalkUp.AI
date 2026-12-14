@@ -1,0 +1,40 @@
+meta {
+  name: list conversations
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{host}}/tali/conversations?limit=20
+  body: none
+  auth: inherit
+}
+
+params:query {
+  limit: 20
+  ~cursor: 
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Lists the caller's conversations, most recent activity first:
+  `{items: [{conversationId, title, lastActivityAt}], nextCursor}`.
+
+  - `limit`: 1 to 50, 20 by default.
+  - `cursor`: the `nextCursor` of the previous page; `nextCursor` is null on
+    the last page. The cursor is opaque. A malformed one answers 400.
+  - A conversation without a message is not listed: it shows up with its first
+    message. `get conversation` still returns it by its id. Still empty 24
+    hours after its creation, it is deleted by the daily retention job.
+
+  The cursor pages on `lastActivityAt`, which moves: a conversation that gets a
+  message while you page jumps to the top, so it can be missing from the pages
+  you read afterwards or show up twice. Reload the first page after sending a
+  message, as the web does, and de-duplicate by `conversationId`.
+
+  Limit: 30 per minute.
+}

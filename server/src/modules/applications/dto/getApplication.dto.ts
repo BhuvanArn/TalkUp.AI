@@ -1,5 +1,7 @@
 import { ApiProperty, ApiSchema } from "@nestjs/swagger";
+import { IsEnum } from "class-validator";
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
+import { MatchScoreStatus } from "@common/enums/MatchScoreStatus";
 import { application } from "@entities/application.entity";
 
 @ApiSchema({ name: "OfferDetails" })
@@ -62,6 +64,13 @@ export class GetApplicationDto {
   @ApiProperty() applicationId: string;
   @ApiProperty({ nullable: true, type: String }) companyName: string | null;
   @ApiProperty({ nullable: true, type: String }) jobTitle: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      "Name the user gave the application; null when none (show jobTitle and companyName).",
+  })
+  customName: string | null;
   @ApiProperty({ enum: ApplicationStatus }) status: ApplicationStatus;
   @ApiProperty({ nullable: true, type: String }) offerUrl: string | null;
   @ApiProperty({ nullable: true, type: OfferDetailsDto })
@@ -77,15 +86,28 @@ export class GetApplicationDto {
     minimum: 0,
     maximum: 100,
     description:
-      "Match score of the roadmap (0-100), null until the roadmap is first generated.",
+      "Match score of the roadmap (0-100), null until the roadmap is generated (see matchScoreStatus).",
   })
   matchScore: number | null;
+  @IsEnum(MatchScoreStatus)
+  @ApiProperty({
+    enum: MatchScoreStatus,
+    enumName: "MatchScoreStatus",
+    example: MatchScoreStatus.PENDING,
+    description:
+      "ready: matchScore is set. pending: the roadmap is being generated (started at creation, or by this list read for older applications); poll the list until it changes. failed: no score on its way (generation failed, or nothing to compare); a list read retries a failed one once, 10 minutes after the failure, and opening the roadmap always retries it.",
+  })
+  matchScoreStatus: MatchScoreStatus;
 
-  static fromEntity(row: application): GetApplicationDto {
+  static fromEntity(
+    row: application,
+    matchScoreStatus: MatchScoreStatus,
+  ): GetApplicationDto {
     const dto = new GetApplicationDto();
     dto.applicationId = row.application_id;
     dto.companyName = row.company_name ?? null;
     dto.jobTitle = row.job_title ?? null;
+    dto.customName = row.custom_name ?? null;
     dto.status = row.status;
     dto.offerUrl = row.offer_url ?? null;
     dto.offerDetails = (row.offer_details as OfferDetailsDto) ?? null;
@@ -93,9 +115,10 @@ export class GetApplicationDto {
     dto.appliedAt = row.applied_at;
     dto.interviewAt = row.interview_at ?? null;
     dto.updatedAt = row.updated_at;
-    // Read from the cached roadmap so the list can show and sort by it without
-    // generating anything: applications never opened have no score yet.
+    // Read from the cached roadmap, generated in the background after creation:
+    // until it lands, the score is null and the status says why.
     dto.matchScore = row.roadmap?.match_score ?? null;
+    dto.matchScoreStatus = matchScoreStatus;
     return dto;
   }
 }

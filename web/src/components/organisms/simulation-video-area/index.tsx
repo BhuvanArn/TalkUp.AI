@@ -2,6 +2,7 @@ import { Icon } from '@/components/atoms/icon';
 import VideoAreaControlsBar from '@/components/molecules/video-area-controls-bar';
 import RecruiterAvatarPanel from '@/components/organisms/recruiter-avatar';
 import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruiter-avatar/types';
+import type { RecruiterAvatarTuning } from '@/config/recruiter-avatar';
 import type { AiSpeechTurn } from '@/hooks/simulation/useAudioPlayback';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { cn } from '@/utils/cn';
@@ -16,13 +17,19 @@ interface SimulationVideoAreaProps {
   isAiSpeaking?: boolean;
   isAwaitingAiResponse?: boolean;
   speechTurn?: AiSpeechTurn | null;
+  recruiterName?: string;
+  recruiterRole?: string;
+  portraitUrl?: string;
   avatarUrl?: string;
+  avatarTuning?: RecruiterAvatarTuning;
   avatarMode?: RecruiterAvatarMode;
   avatarFallbackReason?: string | null;
   onAvatarFallbackRequest?: (reasonKey: RecruiterFallbackReasonKey) => void;
   onStreamToggle?: (streaming: boolean) => void;
   onStreamChange?: (stream: MediaStream | null) => void;
   onToggleRef?: (toggleFn: (() => void) | null) => void;
+  /** Starts the call as soon as the area mounts, after the recruiter is chosen. */
+  autoStart?: boolean;
 }
 
 /**
@@ -33,13 +40,18 @@ const SimulationVideoArea = ({
   isAiSpeaking = false,
   isAwaitingAiResponse = false,
   speechTurn = null,
+  recruiterName,
+  recruiterRole,
+  portraitUrl = '/recruiters/sophie-martin.jpg',
   avatarUrl = '/avatars/recruiter-professional.glb',
+  avatarTuning,
   avatarMode = 'fallback',
   avatarFallbackReason = null,
   onAvatarFallbackRequest,
   onStreamToggle,
   onStreamChange,
   onToggleRef,
+  autoStart = false,
 }: SimulationVideoAreaProps = {}): React.ReactElement => {
   const audioElementRef = useRef<HTMLAudioElement>(null);
   const [shouldStartWithMic, setShouldStartWithMic] = useState(true);
@@ -49,6 +61,7 @@ const SimulationVideoArea = ({
   const { videoRef, isStreaming, elapsedTime, toggleStream } = useVideoStream({
     shouldStartWithMic,
     shouldStartWithCamera,
+    autoStart,
   });
 
   useEffect(() => {
@@ -146,7 +159,11 @@ const SimulationVideoArea = ({
             isAiSpeaking={isAiSpeaking}
             isAwaitingAiResponse={isAwaitingAiResponse}
             speechTurn={speechTurn}
+            recruiterName={recruiterName}
+            recruiterRole={recruiterRole}
+            portraitUrl={portraitUrl}
             avatarUrl={avatarUrl}
+            avatarTuning={avatarTuning}
             avatarMode={avatarMode}
             capabilityFallbackReason={avatarFallbackReason}
             onFallbackRequest={handleAvatarFallbackRequest}

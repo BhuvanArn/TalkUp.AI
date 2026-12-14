@@ -6,6 +6,8 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
+import { applicationName, applicationSubtitle } from '@/utils/applicationName';
+import { dateInputToIso, isoToDateInput } from '@/utils/time';
 import { useDraggable } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
@@ -19,6 +21,19 @@ export const STATUS_LABEL_KEYS: Record<ApplicationStatus, ParseKeys<'app'>> = {
   interview: 'applications.status.interview',
   accepted: 'applications.status.accepted',
   rejected: 'applications.status.rejected',
+};
+
+/**
+ * Status mark of an application: a small dot in the sidebar, the board
+ * columns, the table and the selector, while the word stays in the text
+ * colour. `sent` has its own token so the organization view, which remaps
+ * `accent` to emerald, does not paint it the same green as `accepted`.
+ */
+export const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
+  sent: 'bg-status-sent',
+  interview: 'bg-warning',
+  accepted: 'bg-success',
+  rejected: 'bg-error',
 };
 
 /** Same glyph vocabulary as the kanban column headers, so a status reads the
@@ -54,21 +69,6 @@ interface ApplicationCardProps {
   /** Search text, marked in the company and role. */
   highlight?: string;
 }
-
-/** `<input type="date">` wants YYYY-MM-DD; derive it from the stored ISO. */
-const toDateInputValue = (iso: string | null): string =>
-  iso ? format(new Date(iso), 'yyyy-MM-dd') : '';
-
-/**
- * The date input yields a bare `YYYY-MM-DD`. `new Date(str)` would parse that as
- * UTC midnight, which then renders one day earlier for any viewer west of UTC.
- * Build a *local* date instead so the stored ISO round-trips to the same
- * calendar day the user picked (matching the uploader card's behavior).
- */
-const dateInputToIso = (value: string): string => {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toISOString();
-};
 
 /**
  * Kanban card for one job application. A clearly bounded header (company + role)
@@ -169,7 +169,7 @@ export const ApplicationCard = ({
             <span className="text-body-m text-text block truncate font-bold font-display">
               <Highlight
                 text={
-                  application.companyName ??
+                  applicationName(application) ??
                   t('applications.card.unknownCompany')
                 }
                 query={highlight}
@@ -177,9 +177,10 @@ export const ApplicationCard = ({
             </span>
             <span className="text-body-s text-text-idle block truncate">
               <Highlight
-                text={
-                  application.jobTitle ?? t('applications.card.unknownRole')
-                }
+                text={applicationSubtitle(
+                  application,
+                  t('applications.card.unknownRole'),
+                )}
                 query={highlight}
               />
             </span>
@@ -255,7 +256,7 @@ export const ApplicationCard = ({
                 <input
                   type="date"
                   aria-label={t('applications.card.interviewDate')}
-                  value={toDateInputValue(application.interviewAt)}
+                  value={isoToDateInput(application.interviewAt)}
                   onChange={(e) => {
                     const val = e.target.value;
                     onInterviewAtChange(
@@ -302,9 +303,9 @@ export const ApplicationCard = ({
         isOpen={isDeleteModalOpen}
         title={t('applications.deleteModal.title')}
         message={
-          application.companyName
+          applicationName(application)
             ? t('applications.deleteModal.message', {
-                company: application.companyName,
+                company: applicationName(application),
               })
             : t('applications.deleteModal.messageUnnamed')
         }

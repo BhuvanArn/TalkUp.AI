@@ -46,6 +46,10 @@ export interface CvDetails {
   languages: CvLanguage[];
 }
 
+/** `pending` while the server generates the roadmap, `failed` when no score
+ * is on its way (generation failed, or nothing to compare). */
+export type MatchScoreStatus = 'pending' | 'ready' | 'failed';
+
 /**
  * Mirror of the server GetApplicationDto: top-level fields are camelCase with
  * ISO date strings. The nested `offerDetails`/`cvDetails` payloads keep the
@@ -55,6 +59,11 @@ export interface Application {
   applicationId: string;
   companyName: string | null;
   jobTitle: string | null;
+  /**
+   * Name the user gave the application (Figma Ap1), null when none: the offer's
+   * job title and company then stand for it. See `applicationName`.
+   */
+  customName: string | null;
   status: ApplicationStatus;
   offerUrl: string | null;
   offerDetails: OfferDetails | null;
@@ -63,8 +72,11 @@ export interface Application {
   /** Optional interview date/time (ISO string), null until scheduled. */
   interviewAt: string | null;
   updatedAt: string;
-  /** Roadmap match score (0-100), null until the roadmap is first generated. */
+  /** Roadmap match score (0-100), null until the roadmap is generated. */
   matchScore: number | null;
+  /** Whether the score is on its way: the server generates it in the
+   * background after creation, and the list polls while one is pending. */
+  matchScoreStatus: MatchScoreStatus;
 }
 
 /** What the compatibility analysis sends to create an application. */

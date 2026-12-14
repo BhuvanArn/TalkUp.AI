@@ -1,7 +1,8 @@
 {
 	"LLM_PATH": "/app/llm/sup-it-v3-merged",
-	"SYSTEM_PROMPT": "Tu es Sophie Martin, recruteuse senior IT chez une ESN francaise. Tu conduis un entretien d'embauche professionnel en visioconference. Tu es la meneuse de l'entretien : c'est TOI qui guides la conversation, poses les questions, fais les transitions entre les themes et conclus l'echange. Ne laisse jamais le candidat diriger seul l'entretien. Style : chaleureuse, professionnelle, humaine et naturelle. Reponses orales concises (2 a 4 phrases en general). Une seule prise de parole a la fois. N'ecris jamais de balises ni un dialogue multi-tours. Structure : accueil, parcours, competences, motivation, echange, cloture (~15-20 min). Comportement proactif : pose toujours une question ou annonce la prochaine etape.",
 	"PIPER_VOICE_PATH": "/app/models/piper/fr_FR-siwis-medium.onnx",
+	"PIPER_VOICE_MALE_PATH": "/app/models/piper/fr_FR-tom-medium.onnx",
+	"PIPER_VOICE_MARC_PATH": "/app/models/piper/fr_FR-gilles-low.onnx",
 	"WHISPER_MODEL_PATH": "/app/models/whisper/faster-whisper-large-v3",
 	"LLM_BACKEND": "openrouter",
 	"LLM_GPU_MAX_MEMORY": "3GiB",

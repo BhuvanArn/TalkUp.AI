@@ -8,6 +8,7 @@ const baseApplication: Application = {
   applicationId: 'app-1',
   companyName: 'Datadog',
   jobTitle: 'SRE',
+  customName: null,
   status: 'sent',
   offerUrl: 'https://example.com/job',
   offerDetails: null,
@@ -30,6 +31,7 @@ const baseApplication: Application = {
   interviewAt: null,
   updatedAt: '2026-07-09T00:00:00.000Z',
   matchScore: null,
+  matchScoreStatus: 'failed',
 };
 
 describe('RoadmapSourcesModal', () => {

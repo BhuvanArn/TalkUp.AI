@@ -21,7 +21,11 @@ RUN mkdir -p /app/models/whisper && \
 
 RUN mkdir -p /app/models/piper && \
     wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx -O /app/models/piper/fr_FR-siwis-medium.onnx && \
-    wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json -O /app/models/piper/fr_FR-siwis-medium.onnx.json
+    wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json -O /app/models/piper/fr_FR-siwis-medium.onnx.json && \
+    wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx -O /app/models/piper/fr_FR-tom-medium.onnx && \
+    wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx.json -O /app/models/piper/fr_FR-tom-medium.onnx.json && \
+    wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/gilles/low/fr_FR-gilles-low.onnx -O /app/models/piper/fr_FR-gilles-low.onnx && \
+    wget -q https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/gilles/low/fr_FR-gilles-low.onnx.json -O /app/models/piper/fr_FR-gilles-low.onnx.json
 
 ENV WHISPER_MODEL_PATH=/app/models/whisper/faster-whisper-large-v3
 

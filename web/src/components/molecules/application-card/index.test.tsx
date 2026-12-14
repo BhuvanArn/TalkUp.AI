@@ -16,6 +16,7 @@ const app: Application = {
   applicationId: 'a1',
   companyName: 'Datadog Paris',
   jobTitle: 'SRE Junior',
+  customName: null,
   status: 'sent',
   offerUrl: null,
   offerDetails: null,
@@ -24,6 +25,7 @@ const app: Application = {
   interviewAt: null,
   updatedAt: '2026-07-08T00:00:00.000Z',
   matchScore: null,
+  matchScoreStatus: 'failed',
 };
 
 const noop = () => undefined;
@@ -43,6 +45,21 @@ describe('ApplicationCard', () => {
     expect(screen.getByText('Datadog Paris')).toBeInTheDocument();
     expect(screen.getByText('SRE Junior')).toBeInTheDocument();
     expect(screen.getByText('Resume training')).toBeInTheDocument();
+  });
+
+  it('keeps the company in sight once the application is renamed', () => {
+    wrap(
+      <ApplicationCard
+        application={{ ...app, customName: 'SRE Paris' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    expect(screen.getByText('SRE Paris')).toBeInTheDocument();
+    expect(screen.getByText('Datadog Paris · SRE Junior')).toBeInTheDocument();
   });
 
   it('changes status through the menu', () => {
