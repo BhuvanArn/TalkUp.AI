@@ -119,7 +119,7 @@ describe("InterviewReadService", () => {
     });
   });
 
-  describe("latestInterviewsByApplication", () => {
+  describe("latestCompletedInterviewsByApplication", () => {
     it("keeps the latest interview of each application, ids and dates only", async () => {
       const at = (day: number) => new Date(`2026-12-0${day}T08:00:00.000Z`);
       // Newest first, as asked.
@@ -144,11 +144,15 @@ describe("InterviewReadService", () => {
         },
       ]);
 
-      const latest = await service.latestInterviewsByApplication("user-1");
+      const latest =
+        await service.latestCompletedInterviewsByApplication("user-1");
 
       expect(interviewRepo.find).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ user_id: "user-1" }),
+          where: expect.objectContaining({
+            user_id: "user-1",
+            status: "completed",
+          }),
           select: {
             interview_id: true,
             application_id: true,

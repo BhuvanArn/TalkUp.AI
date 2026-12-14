@@ -7,6 +7,8 @@ import {
 import { InjectRepository } from "@nestjs/typeorm";
 import { IsNull, Not, Repository } from "typeorm";
 
+import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
+
 import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_transcript } from "@entities/aiTranscript.entity";
 import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
@@ -99,16 +101,21 @@ export class InterviewReadService {
   }
 
   /**
-   * The latest interview of each of the user's applications, keyed by
-   * application id: ids and dates only, no content.
+   * The latest completed interview of each of the user's applications, keyed
+   * by application id: ids and dates only, no content. An unfinished
+   * simulation has no debrief to read.
    */
-  async latestInterviewsByApplication(
+  async latestCompletedInterviewsByApplication(
     userId: string,
   ): Promise<
     Map<string, { interview_id: string; created_at: Date; updated_at: Date }>
   > {
     const rows = await this.aiInterviewRepository.find({
-      where: { user_id: userId, application_id: Not(IsNull()) },
+      where: {
+        user_id: userId,
+        application_id: Not(IsNull()),
+        status: AiInterviewStatus.COMPLETED,
+      },
       select: {
         interview_id: true,
         application_id: true,

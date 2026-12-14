@@ -69,7 +69,7 @@ describe("TaliController", () => {
         {
           provide: TaliContextSourcesService,
           useValue: {
-            list: jest.fn().mockResolvedValue({ items: [], truncated: false }),
+            list: jest.fn().mockResolvedValue({ items: [], nextCursor: null }),
           },
         },
       ],
@@ -192,13 +192,15 @@ describe("TaliController", () => {
 
   it("listContextSources lists what the caller can add", async () => {
     const sources = {
-      truncated: false,
+      nextCursor: null,
       items: [{ kind: "cv", labelKey: "tali.source.cv", updatedAt: "now" }],
     } as any;
     contextSources.list.mockResolvedValue(sources);
 
-    await expect(controller.listContextSources(USER)).resolves.toBe(sources);
-    expect(contextSources.list).toHaveBeenCalledWith(USER);
+    await expect(
+      controller.listContextSources(USER, { cursor: "bzoz" }),
+    ).resolves.toBe(sources);
+    expect(contextSources.list).toHaveBeenCalledWith(USER, "bzoz");
   });
 
   it("deleteAllConversations deletes the caller's history", async () => {
@@ -283,7 +285,7 @@ describe("TaliController", () => {
     it("GET /tali/context-sources answers the list", async () => {
       const body = {
         items: [{ kind: "cv", labelKey: "tali.source.cv", updatedAt: "now" }],
-        truncated: false,
+        nextCursor: "bzoy",
       };
       contextSources.list.mockResolvedValue(body as any);
 
@@ -292,6 +294,23 @@ describe("TaliController", () => {
         .expect(200);
 
       expect(response.body).toEqual(body);
+      expect(contextSources.list).toHaveBeenCalledWith(undefined, undefined);
+
+      await request(app.getHttpServer())
+        .get("/tali/context-sources?cursor=bzoy")
+        .expect(200);
+      expect(contextSources.list).toHaveBeenLastCalledWith(undefined, "bzoy");
+    });
+
+    it.each([
+      ["an unknown parameter", "cursor=x&limit=5"],
+      ["a cursor too long", `cursor=${"x".repeat(101)}`],
+    ])("answers 400 to a sources query with %s", async (_label, query) => {
+      await request(app.getHttpServer())
+        .get(`/tali/context-sources?${query}`)
+        .expect(400);
+
+      expect(contextSources.list).not.toHaveBeenCalled();
     });
 
     it("lists with a valid limit, turned into a number", async () => {

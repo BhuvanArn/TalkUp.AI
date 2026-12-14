@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
+import { IsOptional, IsString, MaxLength } from "class-validator";
 
 /** What “Add” offers. A subset of the context kinds, each with a label. */
 export enum TaliContextSourceKind {
@@ -81,17 +82,37 @@ export class ContextSourceDto {
 }
 
 @ApiSchema({
+  name: "TaliContextSourcesQueryDto",
+  description: "Paging parameter of the documents offered by “Add”.",
+})
+export class ContextSourcesQueryDto {
+  @ApiPropertyOptional({
+    description:
+      "Opaque cursor: the `nextCursor` of the previous page. Omit for the first page. A cursor the server did not make answers 400.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  cursor?: string;
+}
+
+@ApiSchema({
   name: "TaliContextSourcesDto",
-  description: "What “Add” offers, in the order to show it.",
+  description: "A page of what “Add” offers, in the order to show it.",
 })
 export class ContextSourcesDto {
-  @ApiProperty({ type: [ContextSourceDto], maxItems: 20 })
+  @ApiProperty({
+    type: [ContextSourceDto],
+    maxItems: 20,
+    description:
+      "20 rows at most. An application's rows are never split across pages, so a page may hold fewer. The `cv` row is only on the first page.",
+  })
   items: ContextSourceDto[];
 
   @ApiProperty({
-    description:
-      "True when the cap of 20 rows cut the list: there are more documents than shown.",
-    example: false,
+    nullable: true,
+    description: "Cursor of the next page, or null on the last one.",
+    example: null,
   })
-  truncated: boolean;
+  nextCursor: string | null;
 }

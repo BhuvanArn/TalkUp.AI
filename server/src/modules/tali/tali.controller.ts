@@ -36,7 +36,10 @@ import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 
 import { TaliContextSourcesService } from "./context/tali-context-sources.service";
-import { ContextSourcesDto } from "./dto/contextSource.dto";
+import {
+  ContextSourcesDto,
+  ContextSourcesQueryDto,
+} from "./dto/contextSource.dto";
 import {
   ConversationCreatedDto,
   ConversationDto,
@@ -157,16 +160,27 @@ export class TaliController {
   @ApiOperation({
     summary: "List the documents Tali can read, as offered by “Add”.",
     description:
-      "20 rows at most, without content: the profile CV, then for each application (the next interview first) the application, its offer, its notes and its latest simulation, each only when it exists. `truncated` tells the cap cut the list. Every row of an application carries `applicationId` and a `group` (company, job title, interview date). A `simulation` row's `id` is the interview id. Send a row back as a `context` element (`kind`, `id`) of a message.",
+      "By pages of 20 rows at most, without content: the profile CV (first page only), then for each application (the next interview first, ties by id) the application, its offer, its notes and its latest completed simulation, each only when Tali can read it. An application's rows are never split across pages, so a page may hold fewer than 20. Page with the opaque `nextCursor`. Every row of an application carries `applicationId` and a `group` (company, job title, interview date). A `simulation` row's `id` is the interview id. Send a row back as a `context` element (`kind`, `id`) of a message.",
   })
   @ApiOkResponse({
-    description: "The documents, in the order to show them.",
+    description: "A page of documents, in the order to show them.",
     type: ContextSourcesDto,
   })
+  @ApiBadRequestResponse({ description: "Badly formatted cursor." })
   @Throttle({ default: { limit: 30, ttl: MINUTE_MS } })
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
   @Get("context-sources")
-  listContextSources(@UserId() userId: string): Promise<ContextSourcesDto> {
-    return this.contextSources.list(userId);
+  listContextSources(
+    @UserId() userId: string,
+    @Query() query: ContextSourcesQueryDto,
+  ): Promise<ContextSourcesDto> {
+    return this.contextSources.list(userId, query.cursor);
   }
 
   // On its own path: Express ignores a trailing slash, so a `DELETE
