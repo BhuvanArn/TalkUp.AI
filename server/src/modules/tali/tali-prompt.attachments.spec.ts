@@ -130,8 +130,33 @@ describe("Tali prompt: attachments", () => {
       expect(block).toContain(expected);
     });
 
-    it("gives earlier files as an entry with their start only", () => {
-      const text = `Lettre   de\nmotivation ${"y".repeat(1000)}`;
+    it("gives a short earlier file in full, the question not having to name it", () => {
+      const text = "Jury : Camille Roussel. Salle B-417.";
+      const [block] = formatTaliAttachments({
+        current: [],
+        earlier: [file({ attachment_id: FILE_B, extracted_text: text })],
+      });
+      expect(block).toContain("File joined to an earlier message, in full");
+      expect(block).toContain(text);
+      expect(block).not.toContain("call read_attachment");
+    });
+
+    it("gives a short earlier file as an entry when the budget is spent", () => {
+      const blocks = formatTaliAttachments({
+        current: [file({ extracted_text: "x".repeat(23_500) })],
+        earlier: [
+          file({ attachment_id: FILE_B, extracted_text: "z".repeat(400) }),
+          file({ attachment_id: FILE_B, extracted_text: "w".repeat(600) }),
+        ],
+      });
+      // 500 left: the first fits, the second gets an entry.
+      expect(blocks[1]).toContain("z".repeat(400));
+      expect(blocks[2]).toContain("Its start: www");
+      expect(blocks[2]).not.toContain("w".repeat(301));
+    });
+
+    it("gives long earlier files as an entry with their start only", () => {
+      const text = `Lettre   de\nmotivation ${"y".repeat(3000)}`;
       const [block] = formatTaliAttachments({
         current: [],
         earlier: [file({ attachment_id: FILE_B, extracted_text: text })],

@@ -133,9 +133,17 @@ export const TALI_IMAGE_MAX_PIXELS = 50_000_000;
 /**
  * Characters of the files joined to the message being answered, all files
  * together, sent in full in the data message. The files of earlier messages
- * only send a short entry: the model reads them again with `read_attachment`.
+ * only send a short entry, unless they are short (below): the model reads
+ * them again with `read_attachment`.
  */
 export const TALI_ATTACHMENT_PROMPT_BUDGET_CHARS = 24_000;
+
+/**
+ * An earlier file this short goes in full, from what the budget leaves: on the
+ * real model, an entry alone did not make Tali reread a file the question did
+ * not name (smoke of PR #255).
+ */
+export const TALI_ATTACHMENT_SHORT_CHARS = 2000;
 
 /** Start of an earlier file shown in its entry, so the model knows what it is. */
 export const TALI_ATTACHMENT_PREVIEW_CHARS = 300;
