@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>« Ajouter » et le statut des outils de Tali</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-14. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2,
+      .refs h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+      }
+
+      /* ---- Mockups: Tali's panel, the same code as tali-fenetre (decision: piste B with A's card) ---- */
+      .refs { max-width: 38rem; margin: 0 0 32px; }
+      .brief p, .decision p, .decision li { max-width: 38rem; }
+      .refs ul { margin: 0; padding-left: 20px; }
+      .refs li { margin-bottom: 6px; }
+      .mocks { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 16px; container-type: inline-size; }
+      .mocks figure { margin: 0; width: min(432px, 100%); }
+      .mocks figure.ph { width: min(390px, 100%); }
+      .mocks figure.wide { width: 100%; max-width: 1040px; }
+      .mocks figcaption { margin-top: 6px; font-size: 13px; color: var(--color-text-weak); }
+      .tp { position: relative; display: flex; flex-direction: column; width: 100%; height: 720px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-sidebar); color: var(--color-text); font: 400 14px/20px var(--font-body); }
+      .tp.tall { height: 800px; }
+      .tp.phone { height: 760px; }
+      .tp.short { height: 420px; }
+      .tp svg { display: block; flex: none; }
+      .tp .hd { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 8px 0 16px; flex: none; }
+      .tp .hd p { margin: 0; line-height: 1.2; }
+      .tp .hd .n { font: 600 16px/1.2 var(--font-display); }
+      .tp .hd .r { font-size: 12px; color: var(--color-text-weaker); }
+      .tp .hd .sp { flex: 1; }
+      .tp .hd .ibs { display: flex; gap: 4px; }
+      .tp .hd.sub { gap: 8px; padding-left: 8px; }
+      .tp .hd .tl { font: 600 16px/1.2 var(--font-display); }
+      .tp .ib { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-button); color: var(--color-text-weak); }
+      .tp .ib svg { width: 18px; height: 18px; }
+      .tp .ib.sm { width: 28px; height: 28px; }
+      .tp .ib.sm svg { width: 16px; height: 16px; }
+      .tp .ib.on { background: var(--color-surface-sidebar-hover); color: var(--color-text); }
+      .tp.phone .hd .ib { width: 40px; height: 40px; }
+      .tp .body { flex: 1; display: flex; flex-direction: column; gap: 20px; justify-content: flex-end; min-height: 0; padding: 16px; overflow: hidden; }
+      .tp .wel h5 { margin: 16px 0 4px; font: 600 20px/1.3 var(--font-display); }
+      .tp .wel p { margin: 0; color: var(--color-text-weaker); }
+      .tp .lab { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--color-text-weak); }
+      .tp .sugg { display: block; margin-top: 8px; padding: 9px 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-button); background: var(--color-background); font-weight: 500; }
+      .tp .ft { flex: none; padding: 0 16px 16px; }
+      .tp .cmp { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--color-border-input); border-radius: var(--radius-card); background: var(--color-background); }
+      .tp .cmp .tx { min-height: 40px; color: var(--color-text); }
+      .tp .cmp .tx.ph { color: var(--color-text-weaker); }
+      .tp .cmp .bar { display: flex; align-items: center; gap: 8px; }
+      .tp .cmp .bar .sp { flex: 1; }
+      .tp .send { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); }
+      .tp .send.off { background: var(--color-surface-raised); color: var(--color-text-weaker); }
+      .tp .send svg { width: 16px; height: 16px; }
+      .tp.phone .send { width: 40px; height: 40px; }
+      .tp .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 2px 0 8px; border-radius: var(--radius-button); background: var(--color-surface-raised); font-size: 13px; color: var(--color-text-weak); white-space: nowrap; }
+      .tp .chip svg { width: 14px; height: 14px; }
+      .tp .chip .x { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--color-text-weaker); }
+      .tp .ctx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+      .tp .ctx .k { font-size: 12px; font-weight: 600; color: var(--color-text-weaker); }
+      .tp .me { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 85%; }
+      .tp .me .bub { padding: 8px 12px; border-radius: 12px; background: var(--color-surface-raised); }
+      .tp .ai { display: flex; gap: 10px; }
+      .tp .ai > div { flex: 1; min-width: 0; }
+      .tp .ai p { margin: 0 0 8px; }
+      .tp .acts { display: flex; gap: 2px; margin-left: -6px; }
+      .tp .think { display: flex; align-items: center; gap: 8px; color: var(--color-text-weaker); }
+      .tali .face { fill: var(--color-accent); }
+      .tali .fd { fill: var(--color-on-accent); }
+      .tali .fl { fill: none; stroke: var(--color-on-accent); stroke-width: 4; stroke-linecap: round; }
+      .tali { display: inline-flex; flex: none; }
+
+      /* Buttons drawn inside a mockup (spans: the page is a picture of the panel, not the panel) */
+      .tp .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-button); font: 500 14px/1 var(--font-display); white-space: nowrap; }
+      .tp .btn svg { width: 16px; height: 16px; }
+      .tp .btn.ghost { border: 1px solid var(--color-border-strong); background: var(--color-background); color: var(--color-text); }
+      .tp .btn.danger { background: var(--color-error); color: var(--color-on-accent); }
+      .tp .btn.primary { background: var(--color-accent); color: var(--color-on-accent); }
+      .tp .btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
+      .tp.phone .btn { height: 40px; }
+      .tp .lk { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--color-text-link); font-size: 13px; font-weight: 600; }
+      .tp .lk.danger { color: var(--color-error); }
+      .tp .lk svg { width: 16px; height: 16px; }
+      .tp .m { font-size: 12px; color: var(--color-text-weaker); font-variant-numeric: tabular-nums; }
+      /* Desktop: the page in its bordered window, Tali's 432 px column beside it */
+      .desk { display: flex; width: 100%; height: 800px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-sidebar); }
+      .desk .pg { flex: 1 1 auto; min-width: 0; padding: 8px 0 8px 8px; }
+      .desk .win { height: 100%; padding: 24px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-white); }
+      .desk .win h4 { margin: 0; font: 700 28px/1.25 var(--font-display); }
+      .desk .win > p { margin: 4px 0 24px; font-size: 12px; color: var(--color-text-weaker); }
+      .desk .card { max-width: 240px; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface-card); font-size: 13px; }
+      .desk .card b { display: block; font: 600 15px/1.3 var(--font-display); }
+      .desk .card span { display: block; color: var(--color-text-weaker); }
+      .desk .tp { flex: 0 0 432px; width: 432px; height: 100%; border: 0; border-radius: 0; }
+      @container (max-width: 900px) {
+        .desk .pg { display: none; }
+        .desk .tp { flex: 1 1 auto; width: 100%; }
+      }
+
+      /* ---- « Ajouter » and the tool status (lot 4) ---- */
+      .tp .ft { position: relative; }
+      .tp .cmp .bar .ib { margin-left: -4px; }
+      .tp.phone .cmp .bar .ib { width: 40px; height: 40px; }
+      .tp .ib.press { background: var(--color-surface-raised); color: var(--color-text); }
+      .tp .chip.add { background: transparent; border: 1px dashed var(--color-border-input); padding-right: 8px; color: var(--color-text-weak); }
+      .tp .chip.add.on { border-style: solid; border-color: var(--color-accent); background: var(--color-accent-weaker); color: var(--color-text); }
+      .tp.phone .chip { height: 32px; }
+      .tp.phone .chip .x { width: 32px; height: 32px; }
+      .tp .ctx .none { font-size: 12px; color: var(--color-text-weaker); }
+
+      /* The menu (A and C: a popover above the card; B: a combobox above the row) */
+      .tp .pop { position: absolute; left: 16px; right: 16px; bottom: calc(100% + 8px); display: flex; flex-direction: column; max-height: 452px; padding: 6px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-scrim) 12%, transparent); }
+      html[data-theme="dark"] .tp .pop, html[data-theme="dark"] .tp .sheet { box-shadow: none; border-color: var(--color-border-strong); }
+      .tp .pop .scroll { min-height: 0; overflow-y: auto; }
+      .tp .mr { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border-radius: var(--radius-button); }
+      .tp .mr > svg { width: 18px; height: 18px; flex: none; color: var(--color-icon); }
+      .tp .mr .tw { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+      .tp .mr .tw > span { overflow-wrap: anywhere; }
+      .tp .mr .tw .m { margin-top: 1px; }
+      .tp .mr.act { background: var(--color-surface-hover); box-shadow: inset 0 0 0 2px var(--color-accent); }
+      .tp .mr.on .ok { color: var(--color-text-link); }
+      .tp .mr .ok { display: inline-flex; flex: none; }
+      .tp .mr .ok svg { width: 16px; height: 16px; }
+      .tp .mr .badge { flex: none; font-size: 12px; color: var(--color-text-weaker); }
+      .tp .mr.dis { color: var(--color-text-disabled); }
+      .tp .mr.dis > svg { color: var(--color-text-disabled); }
+      .tp .mr.app .tw > span:first-child { font-weight: 600; }
+      .tp .mr .go { width: 16px; height: 16px; color: var(--color-icon); flex: none; }
+      .tp.phone .mr { min-height: 48px; }
+      .tp .gh { display: flex; align-items: baseline; gap: 6px; margin: 0; padding: 10px 8px 2px; font-size: 12px; color: var(--color-text-weaker); }
+      .tp .gh b { font-weight: 600; color: var(--color-text-weak); }
+      .tp .pop hr, .tp .sheet hr { margin: 6px 0; border: 0; border-top: 1px solid var(--color-border); }
+      .tp .note { display: flex; gap: 8px; margin: 0; padding: 8px; font-size: 12px; color: var(--color-text-weaker); }
+      .tp .note svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+      .tp .note.lim { margin-bottom: 4px; border-radius: var(--radius-button); background: var(--color-surface-raised); color: var(--color-text-weak); }
+      .tp .srch { display: flex; align-items: center; gap: 8px; height: 36px; margin: 2px 2px 6px; padding: 0 10px; border: 1px solid var(--color-border-input); border-radius: var(--radius-button); background: var(--color-background); color: var(--color-text-weakest); }
+      .tp .srch.foc { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); color: var(--color-text); }
+      .tp .srch svg { width: 16px; height: 16px; color: var(--color-icon); flex: none; }
+      .tp .caret { display: inline-block; width: 1px; height: 16px; margin-left: 1px; vertical-align: -3px; background: var(--color-text); }
+      .tp.phone .srch { height: 44px; font-size: 16px; }
+      .tp .crumb { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 4px; font-weight: 600; }
+      .tp .crumb .ib { width: 28px; height: 28px; }
+      .tp .empty { display: flex; flex-direction: column; gap: 6px; padding: 12px 8px 8px; }
+      .tp .empty b { font: 600 15px/1.3 var(--font-display); }
+      .tp .empty p { margin: 0; color: var(--color-text-weaker); font-size: 13px; }
+      .tp .empty .lks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+      .tp .future { margin: 0; border: 1px dashed var(--color-border-input); border-radius: var(--radius-button); }
+      .tp .future .tag { flex: none; font-size: 12px; color: var(--color-text-weaker); }
+
+      /* B on a phone: a sheet over the panel */
+      .tp .scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--color-scrim) 40%, transparent); }
+      .tp .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 96px; display: flex; flex-direction: column; padding: 8px 12px 16px; border-top: 1px solid var(--color-border); border-radius: 12px 12px 0 0; background: var(--color-background); }
+      .tp .sheet .grab { align-self: center; width: 36px; height: 4px; margin: 2px 0 8px; border-radius: 2px; background: var(--color-border-input); }
+      .tp .sheet .sh { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; }
+      .tp .sheet .sh b { flex: 1; font: 600 16px/1.3 var(--font-display); }
+      .tp .sheet .scroll { flex: 1; min-height: 0; overflow-y: auto; }
+
+      /* C: the @ query in the field */
+      .tp .q { color: var(--color-text-link); font-weight: 500; }
+
+      /* Tool status */
+      .tp .steps { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 12px; color: var(--color-text-weaker); }
+      .tp .steps li { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+      .tp .steps li svg { width: 14px; height: 14px; flex: none; }
+      .tp .steps li.now { color: var(--color-text-weak); }
+      .tp .steps li.fail svg { color: var(--color-error); }
+      .tp .steps .dot { width: 14px; display: inline-flex; justify-content: center; }
+      .tp .steps .dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); }
+      .tp .disc { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; margin: 0 0 6px -4px; padding: 0 6px 0 4px; border-radius: var(--radius-button); font-size: 12px; font-weight: 500; color: var(--color-text-weaker); }
+      .tp .disc svg { width: 14px; height: 14px; }
+      .tp .disc.open { background: var(--color-surface-sidebar-hover); color: var(--color-text-weak); }
+      .tp .disc .w { display: inline-flex; align-items: center; gap: 4px; }
+      .tp .disc .w svg { color: var(--color-error); }
+      .tp .read { display: flex; gap: 6px; margin: 0 0 4px; font-size: 12px; color: var(--color-text-weaker); }
+      .tp .read svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+      .tp .read.fail svg { color: var(--color-error); }
+      .tp .srcs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+      .tp .src { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: var(--radius-button); background: var(--color-background); font-size: 12px; font-weight: 500; color: var(--color-text-link); white-space: nowrap; }
+      .tp .src svg { width: 14px; height: 14px; }
+      .tp .src.hov { border-color: var(--color-border-hover); text-decoration: underline; }
+      .tp .src.gone { color: var(--color-text-weaker); border-style: dashed; }
+      .tp.phone .src { height: 32px; }
+      .tp .ai ul.ans { margin: 0 0 8px; padding-left: 18px; }
+      .tp .ai ul.ans li { margin-bottom: 4px; }
+      .tp .stopped { margin: 0 0 6px; font-size: 12px; color: var(--color-text-weaker); }
+      .tp .think .dots::after { content: "…"; }
+      .tp .sk { display: block; height: 10px; border-radius: 4px; background: var(--color-surface-raised); }
+      .tp .warn { display: inline-flex; color: var(--color-error); }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>« Ajouter » et le statut des outils de Tali</h1>
+        <p class="meta">Pistes de design du 2026-12-14, lot 4 de l’issue 237 : le menu des documents que Tali peut lire, et ce que la réponse montre de ses lectures</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> outil de travail, dans la colonne de Tali (432 px, elle pousse la page dès 1024 px), plein écran sur téléphone.</p>
+        <p><strong>Utilisatrice :</strong> Léa Martin, cinq candidatures, un entretien chez Qonto jeudi 17 décembre ; elle écrit à Tali depuis la page de la candidature Qonto ou depuis l’agenda, et veut qu’il s’appuie sur son CV, l’offre et ses notes sans qu’elle les recopie.</p>
+        <p><strong>Tâche principale :</strong> avant d’envoyer, dire à Tali quoi lire en deux gestes ; pendant et après la réponse, savoir ce que Tali est allé lire de lui-même.</p>
+        <p><strong>Le concept, remis en question :</strong> un menu de documents sert-il encore quand Tali sait chercher seul avec ses outils ? Oui pour la maîtrise : Léa choisit, et la rangée « Tali lit » le montre avant l’envoi. Mais il double les outils : le menu doit rester court, et la réponse doit dire ce qui a été lu avec les mêmes mots que les pastilles. Et un menu de 20 lignes au plus ne montre que 6 candidatures environ : la piste C range d’abord par candidature.</p>
+        <p><strong>Registre Figma :</strong> G2 dessine « attach + send » dans la carte, sans menu ni statut d’outil ; rien dans <code>figma-backlog.md</code>. Le code fait foi : <code>web/DESIGN.md</code> § « Tali’s composer » et « Tali’s answers », et la décision D1 de <code>docs/architecture/tali-agent.md</code> (le « + » de la piste A, « Tali lit » et « Ajouter » de la piste B de <a href="../tali-fenetre/index.html">tali-fenetre</a>).</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="../tali-historique/lot3-welcome-with-resume-fr-1440-light.png" alt="Panneau de Tali aujourd’hui, accueil sur la page Agenda, français, clair, 1440 px" />
+          <figcaption>Aujourd’hui : accueil sur l’Agenda, FR, clair, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-fenetre/lot3-answer-markdown-en-1440-dark.png" alt="Panneau de Tali aujourd’hui, une réponse en Markdown, anglais, sombre, 1440 px" />
+          <figcaption>Aujourd’hui : une réponse, EN, sombre, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-fenetre/lot1-long-fr-390-dark.png" alt="Panneau de Tali sur téléphone avec la rangée Tali lit et la candidature Qonto, français, sombre" />
+          <figcaption>« Tali lit » avec la candidature de la page, FR, sombre, 390 px (lot 1)</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-fenetre/lot3-answer-markdown-en-390-light.png" alt="Panneau de Tali sur téléphone, une réponse, anglais, clair" />
+          <figcaption>Aujourd’hui : une réponse, EN, clair, 390 px</figcaption>
+        </figure>
+      </section>
+      <section class="brief" aria-label="Note sur les captures"><p>Captures des lots 1 et 3 (<a href="../tali-fenetre/index.html">tali-fenetre</a>, <a href="../tali-historique/index.html">tali-historique</a>). La carte n’a que l’envoi ; « Tali lit » ne montre que la candidature de la page et disparaît sur l’Agenda. Avant le premier mot, la réponse dit « Tali écrit… » ; les messages <code>tool</code> sont masqués depuis le lot 3.</p></section>
+
+      <section class="refs" aria-labelledby="refs-title">
+        <h2 id="refs-title">Références</h2>
+        <ul>
+          <li><strong>ChatGPT</strong> : un « + » en bas à gauche de la carte ouvre un menu au-dessus ; les recherches se replient en une ligne au-dessus de la réponse. On prend le « + » et le repli (piste A) ; on laisse les outils rangés dans un sous-menu.</li>
+          <li><strong>Claude</strong> : « + » puis « Ajouter depuis Google Drive » ; pendant une recherche, l’état est dit en mots. On prend l’état en mots, dans toutes les pistes ; on laisse le détail technique des appels.</li>
+          <li><strong>Cursor, GitHub Copilot Chat</strong> : « @ » ou « # » dans le champ pour citer un fichier, une liste filtrée au fil de la frappe, puis une pastille ; « Used 3 references » repliable. On prend « @ » pour la piste C et le repli pour la A ; on laisse le vocabulaire de développeur.</li>
+          <li><strong>Perplexity</strong> : les sources en pastilles cliquables sous la réponse. On les prend pour la piste C, vers les pages de TalkUp ; on laisse les numéros de citation dans le texte.</li>
+          <li><strong>Notion AI</strong> : « @ » pour citer une page, et une liste triée par ce qui est proche. On prend le tri, ici par date d’entretien, que le serveur donne déjà.</li>
+          <li><strong>Principes TalkUp</strong> (<code>ai-assistant-ux.md</code> §3, §5, §7) : contexte en pastilles amovibles au-dessus du champ ; une lecture est silencieuse mais dit ce qu’elle a lu (« D’après vos 3 notes Qonto ») ; l’état toujours visible en mots ; reconnaître plutôt que se souvenir.</li>
+          <li>Références citées de mémoire, non revérifiées en ligne pour cette page.</li>
+        </ul>
+      </section>
+
+      <div class="pistes">
+
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : « + » dans la carte, menu par candidature, lectures repliées</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Faire ce que Léa connaît de ChatGPT et de Claude : un « + » en bas à gauche de la carte ouvre un menu au-dessus d’elle, et les lectures de Tali se replient en une ligne au-dessus de sa réponse.</dd></div>
+              <div><dt>Idée forte</dt><dd>Le menu range les documents sous chaque candidature, l’entretien le plus proche d’abord et sa date en tête de groupe, parce que Léa pense « Qonto » avant de penser « une offre » ; pendant la réponse, les lectures s’empilent en étapes, puis se replient en « Tali a consulté 4 éléments ».</dd></div>
+              <div><dt>Références</dt><dd><ul><li>ChatGPT : « + » dans la carte, recherches repliées.</li><li>Copilot Chat : « Used 3 references ».</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Jakob : le « + » est où les autres assistants le mettent ; région commune : les documents d’une candidature sous son nom ; divulgation progressive : le détail des lectures est à un clic.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>« + » : 32 px (40 px sur téléphone), nommé « Ajouter un document » ; icône <code>icon</code> 6,2:1 clair, 8,1:1 sombre sur <code>background</code> ; fond <code>surface-raised</code> tant que le menu est ouvert.</li>
+                <li>Menu : la largeur de la carte (400 px), 452 px de haut au plus puis il défile ; lignes de 40 px (48 px sur téléphone) ; en-têtes de groupe en 12 px <code>text-weaker</code> 6,2:1 / 8,1:1 ; champ de filtre de 36 px dès 8 lignes (11 ici), bordure <code>border-input</code> 3,2:1 / 3,4:1.</li>
+                <li>Clavier : flèches, Début, Fin ; Entrée ou Espace ajoute ou retire (<code>menuitemcheckbox</code>, le menu reste ouvert) ; taper une lettre va dans le filtre ; Échap ferme et rend le focus au « + » ; Tab ferme et va au champ.</li>
+                <li>Ligne ajoutée : coche <code>text-link</code> 4,5:1 / 7,0:1 ; à 6 éléments, les autres lignes passent en <code>text-disabled</code> 6,2:1 / 6,8:1, la raison en tête du menu.</li>
+                <li>Lectures : étapes de 20 px en 12 px, l’étape en cours en <code>text-weak</code> 10,8:1 / 10,2:1 ; repliées, un bouton de 24 px avec <code>aria-expanded</code>.</li>
+                <li>États montrés : menu sur la page Qonto, filtre, 6 éléments, vide, CV seul, chargement, erreur, 42 candidatures, la place du lot 5, téléphone ; lectures en cours, repliées, dépliées, une lecture ratée, réponse arrêtée.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Savoir ce que Tali a lu demande un clic, et les en-têtes de groupe coûtent une ligne par candidature : 20 lignes du serveur font environ 26 lignes à l’écran.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Suit la carte de G2 (« attach » devient « + », qui ouvre « Ajouter ») ; le menu et les lectures ne sont pas dans le Figma.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="A"></div></div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : « Ajouter » au bout de « Tali lit », lectures dites en une phrase</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Tenir la piste B de tali-fenetre au mot : on ajoute à la rangée « Tali lit » depuis la rangée elle-même, et ce que Tali a lu seul se dit avec les mêmes mots, sous sa réponse.</dd></div>
+              <div><dt>Idée forte</dt><dd>Une seule façon de dire ce que Tali lit : avant l’envoi, des pastilles ; pendant, « Lecture de la candidature Qonto… » à la place de « Tali écrit… » ; après, une phrase « D’après la candidature Qonto, votre simulation Qonto, vos notes Qonto et vos candidatures. » au-dessus de Copier.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Gemini : « Ajouter » propose d’abord ses propres documents.</li><li><code>ai-assistant-ux.md</code> §5 : « Based on your 3 Qonto notes ».</li><li>Claude : l’état en mots.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Proximité : on ajoute là où la pastille apparaîtra ; reconnaître plutôt que se souvenir : on cherche par entreprise ou par poste ; cohérence : les mêmes mots avant et après la réponse.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>« Ajouter » : pastille de 28 px (32 px sur téléphone), bord pointillé <code>border-input</code> 3,2:1 / 3,4:1, texte <code>text-weak</code> 10,8:1 / 10,2:1 ; la rangée reste visible même vide (« Tali lit » puis « Ajouter »), 36 px de plus sur l’Agenda.</li>
+                <li>Liste : une combobox (champ de recherche, puis la liste) ; le champ a le focus à l’ouverture sur ordinateur, pas sur écran tactile, où le clavier cacherait la liste ; deux sections, « Votre profil » et « Vos candidatures » ; lignes de 40 px (48 px) avec l’entreprise dans le titre.</li>
+                <li>Clavier : taper filtre ; flèches haut et bas déplacent l’option active (<code>aria-activedescendant</code>) ; Entrée ajoute ou retire et garde la liste ouverte ; Échap vide la recherche, un second Échap ferme et rend le focus à « Ajouter ».</li>
+                <li>Téléphone : une feuille par-dessus le panneau, à 96 px du haut, voile <code>scrim</code> à 40 %, « Terminé » de 40 px.</li>
+                <li>Statut : une ligne de 20 px qui change de texte à chaque lecture (la zone <code>role="log"</code> l’annonce une fois par changement) ; après la réponse, la phrase en 12 px <code>text-weaker</code> 5,9:1 / 8,4:1 sur <code>surface-sidebar</code>, 4 éléments nommés au plus, puis « et 2 autres ».</li>
+                <li>États montrés : liste sur l’Agenda, recherche, aucun résultat, 6 éléments, vide, chargement, erreur, feuille sur téléphone ; lecture en cours, réponse finie, lecture ratée, réponse arrêtée.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>La rangée « Tali lit » ne disparaît plus quand elle est vide, le « + » de la carte n’a pas de rôle avant le lot 5, et une phrase de quatre sources passe sur deux lignes.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Reprend la pastille « Ajouter » en pointillé dessinée dans la piste B de tali-fenetre, que D1 a combinée avec le « + » de la piste A : à trancher (une seule entrée pour un seul menu).</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="B"></div></div>
+        </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : « @ » dans le champ, candidatures puis documents, sources cliquables</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Laisser Léa citer un document sans lâcher le clavier : « @qon » dans le champ propose l’offre, les notes et la simulation Qonto ; à la souris, le « + » ouvre la même liste, d’abord les candidatures, puis leurs documents.</dd></div>
+              <div><dt>Idée forte</dt><dd>Les sources de la réponse deviennent des pastilles qui ouvrent la candidature, les notes ou la simulation dans la page, à côté de Tali : Léa vérifie d’un clic ce que Tali a lu.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Cursor, Copilot Chat : « @ » ou « # » pour citer.</li><li>Notion AI : « @ » pour une page.</li><li>Perplexity : sources en pastilles.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Hick : 6 lignes au premier niveau (le CV et 5 candidatures) au lieu de 11 ; flexibilité (Nielsen 7) : « @ » pour qui tape, « + » pour qui pointe ; visibilité de l’état : chaque source se vérifie.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>« @ » : la liste s’ouvre au-dessus du champ dès « @ » suivi d’une lettre, 6 lignes au plus, filtrées sur l’entreprise, le poste et le type ; Entrée ou Tab choisit, remplace « @qon » par une pastille et ferme ; Échap ferme et garde le texte tapé.</li>
+                <li>« + » : premier niveau, le CV et les candidatures (entreprise, poste, date d’entretien) ; flèche droite ou Entrée ouvre une candidature, flèche gauche revient ; « Toute la candidature » en tête du second niveau.</li>
+                <li>Sources : pastilles de 28 px (32 px sur téléphone), bordure <code>border</code>, texte <code>text-link</code> 4,9:1 / 7,5:1 sur <code>background</code> ; une lecture ratée en pointillé, sans lien, avec la raison au survol et pour le lecteur d’écran.</li>
+                <li>États montrés : « @ » en cours, pastille posée, premier et second niveau, 6 éléments, vide, chargement, erreur, téléphone ; lecture en cours, sources, lecture ratée, réponse arrêtée.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>« @ » est inconnu de qui n’a jamais utilisé Cursor ou Slack, et ouvre la liste au milieu d’une adresse e-mail tapée ; les sources cliquables changent la page derrière Tali, et sur téléphone elles masquent le panneau.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Ajoute « Toute la candidature » (élément <code>application</code>), que <code>context-sources</code> ne renvoie pas, et des liens vers les pages, que les messages <code>tool</code> ne permettent pas (pas d’identifiant) : à valider avec la designer et côté serveur.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="C"></div></div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>« Ajouter » de la piste A, statut de la piste B. Le « + » dans la carte est celui de D1 et celui que Léa connaît ; il laisse la rangée « Tali lit » cachée quand elle est vide et recevra « Importer un fichier » au lot 5 sans deuxième entrée. Le groupement par candidature répond à la question que Léa se pose (« Qonto ») et distingue les « Notes » de deux entreprises. Pour le statut, une ligne qui change pendant la réponse puis la phrase « D’après… » disent ce qui a été lu sans clic, comme le veut <code>ai-assistant-ux.md</code> §5, et se reconstruisent des messages <code>tool</code> à la relecture. La piste C est à garder pour plus tard : « @ » quand le menu ne suffira plus, les sources cliquables quand chaque lecture enregistrera l’identifiant de ce qu’elle a lu.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Une ou deux entrées : D1 garde le « + » de A et l’« Ajouter » de B, et la spec (§7.4) termine le menu par « Importer un fichier ». Un seul menu derrière le « + » (A, C) ou derrière la pastille « Ajouter » (B) ? Les deux feraient deux portes pour le même menu.</li>
+          <li>« Candidature » ou « Offre » : sur la page Qonto, « Candidature · Qonto » contient déjà l’offre et le CV de la candidature. Le menu dit-il « Déjà dans la candidature » sur l’offre (dessiné en A) ? Et ajoute-t-on au menu l’élément <code>application</code> (« Toute la candidature », piste C), pour qu’on puisse le choisir depuis l’Agenda ?</li>
+          <li>20 lignes : avec 42 candidatures, le menu en montre environ 6. Accepte-t-on cette limite, avec un pied qui le dit (dessiné en A), ou le serveur accepte-t-il une recherche ? La réponse ne dit pas non plus si elle a été coupée.</li>
+          <li>Après la réponse : ce que Léa avait ajouté elle-même entre-t-il dans « D’après… », à côté des lectures de Tali ? <code>tali_message.context</code> ne garde que des identifiants, sans libellé : à la relecture, le web ne sait pas les nommer.</li>
+          <li>Lecture ratée : <code>tool.end</code> porte <code>ok: false</code>, mais le message <code>tool</code> enregistré ne le garde pas ; après un rechargement, une lecture ratée se lit comme réussie. Ajoute-t-on <code>ok</code> aux <code>parts</code> ?</li>
+          <li>Pendant la réponse : une ligne qui change (B, C) ou la liste des étapes (A) ?</li>
+          <li>Lot 5 : « Importer un fichier » absent au lot 4 (recommandé : pas de ligne grisée « bientôt » dans un menu qu’on ouvre souvent) ?</li>
+        </ul>
+        <h3>Choix de l’équipe</h3>
+        <p></p>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+    <script>
+      // Mockups of Tali's panel, built with the helpers of tali-fenetre and tali-historique (head, composer,
+      // tali, ib) so every figure is the real panel. Same persona (Léa Martin), same five applications, same
+      // question in every piste; today is Monday 14 December 2026, the Qonto interview is on Thursday.
+      (() => {
+        // French spacing for the strings built here: U+00A0 before : ; ? ! and inside « ».
+        const NB = ' ';
+        const frTypo = (s) => s
+          .replace(/ ([?!;:])/g, NB + '$1')
+          .replace(/« /g, '«' + NB).replace(/ »/g, NB + '»');
+        const t = (fr, en) => `<span data-lang="fr">${frTypo(fr)}</span><span data-lang="en">${en}</span>`;
+        // User data (job titles as the user typed them): left as is in both languages.
+        const d = (s) => `<span lang="en">${s}</span>`;
+        const ICON = {
+          hide: '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>',
+          plus: '<path d="M12 5v14M5 12h14"/>',
+          up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+          stop: '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>',
+          copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+          retry: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',
+          x: '<path d="M7 7l10 10M17 7L7 17"/>',
+          ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+          bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+          cv: '<path d="M6 3h9l4 4v14H6z"/><circle cx="12.5" cy="11" r="2.5"/><path d="M8.5 18c.8-2 2.3-3 4-3s3.2 1 4 3"/>',
+          offer: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/>',
+          notes: '<path d="M6 4h12v16H6z"/><path d="M9 9h6M9 13h6"/>',
+          sim: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+          search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+          upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+          info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+          warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+          down: '<path d="M6 9l6 6 6-6"/>',
+          right: '<path d="M9 6l6 6-6 6"/>',
+          back: '<path d="M15 6l-6 6 6 6"/>',
+          compose: '<path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5l3 3L12 15H9v-3z"/>',
+          cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+        };
+        const svg = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+        const FACE = {
+          repos: '<circle class="fd" cx="23" cy="27" r="3.4"/><circle class="fd" cx="41" cy="27" r="3.4"/><path class="fl" d="M23 39 Q32 45 41 39"/>',
+          sourire: '<path class="fl" d="M18 29 Q23 22 28 29"/><path class="fl" d="M36 29 Q41 22 46 29"/><path class="fl" d="M20 38 Q32 49 44 38"/>',
+          parle: '<circle class="fd" cx="23" cy="26" r="3.4"/><circle class="fd" cx="41" cy="26" r="3.4"/><ellipse class="fd" cx="32" cy="41" rx="6" ry="4.5"/>',
+        };
+        const tali = (size, face = 'repos') => `<span class="tali"><svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="face" width="64" height="64" rx="15"/>${FACE[face]}</svg></span>`;
+        // Icon buttons carry their name, so the audit sees what the real button would announce.
+        const ib = (k, fr, en, cls = '') => `<span class="ib ${cls}" role="img" aria-label="${fr}" title="${en}">${svg(k)}</span>`;
+        const head = (conv = false) => `<div class="hd">${tali(32)}<div><p class="n">Tali</p><p class="r">${t('Votre coach d’entretien', 'Your interview coach')}</p></div><span class="sp"></span><span class="ibs">${conv ? ib('compose', 'Nouvelle conversation', 'New conversation') : ''}${ib('hide', 'Masquer Tali', 'Hide Tali')}</span></div>`;
+        const fig = (cap, h, cls = '') => `<figure class="${cls}">${h}<figcaption>${cap}</figcaption></figure>`;
+        const panel = (body, foot, { cls = '', extra = '', conv = false } = {}) => `<div class="tp ${cls}">${head(conv)}<div class="body">${body}</div><div class="ft">${foot}</div>${extra}</div>`;
+
+        // ---- The persona's documents, in the order of GET /tali/context-sources ----
+        // CV first, then each application, the nearest interview first: its offer, notes, last simulation.
+        const APPS = [
+          { co: 'Qonto', job: 'Backend Software Engineer (Go)', iv: ['entretien jeu. 17 déc., 14:00', 'interview Thu, Dec 17, 2:00 PM'], docs: [['offer'], ['notes', 3], ['sim', 12]] },
+          { co: 'Alan', job: 'Junior Backend Developer', iv: ['entretien mar. 22 déc., 10:30', 'interview Tue, Dec 22, 10:30 AM'], docs: [['offer'], ['notes', 1]] },
+          { co: 'Doctolib', job: 'Full-stack Developer, apprenticeship', iv: null, docs: [['offer'], ['sim', 3]] },
+          { co: 'BlaBlaCar', job: 'Data Platform Engineer', iv: null, docs: [['offer'], ['notes', 2]] },
+          { co: 'Back Market', job: 'Go Developer Intern', iv: null, docs: [['offer']] },
+        ];
+        const KIND = { offer: ['Offre', 'Offer'], notes: ['Notes', 'Notes'], sim: ['Simulation', 'Simulation'], app: ['Candidature', 'Application'] };
+        const plural = (n, fr, en) => t(`${n} ${fr}${n > 1 ? 's' : ''}`, `${n} ${en}${n > 1 ? 's' : ''}`);
+        const metaOf = (app, [k, n]) => k === 'offer' ? d(app.job) : k === 'notes' ? plural(n, 'note', 'note') : t(`Dernière simulation, ${n} déc.`, `Last simulation, Dec ${n}`);
+        const idOf = (app, k) => `${app.co}:${k}`;
+        // Chip labels, as the shipped « Candidature · Qonto » (chat.scope.label)
+        const chipLabel = (id) => {
+          if (id === 'cv') return t('Mon CV', 'My CV');
+          const [co, k] = id.split(':');
+          return t(`${KIND[k][0]} · ${co}`, `${KIND[k][1]} · ${co}`);
+        };
+        const chipIcon = (id) => (id === 'cv' ? 'cv' : { offer: 'offer', notes: 'notes', sim: 'sim', app: 'bag' }[id.split(':')[1]]);
+        const chip = (id, cls = '') => `<span class="chip ${cls}">${svg(chipIcon(id), 14)}${chipLabel(id)}<span class="x" role="img" aria-label="Retirer ${id === 'cv' ? 'Mon CV' : `${KIND[id.split(':')[1]][0]} ${id.split(':')[0]}`}">${svg('x', 14)}</span></span>`;
+
+        // One menu row. o: { on, act, dis, badge, go, app }
+        const mrow = (icon, title, meta, o = {}) => `<div class="mr${o.on ? ' on' : ''}${o.act ? ' act' : ''}${o.dis ? ' dis' : ''}${o.app ? ' app' : ''}">${svg(icon)}<span class="tw"><span>${title}</span>${meta ? `<span class="m">${meta}</span>` : ''}</span>${o.badge ? `<span class="badge">${o.badge}</span>` : ''}${o.on ? `<span class="ok">${svg('ok', 16)}</span>` : ''}${o.go ? svg('right', 16).replace('<svg', '<svg class="go"') : ''}</div>`;
+        const cvRow = (o = {}) => mrow('cv', t('Mon CV', 'My CV'), t('Mis à jour le 2 déc.', 'Updated on Dec 2'), o);
+        const st = (o, id) => ({ on: o.on?.includes(id), act: o.act === id, dis: o.full && !o.on?.includes(id), badge: o.inApp?.includes(id) ? t('Déjà dans la candidature', 'Already in the application') : '' });
+        const dimIfIn = (o, id) => (o.inApp?.includes(id) ? { dis: true } : {});
+        const skeleton = (n = 4) => `<div aria-busy="true" aria-label="Chargement">${Array.from({ length: n }, (_, i) => `<div class="mr"><span class="sk" style="width:18px;height:18px"></span><span class="tw"><span class="sk" style="width:${[46, 62, 38, 54][i % 4]}%"></span><span class="sk" style="width:${[30, 44, 26, 36][i % 4]}%;margin-top:6px"></span></span></div>`).join('')}</div>`;
+        const loadErr = () => `<div class="mr"><span class="warn">${svg('warn', 18)}</span><span class="tw"><span class="m" style="white-space:normal">${t('Vos documents n’ont pas pu être chargés.', 'Your documents couldn’t be loaded.')}</span></span><span class="lk">${t('Réessayer', 'Try again')}</span></div>`;
+        const limitNote = () => `<p class="note lim">${svg('info', 16)}<span>${t('Tali lit 6 éléments au plus. Retirez-en un pour en ajouter un autre.', 'Tali reads 6 items at most. Remove one to add another.')}</span></p>`;
+        const emptyBoth = () => `<div class="empty"><b>${t('Rien à ajouter pour l’instant', 'Nothing to add yet')}</b><p>${t('Tali peut lire votre CV et vos candidatures dès qu’ils sont dans TalkUp.', 'Tali can read your CV and your applications as soon as they are in TalkUp.')}</p><div class="lks"><span class="lk">${t('Importer mon CV', 'Upload my CV')}</span><span class="lk">${t('Ajouter une candidature', 'Add an application')}</span></div></div>`;
+        const cvOnlyNote = () => `<p class="note">${svg('info', 16)}<span>${t('Vos candidatures apparaîtront ici, avec leur offre, leurs notes et leur dernière simulation.', 'Your applications will show up here, with their offer, notes and last simulation.')}</span></p>`;
+        const search = (q = '', ph, foc = true) => `<div class="srch${foc ? ' foc' : ''}">${svg('search', 16)}<span>${q ? q : ph}${foc ? '<i class="caret"></i>' : ''}</span></div>`;
+
+        // A: grouped by application
+        const groupsA = (o = {}, apps = APPS) => apps.map((app) => `<p class="gh"><b>${app.co}</b>${app.iv ? t(app.iv[0], app.iv[1]) : ''}</p>${app.docs.map((doc) => { const id = idOf(app, doc[0]); return mrow(chipIcon(id), t(KIND[doc[0]][0], KIND[doc[0]][1]), metaOf(app, doc), { ...st(o, id), ...dimIfIn(o, id) }); }).join('')}`).join('');
+        const menuA = (inner, { filter = true, q = '', cls = '' } = {}) => `<div class="pop ${cls}" role="presentation">${filter ? search(q, t('Filtrer par entreprise ou document', 'Filter by company or document'), true) : ''}<div class="scroll">${inner}</div></div>`;
+        const listA = (o = {}) => `${o.full ? limitNote() : ''}<p class="gh"><b>${t('Votre profil', 'Your profile')}</b></p>${cvRow(st(o, 'cv'))}${groupsA(o)}`;
+
+        // B: flat, two sections, the company in the title
+        const flatRows = (o = {}, filter) => APPS.flatMap((app) => app.docs.map((doc) => ({ app, doc, id: idOf(app, doc[0]) }))).filter((r) => !filter || filter(r)).map(({ app, doc, id }) => mrow(chipIcon(id), t(`${KIND[doc[0]][0]} · ${app.co}`, `${KIND[doc[0]][1]} · ${app.co}`), doc[0] === 'offer' ? d(app.job) : metaOf(app, doc), st(o, id))).join('');
+        const listB = (o = {}) => `${o.full ? limitNote() : ''}<p class="gh"><b>${t('Votre profil', 'Your profile')}</b></p>${cvRow(st(o, 'cv'))}<p class="gh"><b>${t('Vos candidatures', 'Your applications')}</b>${t('entretien le plus proche d’abord', 'nearest interview first')}</p>${flatRows(o)}`;
+        const comboB = (inner, { q = '', foc = true, cls = '' } = {}) => `<div class="pop ${cls}" role="presentation">${search(q, t('Chercher une entreprise, un poste…', 'Search a company, a role…'), foc)}<div class="scroll">${inner}</div></div>`;
+
+        // C: applications, then their documents
+        const level1 = (o = {}) => `${o.full ? limitNote() : ''}${cvRow(st(o, 'cv'))}${APPS.map((app) => mrow('bag', app.co, app.iv ? t(app.iv[0].replace('entretien ', 'Entretien '), app.iv[1].replace('interview ', 'Interview ')) : d(app.job), { app: true, go: true, act: o.act === app.co })).join('')}`;
+        const level2 = (app, o = {}) => `<div class="crumb">${ib('back', 'Retour aux candidatures', 'Back to applications')}<span>${app.co}</span></div>${o.full ? limitNote() : ''}${mrow('bag', t('Toute la candidature', 'The whole application'), t('Offre, CV de la candidature, feuille de route', 'Offer, the application’s CV, roadmap'), st(o, idOf(app, 'app')))}${app.docs.map((doc) => { const id = idOf(app, doc[0]); return mrow(chipIcon(id), t(KIND[doc[0]][0], KIND[doc[0]][1]), metaOf(app, doc), st(o, id)); }).join('')}`;
+        const menuC = (inner, cls = '') => `<div class="pop ${cls}" role="presentation"><div class="scroll">${inner}</div></div>`;
+
+        // The composer. o: { plus, pressed, chips, add, text, state, ph }
+        const send = (state) => state === 'stop'
+          ? `<span class="send" role="img" aria-label="Arrêter la réponse" title="Stop">${svg('stop')}</span>`
+          : `<span class="send${state === 'on' ? '' : ' off'}" role="img" aria-label="Envoyer le message" title="Send">${svg('up')}</span>`;
+        const composer = (o = {}) => {
+          const chips = (o.chips || []).map((id) => chip(id)).join('');
+          const add = o.add ? `<span class="chip add${o.add === 'on' ? ' on' : ''}">${svg('plus', 14)}${t('Ajouter', 'Add')}</span>` : '';
+          const row = chips || add ? `<div class="ctx"><span class="k">${t('Tali lit', 'Tali reads')}</span>${chips}${add}</div>` : '';
+          const plus = o.plus ? ib('plus', 'Ajouter un document', 'Add a document', o.pressed ? 'press' : '') : '';
+          const tx = o.text ? `<div class="tx">${o.text}</div>` : `<div class="tx ph">${t('Posez une question à Tali…', 'Ask Tali a question…')}</div>`;
+          return `${row}<div class="cmp">${tx}<div class="bar">${plus}<span class="sp"></span>${send(o.state || (o.text ? 'on' : 'off'))}</div></div>`;
+        };
+        const welcome = () => `<div class="wel">${tali(56, 'sourire')}<h5>${t('Bonjour, je suis Tali', 'Hi, I’m Tali')}</h5><p>${t('Votre coach IA. Je vous aide à préparer vos entretiens, question par question.', 'Your AI coach. I help you prepare your interviews, one question at a time.')}</p></div>`;
+        const suggestions = () => `<div><p class="lab">${t('Pour Qonto, jeudi 17 déc., 14:00', 'For Qonto, Thu, Dec 17, 2:00 PM')}</p><span class="sugg">${t('Que préparer pour mon entretien chez Qonto ?', 'What should I prepare for my Qonto interview?')}</span><span class="sugg">${t('Quelles questions poser au recruteur ?', 'What should I ask the recruiter?')}</span><span class="sugg">${t('Résumer ma feuille de route en 3 points', 'Sum up my roadmap in 3 points')}</span></div>`;
+
+        // Desktop: a page in its window, the panel beside it.
+        const desk = (tp, page = 'qonto') => {
+          const win = page === 'qonto'
+            ? `<h4>Qonto</h4><p>${d('Backend Software Engineer (Go)')} · ${t('entretien le 17 déc. 2026, 14:00', 'interview on Dec 17, 2026, 2:00 PM')}</p><div class="card"><b>${t('Feuille de route', 'Roadmap')}</b><span>${t('3 étapes sur 5 faites', '3 of 5 steps done')}</span></div>`
+            : `<h4>${t('Agenda TalkUp', 'TalkUp agenda')}</h4><p>${t('Planifiez et organisez votre parcours', 'Plan and organise your journey')}</p><div class="card"><b>${t('Entretien Qonto', 'Qonto interview')}</b><span>${t('Jeudi 17 déc., 14:00', 'Thursday, Dec 17, 2:00 PM')}</span></div>`;
+          return `<div class="desk"><div class="pg"><div class="win">${win}</div></div>${tp}</div>`;
+        };
+
+        // ---- Tool status: the same question, the same four reads, in every piste ----
+        const question = t('Qu’est-ce que je dois retravailler avant mon entretien Qonto jeudi ?', 'What should I work on before my Qonto interview on Thursday?');
+        const me = (q = question) => `<div class="me"><div class="bub">${q}</div></div>`;
+        const READ = {
+          apps: { run: ['Lecture de vos candidatures…', 'Reading your applications…'], done: ['Vos candidatures', 'Your applications'], href: '/applications', icon: 'bag' },
+          qonto: { run: ['Lecture de la candidature Qonto…', 'Reading the Qonto application…'], done: ['La candidature Qonto', 'The Qonto application'], chip: ['Candidature Qonto', 'Qonto application'], icon: 'bag' },
+          sim: { run: ['Lecture de votre simulation Qonto…', 'Reading your Qonto simulation…'], done: ['Votre simulation Qonto', 'Your Qonto simulation'], chip: ['Simulation Qonto', 'Qonto simulation'], icon: 'sim' },
+          notes: { run: ['Lecture de vos notes Qonto…', 'Reading your Qonto notes…'], done: ['Vos notes Qonto', 'Your Qonto notes'], chip: ['Notes Qonto', 'Qonto notes'], icon: 'notes' },
+          alan: { run: ['Lecture de la candidature Alan…', 'Reading the Alan application…'], fail: ['Tali n’a pas pu lire la candidature Alan', 'Tali couldn’t read the Alan application'], chip: ['Candidature Alan', 'Alan application'], icon: 'bag' },
+        };
+        const acts = () => `<div class="acts">${ib('copy', 'Copier la réponse', 'Copy', 'sm')}${ib('retry', 'Réessayer', 'Try again', 'sm')}<span class="m" style="align-self:center;margin-left:6px">14:32</span></div>`;
+        const answer = () => `<p>${t('Deux points, d’après votre simulation du 12 déc. et vos notes :', 'Two points, from your Dec 12 simulation and your notes:')}</p><ul class="ans"><li>${t('Vos réponses sur PostgreSQL restent vagues : préparez un exemple chiffré, comme l’index qui a divisé par 3 le temps de l’export.', 'Your PostgreSQL answers stay vague: prepare an example with numbers, like the index that cut the export time by 3.')}</li><li>${t('Vous parlez peu de Qonto : vos notes citent la refonte des virements SEPA, reliez-la à votre projet de facturation.', 'You say little about Qonto: your notes mention the SEPA transfer rewrite, link it to your billing project.')}</li></ul>`;
+        const answerAlan = () => `<p>${t('Je n’ai pas pu lire la candidature Alan : elle a peut-être été supprimée. Pour Qonto, l’entretien de jeudi porte sur Go et PostgreSQL ; préparez un exemple chiffré.', 'I couldn’t read the Alan application: it may have been deleted. For Qonto, Thursday’s interview is about Go and PostgreSQL; prepare an example with numbers.')}</p>`;
+        const meAlan = () => me(t('Compare mes entretiens Qonto et Alan : lequel préparer d’abord ?', 'Compare my Qonto and Alan interviews: which one should I prepare first?'));
+        const aiBlock = (face, inner) => `<div class="ai">${tali(24, face)}<div>${inner}</div></div>`;
+        const oneLine = (k) => `<div class="think">${t(...READ[k].run)}</div>`;
+        const writing = () => `<div class="think">${t('Tali écrit…', 'Tali is writing…')}</div>`;
+        const stopped = () => `<p class="stopped">${t('Réponse arrêtée.', 'Answer stopped.')}</p>`;
+
+        // A: steps, then folded
+        const stepsA = (done, now, fail = []) => `<ul class="steps">${done.map((k) => `<li>${svg('ok', 14)}${t(...READ[k].done)}</li>`).join('')}${fail.map((k) => `<li class="fail">${svg('warn', 14)}${t(...READ[k].fail)}</li>`).join('')}${now ? `<li class="now"><span class="dot"></span>${t(...READ[now].run)}</li>` : ''}</ul>`;
+        const discA = (n, open, failN = 0) => `<span class="disc${open ? ' open' : ''}" role="img" aria-label="Tali a consulté ${n} éléments">${t(`Tali a consulté ${n} éléments`, `Tali looked at ${n} items`)}${failN ? `<span class="w">${svg('warn', 14)}${t(`${failN} illisible`, `${failN} unreadable`)}</span>` : ''}${svg(open ? 'down' : 'right', 14)}</span>`;
+
+        // B: one sentence
+        const readB = (fr, en) => `<p class="read">${svg('ok', 14)}<span>${t(fr, en)}</span></p>`;
+        const failB = (k) => `<p class="read fail">${svg('warn', 14)}<span>${t(READ[k].fail[0] + '.', READ[k].fail[1] + '.')}</span></p>`;
+        const sentence4 = () => readB('D’après la candidature Qonto, votre simulation Qonto, vos notes Qonto et vos candidatures.', 'Based on the Qonto application, your Qonto simulation, your Qonto notes and your applications.');
+
+        // C: source chips that open the page
+        const srcC = (ks, o = {}) => `<div class="srcs"><span class="m" style="align-self:center">${t('Lu :', 'Read:')}</span>${ks.map((k) => `<span class="src${o.hov === k ? ' hov' : ''}" role="img" aria-label="Ouvrir ${READ[k].chip ? READ[k].chip[0] : 'vos candidatures'}">${svg(READ[k].icon, 14)}${READ[k].chip ? t(...READ[k].chip) : t('Vos candidatures', 'Your applications')}</span>`).join('')}${(o.gone || []).map((k) => `<span class="src gone" role="img" aria-label="${READ[k].fail[0]}">${svg('warn', 14)}${t(...READ[k].chip)}</span>`).join('')}</div>`;
+
+        const MOCKS = {
+          A: [
+            fig(t('Ordinateur, 1440 px : sur la page Qonto, « + » ouvre le menu au-dessus de la carte ; l’offre Qonto est déjà dans la candidature', 'Desktop, 1440 px: on the Qonto page, “+” opens the menu above the card; the Qonto offer is already in the application'),
+              desk(panel(welcome() + suggestions(), menuA(listA({ act: 'cv', inApp: ['Qonto:offer'] })) + composer({ plus: true, pressed: true, chips: ['Qonto:app'] }), { cls: 'tall' })), 'wide'),
+            fig(t('Filtre « alan » : le groupe Alan seul ; Entrée ajoute l’offre, le menu reste ouvert', 'Filter “alan”: the Alan group alone; Enter adds the offer, the menu stays open'),
+              panel(welcome() + suggestions(), menuA(groupsA({ on: ['Alan:offer'], act: 'Alan:notes' }, [APPS[1]]), { q: 'alan' }) + composer({ plus: true, pressed: true, chips: ['Qonto:app', 'Alan:offer'] }), { cls: 'tall' })),
+            fig(t('6 éléments : la raison en tête, les autres lignes grisées, les lignes cochées se retirent', '6 items: the reason on top, other rows greyed, checked rows can be removed'),
+              panel(welcome(), menuA(listA({ on: ['cv', 'Qonto:notes', 'Qonto:sim', 'Alan:offer', 'Alan:notes'], full: true, inApp: ['Qonto:offer'] })) + composer({ plus: true, pressed: true, chips: ['Qonto:app', 'cv', 'Qonto:notes', 'Qonto:sim', 'Alan:offer', 'Alan:notes'] }), { cls: 'tall' })),
+            fig(t('Ni CV ni candidature : pourquoi c’est vide, et où les ajouter', 'No CV, no application: why it is empty, and where to add them'),
+              panel('', menuA(emptyBoth(), { filter: false }) + composer({ plus: true, pressed: true }), { cls: 'short' })),
+            fig(t('Le CV seul', 'The CV only'),
+              panel('', menuA(`<p class="gh"><b>${t('Votre profil', 'Your profile')}</b></p>${cvRow({ act: true })}<hr>${cvOnlyNote()}`, { filter: false }) + composer({ plus: true, pressed: true }), { cls: 'short' })),
+            fig(t('Chargement : des lignes fantômes, pas de filtre', 'Loading: placeholder rows, no filter'),
+              panel('', menuA(skeleton(), { filter: false }) + composer({ plus: true, pressed: true }), { cls: 'short' })),
+            fig(t('Erreur : une ligne, Réessayer', 'Error: one row, Try again'),
+              panel('', menuA(loadErr(), { filter: false }) + composer({ plus: true, pressed: true }), { cls: 'short' })),
+            fig(t('42 candidatures : le bas de la liste dit pourquoi elle s’arrête', '42 applications: the end of the list says why it stops'),
+              panel(welcome(), menuA(`${groupsA({}, [{ co: 'Ledger', job: 'Backend Engineer, Rust or Go', iv: null, docs: [['offer'], ['notes', 4]] }, { co: 'Pennylane', job: 'Software Engineer, Payments', iv: null, docs: [['offer']] }])}<hr><p class="note">${svg('info', 16)}<span>${t('Le menu montre les 6 candidatures aux entretiens les plus proches. Pour une autre, ouvrez-la : Tali lit la candidature de la page.', 'The menu shows the 6 applications with the nearest interviews. For another one, open it: Tali reads the application on the page.')}</span></p>`, { filter: true }) + composer({ plus: true, pressed: true }))),
+            fig(t('Plus tard, lot 5 : « Importer un fichier » sous un filet, en dernier (absent au lot 4)', 'Later, lot 5: “Upload a file” below a rule, last (absent in lot 4)'),
+              panel('', menuA(`${groupsA({}, [APPS[4]])}<hr>${mrow('upload', t('Importer un fichier', 'Upload a file'), t('PDF, DOCX, PNG, JPG ou WEBP, 10 Mo au plus', 'PDF, DOCX, PNG, JPG or WEBP, 10 MB at most'))}`, { filter: false }) + composer({ plus: true, pressed: true }), { cls: 'short' })),
+            fig(t('Téléphone, 390 px : le menu sur la largeur du panneau, lignes de 48 px, filtre en 16 px', 'Phone, 390 px: the menu across the panel, 48 px rows, 16 px filter'),
+              panel(welcome(), menuA(listA({ on: ['cv'], inApp: ['Qonto:offer'] }), { q: '' }) + composer({ plus: true, pressed: true, chips: ['Qonto:app', 'cv'] }), { cls: 'phone' }), 'ph'),
+            fig(t('Pendant la réponse : les lectures s’empilent en étapes, l’étape en cours en clair', 'While answering: the reads stack up as steps, the current one in plain text'),
+              panel(me() + aiBlock('parle', stepsA(['apps', 'qonto'], 'sim')), composer({ plus: true, state: 'stop' }), { conv: true })),
+            fig(t('Réponse finie : les lectures repliées au-dessus du texte', 'Answer done: the reads folded above the text'),
+              panel(me() + aiBlock('repos', discA(4, false) + answer() + acts()), composer({ plus: true }), { conv: true })),
+            fig(t('Dépliées : ce que Tali a lu, dans l’ordre ; pareil après un rechargement (messages tool)', 'Unfolded: what Tali read, in order; the same after a reload (tool messages)'),
+              panel(me() + aiBlock('repos', discA(4, true) + stepsA(['qonto', 'sim', 'notes', 'apps']) + answer() + acts()), composer({ plus: true }), { conv: true })),
+            fig(t('Une lecture ratée : le repli le dit, le détail donne laquelle', 'A failed read: the fold says so, the detail says which'),
+              panel(meAlan() + aiBlock('repos', discA(2, true, 1) + stepsA(['apps', 'qonto'], null, ['alan']) + answerAlan() + acts()), composer({ plus: true }), { conv: true })),
+            fig(t('Réponse arrêtée pendant les lectures : ce qui a été lu reste', 'Answer stopped during the reads: what was read stays'),
+              panel(me() + aiBlock('repos', discA(2, false) + stopped() + acts()), composer({ plus: true }), { conv: true, cls: 'short' })),
+            fig(t('Téléphone, 390 px : la réponse avec ses lectures repliées', 'Phone, 390 px: the answer with its reads folded'),
+              panel(me() + aiBlock('repos', discA(4, false) + answer() + acts()), composer({ plus: true }), { conv: true, cls: 'phone' }), 'ph'),
+          ],
+          B: [
+            fig(t('Ordinateur, 1440 px : sur l’Agenda, la rangée « Tali lit » montre « Ajouter » ; la recherche a le focus', 'Desktop, 1440 px: on the agenda, the “Tali reads” row shows “Add”; search has focus'),
+              desk(panel(welcome() + suggestions(), comboB(listB({ act: 'cv' })) + composer({ add: 'on' }), { cls: 'tall' }), 'agenda'), 'wide'),
+            fig(t('Recherche « notes » : les notes de chaque candidature, l’entreprise dans le titre', 'Search “notes”: each application’s notes, the company in the title'),
+              panel(welcome() + suggestions(), comboB(flatRows({ on: ['Qonto:notes'], act: 'Alan:notes' }, (r) => r.doc[0] === 'notes'), { q: 'notes' }) + composer({ add: 'on', chips: ['Qonto:notes'] }), { cls: 'tall' })),
+            fig(t('Aucun résultat : on le dit, avec ce qu’on a cherché', 'No result: say so, with what was searched'),
+              panel('', comboB(`<p class="note">${t('Aucun document pour « stripe ». Tali lit le CV, les offres, les notes et les simulations.', 'No document for “stripe”. Tali reads the CV, offers, notes and simulations.')}</p>`, { q: 'stripe' }) + composer({ add: 'on' }), { cls: 'short' })),
+            fig(t('6 éléments : la raison en tête, les autres options grisées', '6 items: the reason on top, other options greyed'),
+              panel(welcome(), comboB(listB({ on: ['cv', 'Qonto:offer', 'Qonto:notes', 'Qonto:sim', 'Alan:offer', 'Alan:notes'], full: true }), { foc: false }) + composer({ add: 'on', chips: ['cv', 'Qonto:offer', 'Qonto:notes', 'Qonto:sim', 'Alan:offer', 'Alan:notes'] }), { cls: 'tall' })),
+            fig(t('Ni CV ni candidature : la rangée garde « Ajouter », la liste explique', 'No CV, no application: the row keeps “Add”, the list explains'),
+              panel('', `<div class="pop" role="presentation">${emptyBoth()}</div>` + composer({ add: 'on' }), { cls: 'short' })),
+            fig(t('Chargement, puis erreur', 'Loading, then error'),
+              panel(welcome(), comboB(skeleton(3) + '<hr>' + loadErr(), { foc: false }) + composer({ add: 'on' }))),
+            fig(t('Téléphone, 390 px : une feuille par-dessus le panneau, la recherche sans focus (le clavier cacherait la liste)', 'Phone, 390 px: a sheet over the panel, search without focus (the keyboard would hide the list)'),
+              panel(welcome(), composer({ add: 'on' }), { cls: 'phone', extra: `<div class="scrim"></div><div class="sheet" role="presentation"><span class="grab"></span><div class="sh"><b>${t('Ajouter à « Tali lit »', 'Add to “Tali reads”')}</b><span class="btn primary">${t('Terminé', 'Done')}</span></div>${search('', t('Chercher une entreprise, un poste…', 'Search a company, a role…'), false)}<div class="scroll">${listB({ on: ['cv', 'Qonto:offer'] })}</div></div>` }), 'ph'),
+            fig(t('Téléphone, après « Terminé » : les pastilles sur deux lignes, « Ajouter » au bout', 'Phone, after “Done”: chips on two lines, “Add” at the end'),
+              panel(welcome() + suggestions(), composer({ add: true, chips: ['cv', 'Qonto:offer', 'Qonto:notes'] }), { cls: 'phone' }), 'ph'),
+            fig(t('Pendant la réponse : une seule ligne, qui dit la lecture en cours', 'While answering: one line, saying the current read'),
+              panel(me() + aiBlock('parle', oneLine('sim')), composer({ add: true, state: 'stop' }), { conv: true })),
+            fig(t('Réponse finie : la phrase « D’après… » au-dessus de Copier, sans clic', 'Answer done: the “Based on…” sentence above Copy, no click'),
+              panel(me() + aiBlock('repos', answer() + sentence4() + acts()), composer({ add: true }), { conv: true })),
+            fig(t('Une lecture ratée : une deuxième ligne, la raison en mots', 'A failed read: a second line, the reason in words'),
+              panel(meAlan() + aiBlock('repos', answerAlan() + readB('D’après vos candidatures et la candidature Qonto.', 'Based on your applications and the Qonto application.') + failB('alan') + acts()), composer({ add: true }), { conv: true })),
+            fig(t('Réponse arrêtée pendant les lectures', 'Answer stopped during the reads'),
+              panel(me() + aiBlock('repos', stopped() + readB('D’après vos candidatures et la candidature Qonto.', 'Based on your applications and the Qonto application.') + acts()), composer({ add: true }), { conv: true, cls: 'short' })),
+            fig(t('Téléphone, 390 px : la phrase passe sur deux lignes', 'Phone, 390 px: the sentence wraps on two lines'),
+              panel(me() + aiBlock('repos', answer() + sentence4() + acts()), composer({ add: true }), { conv: true, cls: 'phone' }), 'ph'),
+          ],
+          C: [
+            fig(t('Ordinateur, 1440 px : « @qon » dans le champ propose les documents Qonto, au-dessus de la carte', 'Desktop, 1440 px: “@qon” in the field offers the Qonto documents, above the card'),
+              desk(panel(welcome() + suggestions(), menuC(level2(APPS[0], { act: 'Qonto:offer' }).replace(/<div class="crumb">[\s\S]*?<\/div>/, '')) + composer({ plus: true, text: `${t('Prépare-moi sur ', 'Prepare me on ')}<span class="q">@qon</span><i class="caret"></i>` }), { cls: 'tall' }), 'agenda'), 'wide'),
+            fig(t('Entrée : « @qon » devient la pastille « Offre · Qonto », le texte continue', 'Enter: “@qon” becomes the “Offer · Qonto” chip, the text goes on'),
+              panel(welcome() + suggestions(), composer({ plus: true, chips: ['Qonto:offer'], text: t('Prépare-moi sur l’offre : quelles questions techniques ?', 'Prepare me on the offer: which technical questions?') }))),
+            fig(t('« + » : le CV et les candidatures, l’entretien le plus proche d’abord', '“+”: the CV and the applications, the nearest interview first'),
+              panel(welcome() + suggestions(), menuC(level1({ act: 'Qonto' })) + composer({ plus: true, pressed: true }), { cls: 'tall' })),
+            fig(t('Une candidature ouverte : « Toute la candidature », puis ses documents', 'An application opened: “The whole application”, then its documents'),
+              panel(welcome() + suggestions(), menuC(level2(APPS[0], { on: ['Qonto:notes'], act: 'Qonto:sim' })) + composer({ plus: true, pressed: true, chips: ['Qonto:notes'] }), { cls: 'tall' })),
+            fig(t('6 éléments, au second niveau', '6 items, on the second level'),
+              panel(welcome(), menuC(level2(APPS[1], { on: ['Alan:offer'], full: true })) + composer({ plus: true, pressed: true, chips: ['cv', 'Qonto:app', 'Qonto:notes', 'Qonto:sim', 'Doctolib:offer', 'Alan:offer'] }), { cls: 'tall' })),
+            fig(t('Ni CV ni candidature', 'No CV, no application'),
+              panel('', menuC(emptyBoth()) + composer({ plus: true, pressed: true }), { cls: 'short' })),
+            fig(t('« @ » pendant le chargement, puis en erreur', '“@” while loading, then on error'),
+              panel('', menuC(skeleton(2) + '<hr>' + loadErr()) + composer({ plus: true, text: `${t('Relis ', 'Read ')}<span class="q">@cv</span>` }), { cls: 'short' })),
+            fig(t('Téléphone, 390 px : la liste de « @ » au-dessus du champ, lignes de 48 px', 'Phone, 390 px: the “@” list above the field, 48 px rows'),
+              panel(welcome(), menuC(level2(APPS[0], { act: 'Qonto:offer' }).replace(/<div class="crumb">[\s\S]*?<\/div>/, '')) + composer({ plus: true, text: `${t('Prépare-moi sur ', 'Prepare me on ')}<span class="q">@qon</span>` }), { cls: 'phone' }), 'ph'),
+            fig(t('Pendant la réponse : une seule ligne, comme la piste B', 'While answering: one line, as in piste B'),
+              panel(me() + aiBlock('parle', oneLine('notes')), composer({ plus: true, state: 'stop' }), { conv: true })),
+            fig(t('Réponse finie : les sources en pastilles, chacune ouvre sa page à côté de Tali', 'Answer done: sources as chips, each opens its page beside Tali'),
+              panel(me() + aiBlock('repos', answer() + srcC(['qonto', 'sim', 'notes', 'apps'], { hov: 'sim' }) + acts()), composer({ plus: true }), { conv: true })),
+            fig(t('Une lecture ratée : la pastille en pointillé, sans lien', 'A failed read: a dashed chip, no link'),
+              panel(meAlan() + aiBlock('repos', answerAlan() + srcC(['qonto', 'apps'], { gone: ['alan'] }) + acts()), composer({ plus: true }), { conv: true })),
+            fig(t('Réponse arrêtée pendant les lectures', 'Answer stopped during the reads'),
+              panel(me() + aiBlock('repos', stopped() + srcC(['apps', 'qonto']) + acts()), composer({ plus: true }), { conv: true, cls: 'short' })),
+            fig(t('Téléphone, 390 px : les sources sur deux lignes, 32 px ; un clic masque le panneau', 'Phone, 390 px: sources on two lines, 32 px; a tap hides the panel'),
+              panel(me() + aiBlock('repos', answer() + srcC(['qonto', 'sim', 'notes', 'apps']) + acts()), composer({ plus: true }), { conv: true, cls: 'phone' }), 'ph'),
+          ],
+        };
+        document.querySelectorAll('[data-mock]').forEach((el) => { el.innerHTML = MOCKS[el.dataset.mock].join(''); });
+      })();
+    </script>
+  </body>
+</html>
