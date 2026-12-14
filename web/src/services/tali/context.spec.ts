@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { itemOf, keyOf, sameItem, toTaliContext } from './context';
+import { heldBy, itemOf, keyOf, sameItem, toTaliContext } from './context';
 
 describe('toTaliContext', () => {
   it('maps each surface to its elements', () => {
@@ -65,5 +65,41 @@ describe('sameItem, itemOf, keyOf', () => {
     });
     expect(keyOf({ kind: 'offer', id: 'a1' })).toBe('offer:a1');
     expect(keyOf({ kind: 'cv' })).toBe('cv:');
+  });
+});
+
+describe('heldBy', () => {
+  const simulation = {
+    kind: 'simulation' as const,
+    id: 'i1',
+    labelKey: 'tali.source.simulation',
+    updatedAt: '2026-12-14T10:00:00.000Z',
+    applicationId: 'a1',
+  };
+
+  it('finds the row as it is, or a simulation by its application', () => {
+    expect(heldBy([{ kind: 'simulation', id: 'i1' }], simulation)).toEqual({
+      kind: 'simulation',
+      id: 'i1',
+    });
+    // The page names the simulation by its application's id.
+    expect(heldBy([{ kind: 'simulation', id: 'a1' }], simulation)).toEqual({
+      kind: 'simulation',
+      id: 'a1',
+    });
+    expect(heldBy([{ kind: 'simulation', id: 'a2' }], simulation)).toBe(
+      undefined,
+    );
+    // Only a simulation: the application itself is another element.
+    expect(heldBy([{ kind: 'application', id: 'a1' }], simulation)).toBe(
+      undefined,
+    );
+    expect(
+      heldBy([{ kind: 'notes', id: 'a1' }], {
+        ...simulation,
+        kind: 'offer',
+        id: 'a1',
+      }),
+    ).toBe(undefined);
   });
 });

@@ -9,6 +9,7 @@ import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import {
   TALI_CONTEXT_MAX,
+  heldBy,
   itemOf,
   keyOf,
   sameItem,
@@ -84,14 +85,14 @@ export const ChatWidget = () => {
     [welcome.scope?.applicationId],
   );
 
-  // What is sent: the page's elements, then the added ones, each once.
+  // What is sent: the page's elements, then the added ones, each once (a
+  // simulation the page already names counts once too).
   const selected = useMemo(() => {
     const list: TaliContextItem[] = [];
-    for (const item of [
-      ...toTaliContext(welcome.context),
-      ...added.map(itemOf),
-    ])
+    for (const item of toTaliContext(welcome.context))
       if (!list.some((i) => sameItem(i, item))) list.push(item);
+    for (const source of added)
+      if (!heldBy(list, source)) list.push(itemOf(source));
     return list;
   }, [welcome.context, added]);
 
@@ -122,11 +123,7 @@ export const ChatWidget = () => {
   const toggleSource = (source: TaliContextSource, on: boolean) => {
     const item = itemOf(source);
     if (!on) return removeItem(item);
-    if (
-      selected.length >= TALI_CONTEXT_MAX ||
-      selected.some((i) => sameItem(i, item))
-    )
-      return;
+    if (selected.length >= TALI_CONTEXT_MAX || heldBy(selected, source)) return;
     setAdded((list) => [...list, source]);
   };
 

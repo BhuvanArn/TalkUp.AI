@@ -18,6 +18,27 @@ export const itemOf = (source: TaliContextSource): TaliContextItem => ({
 export const keyOf = (item: TaliContextItem) => `${item.kind}:${item.id ?? ''}`;
 
 /**
+ * The element of « Tali lit » that already stands for a row of « Ajouter »,
+ * if any. A `simulation` row carries its interview's id, while the page
+ * designates the simulation by its application's id (`toTaliContext`): both
+ * name the same simulation, which must be neither sent nor counted twice.
+ */
+export const heldBy = (
+  selected: TaliContextItem[],
+  source: TaliContextSource,
+): TaliContextItem | undefined => {
+  const own = itemOf(source);
+  return (
+    selected.find((i) => sameItem(i, own)) ??
+    (source.kind === 'simulation' && source.applicationId
+      ? selected.find((i) =>
+          sameItem(i, { kind: 'simulation', id: source.applicationId }),
+        )
+      : undefined)
+  );
+};
+
+/**
  * What the page designates, as « Tali lit » elements
  * (docs/architecture/tali-agent.md §5.2). Identifiers only: the server reloads
  * the data under the user's ownership.

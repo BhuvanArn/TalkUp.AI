@@ -1,7 +1,7 @@
 import { Icon } from '@/components/atoms/icon';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useDismiss } from '@/hooks/ui/useDismiss';
-import { sameItem } from '@/services/tali/context';
+import { heldBy, itemOf, sameItem } from '@/services/tali/context';
 import { useTaliContextSources } from '@/services/tali/hooks';
 import {
   SOURCE_ICONS,
@@ -79,7 +79,8 @@ interface TaliAddMenuProps {
  *
  * At the limit of « Tali lit », the reason is said on top and the other rows
  * are dimmed. On the page of an application already in « Tali lit », its
- * offer says « Déjà dans la candidature ».
+ * offer says « Déjà dans la candidature ». On a simulation's page, its row is
+ * checked and says « Déjà sur la page »: the page sends it already.
  */
 export const TaliAddMenu = ({
   id,
@@ -103,8 +104,13 @@ export const TaliAddMenu = ({
   const full = selected.length >= max;
   const withFilter = items.length >= FILTER_FROM;
 
-  const isOn = (s: TaliContextSource) =>
-    selected.some((i) => sameItem(i, { kind: s.kind, id: s.id }));
+  const isOn = (s: TaliContextSource) => !!heldBy(selected, s);
+  // Held only as the page names it (a simulation by its application): it
+  // comes with the page, and cannot be removed here.
+  const onPage = (s: TaliContextSource) => {
+    const held = heldBy(selected, s);
+    return !!held && !sameItem(held, itemOf(s));
+  };
   const inApplication = (s: TaliContextSource) =>
     s.kind === 'offer' &&
     !!s.applicationId &&
@@ -233,7 +239,7 @@ export const TaliAddMenu = ({
 
   const toggle = (s: TaliContextSource) => {
     const on = isOn(s);
-    if (!on && (full || inApplication(s))) return;
+    if (onPage(s) || (!on && (full || inApplication(s)))) return;
     onToggle(s, !on);
   };
 
@@ -327,6 +333,7 @@ export const TaliAddMenu = ({
     const on = isOn(s);
     const already = !on && inApplication(s);
     const dimmed = !on && (full || already);
+    const fromPage = onPage(s);
     const meta = metaOf(s);
     return (
       <button
@@ -334,7 +341,7 @@ export const TaliAddMenu = ({
         type="button"
         role="menuitemcheckbox"
         aria-checked={on}
-        aria-disabled={dimmed || undefined}
+        aria-disabled={dimmed || fromPage || undefined}
         data-nav=""
         tabIndex={rowKey(s) === current ? 0 : -1}
         onClick={() => toggle(s)}
@@ -370,6 +377,11 @@ export const TaliAddMenu = ({
         {already && (
           <span className="shrink-0 text-body-s text-text-weaker">
             {t('chat.sources.inApplication')}
+          </span>
+        )}
+        {fromPage && (
+          <span className="shrink-0 text-body-s text-text-weaker">
+            {t('chat.sources.onPage')}
           </span>
         )}
         {on && (

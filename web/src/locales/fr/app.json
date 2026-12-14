@@ -342,6 +342,7 @@
         "simulation": "Dernière simulation, {{date}}"
       },
       "inApplication": "Déjà dans la candidature",
+      "onPage": "Déjà sur la page",
       "limit": "Tali lit {{max}} éléments au plus. Retirez-en un pour en ajouter un autre.",
       "empty": {
         "title": "Rien à ajouter pour l’instant",

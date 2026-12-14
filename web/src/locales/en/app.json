@@ -342,6 +342,7 @@
         "simulation": "Last simulation, {{date}}"
       },
       "inApplication": "Already in the application",
+      "onPage": "Already on the page",
       "limit": "Tali reads {{max}} items at most. Remove one to add another.",
       "empty": {
         "title": "Nothing to add yet",

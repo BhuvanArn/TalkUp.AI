@@ -41,13 +41,16 @@ const ChatWidget = () => (
 );
 
 // Each test gets its own cache: the conversation lives in TanStack Query.
+// A wrapper, so that `rerender` (a move to another page) keeps it.
 const render = (ui: React.ReactElement) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return rtlRender(
-    <QueryClientProvider client={client}>{ui}</QueryClientProvider>,
-  );
+  return rtlRender(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
 };
 
 vi.mock('@/services/tali/http', () => ({
@@ -1448,6 +1451,49 @@ describe('ChatWidget', () => {
         }),
       );
       expect(screen.queryByText('Application · Qonto')).not.toBeInTheDocument();
+    });
+
+    it('counts the simulation of the page once, checked in the menu', async () => {
+      replyWith(answer('Read.'));
+      withApplications([qonto]);
+      const { rerender } = render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      // Added by hand, then the user opens that simulation's page, which
+      // names it by its application.
+      fireEvent.click(
+        within(group(/^Qonto/)).getByRole('menuitemcheckbox', {
+          name: /^Simulation/,
+        }),
+      );
+      mockedUseChatContext.mockReturnValue({
+        surface: 'simulation',
+        applicationId: 'a1',
+      });
+      rerender(<ChatWidget />);
+
+      const simulation = within(group(/^Qonto/)).getByRole('menuitemcheckbox', {
+        name: /^Simulation/,
+      });
+      expect(simulation).toHaveAttribute('aria-checked', 'true');
+      expect(simulation).toHaveTextContent('Already on the page');
+      expect(simulation).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(simulation);
+      expect(simulation).toHaveAttribute('aria-checked', 'true');
+
+      fireEvent.keyDown(simulation, { key: 'Escape' });
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'hi' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      await waitFor(() =>
+        expect(screen.getByText('Read.')).toBeInTheDocument(),
+      );
+      expect(sentBody()?.context).toEqual([
+        { kind: 'simulation', id: 'a1' },
+        { kind: 'application', id: 'a1' },
+      ]);
     });
 
     it('stops at 6 elements, says why, and dims the other rows', async () => {
