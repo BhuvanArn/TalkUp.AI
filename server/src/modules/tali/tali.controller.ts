@@ -144,10 +144,7 @@ export class TaliController {
       "Retrieve one conversation with its 100 most recent messages, oldest first.",
   })
   @ApiOkResponse({ description: "The conversation.", type: ConversationDto })
-  @ApiBadRequestResponse({
-    description:
-      "Badly formatted conversation id, or a body field that is badly formatted or unknown.",
-  })
+  @ApiBadRequestResponse({ description: "Badly formatted conversation id." })
   @ApiNotFoundResponse({
     description:
       "Conversation missing or owned by someone else (`tali.not_found`).",
@@ -268,7 +265,10 @@ export class TaliController {
   })
   @ApiProduces("text/event-stream")
   @ApiOkResponse({ description: "The stream of events." })
-  @ApiBadRequestResponse({ description: "Badly formatted conversation id." })
+  @ApiBadRequestResponse({
+    description:
+      "Badly formatted conversation id, or a body field that is badly formatted or unknown.",
+  })
   @ApiNotFoundResponse({
     description:
       "Conversation missing or owned by someone else (`tali.not_found`).",
