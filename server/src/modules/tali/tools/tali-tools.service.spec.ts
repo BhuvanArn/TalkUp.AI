@@ -100,7 +100,69 @@ describe("TaliToolsService", () => {
     );
     expect(some.output).toContain("Qonto");
     expect(some.output).not.toContain("Alan");
+    // The model is told the list is filtered, and that others exist.
+    expect(some.output).toContain(
+      'Filtered on the status "interview": 1 other application is not listed.',
+    );
+    expect(all.output).not.toContain("Filtered");
   });
+
+  it("list_applications: writes dates in the user's time zone", async () => {
+    applications.listForUser.mockResolvedValue([
+      {
+        application_id: APP,
+        company_name: "Qonto",
+        job_title: "PM",
+        status: "interview",
+        interview_at: new Date("2026-12-16T09:00:00.000Z"),
+        applied_at: null,
+      },
+    ]);
+
+    const paris = await service.execute(USER, call("list_applications"));
+    const tokyo = await service.execute(
+      USER,
+      call("list_applications"),
+      "Asia/Tokyo",
+    );
+
+    expect(paris.output).toContain(
+      "interview: Wed 16 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
+    );
+    expect(tokyo.output).toContain(
+      "interview: Wed 16 Dec 2026, 18:00 (Asia/Tokyo, GMT+9)",
+    );
+  });
+
+  it("list_agenda: reads in the user's time zone", async () => {
+    await service.execute(USER, call("list_agenda"), "Asia/Tokyo");
+
+    expect(context.read).toHaveBeenCalledWith(
+      USER,
+      { kind: TaliContextKind.AGENDA },
+      { agendaDays: 30, timeZone: "Asia/Tokyo" },
+    );
+  });
+
+  it.each([
+    ["a status it does not know", { status: "en cours" }],
+    ["a company as the status", { status: "Qonto" }],
+  ])(
+    "list_applications: answers invalid_arguments to %s, so the model can correct itself",
+    async (_label, args) => {
+      const outcome = await service.execute(
+        USER,
+        call("list_applications", args),
+      );
+
+      expect(outcome).toEqual({
+        part: null,
+        ok: false,
+        output: '{"error":"invalid_arguments"}',
+      });
+      expect(applications.listForUser).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ["get_profile_cv", {}, { kind: TaliContextKind.CV }, undefined],
@@ -117,12 +179,17 @@ describe("TaliToolsService", () => {
       { kind: TaliContextKind.NOTE, id: NOTE },
       undefined,
     ],
-    ["list_agenda", {}, { kind: TaliContextKind.AGENDA }, { agendaDays: 30 }],
+    [
+      "list_agenda",
+      {},
+      { kind: TaliContextKind.AGENDA },
+      { agendaDays: 30, timeZone: "Europe/Paris" },
+    ],
     [
       "list_agenda",
       { days: 7 },
       { kind: TaliContextKind.AGENDA },
-      { agendaDays: 7 },
+      { agendaDays: 7, timeZone: "Europe/Paris" },
     ],
     [
       "get_simulation_debrief",

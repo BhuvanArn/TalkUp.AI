@@ -11,6 +11,7 @@ import { formatApplicationsListContext } from "../context/tali-context.formatter
 import { TaliContextKind } from "../dto/postMessage.dto";
 import type { TaliLlmToolCall } from "../tali-llm.service";
 import { formatTaliToolOutput, taliToolError } from "../tali-prompt";
+import { TALI_DEFAULT_TIME_ZONE } from "../tali-time";
 import {
   isTaliToolName,
   parseToolArguments,
@@ -57,9 +58,11 @@ export class TaliToolsService {
     private readonly applications: ApplicationsService,
   ) {}
 
+  /** `timeZone`: the user's, already checked; dates are written in it. */
   async execute(
     userId: string,
     call: TaliLlmToolCall,
+    timeZone: string = TALI_DEFAULT_TIME_ZONE,
   ): Promise<TaliToolOutcome> {
     const name = call.function.name;
     if (!isTaliToolName(name)) {
@@ -82,7 +85,7 @@ export class TaliToolsService {
     };
 
     try {
-      const block = await this.run(userId, name, args);
+      const block = await this.run(userId, name, args, timeZone);
       const labelParams = this.labelParams(name, block);
       const read: TaliToolPart = { ...part };
       if (Object.keys(labelParams).length) read.labelParams = labelParams;
@@ -114,6 +117,7 @@ export class TaliToolsService {
     userId: string,
     name: TaliToolName,
     args: TaliToolArgs,
+    timeZone: string,
   ): Promise<TaliContextBlock> {
     switch (name) {
       case TaliToolName.LIST_APPLICATIONS: {
@@ -124,7 +128,13 @@ export class TaliToolsService {
         return {
           kind: TaliContextKind.APPLICATION,
           label: "",
-          text: formatApplicationsListContext(apps),
+          text: formatApplicationsListContext(
+            apps,
+            timeZone,
+            args.status
+              ? { status: args.status, others: all.length - apps.length }
+              : undefined,
+          ),
         };
       }
       case TaliToolName.GET_APPLICATION:
@@ -150,7 +160,7 @@ export class TaliToolsService {
         return this.context.read(
           userId,
           { kind: TaliContextKind.AGENDA },
-          { agendaDays: args.days ?? TALI_AGENDA_DEFAULT_DAYS },
+          { agendaDays: args.days ?? TALI_AGENDA_DEFAULT_DAYS, timeZone },
         );
       case TaliToolName.GET_SIMULATION_DEBRIEF:
         // The reader takes an application id (its latest simulation) or an

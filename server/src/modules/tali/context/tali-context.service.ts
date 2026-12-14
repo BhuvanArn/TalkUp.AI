@@ -17,6 +17,7 @@ import {
   TALI_KINDS_REQUIRING_ID,
   TaliContextKind,
 } from "../dto/postMessage.dto";
+import { TALI_DEFAULT_TIME_ZONE } from "../tali-time";
 import {
   applicationLabel,
   formatApplicationContext,
@@ -48,6 +49,8 @@ export interface TaliContextBlock {
 export interface TaliReadOptions {
   /** `agenda`: how many days ahead. */
   agendaDays?: number;
+  /** The user's IANA time zone, already checked: dates are written in it. */
+  timeZone?: string;
 }
 
 const companyMeta = (
@@ -115,11 +118,12 @@ export class TaliContextService {
   async resolve(
     userId: string,
     refs: TaliContextRef[],
+    timeZone: string = TALI_DEFAULT_TIME_ZONE,
   ): Promise<TaliResolvedContext> {
     const results = await Promise.all(
       refs.map(async (ref) => {
         try {
-          return await this.read(userId, ref);
+          return await this.read(userId, ref, { timeZone });
         } catch (error) {
           // Kind and error type only: never an id's content, never data.
           this.logger.warn(
@@ -226,7 +230,14 @@ export class TaliContextService {
         const days = options.agendaDays ?? TALI_AGENDA_CONTEXT_DAYS;
         const to = new Date(from.getTime() + days * DAY_MS);
         const events = await this.agenda.listForRange(userId, from, to);
-        return { ...base, label: "", text: formatAgendaContext(events) };
+        return {
+          ...base,
+          label: "",
+          text: formatAgendaContext(
+            events,
+            options.timeZone ?? TALI_DEFAULT_TIME_ZONE,
+          ),
+        };
       }
 
       case TaliContextKind.SIMULATION:

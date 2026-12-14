@@ -28,33 +28,68 @@ const app = (patch: Partial<application> = {}) =>
 describe("Tali context formatters", () => {
   describe("formatApplicationsListContext", () => {
     it("lists each application with its id, job, status and dates", () => {
-      const text = formatApplicationsListContext([
-        app({
-          status: "interview" as any,
-          interview_at: new Date("2026-12-20T09:00:00.000Z"),
-          applied_at: new Date("2026-12-01T09:00:00.000Z"),
-        }),
-        app({
-          application_id: "a2",
-          company_name: null as any,
-          job_title: null as any,
-          offer_details: null,
-          status: "sent" as any,
-          interview_at: null,
-          applied_at: "not a date" as any,
-        }),
-      ]);
+      const text = formatApplicationsListContext(
+        [
+          app({
+            status: "interview" as any,
+            interview_at: new Date("2026-12-20T09:00:00.000Z"),
+            applied_at: new Date("2026-12-01T09:00:00.000Z"),
+          }),
+          app({
+            application_id: "a2",
+            company_name: null as any,
+            job_title: null as any,
+            offer_details: null,
+            status: "sent" as any,
+            interview_at: null,
+            applied_at: "not a date" as any,
+          }),
+        ],
+        "Europe/Paris",
+      );
 
       expect(text).toContain("Applications (2");
       expect(text).toContain(
-        "- id: a1 | Product Manager — Qonto | status: interview | interview: 2026-12-20T09:00:00.000Z | applied: 2026-12-01T09:00:00.000Z",
+        "- id: a1 | Product Manager — Qonto | status: interview | interview: Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1) | applied: Tue 1 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
       );
       expect(text).toContain("- id: a2 | untitled | status: sent");
       expect(text).not.toContain("not a date");
     });
 
     it("says so when nothing matches", () => {
-      expect(formatApplicationsListContext([])).toBe("No application matches.");
+      expect(formatApplicationsListContext([], "Europe/Paris")).toBe(
+        "No application matches.",
+      );
+    });
+
+    it("says first that a list is filtered, and how many it leaves out", () => {
+      const text = formatApplicationsListContext(
+        [app({ status: "sent" as any })],
+        "Europe/Paris",
+        { status: "sent", others: 3 },
+      );
+
+      expect(text.split("\n")[0]).toBe(
+        'Filtered on the status "sent": 3 other applications are not listed. To find an application by company, list them without a status.',
+      );
+      expect(text).toContain("Applications (1");
+      expect(
+        formatApplicationsListContext([app()], "Europe/Paris", {
+          status: "sent",
+          others: 1,
+        }),
+      ).toContain("1 other application is not listed.");
+    });
+
+    it("says a filter found nothing, and that the others exist", () => {
+      expect(
+        formatApplicationsListContext([], "Europe/Paris", {
+          status: "accepted",
+          others: 2,
+        }),
+      ).toBe(
+        'No application has the status "accepted".\nFiltered on the status "accepted": 2 other applications are not listed. To find an application by company, list them without a status.',
+      );
     });
 
     it("stops at 30 applications and says how many are left", () => {
@@ -62,7 +97,7 @@ describe("Tali context formatters", () => {
         app({ application_id: `a${i}` }),
       );
 
-      const text = formatApplicationsListContext(many);
+      const text = formatApplicationsListContext(many, "Europe/Paris");
 
       expect(text.match(/^- id:/gm)).toHaveLength(30);
       expect(text).toContain("…and 3 more.");

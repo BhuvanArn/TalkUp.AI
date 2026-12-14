@@ -23,6 +23,27 @@ describe("PostMessageDto", () => {
     await expect(validate({ message: "Hi" })).resolves.toBeDefined();
   });
 
+  it.each([
+    "Europe/Paris",
+    "America/Argentina/Buenos_Aires",
+    "Etc/GMT+5",
+    "UTC",
+  ])("accepts the time zone %s", async (timeZone) => {
+    await expect(validate({ message: "Hi", timeZone })).resolves.toEqual({
+      message: "Hi",
+      timeZone,
+    });
+  });
+
+  it.each([
+    ["not a string", 42],
+    ["empty", ""],
+    ["not a time zone name", "Paris, France"],
+    ["too long", `Europe/${"x".repeat(60)}`],
+  ])("answers 400 to a time zone %s", async (_label, timeZone) => {
+    expect(await statusOf({ message: "Hi", timeZone })).toBe(400);
+  });
+
   it("accepts every kind of context element", async () => {
     await expect(
       validate({

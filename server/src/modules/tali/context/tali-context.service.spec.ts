@@ -244,6 +244,22 @@ describe("TaliContextService", () => {
     expect(from.getTime()).toBeGreaterThanOrEqual(before);
     expect(to.getTime() - from.getTime()).toBe(30 * 24 * 60 * 60 * 1000);
     expect(block.text).toContain("Qonto interview");
+    // In Paris time when no time zone is given.
+    expect(block.text).toContain(
+      "Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
+    );
+  });
+
+  it("agenda: times in the user's time zone", async () => {
+    const result = await service.resolve(
+      USER,
+      [{ kind: "agenda" }],
+      "America/New_York",
+    );
+
+    expect(result.blocks[0].text).toContain(
+      "Sun 20 Dec 2026, 04:00 (America/New_York, GMT-5): Qonto interview",
+    );
   });
 
   it("read: an agenda of another length, for a tool", async () => {

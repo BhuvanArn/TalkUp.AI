@@ -16,8 +16,11 @@ describe("chat-context formatters", () => {
         formatSimulationContext({}, {}, []),
         formatSimulationContext(null, {}, []),
         formatSimulationContext({ job_title: "SRE" }, {}, []),
-        formatAgendaContext([]),
-        formatAgendaContext([{ title: "E", start_at: null } as any]),
+        formatAgendaContext([], "Europe/Paris"),
+        formatAgendaContext(
+          [{ title: "E", start_at: null } as any],
+          "Europe/Paris",
+        ),
         formatNotesContext([], "all"),
         formatNotesContext([{ title: "N", content: "" }], "note"),
         formatNotesContext([{ title: "N" }], "application"),
@@ -89,19 +92,38 @@ describe("chat-context formatters", () => {
 
   describe("formatAgendaContext", () => {
     it("lists upcoming events", () => {
-      const out = formatAgendaContext([
-        {
-          title: "Datadog interview",
-          start_at: new Date("2026-08-01T09:00:00.000Z"),
-          location: "Zoom",
-        } as any,
-      ]);
+      const out = formatAgendaContext(
+        [
+          {
+            title: "Datadog interview",
+            start_at: new Date("2026-08-01T09:00:00.000Z"),
+            location: "Zoom",
+          } as any,
+        ],
+        "Europe/Paris",
+      );
       expect(out).toContain("Datadog interview");
       expect(out).toContain("Zoom");
     });
 
+    it("writes each time in the user's time zone, with the zone and offset", () => {
+      const event = {
+        title: "Qonto",
+        start_at: new Date("2026-12-16T09:00:00.000Z"),
+      } as any;
+
+      expect(formatAgendaContext([event], "Europe/Paris")).toContain(
+        "- Wed 16 Dec 2026, 10:00 (Europe/Paris, GMT+1): Qonto",
+      );
+      expect(formatAgendaContext([event], "America/New_York")).toContain(
+        "- Wed 16 Dec 2026, 04:00 (America/New_York, GMT-5): Qonto",
+      );
+    });
+
     it("states clearly when the agenda is empty", () => {
-      expect(formatAgendaContext([])).toMatch(/no upcoming events/i);
+      expect(formatAgendaContext([], "Europe/Paris")).toMatch(
+        /no upcoming events/i,
+      );
     });
   });
 

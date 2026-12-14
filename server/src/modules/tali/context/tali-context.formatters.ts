@@ -9,6 +9,7 @@ import {
 } from "../../ai/chat-context";
 import { toCvSnapshot } from "../../applications/cv-snapshot";
 import { buildSimulationContextFromApplication } from "../../simulation/simulation-application-context";
+import { formatTaliDateTime } from "../tali-time";
 
 /** An application carries the offer, the CV and the roadmap: a larger cap. */
 export const TALI_APPLICATION_CONTEXT_CHARS = 8000;
@@ -90,15 +91,19 @@ export const formatOfferContext = (
 /** Applications listed by the `list_applications` tool, at most this many. */
 export const TALI_APPLICATION_LIST_MAX = 30;
 
-const isoOrNull = (value: Date | string | null | undefined): string | null => {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-};
+/** How a list of applications was filtered, said at its top. */
+export interface ApplicationsListFilter {
+  status: string;
+  /** Applications the filter left out. */
+  others: number;
+}
 
 /**
  * One line per application, with its id so the model can read it next. The
- * list comes most recently updated first, as `listForUser` returns it.
+ * list comes most recently updated first, as `listForUser` returns it. Dates
+ * are written in the user's time zone. A filtered list says so first, with
+ * how many applications it leaves out: otherwise the model takes it for all
+ * of them, and denies that the others exist.
  */
 export const formatApplicationsListContext = (
   apps: Pick<
@@ -111,19 +116,31 @@ export const formatApplicationsListContext = (
     | "applied_at"
     | "offer_details"
   >[],
+  timeZone: string,
+  filter?: ApplicationsListFilter,
 ): string => {
-  if (!apps.length) return "No application matches.";
+  const note = filter
+    ? `Filtered on the status "${filter.status}": ${filter.others} other ` +
+      `application${filter.others === 1 ? " is" : "s are"} not listed. ` +
+      "To find an application by company, list them without a status."
+    : null;
+  if (!apps.length) {
+    return filter
+      ? `No application has the status "${filter.status}".\n${note}`
+      : "No application matches.";
+  }
 
   const lines = [`Applications (${apps.length}, most recently updated first):`];
+  if (note) lines.unshift(note);
   for (const app of apps.slice(0, TALI_APPLICATION_LIST_MAX)) {
     const parts = [
       `id: ${app.application_id}`,
       applicationLabel(app) || "untitled",
       `status: ${app.status}`,
     ];
-    const interview = isoOrNull(app.interview_at);
+    const interview = formatTaliDateTime(app.interview_at, timeZone);
     if (interview) parts.push(`interview: ${interview}`);
-    const applied = isoOrNull(app.applied_at);
+    const applied = formatTaliDateTime(app.applied_at, timeZone);
     if (applied) parts.push(`applied: ${applied}`);
     lines.push(`- ${parts.join(" | ")}`);
   }

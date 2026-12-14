@@ -13,6 +13,8 @@ import {
   ValidateNested,
 } from "class-validator";
 
+import { TaliTimeZoneDto } from "./timeZone.dto";
+
 export const TALI_MESSAGE_MAX_CHARS = 4000;
 export const TALI_CONTEXT_MAX_ITEMS = 6;
 
@@ -65,7 +67,7 @@ export class TaliContextItemDto {
   name: "PostTaliMessageDto",
   description: "A message to Tali, with what it reads to answer.",
 })
-export class PostMessageDto {
+export class PostMessageDto extends TaliTimeZoneDto {
   @ApiProperty({
     description: "The message.",
     minLength: 1,
