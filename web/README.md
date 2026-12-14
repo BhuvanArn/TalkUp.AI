@@ -34,8 +34,7 @@ The web part of our project is deployed on Vercel. Vercel is an american cloud a
 
 This way, we have access to free automatic deployments that are fast and that we can monitor easily.
 
-The main branch for example will be deployed to : https://talk-up-ai.vercel.app everytime there is a new commit pushed on it.
-Preview deployements will also be made whenever a Pull Request is created
+Production is deployed to https://talkupai.online by the `talk-up-ai-prod` project. Preview deployments are made for every pushed branch and Pull Request (see below).
 
 ### Two Vercel projects
 
@@ -51,9 +50,9 @@ How the API URL is picked (`getBackendUrl` in `src/config/env.ts`) on a Preview 
 - the branch has a PR number (Vercel PR id, or a branch name starting with `<number>-`): the PR backend `https://backend-talkupai-pr-<n>.up.railway.app`;
 - otherwise (for example `staging`): `VITE_BASE_URL_PRODUCTION`, and if it is unset, the **production** API `https://api.talkupai.online`.
 
-So `talk-up-ai-dev` must set `VITE_BASE_URL_PRODUCTION=https://staging-api.talkupai.online` for the **Preview** environment. Without it, `staging` and every branch without a PR number call the production API, which refuses their origin (CORS).
+So `talk-up-ai-dev` must set `VITE_BASE_URL_PRODUCTION=https://staging-api.talkupai.online` for the **Preview** environment. Without it, `staging` and every branch without a PR number call the production API, which refuses their origin (CORS) unless its `CORS_ORIGIN` lists it.
 
-The API allows the Vercel URLs of our team (both projects) through its CORS check (`server/src/common/utils/corsOrigin.ts`).
+On the API side, the Vercel URLs of our team (both projects) pass the CORS check only where `CORS_ALLOW_VERCEL_PREVIEWS=true` is set: the staging API and the PR backends, never production (`server/src/common/utils/corsOrigin.ts`). Other origins go in `CORS_ORIGIN`.
 
 To deploy locally you just need to use the command : `vercel`. A preview url will be created for you to test your changes.
 
