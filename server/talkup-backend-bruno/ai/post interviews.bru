@@ -28,8 +28,8 @@ docs {
 
   applicationId (required, UUID): the server loads the owned application row
   and injects its CV snapshot and job offer into the STS system prompt. A
-  missing or malformed id is a 400, an application the user does not own a
-  404.
+  missing id is a 422, a malformed one a 400, an application the user does
+  not own a 404.
 
   personaId (optional): sophie-martin, louis-moreau or marc-bernard.
   Unknown values fall back to sophie-martin.
