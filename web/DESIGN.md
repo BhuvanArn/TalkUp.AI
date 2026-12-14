@@ -104,7 +104,7 @@ A dark stage in both themes: entering the interview reads as changing rooms. Use
 | Secondary text on the stage | `--color-stage-text-weak` | `#b4bdd0` | `#b4bdd0` | 8.9:1 on the light stage |
 | Muted device, leave | `--color-stage-danger` / `--color-stage-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light stage |
 
-The focus ring on the stage is `on-media` with a `stage` offset (the accent ring is too weak there). The side panel is an ordinary themed surface.
+Focusable controls on the stage take the **`focus-ring-stage`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `stage` offset, because the accent ring is too weak there. A device that is off is `stage-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
 
 ### Organization view
 
@@ -211,6 +211,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).
 - Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.
 - Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
+- `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.
 
 ### Tali's panel (`organisms/chatbot/ChatWidget`)
 
