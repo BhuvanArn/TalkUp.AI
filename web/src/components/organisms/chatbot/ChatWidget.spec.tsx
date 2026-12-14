@@ -1313,6 +1313,12 @@ describe('ChatWidget', () => {
       render(<ChatWidget />);
       openChat();
       await openAdd();
+      // A press in the menu, or on « + » (which toggles it), is not elsewhere.
+      fireEvent.mouseDown(screen.getByRole('menu'));
+      fireEvent.mouseDown(
+        screen.getByRole('button', { name: 'Add a document' }),
+      );
+      expect(screen.getByRole('menu')).toBeInTheDocument();
       fireEvent.mouseDown(document.body);
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     });

@@ -1,5 +1,6 @@
 import { Icon } from '@/components/atoms/icon';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import { useDismiss } from '@/hooks/ui/useDismiss';
 import { sameItem } from '@/services/tali/context';
 import { useTaliContextSources } from '@/services/tali/hooks';
 import {
@@ -216,17 +217,19 @@ export const TaliAddMenu = ({
     rows?.[Math.min(at, rows.length - 1)]?.focus();
   }, [items.length, sources.isFetchingNextPage]);
 
-  // A press outside the menu and its « + » closes it, focus left where it went.
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (rootRef.current?.contains(target)) return;
-      if (triggerRef.current?.contains(target)) return;
-      onClose('none');
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [onClose, triggerRef]);
+  // A press outside the menu and its « + » closes it, focus left where it
+  // went. Only the press: Escape is handled by the menu's own keys below,
+  // which stop it there so the panel around stays open; `useDismiss` listens
+  // on the document, where that Escape never arrives, and an Escape from
+  // elsewhere belongs to the panel.
+  useDismiss(
+    rootRef,
+    true,
+    (cause) => {
+      if (cause === 'outside') onClose('none');
+    },
+    { ignore: [triggerRef] },
+  );
 
   const toggle = (s: TaliContextSource) => {
     const on = isOn(s);
