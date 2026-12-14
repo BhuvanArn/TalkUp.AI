@@ -18,6 +18,10 @@ import { useTranslation } from 'react-i18next';
  * The card is the field's frame: a click anywhere in it goes to the field,
  * and it takes the accent ring while the field has focus.
  *
+ * « + » at the bottom left (piste A of `tali-ajouter`) opens « Ajouter », the
+ * menu of the documents Tali can read; the menu itself is drawn by the panel,
+ * above the card.
+ *
  * @example
  * <TaliComposer value={value} onChange={setValue} onSend={send} isLoading={isStreaming} onStop={stop} />
  */
@@ -34,6 +38,15 @@ interface TaliComposerProps {
   onStop?: () => void;
   /** Ref forwarded to the textarea, so the panel can focus it on open */
   inputRef?: React.Ref<HTMLTextAreaElement>;
+  /** « + »: opens or closes « Ajouter ». Without it, no « + ». */
+  add?: {
+    open: boolean;
+    onToggle: () => void;
+    /** Id of the menu it controls */
+    menuId: string;
+    /** The button, so the menu can give the focus back to it */
+    ref: React.Ref<HTMLButtonElement>;
+  };
 }
 
 // Fallback for `text-body-m` (14 px at 1.5) when the line height can't be read.
@@ -51,6 +64,7 @@ export const TaliComposer = ({
   isLoading = false,
   onStop,
   inputRef,
+  add,
 }: TaliComposerProps) => {
   const { t } = useTranslation('app');
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
@@ -158,6 +172,27 @@ export const TaliComposer = ({
         />
       </div>
       <div className="flex items-center justify-end">
+        {add && (
+          // 40 px on a phone, 32 px from 640 px; the raised fill says the
+          // menu is open.
+          <Button
+            ref={add.ref}
+            type="button"
+            variant="text"
+            color="neutral"
+            size="sm"
+            squared
+            onClick={add.onToggle}
+            aria-label={t('chat.sources.add')}
+            title={t('chat.sources.add')}
+            aria-haspopup="menu"
+            aria-expanded={add.open}
+            aria-controls={add.open ? add.menuId : undefined}
+            className={`-ml-1 mr-auto max-sm:h-10 max-sm:w-10 ${add.open ? 'bg-surface-raised text-text' : ''}`}
+          >
+            <Icon icon="plus" size="sm" color="inherit" />
+          </Button>
+        )}
         {/* 40 px on a phone, 32 px from 640 px. A press keeps the focus (and
             the phone keyboard) in the field, and sending disables the button,
             which would drop the focus. */}

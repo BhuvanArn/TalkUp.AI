@@ -298,6 +298,116 @@
     "window": {
       "messages": "Chat messages",
       "role": "Your interview coach"
+    },
+    "sources": {
+      "add": "Add a document",
+      "menu": "Documents Tali can read",
+      "filter": {
+        "label": "Filter documents",
+        "placeholder": "Filter by company or document"
+      },
+      "noMatch": "No document for “{{query}}”.",
+      "profile": "Your profile",
+      "untitled": "Untitled application",
+      "interview": "interview {{date}}",
+      "kind": {
+        "cv": "My CV",
+        "application": "The whole application",
+        "offer": "Offer",
+        "notes": "Notes",
+        "simulation": "Simulation",
+        "other": "Document"
+      },
+      "chipKind": {
+        "application": "Application",
+        "offer": "Offer",
+        "notes": "Notes",
+        "simulation": "Simulation",
+        "other": "Document"
+      },
+      "chip": "{{kind}} · {{company}}",
+      "remove": {
+        "cv": "Stop using my CV",
+        "application": "Stop using the {{company}} application",
+        "offer": "Stop using the {{company}} offer",
+        "notes": "Stop using your {{company}} notes",
+        "simulation": "Stop using your {{company}} simulation",
+        "other": "Stop using this document"
+      },
+      "meta": {
+        "cv": "Updated on {{date}}",
+        "application": "Offer, the application’s CV, roadmap",
+        "notes_one": "{{count}} note",
+        "notes_other": "{{count}} notes",
+        "simulation": "Last simulation, {{date}}"
+      },
+      "inApplication": "Already in the application",
+      "limit": "Tali reads {{max}} items at most. Remove one to add another.",
+      "empty": {
+        "title": "Nothing to add yet",
+        "body": "Tali can read your CV and your applications as soon as they are in TalkUp.",
+        "cv": "Upload my CV",
+        "application": "Add an application"
+      },
+      "cvOnly": "Your applications will show up here, with their offer, notes and last simulation.",
+      "loading": "Loading your documents",
+      "error": "Your documents couldn’t be loaded.",
+      "more": "Show more",
+      "moreError": "The next documents couldn’t be loaded."
+    },
+    "tools": {
+      "listApplications": {
+        "reading": "Reading your applications…",
+        "noun": "your applications"
+      },
+      "readApplication": {
+        "reading": "Reading the {{company}} application…",
+        "noun": "the {{company}} application"
+      },
+      "readApplicationAny": {
+        "reading": "Reading an application…",
+        "noun": "an application"
+      },
+      "readCv": {
+        "reading": "Reading your CV…",
+        "noun": "your CV"
+      },
+      "listNotes": {
+        "reading": "Reading your {{company}} notes…",
+        "noun": "your {{company}} notes"
+      },
+      "listNotesAny": {
+        "reading": "Reading your notes…",
+        "noun": "your notes"
+      },
+      "readNote": {
+        "reading": "Reading your note “{{title}}”…",
+        "noun": "your note “{{title}}”"
+      },
+      "readNoteAny": {
+        "reading": "Reading one of your notes…",
+        "noun": "one of your notes"
+      },
+      "readAgenda": {
+        "reading": "Reading your agenda…",
+        "noun": "your agenda"
+      },
+      "readSimulation": {
+        "reading": "Reading your {{company}} simulation…",
+        "noun": "your {{company}} simulation"
+      },
+      "readSimulationAny": {
+        "reading": "Reading your simulation…",
+        "noun": "your simulation"
+      },
+      "other": {
+        "reading": "Reading your documents…",
+        "noun": "your documents"
+      },
+      "basedOn": "Based on {{list, list}}.",
+      "failed": "Tali couldn’t read {{what}}.",
+      "others_one": "{{count}} other",
+      "others_other": "{{count}} others"
     }
   },
   "cv": {

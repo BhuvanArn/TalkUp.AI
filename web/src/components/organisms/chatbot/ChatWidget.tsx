@@ -3,18 +3,32 @@ import {
   ChatWindow,
   type TaliNavigation,
 } from '@/components/organisms/chatbot/ChatWindow';
+import {
+  SOURCE_ICONS,
+  sameItem,
+  sourceCompany,
+} from '@/components/organisms/tali/TaliAddMenu';
+import type { TaliChip } from '@/components/organisms/tali/TaliContextRow';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
-import { toTaliContext } from '@/services/tali/context';
+import { TALI_CONTEXT_MAX, toTaliContext } from '@/services/tali/context';
 import { useTaliConversation } from '@/services/tali/hooks';
-import type { TaliContextItem } from '@/services/tali/types';
+import { taliSourceKind } from '@/services/tali/labels';
+import type { TaliContextItem, TaliContextSource } from '@/services/tali/types';
 import useTaliStore, {
   TALI_PANEL_ID,
   TALI_TRIGGER_ID,
 } from '@/stores/useTaliStore';
 import { isAxiosError } from 'axios';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const itemOf = (source: TaliContextSource): TaliContextItem => ({
+  kind: source.kind,
+  ...(source.id ? { id: source.id } : {}),
+});
+const keyOf = (item: TaliContextItem) => `${item.kind}:${item.id ?? ''}`;
 
 /**
  * ChatWidget
@@ -28,8 +42,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * field keep their content between two openings. The conversation lives on
  * the server (`/tali`): its messages come from the query cache, which the
  * answer stream fills as it arrives (`useTaliStream`).
+ *
+ * « Tali lit » holds what the page designates and the documents added with
+ * « + », six elements at most; the added ones stay for the next questions of
+ * the conversation, and go with a new one.
  */
 export const ChatWidget = () => {
+  const { t } = useTranslation('app');
   const isOpen = useTaliStore((s) => s.isOpen);
   const close = useTaliStore((s) => s.close);
   const conversationId = useTaliStore((s) => s.conversationId);
@@ -46,6 +65,8 @@ export const ChatWidget = () => {
   });
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // The documents added with « + », in the order they were added.
+  const [added, setAdded] = useState<TaliContextSource[]>([]);
 
   // A different application on screen brings its chip back.
   const scopeId = welcome.candidateId ?? pageContext?.applicationId;
@@ -55,6 +76,7 @@ export const ChatWidget = () => {
 
   // The server could not read the application of the chip (deleted, or no
   // longer the user's): the chip goes, as if removed by hand.
+  // An added document the server could not read goes the same way.
   const onContextSkipped = useCallback(
     (item: TaliContextItem) => {
       if (
@@ -62,9 +84,69 @@ export const ChatWidget = () => {
         item.id === welcome.scope?.applicationId
       )
         setScopeRemoved(true);
+      setAdded((list) => list.filter((s) => !sameItem(itemOf(s), item)));
     },
     [welcome.scope?.applicationId],
   );
+
+  // What is sent: the page's elements, then the added ones, each once.
+  const selected = useMemo(() => {
+    const list: TaliContextItem[] = [];
+    for (const item of [
+      ...toTaliContext(welcome.context),
+      ...added.map(itemOf),
+    ])
+      if (!list.some((i) => sameItem(i, item))) list.push(item);
+    return list;
+  }, [welcome.context, added]);
+
+  const scopeItem: TaliContextItem | undefined = welcome.scope
+    ? { kind: 'application', id: welcome.scope.applicationId }
+    : undefined;
+  const chips: TaliChip[] = [];
+  if (welcome.scope && scopeItem)
+    chips.push({
+      key: keyOf(scopeItem),
+      icon: 'applications',
+      label: t('chat.scope.label', { company: welcome.scope.companyName }),
+      removeLabel: t('chat.scope.remove', {
+        company: welcome.scope.companyName,
+      }),
+    });
+  for (const source of added) {
+    const key = keyOf(itemOf(source));
+    if (chips.some((c) => c.key === key)) continue;
+    const kind = taliSourceKind(source.labelKey, source.kind);
+    const company = sourceCompany(source) ?? t('chat.sources.untitled');
+    chips.push({
+      key,
+      icon: SOURCE_ICONS[kind],
+      label:
+        kind === 'cv'
+          ? t('chat.sources.kind.cv')
+          : t('chat.sources.chip', {
+              kind: t(`chat.sources.chipKind.${kind}`),
+              company,
+            }),
+      removeLabel: t(`chat.sources.remove.${kind}`, { company }),
+    });
+  }
+
+  const removeItem = (item: TaliContextItem) => {
+    if (scopeItem && sameItem(item, scopeItem)) setScopeRemoved(true);
+    setAdded((list) => list.filter((s) => !sameItem(itemOf(s), item)));
+  };
+
+  const toggleSource = (source: TaliContextSource, on: boolean) => {
+    const item = itemOf(source);
+    if (!on) return removeItem(item);
+    if (
+      selected.length >= TALI_CONTEXT_MAX ||
+      selected.some((i) => sameItem(i, item))
+    )
+      return;
+    setAdded((list) => [...list, source]);
+  };
 
   const conversation = useTaliConversation(conversationId);
   const stream = useTaliStream({ onContextSkipped });
@@ -89,6 +171,7 @@ export const ChatWidget = () => {
     (id: string | null) => {
       setConversationId(id);
       setView('chat');
+      setAdded([]);
       dismissNotice();
       requestAnimationFrame(() =>
         inputRef.current?.focus({ preventScroll: true }),
@@ -121,7 +204,7 @@ export const ChatWidget = () => {
     const unloaded = !!conversationId && !conversation.data;
     if (!text || stream.isStreaming || unloaded) return;
     setInputValue('');
-    const accepted = await sendToTali(text, toTaliContext(welcome.context));
+    const accepted = await sendToTali(text, selected);
     // Refused before Tali answered: the question comes back to the field,
     // unless the user already started another one.
     if (!accepted && !useTaliStore.getState().draft) setInputValue(text);
@@ -132,7 +215,7 @@ export const ChatWidget = () => {
     stream.isStreaming,
     sendToTali,
     setInputValue,
-    welcome.context,
+    selected,
   ]);
 
   useEffect(() => {
@@ -217,9 +300,16 @@ export const ChatWidget = () => {
           onPickSuggestion={pickSuggestion}
           // The chip's button goes with it: focus moves to the field rather
           // than falling to the page, where Escape would no longer close Tali.
-          onRemoveScope={() => {
-            setScopeRemoved(true);
+          chips={chips}
+          onRemoveChip={(key) => {
+            const item = selected.find((i) => keyOf(i) === key);
+            if (item) removeItem(item);
             inputRef.current?.focus();
+          }}
+          sources={{
+            selected,
+            max: TALI_CONTEXT_MAX,
+            onToggle: toggleSource,
           }}
           welcome={welcome}
           isStreaming={stream.isStreaming}
