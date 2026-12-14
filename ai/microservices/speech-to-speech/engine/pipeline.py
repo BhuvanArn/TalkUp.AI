@@ -262,7 +262,14 @@ def generate_opening_greeting(
 	persona_id, voice_id = _persona_binding(interview_id)
 
 	if count_user_turns(fetch_session_history(interview_id)) > 0:
-		return STSResult(transcription="", ai_response="", audio_chunks=[])
+		# No clock means the flow was lost (service restart): no phase to send.
+		flow = InterviewFlowStore.get(interview_id)
+		return STSResult(
+			transcription="",
+			ai_response="",
+			audio_chunks=[],
+			phase=flow.phase if flow.started_at is not None else None,
+		)
 
 	flow = InterviewFlowStore.get(interview_id)
 	if flow.greeting_sent:

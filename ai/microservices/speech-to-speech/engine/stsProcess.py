@@ -250,17 +250,16 @@ async def _process_session_start_and_reply(
 
 		if not result.ai_response:
 			if request_id is not None:
-				await _ws_send_json(
-					websocket,
-					send_lock,
-					{
-						"type": "sts_result",
-						"transcription": "",
-						"response": "",
-						"audio_chunks": [],
-						"request_id": request_id,
-					},
-				)
+				silent_payload: dict = {
+					"type": "sts_result",
+					"transcription": "",
+					"response": "",
+					"audio_chunks": [],
+					"request_id": request_id,
+				}
+				if result.phase:
+					silent_payload["phase"] = result.phase
+				await _ws_send_json(websocket, send_lock, silent_payload)
 			return
 
 		NOTIFIER.send_notification(
