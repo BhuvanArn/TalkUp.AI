@@ -35,7 +35,9 @@ docs {
   is read again.
 
   The reply is the same stream of server-sent events as `post message`, except
-  that `message.start` only carries `assistantMessageId`.
+  that `message.start` only carries `assistantMessageId`. Its `error` event
+  has the same codes, `tali.provider_busy` included (the model provider's own
+  rate limit, not the 10 per minute below).
 
   Before the stream, plain HTTP errors `{statusCode, code, message}`:
 

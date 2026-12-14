@@ -116,7 +116,9 @@ interface PendingToolCall {
 /**
  * Tali's calls to Groq, on the server's shared client. Unlike the one-shot
  * callers it streams, and it pins its own timeout and a single retry on each
- * request.
+ * request. The retry covers a 429 before the stream starts: `groq-sdk` waits
+ * the `retry-after` Groq sends (its own backoff otherwise) and asks once
+ * more; a second 429 reaches the caller (`tali.provider_busy`).
  */
 @Injectable()
 export class TaliLlmService {

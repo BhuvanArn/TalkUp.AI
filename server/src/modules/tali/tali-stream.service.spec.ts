@@ -599,6 +599,32 @@ describe("TaliStreamService", () => {
         tools.execute.mockResolvedValue(readApplication);
       });
 
+      it("keeps the text of an earlier round when Groq answers 429 to a later one", async () => {
+        llm.stream
+          .mockImplementationOnce(
+            streamOf(
+              { text: "Let me check. " },
+              { usage: { in: 100, out: 10 } },
+              { toolCalls: [toolCall("call-1")] },
+            ),
+          )
+          .mockImplementationOnce(
+            failingStream(Object.assign(new Error("429"), { status: 429 })),
+          );
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().pop()).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.PROVIDER_BUSY },
+        });
+        expect(stored()).toMatchObject({
+          content: "Let me check. ",
+          status: TaliMessageStatus.ERROR,
+        });
+        expect(budget.add).toHaveBeenCalledTimes(1);
+      });
+
       it("reads with a tool, shows it, stores it, then streams the answer", async () => {
         llm.stream
           .mockImplementationOnce(
@@ -1329,16 +1355,17 @@ describe("TaliStreamService", () => {
         expect(res.writableEnded).toBe(true);
       });
 
-      it("reports a 429 from Groq as tali.rate_limited and charges nothing", async () => {
+      it("reports a 429 from Groq as tali.provider_busy and charges nothing", async () => {
         llm.stream.mockImplementation(
           failingStream(Object.assign(new Error("429"), { status: 429 })),
         );
 
         await service.stream(run(), res.asResponse());
 
+        // Groq's limit is the account's, not the user's throttler.
         expect(res.events().pop()).toEqual({
           event: "error",
-          data: { code: TALI_ERROR.RATE_LIMITED },
+          data: { code: TALI_ERROR.PROVIDER_BUSY },
         });
         // What is stored is what is debited: nothing.
         expect(stored()).toEqual({

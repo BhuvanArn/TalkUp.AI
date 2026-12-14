@@ -111,8 +111,10 @@ docs {
     it sent them, an estimate otherwise.
   - `error` closes a reply that failed; no `message.end` follows. Codes:
     `tali.upstream_error`, `tali.truncated` (the answer reached its length
-    cap: the text received is kept, and stored), `tali.rate_limited` (the
-    model's own limit),
+    cap: the text received is kept, and stored), `tali.provider_busy` (the
+    model provider's own rate limit, shared by every user of the account, not
+    the 20 messages per minute above: try again in a moment; text already
+    received is kept),
     `tali.timeout` (cut 90 s after the request was admitted),
     `tali.conversation_deleted`, `tali.shutdown`, `tali.unavailable`.
   - A `: ping` comment is sent every 15 s.

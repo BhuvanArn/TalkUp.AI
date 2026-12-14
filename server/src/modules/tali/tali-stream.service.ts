@@ -603,10 +603,15 @@ export class TaliStreamService implements BeforeApplicationShutdown {
       } catch (error) {
         // An abort surfaces here too; the flags below tell why it happened.
         if (!abort.signal.aborted) {
+          // A 429 here is Groq's own limit (tokens per minute of the
+          // account, shared by every user), not the user's throttler, which
+          // refuses before the stream: it has a code of its own. The SDK has
+          // already waited its `retry-after` once (`maxRetries: 1`). Text
+          // streamed by an earlier round is kept, as for any failure.
           const upstreamStatus = (error as { status?: number }).status;
           failure =
             upstreamStatus === HttpStatus.TOO_MANY_REQUESTS
-              ? TALI_ERROR.RATE_LIMITED
+              ? TALI_ERROR.PROVIDER_BUSY
               : TALI_ERROR.UPSTREAM_ERROR;
           this.logger.warn(
             `Tali stream failed: ${describeProviderError(error)}`,

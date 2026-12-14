@@ -211,9 +211,10 @@ Liste fermée des codes :
 | `tali.busy` | 409 | Un flux est déjà en cours dans cette conversation |
 | `tali.nothing_to_regenerate` | 409 | `regenerate` sur une conversation sans message `user` |
 | `tali.quota_exceeded` | 429 | Budget du jour épuisé |
-| `tali.rate_limited` | 429 | Throttler, ou 429 de Groq |
+| `tali.rate_limited` | 429 | Throttler de l'utilisatrice |
 | `tali.unavailable` | 503 | Redis indisponible, clé Groq absente |
 | `tali.upstream_error` | (SSE) | Erreur de Groq pendant le flux |
+| `tali.provider_busy` | (SSE) | Lot 4 : 429 de Groq, la limite du compte (tokens par minute, partagée par toutes les utilisatrices) ; `groq-sdk` a déjà attendu son `retry-after` une fois. Le texte déjà diffusé est gardé |
 | `tali.truncated` | (SSE) | Lot 4 : la réponse a atteint le plafond de sortie (`finish_reason: "length"`) ; son texte est gardé et enregistré |
 | `tali.timeout` | (SSE) | Coupure à 90 s |
 | `tali.conversation_deleted` | (SSE) | Conversation supprimée pendant le flux |

@@ -63,7 +63,7 @@ const SSE_EVENTS = [
   '- `tool.end` — `{"callId","ok"}`: `ok` is false when the read failed (not found, unavailable);',
   '- `text.delta` — `{"text"}`: the next piece of the reply;',
   '- `message.end` — `{"status":"complete","usage":{"in","out"}}`;',
-  '- `error` — `{"code"}`: `tali.upstream_error`, `tali.truncated` (the answer reached its length cap; the text received is kept), `tali.rate_limited`, `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
+  '- `error` — `{"code"}`: `tali.upstream_error`, `tali.truncated` (the answer reached its length cap; the text received is kept), `tali.provider_busy` (the model provider\'s own rate limit, shared by all users: try again in a moment), `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
   "",
   "A `: ping` comment is sent every 15 s. To stop the reply, abort the request: what was received is kept with the status `stopped`.",
   "Errors found before the stream starts are plain HTTP errors, `{statusCode, code, message}`.",
