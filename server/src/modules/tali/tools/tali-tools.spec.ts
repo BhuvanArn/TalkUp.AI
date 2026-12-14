@@ -23,7 +23,7 @@ describe("Tali tools", () => {
     }
   });
 
-  it("leaves formats, enums, bounds and extra fields to the server, so Groq never refuses a call", () => {
+  it("leaves formats, enums and bounds to the server, so Groq never refuses a call", () => {
     for (const tool of TALI_TOOLS) {
       const { parameters } = tool.function;
       expect(parameters).not.toHaveProperty("additionalProperties");
@@ -84,6 +84,12 @@ describe("Tali tools", () => {
         { status: "interview" },
       ],
       [TaliToolName.LIST_APPLICATIONS, { status: null }, {}],
+      [TaliToolName.LIST_APPLICATIONS, { status: " " }, {}],
+      [
+        TaliToolName.GET_SIMULATION_DEBRIEF,
+        { applicationId: APP, interviewId: "" },
+        { applicationId: app },
+      ],
       [TaliToolName.LIST_APPLICATIONS, { status: "hired" }, null],
       [
         TaliToolName.GET_APPLICATION,

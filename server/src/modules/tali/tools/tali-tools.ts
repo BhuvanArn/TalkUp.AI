@@ -51,9 +51,9 @@ export const TALI_TOOL_LABEL_KEYS: Record<TaliToolName, string> = {
  * refuses the whole call (`tool_use_failed`) when they do not match: the
  * model's `{"status": null}` for "no filter" was refused by a plain
  * `type: "string"`. So the schemas only describe types, every optional one
- * nullable; formats, enums, bounds and extra fields are left to
- * `validateToolArgs`, which answers `invalid_arguments` to the model so it can
- * correct itself.
+ * nullable; formats, enums and bounds are left to `validateToolArgs`, which
+ * answers `invalid_arguments` to the model so it can correct itself. Extra
+ * fields are ignored: no read uses them.
  */
 const uuidProperty = (description: string) => ({
   type: ["string", "null"],
@@ -136,12 +136,20 @@ export const isTaliToolName = (name: string): name is TaliToolName =>
 const INVALID = Symbol("invalid");
 type Checked<T> = T | undefined | typeof INVALID;
 
-/** An optional field: absent and null both mean "not given". */
+/**
+ * An optional field: absent, null and a blank string all mean "not given".
+ * With no format in the schema, the model sometimes writes "" for "none";
+ * refusing it would only cost a tool round.
+ */
 const optional = <T>(
   value: unknown,
   check: (value: unknown) => T | typeof INVALID,
 ): Checked<T> =>
-  value === undefined || value === null ? undefined : check(value);
+  value === undefined ||
+  value === null ||
+  (typeof value === "string" && value.trim() === "")
+    ? undefined
+    : check(value);
 
 const uuid = (value: unknown): Checked<string> =>
   optional(value, (v) =>
