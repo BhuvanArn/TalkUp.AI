@@ -184,7 +184,7 @@ export const TaliAssistantMessage = ({
           <p className="flex gap-1.5 text-body-s text-text-weaker">
             <Icon
               icon="check"
-              size="xs"
+              size="sm"
               color="inherit"
               className="mt-0.5 h-3.5 w-3.5 shrink-0"
             />
