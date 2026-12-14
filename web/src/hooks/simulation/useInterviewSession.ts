@@ -52,7 +52,7 @@ function isTerminalSessionRestoreError(error: unknown): boolean {
  */
 export interface UseInterviewSessionProps {
   /** Application whose CV and job offer are sent to the AI at session init. */
-  applicationId?: string;
+  applicationId: string;
   /** Recruiter persona id. The server resolves an unknown id to Sophie Martin. */
   personaId?: string;
   /** Called when the live interview stops, so the picker can ask again. */
@@ -316,7 +316,7 @@ export function useInterviewSession({
             type: 'technical',
             language: 'French',
             ...(personaId ? { personaId } : {}),
-            ...(applicationId ? { applicationId } : {}),
+            applicationId,
           });
 
           setInterviewID(created.interviewID);

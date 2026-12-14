@@ -5,10 +5,12 @@ import {
   useInterviewSession,
 } from '@/hooks/simulation';
 import { changeLanguage } from '@/i18n';
+import { useApplications } from '@/services/applications/hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   RouterProvider,
   createMemoryHistory,
+  createRootRoute,
   createRouter,
 } from '@tanstack/react-router';
 import {
@@ -34,6 +36,10 @@ const localStorageMock = {
 Object.defineProperty(window, 'localStorage', {
   value: localStorageMock,
 });
+
+vi.mock('@/services/applications/hooks', () => ({
+  useApplications: vi.fn(),
+}));
 
 vi.mock('@/utils/auth.guards', () => ({
   createAuthGuard: vi.fn(() => () => Promise.resolve()),
@@ -149,12 +155,15 @@ vi.mock('@/components/organisms/simulation-video-area', () => ({
   },
 }));
 
-const rootRoute = createRouter({
-  routeTree: SimulationsRoute,
-}).routeTree;
+const rootRoute = createRootRoute();
+const route = SimulationsRoute.update({
+  id: '/applications/$applicationId/simulations',
+  path: '/applications/$applicationId/simulations',
+  getParentRoute: () => rootRoute,
+} as any);
 
 const router = createRouter({
-  routeTree: rootRoute,
+  routeTree: rootRoute.addChildren([route]),
   history: createMemoryHistory(),
 });
 
@@ -170,17 +179,30 @@ const renderWithProviders = (component: React.ReactElement) => {
   );
 };
 
+const startSimulation = async (recruiter = /Sophie Martin/i) => {
+  renderWithProviders(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole('radio', { name: recruiter }));
+  fireEvent.click(
+    screen.getByRole('button', { name: /start the simulation/i }),
+  );
+  await screen.findByRole('heading', { name: /WebSocket Connection/i });
+};
+
 /**
- * Test suite for the Simulations component.
- * Verifies that the WebSocket simulations interface renders correctly.
+ * Test suite for an application's simulation page: the recruiter choice, then
+ * the shared SimulationWorkspace.
  */
-describe('Simulations', () => {
+describe('Application simulations', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     // The debug panel is gated behind VITE_SHOW_WS_DEBUG; enable it so the
     // panel-rendering assertions below have something to find.
     vi.stubEnv('VITE_SHOW_WS_DEBUG', 'true');
-    router.history.push('/simulations?personaId=sophie-martin');
+    vi.mocked(useApplications).mockReturnValue({
+      data: [],
+      isLoading: false,
+    } as unknown as ReturnType<typeof useApplications>);
+    router.history.push('/applications/app-1/simulations');
 
     await act(async () => {
       await router.load();
@@ -192,7 +214,6 @@ describe('Simulations', () => {
   });
 
   it('shows the recruiter page first and starts only after a choice', async () => {
-    router.history.push('/simulations');
     renderWithProviders(<RouterProvider router={router} />);
 
     const start = await screen.findByRole('button', {
@@ -213,15 +234,19 @@ describe('Simulations', () => {
     expect(screen.getAllByText(/Louis Moreau/i).length).toBeGreaterThan(0);
   });
 
-  it('renders the main heading correctly', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
-    expect(
-      await screen.findByRole('heading', { name: /^Simulations$/i }),
-    ).toBeInTheDocument();
+  it('starts the session for the application in the URL', async () => {
+    await startSimulation();
+
+    expect(useInterviewSession).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        applicationId: 'app-1',
+        personaId: 'sophie-martin',
+      }),
+    );
   });
 
   it('renders the WebSocket connection panel', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
+    await startSimulation();
     expect(
       await screen.findByRole('heading', { name: /WebSocket Connection/i }),
     ).toBeInTheDocument();
@@ -229,7 +254,7 @@ describe('Simulations', () => {
   });
 
   it('renders WebSocket control buttons', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
+    await startSimulation();
     expect(
       await screen.findByRole('button', { name: /Send Message/i }),
     ).toBeInTheDocument();
@@ -239,7 +264,7 @@ describe('Simulations', () => {
   });
 
   it('renders the recruiter info box and the verbal analysis panel in sidebar', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
+    await startSimulation();
     expect(
       (await screen.findAllByText(/Sophie Martin/i)).length,
     ).toBeGreaterThan(0);
@@ -258,12 +283,12 @@ describe('Simulations', () => {
     });
 
     it('renders the workspace and the verbal analysis panel in French', async () => {
+      await startSimulation();
       await act(() => changeLanguage('fr'));
-      renderWithProviders(<RouterProvider router={router} />);
 
       expect(
         await screen.findByText(
-          'Entraînez-vous à des entretiens dans un cadre sans risque.',
+          i18next.t('app:simulations.applicationDescription'),
         ),
       ).toBeInTheDocument();
       expect(screen.getByText('Analyse verbale')).toBeInTheDocument();
@@ -272,7 +297,7 @@ describe('Simulations', () => {
   });
 
   it('calls handleStreamToggle when stream is toggled on', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
+    await startSimulation();
 
     const toggleButton = screen.getByRole('button', { name: /start/i });
     fireEvent.click(toggleButton);
@@ -296,7 +321,7 @@ describe('Simulations', () => {
         },
       });
 
-      renderWithProviders(<RouterProvider router={router} />);
+      await startSimulation();
 
       expect(
         await screen.findByText(/I have five years of experience\./i),
@@ -307,9 +332,8 @@ describe('Simulations', () => {
     });
 
     it('does not render the old static placeholder transcript', async () => {
-      renderWithProviders(<RouterProvider router={router} />);
+      await startSimulation();
 
-      await screen.findByRole('heading', { name: /^Simulations$/i });
       expect(
         screen.queryByText(/Let's start the interview/i),
       ).not.toBeInTheDocument();
@@ -348,9 +372,7 @@ describe('Simulations', () => {
         isAiSpeaking: true,
       });
 
-      renderWithProviders(<RouterProvider router={router} />);
-
-      await screen.findByRole('heading', { name: /^Simulations$/i });
+      await startSimulation();
 
       const lastCall = vi.mocked(useAudioStreaming).mock.calls.at(-1);
       expect(lastCall?.[0].isActive).toBe(false);

@@ -79,7 +79,7 @@ describe('SimulationWorkspace', () => {
   });
 
   it('does not replay the last turn or the toasts on a language switch', async () => {
-    render(<SimulationWorkspace />);
+    render(<SimulationWorkspace applicationId="app-1" />);
 
     expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
     expect(screen.getByText('You')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('SimulationWorkspace', () => {
 
   it('translates the end-of-interview toast in the active language', async () => {
     await act(() => changeLanguage('fr'));
-    render(<SimulationWorkspace />);
+    render(<SimulationWorkspace applicationId="app-1" />);
 
     // The French value has a no-break space before "!", so compare with it.
     expect(toast.success).toHaveBeenCalledWith(
