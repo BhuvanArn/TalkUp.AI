@@ -90,6 +90,7 @@ The `tali` module stores the conversations with Tali and streams its replies (`/
 Replies also depend on variables that already exist:
 
 - `GROQ_API_KEY` and `GROQ_MODEL` (default `openai/gpt-oss-120b`). Without a key, messages answer 503 `tali.unavailable`.
+- `GROQ_VISION_MODEL` (no default; we use `qwen/qwen3.8-27b`): the Groq model that describes the images joined to a message (`POST /tali/attachments`). Its usage counts in `TALI_DAILY_TOKEN_BUDGET`. Without it, or when it fails, an image is read by OCR, its text only.
 - `REDIS_URL`. Redis holds the lock that allows one reply at a time per conversation (`tali:lock:<conversationId>`) and the daily token counter (`tali:tokens:<userId>:<YYYY-MM-DD>`). When it is down, messages answer 503: the model is not called without them.
 
 Replies are streamed as server-sent events on a `POST` (`conversations/:id/messages` and `conversations/:id/regenerate`). A proxy in front of the server must not buffer them, and must tolerate a response that stays open for up to 90 seconds; the server sends `X-Accel-Buffering: no` and a comment every 15 seconds to that end. Check this on the production proxy.
