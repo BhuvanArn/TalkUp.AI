@@ -141,6 +141,18 @@ class InterviewFlowState:
 			return 0.0
 		return InterviewFlowStore.clock() - self.started_at
 
+	def resume_from_history(self, answer_count: int) -> None:
+		"""Recover a flow lost mid-interview (service restart).
+
+		`answer_count` is the answers already in the history, the current one
+		excluded. A fresh flow (clock never started) with at least two of them is
+		past the presentation, at the phase that count had reached. The clock is
+		left as is: only answer-count thresholds apply until start_clock runs.
+		"""
+		if self.started_at is None and answer_count >= 2:
+			self.presentation_done = True
+			self.phase = resolve_phase(answer_count, True, previous_phase=self.phase)
+
 
 class InterviewFlowStore:
 	_lock = Lock()
@@ -156,6 +168,12 @@ class InterviewFlowStore:
 				state = InterviewFlowState()
 				cls._sessions[interview_id] = state
 			return state
+
+	@classmethod
+	def peek(cls, interview_id: str) -> InterviewFlowState | None:
+		"""Like get, but never creates a flow."""
+		with cls._lock:
+			return cls._sessions.get(interview_id)
 
 	@classmethod
 	def clear(cls, interview_id: str) -> None:

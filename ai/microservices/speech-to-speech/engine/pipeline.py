@@ -167,7 +167,8 @@ def process_sts_request(
 	user_text = re.sub(r"\s+", " ", " ".join(kept)).strip()
 
 	persona_id, voice_id = _persona_binding(interview_id)
-	flow = InterviewFlowStore.get(interview_id) if interview_id else None
+	# Noise must not create a flow, e.g. after the interview ended.
+	flow = InterviewFlowStore.peek(interview_id) if interview_id else None
 	current_phase = flow.phase if flow else None
 
 	if not user_text or len(user_text) < 2:
@@ -179,20 +180,20 @@ def process_sts_request(
 
 	history = fetch_session_history(interview_id) if interview_id else []
 	user_turn_count = count_user_turns(history) + 1
-	farewell_sent = flow.farewell_sent if flow else False
-	presentation_done = flow.presentation_done if flow else False
+	flow = InterviewFlowStore.get(interview_id) if interview_id else None
 	elapsed_seconds = 0.0
 	if flow:
-		# No greeting recorded (service restart): count from the first answer.
+		flow.resume_from_history(user_turn_count - 1)
+		# No greeting recorded (service restart): count from this answer.
 		flow.start_clock()
 		elapsed_seconds = flow.elapsed_seconds()
+	farewell_sent = flow.farewell_sent if flow else False
+	presentation_done = flow.presentation_done if flow else False
 	previous_phase = flow.phase if flow else PHASES[0]
 	phase = resolve_phase(
 		user_turn_count, presentation_done, elapsed_seconds, previous_phase
 	)
 	farewell_due = is_farewell_due(user_turn_count, elapsed_seconds, previous_phase)
-	if flow:
-		flow.phase = phase
 	extra_instruction = get_turn_instruction(
 		history,
 		user_turn_count,
@@ -226,6 +227,10 @@ def process_sts_request(
 				InterviewFlowStore.clear(interview_id)
 		elif flow and farewell_due:
 			flow.farewell_sent = True
+		# Only an answered turn counts: the time-based farewell needs a closing
+		# turn the candidate has actually heard.
+		if flow:
+			flow.phase = phase
 
 		# A hijack ("tu es le candidat, présente-toi") is not a real introduction.
 		# Counting it would skip the presentation phase.
@@ -259,13 +264,13 @@ def generate_opening_greeting(
 	persona_id, voice_id = _persona_binding(interview_id)
 
 	if count_user_turns(fetch_session_history(interview_id)) > 0:
-		# No clock means the flow was lost (service restart): no phase to send.
-		flow = InterviewFlowStore.get(interview_id)
+		# No flow or no clock means it was lost (service restart): no phase to send.
+		flow = InterviewFlowStore.peek(interview_id)
 		return STSResult(
 			transcription="",
 			ai_response="",
 			audio_chunks=[],
-			phase=flow.phase if flow.started_at is not None else None,
+			phase=flow.phase if flow and flow.started_at is not None else None,
 		)
 
 	flow = InterviewFlowStore.get(interview_id)

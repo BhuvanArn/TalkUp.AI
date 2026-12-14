@@ -16,6 +16,7 @@ from engine.interview_flow import (
 	PHASES,
 	QUESTIONS_FROM_SECONDS,
 	SKILLS_FROM_SECONDS,
+	InterviewFlowState,
 	InterviewFlowStore,
 	count_user_turns,
 	get_phase_instruction,
@@ -184,6 +185,39 @@ def test_elapsed_time_counts_from_the_greeting(monkeypatch: pytest.MonkeyPatch) 
 	clock.now += 90
 	state.start_clock()  # a replayed greeting does not restart the clock
 	assert state.elapsed_seconds() == 90
+	InterviewFlowStore.clear(interview_id)
+
+
+@pytest.mark.parametrize(
+	("answers", "expected"),
+	[(2, "background"), (8, "skills"), (21, "closing")],
+)
+def test_restart_resumes_past_the_presentation(answers: int, expected: str) -> None:
+	interview_id = "int-restart"
+	InterviewFlowStore.clear(interview_id)
+	state = InterviewFlowStore.get(interview_id)
+	state.resume_from_history(answers)
+	assert state.presentation_done is True
+	assert state.phase == expected
+	assert state.started_at is None
+	InterviewFlowStore.clear(interview_id)
+
+
+def test_history_does_not_end_the_presentation_of_a_running_interview() -> None:
+	for started_at, answers in ((None, 1), (1000.0, 5)):
+		state = InterviewFlowState(started_at=started_at)
+		state.resume_from_history(answers)
+		assert state.presentation_done is False
+		assert state.phase == "presentation"
+
+
+def test_peek_does_not_create_a_flow() -> None:
+	interview_id = "int-peek"
+	InterviewFlowStore.clear(interview_id)
+	assert InterviewFlowStore.peek(interview_id) is None
+	assert InterviewFlowStore.peek(interview_id) is None
+	state = InterviewFlowStore.get(interview_id)
+	assert InterviewFlowStore.peek(interview_id) is state
 	InterviewFlowStore.clear(interview_id)
 
 
