@@ -8,15 +8,13 @@ import {
   taliSourceKind,
 } from '@/services/tali/labels';
 import type { TaliContextItem, TaliContextSource } from '@/services/tali/types';
+import { normalizeText } from '@/utils/normalizeText';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** The filter field shows from this many rows. */
 const FILTER_FROM = 8;
-
-const fold = (s: string) =>
-  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 interface Group {
   key: string;
@@ -156,18 +154,18 @@ export const TaliAddMenu = ({
 
   // The filter keeps a whole application when its company or job matches,
   // otherwise its rows whose name matches.
-  const q = fold(query.trim());
+  const q = normalizeText(query.trim());
   const groups = toGroups(items)
     .map((g) => {
       if (!q) return g;
       const head = [g.company, g.rows[0]?.group?.jobTitle]
         .filter(Boolean)
         .join(' ');
-      if (g.company && fold(head).includes(q)) return g;
+      if (g.company && normalizeText(head).includes(q)) return g;
       return {
         ...g,
         rows: g.rows.filter((r) =>
-          fold(`${titleOf(r)} ${metaOf(r) ?? ''}`).includes(q),
+          normalizeText(`${titleOf(r)} ${metaOf(r) ?? ''}`).includes(q),
         ),
       };
     })

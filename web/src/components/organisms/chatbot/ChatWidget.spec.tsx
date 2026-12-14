@@ -1307,6 +1307,11 @@ describe('ChatWidget', () => {
       expect(
         screen.queryByRole('menuitem', { name: 'Show more' }),
       ).not.toBeInTheDocument();
+      // Case and accents do not count.
+      fireEvent.change(filter, { target: { value: 'ÀLAN' } });
+      expect(
+        screen.getAllByRole('group').map((g) => g.getAttribute('aria-label')),
+      ).toEqual(['Alan']);
 
       fireEvent.change(filter, { target: { value: 'notes' } });
       expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(2);
