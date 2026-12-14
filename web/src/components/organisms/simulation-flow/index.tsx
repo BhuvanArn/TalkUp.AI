@@ -7,7 +7,7 @@ import type { RecruiterPersonaId } from '@/config/recruiter-personas';
 import {
   type CallContext,
   readResumableCall,
-} from '@/hooks/simulation/callContext';
+} from '@/utils/simulation/callContext';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,8 +18,7 @@ const BACK_CLASS =
   'text-button-m text-text-weak hover:text-text focus-ring rounded-button inline-flex items-center gap-2 px-2 py-1 transition-colors';
 
 interface SimulationFlowProps {
-  /** Unset for a practice interview outside an application. */
-  applicationId?: string;
+  applicationId: string;
   /** "Product Designer at Qonto", once the application is known. */
   jobLabel?: string;
   personaId: RecruiterPersonaId | null;
@@ -43,7 +42,7 @@ export default function SimulationFlow({
     call: CallContext;
     resume: boolean;
   } | null>(() => {
-    const call = readResumableCall(applicationId ?? null);
+    const call = readResumableCall(applicationId);
     return call ? { call, resume: true } : null;
   });
 
@@ -55,18 +54,13 @@ export default function SimulationFlow({
         title={
           jobLabel
             ? t('simulations.room.title', { job: jobLabel })
-            : t('simulations.room.titlePractice')
+            : t('simulations.room.titleNoJob')
         }
         onExit={() => {
-          if (applicationId) {
-            void navigate({
-              to: '/applications/$applicationId/analytics',
-              params: { applicationId },
-            });
-            return;
-          }
-          setSession(null);
-          onPersonaChange(null);
+          void navigate({
+            to: '/applications/$applicationId/analytics',
+            params: { applicationId },
+          });
         }}
         onAbort={() => {
           onPersonaChange(session.call.personaId);
@@ -80,21 +74,14 @@ export default function SimulationFlow({
     <div className="bg-surface flex min-h-full flex-col">
       <header className="bg-background border-border flex h-14 shrink-0 items-center justify-between gap-4 border-b px-4 lg:px-6">
         <Logo />
-        {applicationId ? (
-          <Link
-            to="/applications/$applicationId/roadmap"
-            params={{ applicationId }}
-            className={BACK_CLASS}
-          >
-            <BackIcon size={18} aria-hidden="true" />
-            {t('simulations.backToApplication')}
-          </Link>
-        ) : (
-          <Link to="/applications" className={BACK_CLASS}>
-            <BackIcon size={18} aria-hidden="true" />
-            {t('simulations.backToApplications')}
-          </Link>
-        )}
+        <Link
+          to="/applications/$applicationId/roadmap"
+          params={{ applicationId }}
+          className={BACK_CLASS}
+        >
+          <BackIcon size={18} aria-hidden="true" />
+          {t('simulations.backToApplication')}
+        </Link>
       </header>
       {personaId ? (
         <SimulationBriefing
@@ -105,7 +92,7 @@ export default function SimulationFlow({
             setSession({
               resume: false,
               call: {
-                applicationId: applicationId ?? null,
+                applicationId,
                 personaId,
                 cameraOn,
                 startedAt: null,

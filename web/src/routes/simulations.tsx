@@ -1,33 +1,16 @@
-import SimulationFlow from '@/components/organisms/simulation-flow';
-import { isRecruiterPersonaId } from '@/config/recruiter-personas';
+import { APP_HOME } from '@/config/routes.config';
 import { createAuthGuard } from '@/utils/auth.guards';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-export interface SimulationSearch {
-  personaId?: string;
-}
+const authGuard = createAuthGuard('/simulations');
 
+/**
+ * A simulation always trains on one application (#260): old links and typed
+ * URLs land on the list, where the user picks one.
+ */
 export const Route = createFileRoute('/simulations')({
-  validateSearch: (search: Record<string, unknown>): SimulationSearch => {
-    const raw = typeof search.personaId === 'string' ? search.personaId : '';
-    return {
-      personaId: isRecruiterPersonaId(raw) ? raw : undefined,
-    };
+  beforeLoad: async () => {
+    await authGuard();
+    throw redirect({ to: APP_HOME, replace: true });
   },
-  beforeLoad: createAuthGuard('/simulations'),
-  component: Simulations,
 });
-
-function Simulations() {
-  const { personaId } = Route.useSearch();
-  const navigate = Route.useNavigate();
-
-  return (
-    <SimulationFlow
-      personaId={isRecruiterPersonaId(personaId) ? personaId : null}
-      onPersonaChange={(id) => {
-        void navigate({ search: { personaId: id ?? undefined } });
-      }}
-    />
-  );
-}

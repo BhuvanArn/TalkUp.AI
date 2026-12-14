@@ -97,14 +97,14 @@ const renderWorkspace = () =>
   render(
     <SimulationWorkspace
       call={{
-        applicationId: null,
+        applicationId: 'a1',
         personaId: 'sophie-martin',
         cameraOn: false,
         startedAt: null,
         phase: 'presentation',
         answers: 0,
       }}
-      title="Practice interview"
+      title="Interview"
       onExit={vi.fn()}
       onAbort={vi.fn()}
     />,

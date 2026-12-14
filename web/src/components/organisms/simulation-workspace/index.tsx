@@ -4,15 +4,14 @@ import SimulationStepTrack from '@/components/molecules/simulation-step-track';
 import SimulationTimeLeft from '@/components/molecules/simulation-time-left';
 import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruiter-avatar/types';
 import SimulationExitDialog from '@/components/organisms/simulation-exit-dialog';
-import SimulationSidePanel, {
-  type PanelTab,
-} from '@/components/organisms/simulation-side-panel';
+import SimulationSidePanel from '@/components/organisms/simulation-side-panel';
 import SimulationTranscriptionArea from '@/components/organisms/simulation-transcription-area';
 import { TranscriptionProps } from '@/components/organisms/simulation-transcription-area/types';
 import SimulationVideoArea from '@/components/organisms/simulation-video-area';
 import VerbalAnalysisPanel from '@/components/organisms/verbal-analysis-panel';
 import { WebSocketDebugPanel } from '@/components/organisms/websocket-debug-panel';
 import { latestPhase } from '@/config/interview-phases';
+import type { PanelTab } from '@/config/panel-tabs';
 import {
   clearAvatarFallbackForced,
   getRecruiterAvatar,
@@ -28,13 +27,13 @@ import {
   useTimeLeft,
   useVerbalAnalysis,
 } from '@/hooks/simulation';
+import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
+import { cn } from '@/utils/cn';
 import {
   type CallContext,
   clearCallContext,
   saveCallContext,
-} from '@/hooks/simulation/callContext';
-import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
-import { cn } from '@/utils/cn';
+} from '@/utils/simulation/callContext';
 import { useBlocker } from '@tanstack/react-router';
 import i18next from 'i18next';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -68,8 +67,7 @@ export function SimulationWorkspace({
 }: SimulationWorkspaceProps) {
   const { t } = useTranslation('app');
   const [context, setContext] = useState(call);
-  const { personaId } = context;
-  const applicationId = context.applicationId ?? undefined;
+  const { applicationId, personaId } = context;
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
   const [wsError, setWsError] = useState<string | null>(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
@@ -516,7 +514,6 @@ export function SimulationWorkspace({
           recruiterName={firstName}
           secondsLeft={secondsLeft}
           answers={context.answers}
-          hasAnalysis={context.applicationId !== null}
           isNavigating={isNavigating}
           isLeaving={isLeaving}
           onStay={stay}

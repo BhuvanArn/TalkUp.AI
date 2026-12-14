@@ -113,7 +113,7 @@ function Step({
 
 interface SimulationBriefingProps {
   personaId: RecruiterPersonaId;
-  /** "Product Designer at Qonto", when the interview is for an application. */
+  /** "Product Designer at Qonto", once the application is known. */
   jobLabel?: string;
   onStart: (options: { cameraOn: boolean }) => void;
   onChangeRecruiter: () => void;

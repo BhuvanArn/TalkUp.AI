@@ -955,7 +955,6 @@
       "empty": "Les transcriptions apparaîtront ici dès le début de l’entretien."
     },
     "backToApplication": "Retour à la candidature",
-    "backToApplications": "Retour aux candidatures",
     "phases": {
       "presentation": "Présentation",
       "background": "Parcours",
@@ -1000,7 +999,7 @@
     },
     "room": {
       "title": "Entretien · {{job}}",
-      "titlePractice": "Entretien d’entraînement",
+      "titleNoJob": "Entretien",
       "steps": "Étapes de l’entretien",
       "stepDone": "(terminée)",
       "timeLeft": "{{time}} restantes",
@@ -1022,7 +1021,7 @@
       "timeLeft_one": "Il reste {{count}} min. {{name}} n’aura pas conclu.",
       "timeLeft_other": "Il reste {{count}} min. {{name}} n’aura pas conclu.",
       "timeUp": "Le temps est écoulé, {{name}} n’a pas encore conclu.",
-      "answers_zero": "Vous n’avez pas encore répondu : l’analyse sera vide.",
+      "noAnswers": "Vous n’avez pas encore répondu : l’analyse sera vide.",
       "answers_one": "L’analyse portera sur la réponse que vous avez donnée.",
       "answers_other": "L’analyse portera sur vos {{count}} réponses.",
       "stay": "Continuer l’entretien",

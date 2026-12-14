@@ -5,13 +5,14 @@ import {
   isRecruiterPersonaId,
 } from '@/config/recruiter-personas';
 
+import { STORAGE_KEYS } from './storage-keys';
+
 /**
  * What the room needs to come back after a page reload, next to the interview
  * id that `useInterviewSession` already keeps in localStorage.
  */
 export interface CallContext {
-  /** Null for a practice interview started without an application. */
-  applicationId: string | null;
+  applicationId: string;
   personaId: RecruiterPersonaId;
   cameraOn: boolean;
   /** When the call went live (epoch ms), the origin of the time left. */
@@ -22,8 +23,6 @@ export interface CallContext {
 }
 
 const CALL_KEY = 'talkup.simulation.call';
-/** Same key as `useInterviewSession`. */
-const INTERVIEW_ID_KEY = 'currentInterviewID';
 
 export function saveCallContext(context: CallContext): void {
   try {
@@ -42,11 +41,9 @@ export function clearCallContext(): void {
 }
 
 /** The call to resume on this page, if a reload interrupted one. */
-export function readResumableCall(
-  applicationId: string | null,
-): CallContext | null {
+export function readResumableCall(applicationId: string): CallContext | null {
   try {
-    if (!localStorage.getItem(INTERVIEW_ID_KEY)) return null;
+    if (!localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID)) return null;
     const raw = localStorage.getItem(CALL_KEY);
     if (!raw) return null;
     const context = JSON.parse(raw) as Partial<CallContext> | null;

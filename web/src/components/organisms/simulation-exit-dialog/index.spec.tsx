@@ -9,7 +9,6 @@ const props: SimulationExitDialogProps = {
   recruiterName: 'Sophie',
   secondsLeft: 250,
   answers: 3,
-  hasAnalysis: true,
   isNavigating: false,
   isLeaving: false,
   onStay: vi.fn(),
@@ -37,14 +36,17 @@ describe('SimulationExitDialog', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(expected);
   });
 
-  it('leaves the analysis out of a practice interview', () => {
-    render(
-      <SimulationExitDialog {...props} hasAnalysis={false} secondsLeft={0} />,
-    );
+  it('says the time is over instead of what is left', () => {
+    render(<SimulationExitDialog {...props} secondsLeft={0} />);
 
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-      "Time is up, but Sophie hasn't wrapped up yet.",
+      /^Time is up, but Sophie hasn't wrapped up yet\./,
     );
+  });
+
+  it('does not promise the analysis when the user was going elsewhere', () => {
+    render(<SimulationExitDialog {...props} isNavigating />);
+
     expect(
       screen.getByRole('button', { name: 'Leave the interview' }),
     ).toBeInTheDocument();

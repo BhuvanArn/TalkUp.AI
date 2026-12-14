@@ -442,17 +442,14 @@ describe('RootComponent in French', () => {
     );
   });
 
-  it.each(['/simulations', '/applications/a1/simulations'])(
-    'gives the whole window to the interview on %s: no nav, no Tali',
-    (pathname) => {
-      routerStateMock.mockReturnValue({
-        matches: [{ status: 'success' }],
-        location: { pathname },
-      });
-      render(<RootComponent />);
-      expect(screen.getByTestId('outlet')).toBeInTheDocument();
-      expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('tali-panel')).not.toBeInTheDocument();
-    },
-  );
+  it('gives the whole window to the interview: no nav, no Tali', () => {
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname: '/applications/a1/simulations' },
+    });
+    render(<RootComponent />);
+    expect(screen.getByTestId('outlet')).toBeInTheDocument();
+    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tali-panel')).not.toBeInTheDocument();
+  });
 });

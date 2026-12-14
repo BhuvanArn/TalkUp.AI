@@ -5,16 +5,11 @@ import {
   heartbeatInterview,
   updateInterview,
 } from '@/services/ai/http';
+import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import axios from 'axios';
 import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-
-const STORAGE_KEYS = {
-  INTERVIEW_ID: 'currentInterviewID',
-  INTERVIEW_URL: 'currentInterviewURL',
-  IS_STREAMING: 'isInterviewStreaming',
-} as const;
 
 const WEBSOCKET_CLOSE_CODE_NORMAL = 1000;
 const STREAM_RESUME_DELAY_MS = 100;

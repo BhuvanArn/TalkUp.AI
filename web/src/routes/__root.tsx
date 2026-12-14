@@ -60,7 +60,7 @@ const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
 const PUSH_QUERY = '(min-width: 1024px)';
 
 // The interview takes the whole window: no nav, no Tali (issue 258).
-const FOCUS_PATH = /^\/(applications\/[^/]+\/)?simulations\/?$/;
+const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
 
 const MAIN_CLASS =
   'w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none'; // design-ok: bg-white is the signed-in page surface (the darkest navy in dark), unchanged by this PR

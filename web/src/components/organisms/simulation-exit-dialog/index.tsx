@@ -7,8 +7,6 @@ export interface SimulationExitDialogProps {
   recruiterName: string;
   secondsLeft: number;
   answers: number;
-  /** An application's interview ends on its analysis page. */
-  hasAnalysis: boolean;
   /** The user was navigating elsewhere: leaving goes there, not to analysis. */
   isNavigating: boolean;
   isLeaving: boolean;
@@ -24,7 +22,6 @@ export default function SimulationExitDialog({
   recruiterName,
   secondsLeft,
   answers,
-  hasAnalysis,
   isNavigating,
   isLeaving,
   onStay,
@@ -94,10 +91,10 @@ export default function SimulationExitDialog({
                 count: Math.ceil(secondsLeft / 60),
                 name: recruiterName,
               })
-            : t('simulations.exit.timeUp', { name: recruiterName })}
-          {hasAnalysis ? (
-            <> {t('simulations.exit.answers', { count: answers })}</>
-          ) : null}
+            : t('simulations.exit.timeUp', { name: recruiterName })}{' '}
+          {answers === 0
+            ? t('simulations.exit.noAnswers')
+            : t('simulations.exit.answers', { count: answers })}
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Button
@@ -106,9 +103,9 @@ export default function SimulationExitDialog({
             loading={isLeaving}
             onClick={onLeave}
           >
-            {hasAnalysis && !isNavigating
-              ? t('simulations.exit.leaveWithAnalysis')
-              : t('simulations.exit.leave')}
+            {isNavigating
+              ? t('simulations.exit.leave')
+              : t('simulations.exit.leaveWithAnalysis')}
           </Button>
           <Button
             ref={stayRef}
