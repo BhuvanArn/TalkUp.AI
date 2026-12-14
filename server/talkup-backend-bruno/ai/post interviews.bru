@@ -26,12 +26,10 @@ body:json {
 docs {
   Creates an AI interview.
 
-  applicationId (optional, UUID): when set, the server loads the owned
-  application row and injects its CV snapshot and job offer into the STS
-  system prompt. The client jobContext is ignored in that case.
-
-  jobContext (optional, legacy free text): used only when applicationId is
-  not provided.
+  applicationId (required, UUID): the server loads the owned application row
+  and injects its CV snapshot and job offer into the STS system prompt. A
+  missing or malformed id is a 400, an application the user does not own a
+  404.
 
   personaId (optional): sophie-martin, louis-moreau or marc-bernard.
   Unknown values fall back to sophie-martin.
