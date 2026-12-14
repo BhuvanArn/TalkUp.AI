@@ -1340,9 +1340,6 @@ describe('ChatWidget', () => {
       expect(
         screen.getAllByRole('group').map((g) => g.getAttribute('aria-label')),
       ).toEqual(['Alan']);
-      expect(
-        screen.queryByRole('menuitem', { name: 'Show more' }),
-      ).not.toBeInTheDocument();
       // Case and accents do not count.
       fireEvent.change(filter, { target: { value: 'ÀLAN' } });
       expect(
@@ -1352,12 +1349,45 @@ describe('ChatWidget', () => {
       fireEvent.change(filter, { target: { value: 'notes' } });
       expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(2);
 
+      // Nothing left to load: the plain message.
+      mockedSources.mockResolvedValueOnce({ items: [], nextCursor: null });
       fireEvent.change(filter, { target: { value: 'stripe' } });
-      expect(screen.getByText('No document for “stripe”.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Show more' }));
+      expect(
+        await screen.findByText('No document for “stripe”.'),
+      ).toBeInTheDocument();
       // Escape in the filter empties it first.
       fireEvent.keyDown(filter, { key: 'Escape' });
       expect(filter).toHaveValue('');
       expect(screen.getByRole('menu')).toBeInTheDocument();
+    });
+
+    it('keeps Show more while filtering, and says the filter searched what is loaded', async () => {
+      mockedSources.mockResolvedValueOnce(page1).mockResolvedValueOnce(page2);
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+      await waitFor(() => expect(item(/^My CV/)).toHaveFocus());
+
+      fireEvent.change(screen.getByLabelText('Filter documents'), {
+        target: { value: 'doctolib' },
+      });
+      expect(
+        screen.getByText('No document for “doctolib” in what is loaded.'),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Show more' }));
+
+      // The next page is searched too.
+      expect(
+        await screen.findByRole('group', { name: 'Doctolib' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('group').map((g) => g.getAttribute('aria-label')),
+      ).toEqual(['Doctolib']);
+      expect(screen.queryByText(/No document/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('menuitem', { name: 'Show more' }),
+      ).not.toBeInTheDocument();
     });
 
     it('loads the next page with Show more, and focuses its first row', async () => {

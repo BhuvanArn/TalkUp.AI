@@ -308,6 +308,7 @@
         "placeholder": "Filter by company or document"
       },
       "noMatch": "No document for “{{query}}”.",
+      "noMatchLoaded": "No document for “{{query}}” in what is loaded.",
       "profile": "Your profile",
       "untitled": "Untitled application",
       "interview": "interview {{date}}",

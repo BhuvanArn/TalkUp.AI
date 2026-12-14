@@ -308,6 +308,7 @@
         "placeholder": "Filtrer par entreprise ou document"
       },
       "noMatch": "Aucun document pour « {{query}} ».",
+      "noMatchLoaded": "Aucun document pour « {{query}} » dans ce qui est chargé.",
       "profile": "Votre profil",
       "untitled": "Candidature sans nom",
       "interview": "entretien {{date}}",

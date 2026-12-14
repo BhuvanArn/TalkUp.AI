@@ -79,7 +79,9 @@ interface TaliAddMenuProps {
  * closes it and gives the focus back to « + », Tab closes it and goes on to
  * the field. Arrows, Home and End move; Enter or Space adds or removes; a
  * letter goes to the filter, shown from 8 rows. The server sends 20 rows at
- * a time: « Afficher plus » at the bottom loads the next page.
+ * a time: « Afficher plus » at the bottom loads the next page. The filter
+ * searches what is loaded, so « Afficher plus » stays while it is used, and
+ * a filter that finds nothing says so while more can be loaded.
  *
  * At the limit of « Tali lit », the reason is said on top and the other rows
  * are dimmed. On the page of an application already in « Tali lit », its
@@ -466,7 +468,14 @@ export const TaliAddMenu = ({
     body = (
       <>
         {q && !shownRows && (
-          <p className={note}>{t('chat.sources.noMatch', { query })}</p>
+          <p className={note}>
+            {t(
+              sources.hasNextPage
+                ? 'chat.sources.noMatchLoaded'
+                : 'chat.sources.noMatch',
+              { query },
+            )}
+          </p>
         )}
         <div role="menu" aria-label={t('chat.sources.menu')}>
           {groups.map((g) => {
@@ -497,7 +506,8 @@ export const TaliAddMenu = ({
               </div>
             );
           })}
-          {!q && sources.hasNextPage && !sources.isFetchNextPageError && (
+          {/* Also while filtering: loading more extends what is searched. */}
+          {sources.hasNextPage && !sources.isFetchNextPageError && (
             <button
               type="button"
               role="menuitem"
