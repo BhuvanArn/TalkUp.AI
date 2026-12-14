@@ -728,6 +728,38 @@ describe('ChatWidget', () => {
     expect(screen.getAllByText('hi')).toHaveLength(1);
   });
 
+  it('keeps the text of an answer cut at its length cap, says so and offers Try again', async () => {
+    replyWith([
+      {
+        type: 'message.start',
+        data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+      },
+      { type: 'text.delta', data: { text: 'Step one: prepare. Step two:' } },
+      { type: 'error', data: { code: 'tali.truncated' } },
+    ]);
+    render(<ChatWidget />);
+    openChat();
+
+    fireEvent.change(screen.getByLabelText('Chat message input'), {
+      target: { value: 'hi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          'The answer was cut off: ask for the rest, or try again.',
+        ),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText('Step one: prepare. Step two:'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Try again' }),
+    ).toBeInTheDocument();
+  });
+
   describe('copy', () => {
     const copyAnswer = async (markdown: string) => {
       replyWith(answer(markdown));

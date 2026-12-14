@@ -220,6 +220,7 @@
       "rateLimited": "Trop de messages d’un coup. Attendez une minute, puis réessayez.",
       "shutdown": "Tali a redémarré pendant sa réponse. Réessayez.",
       "timeout": "Tali a mis trop de temps à répondre. Réessayez, ou posez une question plus courte.",
+      "truncated": "La réponse a été coupée : demandez la suite, ou réessayez.",
       "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
       "upstream": "La réponse de Tali a été interrompue. Réessayez."
     },

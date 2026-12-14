@@ -34,7 +34,8 @@ export type TaliErrorCode =
   | 'tali.upstream_error'
   | 'tali.timeout'
   | 'tali.conversation_deleted'
-  | 'tali.shutdown';
+  | 'tali.shutdown'
+  | 'tali.truncated';
 
 export interface TaliMessage {
   messageId: string;

@@ -12,6 +12,7 @@ const ERROR_KEYS: Partial<Record<TaliErrorCode, ParseKeys<'app'>>> = {
   'tali.timeout': 'chat.errors.timeout',
   'tali.conversation_deleted': 'chat.errors.deleted',
   'tali.shutdown': 'chat.errors.shutdown',
+  'tali.truncated': 'chat.errors.truncated',
   'tali.not_found': 'chat.errors.notFound',
   'tali.nothing_to_regenerate': 'chat.errors.nothingToRegenerate',
 };

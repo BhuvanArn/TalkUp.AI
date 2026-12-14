@@ -220,6 +220,7 @@
       "rateLimited": "Too many messages at once. Wait a minute, then try again.",
       "shutdown": "Tali restarted while answering. Try again.",
       "timeout": "Tali took too long to answer. Try again, or ask a shorter question.",
+      "truncated": "The answer was cut off: ask for the rest, or try again.",
       "unavailable": "Tali is not available right now. Try again in a few minutes.",
       "upstream": "Tali’s answer was cut off. Try again."
     },
