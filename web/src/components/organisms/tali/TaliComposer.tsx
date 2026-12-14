@@ -36,6 +36,11 @@ interface TaliComposerProps {
   isLoading?: boolean;
   /** Stops the answer: while `isLoading`, the send button becomes Stop */
   onStop?: () => void;
+  /**
+   * Id of the text that says why sending waits (« Tali lit » past its limit):
+   * while set, sending is blocked and the send button is described by it.
+   */
+  blockedBy?: string;
   /** Ref forwarded to the textarea, so the panel can focus it on open */
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
   /** « + »: opens or closes « Ajouter ». Without it, no « + ». */
@@ -63,6 +68,7 @@ export const TaliComposer = ({
   onSend,
   isLoading = false,
   onStop,
+  blockedBy,
   inputRef,
   add,
 }: TaliComposerProps) => {
@@ -71,7 +77,7 @@ export const TaliComposer = ({
   const fieldRef = inputRef ?? ownFieldRef;
   const mirrorRef = useRef<HTMLTextAreaElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
-  const canSend = value.trim().length > 0 && !isLoading;
+  const canSend = value.trim().length > 0 && !isLoading && !blockedBy;
   const canStop = isLoading && !!onStop;
 
   const send = () => {
@@ -196,6 +202,7 @@ export const TaliComposer = ({
           onClick={canStop ? onStop : send}
           disabled={!canStop && !canSend}
           aria-label={t(canStop ? 'chat.input.stop' : 'chat.input.send')}
+          aria-describedby={canStop ? undefined : blockedBy}
           className="shrink-0 sm:h-8 sm:w-8"
         >
           <Icon

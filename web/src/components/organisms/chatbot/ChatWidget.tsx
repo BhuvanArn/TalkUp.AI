@@ -41,7 +41,9 @@ import { useTranslation } from 'react-i18next';
  *
  * « Tali lit » holds what the page designates and the documents added with
  * « + », six elements at most; the added ones stay for the next questions of
- * the conversation, and go with a new one.
+ * the conversation, and go with a new one. The page's elements change with
+ * the page while the added ones stay, so a move can take « Tali lit » past
+ * six: sending then waits, and « Tali lit » says to remove one.
  */
 export const ChatWidget = () => {
   const { t } = useTranslation('app');
@@ -127,6 +129,9 @@ export const ChatWidget = () => {
     setAdded((list) => [...list, source]);
   };
 
+  // Past the limit, the server would refuse the message: sending waits.
+  const overLimit = selected.length > TALI_CONTEXT_MAX;
+
   const conversation = useTaliConversation(conversationId);
   const stream = useTaliStream({ onContextSkipped });
   const { send: sendToTali } = stream;
@@ -181,7 +186,7 @@ export const ChatWidget = () => {
     // A conversation not loaded yet (or that failed to load) has nothing to
     // write the question and its answer into: sending waits for it.
     const unloaded = !!conversationId && !conversation.data;
-    if (!text || stream.isStreaming || unloaded) return;
+    if (!text || stream.isStreaming || unloaded || overLimit) return;
     setInputValue('');
     const accepted = await sendToTali(text, selected);
     // Refused before Tali answered: the question comes back to the field,
@@ -191,6 +196,7 @@ export const ChatWidget = () => {
     conversationId,
     conversation.data,
     inputValue,
+    overLimit,
     stream.isStreaming,
     sendToTali,
     setInputValue,
@@ -288,6 +294,7 @@ export const ChatWidget = () => {
           sources={{
             selected,
             max: TALI_CONTEXT_MAX,
+            over: overLimit,
             onToggle: toggleSource,
           }}
           welcome={welcome}

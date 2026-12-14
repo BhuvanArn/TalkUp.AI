@@ -206,7 +206,8 @@
     "ask": "Ask Tali",
     "close": "Hide Tali",
     "context": {
-      "label": "Tali reads"
+      "label": "Tali reads",
+      "over": "Tali reads up to {{max}} items: remove one to send."
     },
     "error": "Sorry, I could not reach Tali right now. Please try again.",
     "errors": {

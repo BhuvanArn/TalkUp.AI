@@ -114,6 +114,8 @@ interface ChatWindowProps {
   sources: {
     selected: TaliContextItem[];
     max: number;
+    /** More than `max` elements: sending waits until some are removed */
+    over?: boolean;
     onToggle: (source: TaliContextSource, on: boolean) => void;
   };
   /** Welcome suggestions and grounding, from useTaliWelcome */
@@ -238,6 +240,8 @@ export const ChatWindow = ({
   const ownFieldRef = useRef<HTMLTextAreaElement | null>(null);
   const fieldRef = inputRef ?? ownFieldRef;
   const menuId = useId();
+  // Says why sending waits, past the limit of « Tali lit ».
+  const overId = useId();
   const closeAdd = useCallback(
     (focus: 'trigger' | 'field' | 'none') => {
       setAddOpen(false);
@@ -482,7 +486,18 @@ export const ChatWindow = ({
                 triggerRef={addRef}
               />
             )}
-            <TaliContextRow chips={chips} onRemove={onRemoveChip} />
+            <TaliContextRow
+              chips={chips}
+              onRemove={onRemoveChip}
+              notice={
+                sources.over
+                  ? {
+                      id: overId,
+                      text: t('chat.context.over', { max: sources.max }),
+                    }
+                  : undefined
+              }
+            />
             <TaliComposer
               value={inputValue}
               onChange={onInputChange}
@@ -490,6 +505,7 @@ export const ChatWindow = ({
               // Sending also waits for the conversation to load.
               isLoading={isStreaming || nav.loading || nav.loadFailed}
               onStop={stopHere ? onStop : undefined}
+              blockedBy={sources.over ? overId : undefined}
               inputRef={fieldRef}
               add={{
                 open: addOpen,

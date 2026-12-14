@@ -20,19 +20,26 @@ export interface TaliChip {
  * « Tali lit » (piste B of `tali-fenetre`): what Tali answers from, in a row
  * above the field, each element removable before sending. The application of
  * the page comes first, then the documents added with « + » (piste A of
- * `tali-ajouter`). With nothing to read, the row is not shown.
+ * `tali-ajouter`). With nothing to read, the row is not shown. A notice under
+ * the chips says why sending waits (more than Tali reads at once).
  */
 interface TaliContextRowProps {
   chips: TaliChip[];
   /** Removes the element of that key */
   onRemove: (key: string) => void;
+  /** Why sending waits; its id names it from the send button */
+  notice?: { id: string; text: string };
 }
 
-export const TaliContextRow = ({ chips, onRemove }: TaliContextRowProps) => {
+export const TaliContextRow = ({
+  chips,
+  onRemove,
+  notice,
+}: TaliContextRowProps) => {
   const { t } = useTranslation('app');
   const labelId = useId();
 
-  if (!chips.length) return null;
+  if (!chips.length && !notice) return null;
 
   return (
     <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -58,6 +65,21 @@ export const TaliContextRow = ({ chips, onRemove }: TaliContextRowProps) => {
           </li>
         ))}
       </ul>
+      {notice && (
+        <p
+          id={notice.id}
+          role="status"
+          className="flex basis-full gap-1.5 text-body-s text-text-weak"
+        >
+          <Icon
+            icon="warning"
+            size="xs"
+            color="inherit"
+            className="mt-0.5 shrink-0 text-error"
+          />
+          <span>{notice.text}</span>
+        </p>
+      )}
     </div>
   );
 };

@@ -206,7 +206,8 @@
     "ask": "Demander à Tali",
     "close": "Masquer Tali",
     "context": {
-      "label": "Tali lit"
+      "label": "Tali lit",
+      "over": "Tali lit au plus {{max}} éléments : retirez-en un pour envoyer."
     },
     "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
     "errors": {

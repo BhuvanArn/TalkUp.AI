@@ -1586,6 +1586,71 @@ describe('ChatWidget', () => {
       expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
     });
 
+    it('blocks sending, and says why, when a move takes « Tali reads » past 6', async () => {
+      replyWith(answer('Read.'));
+      const { rerender } = render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      fireEvent.click(item(/^My CV/));
+      for (const name of [/^Notes/, /^Simulation/])
+        fireEvent.click(
+          within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
+        );
+      // The offer before its application: once the application is in, the
+      // offer is already read with it.
+      for (const name of [/^Offer/, /^Notes/, /^The whole application/])
+        fireEvent.click(
+          within(group('Alan')).getByRole('menuitemcheckbox', { name }),
+        );
+      fireEvent.keyDown(item(/^My CV/), { key: 'Escape' });
+      expect(
+        within(screen.getByRole('list', { name: 'Tali reads' })).getAllByRole(
+          'listitem',
+        ),
+      ).toHaveLength(6);
+      const reason = 'Tali reads up to 6 items: remove one to send.';
+      expect(screen.queryByText(reason)).not.toBeInTheDocument();
+
+      // A simulation's page brings two elements of its own.
+      mockedUseChatContext.mockReturnValue({
+        surface: 'simulation',
+        applicationId: 'a9',
+      });
+      rerender(<ChatWidget />);
+
+      expect(screen.getByText(reason)).toBeInTheDocument();
+      const input = screen.getByLabelText('Chat message input');
+      fireEvent.change(input, { target: { value: 'hi' } });
+      const send = screen.getByRole('button', { name: 'Send message' });
+      expect(send).toBeDisabled();
+      expect(send).toHaveAccessibleDescription(reason);
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(mockedStream).not.toHaveBeenCalled();
+
+      // One removed: still too many.
+      fireEvent.click(screen.getByRole('button', { name: 'Stop using my CV' }));
+      expect(screen.getByText(reason)).toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Stop using your Qonto notes' }),
+      );
+      expect(screen.queryByText(reason)).not.toBeInTheDocument();
+      expect(send).toBeEnabled();
+
+      fireEvent.click(send);
+      await waitFor(() =>
+        expect(screen.getByText('Read.')).toBeInTheDocument(),
+      );
+      expect(sentBody()?.context).toEqual([
+        { kind: 'simulation', id: 'a9' },
+        { kind: 'application', id: 'a9' },
+        { kind: 'simulation', id: 'i1' },
+        { kind: 'offer', id: 'a2' },
+        { kind: 'notes', id: 'a2' },
+        { kind: 'application', id: 'a2' },
+      ]);
+    });
+
     it('explains an empty list, and where to add documents', async () => {
       mockedSources.mockResolvedValue({ items: [], nextCursor: null });
       render(<ChatWidget />);
