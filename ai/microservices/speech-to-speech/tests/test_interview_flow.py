@@ -10,7 +10,8 @@ import pytest
 
 from engine.interview_flow import (
 	CLOSING_AFTER_SECONDS,
-	CLOSING_TURN_THRESHOLD,
+	FAREWELL_AFTER_SECONDS,
+	FAREWELL_TURN_THRESHOLD,
 	MOTIVATION_AFTER_SECONDS,
 	PHASES,
 	QUESTIONS_AFTER_SECONDS,
@@ -19,7 +20,7 @@ from engine.interview_flow import (
 	count_user_turns,
 	get_phase_instruction,
 	get_turn_instruction,
-	is_closing_due,
+	is_farewell_due,
 	looks_like_name_only,
 	mark_presentation_done,
 	resolve_phase,
@@ -95,7 +96,7 @@ def test_presentation_phase_before_experience() -> None:
 def test_closing_instruction_after_threshold() -> None:
 	instruction = get_turn_instruction(
 		[],
-		CLOSING_TURN_THRESHOLD,
+		FAREWELL_TURN_THRESHOLD,
 		"Merci beaucoup",
 		farewell_sent=False,
 		presentation_done=True,
@@ -225,22 +226,57 @@ def test_phase_never_goes_back() -> None:
 		assert phase == previous
 
 
-def test_closing_is_due_on_time_or_turns() -> None:
-	assert is_closing_due(3, CLOSING_AFTER_SECONDS) is True
-	assert is_closing_due(CLOSING_TURN_THRESHOLD, 0) is True
-	assert is_closing_due(3, CLOSING_AFTER_SECONDS - 1) is False
+def test_farewell_is_due_on_turns() -> None:
+	assert is_farewell_due(FAREWELL_TURN_THRESHOLD - 1, 0, "closing") is False
+	assert is_farewell_due(FAREWELL_TURN_THRESHOLD, 0, "closing") is True
 
 
-def test_closing_instruction_after_fourteen_minutes() -> None:
+def test_farewell_is_due_on_time_after_a_closing_turn() -> None:
+	assert is_farewell_due(3, FAREWELL_AFTER_SECONDS - 1, "closing") is False
+	assert is_farewell_due(3, FAREWELL_AFTER_SECONDS, "closing") is True
+	# A long answer jumped past both thresholds: wrap up before the goodbye.
+	assert is_farewell_due(3, FAREWELL_AFTER_SECONDS, "questions") is False
+
+
+def _run_turn(turn: int, elapsed: float, previous: str) -> tuple[str, str]:
+	phase = resolve_phase(turn, True, elapsed, previous)
 	instruction = get_turn_instruction(
 		[],
-		5,
+		turn,
 		"Merci",
 		farewell_sent=False,
 		presentation_done=True,
-		elapsed_seconds=CLOSING_AFTER_SECONDS,
+		elapsed_seconds=elapsed,
+		phase=phase,
+		previous_phase=previous,
 	)
-	assert "conclure" in instruction.lower()
+	return phase, instruction
+
+
+def test_closing_comes_before_the_farewell_on_turns() -> None:
+	phase, instruction = _run_turn(21, 0, "questions")
+	assert phase == "closing"
+	assert "CONCLUSION" in instruction
+
+	phase, instruction = _run_turn(FAREWELL_TURN_THRESHOLD, 0, phase)
+	assert phase == "closing"
+	assert "conclure" in instruction
+
+
+def test_closing_comes_before_the_farewell_on_time() -> None:
+	phase, instruction = _run_turn(5, CLOSING_AFTER_SECONDS, "questions")
+	assert phase == "closing"
+	assert "CONCLUSION" in instruction
+
+	phase, instruction = _run_turn(6, FAREWELL_AFTER_SECONDS, phase)
+	assert phase == "closing"
+	assert "conclure" in instruction
+
+
+def test_late_turn_wraps_up_before_the_farewell() -> None:
+	phase, instruction = _run_turn(5, FAREWELL_AFTER_SECONDS + 60, "questions")
+	assert phase == "closing"
+	assert "CONCLUSION" in instruction
 
 
 def test_time_based_instruction_follows_the_phase() -> None:

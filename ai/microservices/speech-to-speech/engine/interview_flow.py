@@ -32,11 +32,13 @@ SKILLS_UNTIL_TURN = 12
 MOTIVATION_UNTIL_TURN = 16
 QUESTIONS_UNTIL_TURN = 20
 # The farewell is said on this answer (22nd), not after it.
-CLOSING_TURN_THRESHOLD = 22
+FAREWELL_TURN_THRESHOLD = 22
 SKILLS_AFTER_SECONDS = 5 * 60
 MOTIVATION_AFTER_SECONDS = 9 * 60
 QUESTIONS_AFTER_SECONDS = 12 * 60
-CLOSING_AFTER_SECONDS = 14 * 60
+CLOSING_AFTER_SECONDS = 13 * 60
+# Later than the closing phase, to leave a wrap-up turn before the goodbye.
+FAREWELL_AFTER_SECONDS = 14 * 60
 
 MEMORY_INSTRUCTION = (
 	"Consigne de coherence : tu as acces a l'historique complet de la conversation. "
@@ -206,10 +208,19 @@ def mark_presentation_done(interview_id: str, user_text: str) -> None:
 		state.presentation_done = True
 
 
-def is_closing_due(user_turn_count: int, elapsed_seconds: float) -> bool:
-	return (
-		user_turn_count >= CLOSING_TURN_THRESHOLD
-		or elapsed_seconds >= CLOSING_AFTER_SECONDS
+def is_farewell_due(
+	user_turn_count: int,
+	elapsed_seconds: float,
+	previous_phase: str,
+) -> bool:
+	"""Whether the recruiter says goodbye on this turn.
+
+	True from answer FAREWELL_TURN_THRESHOLD, or from FAREWELL_AFTER_SECONDS
+	once an earlier turn was already in the closing phase: a long answer that
+	jumps past both time thresholds gets the wrap-up first.
+	"""
+	return user_turn_count >= FAREWELL_TURN_THRESHOLD or (
+		elapsed_seconds >= FAREWELL_AFTER_SECONDS and previous_phase == "closing"
 	)
 
 
@@ -255,7 +266,8 @@ _PHASE_INSTRUCTIONS = {
 	),
 	"closing": (
 		"Phase actuelle : CONCLUSION. Prepare la fin de l'entretien : "
-		"resume brievement, remercie le candidat et annonce les prochaines etapes."
+		"resume brievement, remercie le candidat et annonce les prochaines etapes. "
+		"Ne lui dis pas encore au revoir."
 	),
 }
 
@@ -297,10 +309,12 @@ def get_turn_instruction(
 	presentation_done: bool,
 	elapsed_seconds: float = 0.0,
 	phase: str | None = None,
+	previous_phase: str = PHASES[0],
 ) -> str:
+	"""`previous_phase` is the phase of the turn before this one."""
 	if farewell_sent:
 		return f"{MEMORY_INSTRUCTION}\n\n{FAREWELL_ACK_TRIGGER}"
-	if is_closing_due(user_turn_count, elapsed_seconds):
+	if is_farewell_due(user_turn_count, elapsed_seconds, previous_phase):
 		return (
 			f"{MEMORY_INSTRUCTION}\n\n"
 			"C'est le moment de conclure l'entretien. Remercie le candidat pour son temps, "

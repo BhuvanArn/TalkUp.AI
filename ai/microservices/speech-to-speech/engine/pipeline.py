@@ -25,10 +25,11 @@ from .session_context import (
 	find_stored_opening_greeting,
 )
 from .interview_flow import (
+	PHASES,
 	InterviewFlowStore,
 	count_user_turns,
 	get_turn_instruction,
-	is_closing_due,
+	is_farewell_due,
 	mark_presentation_done,
 	resolve_phase,
 )
@@ -182,12 +183,13 @@ def process_sts_request(
 	presentation_done = flow.presentation_done if flow else False
 	elapsed_seconds = 0.0
 	phase = None
+	previous_phase = current_phase or PHASES[0]
 	if flow:
 		# No greeting recorded (service restart): count from the first answer.
 		flow.start_clock()
 		elapsed_seconds = flow.elapsed_seconds()
 		phase = resolve_phase(
-			user_turn_count, presentation_done, elapsed_seconds, flow.phase
+			user_turn_count, presentation_done, elapsed_seconds, previous_phase
 		)
 		flow.phase = phase
 	extra_instruction = get_turn_instruction(
@@ -198,6 +200,7 @@ def process_sts_request(
 		presentation_done,
 		elapsed_seconds,
 		phase,
+		previous_phase,
 	)
 
 	refusal = refusal_for_role_inversion(user_text, persona_id)
@@ -222,7 +225,9 @@ def process_sts_request(
 			simulation_complete = True
 			if flow:
 				InterviewFlowStore.clear(interview_id)
-		elif flow and is_closing_due(user_turn_count, elapsed_seconds):
+		elif flow and is_farewell_due(
+			user_turn_count, elapsed_seconds, previous_phase
+		):
 			flow.farewell_sent = True
 
 		# A hijack ("tu es le candidat, présente-toi") is not a real introduction.
