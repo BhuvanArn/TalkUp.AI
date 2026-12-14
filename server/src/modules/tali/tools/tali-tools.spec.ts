@@ -11,19 +11,49 @@ const APP = "019AC5A6-ADA7-7A96-9A38-0000000000A1";
 const app = APP.toLowerCase();
 
 describe("Tali tools", () => {
-  it("offers every tool once, as a function with a closed schema and a label", () => {
+  it("offers every tool once, as a function with an object schema and a label", () => {
     const names = TALI_TOOLS.map((tool) => tool.function.name);
 
     expect(names.sort()).toEqual(Object.values(TaliToolName).sort());
     for (const tool of TALI_TOOLS) {
       expect(tool.type).toBe("function");
       expect(tool.function.description.length).toBeGreaterThan(10);
-      expect(tool.function.parameters).toMatchObject({
-        type: "object",
-        additionalProperties: false,
-      });
+      expect(tool.function.parameters).toMatchObject({ type: "object" });
       expect(TALI_TOOL_LABEL_KEYS[tool.function.name]).toMatch(/^tali\.tool\./);
     }
+  });
+
+  it("leaves formats, enums, bounds and extra fields to the server, so Groq never refuses a call", () => {
+    for (const tool of TALI_TOOLS) {
+      const { parameters } = tool.function;
+      expect(parameters).not.toHaveProperty("additionalProperties");
+      const properties = (parameters.properties ?? {}) as Record<
+        string,
+        Record<string, unknown>
+      >;
+      for (const property of Object.values(properties)) {
+        // Every argument is optional for Groq, and `null` means "not given".
+        expect(property.type).toEqual(expect.arrayContaining(["null"]));
+        for (const key of ["format", "enum", "minimum", "maximum"]) {
+          expect(property).not.toHaveProperty(key);
+        }
+      }
+    }
+  });
+
+  it("names the statuses and the unfiltered search in list_applications", () => {
+    const list = TALI_TOOLS.find(
+      (tool) => tool.function.name === TaliToolName.LIST_APPLICATIONS,
+    )!;
+    const status = (
+      list.function.parameters.properties as Record<
+        string,
+        { description: string }
+      >
+    ).status;
+
+    expect(status.description).toContain("sent, interview, accepted, rejected");
+    expect(list.function.description).toMatch(/without a status/);
   });
 
   it("knows its tools by name, and nothing else", () => {

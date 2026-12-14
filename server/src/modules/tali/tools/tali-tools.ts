@@ -46,10 +46,18 @@ export const TALI_TOOL_LABEL_KEYS: Record<TaliToolName, string> = {
   [TaliToolName.GET_SIMULATION_DEBRIEF]: "tali.tool.readSimulation",
 };
 
+/*
+ * Groq checks the arguments the model writes against these schemas and
+ * refuses the whole call (`tool_use_failed`) when they do not match: the
+ * model's `{"status": null}` for "no filter" was refused by a plain
+ * `type: "string"`. So the schemas only describe types, every optional one
+ * nullable; formats, enums, bounds and extra fields are left to
+ * `validateToolArgs`, which answers `invalid_arguments` to the model so it can
+ * correct itself.
+ */
 const uuidProperty = (description: string) => ({
-  type: "string",
-  format: "uuid",
-  description,
+  type: ["string", "null"],
+  description: `${description} A UUID.`,
 });
 
 const tool = (
@@ -61,7 +69,7 @@ const tool = (
   function: {
     name,
     description,
-    parameters: { type: "object", properties, additionalProperties: false },
+    parameters: { type: "object", properties },
   },
 });
 
@@ -72,12 +80,11 @@ const tool = (
 export const TALI_TOOLS: TaliToolDefinition[] = [
   tool(
     TaliToolName.LIST_APPLICATIONS,
-    "List the user's job applications: id, job, company, status, interview date. Use the ids it returns to read one application, its notes or its simulation.",
+    "List the user's job applications: id, job, company, status, interview date. Use the ids it returns to read one application, its notes or its simulation. To find an application by company, call it without a status: a filtered list leaves the others out.",
     {
       status: {
-        type: "string",
-        enum: Object.values(ApplicationStatus),
-        description: "Only the applications with this status.",
+        type: ["string", "null"],
+        description: `Only the applications with this status, one of: ${Object.values(ApplicationStatus).join(", ")}. Omit it to list them all.`,
       },
     },
   ),
@@ -104,10 +111,8 @@ export const TALI_TOOLS: TaliToolDefinition[] = [
     "List the user's agenda events from now on, soonest first.",
     {
       days: {
-        type: "integer",
-        minimum: 1,
-        maximum: TALI_AGENDA_MAX_DAYS,
-        description: `How many days ahead to look. ${TALI_AGENDA_DEFAULT_DAYS} by default.`,
+        type: ["integer", "null"],
+        description: `How many days ahead to look, from 1 to ${TALI_AGENDA_MAX_DAYS}. ${TALI_AGENDA_DEFAULT_DAYS} by default.`,
       },
     },
   ),
