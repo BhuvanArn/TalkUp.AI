@@ -36,6 +36,7 @@ export function useDeviceCheck() {
   const [cameraFailed, setCameraFailed] = useState(false);
   const micRef = useRef<MediaStream | null>(null);
   const cameraRef = useRef<MediaStream | null>(null);
+  const cameraPendingRef = useRef(false);
   const mountedRef = useRef(true);
 
   const requestMic = useCallback(async () => {
@@ -64,6 +65,8 @@ export function useDeviceCheck() {
   }, []);
 
   const toggleCamera = useCallback(async () => {
+    // A second stream would replace the first one without stopping it.
+    if (cameraPendingRef.current) return;
     setCameraFailed(false);
     if (cameraRef.current) {
       stopTracks(cameraRef.current);
@@ -71,6 +74,7 @@ export function useDeviceCheck() {
       setCameraStream(null);
       return;
     }
+    cameraPendingRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: true,
@@ -83,6 +87,8 @@ export function useDeviceCheck() {
       setCameraStream(stream);
     } catch {
       if (mountedRef.current) setCameraFailed(true);
+    } finally {
+      cameraPendingRef.current = false;
     }
   }, []);
 
