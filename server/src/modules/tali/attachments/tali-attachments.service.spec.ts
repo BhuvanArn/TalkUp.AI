@@ -236,7 +236,9 @@ describe("TaliAttachmentsService", () => {
       repo.update.mockResolvedValueOnce({ affected: 1 });
       await expect(
         service.link(USER, [FILE_A, FILE_B], CONVERSATION, MESSAGE),
-      ).rejects.toMatchObject({ response: { code: TALI_ERROR.ATTACHMENT_NOT_FOUND } });
+      ).rejects.toMatchObject({
+        response: { code: TALI_ERROR.ATTACHMENT_NOT_FOUND },
+      });
       expect(repo.update).toHaveBeenLastCalledWith(
         { message_id: MESSAGE },
         { conversation_id: null, message_id: null },
