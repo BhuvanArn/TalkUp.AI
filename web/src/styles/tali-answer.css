@@ -1,0 +1,103 @@
+/*
+ * Tali's answers: Markdown rendered by `utils/taliMarkdown.ts`, which only
+ * lets p, br, strong, em, ul, ol, li, code, pre, h3, h4, blockquote and a
+ * through. Text at body-m (14 px / 1.5) like the rest of the conversation;
+ * headings stay small, an answer is not a page.
+ */
+.tali-answer {
+  font-size: var(--font-size-body-m);
+  line-height: 1.5;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.tali-answer > * + * {
+  margin-top: 8px;
+}
+
+.tali-answer h3,
+.tali-answer h4 {
+  font-weight: 600;
+  margin-top: 16px;
+}
+
+.tali-answer h3 {
+  font-size: var(--font-size-body-l);
+}
+
+.tali-answer h4 {
+  font-size: var(--font-size-body-m);
+}
+
+.tali-answer > :first-child {
+  margin-top: 0;
+}
+
+.tali-answer strong {
+  font-weight: 600;
+}
+
+.tali-answer em {
+  font-style: italic;
+}
+
+.tali-answer ul,
+.tali-answer ol {
+  padding-left: 20px;
+}
+
+.tali-answer ul {
+  list-style-type: disc;
+}
+
+.tali-answer ol {
+  list-style-type: decimal;
+}
+
+.tali-answer li + li {
+  margin-top: 4px;
+}
+
+.tali-answer li > ul,
+.tali-answer li > ol {
+  margin-top: 4px;
+}
+
+.tali-answer code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--color-surface-raised);
+}
+
+.tali-answer pre {
+  padding: 8px 12px;
+  border-radius: var(--radius-button);
+  background: var(--color-surface-raised);
+  overflow-x: auto;
+}
+
+.tali-answer pre code {
+  padding: 0;
+  background: none;
+  overflow-wrap: normal;
+}
+
+.tali-answer blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--color-border-strong);
+  color: var(--color-text-weak);
+}
+
+.tali-answer a {
+  color: var(--color-text-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tali-answer a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

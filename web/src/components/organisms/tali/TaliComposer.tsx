@@ -11,14 +11,15 @@ import { useTranslation } from 'react-i18next';
  * of piste A): a field of two lines that grows up to eight before it scrolls,
  * and the send button at the bottom right. Enter sends, Shift+Enter starts a
  * new line; on a touch screen, whose keyboard has no Shift+Enter, Enter starts
- * a new line and the button sends. Sending is blocked while Tali answers, but
- * the field stays enabled so keyboard focus is not lost.
+ * a new line and the button sends. While Tali answers, sending is blocked and
+ * the send button becomes Stop; the field stays enabled, so keyboard focus is
+ * not lost and the next question can be written meanwhile.
  *
  * The card is the field's frame: a click anywhere in it goes to the field,
  * and it takes the accent ring while the field has focus.
  *
  * @example
- * <TaliComposer value={value} onChange={setValue} onSend={send} isLoading={isTyping} />
+ * <TaliComposer value={value} onChange={setValue} onSend={send} isLoading={isStreaming} onStop={stop} />
  */
 interface TaliComposerProps {
   /** Current value of the field */
@@ -29,6 +30,8 @@ interface TaliComposerProps {
   onSend: () => void;
   /** When true, blocks sending while Tali answers */
   isLoading?: boolean;
+  /** Stops the answer: while `isLoading`, the send button becomes Stop */
+  onStop?: () => void;
   /** Ref forwarded to the textarea, so the panel can focus it on open */
   inputRef?: React.Ref<HTMLTextAreaElement>;
 }
@@ -46,6 +49,7 @@ export const TaliComposer = ({
   onChange,
   onSend,
   isLoading = false,
+  onStop,
   inputRef,
 }: TaliComposerProps) => {
   const { t } = useTranslation('app');
@@ -53,6 +57,7 @@ export const TaliComposer = ({
   const mirrorRef = useRef<HTMLTextAreaElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const canSend = value.trim().length > 0 && !isLoading;
+  const canStop = isLoading && !!onStop;
 
   const send = () => {
     if (!canSend) return;
@@ -163,12 +168,16 @@ export const TaliComposer = ({
           size="md"
           circled
           onMouseDown={(e) => e.preventDefault()}
-          onClick={send}
-          disabled={!canSend}
-          aria-label={t('chat.input.send')}
+          onClick={canStop ? onStop : send}
+          disabled={!canStop && !canSend}
+          aria-label={t(canStop ? 'chat.input.stop' : 'chat.input.send')}
           className="shrink-0 sm:h-8 sm:w-8"
         >
-          <Icon icon="arrow-up" size="sm" color="inherit" />
+          <Icon
+            icon={canStop ? 'stop' : 'arrow-up'}
+            size="sm"
+            color="inherit"
+          />
         </Button>
       </div>
     </div>

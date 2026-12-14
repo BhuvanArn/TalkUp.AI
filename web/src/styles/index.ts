@@ -8,3 +8,4 @@ import './note-preview.css';
 import './rich-text-editor.css';
 import './scrollbar.css';
 import './tailwind.css';
+import './tali-answer.css';

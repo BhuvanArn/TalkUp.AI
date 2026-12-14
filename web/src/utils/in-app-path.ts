@@ -9,13 +9,15 @@ import { APP_HOME } from '@/config/routes.config';
  * `?redirect=/notes` still win.
  */
 export function inAppPath(value: unknown): string {
-  if (
-    typeof value !== 'string' ||
-    !value.startsWith('/') ||
-    value.startsWith('//') ||
-    value.startsWith('/\\')
-  ) {
-    return APP_HOME;
-  }
-  return value;
+  return isInAppPath(value) ? value : APP_HOME;
+}
+
+/** Whether a value is a path of the app, by the rule above. */
+export function isInAppPath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.startsWith('/\\')
+  );
 }

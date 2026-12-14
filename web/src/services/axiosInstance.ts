@@ -60,26 +60,34 @@ const NO_LOGIN_REDIRECT_AFTER_REFRESH_FAIL = new Set([
   '/reset-password',
 ]);
 
-type QueueEntry = {
-  resolve: (value?: unknown) => void;
-  reject: (reason?: unknown) => void;
-};
+// The refresh in flight, shared by every caller: two refreshes in parallel would
+// race the rotation of the refresh token and log the user out.
+let refreshInFlight: Promise<void> | null = null;
 
-let isRefreshing = false;
-
-// Queue of requests that failed due to 401 and need to be retried after a successful refresh
-let failedQueue: QueueEntry[] = [];
-
-// Process the queue of requests that failed due to 401 and need to be retried after a successful refresh
-function processQueue(error: unknown | null) {
-  for (const entry of failedQueue) {
-    if (error) {
-      entry.reject(error);
-    } else {
-      entry.resolve();
-    }
+/**
+ * Refreshes the session once for everyone who needs it: every caller during a
+ * refresh waits for the same request. Exported for the requests that do not go
+ * through axios (Tali's stream reads its answer with `fetch`). When the refresh
+ * fails, it sends the user to /login, except on public pages, and rejects.
+ */
+export function refreshSession(): Promise<void> {
+  if (!refreshInFlight) {
+    refreshInFlight = axiosInstance
+      .post(`${API_ROUTES.auth}/refresh`)
+      .then(() => undefined)
+      .catch((refreshError: unknown) => {
+        if (
+          !NO_LOGIN_REDIRECT_AFTER_REFRESH_FAIL.has(window.location.pathname)
+        ) {
+          window.location.href = '/login';
+        }
+        throw refreshError;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
   }
-  failedQueue = [];
+  return refreshInFlight;
 }
 
 axiosInstance.interceptors.response.use(
@@ -108,36 +116,11 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Wait for the single refresh; then retry once (_retry avoids refresh loops).
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        failedQueue.push({ resolve, reject });
-      }).then(() => {
-        originalRequest._retry = true;
-        return axiosInstance(originalRequest);
-      });
-    }
-
-    // Start the refresh process
-    // (if we get a 401 not in public endpoints and not already refreshing, we need to refresh the token)
-    isRefreshing = true;
+    // One refresh for all the requests that failed meanwhile, then one retry
+    // each (_retry avoids refresh loops).
     originalRequest._retry = true;
-
-    try {
-      await axiosInstance.post(`${API_ROUTES.auth}/refresh`);
-
-      // put the original request back in the queue
-      processQueue(null);
-      return axiosInstance(originalRequest);
-    } catch (refreshError) {
-      processQueue(refreshError);
-      if (!NO_LOGIN_REDIRECT_AFTER_REFRESH_FAIL.has(window.location.pathname)) {
-        window.location.href = '/login';
-      }
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
+    await refreshSession();
+    return axiosInstance(originalRequest);
   },
 );
 
