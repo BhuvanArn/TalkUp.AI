@@ -14,12 +14,11 @@ import {
   ValidateNested,
 } from "class-validator";
 
+import { TALI_ATTACHMENTS_PER_MESSAGE } from "../tali.config";
 import { TaliTimeZoneDto } from "./timeZone.dto";
 
 export const TALI_MESSAGE_MAX_CHARS = 4000;
 export const TALI_CONTEXT_MAX_ITEMS = 6;
-/** Files joined to one message (D2). */
-export const TALI_MESSAGE_MAX_ATTACHMENTS = 3;
 
 /** What Tali can read with a message. */
 export enum TaliContextKind {
@@ -99,12 +98,12 @@ export class PostMessageDto extends TaliTimeZoneDto {
     description:
       "Files joined to this message: ids from `POST /tali/attachments`, not sent with another message yet. Tali reads them in full to answer this message; with the next messages of the conversation, it only sees their start and reads them again when the question needs it.",
     type: [String],
-    maxItems: TALI_MESSAGE_MAX_ATTACHMENTS,
+    maxItems: TALI_ATTACHMENTS_PER_MESSAGE,
     example: ["019ac5a6-ada7-7a96-9a38-23819f37ab90"],
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(TALI_MESSAGE_MAX_ATTACHMENTS)
+  @ArrayMaxSize(TALI_ATTACHMENTS_PER_MESSAGE)
   @ArrayUnique()
   @IsUUID("all", { each: true })
   attachmentIds?: string[];

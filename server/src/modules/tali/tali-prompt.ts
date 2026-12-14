@@ -7,6 +7,7 @@ import {
 import type { TaliContextBlock } from "./context/tali-context.service";
 import {
   estimateTokens,
+  TALI_ATTACHMENT_MAX_CHARS,
   TALI_ATTACHMENT_PREVIEW_CHARS,
   TALI_ATTACHMENT_PROMPT_BUDGET_CHARS,
   TALI_HISTORY_TOKEN_BUDGET,
@@ -191,7 +192,9 @@ export const formatTaliAttachments = (files: {
     const shown = text.slice(0, shares[index]);
     const lines = [`File joined to this message: ${describeTaliFile(file)}.`];
     if (file.truncated) {
-      lines.push("Its text was cut at 40 000 characters when it was read.");
+      lines.push(
+        `Its text was cut at ${TALI_ATTACHMENT_MAX_CHARS} characters when it was read.`,
+      );
     }
     lines.push("", shown);
     if (shown.length < text.length) {

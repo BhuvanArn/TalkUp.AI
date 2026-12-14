@@ -92,7 +92,7 @@ describe("Tali prompt: attachments", () => {
         current: [file({ truncated: true })],
         earlier: [],
       });
-      expect(block).toContain("cut at 40 000 characters");
+      expect(block).toContain("cut at 40000 characters");
     });
 
     it.each([

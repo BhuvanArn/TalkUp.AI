@@ -41,9 +41,6 @@ export interface TaliToolArgs {
 export const TALI_AGENDA_DEFAULT_DAYS = 30;
 export const TALI_AGENDA_MAX_DAYS = 60;
 
-/** Largest `offset` of `read_attachment`: the length a file's text is cut at. */
-export const TALI_ATTACHMENT_MAX_OFFSET = TALI_ATTACHMENT_MAX_CHARS;
-
 /** The i18n key of the label shown while a tool runs; the web translates it. */
 export const TALI_TOOL_LABEL_KEYS: Record<TaliToolName, string> = {
   [TaliToolName.LIST_APPLICATIONS]: "tali.tool.listApplications",
@@ -204,7 +201,7 @@ const offset = (value: unknown): Checked<number> =>
     return typeof n === "number" &&
       Number.isInteger(n) &&
       n >= 0 &&
-      n <= TALI_ATTACHMENT_MAX_OFFSET
+      n <= TALI_ATTACHMENT_MAX_CHARS
       ? n
       : INVALID;
   });
