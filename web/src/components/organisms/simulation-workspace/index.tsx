@@ -429,7 +429,9 @@ export function SimulationWorkspace({
       )}
     >
       <header className="col-span-full row-start-1 flex min-h-18 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 lg:flex-nowrap lg:px-6">
-        <h1 className="text-button-m max-w-64 min-w-0 truncate">{title}</h1>
+        <h1 className="text-button-m max-w-80 min-w-0 truncate xl:max-w-96">
+          {title}
+        </h1>
         <div className="order-last flex w-full min-w-0 lg:order-none lg:w-auto lg:max-w-3xl lg:flex-1">
           <SimulationStepTrack phase={context.phase} />
         </div>
