@@ -1,3 +1,4 @@
+import { APP_HOME } from '@/config/routes.config';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
@@ -10,6 +11,6 @@ const authGuard = createAuthGuard('/simulations');
 export const Route = createFileRoute('/simulations')({
   beforeLoad: async () => {
     await authGuard();
-    throw redirect({ to: '/applications', replace: true });
+    throw redirect({ to: APP_HOME, replace: true });
   },
 });
