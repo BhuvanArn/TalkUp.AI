@@ -67,6 +67,17 @@
 
   --color-video-off: #000;
 
+  /* The interview room: a dark stage in both themes, so entering the call
+     reads as changing rooms. Text on it is `on-media` (17:1) or
+     `stage-text-weak` (8.9:1); `stage-danger` (8.3:1, with `stage-on-danger`)
+     marks a muted device and the leave button. */
+  --color-stage: #111c31;
+  --color-stage-raised: #1f2e4d;
+  --color-stage-line: #2f3f63;
+  --color-stage-text-weak: #b4bdd0;
+  --color-stage-danger: #f4a093;
+  --color-stage-on-danger: #111c31;
+
   /* Modal/dialog scrim (backdrop overlay). Non-inverting: stays literal
      black in both themes, unlike the theme-flipping `black` token — use
      `bg-scrim/<alpha>` for overlays so raising opacity always darkens. */
@@ -224,6 +235,9 @@
   --color-note-card-hover: #24345a;
 
   --color-video-off: #0a0a15;
+
+  --color-stage: #0c1526;
+  --color-stage-raised: #18253f;
 
   /* 8.37:1 on accent */
   --color-on-accent: #111c31;
