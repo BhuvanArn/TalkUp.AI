@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { refreshSession } from '../axiosInstance';
-import { TaliHttpError, parseSseBlock, readSse, streamTali } from './stream';
+import {
+  TaliHttpError,
+  browserTimeZone,
+  parseSseBlock,
+  readSse,
+  streamTali,
+} from './stream';
 import type { TaliStreamEvent } from './types';
 
 vi.mock('../axiosInstance', () => ({
@@ -118,8 +124,49 @@ describe('streamTali', () => {
     expect(init).toMatchObject({
       method: 'POST',
       credentials: 'include',
-      body: JSON.stringify({ message: 'hi' }),
+      body: JSON.stringify({ message: 'hi', timeZone: browserTimeZone() }),
     });
+  });
+
+  it("sends the browser's time zone with each message and each regenerate", async () => {
+    const zone = vi
+      .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+      .mockReturnValue({
+        timeZone: 'America/New_York',
+      } as Intl.ResolvedDateTimeFormatOptions);
+    fetchMock.mockResolvedValue(
+      sse(200, 'event: message.end\ndata: {"status":"complete"}\n\n'),
+    );
+
+    await collect(request());
+    await collect(
+      streamTali({
+        conversationId: 'c1',
+        action: 'regenerate',
+        signal: new AbortController().signal,
+      }),
+    );
+    zone.mockRestore();
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      message: 'hi',
+      timeZone: 'America/New_York',
+    });
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/c1\/regenerate$/);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      timeZone: 'America/New_York',
+    });
+  });
+
+  it('sends no time zone when the browser cannot tell', async () => {
+    const zone = vi
+      .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+      .mockImplementation(() => {
+        throw new RangeError('no time zone');
+      });
+
+    expect(browserTimeZone()).toBeUndefined();
+    zone.mockRestore();
   });
 
   it('refreshes the session once on a 401, then tries again', async () => {
