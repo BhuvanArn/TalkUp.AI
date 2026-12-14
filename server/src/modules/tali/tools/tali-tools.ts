@@ -65,7 +65,10 @@ const tool = (
   },
 });
 
-/** What the model is offered. Every tool reads the caller's own data only. */
+/**
+ * What the model is offered. Every tool reads the caller's own data only.
+ * Its parameters are checked by `validateToolArgs`: change them together.
+ */
 export const TALI_TOOLS: TaliToolDefinition[] = [
   tool(
     TaliToolName.LIST_APPLICATIONS,
@@ -181,6 +184,10 @@ export const parseToolArguments = (
  * Validates the arguments of a call against its tool. Null when one is
  * malformed or a required one is missing. Fields a tool does not take are
  * ignored: they cannot change what it reads.
+ *
+ * Written by hand on purpose, next to the JSON Schemas of `TALI_TOOLS`: the
+ * schemas tell the model what to send, this decides what is read. A change to
+ * a tool's parameters changes both, together.
  */
 export const validateToolArgs = (
   name: TaliToolName,
