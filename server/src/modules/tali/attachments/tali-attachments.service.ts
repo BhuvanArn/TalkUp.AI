@@ -39,8 +39,14 @@ export interface UploadedTaliFile {
 
 const FILE_NAME_MAX_CHARS = 255;
 
+/** Control characters, direction marks and isolates, zero-width marks. */
+const HIDDEN_CHARACTERS =
+  // eslint-disable-next-line no-control-regex -- control characters are what this removes.
+  /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+
 /**
- * The name to show: without a path or control characters, at most 255
+ * The name to show: without a path, control characters or invisible
+ * direction and zero-width marks (which can disguise an extension), at most 255
  * characters. Multer reads a multipart name as Latin-1; a UTF-8 name
  * ("Lettre_motivation_Qonto_été.pdf") is decoded back when it is one.
  */
@@ -48,8 +54,7 @@ export const cleanFileName = (raw: string | undefined): string => {
   let name = raw ?? "";
   const asUtf8 = Buffer.from(name, "latin1").toString("utf8");
   if (asUtf8 !== name && !asUtf8.includes("�")) name = asUtf8;
-  // eslint-disable-next-line no-control-regex -- control characters are what this removes.
-  name = name.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+  name = name.replace(HIDDEN_CHARACTERS, "").trim();
   name = name.split(/[\\/]/).pop() ?? "";
   return name.slice(0, FILE_NAME_MAX_CHARS) || "file";
 };

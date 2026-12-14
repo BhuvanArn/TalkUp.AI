@@ -336,6 +336,11 @@ describe("cleanFileName", () => {
     ["a path", "C:\\Users\\lea\\Grille.pdf", "Grille.pdf"],
     ["a Unix path", "../../etc/passwd", "passwd"],
     ["control characters", "Gri\u0000lle\n.pdf", "Grille.pdf"],
+    [
+      "direction and zero-width marks",
+      "cv\u202efdp.exe\u200b\u2066\ufeff",
+      "cvfdp.exe",
+    ],
     ["nothing", undefined, "file"],
     ["only blanks", "   ", "file"],
     [
