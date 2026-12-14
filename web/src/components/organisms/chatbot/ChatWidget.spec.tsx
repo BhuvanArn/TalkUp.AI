@@ -64,6 +64,33 @@ vi.mock('@/services/tali/stream', async (importActual) => ({
   streamTali: vi.fn(),
 }));
 
+// No router here: a link renders as a plain anchor, as in the auth forms, and
+// a click stays on the page, as the router's own link does.
+vi.mock('@tanstack/react-router', async (importActual) => ({
+  ...(await importActual<typeof import('@tanstack/react-router')>()),
+  Link: ({
+    children,
+    to,
+    onClick,
+    ...rest
+  }: {
+    children: React.ReactNode;
+    to: string;
+    onClick?: React.MouseEventHandler<HTMLAnchorElement>;
+  }) => (
+    <a
+      href={to}
+      {...rest}
+      onClick={(e) => {
+        onClick?.(e);
+        e.preventDefault();
+      }}
+    >
+      {children}
+    </a>
+  ),
+}));
+
 // The widget derives page context from the router; stub the hook so it can
 // render outside a RouterProvider and so we can assert what it forwards.
 vi.mock('@/hooks/ui/useChatContext', () => ({
@@ -1473,6 +1500,10 @@ describe('ChatWidget', () => {
         screen.getByRole('link', { name: 'Add an application' }),
       ).toHaveAttribute('href', '/applications');
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+      // Following one closes the menu.
+      fireEvent.click(screen.getByRole('link', { name: 'Upload my CV' }));
+      expect(screen.queryByText('Nothing to add yet')).not.toBeInTheDocument();
     });
 
     it('says where the applications will be when there is only the CV', async () => {

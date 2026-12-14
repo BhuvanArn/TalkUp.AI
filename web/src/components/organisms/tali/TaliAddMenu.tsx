@@ -9,7 +9,7 @@ import {
 } from '@/services/tali/labels';
 import type { TaliContextItem, TaliContextSource } from '@/services/tali/types';
 import { normalizeText } from '@/utils/normalizeText';
-import { useRouter } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -90,7 +90,6 @@ export const TaliAddMenu = ({
 }: TaliAddMenuProps) => {
   const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
-  const router = useRouter();
   const sources = useTaliContextSources({ enabled: true });
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
@@ -300,13 +299,6 @@ export const TaliAddMenu = ({
     void sources.fetchNextPage();
   };
 
-  const go = (path: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    onClose('none');
-    router.history.push(path);
-  };
-
   // Rows: 40 px, 48 px on a phone.
   const rowClass =
     'flex w-full min-h-10 max-sm:min-h-12 cursor-pointer items-center gap-2.5 rounded-button px-2 py-1 text-left outline-none hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-disabled:cursor-default aria-disabled:hover:bg-transparent';
@@ -432,22 +424,22 @@ export const TaliAddMenu = ({
           {t('chat.sources.empty.body')}
         </p>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-          <a
-            href="/cv-analysis"
+          <Link
+            to="/cv-analysis"
             data-nav=""
-            onClick={go('/cv-analysis')}
+            onClick={() => onClose('none')}
             className="focus-ring inline-flex min-h-6 items-center rounded-button text-body-s font-semibold text-text-link hover:underline"
           >
             {t('chat.sources.empty.cv')}
-          </a>
-          <a
-            href="/applications"
+          </Link>
+          <Link
+            to="/applications"
             data-nav=""
-            onClick={go('/applications')}
+            onClick={() => onClose('none')}
             className="focus-ring inline-flex min-h-6 items-center rounded-button text-body-s font-semibold text-text-link hover:underline"
           >
             {t('chat.sources.empty.application')}
-          </a>
+          </Link>
         </div>
       </div>
     );
