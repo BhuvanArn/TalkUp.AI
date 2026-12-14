@@ -1,12 +1,10 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import { PANEL_TABS, type PanelTab } from '@/config/panel-tabs';
 import { cn } from '@/utils/cn';
 import type { ParseKeys } from 'i18next';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-
-export const PANEL_TABS = ['transcript', 'notes', 'analysis'] as const;
-export type PanelTab = (typeof PANEL_TABS)[number];
 
 const TAB_LABEL_KEYS: Record<PanelTab, ParseKeys<'app'>> = {
   transcript: 'simulations.room.tabs.transcript',

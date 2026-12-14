@@ -10,15 +10,8 @@ interface UseVideoStreamOptions {
 }
 
 /**
- * Custom hook to manage video stream and call timer.
- *
- * @param options - Configuration options for the video stream
- * @returns {{
- *   videoRef: React.RefObject<HTMLVideoElement>,
- *   isStreaming: boolean,
- *   elapsedTime: number,
- *   toggleStream: () => void
- * }}
+ * Opens the microphone, and the camera if wanted, into a `<video>` element and
+ * stops its tracks on unmount.
  */
 export const useVideoStream = (options?: UseVideoStreamOptions) => {
   const {
@@ -29,7 +22,6 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
   } = options || {};
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [elapsedTime, setElapsedTime] = useState(0);
   const shouldStartWithMicRef = useRef(shouldStartWithMic);
   const shouldStartWithCameraRef = useRef(shouldStartWithCamera);
   shouldStartWithMicRef.current = shouldStartWithMic;
@@ -79,24 +71,6 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
     }
   };
 
-  const stopStream = () => {
-    if (videoRef.current?.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach((track) => track.stop());
-      videoRef.current.srcObject = null;
-    }
-    setIsStreaming(false);
-    setElapsedTime(0);
-  };
-
-  const toggleStream = async () => {
-    if (isStreaming) {
-      stopStream();
-    } else {
-      await openStream(() => false);
-    }
-  };
-
   useEffect(() => {
     if (!autoStart) return;
 
@@ -108,21 +82,6 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
     // One start per mount. StrictMode cancels the first request before it attaches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart]);
-
-  // Timer effect
-  useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-
-    if (isStreaming) {
-      interval = setInterval(() => {
-        setElapsedTime((prev) => prev + 1);
-      }, 1000);
-    }
-
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isStreaming]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -138,7 +97,5 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
   return {
     videoRef,
     isStreaming,
-    elapsedTime,
-    toggleStream,
   };
 };

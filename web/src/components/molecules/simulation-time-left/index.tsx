@@ -1,9 +1,8 @@
 import { Icon } from '@/components/atoms/icon';
 import { INTERVIEW_WARNING_SECONDS } from '@/config/interview-phases';
 import { cn } from '@/utils/cn';
+import { formatMinutesSeconds } from '@/utils/time';
 import { useTranslation } from 'react-i18next';
-
-const pad = (value: number) => String(value).padStart(2, '0');
 
 interface SimulationTimeLeftProps {
   /** Seconds left, 0 once the time is over. */
@@ -23,7 +22,7 @@ export default function SimulationTimeLeft({
   const { t } = useTranslation('app');
   const isOver = secondsLeft <= 0;
   const isWarning = secondsLeft <= INTERVIEW_WARNING_SECONDS;
-  const time = `${pad(Math.floor(secondsLeft / 60))}:${pad(secondsLeft % 60)}`;
+  const time = formatMinutesSeconds(secondsLeft);
   const overLabel = t('simulations.room.timeUp', { name: recruiterName });
 
   return (

@@ -1,8 +1,7 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import type { IconName } from '@/components/atoms/icon/icon-map';
-import type { PanelTab } from '@/components/organisms/simulation-side-panel';
-import { STAGE_FOCUS } from '@/components/organisms/simulation-workspace/stage';
+import type { PanelTab } from '@/config/panel-tabs';
 import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
@@ -45,8 +44,7 @@ function Control({ icon, label, onClick, off, open, controls }: ControlProps) {
       aria-controls={controls}
       onClick={onClick}
       className={cn(
-        STAGE_FOCUS,
-        'border-2',
+        'focus-ring-stage border-2',
         off
           ? 'bg-stage-danger text-stage-on-danger hover:bg-stage-danger hover:text-stage-on-danger active:bg-stage-danger active:text-stage-on-danger hover:border-on-media'
           : 'bg-stage-raised text-on-media hover:bg-stage-line hover:text-on-media active:bg-stage-line active:text-on-media',
@@ -134,10 +132,7 @@ function VideoAreaControlsBar({
         size="lg"
         color="error"
         onClick={onLeave}
-        className={cn(
-          STAGE_FOCUS,
-          'bg-stage-danger text-stage-on-danger hover:bg-stage-danger hover:text-stage-on-danger active:bg-stage-danger border-on-media/0 hover:border-on-media border-2 sm:justify-self-end',
-        )}
+        className="focus-ring-stage bg-stage-danger text-stage-on-danger hover:bg-stage-danger hover:text-stage-on-danger active:bg-stage-danger border-on-media/0 hover:border-on-media border-2 sm:justify-self-end"
       >
         <Icon icon="hang-up" size="md" aria-hidden="true" />
         {t('simulations.room.leave')}

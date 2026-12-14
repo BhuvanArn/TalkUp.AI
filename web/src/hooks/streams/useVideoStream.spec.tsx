@@ -1,6 +1,5 @@
 import {
   act,
-  fireEvent,
   render,
   renderHook,
   screen,
@@ -15,63 +14,32 @@ describe('useVideoStream', () => {
     vi.clearAllMocks();
   });
 
-  it('starts and stops the stream using navigator.mediaDevices.getUserMedia', async () => {
-    const mockAudioTrack = { stop: vi.fn(), enabled: true } as any;
-    const mockVideoTrack = { stop: vi.fn(), enabled: true } as any;
-    const mockStream = {
-      getTracks: () => [mockAudioTrack, mockVideoTrack],
-      getAudioTracks: () => [mockAudioTrack],
-      getVideoTracks: () => [mockVideoTrack],
-      removeTrack: vi.fn(),
-    } as any;
-
-    // mock getUserMedia
-    // @ts-ignore
+  it('attaches the stream to the video and stops it on unmount', async () => {
+    const tracks = [{ stop: vi.fn() }, { stop: vi.fn() }];
+    const stream = {
+      getTracks: () => tracks,
+      getAudioTracks: () => [],
+      getVideoTracks: () => [],
+    };
     vi.stubGlobal('navigator', {
-      mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(mockStream) },
+      mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(stream) },
     });
 
     function TestComponent() {
-      const { videoRef, isStreaming, toggleStream } = useVideoStream();
-
-      return (
-        <div>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-          <video ref={videoRef} data-testid="video" />
-          <button onClick={() => toggleStream()}>
-            {isStreaming ? 'stop' : 'start'}
-          </button>
-        </div>
-      );
+      const { videoRef } = useVideoStream({ autoStart: true });
+      // eslint-disable-next-line jsx-a11y/media-has-caption
+      return <video ref={videoRef} data-testid="video" />;
     }
 
-    render(<TestComponent />);
-
-    const button = screen.getByRole('button');
-
-    // start stream
-    await act(async () => {
-      fireEvent.click(button);
-      // wait microtask resolution
-      await Promise.resolve();
-    });
-
-    expect(screen.getByTestId('video')).toBeDefined();
-    // video ref should have srcObject set to mockStream
-    // @ts-ignore
-    expect((screen.getByTestId('video') as HTMLVideoElement).srcObject).toBe(
-      mockStream,
+    const { unmount } = render(<TestComponent />);
+    await waitFor(() =>
+      expect((screen.getByTestId('video') as HTMLVideoElement).srcObject).toBe(
+        stream,
+      ),
     );
 
-    // stop stream
-    await act(async () => {
-      fireEvent.click(button);
-      await Promise.resolve();
-    });
-
-    // tracks.stop should have been called
-    expect(mockAudioTrack.stop).toHaveBeenCalled();
-    expect(mockVideoTrack.stop).toHaveBeenCalled();
+    unmount();
+    tracks.forEach((track) => expect(track.stop).toHaveBeenCalled());
   });
 
   it('opens the camera on mount when the simulation should start immediately', async () => {

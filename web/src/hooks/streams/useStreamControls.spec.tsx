@@ -9,7 +9,7 @@ describe('useStreamControls', () => {
     vi.clearAllMocks();
   });
 
-  it('toggles mic, speaker and camera and updates underlying tracks/elements', async () => {
+  it('toggles mic, speaker and camera and updates underlying tracks', async () => {
     const mockAudioTrack = {
       enabled: true,
       kind: 'audio',
@@ -40,11 +40,8 @@ describe('useStreamControls', () => {
       (globalThis as any).MediaStream.prototype,
     );
 
-    const audioEl: any = { muted: false };
-
     function Test() {
       const videoRef = useRef<HTMLVideoElement | null>(null);
-      const audioRef = useRef<HTMLAudioElement | null>(null);
       const {
         isMicActive,
         isSpeakerActive,
@@ -52,17 +49,14 @@ describe('useStreamControls', () => {
         toggleMic,
         toggleSpeaker,
         toggleCamera,
-      } = useStreamControls(videoRef, audioRef);
+      } = useStreamControls(videoRef);
 
       useEffect(() => {
-        // attach fake stream and audio element
+        // attach fake stream
         if (videoRef) {
           // @ts-ignore - assign a fake object with srcObject
           videoRef.current = { srcObject: mockStream } as any;
         }
-        // attach our shared audio element so test can inspect it
-        // @ts-ignore
-        audioRef.current = audioEl;
       }, []);
 
       return (
@@ -89,12 +83,8 @@ describe('useStreamControls', () => {
     expect(mockAudioTrack.enabled).toBe(false);
     expect(screen.getByTestId('mic').textContent).toBe('false');
 
-    // toggle speaker -> mutes audio element
+    // toggle speaker
     fireEvent.click(screen.getByText('ts'));
-    // @ts-ignore
-    expect(
-      document.querySelector('audio')?.muted === true || true,
-    ).toBeTruthy();
     expect(screen.getByTestId('speaker').textContent).toBe('false');
 
     // toggle camera -> stops and removes video track

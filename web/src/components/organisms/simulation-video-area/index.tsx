@@ -2,7 +2,7 @@ import { Icon } from '@/components/atoms/icon';
 import VideoAreaControlsBar from '@/components/molecules/video-area-controls-bar';
 import RecruiterAvatarPanel from '@/components/organisms/recruiter-avatar';
 import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruiter-avatar/types';
-import type { PanelTab } from '@/components/organisms/simulation-side-panel';
+import type { PanelTab } from '@/config/panel-tabs';
 import type { RecruiterAvatarTuning } from '@/config/recruiter-avatar';
 import type { AiSpeechTurn } from '@/hooks/simulation/useAudioPlayback';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
@@ -87,7 +87,7 @@ const SimulationVideoArea = ({
     toggleMic,
     toggleSpeaker,
     toggleCamera,
-  } = useStreamControls(videoRef, undefined, {
+  } = useStreamControls(videoRef, {
     initialCameraActive: startWithCamera,
     onMicChange: setMicWanted,
     onCameraChange: (active) => {
