@@ -255,6 +255,8 @@ describe("AiService", () => {
       );
     });
 
+    // Over HTTP, PostValidationPipe already rejects a client jobContext (see the
+    // DTO spec); this keeps the service ignoring it as defence in depth.
     it("builds jobContext from the owned application, never from the client", async () => {
       mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
       mockAiInterviewRepo.save.mockResolvedValueOnce({
@@ -322,6 +324,9 @@ describe("AiService", () => {
 
       expect(mockAiInterviewRepo.create).not.toHaveBeenCalled();
       expect(mockAiInterviewRepo.save).not.toHaveBeenCalled();
+      // The ownership check runs before any slot or queue entry is taken.
+      expect(mockCapacity.tryAcquireSlot).not.toHaveBeenCalled();
+      expect(mockCapacity.enqueue).not.toHaveBeenCalled();
     });
 
     it("stores a null job_context when the application has no CV or offer context", async () => {
