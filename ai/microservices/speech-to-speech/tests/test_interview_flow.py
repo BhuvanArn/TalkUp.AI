@@ -6,15 +6,32 @@
 
 from __future__ import annotations
 
+import pytest
+
 from engine.interview_flow import (
+	CLOSING_AFTER_SECONDS,
 	CLOSING_TURN_THRESHOLD,
+	MOTIVATION_AFTER_SECONDS,
+	PHASES,
+	QUESTIONS_AFTER_SECONDS,
+	SKILLS_AFTER_SECONDS,
 	InterviewFlowStore,
 	count_user_turns,
 	get_phase_instruction,
 	get_turn_instruction,
+	is_closing_due,
 	looks_like_name_only,
 	mark_presentation_done,
+	resolve_phase,
 )
+
+
+class FakeClock:
+	def __init__(self) -> None:
+		self.now = 1000.0
+
+	def __call__(self) -> float:
+		return self.now
 
 
 def test_count_user_turns() -> None:
@@ -150,3 +167,89 @@ def test_farewell_ack_does_not_revive_cleared_flow() -> None:
 	assert revived.presentation_done is False
 	assert revived.farewell_sent is False
 	InterviewFlowStore.clear(interview_id)
+
+
+def test_elapsed_time_counts_from_the_greeting(monkeypatch: pytest.MonkeyPatch) -> None:
+	clock = FakeClock()
+	monkeypatch.setattr(InterviewFlowStore, "clock", clock)
+	interview_id = "int-clock"
+	InterviewFlowStore.clear(interview_id)
+	state = InterviewFlowStore.get(interview_id)
+	assert state.elapsed_seconds() == 0.0
+
+	state.start_clock()
+	clock.now += 90
+	state.start_clock()  # a replayed greeting does not restart the clock
+	assert state.elapsed_seconds() == 90
+	InterviewFlowStore.clear(interview_id)
+
+
+@pytest.mark.parametrize(
+	("elapsed", "expected"),
+	[
+		(0, "background"),
+		(SKILLS_AFTER_SECONDS - 1, "background"),
+		(SKILLS_AFTER_SECONDS, "skills"),
+		(MOTIVATION_AFTER_SECONDS, "motivation"),
+		(QUESTIONS_AFTER_SECONDS, "questions"),
+		(CLOSING_AFTER_SECONDS, "closing"),
+	],
+)
+def test_elapsed_time_moves_the_phase(elapsed: float, expected: str) -> None:
+	assert resolve_phase(2, True, elapsed) == expected
+
+
+@pytest.mark.parametrize(
+	("turn", "expected"),
+	[
+		(6, "background"),
+		(7, "skills"),
+		(13, "motivation"),
+		(17, "questions"),
+		(21, "closing"),
+	],
+)
+def test_turn_count_still_moves_the_phase(turn: int, expected: str) -> None:
+	assert resolve_phase(turn, True, 0) == expected
+
+
+def test_time_does_not_skip_the_presentation() -> None:
+	assert resolve_phase(3, False, QUESTIONS_AFTER_SECONDS) == "presentation"
+	# The closing time wins, so a short-spoken candidate still gets an ending.
+	assert resolve_phase(3, False, CLOSING_AFTER_SECONDS) == "closing"
+
+
+def test_phase_never_goes_back() -> None:
+	for previous in PHASES:
+		phase = resolve_phase(1, False, 0, previous)
+		assert phase == previous
+
+
+def test_closing_is_due_on_time_or_turns() -> None:
+	assert is_closing_due(3, CLOSING_AFTER_SECONDS) is True
+	assert is_closing_due(CLOSING_TURN_THRESHOLD, 0) is True
+	assert is_closing_due(3, CLOSING_AFTER_SECONDS - 1) is False
+
+
+def test_closing_instruction_after_fourteen_minutes() -> None:
+	instruction = get_turn_instruction(
+		[],
+		5,
+		"Merci",
+		farewell_sent=False,
+		presentation_done=True,
+		elapsed_seconds=CLOSING_AFTER_SECONDS,
+	)
+	assert "conclure" in instruction.lower()
+
+
+def test_time_based_instruction_follows_the_phase() -> None:
+	instruction = get_turn_instruction(
+		[],
+		3,
+		"J'ai mene ce projet.",
+		farewell_sent=False,
+		presentation_done=True,
+		elapsed_seconds=MOTIVATION_AFTER_SECONDS,
+	)
+	assert "MOTIVATION" in instruction

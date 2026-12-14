@@ -7,11 +7,30 @@
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass
 from threading import Lock
 
 # ~15-20 min at ~40-50 s per exchange.
 CLOSING_TURN_THRESHOLD = 22
+
+# Stable ids sent to the browser, in interview order. A phase never goes back.
+PHASES = (
+	"presentation",
+	"background",
+	"skills",
+	"motivation",
+	"questions",
+	"closing",
+)
+
+# The interview aims at ~15 min: each phase starts when its turn count OR its
+# elapsed time is reached, whichever comes first. Background has no time
+# threshold: it starts as soon as the presentation is done.
+SKILLS_AFTER_SECONDS = 5 * 60
+MOTIVATION_AFTER_SECONDS = 9 * 60
+QUESTIONS_AFTER_SECONDS = 12 * 60
+CLOSING_AFTER_SECONDS = 14 * 60
 
 MEMORY_INSTRUCTION = (
 	"Consigne de coherence : tu as acces a l'historique complet de la conversation. "
@@ -26,7 +45,7 @@ OPENING_TRIGGER = (
 	"Accueille-le chaleureusement avec un « Bonjour » (sans prenom — interdiction "
 	"d'utiliser des crochets ou placeholders). Remercie-le pour sa presence, "
 	"presente-toi brievement, presente l'entreprise et le poste, "
-	"explique le deroulement (~15-20 minutes). "
+	"explique le deroulement (~15 minutes). "
 	"IMPORTANT : ne pose AUCUNE question sur le parcours professionnel, "
 	"l'experience ou les competences techniques. "
 	"Ta seule question finale doit inviter le candidat a se presenter "
@@ -95,11 +114,25 @@ class InterviewFlowState:
 	greeting_sent: bool = False
 	farewell_sent: bool = False
 	presentation_done: bool = False
+	# Set when the greeting is sent, on the InterviewFlowStore clock.
+	started_at: float | None = None
+	phase: str = PHASES[0]
+
+	def start_clock(self) -> None:
+		if self.started_at is None:
+			self.started_at = InterviewFlowStore.clock()
+
+	def elapsed_seconds(self) -> float:
+		if self.started_at is None:
+			return 0.0
+		return InterviewFlowStore.clock() - self.started_at
 
 
 class InterviewFlowStore:
 	_lock = Lock()
 	_sessions: dict[str, InterviewFlowState] = {}
+	# Monotonic so a wall-clock change cannot move the interview. Tests replace it.
+	clock = staticmethod(time.monotonic)
 
 	@classmethod
 	def get(cls, interview_id: str) -> InterviewFlowState:
@@ -167,54 +200,86 @@ def mark_presentation_done(interview_id: str, user_text: str) -> None:
 		state.presentation_done = True
 
 
+def is_closing_due(user_turn_count: int, elapsed_seconds: float) -> bool:
+	return (
+		user_turn_count >= CLOSING_TURN_THRESHOLD
+		or elapsed_seconds >= CLOSING_AFTER_SECONDS
+	)
+
+
+def resolve_phase(
+	user_turn_count: int,
+	presentation_done: bool,
+	elapsed_seconds: float = 0.0,
+	previous_phase: str = PHASES[0],
+) -> str:
+	"""Phase of the current turn, never earlier than `previous_phase`."""
+	if elapsed_seconds >= CLOSING_AFTER_SECONDS or user_turn_count > 20:
+		phase = "closing"
+	elif not presentation_done or user_turn_count <= 0:
+		phase = "presentation"
+	elif user_turn_count > 16 or elapsed_seconds >= QUESTIONS_AFTER_SECONDS:
+		phase = "questions"
+	elif user_turn_count > 12 or elapsed_seconds >= MOTIVATION_AFTER_SECONDS:
+		phase = "motivation"
+	elif user_turn_count > 6 or elapsed_seconds >= SKILLS_AFTER_SECONDS:
+		phase = "skills"
+	else:
+		phase = "background"
+	return max(phase, previous_phase, key=PHASES.index)
+
+
+_PHASE_INSTRUCTIONS = {
+	"background": (
+		"Phase actuelle : PARCOURS. Le candidat s'est presente. "
+		"Explore maintenant ses experiences passees, formations et evolutions de carriere. "
+		"Pose des questions de suivi sur ses reponses."
+	),
+	"skills": (
+		"Phase actuelle : COMPETENCES. Pose des questions techniques ou metier "
+		"adaptees au poste. Challenge gentiment avec des cas concrets."
+	),
+	"motivation": (
+		"Phase actuelle : MOTIVATION. Explore les motivations du candidat, "
+		"son projet professionnel et ses soft skills."
+	),
+	"questions": (
+		"Phase actuelle : ECHANGE. Propose au candidat de poser ses questions "
+		"sur le poste, l'equipe ou l'entreprise."
+	),
+	"closing": (
+		"Phase actuelle : CONCLUSION. Prepare la fin de l'entretien : "
+		"resume brievement, remercie le candidat et annonce les prochaines etapes."
+	),
+}
+
+
 def get_phase_instruction(
 	user_turn_count: int,
 	presentation_done: bool,
 	latest_user_text: str = "",
+	phase: str | None = None,
 ) -> str:
 	if user_turn_count <= 0:
 		return ""
 
-	if not presentation_done:
-		if _looks_like_name_only(latest_user_text):
-			return (
-				"Phase actuelle : PRESENTATION. Le candidat vient de donner son prenom "
-				"ou une presentation tres breve. Remercie-le chaleureusement, "
-				"utilise son prenom, et invite-le a se presenter un peu plus "
-				"(qui il est, sa formation, sa situation actuelle en quelques phrases). "
-				"Ne pose pas encore de questions sur le detail de ses experiences professionnelles."
-			)
-		return (
-			"Phase actuelle : PRESENTATION. Le candidat est en train de se presenter. "
-			"Rebondis sur ce qu'il vient de dire. Si sa presentation est incomplete, "
-			"pose une question de relance douce pour en savoir plus sur lui. "
-			"N'abord pas encore les experiences professionnelles en detail."
-		)
+	phase = phase or resolve_phase(user_turn_count, presentation_done)
+	if phase != "presentation":
+		return _PHASE_INSTRUCTIONS[phase]
 
-	if user_turn_count <= 6:
+	if _looks_like_name_only(latest_user_text):
 		return (
-			"Phase actuelle : PARCOURS. Le candidat s'est presente. "
-			"Explore maintenant ses experiences passees, formations et evolutions de carriere. "
-			"Pose des questions de suivi sur ses reponses."
-		)
-	if user_turn_count <= 12:
-		return (
-			"Phase actuelle : COMPETENCES. Pose des questions techniques ou metier "
-			"adaptees au poste. Challenge gentiment avec des cas concrets."
-		)
-	if user_turn_count <= 16:
-		return (
-			"Phase actuelle : MOTIVATION. Explore les motivations du candidat, "
-			"son projet professionnel et ses soft skills."
-		)
-	if user_turn_count <= 20:
-		return (
-			"Phase actuelle : ECHANGE. Propose au candidat de poser ses questions "
-			"sur le poste, l'equipe ou l'entreprise."
+			"Phase actuelle : PRESENTATION. Le candidat vient de donner son prenom "
+			"ou une presentation tres breve. Remercie-le chaleureusement, "
+			"utilise son prenom, et invite-le a se presenter un peu plus "
+			"(qui il est, sa formation, sa situation actuelle en quelques phrases). "
+			"Ne pose pas encore de questions sur le detail de ses experiences professionnelles."
 		)
 	return (
-		"Phase actuelle : CONCLUSION. Prepare la fin de l'entretien : "
-		"resume brievement, remercie le candidat et annonce les prochaines etapes."
+		"Phase actuelle : PRESENTATION. Le candidat est en train de se presenter. "
+		"Rebondis sur ce qu'il vient de dire. Si sa presentation est incomplete, "
+		"pose une question de relance douce pour en savoir plus sur lui. "
+		"N'abord pas encore les experiences professionnelles en detail."
 	)
 
 
@@ -224,15 +289,20 @@ def get_turn_instruction(
 	latest_user_text: str,
 	farewell_sent: bool,
 	presentation_done: bool,
+	elapsed_seconds: float = 0.0,
+	phase: str | None = None,
 ) -> str:
 	if farewell_sent:
 		return f"{MEMORY_INSTRUCTION}\n\n{FAREWELL_ACK_TRIGGER}"
-	if user_turn_count >= CLOSING_TURN_THRESHOLD:
+	if is_closing_due(user_turn_count, elapsed_seconds):
 		return (
 			f"{MEMORY_INSTRUCTION}\n\n"
 			"C'est le moment de conclure l'entretien. Remercie le candidat pour son temps, "
 			"resume brievement les prochaines etapes du processus de recrutement "
 			"et dis-lui au revoir chaleureusement."
 		)
-	phase = get_phase_instruction(user_turn_count, presentation_done, latest_user_text)
-	return f"{MEMORY_INSTRUCTION}\n\n{phase}"
+	phase = phase or resolve_phase(user_turn_count, presentation_done, elapsed_seconds)
+	instruction = get_phase_instruction(
+		user_turn_count, presentation_done, latest_user_text, phase
+	)
+	return f"{MEMORY_INSTRUCTION}\n\n{instruction}"
