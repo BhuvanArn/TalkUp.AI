@@ -85,8 +85,13 @@ vi.mock('@/hooks/simulation', () => ({
   useVerbalAnalysis: () => ({ analysis }),
 }));
 
+const videoArea = vi.hoisted(() => ({ onMediaError: () => {} }));
+
 vi.mock('@/components/organisms/simulation-video-area', () => ({
-  default: () => null,
+  default: (props: { onMediaError: () => void }) => {
+    videoArea.onMediaError = props.onMediaError;
+    return null;
+  },
 }));
 
 vi.mock('@/components/molecules/notes-editor/notes-editor', () => ({
@@ -183,5 +188,34 @@ describe('SimulationWorkspace', () => {
     expect(mockHandleStreamToggle).toHaveBeenCalledWith(false);
     expect(blocker.proceed).toHaveBeenCalled();
     expect(blocks('/applications')).toBe(false);
+  });
+
+  it('ends a resumed interview when the microphone fails', async () => {
+    transcriptHolder.complete = false;
+    blocker.status = 'idle';
+    localStorage.setItem('currentInterviewID', 'i1');
+    const onAbort = vi.fn();
+    render(
+      <SimulationWorkspace
+        call={{
+          applicationId: 'a1',
+          personaId: 'sophie-martin',
+          cameraOn: false,
+          startedAt: null,
+          phase: 'presentation',
+          answers: 0,
+          interviewId: 'i1',
+        }}
+        resume
+        title="Interview"
+        onExit={vi.fn()}
+        onAbort={onAbort}
+      />,
+    );
+
+    await act(async () => videoArea.onMediaError());
+
+    expect(mockHandleStreamToggle).toHaveBeenCalledWith(false);
+    expect(onAbort).toHaveBeenCalledOnce();
   });
 });

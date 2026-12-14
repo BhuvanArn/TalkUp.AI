@@ -34,6 +34,7 @@ import {
   clearCallContext,
   saveCallContext,
 } from '@/utils/simulation/callContext';
+import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import { useBlocker } from '@tanstack/react-router';
 import i18next from 'i18next';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -383,6 +384,21 @@ export function SimulationWorkspace({
   });
   const isNavigating = blocker.status === 'blocked';
 
+  // Without a microphone there is no call: a resumed interview is ended too.
+  const handleMediaError = async () => {
+    if (endedRef.current) return;
+    toast.error(i18next.t('app:simulations.toasts.micUnavailable'));
+    const hasInterview =
+      interviewIDRef.current ||
+      (resume && localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID));
+    if (!hasInterview) {
+      abort();
+      return;
+    }
+    await endCall();
+    onAbort();
+  };
+
   const stay = () => {
     if (isLeaving) return;
     setIsConfirming(false);
@@ -464,10 +480,7 @@ export function SimulationWorkspace({
         avatarFallbackReason={runtimeFallbackReason ?? capabilityFallbackReason}
         onAvatarFallbackRequest={handleAvatarFallbackRequest}
         onStreamChange={setMediaStream}
-        onMediaError={() => {
-          toast.error(i18next.t('app:simulations.toasts.micUnavailable'));
-          abort();
-        }}
+        onMediaError={() => void handleMediaError()}
         onSpeakerChange={setIsSpeakerOn}
         onCameraChange={(cameraOn) =>
           setContext((prev) => ({ ...prev, cameraOn }))
