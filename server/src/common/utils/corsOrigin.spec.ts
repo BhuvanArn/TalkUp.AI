@@ -39,10 +39,11 @@ describe("createCorsOriginCheck", () => {
   it.each([
     // talk-up-ai-dev branch URLs (staging and feature branches)
     "https://talk-up-ai-dev-git-staging-talkups-projects-b87b95a0.vercel.app",
-    "https://talk-up-ai-dev-git-256-bug-cors-talkups-projects-b87b95a0.vercel.app",
+    // long branch names are truncated with a hash by Vercel (real URL)
+    "https://talk-up-ai-dev-git-256-bug-cor-9cd09d-talkups-projects-b87b95a0.vercel.app",
     // deployment URLs of both projects
     "https://talk-up-ai-dev-a1b2c3d4e-talkups-projects-b87b95a0.vercel.app",
-    "https://talk-up-ai-a1b2c3d4e-talkups-projects-b87b95a0.vercel.app",
+    "https://talk-up-ai-okt042vqn-talkups-projects-b87b95a0.vercel.app",
     "https://talk-up-ai-prod-git-main-talkups-projects-b87b95a0.vercel.app",
   ])("allows our team's Vercel origin %s only when opted in", (origin) => {
     expect(withPreviews(origin)).toBe(true);

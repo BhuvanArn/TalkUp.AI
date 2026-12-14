@@ -15,22 +15,16 @@ const VERCEL_TEAM_PATTERN =
 /** Prod SPA and API hosts. Other origins (e.g. `www.`) go in `CORS_ORIGIN`. */
 const PRODUCTION_PATTERN = /^(?:api\.)?talkupai\.online$/;
 
-export interface CorsOriginEnv {
-  /** `*`, or a comma-separated list of exact origins. */
-  CORS_ORIGIN?: string;
-  /** `true` to also allow our team's Vercel URLs (staging and PR backends only). */
-  CORS_ALLOW_VERCEL_PREVIEWS?: string;
-}
-
 /**
- * Builds the CORS origin check. `CORS_ORIGIN=*` allows every origin; otherwise
+ * Builds the CORS origin check from the environment (`CORS_ORIGIN`,
+ * `CORS_ALLOW_VERCEL_PREVIEWS`). `CORS_ORIGIN=*` allows every origin; otherwise
  * the listed origins, localhost and `talkupai.online` hosts are allowed, plus
  * our team's Vercel URLs when `CORS_ALLOW_VERCEL_PREVIEWS=true`.
  * A refused or malformed origin returns `false` (no CORS headers), never throws,
  * so the preflight gets a normal response instead of a 500.
  */
 export function createCorsOriginCheck(
-  env: CorsOriginEnv,
+  env: NodeJS.ProcessEnv,
 ): (origin: string | undefined) => boolean {
   if (env.CORS_ORIGIN?.trim() === "*") return () => true;
 
@@ -54,7 +48,8 @@ export function createCorsOriginCheck(
     } catch {
       return false;
     }
-    const hostname = url.hostname.toLowerCase();
+    // `URL` already lowercases the hostname.
+    const { hostname } = url;
 
     if (LOCALHOST_PATTERN.test(hostname)) return true;
     if (

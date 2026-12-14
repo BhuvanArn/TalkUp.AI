@@ -4,7 +4,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { AppModule } from "./app.module";
 
 import initSwagger from "@config/swagger.config";
-import { createCorsOriginCheck } from "@common/utils/corsOrigin";
+import { configureCors } from "@common/middleware/cors";
 
 // dotenv
 import * as dotenv from "dotenv";
@@ -35,22 +35,7 @@ async function bootstrap() {
     app.use(cookieParser());
     app.setGlobalPrefix("v1/api");
 
-    const isAllowedOrigin = createCorsOriginCheck(process.env);
-
-    app.enableCors({
-      // A refused origin gets `false` (no CORS headers), not an error: an
-      // error here turns the preflight into a 500.
-      origin: (
-        origin: string | undefined,
-        callback: (err: Error | null, allow?: boolean) => void,
-      ) => callback(null, isAllowedOrigin(origin)),
-      methods: process.env.CORS_METHODS ?? "GET,PUT,PATCH,POST,DELETE",
-      allowedHeaders:
-        process.env.CORS_ALLOWED_HEADERS ?? "Content-Type,Accept,Authorization",
-      exposedHeaders:
-        process.env.CORS_EXPOSED_HEADERS ?? "Content-Type,Accept,Authorization",
-      credentials: true,
-    });
+    configureCors(app, process.env);
 
     initSwagger(app);
 
