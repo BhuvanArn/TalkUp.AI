@@ -175,6 +175,20 @@ describe("readTaliFile", () => {
       expect(mockOcrImage).not.toHaveBeenCalled();
     });
 
+    it("decodes two images at a time, the others waiting their turn", async () => {
+      const describe = jest.fn().mockResolvedValue("A chart");
+      const reads = await Promise.all(
+        [1, 2, 3, 4].map(() => readTaliFile(png(40, 30), describe)),
+      );
+      expect(reads.map((r) => r.readBy)).toEqual(
+        Array(4).fill(TaliAttachmentReadBy.VISION),
+      );
+      // The slots were all given back: a fifth image decodes at once.
+      await expect(readTaliFile(png(8, 8), describe)).resolves.toMatchObject({
+        text: "A chart",
+      });
+    });
+
     it("is read by OCR when the vision model gives nothing", async () => {
       mockOcrImage.mockResolvedValue("Backend Software Engineer (Go)");
       await expect(readTaliFile(png(10, 10), noVision)).resolves.toMatchObject({

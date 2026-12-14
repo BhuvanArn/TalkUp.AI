@@ -75,6 +75,28 @@ const cap = (text: string): { text: string; truncated: boolean } => {
     : { text: trimmed, truncated: false };
 };
 
+/** Images decoded at once, server-wide: each can take 200 MB (50 MP RGBA). */
+export const MAX_CONCURRENT_DECODES = 2;
+
+let activeDecodes = 0;
+const waitingDecodes: Array<() => void> = [];
+
+/**
+ * Runs `work` once fewer than {@link MAX_CONCURRENT_DECODES} images are being
+ * decoded: the header check caps one bitmap, this caps how many are in memory.
+ */
+async function withDecodeSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (activeDecodes < MAX_CONCURRENT_DECODES) activeDecodes++;
+  else await new Promise<void>((resolve) => waitingDecodes.push(resolve));
+  try {
+    return await work();
+  } finally {
+    const next = waitingDecodes.shift();
+    if (next) next();
+    else activeDecodes--;
+  }
+}
+
 /**
  * Re-encodes an image as a JPEG at most 2 000 px on its long side: that drops
  * its metadata (EXIF, GPS position) and keeps it under Groq's size for an
@@ -165,7 +187,7 @@ const readImageFile = async (
 
   let jpeg: Buffer;
   try {
-    jpeg = await reencodeImage(buffer);
+    jpeg = await withDecodeSlot(() => reencodeImage(buffer));
   } catch {
     throw new TaliFileError(TALI_FILE_ERROR.UNREADABLE);
   }
