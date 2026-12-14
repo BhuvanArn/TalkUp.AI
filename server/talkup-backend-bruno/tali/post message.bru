@@ -91,8 +91,10 @@ docs {
   - `tool.start` / `tool.end`: Tali read something with a tool. `labelKey` is
     an i18n key (`tali.tool.*`); `labelParams` come from the database, never
     from the model. `tool.start` is sent once the read is done (the label needs
-    it), `tool.end` right after; `ok` is false when there was nothing to read.
-    Each call is stored as a `tool` message. Tools: `list_applications`,
+    it), `tool.end` right after; `ok` is false when the read failed (not
+    found, unavailable). Each read is stored as a `tool` message. A call the
+    model got wrong (invalid arguments, unknown tool) is neither sent nor
+    stored: only the model is told. Tools: `list_applications`,
     `get_application`, `get_profile_cv`, `list_notes`, `get_note`,
     `list_agenda`, `get_simulation_debrief`. At most 4 rounds of tools, then
     the model must answer.

@@ -316,10 +316,10 @@ Ordre de grandeur, sans fichiers : 6 éléments × 6 à 8 000 caractères, plus 
 | `get_simulation_debrief` | `applicationId` ou `interviewId` | `InterviewReadService` | `tali.tool.readSimulation {company?}` |
 
 - Arguments validés (UUID, bornes), propriétaire vérifié.
-- Une erreur est rendue au modèle comme `{"error":"not_found"}`, jamais comme une exception qui casse le flux.
+- Une erreur est rendue au modèle comme `{"error":"not_found"}`, jamais comme une exception qui casse le flux. Des arguments invalides ne sont rendus qu'au modèle : ni montrés ni enregistrés (§16, lot 4).
 - Sortie plafonnée à 6 000 caractères, rendue au modèle dans `<data source="tool:…">`.
 - Au plus **4 tours d'outils** par message ; ensuite, un dernier appel sans outils force la réponse.
-- Chaque appel enregistre un message `tool` (`parts: {tool, labelKey, labelParams, ok, target?}` ; `target` est l'élément lu, `{kind, id?}`, quand la lecture a réussi ; §16, lot 4).
+- Chaque lecture faite, réussie ou non (`not_found`, `unavailable`), enregistre un message `tool` (`parts: {tool, labelKey, labelParams, ok, target?}` ; `target` est l'élément lu, `{kind, id?}`, quand la lecture a réussi ; §16, lot 4).
 - Si le modèle ne gère pas les appels d'outils en streaming : tours d'outils sans streaming, et seule la réponse finale arrive en flux.
 
 ### 7.4 « Ajouter » : `GET /tali/context-sources` (lot 4)
@@ -541,7 +541,7 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 - **Ordre des messages `tool`** : ils sont rangés **après** la réponse `assistant` du même tour, dont la ligne existe dès le début du flux (`(created_at, message_id)`). Le web rattache donc les messages `tool` qui suivent une réponse à cette réponse. Réessayer les supprime avec elle.
 - **`parts` d'un message `tool`** (demande de la conception) : `{tool, labelKey, labelParams?, ok, target?}`. `ok` dit si la lecture a trouvé quelque chose, pour qu'un échec reste affiché comme tel après rechargement ; le statut de la ligne le redit (`complete` ou `error`) et sert pour les lignes sans `ok`. `target` est l'élément lu, `{kind, id?}`, comme un élément de `context` ; absent pour `list_applications` et pour une lecture en échec. Le web ne s'en sert pas encore : il est gardé comme base des sources cliquables (piste C, plus tard). `GET /tali/conversations/:id` renvoie `ok` et `target`.
 - **Erreurs rendues au modèle** : `{"error":"not_found"}` (absent ou d'autrui), et aussi `invalid_arguments` (identifiant qui n'est pas un UUID, borne dépassée, argument requis manquant), `unknown_tool`, `too_many_calls` et `unavailable` (erreur de base autre qu'un 404). Aucune n'interrompt le flux.
-- **Outil inconnu** : il n'est ni montré (`tool.*`) ni enregistré ; seul le modèle reçoit l'erreur. Le nom qu'il a écrit n'arrive jamais à l'écran.
+- **Outil inconnu, arguments invalides** : l'appel n'est ni montré (`tool.*`) ni enregistré ; seul le modèle reçoit l'erreur (`unknown_tool`, `invalid_arguments`) et peut se corriger. C'est une erreur du modèle, pas une lecture ratée : l'afficher comme un échec tromperait l'utilisatrice. Le nom qu'il a écrit n'arrive jamais à l'écran. Une lecture qui échoue (`not_found`, `unavailable`) reste montrée et enregistrée en échec (`ok: false`).
 - **Cinq appels par tour au plus** (`TALI_MAX_TOOL_CALLS_PER_ROUND`) : les suivants reçoivent `too_many_calls`, sans lecture ni affichage.
 - **Validation des arguments** : un champ qu'un outil ne prend pas est ignoré (il ne change rien à la lecture) ; `null` vaut « absent » ; `days` accepte un entier ou une chaîne de chiffres, de 1 à 60 (30 par défaut) ; `get_simulation_debrief` exige exactement un de `applicationId` et `interviewId`. Les identifiants sont passés en minuscules. Le validateur (`validateToolArgs`, `tools/tali-tools.ts`) est écrit à la main, à dessein, à côté du schéma JSON des outils : l'un ne se change pas sans l'autre.
 - **Plafond des sorties** : 6 000 caractères marque de troncature comprise, y compris pour `get_application`, plafonné à 8 000 comme élément de contexte. Les lectures réutilisent les résolveurs et formateurs du contexte (`TaliContextService.read`, désormais public).

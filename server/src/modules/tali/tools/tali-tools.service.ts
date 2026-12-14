@@ -28,7 +28,8 @@ const LABEL_TITLE_MAX_CHARS = 80;
 export interface TaliToolOutcome {
   /**
    * The tool and its label, as shown and stored. Null for a tool that does
-   * not exist: the model's text is never shown or stored.
+   * not exist (the model's text is never shown or stored) and for arguments
+   * the model got wrong: that is the model's mistake, not a failed read.
    */
   part: TaliToolPart | null;
   ok: boolean;
@@ -42,8 +43,10 @@ export interface TaliToolOutcome {
  * The user is the session's, never the model's. The model's arguments are
  * validated (UUIDs, bounds) and every read goes through the owner-checked
  * readers of the context. A failure is handed back to the model as
- * `{"error":…}`: it never throws, so a tool cannot break the stream. The label
- * is built from the database, never from the arguments.
+ * `{"error":…}`: it never throws, so a tool cannot break the stream. Only a
+ * read that ran is shown and stored, failed (`not_found`, `unavailable`) or
+ * not: an unknown tool or invalid arguments go back to the model alone. The
+ * label is built from the database, never from the arguments.
  */
 @Injectable()
 export class TaliToolsService {
@@ -63,15 +66,20 @@ export class TaliToolsService {
       return { part: null, ok: false, output: taliToolError("unknown_tool") };
     }
 
+    const raw = parseToolArguments(call.function.arguments);
+    const args = raw ? validateToolArgs(name, raw) : null;
+    if (!args) {
+      return {
+        part: null,
+        ok: false,
+        output: taliToolError("invalid_arguments"),
+      };
+    }
+
     const part: TaliToolPart = {
       tool: name,
       labelKey: TALI_TOOL_LABEL_KEYS[name],
     };
-    const raw = parseToolArguments(call.function.arguments);
-    const args = raw ? validateToolArgs(name, raw) : null;
-    if (!args) {
-      return { part, ok: false, output: taliToolError("invalid_arguments") };
-    }
 
     try {
       const block = await this.run(userId, name, args);

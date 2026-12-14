@@ -311,8 +311,8 @@ export class TaliStreamService implements BeforeApplicationShutdown {
    * back to the model, one `tool` message per call. A known tool is shown
    * (`tool.start`, then `tool.end`) and stored; its label comes from the
    * database, so `tool.start` is sent once the read is done. Calls past the
-   * cap of a round, and tools that do not exist, are only answered with an
-   * error. Stops at an abort: the reply is over.
+   * cap of a round, tools that do not exist and invalid arguments are only
+   * answered with an error. Stops at an abort: the reply is over.
    */
   private async runTools(
     run: TaliRun,

@@ -207,8 +207,12 @@ describe("TaliToolsService", () => {
 
     const outcome = await service.execute(USER, call("get_profile_cv"));
 
-    expect(outcome.ok).toBe(false);
-    expect(outcome.output).toBe('{"error":"unavailable"}');
+    // A read that ran and failed: shown and stored as such.
+    expect(outcome).toEqual({
+      part: { tool: "get_profile_cv", labelKey: "tali.tool.readCv" },
+      ok: false,
+      output: '{"error":"unavailable"}',
+    });
   });
 
   it.each([
@@ -218,8 +222,9 @@ describe("TaliToolsService", () => {
   ])("refuses %s without reading anything", async (_label, args) => {
     const outcome = await service.execute(USER, call("get_application", args));
 
+    // The model's mistake, not a failed read: nothing to show or store.
     expect(outcome).toEqual({
-      part: { tool: "get_application", labelKey: "tali.tool.readApplication" },
+      part: null,
       ok: false,
       output: '{"error":"invalid_arguments"}',
     });

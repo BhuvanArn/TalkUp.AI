@@ -730,6 +730,31 @@ describe("TaliStreamService", () => {
         });
       });
 
+      it("neither shows nor stores a call with invalid arguments, but tells the model", async () => {
+        tools.execute.mockResolvedValue({
+          part: null,
+          ok: false,
+          output: '{"error":"invalid_arguments"}',
+        });
+        llm.stream
+          .mockImplementationOnce(
+            streamOf({ toolCalls: [toolCall("c1", "get_note")] }),
+          )
+          .mockImplementationOnce(streamOf({ text: "Which note?" }));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().map((e) => e.event)).not.toContain("tool.start");
+        expect(res.events().map((e) => e.event)).not.toContain("tool.end");
+        expect(messages.recordToolCall).not.toHaveBeenCalled();
+        expect(llm.stream.mock.calls[1][0].at(-1)).toEqual({
+          role: "tool",
+          tool_call_id: "c1",
+          content: '{"error":"invalid_arguments"}',
+        });
+        expect(stored()?.status).toBe(TaliMessageStatus.COMPLETE);
+      });
+
       it("shows and stores a read that found nothing as not ok", async () => {
         tools.execute.mockResolvedValue({
           part: { tool: "get_note", labelKey: "tali.tool.readNote" },
