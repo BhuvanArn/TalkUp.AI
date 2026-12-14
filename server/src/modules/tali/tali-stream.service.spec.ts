@@ -851,6 +851,117 @@ describe("TaliStreamService", () => {
         });
       });
 
+      describe("malformed tool calls", () => {
+        const refused = Object.assign(new Error("400"), {
+          status: 400,
+          error: { error: { code: "tool_use_failed" } },
+        });
+
+        it("plays the round again once without tools when Groq refuses the call", async () => {
+          llm.stream
+            .mockImplementationOnce(failingStream(refused))
+            .mockImplementationOnce(
+              streamOf({ text: "Here it is." }, { usage: { in: 90, out: 9 } }),
+            );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(llm.stream).toHaveBeenCalledTimes(2);
+          expect(llm.stream.mock.calls[0][2]).toBe(TALI_TOOLS);
+          expect(llm.stream.mock.calls[1][2]).toBeUndefined();
+          // Same conversation: nothing of the refused round is sent back.
+          expect(llm.stream.mock.calls[1][0]).toEqual(
+            llm.stream.mock.calls[0][0],
+          );
+          expect(tools.execute).not.toHaveBeenCalled();
+          // The refused attempt sent no usage: it costs nothing.
+          expect(res.events().at(-1)).toEqual({
+            event: "message.end",
+            data: { status: "complete", usage: { in: 90, out: 9 } },
+          });
+        });
+
+        it("charges the refused attempt when Groq sent its usage", async () => {
+          llm.stream
+            .mockImplementationOnce(
+              failingStream(refused, { usage: { in: 40, out: 4 } }),
+            )
+            .mockImplementationOnce(
+              streamOf({ text: "Answer." }, { usage: { in: 90, out: 9 } }),
+            );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(stored()).toMatchObject({ tokens_in: 130, tokens_out: 13 });
+        });
+
+        it("ends with tali.upstream_error when the retry fails too", async () => {
+          llm.stream
+            .mockImplementationOnce(failingStream(refused))
+            .mockImplementationOnce(failingStream(refused));
+
+          await service.stream(run(), res.asResponse());
+
+          expect(llm.stream).toHaveBeenCalledTimes(2);
+          expect(res.events().at(-1)).toEqual({
+            event: "error",
+            data: { code: TALI_ERROR.UPSTREAM_ERROR },
+          });
+        });
+
+        it("does not retry another failure", async () => {
+          llm.stream.mockImplementationOnce(
+            failingStream(
+              Object.assign(new Error("400"), {
+                status: 400,
+                error: { error: { code: "context_length_exceeded" } },
+              }),
+            ),
+          );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(llm.stream).toHaveBeenCalledTimes(1);
+          expect(stored()?.status).toBe(TaliMessageStatus.ERROR);
+        });
+
+        it("retries without tools, running none, when the arguments are not JSON", async () => {
+          llm.stream
+            .mockImplementationOnce(
+              streamOf(
+                { usage: { in: 50, out: 5 } },
+                {
+                  toolCalls: [
+                    toolCall("c1"),
+                    {
+                      id: "c2",
+                      type: "function",
+                      function: { name: "get_note", arguments: '{"noteId":' },
+                    },
+                  ],
+                },
+              ),
+            )
+            .mockImplementationOnce(
+              streamOf({ text: "Answer." }, { usage: { in: 60, out: 6 } }),
+            );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(tools.execute).not.toHaveBeenCalled();
+          expect(res.events().map((e) => e.event)).not.toContain("tool.start");
+          expect(llm.stream.mock.calls[1][2]).toBeUndefined();
+          expect(llm.stream.mock.calls[1][0]).toHaveLength(2);
+          // The botched round was billed: it counts.
+          expect(stored()).toMatchObject({
+            content: "Answer.",
+            tokens_in: 110,
+            tokens_out: 11,
+          });
+          expect(logSpy.mock.calls[0][0]).toContain("toolRounds=0");
+        });
+      });
+
       it("stops between two calls of a round", async () => {
         tools.execute.mockImplementationOnce(async () => {
           res.clientCloses();

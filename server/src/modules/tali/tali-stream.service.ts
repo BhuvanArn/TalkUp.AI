@@ -21,6 +21,7 @@ import { PostMessageDto } from "./dto/postMessage.dto";
 import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import {
+  isMalformedToolCall,
   TaliLlmMessage,
   TaliLlmService,
   TaliLlmToolCall,
@@ -52,7 +53,7 @@ import {
   taliUnavailable,
 } from "./tali.errors";
 import { TaliToolsService } from "./tools/tali-tools.service";
-import { TALI_TOOLS } from "./tools/tali-tools";
+import { parseToolArguments, TALI_TOOLS } from "./tools/tali-tools";
 
 /** A reply admitted for streaming: every check that answers in plain HTTP passed. */
 export interface TaliRun {
@@ -464,8 +465,12 @@ export class TaliStreamService implements BeforeApplicationShutdown {
           llmStarted = true;
           // Rounds of tool calls, at most TALI_MAX_TOOL_ROUNDS; then one more
           // call without tools, which can only answer.
+          // Set when the model botched a tool call: the next call, the last,
+          // goes without tools and can only answer.
+          let forceAnswer = false;
           for (;;) {
-            const offerTools = toolRounds < TALI_MAX_TOOL_ROUNDS;
+            const offerTools =
+              !forceAnswer && toolRounds < TALI_MAX_TOOL_ROUNDS;
             round = {
               promptChars: countPromptChars(messages),
               outChars: 0,
@@ -473,32 +478,66 @@ export class TaliStreamService implements BeforeApplicationShutdown {
             };
             let roundText = "";
             let calls: TaliLlmToolCall[] = [];
-            // A copy: the conversation grows after the round.
-            for await (const event of this.llm.stream(
-              [...messages],
-              abort.signal,
-              offerTools ? TALI_TOOLS : undefined,
-            )) {
-              if (event.usage) round.usage = event.usage;
-              if (event.text) {
-                // Text of an earlier round stays; a new round starts a new
-                // paragraph.
-                const piece =
-                  !roundText && text ? `\n\n${event.text}` : event.text;
-                roundText += event.text;
-                text += piece;
-                round.outChars += event.text.length;
-                sse.event("text.delta", { text: piece });
+            try {
+              // A copy: the conversation grows after the round.
+              for await (const event of this.llm.stream(
+                [...messages],
+                abort.signal,
+                offerTools ? TALI_TOOLS : undefined,
+              )) {
+                if (event.usage) round.usage = event.usage;
+                if (event.text) {
+                  // Text of an earlier round stays; a new round starts a new
+                  // paragraph.
+                  const piece =
+                    !roundText && text ? `\n\n${event.text}` : event.text;
+                  roundText += event.text;
+                  text += piece;
+                  round.outChars += event.text.length;
+                  sse.event("text.delta", { text: piece });
+                }
+                if (event.toolCalls) {
+                  calls = event.toolCalls;
+                  round.outChars += countPromptChars([
+                    { role: "assistant", content: null, tool_calls: calls },
+                  ]);
+                }
               }
-              if (event.toolCalls) {
-                calls = event.toolCalls;
-                round.outChars += countPromptChars([
-                  { role: "assistant", content: null, tool_calls: calls },
-                ]);
+            } catch (error) {
+              if (
+                !offerTools ||
+                abort.signal.aborted ||
+                !isMalformedToolCall(error)
+              ) {
+                throw error;
               }
+              // Groq refused the tool call the model wrote. The round is
+              // played again once, without tools. It is charged only if Groq
+              // sent its usage.
+              if (round.usage) settleRound();
+              else round = null;
+              this.logger.warn(
+                "Tali tool call refused by the provider; answering without tools",
+              );
+              forceAnswer = true;
+              continue;
             }
             settleRound();
             if (!calls.length || !offerTools || abort.signal.aborted) break;
+
+            // Arguments that are not JSON: the same retry, without running
+            // any of the round's calls.
+            if (
+              calls.some(
+                (call) => parseToolArguments(call.function.arguments) === null,
+              )
+            ) {
+              this.logger.warn(
+                "Tali tool call with malformed arguments; answering without tools",
+              );
+              forceAnswer = true;
+              continue;
+            }
 
             toolRounds++;
             messages.push({

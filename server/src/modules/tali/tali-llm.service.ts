@@ -35,6 +35,29 @@ export interface TaliLlmEvent {
   toolCalls?: TaliLlmToolCall[];
 }
 
+const TOOL_USE_FAILED = "tool_use_failed";
+
+/**
+ * Whether Groq refused a tool call the model wrote (`tool_use_failed`): a 400
+ * before the stream, an error event in it, or `x_groq.error` on a chunk.
+ */
+export const isMalformedToolCall = (error: unknown): boolean => {
+  const failure = error as {
+    code?: unknown;
+    providerError?: unknown;
+    error?: { code?: unknown; error?: { code?: unknown } };
+  } | null;
+  if (!failure || typeof failure !== "object") return false;
+  return [
+    failure.code,
+    failure.providerError,
+    failure.error?.code,
+    failure.error?.error?.code,
+  ].some(
+    (value) => typeof value === "string" && value.includes(TOOL_USE_FAILED),
+  );
+};
+
 /** Tool calls arrive in pieces, keyed by their index in the round. */
 interface PendingToolCall {
   id: string;
@@ -93,7 +116,12 @@ export class TaliLlmService {
     const pending = new Map<number, PendingToolCall>();
     for await (const chunk of stream) {
       if (chunk.x_groq?.error) {
-        throw new Error("The provider stopped the stream early.");
+        // The provider's reason is kept for `isMalformedToolCall`; it is a
+        // code, not content.
+        throw Object.assign(
+          new Error("The provider stopped the stream early."),
+          { providerError: chunk.x_groq.error },
+        );
       }
       const delta = chunk.choices?.[0]?.delta;
       const text = delta?.content;

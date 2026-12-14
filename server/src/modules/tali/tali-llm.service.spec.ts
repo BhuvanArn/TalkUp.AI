@@ -1,6 +1,6 @@
 import { getGroqClient } from "@common/utils/groqExtraction";
 
-import { TaliLlmService } from "./tali-llm.service";
+import { isMalformedToolCall, TaliLlmService } from "./tali-llm.service";
 
 const mockCreate = jest.fn();
 
@@ -238,6 +238,41 @@ describe("TaliLlmService", () => {
     await expect(collect(service)).rejects.toThrow(
       "The provider stopped the stream early.",
     );
+  });
+
+  it("keeps the provider's reason when it stops the stream early", async () => {
+    mockCreate.mockResolvedValue(
+      chunks({ x_groq: { error: "tool_use_failed" } }),
+    );
+
+    await expect(collect(service)).rejects.toMatchObject({
+      providerError: "tool_use_failed",
+    });
+  });
+
+  it.each([
+    [
+      "a 400 before the stream",
+      { status: 400, error: { error: { code: "tool_use_failed" } } },
+      true,
+    ],
+    [
+      "an error event in the stream",
+      { error: { code: "tool_use_failed" } },
+      true,
+    ],
+    ["a chunk's error", { providerError: "tool_use_failed" }, true],
+    ["a code on the error", { code: "tool_use_failed" }, true],
+    [
+      "another 400",
+      { status: 400, error: { error: { code: "invalid_request" } } },
+      false,
+    ],
+    ["a rate limit", { status: 429 }, false],
+    ["nothing", null, false],
+    ["a string", "tool_use_failed", false],
+  ])("isMalformedToolCall: %s", (_label, error, expected) => {
+    expect(isMalformedToolCall(error)).toBe(expected);
   });
 
   it("lets a request error through", async () => {
