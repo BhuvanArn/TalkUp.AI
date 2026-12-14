@@ -2,6 +2,11 @@ import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
 import { taliErrorKey } from '@/services/tali/errors';
+import {
+  type TaliToolLabel,
+  taliReads,
+  taliToolLabel,
+} from '@/services/tali/labels';
 import type { TaliMessage } from '@/services/tali/types';
 import {
   isInternalPath,
@@ -16,6 +21,8 @@ import { useTranslation } from 'react-i18next';
 
 // How long the copy button says the answer was copied.
 const COPIED_MS = 2000;
+// « D'après… » names this many reads, then « and 2 others ».
+const NAMED_READS = 4;
 
 interface TaliAssistantMessageProps {
   message: TaliMessage;
@@ -23,6 +30,8 @@ interface TaliAssistantMessageProps {
   timestamp?: string;
   /** Réessayer: only on the last answer, once it has ended */
   onRetry?: () => void;
+  /** The `tool` messages that follow the answer: what Tali read for it */
+  reads?: TaliMessage[];
 }
 
 /**
@@ -34,6 +43,13 @@ interface TaliAssistantMessageProps {
  * finished paragraphs are rendered and the one being written stays plain
  * text. Before the first word, Tali talks and says it is writing.
  *
+ * Tali's reads (status of piste B of `tali-ajouter`): while it reads with its
+ * tools, one line says what it reads (« Lecture de votre CV… ») until the
+ * text that follows. Once the answer has ended, one sentence above Copy names
+ * what it read (« D'après la candidature Qonto et vos notes Qonto. »), and a
+ * line per read that failed. Only the tools' reads: the chips added by hand
+ * stay in « Tali lit ».
+ *
  * @example
  * <TaliAssistantMessage message={answer} timestamp="14:02" onRetry={regenerate} />
  */
@@ -41,6 +57,7 @@ export const TaliAssistantMessage = ({
   message,
   timestamp,
   onRetry,
+  reads = [],
 }: TaliAssistantMessageProps) => {
   const { t } = useTranslation('app');
   const router = useRouter();
@@ -60,15 +77,38 @@ export const TaliAssistantMessage = ({
     return () => clearTimeout(id);
   }, [copied]);
 
+  const reading =
+    streaming && message.reading
+      ? taliToolLabel(message.reading.labelKey, message.reading.labelParams)
+      : undefined;
+  const readingText = reading
+    ? t(`chat.tools.${reading.id}.reading`, reading.params)
+    : undefined;
+
   if (streaming && !content) {
     return (
-      // No own live region: this sits inside ChatWindow's role="log".
+      // No own live region: this sits inside ChatWindow's role="log", which
+      // reads the line out each time it changes.
       <div className="flex items-center gap-2">
         <TaliAvatar size={24} state="parle" />
-        <span className="text-body-s text-text-weaker">{t('chat.typing')}</span>
+        <span className="text-body-s text-text-weaker">
+          {readingText ?? t('chat.typing')}
+        </span>
       </div>
     );
   }
+
+  const noun = (l: TaliToolLabel) => t(`chat.tools.${l.id}.noun`, l.params);
+  const { read, failed } = streaming
+    ? { read: [], failed: [] }
+    : taliReads(reads);
+  const named = read.slice(0, NAMED_READS).map(noun);
+  if (read.length > NAMED_READS)
+    named.push(t('chat.tools.others', { count: read.length - NAMED_READS }));
+  const basedOn = named.length
+    ? // i18next's `list` formatter joins them in the language's way.
+      t('chat.tools.basedOn', { list: named })
+    : undefined;
 
   // Copies what the answer shows, never its Markdown: an external link's
   // address stays out of the clipboard as it stays off the screen. Plain text
@@ -127,6 +167,9 @@ export const TaliAssistantMessage = ({
         {tail && (
           <p className="text-body-m whitespace-pre-wrap text-text">{tail}</p>
         )}
+        {readingText && (
+          <p className="text-body-s text-text-weaker">{readingText}</p>
+        )}
         {message.status === 'stopped' && (
           <p className="text-body-s text-text-weaker">
             {t('chat.answer.stopped')}
@@ -137,6 +180,31 @@ export const TaliAssistantMessage = ({
             {t(taliErrorKey(message.errorCode))}
           </p>
         )}
+        {basedOn && (
+          <p className="flex gap-1.5 text-body-s text-text-weaker">
+            <Icon
+              icon="check"
+              size="xs"
+              color="inherit"
+              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+            />
+            <span>{basedOn}</span>
+          </p>
+        )}
+        {failed.map((l) => (
+          <p
+            key={`${l.id}:${JSON.stringify(l.params)}`}
+            className="flex gap-1.5 text-body-s text-text-weaker"
+          >
+            <Icon
+              icon="warning"
+              size="sm"
+              color="inherit"
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-error"
+            />
+            <span>{t('chat.tools.failed', { what: noun(l) })}</span>
+          </p>
+        ))}
         {!streaming && (
           <div className="-ml-1.5 flex items-center gap-0.5">
             {content && (
