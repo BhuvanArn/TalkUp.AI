@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import { Marked, type Tokens } from 'marked';
+import { Marked, type Token, type Tokens } from 'marked';
 
 import { isInAppPath } from './in-app-path';
 
@@ -55,6 +55,24 @@ const domainOf = (href: string): string | null => {
   }
 };
 
+/** A line break written as HTML: `<br>`, `<br/>` or `<br />`, and no other tag. */
+const BR_TAG = /^<br\s*\/?>$/i;
+
+/**
+ * A table cell cannot hold a line break in Markdown, so models write `<br>`
+ * there. In a cell, and only there, that exact tag becomes a real line break;
+ * any other raw HTML stays text.
+ */
+const cellLineBreaks = (tokens: Token[]): Token[] =>
+  tokens.map((token) => {
+    if (token.type === 'html' && BR_TAG.test(token.raw.trim())) {
+      return { type: 'br', raw: token.raw } satisfies Tokens.Br;
+    }
+    return 'tokens' in token && token.tokens
+      ? ({ ...token, tokens: cellLineBreaks(token.tokens) } as Token)
+      : token;
+  });
+
 const marked = new Marked({
   gfm: true,
   breaks: true,
@@ -89,10 +107,13 @@ const marked = new Marked({
     del({ tokens }) {
       return this.parser.parseInline(tokens);
     },
-    // No table tags: one line per row, cells separated by a middle dot.
+    // No table tags: one line per row, cells separated by a middle dot. A
+    // `<br>` written in a cell breaks the line there.
     table(token) {
       const row = (cells: Tokens.TableCell[]) =>
-        cells.map((c) => this.parser.parseInline(c.tokens)).join(' · ');
+        cells
+          .map((c) => this.parser.parseInline(cellLineBreaks(c.tokens)))
+          .join(' · ');
       return `<p>${[row(token.header), ...token.rows.map(row)].join('<br>')}</p>\n`;
     },
   },
