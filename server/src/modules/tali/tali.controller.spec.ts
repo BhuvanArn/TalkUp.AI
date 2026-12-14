@@ -133,9 +133,18 @@ describe("TaliController", () => {
     it("prepares the retry, then hands the response to the stream", async () => {
       const res = new FakeSseResponse();
 
-      await controller.regenerate(USER, CONVERSATION, res.asResponse());
+      await controller.regenerate(
+        USER,
+        CONVERSATION,
+        { timeZone: "Europe/Paris" },
+        res.asResponse(),
+      );
 
-      expect(stream.prepareRegenerate).toHaveBeenCalledWith(USER, CONVERSATION);
+      expect(stream.prepareRegenerate).toHaveBeenCalledWith(
+        USER,
+        CONVERSATION,
+        { timeZone: "Europe/Paris" },
+      );
       expect(stream.stream).toHaveBeenCalledWith(run, res);
       expect(res.writableEnded).toBe(true);
     });
@@ -147,7 +156,7 @@ describe("TaliController", () => {
       const res = new FakeSseResponse();
 
       await expect(
-        controller.regenerate(USER, CONVERSATION, res.asResponse()),
+        controller.regenerate(USER, CONVERSATION, {}, res.asResponse()),
       ).rejects.toMatchObject({
         status: 409,
         code: TALI_ERROR.NOTHING_TO_REGENERATE,
@@ -311,6 +320,42 @@ describe("TaliController", () => {
         .expect(400);
 
       expect(contextSources.list).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["messages", { message: "Hi", timeZone: "America/New_York" }],
+      ["regenerate", { timeZone: "Asia/Kolkata" }],
+      ["regenerate", {}],
+    ])("POST %s accepts a time zone, or none", async (action, body) => {
+      await request(app.getHttpServer())
+        .post(`/tali/conversations/${CONVERSATION}/${action}`)
+        .send(body)
+        .expect(200);
+
+      const prepare =
+        action === "messages"
+          ? stream.prepareMessage
+          : stream.prepareRegenerate;
+      expect(prepare).toHaveBeenCalledWith(
+        undefined,
+        CONVERSATION,
+        expect.objectContaining(body),
+      );
+    });
+
+    it.each([
+      ["messages", { message: "Hi", timeZone: "Europe/Paris; drop" }],
+      ["messages", { message: "Hi", timeZone: 42 }],
+      ["regenerate", { timeZone: `Europe/${"x".repeat(64)}` }],
+      ["regenerate", { other: 1 }],
+    ])("POST %s answers 400 to a malformed body", async (action, body) => {
+      await request(app.getHttpServer())
+        .post(`/tali/conversations/${CONVERSATION}/${action}`)
+        .send(body)
+        .expect(400);
+
+      expect(stream.prepareMessage).not.toHaveBeenCalled();
+      expect(stream.prepareRegenerate).not.toHaveBeenCalled();
     });
 
     it("lists with a valid limit, turned into a number", async () => {

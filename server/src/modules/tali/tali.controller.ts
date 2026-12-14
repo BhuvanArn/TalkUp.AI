@@ -47,6 +47,7 @@ import {
 } from "./dto/conversationResponse.dto";
 import { ListConversationsQueryDto } from "./dto/listConversationsQuery.dto";
 import { PostMessageDto } from "./dto/postMessage.dto";
+import { RegenerateDto } from "./dto/regenerate.dto";
 import { TaliConversationsService } from "./tali-conversations.service";
 import { TaliStreamService } from "./tali-stream.service";
 import { TaliThrottlerFilter } from "./tali-throttler.filter";
@@ -62,7 +63,7 @@ const SSE_EVENTS = [
   '- `tool.end` — `{"callId","ok"}`: `ok` is false when the read failed (not found, unavailable);',
   '- `text.delta` — `{"text"}`: the next piece of the reply;',
   '- `message.end` — `{"status":"complete","usage":{"in","out"}}`;',
-  '- `error` — `{"code"}`: `tali.upstream_error`, `tali.rate_limited`, `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
+  '- `error` — `{"code"}`: `tali.upstream_error`, `tali.truncated` (the answer reached its length cap; the text received is kept), `tali.rate_limited`, `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
   "",
   "A `: ping` comment is sent every 15 s. To stop the reply, abort the request: what was received is kept with the status `stopped`.",
   "Errors found before the stream starts are plain HTTP errors, `{statusCode, code, message}`.",
@@ -143,7 +144,10 @@ export class TaliController {
       "Retrieve one conversation with its 100 most recent messages, oldest first.",
   })
   @ApiOkResponse({ description: "The conversation.", type: ConversationDto })
-  @ApiBadRequestResponse({ description: "Badly formatted conversation id." })
+  @ApiBadRequestResponse({
+    description:
+      "Badly formatted conversation id, or a body field that is badly formatted or unknown.",
+  })
   @ApiNotFoundResponse({
     description:
       "Conversation missing or owned by someone else (`tali.not_found`).",
@@ -280,14 +284,16 @@ export class TaliController {
   @ApiServiceUnavailableResponse({
     description: "Redis or the model is unavailable (`tali.unavailable`).",
   })
+  @UsePipes(new PostValidationPipe())
   @HttpCode(HttpStatus.OK)
   @Post("conversations/:id/regenerate")
   async regenerate(
     @UserId() userId: string,
     @ParamId() id: string,
+    @Body() body: RegenerateDto,
     @Res() res: Response,
   ): Promise<void> {
-    const run = await this.stream.prepareRegenerate(userId, id);
+    const run = await this.stream.prepareRegenerate(userId, id, body);
     await this.stream.stream(run, res);
   }
 }

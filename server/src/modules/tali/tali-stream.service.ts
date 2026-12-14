@@ -18,9 +18,11 @@ import {
   TaliContextService,
 } from "./context/tali-context.service";
 import { PostMessageDto } from "./dto/postMessage.dto";
+import { RegenerateDto } from "./dto/regenerate.dto";
 import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import {
+  describeProviderError,
   isMalformedToolCall,
   TaliLlmMessage,
   TaliLlmService,
@@ -34,9 +36,11 @@ import {
 import {
   buildTaliMessages,
   countPromptChars,
+  TALI_ANSWER_NOW,
   taliToolError,
 } from "./tali-prompt";
 import { TaliSseWriter } from "./tali-sse";
+import { resolveTaliTimeZone } from "./tali-time";
 import {
   estimateTokens,
   TALI_MAX_TOOL_CALLS_PER_ROUND,
@@ -67,6 +71,8 @@ export interface TaliRun {
   assistantMessageId: string;
   message: string;
   context: TaliContextRef[];
+  /** The user's IANA time zone, checked: dates are written in it. */
+  timeZone: string;
   /**
    * When the conversation's lock was taken. The cut-off counts from here, not
    * from the start of the stream, so the lock always outlives the reply.
@@ -172,6 +178,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         assistantMessageId,
         message: dto.message,
         context,
+        timeZone: resolveTaliTimeZone(dto.timeZone),
         lockedAt,
       };
     } catch (error) {
@@ -188,6 +195,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
   async prepareRegenerate(
     userId: string,
     conversationId: string,
+    dto: RegenerateDto = {},
   ): Promise<TaliRun> {
     const assistantMessageId = uuidv7();
     const { lockedAt } = await this.admit(
@@ -221,6 +229,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         assistantMessageId,
         message: lastUser.content,
         context: normalizeTaliContext(lastUser.context),
+        timeZone: resolveTaliTimeZone(dto.timeZone),
         lockedAt,
       };
     } catch (error) {
@@ -332,7 +341,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
       }
       // The reads take no signal: an abort stops waiting for them.
       const outcome = await unlessAborted(abort.signal, () =>
-        this.tools.execute(run.userId, call),
+        this.tools.execute(run.userId, call, run.timeZone),
       );
       if (!outcome) break;
 
@@ -413,6 +422,8 @@ export class TaliStreamService implements BeforeApplicationShutdown {
       round = null;
     };
     let toolRounds = 0;
+    // Whether the last round stopped at the output cap.
+    let truncated = false;
     let llmStarted = false;
     let skipped = 0;
     let failure: TaliErrorCode | null = null;
@@ -441,7 +452,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         // Neither read takes a signal: an abort (stop, cut-off, shutdown)
         // skips them or stops waiting for them.
         const resolved = await unlessAborted(abort.signal, () =>
-          this.context.resolve(run.userId, run.context),
+          this.context.resolve(run.userId, run.context, run.timeZone),
         );
         skipped = resolved?.skipped.length ?? 0;
         for (const ref of resolved?.skipped ?? []) {
@@ -460,6 +471,8 @@ export class TaliStreamService implements BeforeApplicationShutdown {
             blocks: resolved.blocks,
             history,
             message: run.message,
+            now: new Date(),
+            timeZone: run.timeZone,
           });
 
           llmStarted = true;
@@ -468,37 +481,48 @@ export class TaliStreamService implements BeforeApplicationShutdown {
           // Set when the model botched a tool call: the next call, the last,
           // goes without tools and can only answer.
           let forceAnswer = false;
-          // Set when that call continues the text the botched round streamed.
-          let continuing = false;
-          // The botched round's calls are dropped. Its text was streamed and
-          // stays: it goes back to the model as the start of its answer, with
-          // no instruction, so the last call carries on from it instead of
-          // starting the answer again.
+          // The text the botched round streamed, which the last call
+          // continues. Its calls are dropped; its text stays: it goes back to
+          // the model as the start of its answer, so the last call carries on
+          // from it instead of starting the answer again.
+          let continuation = "";
           const answerWithoutTools = (partial: string) => {
-            if (partial) {
-              messages.push({ role: "assistant", content: partial });
-              continuing = true;
-            }
+            continuation = partial;
             forceAnswer = true;
           };
           for (;;) {
             const offerTools =
               !forceAnswer && toolRounds < TALI_MAX_TOOL_ROUNDS;
+            const continuing = Boolean(continuation);
+            // A copy: the conversation grows after the round. The call
+            // without tools is told to answer in text: without that,
+            // gpt-oss still writes a tool call, which Groq refuses. The
+            // continued text comes after the instruction, last.
+            const request: TaliLlmMessage[] = offerTools
+              ? [...messages]
+              : [
+                  ...messages,
+                  { role: "system", content: TALI_ANSWER_NOW },
+                  ...(continuing
+                    ? [{ role: "assistant" as const, content: continuation }]
+                    : []),
+                ];
             round = {
-              promptChars: countPromptChars(messages),
+              promptChars: countPromptChars(request),
               outChars: 0,
               usage: null,
             };
             let roundText = "";
             let calls: TaliLlmToolCall[] = [];
+            truncated = false;
             try {
-              // A copy: the conversation grows after the round.
               for await (const event of this.llm.stream(
-                [...messages],
+                request,
                 abort.signal,
                 offerTools ? TALI_TOOLS : undefined,
               )) {
                 if (event.usage) round.usage = event.usage;
+                if (event.truncated) truncated = true;
                 if (event.text) {
                   // Text of an earlier round stays; a new round starts a new
                   // paragraph, unless it continues the botched round's text.
@@ -531,8 +555,10 @@ export class TaliStreamService implements BeforeApplicationShutdown {
               // sent its usage.
               if (round.usage) settleRound();
               else round = null;
+              // The provider's reason, without the call it refused.
               this.logger.warn(
-                "Tali tool call refused by the provider; answering without tools",
+                "Tali tool call refused by the provider; answering without tools: " +
+                  describeProviderError(error),
               );
               answerWithoutTools(roundText);
               continue;
@@ -565,9 +591,11 @@ export class TaliStreamService implements BeforeApplicationShutdown {
             }
             if (abort.signal.aborted) break;
           }
-          // The model spent its whole output on reasoning or tools, or sent
-          // nothing.
-          if (!abort.signal.aborted && !text) {
+          // The answer reached the output cap: its text is kept, but it is
+          // not complete. Otherwise, the model sent nothing.
+          if (!abort.signal.aborted && truncated) {
+            failure = TALI_ERROR.TRUNCATED;
+          } else if (!abort.signal.aborted && !text) {
             failure = TALI_ERROR.UPSTREAM_ERROR;
           }
         }
@@ -580,8 +608,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
               ? TALI_ERROR.RATE_LIMITED
               : TALI_ERROR.UPSTREAM_ERROR;
           this.logger.warn(
-            `Tali stream failed: ${(error as Error).name}` +
-              (upstreamStatus ? ` (upstream status ${upstreamStatus})` : ""),
+            `Tali stream failed: ${describeProviderError(error)}`,
           );
         }
       }
@@ -600,10 +627,15 @@ export class TaliStreamService implements BeforeApplicationShutdown {
 
       // The provider's usage whenever it sent one, whatever the outcome: that
       // is what was billed. Otherwise an estimate of what was sent and
-      // produced. A round cut by an error or an abort counts too.
+      // produced. A round cut by an error or an abort counts too. A real
+      // usage is always charged; an estimate is not when the reply failed
+      // without producing any text. What is stored on the reply is what is
+      // debited, by the same rule: zero when nothing is.
       settleRound();
-      const realUsage = spent.real;
-      if (llmStarted) {
+      const charged =
+        llmStarted &&
+        (spent.real || status !== TaliMessageStatus.ERROR || Boolean(text));
+      if (charged) {
         tokensIn = spent.in;
         tokensOut = spent.out;
       }
@@ -623,12 +655,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         code = persistError;
       }
 
-      // A real usage is always charged. An estimate is not when the reply
-      // failed without producing any text.
-      if (
-        llmStarted &&
-        (realUsage || status !== TaliMessageStatus.ERROR || text)
-      ) {
+      if (charged) {
         try {
           await this.budget.add(run.userId, tokensIn + tokensOut);
         } catch (error) {

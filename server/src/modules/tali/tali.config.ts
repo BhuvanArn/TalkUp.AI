@@ -49,8 +49,16 @@ export const TALI_PING_INTERVAL_MS = 15_000;
 /** Timeout of one request to Groq. */
 export const TALI_GROQ_TIMEOUT_MS = 60_000;
 
-/** Cap on a reply. gpt-oss spends its reasoning tokens out of it too. */
-export const TALI_MAX_OUTPUT_TOKENS = 1500;
+/**
+ * Output cap of each call to the model. gpt-oss spends its reasoning tokens
+ * out of it too: at 1 500, answers with a table or STAR examples (1 150 to
+ * 1 600 tokens with `reasoning_effort: "low"`, smoke of PR #252) were cut mid
+ * sentence. 4 096 leaves more than twice that. Only what is produced is
+ * billed and debited, so a higher cap costs nothing on short answers; a
+ * message stays bounded by 5 calls (§9). An answer that still reaches it ends
+ * in `tali.truncated`, its text kept.
+ */
+export const TALI_MAX_OUTPUT_TOKENS = 4096;
 
 /** Estimated tokens of earlier messages sent back with each message. */
 export const TALI_HISTORY_TOKEN_BUDGET = 6000;

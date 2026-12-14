@@ -26,12 +26,15 @@ export type TaliLlmMessage =
   | { role: "tool"; tool_call_id: string; content: string };
 
 /**
- * A piece of the reply, the real token usage sent with the last chunk, or —
- * once the round is over — the tools the model asked for.
+ * A piece of the reply, the real token usage sent with the last chunk, the
+ * fact that the round hit the output cap, or — once the round is over — the
+ * tools the model asked for.
  */
 export interface TaliLlmEvent {
   text?: string;
   usage?: { in: number; out: number };
+  /** `finish_reason: "length"`: the round stopped at the output cap. */
+  truncated?: boolean;
   toolCalls?: TaliLlmToolCall[];
 }
 
@@ -56,6 +59,51 @@ export const isMalformedToolCall = (error: unknown): boolean => {
   ].some(
     (value) => typeof value === "string" && value.includes(TOOL_USE_FAILED),
   );
+};
+
+/** Text between quotes, which may echo the model's arguments. */
+const QUOTED = /"[^"]*"|'[^']*'/g;
+const PROVIDER_MESSAGE_MAX_CHARS = 200;
+
+/**
+ * What the logs may say of a provider error: its HTTP status, type, code and
+ * message, the message without anything between quotes and cut at 200
+ * characters. Never the arguments or the text the model wrote
+ * (`failed_generation`), never the user's content.
+ */
+export const describeProviderError = (error: unknown): string => {
+  if (!error || typeof error !== "object") return "unknown";
+  const failure = error as {
+    name?: unknown;
+    status?: unknown;
+    providerError?: unknown;
+    error?: {
+      type?: unknown;
+      code?: unknown;
+      message?: unknown;
+      error?: { type?: unknown; code?: unknown; message?: unknown };
+    };
+  };
+  // Before the stream the body is `{error: {…}}`; in it, the error itself.
+  const body = failure.error?.error ?? failure.error ?? {};
+  const fields: string[] = [];
+  if (typeof failure.name === "string") fields.push(failure.name);
+  if (typeof failure.status === "number") {
+    fields.push(`status=${failure.status}`);
+  }
+  if (typeof body.type === "string") fields.push(`type=${body.type}`);
+  const code =
+    typeof body.code === "string" ? body.code : failure.providerError;
+  if (typeof code === "string")
+    fields.push(`code=${code.replace(QUOTED, '"…"').slice(0, 60)}`);
+  if (typeof body.message === "string") {
+    const message = body.message
+      .replace(QUOTED, '"…"')
+      .replace(/\s+/g, " ")
+      .slice(0, PROVIDER_MESSAGE_MAX_CHARS);
+    fields.push(`message=${JSON.stringify(message)}`);
+  }
+  return fields.join(" ") || "unknown";
 };
 
 /** Tool calls arrive in pieces, keyed by their index in the round. */
@@ -88,7 +136,9 @@ export class TaliLlmService {
    *
    * With `tools`, the model may end the round with tool calls instead of, or
    * after, some text: they are put together from their streamed pieces and
-   * yielded once, when the stream ends. Without `tools` it can only answer.
+   * yielded once, when the stream ends. Without `tools` it is meant to answer:
+   * `gpt-oss` may still write a call (even to a tool it was never offered),
+   * which Groq refuses, so the caller also tells it to answer in text.
    */
   async *stream(
     messages: TaliLlmMessage[],
@@ -123,7 +173,9 @@ export class TaliLlmService {
           { providerError: chunk.x_groq.error },
         );
       }
-      const delta = chunk.choices?.[0]?.delta;
+      const choice = chunk.choices?.[0];
+      if (choice?.finish_reason === "length") yield { truncated: true };
+      const delta = choice?.delta;
       const text = delta?.content;
       if (text) yield { text };
 

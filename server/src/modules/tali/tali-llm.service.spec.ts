@@ -1,6 +1,10 @@
 import { getGroqClient } from "@common/utils/groqExtraction";
 
-import { isMalformedToolCall, TaliLlmService } from "./tali-llm.service";
+import {
+  describeProviderError,
+  isMalformedToolCall,
+  TaliLlmService,
+} from "./tali-llm.service";
 
 const mockCreate = jest.fn();
 
@@ -62,7 +66,7 @@ describe("TaliLlmService", () => {
     expect(getGroqClient().chat.completions.create).toBe(mockCreate);
   });
 
-  it("asks for a stream, capped at 1 500 tokens, with low reasoning effort, a 60 s timeout and one retry", async () => {
+  it("asks for a stream, capped at 4 096 tokens, with low reasoning effort, a 60 s timeout and one retry", async () => {
     mockCreate.mockResolvedValue(chunks());
     const controller = new AbortController();
 
@@ -73,7 +77,7 @@ describe("TaliLlmService", () => {
       model: "openai/gpt-oss-120b",
       messages: [{ role: "user", content: "Hi" }],
       stream: true,
-      max_completion_tokens: 1500,
+      max_completion_tokens: 4096,
       reasoning_effort: "low",
     });
     expect(options).toEqual({
@@ -273,6 +277,93 @@ describe("TaliLlmService", () => {
     ["a string", "tool_use_failed", false],
   ])("isMalformedToolCall: %s", (_label, error, expected) => {
     expect(isMalformedToolCall(error)).toBe(expected);
+  });
+
+  it("says when a round stopped at the output cap", async () => {
+    mockCreate.mockResolvedValue(
+      chunks(
+        { choices: [{ delta: { content: "Cut mid" } }] },
+        { choices: [{ delta: {}, finish_reason: "length" }] },
+      ),
+    );
+
+    expect(await collect(service)).toEqual([
+      { text: "Cut mid" },
+      { truncated: true },
+    ]);
+  });
+
+  it("says nothing of a round that stopped on its own", async () => {
+    mockCreate.mockResolvedValue(
+      chunks(
+        { choices: [{ delta: { content: "Done." } }] },
+        { choices: [{ delta: {}, finish_reason: "stop" }] },
+      ),
+    );
+
+    expect(await collect(service)).toEqual([{ text: "Done." }]);
+  });
+
+  describe("describeProviderError", () => {
+    it("gives the status, type, code and message of a 400, never the refused call", () => {
+      const error = Object.assign(new Error("400"), {
+        name: "BadRequestError",
+        status: 400,
+        error: {
+          error: {
+            message:
+              'Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of "sent", got "en cours"]',
+            type: "invalid_request_error",
+            code: "tool_use_failed",
+            failed_generation:
+              '{"name":"list_applications","arguments":{"status":"en cours"}}',
+          },
+        },
+      });
+
+      const out = describeProviderError(error);
+
+      expect(out).toBe(
+        'BadRequestError status=400 type=invalid_request_error code=tool_use_failed message="Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of \\"…\\", got \\"…\\"]"',
+      );
+      expect(out).not.toContain("en cours");
+      expect(out).not.toContain("arguments");
+    });
+
+    it("reads an error event of the stream, and a chunk's reason", () => {
+      expect(
+        describeProviderError(
+          Object.assign(new Error(), {
+            name: "Error",
+            error: { type: "invalid_request_error", code: "tool_use_failed" },
+          }),
+        ),
+      ).toBe("Error type=invalid_request_error code=tool_use_failed");
+      expect(
+        describeProviderError(
+          Object.assign(new Error("The provider stopped the stream early."), {
+            providerError: "tool_use_failed",
+          }),
+        ),
+      ).toBe("Error code=tool_use_failed");
+    });
+
+    it("cuts a long message", () => {
+      const out = describeProviderError({
+        status: 500,
+        error: { error: { message: "x".repeat(500) } },
+      });
+
+      expect(out).toBe(`status=500 message="${"x".repeat(200)}"`);
+    });
+
+    it.each([
+      ["nothing", null],
+      ["a string", "boom"],
+      ["an empty object", {}],
+    ])("says unknown for %s", (_label, error) => {
+      expect(describeProviderError(error)).toBe("unknown");
+    });
   });
 
   it("lets a request error through", async () => {

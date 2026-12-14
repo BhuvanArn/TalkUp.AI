@@ -6,12 +6,18 @@ meta {
 
 post {
   url: {{host}}/tali/conversations/:id/regenerate
-  body: none
+  body: json
   auth: inherit
 }
 
 params:path {
   id: 019ac5a6-ada7-7a96-9a38-23819f37ab90
+}
+
+body:json {
+  {
+    "timeZone": "Europe/Paris"
+  }
 }
 
 settings {
@@ -20,7 +26,9 @@ settings {
 }
 
 docs {
-  Answers the last `user` message of the conversation again. No body.
+  Answers the last `user` message of the conversation again. The body is
+  optional: `timeZone`, the user's IANA time zone, as for `post message`
+  (`Europe/Paris` when absent or unknown). Any other field answers 400.
 
   Everything after that message (the previous reply and its `tool` messages)
   is deleted first: no versions are kept. The context stored with the message

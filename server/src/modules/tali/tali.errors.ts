@@ -20,6 +20,8 @@ export const TALI_ERROR = {
   TIMEOUT: "tali.timeout", // (lot 2b)
   CONVERSATION_DELETED: "tali.conversation_deleted", // (lot 2b)
   SHUTDOWN: "tali.shutdown", // (lot 2b)
+  // The answer reached the output cap: its text is kept (lot 4).
+  TRUNCATED: "tali.truncated",
 } as const;
 
 export type TaliErrorCode = (typeof TALI_ERROR)[keyof typeof TALI_ERROR];

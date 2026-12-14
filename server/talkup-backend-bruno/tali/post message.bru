@@ -25,7 +25,8 @@ body:json {
       {
         "kind": "cv"
       }
-    ]
+    ],
+    "timeZone": "Europe/Paris"
   }
 }
 
@@ -46,6 +47,11 @@ docs {
     **Identifiers only** — the server reloads the data under the caller's
     ownership. Send it again with every message: the server keeps no context
     between messages.
+  - `timeZone` (optional): the user's IANA time zone, as the browser reports
+    it (`Intl.DateTimeFormat().resolvedOptions().timeZone`). Tali is told
+    today's date and time in it, and every date it reads (agenda,
+    applications) is written in it, with its offset. A name that is not one
+    answers 400; one the server does not know, or none, means `Europe/Paris`.
 
   | kind | id | Tali reads |
   |---|---|---|
@@ -104,7 +110,9 @@ docs {
     every call to the model, tool rounds included: the provider's figures when
     it sent them, an estimate otherwise.
   - `error` closes a reply that failed; no `message.end` follows. Codes:
-    `tali.upstream_error`, `tali.rate_limited` (the model's own limit),
+    `tali.upstream_error`, `tali.truncated` (the answer reached its length
+    cap: the text received is kept, and stored), `tali.rate_limited` (the
+    model's own limit),
     `tali.timeout` (cut 90 s after the request was admitted),
     `tali.conversation_deleted`, `tali.shutdown`, `tali.unavailable`.
   - A `: ping` comment is sent every 15 s.

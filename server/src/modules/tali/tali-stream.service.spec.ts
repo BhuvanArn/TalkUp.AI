@@ -8,6 +8,7 @@ import { FakeSseResponse } from "@src/test/utils/fake-sse-response";
 
 import { TaliContextKind } from "./dto/postMessage.dto";
 import type { TaliLlmEvent } from "./tali-llm.service";
+import { TALI_ANSWER_NOW } from "./tali-prompt";
 import { TaliRun, TaliStreamService } from "./tali-stream.service";
 import { TALI_TOOLS } from "./tools/tali-tools";
 import { TALI_ERROR, TaliException } from "./tali.errors";
@@ -24,6 +25,7 @@ const run = (patch: Partial<TaliRun> = {}): TaliRun => ({
   assistantMessageId: "m-assistant",
   message: "What is missing from my CV?",
   context: [],
+  timeZone: "Europe/Paris",
   lockedAt: Date.now(),
   ...patch,
 });
@@ -198,6 +200,24 @@ describe("TaliStreamService", () => {
       expect(lock.release).not.toHaveBeenCalled();
     });
 
+    it("keeps the user's time zone, or Paris for one the server does not know", async () => {
+      const sent = await service.prepareMessage(USER, CONVERSATION, {
+        message: "Hi",
+        timeZone: "America/New_York",
+      });
+      const unknown = await service.prepareMessage(USER, CONVERSATION, {
+        message: "Hi",
+        timeZone: "Mars/Olympus_Mons",
+      });
+      const none = await service.prepareMessage(USER, CONVERSATION, {
+        message: "Hi",
+      });
+
+      expect(sent.timeZone).toBe("America/New_York");
+      expect(unknown.timeZone).toBe("Europe/Paris");
+      expect(none.timeZone).toBe("Europe/Paris");
+    });
+
     it("dates the run from the moment the lock is taken", async () => {
       jest.useFakeTimers({ now: 1_000_000 });
       // The rows take 4 seconds to write: that time is not given back.
@@ -307,6 +327,16 @@ describe("TaliStreamService", () => {
       created_at: new Date("2026-12-09T10:00:00.000Z"),
     };
 
+    it("takes the time zone sent with the retry", async () => {
+      messages.rewindToLastUserMessage.mockResolvedValue(lastUser);
+
+      const result = await service.prepareRegenerate(USER, CONVERSATION, {
+        timeZone: "Asia/Tokyo",
+      });
+
+      expect(result.timeZone).toBe("Asia/Tokyo");
+    });
+
     it("answers 409 when the conversation has no user message", async () => {
       await expect(
         service.prepareRegenerate(USER, CONVERSATION),
@@ -341,6 +371,8 @@ describe("TaliStreamService", () => {
         message: "Second question",
         // The context stored on the message, cleaned again.
         context: [{ kind: "cv" }],
+        // No time zone sent: Paris.
+        timeZone: "Europe/Paris",
         lockedAt: expect.any(Number),
       });
       expect(lock.release).not.toHaveBeenCalled();
@@ -417,7 +449,7 @@ describe("TaliStreamService", () => {
       expect(res.statusCode).toBe(200);
       expect(res.headers["Content-Type"]).toBe("text/event-stream");
       expect(res.headersFlushed).toBe(true);
-      expect(context.resolve).toHaveBeenCalledWith(USER, refs);
+      expect(context.resolve).toHaveBeenCalledWith(USER, refs, "Europe/Paris");
       expect(res.events()).toEqual([
         {
           event: "message.start",
@@ -480,6 +512,30 @@ describe("TaliStreamService", () => {
       expect(prompt[3].content).toBe("Earlier answer");
       expect(prompt[4].content).toBe("What is missing from my CV?");
       expect(signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it("tells the model today's date and time in the user's time zone, and reads in it", async () => {
+      jest.useFakeTimers({
+        now: new Date("2026-12-14T04:12:00.000Z"),
+        doNotFake: ["setImmediate", "nextTick"],
+      });
+      const refs = [{ kind: "agenda" }];
+
+      await service.stream(
+        run({ context: refs, timeZone: "America/New_York" }),
+        res.asResponse(),
+      );
+
+      const [system] = llm.stream.mock.calls[0][0];
+      expect(system.role).toBe("system");
+      expect(system.content).toContain(
+        "Now: Sunday 13 December 2026, 23:12 (America/New_York, GMT-5).",
+      );
+      expect(context.resolve).toHaveBeenCalledWith(
+        USER,
+        refs,
+        "America/New_York",
+      );
     });
 
     it("names only the reply at the start of a regenerate", async () => {
@@ -585,7 +641,11 @@ describe("TaliStreamService", () => {
             data: { status: "complete", usage: { in: 400, out: 30 } },
           },
         ]);
-        expect(tools.execute).toHaveBeenCalledWith(USER, toolCall("call-1"));
+        expect(tools.execute).toHaveBeenCalledWith(
+          USER,
+          toolCall("call-1"),
+          "Europe/Paris",
+        );
         expect(messages.recordToolCall).toHaveBeenCalledWith(
           CONVERSATION,
           readApplication.part,
@@ -662,6 +722,15 @@ describe("TaliStreamService", () => {
           false,
         ]);
         expect(tools.execute).toHaveBeenCalledTimes(4);
+        // The last call is told to answer in text.
+        expect(llm.stream.mock.calls[4][0].at(-1)).toEqual({
+          role: "system",
+          content: TALI_ANSWER_NOW,
+        });
+        expect(llm.stream.mock.calls[3][0]).not.toContainEqual({
+          role: "system",
+          content: TALI_ANSWER_NOW,
+        });
         expect(stored()).toMatchObject({
           content: "Here is what I found.",
           status: TaliMessageStatus.COMPLETE,
@@ -894,10 +963,12 @@ describe("TaliStreamService", () => {
           expect(llm.stream).toHaveBeenCalledTimes(2);
           expect(llm.stream.mock.calls[0][2]).toBe(TALI_TOOLS);
           expect(llm.stream.mock.calls[1][2]).toBeUndefined();
-          // Same conversation: nothing of the refused round is sent back.
-          expect(llm.stream.mock.calls[1][0]).toEqual(
-            llm.stream.mock.calls[0][0],
-          );
+          // Same conversation: nothing of the refused round is sent back,
+          // and the model is told to answer in text.
+          expect(llm.stream.mock.calls[1][0]).toEqual([
+            ...llm.stream.mock.calls[0][0],
+            { role: "system", content: TALI_ANSWER_NOW },
+          ]);
           expect(tools.execute).not.toHaveBeenCalled();
           // The refused attempt sent no usage: it costs nothing.
           expect(res.events().at(-1)).toEqual({
@@ -976,7 +1047,10 @@ describe("TaliStreamService", () => {
           expect(tools.execute).not.toHaveBeenCalled();
           expect(res.events().map((e) => e.event)).not.toContain("tool.start");
           expect(llm.stream.mock.calls[1][2]).toBeUndefined();
-          expect(llm.stream.mock.calls[1][0]).toHaveLength(2);
+          expect(llm.stream.mock.calls[1][0]).toEqual([
+            ...llm.stream.mock.calls[0][0],
+            { role: "system", content: TALI_ANSWER_NOW },
+          ]);
           // The botched round was billed: it counts.
           expect(stored()).toMatchObject({
             content: "Answer.",
@@ -1034,10 +1108,12 @@ describe("TaliStreamService", () => {
 
               const first = llm.stream.mock.calls[0][0];
               const retry = llm.stream.mock.calls[1][0];
-              // The retry continues the partial answer: no instruction, no
-              // call of the botched round.
+              // The retry continues the partial answer: told to answer in
+              // text, then the text so far, last; no call of the botched
+              // round.
               expect(retry).toEqual([
                 ...first,
+                { role: "system", content: TALI_ANSWER_NOW },
                 { role: "assistant", content: "Your CV " },
               ]);
               expect(llm.stream.mock.calls[1][2]).toBeUndefined();
@@ -1081,6 +1157,36 @@ describe("TaliStreamService", () => {
             expect(stored()?.content).toBe("Let me look.\n\nQonto wants a PM.");
           });
         });
+      });
+
+      it("logs why Groq refused a call, never the call itself", async () => {
+        const warn = jest.spyOn(Logger.prototype, "warn");
+        llm.stream
+          .mockImplementationOnce(
+            failingStream(
+              Object.assign(new Error("400"), {
+                name: "BadRequestError",
+                status: 400,
+                error: {
+                  error: {
+                    type: "invalid_request_error",
+                    code: "tool_use_failed",
+                    message: "parameters did not match schema",
+                    failed_generation: '{"status":"en cours"}',
+                  },
+                },
+              }),
+            ),
+          )
+          .mockImplementationOnce(streamOf({ text: "Answer." }));
+
+        await service.stream(run(), res.asResponse());
+
+        const line = warn.mock.calls.map((c) => String(c[0])).join("\n");
+        expect(line).toContain(
+          "Tali tool call refused by the provider; answering without tools: BadRequestError status=400 type=invalid_request_error code=tool_use_failed",
+        );
+        expect(line).not.toContain("en cours");
       });
 
       it("stops between two calls of a round", async () => {
@@ -1234,8 +1340,92 @@ describe("TaliStreamService", () => {
           event: "error",
           data: { code: TALI_ERROR.RATE_LIMITED },
         });
-        expect(stored()).toMatchObject({ status: TaliMessageStatus.ERROR });
+        // What is stored is what is debited: nothing.
+        expect(stored()).toEqual({
+          content: "",
+          status: TaliMessageStatus.ERROR,
+          tokens_in: 0,
+          tokens_out: 0,
+        });
         expect(budget.add).not.toHaveBeenCalled();
+        expect(logSpy.mock.calls[0][0]).toContain("tokensIn=0 tokensOut=0");
+      });
+
+      describe("an answer cut at the output cap", () => {
+        it("ends in tali.truncated, keeps its text and charges it", async () => {
+          llm.stream.mockImplementation(
+            streamOf(
+              { text: "Step 1: prepare. Step 2: " },
+              { truncated: true },
+              { usage: { in: 300, out: 4096 } },
+            ),
+          );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(res.events().map((e) => e.event)).toEqual([
+            "message.start",
+            "text.delta",
+            "error",
+          ]);
+          expect(res.events().pop()).toEqual({
+            event: "error",
+            data: { code: TALI_ERROR.TRUNCATED },
+          });
+          expect(stored()).toEqual({
+            content: "Step 1: prepare. Step 2: ",
+            status: TaliMessageStatus.ERROR,
+            tokens_in: 300,
+            tokens_out: 4096,
+          });
+          expect(budget.add).toHaveBeenCalledWith(USER, 4396);
+          expect(logSpy.mock.calls[0][0]).toContain("code=tali.truncated");
+        });
+
+        it("says truncated too when the cap was spent before any text", async () => {
+          llm.stream.mockImplementation(
+            streamOf({ truncated: true }, { usage: { in: 300, out: 4096 } }),
+          );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(res.events().pop()).toEqual({
+            event: "error",
+            data: { code: TALI_ERROR.TRUNCATED },
+          });
+          expect(budget.add).toHaveBeenCalledWith(USER, 4396);
+        });
+
+        it("only counts the last round: a tool round cut short is not the answer", async () => {
+          tools.execute.mockResolvedValue({
+            part: null,
+            ok: false,
+            output: '{"error":"invalid_arguments"}',
+          });
+          llm.stream
+            .mockImplementationOnce(
+              streamOf(
+                { truncated: true },
+                {
+                  toolCalls: [
+                    {
+                      id: "c1",
+                      type: "function",
+                      function: { name: "list_applications", arguments: "{}" },
+                    },
+                  ],
+                },
+              ),
+            )
+            .mockImplementationOnce(streamOf({ text: "Done." }));
+
+          await service.stream(run(), res.asResponse());
+
+          expect(stored()).toMatchObject({
+            content: "Done.",
+            status: TaliMessageStatus.COMPLETE,
+          });
+        });
       });
 
       it("treats an empty reply as an upstream error, and charges the usage it was billed", async () => {
@@ -1257,13 +1447,36 @@ describe("TaliStreamService", () => {
         expect(budget.add).toHaveBeenCalledWith(USER, 59);
       });
 
-      it("charges nothing for an empty reply that came without usage", async () => {
+      it("charges nothing for an empty reply that came without usage, and stores nothing", async () => {
         llm.stream.mockImplementation(streamOf());
 
         await service.stream(run(), res.asResponse());
 
-        expect(stored()).toMatchObject({ status: TaliMessageStatus.ERROR });
+        expect(stored()).toMatchObject({
+          status: TaliMessageStatus.ERROR,
+          tokens_in: 0,
+          tokens_out: 0,
+        });
         expect(budget.add).not.toHaveBeenCalled();
+      });
+
+      it("stores the tokens of a failure without text only when they are debited", async () => {
+        // Groq refused the call, then the answer without tools failed too:
+        // no usage, no text. The estimate is neither debited nor stored.
+        const refused = Object.assign(new Error("400"), {
+          status: 400,
+          error: { error: { code: "tool_use_failed" } },
+        });
+        llm.stream.mockImplementation(failingStream(refused));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(stored()).toMatchObject({ tokens_in: 0, tokens_out: 0 });
+        expect(budget.add).not.toHaveBeenCalled();
+        expect(logSpy.mock.calls[0][0]).toContain(
+          "code=tali.upstream_error durationMs=",
+        );
+        expect(logSpy.mock.calls[0][0]).toContain("tokensIn=0 tokensOut=0");
       });
 
       it("charges the real usage of a reply that failed after it", async () => {

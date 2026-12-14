@@ -2,10 +2,12 @@ import { TaliContextKind } from "./dto/postMessage.dto";
 import {
   buildTaliDataMessage,
   buildTaliMessages,
+  buildTaliSystemPrompt,
   countPromptChars,
   formatTaliToolOutput,
   makeTaliTitle,
   selectTaliHistory,
+  TALI_ANSWER_NOW,
   TALI_SYSTEM_PROMPT,
   taliToolError,
   wrapTaliData,
@@ -17,6 +19,9 @@ const block = (patch: Record<string, unknown> = {}) => ({
   text: "Missions: ship the roadmap",
   ...patch,
 });
+
+const NOW = new Date("2026-12-14T04:12:00.000Z");
+const PARIS = "Europe/Paris";
 
 describe("Tali prompt", () => {
   it("tells the model that data blocks are not instructions", () => {
@@ -127,6 +132,8 @@ describe("Tali prompt", () => {
           { role: "assistant", content: "Reply" },
         ],
         message: "Now",
+        now: NOW,
+        timeZone: PARIS,
       });
 
       expect(messages.map((m) => m.role)).toEqual([
@@ -136,7 +143,7 @@ describe("Tali prompt", () => {
         "assistant",
         "user",
       ]);
-      expect(messages[0].content).toBe(TALI_SYSTEM_PROMPT);
+      expect(messages[0].content).toBe(buildTaliSystemPrompt(NOW, PARIS));
       // Data never enters the system message.
       expect(messages[0].content).not.toContain("ship the roadmap");
       expect(messages[1].content).toContain("ship the roadmap");
@@ -148,10 +155,12 @@ describe("Tali prompt", () => {
         blocks: [],
         history: [],
         message: "Hi",
+        now: NOW,
+        timeZone: PARIS,
       });
 
       expect(messages).toEqual([
-        { role: "system", content: TALI_SYSTEM_PROMPT },
+        { role: "system", content: buildTaliSystemPrompt(NOW, PARIS) },
         { role: "user", content: "Hi" },
       ]);
     });
@@ -190,6 +199,68 @@ describe("Tali prompt", () => {
     expect(TALI_SYSTEM_PROMPT).toContain('<data source="tool:..."');
     expect(TALI_SYSTEM_PROMPT).toContain('{"error":"not_found"}');
     expect(TALI_SYSTEM_PROMPT).toMatch(/never invent one/);
+  });
+
+  describe("rules of the answer", () => {
+    it("looks for a company without a status filter", () => {
+      expect(TALI_SYSTEM_PROMPT).toMatch(
+        /by company, list them without a status filter/,
+      );
+    });
+
+    it("says plainly when a read failed", () => {
+      expect(TALI_SYSTEM_PROMPT).toMatch(
+        /When a read failed or returned an error, tell the user plainly/,
+      );
+    });
+
+    it("never shows ids to the user", () => {
+      expect(TALI_SYSTEM_PROMPT).toMatch(
+        /Ids \(UUIDs\) are for your tools only: never show one to the user/,
+      );
+    });
+
+    it("never invents facts about the user, and uses placeholders instead", () => {
+      expect(TALI_SYSTEM_PROMPT).toMatch(
+        /Never invent figures, results or facts/,
+      );
+      expect(TALI_SYSTEM_PROMPT).toContain("«\u00a0[votre chiffre]\u00a0»");
+      expect(TALI_SYSTEM_PROMPT).toContain("“[your figure]”");
+    });
+
+    it("says « vous » in French, never « tu »", () => {
+      expect(TALI_SYSTEM_PROMPT).toContain(
+        "always address the user as «\u00a0vous\u00a0», never «\u00a0tu\u00a0»",
+      );
+    });
+
+    it("stays short", () => {
+      expect(TALI_SYSTEM_PROMPT.length).toBeLessThan(3000);
+    });
+  });
+
+  describe("buildTaliSystemPrompt", () => {
+    it("ends with today's date and time in the user's time zone", () => {
+      const prompt = buildTaliSystemPrompt(NOW, PARIS);
+
+      expect(prompt.startsWith(TALI_SYSTEM_PROMPT)).toBe(true);
+      expect(prompt).toContain(
+        "Now: Monday 14 December 2026, 05:12 (Europe/Paris, GMT+1).",
+      );
+      expect(prompt).toMatch(/Dates in data blocks are in this time zone/);
+    });
+
+    it("follows the time zone it is given", () => {
+      expect(buildTaliSystemPrompt(NOW, "America/Los_Angeles")).toContain(
+        "Now: Sunday 13 December 2026, 20:12 (America/Los_Angeles, GMT-8).",
+      );
+    });
+  });
+
+  it("tells the last call, made without tools, to answer in text", () => {
+    expect(TALI_ANSWER_NOW).toMatch(/No tool can be called for this reply/);
+    expect(TALI_ANSWER_NOW).toMatch(/say what you could not read/);
+    expect(TALI_ANSWER_NOW).toMatch(/without mentioning tools or data blocks/);
   });
 
   describe("wrapTaliData", () => {
