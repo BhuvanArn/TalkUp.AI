@@ -1,0 +1,146 @@
+import { ApiProperty, ApiSchema } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import {
+  IsArray,
+  IsDate,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+  ValidateNested,
+} from "class-validator";
+
+import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
+
+import {
+  PERSONA_IDS,
+  RecruiterPersonaId,
+} from "../../simulation/recruiter-personas";
+
+/** One answer of the candidate, as the verbal analyzer scored it. */
+@ApiSchema({ name: "SimulationAnswer" })
+export class SimulationAnswerDto {
+  @ApiProperty({ description: "What the candidate said." })
+  @IsString()
+  transcription: string;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  overallScore: number;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  clarityScore: number;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  politenessScore: number;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  vocabularyScore: number;
+
+  @ApiProperty({ type: [String], description: "Filler words found." })
+  @IsArray()
+  @IsString({ each: true })
+  fillers: string[];
+
+  @ApiProperty({ type: [String], description: "Verbal tics found." })
+  @IsArray()
+  @IsString({ each: true })
+  tics: string[];
+
+  @ApiProperty({ type: [String], description: "Advice on this answer." })
+  @IsArray()
+  @IsString({ each: true })
+  advice: string[];
+}
+
+@ApiSchema({ name: "SimulationAnalysis" })
+export class SimulationAnalysisDto {
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  overallScore: number;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  clarityScore: number;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  politenessScore: number;
+
+  @ApiProperty({ minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  vocabularyScore: number;
+
+  @ApiProperty({
+    type: [String],
+    description: "Advice on the whole simulation.",
+  })
+  @IsArray()
+  @IsString({ each: true })
+  summaryAdvice: string[];
+
+  @ApiProperty({ type: [SimulationAnswerDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SimulationAnswerDto)
+  answers: SimulationAnswerDto[];
+}
+
+@ApiSchema({ name: "ApplicationSimulation" })
+export class ApplicationSimulationDto {
+  @ApiProperty({ format: "uuid" })
+  @IsUUID()
+  interviewId: string;
+
+  @ApiProperty()
+  @IsDate()
+  createdAt: Date;
+
+  @ApiProperty({ enum: PERSONA_IDS })
+  @IsIn(PERSONA_IDS)
+  personaId: RecruiterPersonaId;
+
+  @ApiProperty({ enum: AiInterviewStatus })
+  @IsEnum(AiInterviewStatus)
+  status: AiInterviewStatus;
+
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description:
+      "Seconds between the creation and the end of the simulation; null while it has no end date.",
+  })
+  @IsInt()
+  durationSeconds: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: SimulationAnalysisDto,
+    description: "Verbal analysis; null when no answer was analyzed.",
+  })
+  @ValidateNested()
+  @Type(() => SimulationAnalysisDto)
+  analysis: SimulationAnalysisDto | null;
+}
