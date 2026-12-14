@@ -4,6 +4,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { AppModule } from "./app.module";
 
 import initSwagger from "@config/swagger.config";
+import { createCorsOriginCheck } from "@common/utils/corsOrigin";
 
 // dotenv
 import * as dotenv from "dotenv";
@@ -34,53 +35,15 @@ async function bootstrap() {
     app.use(cookieParser());
     app.setGlobalPrefix("v1/api");
 
-    const corsOrigin = process.env.CORS_ORIGIN;
-    const allowedOrigins =
-      corsOrigin === "*"
-        ? null
-        : new Set(
-            (corsOrigin ?? "")
-              .split(",")
-              .map((origin) => origin.trim())
-              .filter(Boolean),
-          );
-    const localhostPattern = /^localhost$|^127\.0\.0\.1$|^\[::1\]$/;
-    const vercelPreviewPattern = /^[a-zA-Z0-9-]+\.talk-up-ai\.vercel\.app$/;
-    /** Prod SPA + API share registrable domain; still list explicit origins + CORS_ORIGIN for others. */
-    const productionPattern = /^(api\.)?talkupai\.online$/;
+    const isAllowedOrigin = createCorsOriginCheck(process.env.CORS_ORIGIN);
 
     app.enableCors({
+      // A refused origin gets `false` (no CORS headers), not an error: an
+      // error here turns the preflight into a 500.
       origin: (
-        origin: string,
-        callback: (arg0: Error | null, arg1: boolean | undefined) => void,
-      ) => {
-        if (!origin) return callback(null, true);
-
-        if (corsOrigin === "*") return callback(null, true);
-
-        if (allowedOrigins?.has(origin)) return callback(null, true);
-
-        try {
-          const parsedOrigin = new URL(origin);
-          const hostname = parsedOrigin.hostname.toLowerCase();
-
-          if (localhostPattern.test(hostname)) {
-            return callback(null, true);
-          }
-
-          if (vercelPreviewPattern.test(hostname)) {
-            return callback(null, true);
-          }
-
-          if (productionPattern.test(hostname)) {
-            return callback(null, true);
-          }
-        } catch {
-          return callback(new Error("Invalid origin format"), false);
-        }
-
-        callback(new Error("Not allowed by CORS"), false);
-      },
+        origin: string | undefined,
+        callback: (err: Error | null, allow?: boolean) => void,
+      ) => callback(null, isAllowedOrigin(origin)),
       methods: process.env.CORS_METHODS ?? "GET,PUT,PATCH,POST,DELETE",
       allowedHeaders:
         process.env.CORS_ALLOWED_HEADERS ?? "Content-Type,Accept,Authorization",

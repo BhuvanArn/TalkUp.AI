@@ -1,0 +1,89 @@
+import { createCorsOriginCheck } from "./corsOrigin";
+
+describe("createCorsOriginCheck", () => {
+  const isAllowed = createCorsOriginCheck(undefined);
+
+  it("allows requests without an Origin header", () => {
+    expect(isAllowed(undefined)).toBe(true);
+    expect(isAllowed("")).toBe(true);
+  });
+
+  it("allows every origin when CORS_ORIGIN is *", () => {
+    const allowAll = createCorsOriginCheck("*");
+    expect(allowAll("https://evil.example.com")).toBe(true);
+    expect(allowAll("not a url")).toBe(true);
+  });
+
+  it("allows the exact origins listed in CORS_ORIGIN, trimmed", () => {
+    const check = createCorsOriginCheck(
+      " https://a.example.com , https://b.example.com:8443,, ",
+    );
+    expect(check("https://a.example.com")).toBe(true);
+    expect(check("https://b.example.com:8443")).toBe(true);
+    expect(check("https://b.example.com")).toBe(false);
+    expect(check("https://c.example.com")).toBe(false);
+  });
+
+  it.each([
+    "http://localhost:8080",
+    "http://localhost",
+    "http://127.0.0.1:5173",
+    "http://[::1]:3000",
+  ])("allows local origin %s", (origin) => {
+    expect(isAllowed(origin)).toBe(true);
+  });
+
+  it.each([
+    // talk-up-ai-dev branch URLs (staging and feature branches)
+    "https://talk-up-ai-dev-git-staging-talkups-projects-b87b95a0.vercel.app",
+    "https://talk-up-ai-dev-git-256-bug-cors-talkups-projects-b87b95a0.vercel.app",
+    // deployment URLs of both projects
+    "https://talk-up-ai-dev-a1b2c3d4e-talkups-projects-b87b95a0.vercel.app",
+    "https://talk-up-ai-a1b2c3d4e-talkups-projects-b87b95a0.vercel.app",
+    "https://talk-up-ai-prod-git-main-talkups-projects-b87b95a0.vercel.app",
+  ])("allows our team's Vercel origin %s", (origin) => {
+    expect(isAllowed(origin)).toBe(true);
+  });
+
+  it.each([
+    // another team, same project name
+    "https://talk-up-ai-dev-git-staging-other-team.vercel.app",
+    // our team suffix, but not under vercel.app
+    "https://talk-up-ai-dev-git-x-talkups-projects-b87b95a0.vercel.app.evil.com",
+    // suffix in a subdomain of another vercel.app host
+    "https://talk-up-ai-x-talkups-projects-b87b95a0.evil.vercel.app",
+    // another project of our team
+    "https://other-app-git-main-talkups-projects-b87b95a0.vercel.app",
+    // the old, never-matching pattern
+    "https://preview.talk-up-ai.vercel.app",
+    // plain http
+    "http://talk-up-ai-dev-git-staging-talkups-projects-b87b95a0.vercel.app",
+  ])("refuses Vercel-like origin %s", (origin) => {
+    expect(isAllowed(origin)).toBe(false);
+  });
+
+  it.each([
+    "https://talkupai.online",
+    "https://api.talkupai.online",
+    "https://staging-api.talkupai.online",
+    "https://TalkUpAI.online",
+  ])("allows production origin %s", (origin) => {
+    expect(isAllowed(origin)).toBe(true);
+  });
+
+  it.each([
+    "https://evil.talkupai.online",
+    "https://talkupai.online.evil.com",
+    "https://nottalkupai.online",
+  ])("refuses look-alike origin %s", (origin) => {
+    expect(isAllowed(origin)).toBe(false);
+  });
+
+  it.each(["null", "not a url", "://missing-scheme"])(
+    "refuses malformed origin %s without throwing",
+    (origin) => {
+      expect(() => isAllowed(origin)).not.toThrow();
+      expect(isAllowed(origin)).toBe(false);
+    },
+  );
+});
