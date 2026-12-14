@@ -193,6 +193,15 @@ export const TaliAddMenu = ({
     })
     .filter((g) => g.rows.length);
   const shownRows = groups.reduce((n, g) => n + g.rows.length, 0);
+  // Roving tab stop: the row last focused, else the first one, so the list
+  // can be reached and scrolled from the keyboard.
+  const rowKey = (s: TaliContextSource) => `${s.kind}:${s.id ?? ''}`;
+  const [focused, setFocused] = useState<string | null>(null);
+  const visibleKeys = groups.flatMap((g) => g.rows.map(rowKey));
+  const current =
+    focused && (visibleKeys.includes(focused) || focused === 'more')
+      ? focused
+      : visibleKeys[0];
   const hasApplications = items.some((i) => i.applicationId);
 
   const navItems = () =>
@@ -348,14 +357,15 @@ export const TaliAddMenu = ({
     const meta = metaOf(s);
     return (
       <button
-        key={`${s.kind}:${s.id ?? ''}`}
+        key={rowKey(s)}
         type="button"
         role="menuitemcheckbox"
         aria-checked={on}
         aria-disabled={dimmed || undefined}
         data-nav=""
-        tabIndex={-1}
+        tabIndex={rowKey(s) === current ? 0 : -1}
         onClick={() => toggle(s)}
+        onFocus={() => setFocused(rowKey(s))}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -466,20 +476,6 @@ export const TaliAddMenu = ({
   } else {
     body = (
       <>
-        {full && (
-          <p
-            role="status"
-            className={`${note} mb-1 rounded-button bg-surface-raised text-text-weak`}
-          >
-            <Icon
-              icon="info"
-              size="sm"
-              color="inherit"
-              className="mt-px shrink-0"
-            />
-            <span>{t('chat.sources.limit', { max })}</span>
-          </p>
-        )}
         {q && !shownRows && (
           <p className={note}>{t('chat.sources.noMatch', { query })}</p>
         )}
@@ -517,9 +513,10 @@ export const TaliAddMenu = ({
               type="button"
               role="menuitem"
               data-nav=""
-              tabIndex={-1}
+              tabIndex={current === 'more' ? 0 : -1}
               aria-busy={sources.isFetchingNextPage || undefined}
               onClick={more}
+              onFocus={() => setFocused('more')}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
@@ -607,6 +604,20 @@ export const TaliAddMenu = ({
             className="min-w-0 flex-1 bg-transparent text-body-m text-text outline-none placeholder:text-text-weakest max-sm:text-body-l"
           />
         </div>
+      )}
+      {full && items.length > 0 && (
+        <p
+          role="status"
+          className={`${note} mb-1 shrink-0 rounded-button bg-surface-raised text-text-weak`}
+        >
+          <Icon
+            icon="info"
+            size="sm"
+            color="inherit"
+            className="mt-px shrink-0"
+          />
+          <span>{t('chat.sources.limit', { max })}</span>
+        </p>
       )}
       <div className="min-h-0 overflow-y-auto">{body}</div>
     </div>
