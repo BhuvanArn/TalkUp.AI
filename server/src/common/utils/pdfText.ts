@@ -81,11 +81,14 @@ export async function readPdfText(
 /**
  * The text layer of a PDF, as {@link readPdfText}, with its number of pages.
  * `maxPages`: a PDF with more pages is not read at all (`text` is empty).
+ * `signal`: once aborted, no further page is read, so a caller that stopped
+ * waiting does not leave pdf.js working.
  */
 export async function readPdf(
   buffer: Buffer,
   maxChars = MAX_LLM_INPUT_CHARS,
   maxPages = Infinity,
+  signal?: AbortSignal,
 ): Promise<{ text: string; pages: number }> {
   const task = openPdf(buffer);
   try {
@@ -93,7 +96,11 @@ export async function readPdf(
     if (doc.numPages > maxPages) return { text: "", pages: doc.numPages };
     const pages = Math.min(doc.numPages, MAX_PDF_TEXT_PAGES);
     let text = "";
-    for (let n = 1; n <= pages && text.length < maxChars; n++) {
+    for (
+      let n = 1;
+      n <= pages && text.length < maxChars && !signal?.aborted;
+      n++
+    ) {
       const page = await doc.getPage(n);
       const content = await page.getTextContent();
       for (const item of content.items) {

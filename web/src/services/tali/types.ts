@@ -63,7 +63,8 @@ export type TaliFileErrorCode =
   | 'file.type_unsupported'
   | 'pdf.too_many_pages'
   | 'file.unreadable'
-  | 'image.unreadable';
+  | 'image.unreadable'
+  | 'image.too_large';
 
 /** One row of `POST /tali/attachments`. */
 export interface TaliAttachmentUploadItem {

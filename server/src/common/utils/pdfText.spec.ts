@@ -112,6 +112,14 @@ describe("readPdf", () => {
     });
   });
 
+  it("reads no page once its signal is aborted", async () => {
+    const abort = new AbortController();
+    abort.abort();
+    await expect(
+      readPdf(textPdf([["Page one"]]), 8000, 20, abort.signal),
+    ).resolves.toEqual({ text: "", pages: 1 });
+  });
+
   it("reads on past 8 000 characters when maxChars allows it", async () => {
     const filler = Array.from({ length: 50 }, () => "x".repeat(80));
     const pages = Array.from({ length: 4 }, (_, i) => [

@@ -470,6 +470,7 @@
         "pages": "Plus de 20 pages : Tali en lit 20 au plus.",
         "unreadable": "Tali n’a trouvé aucun texte dans ce fichier.",
         "image": "Tali n’a pas pu lire cette image.",
+        "imageSize": "Image trop grande : 50 mégapixels au plus. Réduisez-la, puis réessayez.",
         "upload": "L’envoi a échoué : retirez le fichier, puis réessayez.",
         "rateLimited": "Trop de fichiers d’un coup : attendez une minute, puis réessayez."
       }

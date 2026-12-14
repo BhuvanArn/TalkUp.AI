@@ -73,7 +73,12 @@ describe("readTaliFile", () => {
         truncated: false,
         text: "x".repeat(200),
       });
-      expect(mockReadPdf).toHaveBeenCalledWith(PDF, 40_000, 20);
+      expect(mockReadPdf).toHaveBeenCalledWith(
+        PDF,
+        40_000,
+        20,
+        expect.any(AbortSignal),
+      );
       expect(mockOcrPdf).not.toHaveBeenCalled();
     });
 
@@ -145,6 +150,9 @@ describe("readTaliFile", () => {
       await expect(codeOf(readTaliFile(PDF, noVision, 20))).resolves.toBe(
         TALI_FILE_ERROR.UNREADABLE,
       );
+      // The text layer is told to stop reading pages.
+      const signal = mockReadPdf.mock.calls[0][3] as AbortSignal;
+      expect(signal.aborted).toBe(true);
     });
   });
 
@@ -187,6 +195,24 @@ describe("readTaliFile", () => {
       mockOcrImage.mockRejectedValue(new Error("OCR timed out"));
       await expect(codeOf(readTaliFile(png(10, 10), noVision))).resolves.toBe(
         TALI_FILE_ERROR.IMAGE_UNREADABLE,
+      );
+    });
+
+    it("refuses an image over 50 million pixels from its header, before decoding it", async () => {
+      const huge = png(4, 4);
+      huge.writeUInt32BE(10_000, 16);
+      huge.writeUInt32BE(5_001, 20);
+      await expect(codeOf(readTaliFile(huge, noVision))).resolves.toBe(
+        TALI_FILE_ERROR.IMAGE_TOO_LARGE,
+      );
+      expect(noVision).not.toHaveBeenCalled();
+    });
+
+    it("is unreadable when its header declares no pixels", async () => {
+      const empty = png(4, 4);
+      empty.writeUInt32BE(0, 16);
+      await expect(codeOf(readTaliFile(empty, noVision))).resolves.toBe(
+        TALI_FILE_ERROR.UNREADABLE,
       );
     });
 

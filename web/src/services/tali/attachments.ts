@@ -63,6 +63,7 @@ const ERROR_KEYS: Record<TaliPendingError, ParseKeys<'app'>> = {
   'pdf.too_many_pages': 'chat.attach.error.pages',
   'file.unreadable': 'chat.attach.error.unreadable',
   'image.unreadable': 'chat.attach.error.image',
+  'image.too_large': 'chat.attach.error.imageSize',
   upload: 'chat.attach.error.upload',
   rate_limited: 'chat.attach.error.rateLimited',
 };

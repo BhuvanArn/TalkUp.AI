@@ -1,6 +1,10 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 
-import { detectFileSignature } from "@common/utils/fileSignature";
+import {
+  detectFileSignature,
+  FileSignatureKind,
+  readImageSize,
+} from "@common/utils/fileSignature";
 import { MAX_OCR_PAGES, ocrImage, ocrPdf } from "@common/utils/pdfOcr";
 import { readPdf } from "@common/utils/pdfText";
 
@@ -14,6 +18,7 @@ import {
   TALI_ATTACHMENT_MAX_PDF_PAGES,
   TALI_ATTACHMENT_MIN_TEXT_CHARS,
   TALI_ATTACHMENT_READ_TIMEOUT_MS,
+  TALI_IMAGE_MAX_PIXELS,
   TALI_IMAGE_MAX_SIDE_PX,
 } from "../tali.config";
 
@@ -28,6 +33,7 @@ export const TALI_FILE_ERROR = {
   TOO_MANY_PAGES: "pdf.too_many_pages",
   UNREADABLE: "file.unreadable",
   IMAGE_UNREADABLE: "image.unreadable",
+  IMAGE_TOO_LARGE: "image.too_large",
 } as const;
 
 export type TaliFileErrorCode =
@@ -93,6 +99,7 @@ export async function reencodeImage(buffer: Buffer): Promise<Buffer> {
 
 const readPdfFile = async (
   buffer: Buffer,
+  signal: AbortSignal,
   timeLeft: () => number,
 ): Promise<TaliFileRead> => {
   let layer: { text: string; pages: number };
@@ -101,6 +108,7 @@ const readPdfFile = async (
       buffer,
       TALI_ATTACHMENT_MAX_CHARS,
       TALI_ATTACHMENT_MAX_PDF_PAGES,
+      signal,
     );
   } catch {
     // Not a PDF after all, broken, or protected by a password.
@@ -141,10 +149,20 @@ const readPdfFile = async (
 
 const readImageFile = async (
   buffer: Buffer,
+  kind: Exclude<FileSignatureKind, "pdf">,
   describe: TaliDescribeImage,
   signal: AbortSignal,
   timeLeft: () => number,
 ): Promise<TaliFileRead> => {
+  // Checked before decoding, which would allocate the whole bitmap.
+  const size = readImageSize(buffer, kind);
+  if (!size || size.width === 0 || size.height === 0) {
+    throw new TaliFileError(TALI_FILE_ERROR.UNREADABLE);
+  }
+  if (size.width * size.height > TALI_IMAGE_MAX_PIXELS) {
+    throw new TaliFileError(TALI_FILE_ERROR.IMAGE_TOO_LARGE);
+  }
+
   let jpeg: Buffer;
   try {
     jpeg = await reencodeImage(buffer);
@@ -182,7 +200,9 @@ const readImageFile = async (
  * The type is the real one, from the first bytes, never the name or the type
  * the browser declared. A PDF gives its text layer, or its first pages by OCR
  * when it is a scan; an image is re-encoded (metadata dropped), described by
- * the vision model, or read by OCR when the model is missing or fails. Throws
+ * the vision model, or read by OCR when the model is missing or fails. An
+ * image larger than {@link TALI_IMAGE_MAX_PIXELS} is refused from its header.
+ * When time is up, the text layer stops at the next page. Throws
  * a {@link TaliFileError} for a file Tali cannot read. Nothing is logged here:
  * the caller logs lengths and codes, never content.
  */
@@ -209,8 +229,8 @@ export async function readTaliFile(
   try {
     const reading =
       signature === "pdf"
-        ? readPdfFile(buffer, timeLeft)
-        : readImageFile(buffer, describe, abort.signal, timeLeft);
+        ? readPdfFile(buffer, abort.signal, timeLeft)
+        : readImageFile(buffer, signature, describe, abort.signal, timeLeft);
     return await Promise.race([reading, timeUp]);
   } finally {
     clearTimeout(timer);

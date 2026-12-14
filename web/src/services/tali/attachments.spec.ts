@@ -60,6 +60,10 @@ describe('Tali files', () => {
     expect(taliFileErrorText('image.unreadable', t, '')).toBe(
       'Tali couldn’t read this image.',
     );
+    expect(taliFileErrorText('image.too_large', t, '')).toBe(
+      'Image too large: 50 megapixels at most. Shrink it, then try again.',
+    );
+    expect(taliFileError('image.too_large')).toBe('image.too_large');
     expect(taliFileErrorText('file.too_many', t, '')).toBe(
       'Tali reads 3 files per message at most.',
     );

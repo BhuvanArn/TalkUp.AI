@@ -73,7 +73,8 @@ docs {
     3 pages); `truncated`: the text was cut at 40 000 characters.
   - `errorCode`: `file.too_large`, `file.type_unsupported`,
     `pdf.too_many_pages`, `file.unreadable` (no text found, a protected or
-    damaged PDF, or 30 s passed), `image.unreadable`.
+    damaged PDF, or 30 s passed), `image.unreadable` (neither the vision
+    model nor OCR read it), `image.too_large` (over 50 million pixels).
 
   ## Errors of the whole request
 

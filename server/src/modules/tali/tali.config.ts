@@ -124,6 +124,13 @@ export const TALI_VISION_MAX_OUTPUT_TOKENS = 2048;
 export const TALI_IMAGE_MAX_SIDE_PX = 2000;
 
 /**
+ * Largest image read, in pixels, from its header: decoding allocates 4 bytes
+ * a pixel before the image is shrunk. 50 million covers a phone photo
+ * (12 to 50 MP) and refuses a small file that declares a huge bitmap.
+ */
+export const TALI_IMAGE_MAX_PIXELS = 50_000_000;
+
+/**
  * Characters of the files joined to the message being answered, all files
  * together, sent in full in the data message. The files of earlier messages
  * only send a short entry: the model reads them again with `read_attachment`.

@@ -470,6 +470,7 @@
         "pages": "Over 20 pages: Tali reads 20 at most.",
         "unreadable": "Tali found no text in this file.",
         "image": "Tali couldn’t read this image.",
+        "imageSize": "Image too large: 50 megapixels at most. Shrink it, then try again.",
         "upload": "The upload failed: remove the file, then try again.",
         "rateLimited": "Too many files at once: wait a minute, then try again."
       }
