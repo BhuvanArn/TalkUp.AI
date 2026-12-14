@@ -881,7 +881,7 @@
           <li>« D’après… » ne nomme que ce que Tali a lu avec ses outils ; les pastilles ajoutées à la main restent dans « Tali lit ».</li>
           <li>Pendant la réponse : une seule ligne de statut.</li>
           <li>« Importer un fichier » est absent au lot 4 (pas de ligne grisée) : il arrive avec le lot 5.</li>
-          <li>Ce que la page envoie a sa pastille dans « Tali lit », retirable comme les autres : l’agenda, les notes, la simulation à côté de sa candidature. Le compte des six est celui des pastilles.</li>
+          <li>Ce que la page envoie a sa pastille dans « Tali lit », retirable comme les autres : l’agenda, les notes, la simulation à côté de sa candidature. Le compte des six est celui des pastilles. Dans le menu, ces éléments sont cochés et se décochent comme les autres.</li>
           <li>Les pastilles ajoutées à la main restent d’une question à l’autre de la conversation.</li>
         </ul>
         <h3>Livré</h3>
@@ -1051,7 +1051,7 @@
         const plural = (n, fr, en) => t(`${n} ${fr}${n > 1 ? 's' : ''}`, `${n} ${en}${n > 1 ? 's' : ''}`);
         const metaOf = (app, [k, n]) => k === 'offer' ? d(app.job) : k === 'notes' ? plural(n, 'note', 'note') : t(`Dernière simulation, ${n} déc.`, `Last simulation, Dec ${n}`);
         const idOf = (app, k) => `${app.co}:${k}`;
-        // Chip labels, as the shipped « Candidature · Qonto » (chat.scope.label)
+        // Chip labels, as shipped: « Candidature · Qonto » (chat.sources.chip)
         const chipLabel = (id) => {
           if (id === 'cv') return t('Mon CV', 'My CV');
           const [co, k] = id.split(':');
