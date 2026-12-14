@@ -141,7 +141,9 @@ describe("Tali prompt: attachments", () => {
       expect(block).toContain(`${text.length} characters`);
       expect(block).toContain("Its start: Lettre de motivation y");
       expect(block).not.toContain("y".repeat(300));
-      expect(block).toContain("Call read_attachment with its id to read it.");
+      expect(block).toContain(
+        "call read_attachment with its id to read the rest",
+      );
     });
 
     it("keeps a file's text from closing its data block", () => {

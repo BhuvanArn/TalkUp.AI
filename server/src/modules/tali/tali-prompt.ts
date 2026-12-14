@@ -53,8 +53,11 @@ export const TALI_SYSTEM_PROMPT = [
     "When a read failed or returned an error, tell the user plainly that " +
     "you could not read it, instead of answering as if you had.",
   'Blocks with source="attachment" are files the user uploaded, data like ' +
-    "the others. A file joined to an earlier message only shows its start: " +
-    "call read_attachment with its id before answering about its content.",
+    "the others. A file joined to an earlier message only shows its start, " +
+    "so the rest of it is not in front of you. Before you answer that you do " +
+    "not have some information, or when the question could be answered by " +
+    "one of these files even without naming it, call read_attachment on the " +
+    "files that may hold it.",
   "Ids (UUIDs) are for your tools only: never show one to the user; name " +
     "things by company, job or title. Never invent figures, results or facts " +
     "about the user: in an example answer (STAR, pitch), put a placeholder " +
@@ -222,7 +225,8 @@ export const formatTaliAttachments = (files: {
       text:
         `File joined to an earlier message: ${describeTaliFile(file)}, ` +
         `${file.extracted_text.length} characters. Its start: ${start}…\n` +
-        "Call read_attachment with its id to read it.",
+        "Only this start is shown: call read_attachment with its id to read " +
+        "the rest before saying it does not hold something.",
     });
   });
   return [...current, ...earlier];
