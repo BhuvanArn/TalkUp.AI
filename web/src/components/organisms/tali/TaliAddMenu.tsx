@@ -573,13 +573,16 @@ export const TaliAddMenu = ({
   return (
     // The menu's keys: Escape and Tab close it, arrows move between its
     // rows; each row keeps Enter and Space.
+    // A 12 px ring in the panel's colour masks what lies just outside the
+    // menu's edge: without it, the top border of a welcome suggestion half
+    // under the menu showed as a stray line above it (at 390 px).
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- keyboard handling for the rows inside, which are buttons.
     <div
       id={id}
       ref={rootRef}
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="absolute inset-x-4 bottom-full z-10 mb-2 flex max-h-[min(452px,calc(100dvh-14rem))] flex-col rounded-card border border-border-strong bg-background p-1.5 shadow-lg outline-none"
+      className="absolute inset-x-4 bottom-full z-10 mb-2 flex max-h-[min(452px,calc(100dvh-14rem))] flex-col rounded-card border border-border-strong bg-background p-1.5 shadow-lg ring-12 ring-surface-sidebar outline-none"
     >
       {withFilter && (
         <div className="mx-0.5 mt-0.5 mb-1.5 flex h-9 shrink-0 items-center gap-2 rounded-button border border-border-input bg-background px-2.5 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent max-sm:h-11">
