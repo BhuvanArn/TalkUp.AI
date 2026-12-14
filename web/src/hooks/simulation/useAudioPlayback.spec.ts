@@ -295,7 +295,7 @@ describe('useAudioPlayback', () => {
     data: JSON.stringify({ response: phase, audio_chunks: [], phase }),
   });
 
-  it('reports the furthest interview phase of the current interview', () => {
+  it('reports the last known phase of the current interview', () => {
     const { result, rerender } = renderHook(
       ({ message, interviewID }) => useAudioPlayback({ message, interviewID }),
       {
@@ -307,10 +307,11 @@ describe('useAudioPlayback', () => {
     );
     expect(result.current.phase).toBe('skills');
 
-    for (const phase of ['background', 'nonsense']) {
-      rerender({ message: phasePacket(phase), interviewID: 'a' });
-      expect(result.current.phase).toBe('skills');
-    }
+    rerender({ message: phasePacket('nonsense'), interviewID: 'a' });
+    expect(result.current.phase).toBe('skills');
+    // As received: keeping the step track from going back is the room's job.
+    rerender({ message: phasePacket('background'), interviewID: 'a' });
+    expect(result.current.phase).toBe('background');
     rerender({ message: phasePacket('closing'), interviewID: 'a' });
     expect(result.current.phase).toBe('closing');
 

@@ -1,4 +1,4 @@
-import { isInterviewPhase, latestPhase } from '@/config/interview-phases';
+import { isInterviewPhase } from '@/config/interview-phases';
 import type { InterviewPhase } from '@/config/interview-phases';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -47,7 +47,7 @@ export interface UseAudioPlaybackReturn {
   transcript: AiTranscript | null;
   /** True when the AI has signaled the interview is complete. */
   simulationComplete: boolean;
-  /** Furthest interview phase the AI has reported, null before the first. */
+  /** Last interview phase the AI reported, null before the first. */
   phase: InterviewPhase | null;
   /** Latest decoded AI speech turn for avatar playback (avatar mode only). */
   speechTurn: AiSpeechTurn | null;
@@ -248,7 +248,7 @@ export function useAudioPlayback({
 
     const nextPhase = answer.phase;
     if (isInterviewPhase(nextPhase)) {
-      setPhase((prev) => latestPhase(prev ?? 'presentation', nextPhase));
+      setPhase(nextPhase);
     }
 
     if (answer.transcription || answer.response) {
