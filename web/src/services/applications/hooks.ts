@@ -212,9 +212,14 @@ export const useRegenerateRoadmap = (applicationId: string) => {
   });
 };
 
-/** The application's simulations, newest first. */
+/**
+ * The application's simulations, newest first. No automatic retry: a 404
+ * (application deleted or not owned) would keep the skeleton up for ~7 s
+ * before the error; the error state offers a manual Retry instead.
+ */
 export const useApplicationSimulations = (applicationId: string) =>
   useQuery({
     queryKey: ['application-simulations', applicationId],
     queryFn: () => fetchSimulations(applicationId),
+    retry: false,
   });
