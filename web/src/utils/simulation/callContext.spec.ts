@@ -14,6 +14,7 @@ const call: CallContext = {
   startedAt: 1000,
   phase: 'skills',
   answers: 4,
+  interviewId: 'i1',
 };
 
 describe('call context', () => {
@@ -35,6 +36,15 @@ describe('call context', () => {
 
     localStorage.setItem('currentInterviewID', 'i1');
     clearCallContext();
+    expect(readResumableCall('a1')).toBeNull();
+  });
+
+  it('is ignored when it was saved for another interview', () => {
+    localStorage.setItem('currentInterviewID', 'i2');
+    saveCallContext(call);
+    expect(readResumableCall('a1')).toBeNull();
+
+    saveCallContext({ ...call, interviewId: undefined });
     expect(readResumableCall('a1')).toBeNull();
   });
 

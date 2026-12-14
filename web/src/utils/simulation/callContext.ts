@@ -20,6 +20,8 @@ export interface CallContext {
   phase: InterviewPhase;
   /** Answers the candidate gave so far. */
   answers: number;
+  /** The interview this call belongs to, once the server created it. */
+  interviewId?: string;
 }
 
 const CALL_KEY = 'talkup.simulation.call';
@@ -43,13 +45,15 @@ export function clearCallContext(): void {
 /** The call to resume on this page, if a reload interrupted one. */
 export function readResumableCall(applicationId: string): CallContext | null {
   try {
-    if (!localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID)) return null;
+    const interviewId = localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID);
+    if (!interviewId) return null;
     const raw = localStorage.getItem(CALL_KEY);
     if (!raw) return null;
     const context = JSON.parse(raw) as Partial<CallContext> | null;
     if (
       !context ||
       context.applicationId !== applicationId ||
+      context.interviewId !== interviewId ||
       !isRecruiterPersonaId(context.personaId) ||
       !isInterviewPhase(context.phase)
     ) {
@@ -57,6 +61,7 @@ export function readResumableCall(applicationId: string): CallContext | null {
     }
     return {
       applicationId,
+      interviewId,
       personaId: context.personaId,
       cameraOn: context.cameraOn === true,
       startedAt:

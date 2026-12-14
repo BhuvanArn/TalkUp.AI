@@ -219,6 +219,16 @@ export function SimulationWorkspace({
     );
   }, [isCallActive]);
 
+  // A reload resumes the call only for the interview it was saved with.
+  useEffect(() => {
+    if (!interviewID) return;
+    setContext((prev) =>
+      prev.interviewId === interviewID
+        ? prev
+        : { ...prev, interviewId: interviewID },
+    );
+  }, [interviewID]);
+
   useEffect(() => {
     if (!endedRef.current) saveCallContext(context);
   }, [context]);
