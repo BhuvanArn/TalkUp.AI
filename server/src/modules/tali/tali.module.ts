@@ -13,6 +13,7 @@ import { AiModule } from "../ai/ai.module";
 import { ApplicationsModule } from "../applications/applications.module";
 import { NotesModule } from "../notes/notes.module";
 import { UsersModule } from "../users/users.module";
+import { TaliContextSourcesService } from "./context/tali-context-sources.service";
 import { TaliContextService } from "./context/tali-context.service";
 import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
@@ -39,6 +40,7 @@ import { TaliToolsService } from "./tools/tali-tools.service";
   providers: [
     TaliConversationsService,
     TaliContextService,
+    TaliContextSourcesService,
     TaliLockService,
     TaliBudgetService,
     TaliLlmService,

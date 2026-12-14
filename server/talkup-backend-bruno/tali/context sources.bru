@@ -1,0 +1,57 @@
+meta {
+  name: context sources
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{host}}/tali/context-sources
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  What “Add” offers Tali to read: `{items, truncated}`, 20 rows at most, no
+  content. Reads only: nothing is saved or generated.
+
+  Order: the profile CV, then for each application (the next interview first,
+  then the most recently updated) the application, its offer, its notes and
+  its latest simulation, each only when it exists. `truncated` is true when
+  the cap cut the list.
+
+  ```json
+  {
+    "items": [
+      { "kind": "cv", "labelKey": "tali.source.cv", "updatedAt": "2026-12-01T08:00:00.000Z" },
+      {
+        "kind": "application", "id": "<applicationId>",
+        "labelKey": "tali.source.application",
+        "labelParams": { "job": "Product Manager", "company": "Qonto" },
+        "updatedAt": "2026-12-10T08:00:00.000Z",
+        "applicationId": "<applicationId>",
+        "group": { "company": "Qonto", "jobTitle": "Product Manager", "interviewAt": "2026-12-16T09:00:00.000Z" }
+      },
+      { "kind": "offer", "id": "<applicationId>", "labelKey": "tali.source.offer", "labelParams": { "job": "Product Manager", "company": "Qonto" }, "…": "…" },
+      { "kind": "notes", "id": "<applicationId>", "labelKey": "tali.source.notes", "labelParams": { "company": "Qonto", "count": 3 }, "…": "…" },
+      { "kind": "simulation", "id": "<interviewId>", "labelKey": "tali.source.simulation", "labelParams": { "company": "Qonto", "date": "2026-12-07T08:00:00.000Z" }, "…": "…" }
+    ],
+    "truncated": false
+  }
+  ```
+
+  - Send a row back as a `context` element of a message: `{kind, id}`.
+  - `id`: the application id for `application`, `offer` and `notes`; the
+    **interview id** for `simulation`; none for `cv`.
+  - Every row of an application carries `applicationId` and the same `group`
+    (company, job title, interview date or null), to show them under one
+    heading.
+  - `labelKey` is an i18n key; `labelParams` come from the database. A
+    parameter that is not known is left out. `count` is a number.
+
+  Limit: 30 per minute.
+}

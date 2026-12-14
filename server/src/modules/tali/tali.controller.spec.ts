@@ -9,6 +9,7 @@ import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { FakeSseResponse } from "@src/test/utils/fake-sse-response";
 import { applyMockAccessTokenGuard } from "@src/test/utils/mock-guards";
 
+import { TaliContextSourcesService } from "./context/tali-context-sources.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import { TaliRun, TaliStreamService } from "./tali-stream.service";
 import { TaliSseWriter } from "./tali-sse";
@@ -27,6 +28,7 @@ describe("TaliController", () => {
   let controller: TaliController;
   let conversations: jest.Mocked<TaliConversationsService>;
   let stream: jest.Mocked<TaliStreamService>;
+  let contextSources: jest.Mocked<TaliContextSourcesService>;
 
   const run = { assistantMessageId: "m-assistant" } as TaliRun;
   /** A stream that behaves like the real one: opens, writes, ends. */
@@ -64,6 +66,12 @@ describe("TaliController", () => {
             stream: jest.fn(fakeStream),
           },
         },
+        {
+          provide: TaliContextSourcesService,
+          useValue: {
+            list: jest.fn().mockResolvedValue({ items: [], truncated: false }),
+          },
+        },
       ],
     });
 
@@ -72,6 +80,7 @@ describe("TaliController", () => {
     controller = module.get(TaliController);
     conversations = module.get(TaliConversationsService);
     stream = module.get(TaliStreamService);
+    contextSources = module.get(TaliContextSourcesService);
   });
 
   describe("postMessage", () => {
@@ -181,6 +190,17 @@ describe("TaliController", () => {
     expect(conversations.remove).toHaveBeenCalledWith(USER, CONVERSATION);
   });
 
+  it("listContextSources lists what the caller can add", async () => {
+    const sources = {
+      truncated: false,
+      items: [{ kind: "cv", labelKey: "tali.source.cv", updatedAt: "now" }],
+    } as any;
+    contextSources.list.mockResolvedValue(sources);
+
+    await expect(controller.listContextSources(USER)).resolves.toBe(sources);
+    expect(contextSources.list).toHaveBeenCalledWith(USER);
+  });
+
   it("deleteAllConversations deletes the caller's history", async () => {
     await expect(
       controller.deleteAllConversations(USER),
@@ -205,6 +225,7 @@ describe("TaliController", () => {
       ["deleteConversation", undefined],
       ["postMessage", 20],
       ["regenerate", undefined],
+      ["listContextSources", 30],
     ] as const)("%s is limited to %s per minute", (handler, limit) => {
       const method = TaliController.prototype[handler];
 
@@ -257,6 +278,20 @@ describe("TaliController", () => {
         CONVERSATION,
       );
       expect(conversations.removeAll).not.toHaveBeenCalled();
+    });
+
+    it("GET /tali/context-sources answers the list", async () => {
+      const body = {
+        items: [{ kind: "cv", labelKey: "tali.source.cv", updatedAt: "now" }],
+        truncated: false,
+      };
+      contextSources.list.mockResolvedValue(body as any);
+
+      const response = await request(app.getHttpServer())
+        .get("/tali/context-sources")
+        .expect(200);
+
+      expect(response.body).toEqual(body);
     });
 
     it("lists with a valid limit, turned into a number", async () => {

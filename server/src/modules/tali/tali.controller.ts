@@ -35,6 +35,8 @@ import { UserId } from "@common/decorators/userId.decorator";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 
+import { TaliContextSourcesService } from "./context/tali-context-sources.service";
+import { ContextSourcesDto } from "./dto/contextSource.dto";
 import {
   ConversationCreatedDto,
   ConversationDto,
@@ -53,6 +55,8 @@ const SSE_EVENTS = [
   "",
   '- `message.start` — `{"userMessageId","assistantMessageId"}` (a regenerate only sends `assistantMessageId`);',
   '- `context.skipped` — `{"kind","id"}`: an element Tali could not read (missing, deleted, someone else\'s); the message goes on without it;',
+  '- `tool.start` — `{"callId","tool","labelKey","labelParams"}`: Tali read something with a tool (at most 4 rounds of tools per reply); the label is an i18n key, its parameters come from the database;',
+  '- `tool.end` — `{"callId","ok"}`: `ok` is false when there was nothing to read (missing, someone else\'s);',
   '- `text.delta` — `{"text"}`: the next piece of the reply;',
   '- `message.end` — `{"status":"complete","usage":{"in","out"}}`;',
   '- `error` — `{"code"}`: `tali.upstream_error`, `tali.rate_limited`, `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
@@ -85,6 +89,7 @@ export class TaliController {
   constructor(
     private readonly conversations: TaliConversationsService,
     private readonly stream: TaliStreamService,
+    private readonly contextSources: TaliContextSourcesService,
   ) {}
 
   @ApiOperation({
@@ -147,6 +152,21 @@ export class TaliController {
     @ParamId() id: string,
   ): Promise<ConversationDto> {
     return this.conversations.getOne(userId, id);
+  }
+
+  @ApiOperation({
+    summary: "List the documents Tali can read, as offered by “Add”.",
+    description:
+      "20 rows at most, without content: the profile CV, then for each application (the next interview first) the application, its offer, its notes and its latest simulation, each only when it exists. `truncated` tells the cap cut the list. Every row of an application carries `applicationId` and a `group` (company, job title, interview date). A `simulation` row's `id` is the interview id. Send a row back as a `context` element (`kind`, `id`) of a message.",
+  })
+  @ApiOkResponse({
+    description: "The documents, in the order to show them.",
+    type: ContextSourcesDto,
+  })
+  @Throttle({ default: { limit: 30, ttl: MINUTE_MS } })
+  @Get("context-sources")
+  listContextSources(@UserId() userId: string): Promise<ContextSourcesDto> {
+    return this.contextSources.list(userId);
   }
 
   // On its own path: Express ignores a trailing slash, so a `DELETE
