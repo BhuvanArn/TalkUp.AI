@@ -85,9 +85,9 @@ interface TaliAddMenuProps {
  *
  * At the limit of « Tali lit », the reason is said on top and the other rows
  * are dimmed. On the page of an application already in « Tali lit », its
- * offer says « Déjà dans la candidature ». On a simulation's page, its row is
- * checked and says « Déjà sur la page »: the page sends it already, and its
- * chip in « Tali lit » removes it.
+ * offer says « Déjà dans la candidature ». A row the page already sends is
+ * checked, a simulation too when the page names it by its application, and
+ * unchecking it removes it, its chip in « Tali lit » with it.
  */
 export const TaliAddMenu = ({
   id,
@@ -112,12 +112,6 @@ export const TaliAddMenu = ({
   const withFilter = items.length >= FILTER_FROM;
 
   const isOn = (s: TaliContextSource) => !!heldBy(selected, s);
-  // Held only as the page names it (a simulation by its application): it
-  // comes with the page, and cannot be removed here.
-  const onPage = (s: TaliContextSource) => {
-    const held = heldBy(selected, s);
-    return !!held && !sameItem(held, itemOf(s));
-  };
   const inApplication = (s: TaliContextSource) =>
     s.kind === 'offer' &&
     !!s.applicationId &&
@@ -246,7 +240,7 @@ export const TaliAddMenu = ({
 
   const toggle = (s: TaliContextSource) => {
     const on = isOn(s);
-    if (onPage(s) || (!on && (full || inApplication(s)))) return;
+    if (!on && (full || inApplication(s))) return;
     onToggle(s, !on);
   };
 
@@ -340,7 +334,6 @@ export const TaliAddMenu = ({
     const on = isOn(s);
     const already = !on && inApplication(s);
     const dimmed = !on && (full || already);
-    const fromPage = onPage(s);
     const meta = metaOf(s);
     return (
       <button
@@ -348,7 +341,7 @@ export const TaliAddMenu = ({
         type="button"
         role="menuitemcheckbox"
         aria-checked={on}
-        aria-disabled={dimmed || fromPage || undefined}
+        aria-disabled={dimmed || undefined}
         data-nav=""
         tabIndex={rowKey(s) === current ? 0 : -1}
         onClick={() => toggle(s)}
@@ -384,11 +377,6 @@ export const TaliAddMenu = ({
         {already && (
           <span className="shrink-0 text-body-s text-text-weaker">
             {t('chat.sources.inApplication')}
-          </span>
-        )}
-        {fromPage && (
-          <span className="shrink-0 text-body-s text-text-weaker">
-            {t('chat.sources.onPage')}
           </span>
         )}
         {on && (

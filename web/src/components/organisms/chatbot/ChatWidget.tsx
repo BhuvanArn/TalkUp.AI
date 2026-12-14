@@ -59,16 +59,13 @@ export const ChatWidget = () => {
   // The page the widget is on right now — sent as grounding context so the
   // assistant can answer about what the user is looking at.
   const pageContext = useChatContext();
-  const [scopeRemoved, setScopeRemoved] = useState(false);
-  const welcome = useTaliWelcome(pageContext, {
-    enabled: isOpen,
-    scopeRemoved,
-  });
+  const welcome = useTaliWelcome(pageContext, { enabled: isOpen });
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // The documents added with « + », in the order they were added.
   const [added, setAdded] = useState<TaliContextSource[]>([]);
-  // The page's elements removed by hand, by key, until the page changes.
+  // The page's elements removed (by hand, or skipped by the server), by key,
+  // until the page changes.
   const [pageRemoved, setPageRemoved] = useState<string[]>([]);
   // The names of the page's applications, for their chips.
   const { data: apps } = useApplications({ enabled: isOpen });
@@ -82,23 +79,21 @@ export const ChatWidget = () => {
     scopeId,
   ].join('|');
   useEffect(() => {
-    setScopeRemoved(false);
     setPageRemoved([]);
   }, [pageKey]);
 
-  // What the page designates, less what was removed. Once the application's
-  // chip is removed the welcome grounds on nothing, but the page's other
-  // elements (a simulation beside its application) keep their own chips.
+  // What the page designates (or the next interview), less what was removed:
+  // each element has its own chip, removed on its own.
   const pageItems = useMemo(() => {
     const list: TaliContextItem[] = [];
-    for (const item of toTaliContext(welcome.context ?? pageContext))
+    for (const item of toTaliContext(welcome.context))
       if (
         !pageRemoved.includes(keyOf(item)) &&
         !list.some((i) => sameItem(i, item))
       )
         list.push(item);
     return list;
-  }, [welcome.context, pageContext, pageRemoved]);
+  }, [welcome.context, pageRemoved]);
 
   // What is sent: the page's elements, then the added ones, each once (a
   // simulation the page already names counts once too).
@@ -111,32 +106,46 @@ export const ChatWidget = () => {
 
   // One chip per element sent, in the same order.
   const companyOf = (id?: string) => {
-    if (id && id === welcome.scope?.applicationId)
-      return welcome.scope.companyName;
     const app = id ? apps?.find((a) => a.applicationId === id) : undefined;
     return app?.companyName?.trim() || app?.jobTitle?.trim() || undefined;
   };
+  const sourceOf = (item: TaliContextItem) =>
+    added.find((s) => sameItem(itemOf(s), item));
   const chips: TaliChip[] = selected.map((item) => {
     const key = keyOf(item);
-    const source = added.find((s) => sameItem(itemOf(s), item));
+    const source = sourceOf(item);
     return source
       ? { key, ...taliSourceChip(source, t) }
       : { key, ...taliPageChip(item, companyOf(item.id), t) };
   });
 
+  // The application a chip belongs to: an added row says it; on the page,
+  // an application, its notes and its simulation carry its id.
+  const applicationOf = (item: TaliContextItem) =>
+    sourceOf(item)?.applicationId ??
+    (item.kind === 'application' ||
+    item.kind === 'notes' ||
+    item.kind === 'simulation'
+      ? item.id
+      : undefined);
+  // The suggestions about an application stay while a chip carries it.
+  const scope = welcome.scope;
+  const shownWelcome =
+    scope &&
+    welcome.unscoped &&
+    !selected.some((i) => applicationOf(i) === scope.applicationId)
+      ? welcome.unscoped
+      : welcome;
+
   // An element goes with what stands for it: a simulation added by hand
   // goes with the page's simulation of its application.
   const removeItem = useCallback(
     (item: TaliContextItem) => {
-      if (
-        item.kind === 'application' &&
-        item.id === welcome.scope?.applicationId
-      )
-        setScopeRemoved(true);
-      setPageRemoved((keys) => [...keys, keyOf(item)]);
+      if (pageItems.some((i) => sameItem(i, item)))
+        setPageRemoved((keys) => [...keys, keyOf(item)]);
       setAdded((list) => list.filter((s) => !heldBy([item], s)));
     },
-    [welcome.scope?.applicationId],
+    [pageItems],
   );
 
   // An element the server could not read (deleted, or no longer the user's)
@@ -144,8 +153,9 @@ export const ChatWidget = () => {
   const onContextSkipped = removeItem;
 
   const toggleSource = (source: TaliContextSource, on: boolean) => {
-    const item = itemOf(source);
-    if (!on) return removeItem(item);
+    // Off: what holds the row goes, its chip with it (the page's simulation
+    // for its row in « Ajouter »).
+    if (!on) return removeItem(heldBy(selected, source) ?? itemOf(source));
     if (selected.length >= TALI_CONTEXT_MAX || heldBy(selected, source)) return;
     setAdded((list) => [...list, source]);
   };
@@ -318,7 +328,7 @@ export const ChatWidget = () => {
             over: overLimit,
             onToggle: toggleSource,
           }}
-          welcome={welcome}
+          welcome={shownWelcome}
           isStreaming={stream.isStreaming}
           notice={stream.notice}
           inputRef={inputRef}

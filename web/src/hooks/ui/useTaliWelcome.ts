@@ -10,11 +10,16 @@ export interface TaliWelcome {
   label?: string;
   /** Three questions, ready to drop into the message field. */
   suggestions: string[];
-  /** The application the chat is grounded on, shown as a removable chip. */
+  /**
+   * The application the suggestions are about. The widget keeps them while a
+   * chip of « Tali lit » still carries it, and shows `unscoped` otherwise.
+   */
   scope?: { applicationId: string; companyName: string };
-  /** What to send to the server as grounding. */
+  /** The generic welcome, for when no chip carries `scope` any more. */
+  unscoped?: TaliWelcome;
+  /** What the page designates, or the next interview on a page without context. */
   context?: ChatContext;
-  /** The application Tali would ground on, even once its chip is removed. */
+  /** The application Tali grounds on: the page's, or the next interview's. */
   candidateId?: string;
   /** Applications still loading: the suggestions are not known yet. */
   loading?: boolean;
@@ -42,12 +47,12 @@ const nextInterview = (apps: Application[], now: number) =>
  * come. Otherwise (no application, or a page grounded on something else, such
  * as the agenda or a note), three generic coaching questions.
  *
- * The grounding context follows the same choice, unless the user removed the
- * chip (`scopeRemoved`): then nothing about an application is sent.
+ * The grounding context follows the same choice. What is sent is decided by
+ * the widget, from the chips of « Tali lit ».
  */
 export const useTaliWelcome = (
   pageContext: ChatContext | undefined,
-  { enabled, scopeRemoved }: { enabled: boolean; scopeRemoved: boolean },
+  { enabled }: { enabled: boolean },
 ): TaliWelcome => {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
@@ -76,7 +81,7 @@ export const useTaliWelcome = (
 
     if (!app || !company) {
       // Keep the page's own grounding even when the application is unknown here.
-      return { ...generic, context: scopeRemoved ? undefined : pageContext };
+      return { ...generic, context: pageContext };
     }
 
     const context: ChatContext = fromPage
@@ -93,9 +98,6 @@ export const useTaliWelcome = (
             minute: '2-digit',
           }).format(new Date(app.interviewAt))
         : undefined;
-
-    if (scopeRemoved)
-      return { ...generic, context: undefined, candidateId: app.applicationId };
 
     // Only offer a roadmap summary when the grounding carries one: the roadmap
     // page, or the next interview once its roadmap exists (a match score).
@@ -115,8 +117,9 @@ export const useTaliWelcome = (
           : t('chat.welcome.generic.intro'),
       ],
       scope: { applicationId: app.applicationId, companyName: company },
+      unscoped: generic,
       context,
       candidateId: app.applicationId,
     };
-  }, [apps, isPending, pageContext, scopeRemoved, intlLocale, t]);
+  }, [apps, isPending, pageContext, intlLocale, t]);
 };

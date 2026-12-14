@@ -491,9 +491,10 @@ describe('ChatWidget', () => {
         openChat();
 
         expect(chipTexts()).toEqual(chips);
+        const shown = chipTexts().length;
         await send();
         expect(sentBody()?.context).toEqual(sent);
-        expect(sent).toHaveLength(chips.length);
+        expect(sentBody()?.context).toHaveLength(shown);
       },
     );
 
@@ -516,6 +517,22 @@ describe('ChatWidget', () => {
       expect(screen.getByLabelText('Chat message input')).toHaveFocus();
       await send();
       expect(sentBody()?.context).toEqual([{ kind: 'simulation', id: 'a1' }]);
+    });
+
+    it('drops the chip of a note the server cannot read', async () => {
+      mockedUseChatContext.mockReturnValue({ surface: 'notes', noteId: 'n1' });
+      replyWith([
+        { type: 'context.skipped', data: { kind: 'note', id: 'n1' } },
+        ...answer('Sure.'),
+      ]);
+      render(<ChatWidget />);
+      openChat();
+
+      expect(chipTexts()).toEqual(['This note']);
+      await send();
+      expect(
+        screen.queryByRole('list', { name: 'Tali reads' }),
+      ).not.toBeInTheDocument();
     });
 
     it('sends nothing once the agenda chip is removed, and brings it back on another page', async () => {
@@ -1736,10 +1753,12 @@ describe('ChatWidget', () => {
         name: /^Simulation/,
       });
       expect(simulation).toHaveAttribute('aria-checked', 'true');
-      expect(simulation).toHaveTextContent('Already on the page');
-      expect(simulation).toHaveAttribute('aria-disabled', 'true');
-      fireEvent.click(simulation);
-      expect(simulation).toHaveAttribute('aria-checked', 'true');
+      expect(simulation).not.toHaveAttribute('aria-disabled');
+      expect(
+        within(screen.getByRole('list', { name: 'Tali reads' })).getAllByRole(
+          'listitem',
+        ),
+      ).toHaveLength(2);
 
       fireEvent.keyDown(simulation, { key: 'Escape' });
       fireEvent.change(screen.getByLabelText('Chat message input'), {
@@ -1753,6 +1772,86 @@ describe('ChatWidget', () => {
         { kind: 'simulation', id: 'a1' },
         { kind: 'application', id: 'a1' },
       ]);
+    });
+
+    it('unchecks the simulation the page sends, its chip going with it', async () => {
+      withApplications([qonto]);
+      mockedUseChatContext.mockReturnValue({
+        surface: 'simulation',
+        applicationId: 'a1',
+      });
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      const simulation = within(group(/^Qonto/)).getByRole('menuitemcheckbox', {
+        name: /^Simulation/,
+      });
+      expect(simulation).toHaveAttribute('aria-checked', 'true');
+      fireEvent.click(simulation);
+      expect(simulation).toHaveAttribute('aria-checked', 'false');
+      const chips = screen.getByRole('list', { name: 'Tali reads' });
+      expect(within(chips).getAllByRole('listitem')).toHaveLength(1);
+      expect(chips).toHaveTextContent('Application · Qonto');
+
+      // Checked again: the simulation of the menu, added by hand.
+      fireEvent.click(simulation);
+      expect(simulation).toHaveAttribute('aria-checked', 'true');
+      expect(within(chips).getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    it('removes the application of the page from the menu, its chip going with it', async () => {
+      withApplications([qonto]);
+      mockedUseChatContext.mockReturnValue({
+        surface: 'roadmap',
+        applicationId: 'a1',
+      });
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      const application = within(group(/^Qonto/)).getByRole(
+        'menuitemcheckbox',
+        { name: /^The whole application/ },
+      );
+      expect(application).toHaveAttribute('aria-checked', 'true');
+      fireEvent.click(application);
+      expect(application).toHaveAttribute('aria-checked', 'false');
+      expect(
+        screen.queryByRole('list', { name: 'Tali reads' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('keeps the welcome on the application while a chip carries it', async () => {
+      withApplications([qonto]);
+      mockedUseChatContext.mockReturnValue({
+        surface: 'notes',
+        applicationId: 'a1',
+      });
+      render(<ChatWidget />);
+      openChat();
+      const forQonto = /^For Qonto/;
+      expect(screen.getByText(forQonto)).toBeInTheDocument();
+
+      // The whole application added, then removed: the notes still carry it.
+      await openAdd();
+      const application = within(group(/^Qonto/)).getByRole(
+        'menuitemcheckbox',
+        { name: /^The whole application/ },
+      );
+      fireEvent.click(application);
+      fireEvent.click(application);
+      fireEvent.keyDown(application, { key: 'Escape' });
+      expect(screen.getByText(forQonto)).toBeInTheDocument();
+
+      // The notes removed: nothing carries Qonto, the welcome turns generic.
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Stop using your Qonto notes' }),
+      );
+      expect(screen.queryByText(forQonto)).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Prepare for my next interview' }),
+      ).toBeInTheDocument();
     });
 
     it('stops at 6 elements, says why, and dims the other rows', async () => {
