@@ -161,14 +161,16 @@ export interface TaliSourceChip {
 
 /**
  * The chip of a document added with « + »: « Offre · Qonto », or « Mon CV »
- * for the CV. A row with no company is « Candidature sans nom ».
+ * for the CV. A row with no company is « Candidature sans nom », and its
+ * remove label has a wording of its own, without the company.
  */
 export const taliSourceChip = (
   source: TaliContextSource,
   t: TFunction<'app'>,
 ): TaliSourceChip => {
   const kind = taliSourceKind(source.labelKey, source.kind);
-  const company = sourceCompany(source) ?? t('chat.sources.untitled');
+  const named = sourceCompany(source);
+  const company = named ?? t('chat.sources.untitled');
   return {
     icon: SOURCE_ICONS[kind],
     label:
@@ -178,6 +180,9 @@ export const taliSourceChip = (
             kind: t(`chat.sources.chipKind.${kind}`),
             company,
           }),
-    removeLabel: t(`chat.sources.remove.${kind}`, { company }),
+    removeLabel:
+      named || kind === 'cv' || kind === 'other'
+        ? t(`chat.sources.remove.${kind}`, { company })
+        : t(`chat.sources.removeUntitled.${kind}`),
   };
 };

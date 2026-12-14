@@ -159,4 +159,36 @@ describe('taliSourceChip', () => {
       ).label,
     ).toBe('Notes · Untitled application');
   });
+
+  it('names the remove button without a company when there is none', () => {
+    const untitled = (kind: TaliContextSource['kind']) =>
+      taliSourceChip(
+        source({ kind, labelKey: `tali.source.${kind}`, group: undefined }),
+        t,
+      );
+    expect(untitled('application')).toEqual({
+      icon: SOURCE_ICONS.application,
+      label: 'Application · Untitled application',
+      removeLabel: 'Stop using the untitled application',
+    });
+    expect(untitled('offer').removeLabel).toBe(
+      'Stop using the offer of the untitled application',
+    );
+    expect(untitled('notes').removeLabel).toBe(
+      'Stop using your notes on the untitled application',
+    );
+    expect(untitled('simulation').removeLabel).toBe(
+      'Stop using your simulation for the untitled application',
+    );
+    expect(
+      taliSourceChip(
+        source({
+          kind: 'application',
+          labelKey: 'tali.source.application',
+          group: undefined,
+        }),
+        i18next.getFixedT('fr', 'app'),
+      ).removeLabel,
+    ).toBe('Ne plus utiliser la candidature sans nom');
+  });
 });

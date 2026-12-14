@@ -336,6 +336,12 @@
         "simulation": "Ne plus utiliser votre simulation {{company}}",
         "other": "Ne plus utiliser ce document"
       },
+      "removeUntitled": {
+        "application": "Ne plus utiliser la candidature sans nom",
+        "offer": "Ne plus utiliser l’offre de la candidature sans nom",
+        "notes": "Ne plus utiliser vos notes de la candidature sans nom",
+        "simulation": "Ne plus utiliser votre simulation de la candidature sans nom"
+      },
       "meta": {
         "cv": "Mis à jour le {{date}}",
         "application": "Offre, CV de la candidature, feuille de route",

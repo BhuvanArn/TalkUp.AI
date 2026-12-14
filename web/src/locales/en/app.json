@@ -336,6 +336,12 @@
         "simulation": "Stop using your {{company}} simulation",
         "other": "Stop using this document"
       },
+      "removeUntitled": {
+        "application": "Stop using the untitled application",
+        "offer": "Stop using the offer of the untitled application",
+        "notes": "Stop using your notes on the untitled application",
+        "simulation": "Stop using your simulation for the untitled application"
+      },
       "meta": {
         "cv": "Updated on {{date}}",
         "application": "Offer, the application’s CV, roadmap",
