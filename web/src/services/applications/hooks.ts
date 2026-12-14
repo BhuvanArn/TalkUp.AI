@@ -5,6 +5,7 @@ import {
   deleteApplication,
   fetchApplications,
   fetchRoadmap,
+  fetchSimulations,
   regenerateRoadmap,
   updateApplicationInterviewAt,
   updateApplicationName,
@@ -210,3 +211,10 @@ export const useRegenerateRoadmap = (applicationId: string) => {
     },
   });
 };
+
+/** The application's simulations, newest first. */
+export const useApplicationSimulations = (applicationId: string) =>
+  useQuery({
+    queryKey: ['application-simulations', applicationId],
+    queryFn: () => fetchSimulations(applicationId),
+  });

@@ -1,0 +1,95 @@
+import type { SimulationAnswer } from '@/services/applications/types';
+import { useTranslation } from 'react-i18next';
+
+import { splitAnswer } from './split-answer';
+
+export interface NumberedAnswer extends SimulationAnswer {
+  /** Position of the answer in the simulation, from 1. */
+  number: number;
+}
+
+/**
+ * One answer in the candidate's own words, fillers and tics highlighted. The
+ * underline marks them without relying on colour, and they are listed below.
+ */
+export function AnswerCard({
+  answer,
+  variant,
+}: {
+  answer: NumberedAnswer;
+  /** `worked` shows the scores, `toWork` the flagged words and advice. */
+  variant: 'worked' | 'toWork';
+}) {
+  const { t } = useTranslation('app');
+  const { segments, found } = splitAnswer(answer.transcription, [
+    ...answer.fillers,
+    ...answer.tics,
+  ]);
+  const quoted = (words: string[]) =>
+    words
+      .filter((word) => found.includes(word.toLowerCase()))
+      .map((word) => t('simulationAnalytics.quoted', { word }))
+      .join(', ');
+  // A tic that is also a filler word is listed once, as a tic.
+  const tics = quoted(answer.tics);
+  const fillers = quoted(
+    answer.fillers.filter((word) => !answer.tics.includes(word)),
+  );
+
+  return (
+    <article className="border-border bg-background rounded-card border px-5 py-4">
+      <div className="text-body-s text-text-weaker mb-2 flex flex-wrap justify-between gap-x-4">
+        <h2>{t('simulationAnalytics.answer', { number: answer.number })}</h2>
+        <span className="tabular-nums">
+          {t('simulationAnalytics.answerScore', {
+            score: answer.overallScore,
+          })}
+        </span>
+      </div>
+      <blockquote className="text-body-l text-text [overflow-wrap:anywhere]">
+        {segments.map((segment, index) =>
+          segment.flagged ? (
+            <mark
+              // The segments of one answer never move.
+              key={index}
+              className="bg-warning-weak text-text rounded-xs px-0.5 shadow-[inset_0_-2px_0_var(--color-warning)]"
+            >
+              {segment.text}
+            </mark>
+          ) : (
+            segment.text
+          ),
+        )}
+      </blockquote>
+      {variant === 'worked' ? (
+        <dl className="text-body-m text-text-weak mt-3 flex flex-wrap gap-x-4 gap-y-1">
+          {(
+            [
+              ['simulationAnalytics.score.clarity', answer.clarityScore],
+              ['simulationAnalytics.score.politeness', answer.politenessScore],
+              ['simulationAnalytics.score.vocabulary', answer.vocabularyScore],
+            ] as const
+          ).map(([key, value]) => (
+            <div key={key} className="flex gap-1">
+              <dt>{t(key)}</dt>
+              <dd className="text-text font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <div className="text-body-m text-text-weak mt-3 flex flex-col gap-1">
+          {fillers && (
+            <p>{t('simulationAnalytics.fillers', { words: fillers })}</p>
+          )}
+          {tics && <p>{t('simulationAnalytics.tics', { words: tics })}</p>}
+          {answer.advice.map((advice) => (
+            // The analyzer writes its advice in French.
+            <p key={advice} lang="fr">
+              {advice}
+            </p>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}

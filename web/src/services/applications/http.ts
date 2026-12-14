@@ -4,6 +4,7 @@ import { API_ROUTES } from '../api';
 import axiosInstance from '../axiosInstance';
 import type {
   Application,
+  ApplicationSimulation,
   ApplicationStatus,
   CreateApplicationField,
   CreateApplicationInput,
@@ -112,6 +113,15 @@ export async function deleteApplication(applicationId: string): Promise<void> {
 export async function fetchRoadmap(applicationId: string): Promise<Roadmap> {
   const { data } = await axiosInstance.get<Roadmap>(
     `${API_ROUTES.applications}/${applicationId}/roadmap`,
+  );
+  return data;
+}
+
+export async function fetchSimulations(
+  applicationId: string,
+): Promise<ApplicationSimulation[]> {
+  const { data } = await axiosInstance.get<ApplicationSimulation[]>(
+    `${API_ROUTES.applications}/${applicationId}/simulations`,
   );
   return data;
 }

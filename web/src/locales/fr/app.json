@@ -75,7 +75,6 @@
     "title": "Agenda TalkUp"
   },
   "applications": {
-    "analyticsTitle": "Statistiques",
     "board": {
       "emptyHints": {
         "accepted": "Déposez une carte ici quand c’est gagné 🎉",
@@ -915,6 +914,66 @@
       "results": "{{shown}} sur {{total}}",
       "search": "Rechercher une candidature"
     }
+  },
+  "simulationAnalytics": {
+    "title": "Simulation du {{date}} avec {{name}}",
+    "duration": "{{minutes}} min",
+    "durationShort": "Moins d’1 min",
+    "answerCount_one": "{{count}} réponse",
+    "answerCount_other": "{{count}} réponses",
+    "interrupted": "Interrompue",
+    "tabs": {
+      "label": "Détail de la simulation",
+      "worked": "Ce qui a marché",
+      "toWork": "À travailler",
+      "transcript": "Transcription complète"
+    },
+    "answer": "Réponse {{number}}",
+    "answerScore": "{{score}}/100",
+    "workedIntro": "L’analyse ne relève pas de points forts. Voici vos réponses les mieux notées.",
+    "toWorkEmpty": "Aucun mot parasite ni tic de langage relevé, et toutes les réponses obtiennent {{score}} ou plus.",
+    "overallAdvice": "Sur l’ensemble de la simulation",
+    "fillers": "Mots parasites : {{words}}",
+    "tics": "Tics de langage : {{words}}",
+    "quoted": "« {{word}} »",
+    "score": {
+      "title": "Score oral",
+      "outOf": "/100",
+      "clarity": "Clarté",
+      "politeness": "Politesse",
+      "vocabulary": "Vocabulaire",
+      "sinceFirst": "{{delta}} depuis votre 1re simulation",
+      "sinceFirstFor": "{{delta}} depuis votre 1re simulation pour {{company}}",
+      "sameAsFirst": "Même score qu’à votre 1re simulation",
+      "what": "Ce que mesure ce score",
+      "whatBody": "La clarté, la politesse et le vocabulaire de vos réponses, à partir de la transcription de vos paroles. Il ne juge ni le fond de vos réponses ni vos chances d’être recruté."
+    },
+    "history": {
+      "title_one": "Votre simulation",
+      "title_other": "Vos {{count}} simulations",
+      "item": "{{date}} · {{name}}",
+      "noScore": "Sans score"
+    },
+    "noAnalysis": {
+      "title": "Pas d’analyse pour cette simulation",
+      "body": "Aucune réponse n’a été analysée : elle s’est terminée avant votre première réponse, ou l’analyse n’était pas disponible."
+    },
+    "transcript": {
+      "title": "Transcription complète",
+      "loading": "Chargement de la transcription…",
+      "error": "La transcription n’a pas pu être chargée.",
+      "empty": "Rien n’a été transcrit pendant cette simulation.",
+      "you": "Vous",
+      "onlyYou": "Seules vos réponses ont été enregistrées."
+    },
+    "empty": {
+      "title": "Aucune simulation pour l’instant",
+      "body": "Faites une première simulation pour cette candidature : vos réponses seront annotées ici.",
+      "action": "Démarrer une simulation"
+    },
+    "loading": "Chargement de vos simulations…",
+    "error": "Vos simulations n’ont pas pu être chargées.",
+    "defaultTitle": "Statistiques"
   },
   "simulations": {
     "applicationDescription": "Entraînez-vous avec le recruteur IA sur cette offre d’emploi.",

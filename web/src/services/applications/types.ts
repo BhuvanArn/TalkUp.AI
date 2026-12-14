@@ -125,3 +125,37 @@ export interface Roadmap {
   /** Empty when the offer lists no missions, or for pre-existing cached roadmaps. */
   talking_points: RoadmapTalkingPoint[];
 }
+
+/** Mirror of the server SimulationAnswerDto: one analyzed answer. */
+export interface SimulationAnswer {
+  transcription: string;
+  overallScore: number;
+  clarityScore: number;
+  politenessScore: number;
+  vocabularyScore: number;
+  fillers: string[];
+  tics: string[];
+  /** Written by the verbal analyzer, in French. */
+  advice: string[];
+}
+
+export interface SimulationAnalysis {
+  overallScore: number;
+  clarityScore: number;
+  politenessScore: number;
+  vocabularyScore: number;
+  /** Written by the verbal analyzer, in French. */
+  summaryAdvice: string[];
+  answers: SimulationAnswer[];
+}
+
+/** Mirror of the server ApplicationSimulationDto. */
+export interface ApplicationSimulation {
+  interviewId: string;
+  createdAt: string;
+  personaId: string;
+  status: string;
+  durationSeconds: number | null;
+  /** Null when no answer was analyzed. */
+  analysis: SimulationAnalysis | null;
+}
