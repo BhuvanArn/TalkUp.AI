@@ -1,7 +1,10 @@
 import { createCorsOriginCheck } from "./corsOrigin";
 
 describe("createCorsOriginCheck", () => {
-  const isAllowed = createCorsOriginCheck(undefined);
+  const isAllowed = createCorsOriginCheck({});
+  const withPreviews = createCorsOriginCheck({
+    CORS_ALLOW_VERCEL_PREVIEWS: "true",
+  });
 
   it("allows requests without an Origin header", () => {
     expect(isAllowed(undefined)).toBe(true);
@@ -9,15 +12,15 @@ describe("createCorsOriginCheck", () => {
   });
 
   it("allows every origin when CORS_ORIGIN is *", () => {
-    const allowAll = createCorsOriginCheck("*");
+    const allowAll = createCorsOriginCheck({ CORS_ORIGIN: "*" });
     expect(allowAll("https://evil.example.com")).toBe(true);
     expect(allowAll("not a url")).toBe(true);
   });
 
   it("allows the exact origins listed in CORS_ORIGIN, trimmed", () => {
-    const check = createCorsOriginCheck(
-      " https://a.example.com , https://b.example.com:8443,, ",
-    );
+    const check = createCorsOriginCheck({
+      CORS_ORIGIN: " https://a.example.com , https://b.example.com:8443,, ",
+    });
     expect(check("https://a.example.com")).toBe(true);
     expect(check("https://b.example.com:8443")).toBe(true);
     expect(check("https://b.example.com")).toBe(false);
@@ -41,9 +44,38 @@ describe("createCorsOriginCheck", () => {
     "https://talk-up-ai-dev-a1b2c3d4e-talkups-projects-b87b95a0.vercel.app",
     "https://talk-up-ai-a1b2c3d4e-talkups-projects-b87b95a0.vercel.app",
     "https://talk-up-ai-prod-git-main-talkups-projects-b87b95a0.vercel.app",
-  ])("allows our team's Vercel origin %s", (origin) => {
-    expect(isAllowed(origin)).toBe(true);
+  ])("allows our team's Vercel origin %s only when opted in", (origin) => {
+    expect(withPreviews(origin)).toBe(true);
+    expect(isAllowed(origin)).toBe(false);
   });
+
+  it.each(["true", " TRUE "])(
+    "reads CORS_ALLOW_VERCEL_PREVIEWS=%j as on",
+    (value) => {
+      const check = createCorsOriginCheck({
+        CORS_ALLOW_VERCEL_PREVIEWS: value,
+      });
+      expect(
+        check(
+          "https://talk-up-ai-dev-git-staging-talkups-projects-b87b95a0.vercel.app",
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it.each(["false", "1", "yes", ""])(
+    "reads CORS_ALLOW_VERCEL_PREVIEWS=%j as off",
+    (value) => {
+      const check = createCorsOriginCheck({
+        CORS_ALLOW_VERCEL_PREVIEWS: value,
+      });
+      expect(
+        check(
+          "https://talk-up-ai-dev-git-staging-talkups-projects-b87b95a0.vercel.app",
+        ),
+      ).toBe(false);
+    },
+  );
 
   it.each([
     // another team, same project name
@@ -58,14 +90,13 @@ describe("createCorsOriginCheck", () => {
     "https://preview.talk-up-ai.vercel.app",
     // plain http
     "http://talk-up-ai-dev-git-staging-talkups-projects-b87b95a0.vercel.app",
-  ])("refuses Vercel-like origin %s", (origin) => {
-    expect(isAllowed(origin)).toBe(false);
+  ])("refuses Vercel-like origin %s, even when opted in", (origin) => {
+    expect(withPreviews(origin)).toBe(false);
   });
 
   it.each([
     "https://talkupai.online",
     "https://api.talkupai.online",
-    "https://staging-api.talkupai.online",
     "https://TalkUpAI.online",
   ])("allows production origin %s", (origin) => {
     expect(isAllowed(origin)).toBe(true);
@@ -75,6 +106,7 @@ describe("createCorsOriginCheck", () => {
     "https://evil.talkupai.online",
     "https://talkupai.online.evil.com",
     "https://nottalkupai.online",
+    "https://staging-api.talkupai.online",
   ])("refuses look-alike origin %s", (origin) => {
     expect(isAllowed(origin)).toBe(false);
   });

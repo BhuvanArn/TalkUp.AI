@@ -35,7 +35,7 @@ async function bootstrap() {
     app.use(cookieParser());
     app.setGlobalPrefix("v1/api");
 
-    const isAllowedOrigin = createCorsOriginCheck(process.env.CORS_ORIGIN);
+    const isAllowedOrigin = createCorsOriginCheck(process.env);
 
     app.enableCors({
       // A refused origin gets `false` (no CORS headers), not an error: an
