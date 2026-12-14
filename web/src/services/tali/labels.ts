@@ -1,4 +1,11 @@
-import type { TaliContextSourceKind, TaliMessage } from './types';
+import type { IconName } from '@/components/atoms/icon/icon-map';
+import type { TFunction } from 'i18next';
+
+import type {
+  TaliContextSource,
+  TaliContextSourceKind,
+  TaliMessage,
+} from './types';
 
 /**
  * The server names what Tali reads with keys of its own (`tali.tool.*` for a
@@ -122,3 +129,55 @@ export const taliSourceKind = (
 ): TaliSourceKind =>
   (labelKey && SOURCES[labelKey]) ||
   (KINDS.has(kind) ? (kind as TaliContextSourceKind) : 'other');
+
+/** The icon of a row of « Ajouter », and of its chip in « Tali lit ». */
+export const SOURCE_ICONS: Record<TaliSourceKind, IconName> = {
+  cv: 'cv',
+  application: 'applications',
+  offer: 'tasks',
+  notes: 'notes',
+  simulation: 'simulations',
+  other: 'documentation',
+};
+
+/** The company a row is shown under: the server's label first. */
+export const sourceCompany = (source: TaliContextSource) => {
+  const fromLabel = source.labelParams?.company;
+  return (
+    (fromLabel != null && String(fromLabel).trim()) ||
+    source.group?.company?.trim() ||
+    source.group?.jobTitle?.trim() ||
+    undefined
+  );
+};
+
+/** A chip of « Tali lit », translated; the caller gives it its key. */
+export interface TaliSourceChip {
+  icon: IconName;
+  label: string;
+  /** Name of its remove button */
+  removeLabel: string;
+}
+
+/**
+ * The chip of a document added with « + »: « Offre · Qonto », or « Mon CV »
+ * for the CV. A row with no company is « Candidature sans nom ».
+ */
+export const taliSourceChip = (
+  source: TaliContextSource,
+  t: TFunction<'app'>,
+): TaliSourceChip => {
+  const kind = taliSourceKind(source.labelKey, source.kind);
+  const company = sourceCompany(source) ?? t('chat.sources.untitled');
+  return {
+    icon: SOURCE_ICONS[kind],
+    label:
+      kind === 'cv'
+        ? t('chat.sources.kind.cv')
+        : t('chat.sources.chip', {
+            kind: t(`chat.sources.chipKind.${kind}`),
+            company,
+          }),
+    removeLabel: t(`chat.sources.remove.${kind}`, { company }),
+  };
+};

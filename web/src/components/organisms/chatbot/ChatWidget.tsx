@@ -3,18 +3,19 @@ import {
   ChatWindow,
   type TaliNavigation,
 } from '@/components/organisms/chatbot/ChatWindow';
-import {
-  SOURCE_ICONS,
-  sameItem,
-  sourceCompany,
-} from '@/components/organisms/tali/TaliAddMenu';
 import type { TaliChip } from '@/components/organisms/tali/TaliContextRow';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
-import { TALI_CONTEXT_MAX, toTaliContext } from '@/services/tali/context';
+import {
+  TALI_CONTEXT_MAX,
+  itemOf,
+  keyOf,
+  sameItem,
+  toTaliContext,
+} from '@/services/tali/context';
 import { useTaliConversation } from '@/services/tali/hooks';
-import { taliSourceKind } from '@/services/tali/labels';
+import { taliSourceChip } from '@/services/tali/labels';
 import type { TaliContextItem, TaliContextSource } from '@/services/tali/types';
 import useTaliStore, {
   TALI_PANEL_ID,
@@ -23,12 +24,6 @@ import useTaliStore, {
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-const itemOf = (source: TaliContextSource): TaliContextItem => ({
-  kind: source.kind,
-  ...(source.id ? { id: source.id } : {}),
-});
-const keyOf = (item: TaliContextItem) => `${item.kind}:${item.id ?? ''}`;
 
 /**
  * ChatWidget
@@ -116,20 +111,7 @@ export const ChatWidget = () => {
   for (const source of added) {
     const key = keyOf(itemOf(source));
     if (chips.some((c) => c.key === key)) continue;
-    const kind = taliSourceKind(source.labelKey, source.kind);
-    const company = sourceCompany(source) ?? t('chat.sources.untitled');
-    chips.push({
-      key,
-      icon: SOURCE_ICONS[kind],
-      label:
-        kind === 'cv'
-          ? t('chat.sources.kind.cv')
-          : t('chat.sources.chip', {
-              kind: t(`chat.sources.chipKind.${kind}`),
-              company,
-            }),
-      removeLabel: t(`chat.sources.remove.${kind}`, { company }),
-    });
+    chips.push({ key, ...taliSourceChip(source, t) });
   }
 
   const removeItem = (item: TaliContextItem) => {

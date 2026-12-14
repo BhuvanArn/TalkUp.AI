@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toTaliContext } from './context';
+import { itemOf, keyOf, sameItem, toTaliContext } from './context';
 
 describe('toTaliContext', () => {
   it('maps each surface to its elements', () => {
@@ -34,5 +34,36 @@ describe('toTaliContext', () => {
   it('sends nothing for an application surface without its id', () => {
     expect(toTaliContext({ surface: 'roadmap' })).toEqual([]);
     expect(toTaliContext({ surface: 'simulation' })).toEqual([]);
+  });
+});
+
+describe('sameItem, itemOf, keyOf', () => {
+  it('matches the same kind and id, a missing id as an empty one', () => {
+    expect(
+      sameItem({ kind: 'notes', id: 'a' }, { kind: 'notes', id: 'a' }),
+    ).toBe(true);
+    expect(
+      sameItem({ kind: 'notes', id: 'a' }, { kind: 'offer', id: 'a' }),
+    ).toBe(false);
+    expect(
+      sameItem({ kind: 'notes', id: 'a' }, { kind: 'notes', id: 'b' }),
+    ).toBe(false);
+    expect(sameItem({ kind: 'cv' }, { kind: 'cv', id: '' })).toBe(true);
+  });
+
+  it('turns a row into its element, and keys it by kind and id', () => {
+    const row = {
+      kind: 'offer' as const,
+      id: 'a1',
+      labelKey: 'tali.source.offer',
+      updatedAt: '2026-12-14T10:00:00.000Z',
+      applicationId: 'a1',
+    };
+    expect(itemOf(row)).toEqual({ kind: 'offer', id: 'a1' });
+    expect(itemOf({ ...row, kind: 'cv', id: undefined })).toEqual({
+      kind: 'cv',
+    });
+    expect(keyOf({ kind: 'offer', id: 'a1' })).toBe('offer:a1');
+    expect(keyOf({ kind: 'cv' })).toBe('cv:');
   });
 });

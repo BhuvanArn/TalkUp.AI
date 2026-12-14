@@ -1,7 +1,15 @@
+import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { taliReads, taliSourceKind, taliToolLabel } from './labels';
-import type { TaliMessage } from './types';
+import {
+  SOURCE_ICONS,
+  sourceCompany,
+  taliReads,
+  taliSourceChip,
+  taliSourceKind,
+  taliToolLabel,
+} from './labels';
+import type { TaliContextSource, TaliMessage } from './types';
 
 const tool = (
   labelKey: string,
@@ -88,5 +96,67 @@ describe('taliSourceKind', () => {
     expect(taliSourceKind('tali.source.notes', 'offer')).toBe('notes');
     expect(taliSourceKind('tali.source.new', 'simulation')).toBe('simulation');
     expect(taliSourceKind('tali.source.new', 'video')).toBe('other');
+  });
+});
+
+const source = (patch: Partial<TaliContextSource> = {}): TaliContextSource => ({
+  kind: 'offer',
+  id: 'a1',
+  labelKey: 'tali.source.offer',
+  updatedAt: '2026-12-14T10:00:00.000Z',
+  applicationId: 'a1',
+  group: { company: 'Qonto SA', jobTitle: 'PM', interviewAt: null },
+  ...patch,
+});
+
+describe('sourceCompany', () => {
+  it("takes the server's label, then the group's company, then its job", () => {
+    expect(sourceCompany(source({ labelParams: { company: ' Qonto ' } }))).toBe(
+      'Qonto',
+    );
+    expect(sourceCompany(source({ labelParams: { company: '  ' } }))).toBe(
+      'Qonto SA',
+    );
+    expect(
+      sourceCompany(
+        source({ group: { company: ' ', jobTitle: 'PM', interviewAt: null } }),
+      ),
+    ).toBe('PM');
+    expect(sourceCompany(source({ group: undefined }))).toBeUndefined();
+  });
+});
+
+describe('taliSourceChip', () => {
+  const t = i18next.getFixedT('en', 'app');
+
+  it('names the kind and the company, with an icon per kind', () => {
+    expect(taliSourceChip(source(), t)).toEqual({
+      icon: SOURCE_ICONS.offer,
+      label: 'Offer · Qonto SA',
+      removeLabel: 'Stop using the Qonto SA offer',
+    });
+  });
+
+  it('calls the CV « My CV », and an unnamed application untitled', () => {
+    expect(
+      taliSourceChip(
+        source({ kind: 'cv', labelKey: 'tali.source.cv', group: undefined }),
+        t,
+      ),
+    ).toEqual({
+      icon: SOURCE_ICONS.cv,
+      label: 'My CV',
+      removeLabel: 'Stop using my CV',
+    });
+    expect(
+      taliSourceChip(
+        source({
+          kind: 'notes',
+          labelKey: 'tali.source.notes',
+          group: undefined,
+        }),
+        t,
+      ).label,
+    ).toBe('Notes · Untitled application');
   });
 });

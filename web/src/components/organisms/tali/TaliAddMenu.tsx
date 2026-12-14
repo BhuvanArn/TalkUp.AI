@@ -1,8 +1,12 @@
 import { Icon } from '@/components/atoms/icon';
-import type { IconName } from '@/components/atoms/icon/icon-map';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import { sameItem } from '@/services/tali/context';
 import { useTaliContextSources } from '@/services/tali/hooks';
-import { type TaliSourceKind, taliSourceKind } from '@/services/tali/labels';
+import {
+  SOURCE_ICONS,
+  sourceCompany,
+  taliSourceKind,
+} from '@/services/tali/labels';
 import type { TaliContextItem, TaliContextSource } from '@/services/tali/types';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -10,30 +14,6 @@ import { useTranslation } from 'react-i18next';
 
 /** The filter field shows from this many rows. */
 const FILTER_FROM = 8;
-
-export const SOURCE_ICONS: Record<TaliSourceKind, IconName> = {
-  cv: 'cv',
-  application: 'applications',
-  offer: 'tasks',
-  notes: 'notes',
-  simulation: 'simulations',
-  other: 'documentation',
-};
-
-/** Same element: same kind and same id. */
-export const sameItem = (a: TaliContextItem, b: TaliContextItem) =>
-  a.kind === b.kind && (a.id ?? '') === (b.id ?? '');
-
-/** The company a row is shown under: the server's label first. */
-export const sourceCompany = (source: TaliContextSource) => {
-  const fromLabel = source.labelParams?.company;
-  return (
-    (fromLabel != null && String(fromLabel).trim()) ||
-    source.group?.company?.trim() ||
-    source.group?.jobTitle?.trim() ||
-    undefined
-  );
-};
 
 const fold = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
