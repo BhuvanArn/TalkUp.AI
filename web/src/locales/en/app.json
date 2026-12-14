@@ -234,7 +234,7 @@
       "truncated": "The answer was cut off: ask for the rest, or try again.",
       "unavailable": "Tali is not available right now. Try again in a few minutes.",
       "upstream": "Tali’s answer was cut off. Try again.",
-      "attachmentGone": "One of your files is no longer available (Tali keeps a file for 24 hours until it is sent). Your question is back in the field: remove the file, then upload it again."
+      "attachmentGone": "One of your files is no longer available. Your question is back in the field: remove the files marked, then upload them again."
     },
     "history": {
       "answering": "Tali is answering…",
@@ -472,6 +472,7 @@
         "image": "Tali couldn’t read this image.",
         "imageSize": "Image too large: 50 megapixels at most. Shrink it, then try again.",
         "upload": "The upload failed: remove the file, then try again.",
+        "gone": "File no longer available: remove it, then upload it again.",
         "rateLimited": "Too many files at once: wait a minute, then try again."
       }
     }

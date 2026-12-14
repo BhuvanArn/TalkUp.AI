@@ -318,11 +318,12 @@ export const TaliAddMenu = ({
   };
 
   // The picker opens on the press itself (browsers want a user gesture), then
-  // the menu closes.
+  // the menu closes. Focus goes to the field, where it stays when the picker
+  // is cancelled.
   const pick = () => {
     if (!upload || upload.full) return;
     upload.onPick();
-    onClose('none');
+    onClose('field');
   };
 
   const more = () => {

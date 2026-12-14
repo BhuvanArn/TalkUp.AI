@@ -168,6 +168,9 @@ export const TaliComposer = ({
           onPaste={(e) => {
             const pasted = Array.from(e.clipboardData?.files ?? []);
             if (!onPasteFiles || !pasted.length) return;
+            // Word or Excel put a picture of the text beside the text: the
+            // text is what the user copied.
+            if (e.clipboardData.getData('text/plain')) return;
             // A file pasted is joined, not written in the field.
             e.preventDefault();
             onPasteFiles(pasted);

@@ -177,7 +177,7 @@ export const ChatWidget = () => {
 
   const conversation = useTaliConversation(conversationId);
   const stream = useTaliStream({ onContextSkipped });
-  const { send: sendToTali } = stream;
+  const { send: sendToTali, lastNotice } = stream;
 
   // A conversation deleted or purged meanwhile: back to a new one.
   useEffect(() => {
@@ -248,7 +248,7 @@ export const ChatWidget = () => {
     // unless the user already started another one, and its files to the card.
     if (!accepted) {
       if (!useTaliStore.getState().draft) setInputValue(text);
-      restoreFiles(files);
+      restoreFiles(files, lastNotice()?.code === 'tali.attachment_not_found');
     }
   }, [
     attachments.reading,
@@ -258,6 +258,7 @@ export const ChatWidget = () => {
     overLimit,
     stream.isStreaming,
     sendToTali,
+    lastNotice,
     setInputValue,
     selected,
     takeFiles,

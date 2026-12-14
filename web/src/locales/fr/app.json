@@ -234,7 +234,7 @@
       "truncated": "La réponse a été coupée : demandez la suite, ou réessayez.",
       "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
       "upstream": "La réponse de Tali a été interrompue. Réessayez.",
-      "attachmentGone": "Un de vos fichiers n’est plus disponible (Tali garde un fichier 24 heures jusqu’à son envoi). Votre question est de retour dans le champ : retirez le fichier, puis importez-le de nouveau."
+      "attachmentGone": "Un de vos fichiers n’est plus disponible. Votre question est de retour dans le champ : retirez les fichiers signalés, puis importez-les de nouveau."
     },
     "history": {
       "answering": "Tali répond…",
@@ -472,6 +472,7 @@
         "image": "Tali n’a pas pu lire cette image.",
         "imageSize": "Image trop grande : 50 mégapixels au plus. Réduisez-la, puis réessayez.",
         "upload": "L’envoi a échoué : retirez le fichier, puis réessayez.",
+        "gone": "Fichier plus disponible : retirez-le, puis importez-le de nouveau.",
         "rateLimited": "Trop de fichiers d’un coup : attendez une minute, puis réessayez."
       }
     }

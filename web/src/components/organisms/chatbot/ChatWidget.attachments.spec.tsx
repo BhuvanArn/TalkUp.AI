@@ -208,6 +208,12 @@ describe('ChatWidget: files', () => {
     expect(click).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: /^Upload a file/ })).toBeNull();
     expect(picker()).toHaveAttribute('accept', expect.stringContaining('.pdf'));
+    // A picker cancelled leaves the focus on the field, not on the page.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('textbox', { name: 'Chat message input' }),
+      ).toHaveFocus(),
+    );
   });
 
   it('shows the upload, then the reading, and waits to send until the file is read', async () => {
@@ -374,7 +380,7 @@ describe('ChatWidget: files', () => {
     ).toHaveFocus();
   });
 
-  it('gives the files back when a file is no longer there, and keeps the conversation', async () => {
+  it('gives the files back as errors when a file is no longer there, and keeps the conversation', async () => {
     mockedUpload.mockResolvedValueOnce(ready(grid));
     mockedStream.mockImplementationOnce(() => {
       throw new TaliHttpError(404, 'tali.attachment_not_found');
@@ -399,7 +405,14 @@ describe('ChatWidget: files', () => {
     expect(
       await screen.findByText(/One of your files is no longer available/),
     ).toBeInTheDocument();
+    // Ready again, it would be refused again: it is to be removed.
     expect(within(tiles()).getByText('Grille.pdf')).toBeInTheDocument();
+    expect(
+      within(tiles()).getByText(
+        'File no longer available: remove it, then upload it again.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(tiles()).queryByText('PDF, 4 pages')).toBeNull();
     expect(
       screen.getByRole('textbox', { name: 'Chat message input' }),
     ).toHaveValue('Read it');
@@ -440,9 +453,14 @@ describe('ChatWidget: files', () => {
     openChat();
     const field = screen.getByRole('textbox', { name: 'Chat message input' });
 
-    fireEvent.paste(field, { clipboardData: { files: [] } });
+    const clipboard = (files: File[], text = '') => ({
+      clipboardData: { files, getData: () => text },
+    });
+    fireEvent.paste(field, clipboard([]));
+    // Word or Excel copy a picture of the text beside it: the text wins.
+    fireEvent.paste(field, clipboard([png()], 'A paragraph from Word'));
     expect(mockedUpload).not.toHaveBeenCalled();
-    fireEvent.paste(field, { clipboardData: { files: [png()] } });
+    fireEvent.paste(field, clipboard([png()]));
 
     expect(
       await within(tiles()).findByText('Image described by Tali'),

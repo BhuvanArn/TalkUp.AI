@@ -152,7 +152,11 @@ export const useTaliAttachments = () => {
     [files, upload],
   );
 
-  /** Removes a tile: stops its upload, or deletes the file read. */
+  /**
+   * Removes a tile: stops its upload, or deletes the file read. A file still
+   * being read only stops being awaited: the server finishes it, and the
+   * purge deletes it 24 h later, never sent.
+   */
   const remove = useCallback(
     (key: string) => {
       uploads.current.get(key)?.abort();
@@ -175,9 +179,30 @@ export const useTaliAttachments = () => {
     return all;
   }, [files]);
 
-  /** Puts back the tiles of a message the server refused. */
+  /**
+   * Puts back the tiles of a message the server refused. `gone`: a file was
+   * no longer on the server (history cleared, or kept past 24 hours) and the
+   * answer does not say which, so every file read turns into an error to
+   * remove, rather than a ready tile that would be refused again.
+   */
   const restore = useCallback(
-    (back: TaliPendingFile[]) => setFiles((list) => [...back, ...list]),
+    (back: TaliPendingFile[], gone = false) =>
+      setFiles((list) => [
+        ...(gone
+          ? back.map(
+              (f): TaliPendingFile =>
+                f.state === 'ready'
+                  ? {
+                      ...f,
+                      state: 'error',
+                      error: 'gone',
+                      attachment: undefined,
+                    }
+                  : f,
+            )
+          : back),
+        ...list,
+      ]),
     [],
   );
 

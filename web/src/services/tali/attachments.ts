@@ -52,9 +52,13 @@ export const checkTaliFile = (file: File): TaliFileErrorCode | null => {
 /**
  * Why a tile is in error: the server's code, or what went wrong around it
  * (`upload`: the network or the server failed; `rate_limited`: too many
- * uploads in a minute).
+ * uploads in a minute; `gone`: read, then no longer on the server).
  */
-export type TaliPendingError = TaliFileErrorCode | 'upload' | 'rate_limited';
+export type TaliPendingError =
+  | TaliFileErrorCode
+  | 'upload'
+  | 'rate_limited'
+  | 'gone';
 
 const ERROR_KEYS: Record<TaliPendingError, ParseKeys<'app'>> = {
   'file.too_large': 'chat.attach.error.tooLarge',
@@ -66,6 +70,7 @@ const ERROR_KEYS: Record<TaliPendingError, ParseKeys<'app'>> = {
   'image.too_large': 'chat.attach.error.imageSize',
   upload: 'chat.attach.error.upload',
   rate_limited: 'chat.attach.error.rateLimited',
+  gone: 'chat.attach.error.gone',
 };
 
 const FILE_CODES = new Set<string>(

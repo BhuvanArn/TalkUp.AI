@@ -76,7 +76,13 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
   // the user opens another conversation or the welcome; sending stays blocked
   // everywhere until it ends. '' while a new conversation is being created.
   const [streamingId, setStreamingId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<TaliNotice | null>(null);
+  const [notice, setNoticeState] = useState<TaliNotice | null>(null);
+  // The same, read at once by the caller of a refused `send`, before render.
+  const noticeRef = useRef<TaliNotice | null>(null);
+  const setNotice = useCallback((next: TaliNotice | null) => {
+    noticeRef.current = next;
+    setNoticeState(next);
+  }, []);
   const abortRef = useRef<AbortController | null>(null);
   // Synchronous guard: two clicks in one frame must not open two streams.
   const busyRef = useRef(false);
@@ -255,7 +261,7 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
         queryClient.invalidateQueries({ queryKey: TALI_KEYS.conversations });
       }
     },
-    [patch, patchMessage, queryClient, setConversationId],
+    [patch, patchMessage, queryClient, setConversationId, setNotice],
   );
 
   const send = useCallback(
@@ -346,7 +352,7 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
         setStreamingId(null);
       }
     },
-    [conversationId, patch, queryClient, run, setConversationId],
+    [conversationId, patch, queryClient, run, setConversationId, setNotice],
   );
 
   /** Réessayer: answers the last question again, replacing what followed it. */
@@ -386,16 +392,19 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
       busyRef.current = false;
       setStreamingId(null);
     }
-  }, [conversationId, patch, queryClient, run]);
+  }, [conversationId, patch, queryClient, run, setNotice]);
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
-  const dismissNotice = useCallback(() => setNotice(null), []);
+  const dismissNotice = useCallback(() => setNotice(null), [setNotice]);
+  /** Why the last `send` was refused, readable as soon as it returns. */
+  const lastNotice = useCallback(() => noticeRef.current, []);
 
   return {
     isStreaming: streamingId !== null,
     streamingId,
     notice,
     dismissNotice,
+    lastNotice,
     send,
     regenerate,
     stop,
