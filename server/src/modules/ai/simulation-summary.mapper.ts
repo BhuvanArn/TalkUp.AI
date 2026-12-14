@@ -3,10 +3,10 @@ import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
 import { resolvePersona } from "../simulation/recruiter-personas";
 import {
-  ApplicationSimulationDto,
+  SimulationSummaryDto,
   SimulationAnalysisDto,
   SimulationAnswerDto,
-} from "./dto/applicationSimulations.dto";
+} from "./dto/simulationSummary.dto";
 
 // The analysis is stored as the verbal analyzer sent it (jsonb), so every
 // value is checked before it goes out under a typed contract.
@@ -62,10 +62,10 @@ export const toSimulationAnalysis = (
   };
 };
 
-export const toApplicationSimulation = (
+export const toSimulationSummary = (
   interview: ai_interview,
   record: ai_verbal_analysis | undefined,
-): ApplicationSimulationDto => ({
+): SimulationSummaryDto => ({
   interviewId: interview.interview_id,
   createdAt: interview.created_at,
   personaId: resolvePersona(interview.persona_id ?? undefined).id,

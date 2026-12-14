@@ -11,7 +11,6 @@ import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
 import { AiController } from "./ai.controller";
 import { ApplicationSimulationsController } from "./application-simulations.controller";
-import { ApplicationSimulationsService } from "./application-simulations.service";
 import { AiService } from "./ai.service";
 import { InterviewReadService } from "./interview-read.service";
 import { SimulationModule } from "../simulation/simulation.module";
@@ -31,12 +30,7 @@ import { ApplicationsModule } from "../applications/applications.module";
       timeout: 5000,
     }),
   ],
-  providers: [
-    AiService,
-    InterviewReadService,
-    ApplicationSimulationsService,
-    AccessTokenGuard,
-  ],
+  providers: [AiService, InterviewReadService, AccessTokenGuard],
   controllers: [AiController, ApplicationSimulationsController],
   exports: [InterviewReadService],
 })

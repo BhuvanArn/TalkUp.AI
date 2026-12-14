@@ -10,6 +10,7 @@ import {
   IsUUID,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 
@@ -108,8 +109,8 @@ export class SimulationAnalysisDto {
   answers: SimulationAnswerDto[];
 }
 
-@ApiSchema({ name: "ApplicationSimulation" })
-export class ApplicationSimulationDto {
+@ApiSchema({ name: "SimulationSummary" })
+export class SimulationSummaryDto {
   @ApiProperty({ format: "uuid" })
   @IsUUID()
   interviewId: string;
@@ -132,6 +133,7 @@ export class ApplicationSimulationDto {
     description:
       "Seconds between the creation and the end of the simulation; null while it has no end date.",
   })
+  @ValidateIf((o: SimulationSummaryDto) => o.durationSeconds !== null)
   @IsInt()
   durationSeconds: number | null;
 
@@ -140,6 +142,7 @@ export class ApplicationSimulationDto {
     type: SimulationAnalysisDto,
     description: "Verbal analysis; null when no answer was analyzed.",
   })
+  @ValidateIf((o: SimulationSummaryDto) => o.analysis !== null)
   @ValidateNested()
   @Type(() => SimulationAnalysisDto)
   analysis: SimulationAnalysisDto | null;

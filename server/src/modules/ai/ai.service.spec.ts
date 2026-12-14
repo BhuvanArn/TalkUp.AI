@@ -9,6 +9,7 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 
 import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_transcript } from "@entities/aiTranscript.entity";
+import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
 import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
 
@@ -109,6 +110,7 @@ describe("AiService", () => {
           provide: getRepositoryToken(ai_transcript),
           useValue: mockAiTranscriptRepo,
         },
+        { provide: getRepositoryToken(ai_verbal_analysis), useValue: {} },
         { provide: SimulationCapacityService, useValue: mockCapacity },
         { provide: SimulationContextService, useValue: mockContext },
         { provide: SimulationPromotionService, useValue: mockPromotion },

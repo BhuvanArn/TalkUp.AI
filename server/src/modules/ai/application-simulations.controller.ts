@@ -16,8 +16,8 @@ import {
 import { UserId } from "@common/decorators/userId.decorator";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 
-import { ApplicationSimulationsService } from "./application-simulations.service";
-import { ApplicationSimulationDto } from "./dto/applicationSimulations.dto";
+import { SimulationSummaryDto } from "./dto/simulationSummary.dto";
+import { InterviewReadService } from "./interview-read.service";
 
 /**
  * Lives in the AI module, under the applications path: the data is the
@@ -27,20 +27,20 @@ import { ApplicationSimulationDto } from "./dto/applicationSimulations.dto";
 @UseGuards(AccessTokenGuard)
 @Controller("applications")
 export class ApplicationSimulationsController {
-  constructor(private readonly simulations: ApplicationSimulationsService) {}
+  constructor(private readonly interviewRead: InterviewReadService) {}
 
   @ApiOperation({
     summary:
       "List an application's simulations, newest first, with their verbal analysis",
   })
-  @ApiOkResponse({ type: [ApplicationSimulationDto] })
+  @ApiOkResponse({ type: [SimulationSummaryDto] })
   @ApiNotFoundResponse({ description: "Application not found" })
   @ApiUnauthorizedResponse()
   @Get(":applicationId/simulations")
   async list(
     @Param("applicationId", new ParseUUIDPipe()) applicationId: string,
     @UserId() userId: string,
-  ): Promise<ApplicationSimulationDto[]> {
-    return this.simulations.list(applicationId, userId);
+  ): Promise<SimulationSummaryDto[]> {
+    return this.interviewRead.listSimulations(userId, { applicationId });
   }
 }
