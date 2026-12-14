@@ -711,8 +711,12 @@ describe('ChatWidget', () => {
         reader.readAsText(blob);
       });
 
+    // navigator.clipboard is redefined per test: put the original back.
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     afterEach(() => {
       vi.unstubAllGlobals();
+      if (original) Object.defineProperty(navigator, 'clipboard', original);
+      else Reflect.deleteProperty(navigator, 'clipboard');
     });
 
     it('copies the answer as it shows, as plain text and HTML', async () => {
@@ -755,6 +759,29 @@ describe('ChatWidget', () => {
       expect(
         await screen.findByRole('button', { name: 'Answer copied' }),
       ).toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith('Use STAR.');
+    });
+
+    it('falls back to plain text when the rich clipboard refuses', async () => {
+      const write = vi.fn().mockRejectedValue(new Error('not focused'));
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { write, writeText },
+        configurable: true,
+      });
+      vi.stubGlobal(
+        'ClipboardItem',
+        class {
+          constructor(readonly items: Record<string, Blob>) {}
+        },
+      );
+
+      await copyAnswer('Use **STAR**.');
+
+      expect(
+        await screen.findByRole('button', { name: 'Answer copied' }),
+      ).toBeInTheDocument();
+      expect(write).toHaveBeenCalled();
       expect(writeText).toHaveBeenCalledWith('Use STAR.');
     });
 
