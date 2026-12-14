@@ -75,6 +75,9 @@ export const uploadTaliAttachment = async (
     items: TaliAttachmentUploadItem[];
   }>(`${API_ROUTES.tali}/attachments`, body, {
     signal,
+    // The instance defaults to JSON, which would flatten the FormData:
+    // multipart keeps it, and the browser adds the boundary.
+    headers: { 'Content-Type': 'multipart/form-data' },
     // No read timeout: reading a scan or an image can take 30 s.
     timeout: 0,
     onUploadProgress: (e) => {

@@ -26,7 +26,12 @@ describe('Tali files over HTTP', () => {
     const [url, body, config] = postMock.mock.calls[0];
     expect(url).toMatch(/\/tali\/attachments$/);
     expect((body as FormData).get('files')).toBe(file);
-    expect(config).toMatchObject({ signal, timeout: 0 });
+    expect(config).toMatchObject({
+      signal,
+      timeout: 0,
+      // JSON would flatten the FormData and drop the file.
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     config.onUploadProgress({ loaded: 50, total: 100 });
     config.onUploadProgress({ loaded: 120, total: 100 });
     config.onUploadProgress({ loaded: 10 });
