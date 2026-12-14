@@ -11,9 +11,6 @@ import time
 from dataclasses import dataclass
 from threading import Lock
 
-# ~15-20 min at ~40-50 s per exchange.
-CLOSING_TURN_THRESHOLD = 22
-
 # Stable ids sent to the browser, in interview order. A phase never goes back.
 PHASES = (
 	"presentation",
@@ -25,8 +22,17 @@ PHASES = (
 )
 
 # The interview aims at ~15 min: each phase starts when its turn count OR its
-# elapsed time is reached, whichever comes first. Background has no time
+# elapsed time is reached, whichever comes first. A turn count is the number of
+# candidate answers, the current one included. Background has no time
 # threshold: it starts as soon as the presentation is done.
+# *_UNTIL_TURN is the last answer of a phase: the next one starts on the answer
+# after it (skills on the 7th, ..., closing on the 21st).
+BACKGROUND_UNTIL_TURN = 6
+SKILLS_UNTIL_TURN = 12
+MOTIVATION_UNTIL_TURN = 16
+QUESTIONS_UNTIL_TURN = 20
+# The farewell is said on this answer (22nd), not after it.
+CLOSING_TURN_THRESHOLD = 22
 SKILLS_AFTER_SECONDS = 5 * 60
 MOTIVATION_AFTER_SECONDS = 9 * 60
 QUESTIONS_AFTER_SECONDS = 12 * 60
@@ -214,15 +220,15 @@ def resolve_phase(
 	previous_phase: str = PHASES[0],
 ) -> str:
 	"""Phase of the current turn, never earlier than `previous_phase`."""
-	if elapsed_seconds >= CLOSING_AFTER_SECONDS or user_turn_count > 20:
+	if elapsed_seconds >= CLOSING_AFTER_SECONDS or user_turn_count > QUESTIONS_UNTIL_TURN:
 		phase = "closing"
 	elif not presentation_done or user_turn_count <= 0:
 		phase = "presentation"
-	elif user_turn_count > 16 or elapsed_seconds >= QUESTIONS_AFTER_SECONDS:
+	elif user_turn_count > MOTIVATION_UNTIL_TURN or elapsed_seconds >= QUESTIONS_AFTER_SECONDS:
 		phase = "questions"
-	elif user_turn_count > 12 or elapsed_seconds >= MOTIVATION_AFTER_SECONDS:
+	elif user_turn_count > SKILLS_UNTIL_TURN or elapsed_seconds >= MOTIVATION_AFTER_SECONDS:
 		phase = "motivation"
-	elif user_turn_count > 6 or elapsed_seconds >= SKILLS_AFTER_SECONDS:
+	elif user_turn_count > BACKGROUND_UNTIL_TURN or elapsed_seconds >= SKILLS_AFTER_SECONDS:
 		phase = "skills"
 	else:
 		phase = "background"
