@@ -183,8 +183,10 @@ def test_elapsed_time_counts_from_the_greeting(monkeypatch: pytest.MonkeyPatch) 
 
 	state.start_clock()
 	clock.now += 90
-	state.start_clock()  # a replayed greeting does not restart the clock
+	state.start_clock()  # a later answer does not restart the clock
 	assert state.elapsed_seconds() == 90
+	state.restart_clock()  # a greeting replayed before any answer does
+	assert state.elapsed_seconds() == 0
 	InterviewFlowStore.clear(interview_id)
 
 

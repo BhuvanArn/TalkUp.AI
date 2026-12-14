@@ -128,13 +128,18 @@ class InterviewFlowState:
 	greeting_sent: bool = False
 	farewell_sent: bool = False
 	presentation_done: bool = False
-	# Set when the greeting is sent, on the InterviewFlowStore clock.
+	# Set when the greeting is sent, on the InterviewFlowStore clock. A greeting
+	# (re)played before the first answer sets it again.
 	started_at: float | None = None
 	phase: str = PHASES[0]
 
 	def start_clock(self) -> None:
 		if self.started_at is None:
 			self.started_at = InterviewFlowStore.clock()
+
+	def restart_clock(self) -> None:
+		"""For a greeting heard before any answer: the interview starts now."""
+		self.started_at = InterviewFlowStore.clock()
 
 	def elapsed_seconds(self) -> float:
 		if self.started_at is None:
@@ -161,6 +166,9 @@ class InterviewFlowStore:
 	Lost on restart. The clock restarts with the opening greeting, or with the
 	next answer when the interview is already under way, and the phase is
 	inferred again from the answer count.
+
+	Without a service restart, the clock only restarts when the greeting is
+	(re)played to a candidate who has not answered yet.
 	"""
 
 	_lock = Lock()

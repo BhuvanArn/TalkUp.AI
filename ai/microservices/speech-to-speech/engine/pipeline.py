@@ -285,6 +285,8 @@ def generate_opening_greeting(
 		# left in silence, rather than generating a second, different one.
 		stored_greeting = find_stored_opening_greeting(interview_id)
 		if stored_greeting:
+			# No answer yet: the time spent away does not count.
+			flow.restart_clock()
 			audio_chunks = list(synthesize_tts_chunks(models, stored_greeting, voice_id))
 			return STSResult(
 				transcription="",
@@ -308,7 +310,7 @@ def generate_opening_greeting(
 
 	audio_chunks = list(synthesize_tts_chunks(models, ai_response, voice_id))
 	flow.greeting_sent = True
-	flow.start_clock()
+	flow.restart_clock()
 	append_assistant_turn(interview_id, ai_response)
 
 	return STSResult(
