@@ -1261,10 +1261,17 @@
         <p>2026-12-14, Bhuvan : un mélange. Le briefing de la piste B, la salle pendant l'entretien de la piste A, les analyses de la piste B.</p>
         <ul>
           <li>À 0:00, rien ne coupe : on affiche « Temps écoulé, Sophie conclut ».</li>
-          <li>Étape en cours : envoyée par l'IA si c'est faisable (à confirmer côté <code>ai/</code>).</li>
-          <li>Plus de simulation sans candidature : l'entrée « Simulations » de la navigation est à revoir.</li>
+          <li>Étape en cours : envoyée par l'IA avec chaque réponse, accueil compris (confirmé, PR #266, issue #265).</li>
+          <li>Étapes qui tiennent les 15 min : on avance au premier des deux seuils, réponses ou temps. Compétences à 5 min, Motivation à 9 min, Vos questions à 12 min. Conclusion à 13 min ou après 20 réponses ; au revoir à 14 min ou à la 22e réponse.</li>
+          <li>Mêmes étapes pour tous les recruteurs.</li>
+          <li>Horloge côté IA, démarrée à l'accueil, plutôt qu'une heure de début envoyée par le serveur : l'IA émet l'accueil et décide des étapes, donc rien à ajouter côté serveur ni dans le contexte de session, pas d'écart entre deux horloges, et l'attente en file n'est pas comptée. Limite acceptée : après un redémarrage du service IA, seuls les seuils de réponses s'appliquent.</li>
+          <li>Plus de simulation sans candidature : <code>/simulations</code> renvoie à la liste des candidatures (#262).</li>
+          <li>Les bugs trouvés en chemin restent corrigés dans la PR de la salle (#264).</li>
+          <li>La confirmation de sortie (<code>simulation-exit-dialog</code>) reste un composant à part et sert de modèle de modale accessible (<code>web/DESIGN.md</code>).</li>
           <li>Mobile (M2) : hors de ce chantier, suivra la maquette Figma.</li>
-          <li>Encore ouvert : étapes qui tiennent le temps, étapes selon le recruteur, entraînement sur une seule étape.</li>
+          <li>Analyses (#263) : écarts. Pas de surlignage vert (l'analyseur ne donne aucun signal positif), « Ce qui a marché » montre les meilleures réponses notées 70 ou plus ; pas encore d'étape par réponse ; les conseils de l'analyseur restent en français dans l'interface anglaise.</li>
+          <li>Ordre de fusion : la partie <code>ai/</code> (#266), puis #262, puis #263, puis le web de la salle (#264), rebasé ensuite.</li>
+          <li>Encore ouvert : entraînement sur une seule étape (#261).</li>
         </ul>
       </section>
     </main>
