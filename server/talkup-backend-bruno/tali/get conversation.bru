@@ -29,7 +29,9 @@ docs {
   - `role`: `user`, `assistant` or `tool`;
   - `status`: `streaming`, `complete`, `stopped` or `error`;
   - a `user` message also carries `context`, the “Tali reads” elements sent
-    with it (identifiers only);
+    with it (identifiers only), and `attachments` when files were joined to
+    it: `{attachmentId, kind, fileName, pages, pagesRead, readBy, truncated}`,
+    as `upload attachments` answers them;
   - a `tool` message also carries `tool`, `labelKey`, `labelParams` and `ok`
     (false when the tool read nothing), and `target`, the element it read
     (`{kind, id?}`, as in a message's `context`) when the read succeeded. The

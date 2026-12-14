@@ -1,0 +1,32 @@
+meta {
+  name: delete attachment
+  type: http
+  seq: 10
+}
+
+delete {
+  url: {{host}}/tali/attachments/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-0000000000f1
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Removes a file uploaded but not sent yet (the × of its tile). 204, no body.
+
+  A file already sent with a message stays with its conversation, and is
+  deleted with it.
+
+  404 `tali.not_found` when the file is missing, someone else's, or already
+  sent.
+
+  Limit: 10 per minute.
+}

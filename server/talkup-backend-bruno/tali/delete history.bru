@@ -17,6 +17,8 @@ settings {
 
 docs {
   Deletes the caller's whole history of conversations with Tali. 204, no body.
+  The files joined to them go with them, and so do the files uploaded but
+  never sent.
 
   A reply streaming at that moment ends with the event
   `error {"code":"tali.conversation_deleted"}` and is not kept.

@@ -26,7 +26,8 @@ body:json {
         "kind": "cv"
       }
     ],
-    "timeZone": "Europe/Paris"
+    "timeZone": "Europe/Paris",
+    "attachmentIds": ["019ac5a6-ada7-7a96-9a38-0000000000f1"]
   }
 }
 
@@ -63,8 +64,15 @@ docs {
   | `agenda` | none | the events of the next 30 days |
   | `simulation` | interview id, or an application id for its latest simulation | score, feedback and the last turns |
 
+  - `attachmentIds` (optional, 3 at most, no duplicate): files uploaded with
+    `upload attachments` and not sent yet. They are joined to this message:
+    Tali reads them in full for it, and for its regenerate (24 000 characters
+    shared between them; the rest with `read_attachment`). Later messages
+    only get an entry for each (name, type, pages, first 300 characters), and
+    Tali reads one in full with `read_attachment` when the question needs it.
+
   Reading never changes anything: no CV is saved on the application, no
-  roadmap is generated. Any other field (`attachmentIds` included) answers 400.
+  roadmap is generated. Any other field answers 400.
 
   ## Before the stream: plain HTTP errors
 
@@ -73,7 +81,7 @@ docs {
   | status | code | case |
   |---|---|---|
   | 400 | none | badly formatted id or body, missing or unknown field |
-  | 404 | `tali.not_found` | conversation missing or someone else's |
+  | 404 | `tali.not_found` | conversation missing or someone else's, or a file of `attachmentIds` missing, someone else's or already sent (none is joined then) |
   | 409 | `tali.busy` | a reply is already streaming in this conversation |
   | 429 | `tali.quota_exceeded` | the day's token budget is spent |
   | 503 | `tali.unavailable` | Redis is down, or the model is not configured |
@@ -102,7 +110,9 @@ docs {
     model got wrong (invalid arguments, unknown tool) is neither sent nor
     stored: only the model is told. Tools: `list_applications`,
     `get_application`, `get_profile_cv`, `list_notes`, `get_note`,
-    `list_agenda`, `get_simulation_debrief`. At most 4 rounds of tools, then
+    `list_agenda`, `get_simulation_debrief`, `read_attachment` (a file of
+    this conversation, 12 000 characters at a time; `labelParams`:
+    `{"name"}`, the file's name). At most 4 rounds of tools, then
     the model must answer.
   - `text.delta`: the next piece of the reply; concatenate them. Text written
     before a tool call stays; the text after it starts a new paragraph.
