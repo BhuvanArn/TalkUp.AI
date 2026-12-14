@@ -56,10 +56,25 @@ export const companyOf = (app: {
 }): string | undefined =>
   app.company_name || app.offer_details?.company_name || undefined;
 
+/** The job title of an application, as stored or as read in its offer. */
+export const jobTitleOf = (app: {
+  job_title?: string | null;
+  offer_details?: { job_title?: string | null } | null;
+}): string | undefined =>
+  app.job_title || app.offer_details?.job_title || undefined;
+
+/**
+ * What a label calls an application: its company or, when the company is not
+ * known, its job title. Undefined when neither is.
+ */
+export const labelCompanyOf = (
+  app: Parameters<typeof companyOf>[0] & Parameters<typeof jobTitleOf>[0],
+): string | undefined => companyOf(app) ?? jobTitleOf(app);
+
 const companyMeta = (
-  app: Parameters<typeof companyOf>[0] | null,
+  app: Parameters<typeof labelCompanyOf>[0] | null,
 ): TaliContextBlock["meta"] => {
-  const company = app ? companyOf(app) : undefined;
+  const company = app ? labelCompanyOf(app) : undefined;
   return company ? { company } : {};
 };
 

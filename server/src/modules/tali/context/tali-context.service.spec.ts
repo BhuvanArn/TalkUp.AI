@@ -287,6 +287,32 @@ describe("TaliContextService", () => {
     expect(block.meta).toEqual({ company: "Alan" });
   });
 
+  it("labels by the job when the company is not known at all", async () => {
+    applications.findOwnedForRead.mockResolvedValue({
+      ...application,
+      company_name: null,
+      job_title: null,
+      offer_details: { job_title: "Data Analyst" },
+    });
+
+    const block = await service.read(USER, { kind: "application", id: APP });
+
+    expect(block.meta).toEqual({ company: "Data Analyst" });
+  });
+
+  it("labels with nothing when neither the company nor the job is known", async () => {
+    applications.findOwnedRaw.mockResolvedValue({
+      ...application,
+      company_name: null,
+      job_title: null,
+      offer_details: null,
+    });
+
+    const block = await service.read(USER, { kind: "notes", id: APP });
+
+    expect(block.meta).toEqual({});
+  });
+
   it("labels a note without a title with nothing", async () => {
     notes.findOne.mockResolvedValue({ title: "", content: "" });
 
