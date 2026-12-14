@@ -123,7 +123,7 @@ interface ChatWindowProps {
   /** A request refused before Tali answered */
   notice?: TaliNotice | null;
   /** Ref forwarded to the text input so the widget can focus it on open */
-  inputRef?: React.Ref<HTMLTextAreaElement>;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
   /** Conversations: the welcome, one conversation, or the history */
   nav: TaliNavigation;
 }
@@ -235,23 +235,17 @@ export const ChatWindow = ({
   // « Ajouter »: open until Escape, Tab or a click elsewhere.
   const [addOpen, setAddOpen] = useState(false);
   const addRef = useRef<HTMLButtonElement>(null);
-  const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const ownFieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const fieldRef = inputRef ?? ownFieldRef;
   const menuId = useId();
-  const setField = useCallback(
-    (node: HTMLTextAreaElement | null) => {
-      fieldRef.current = node;
-      if (typeof inputRef === 'function') inputRef(node);
-      else if (inputRef)
-        (inputRef as React.RefObject<HTMLTextAreaElement | null>).current =
-          node;
+  const closeAdd = useCallback(
+    (focus: 'trigger' | 'field' | 'none') => {
+      setAddOpen(false);
+      if (focus === 'trigger') addRef.current?.focus();
+      else if (focus === 'field') fieldRef.current?.focus();
     },
-    [inputRef],
+    [fieldRef],
   );
-  const closeAdd = useCallback((focus: 'trigger' | 'field' | 'none') => {
-    setAddOpen(false);
-    if (focus === 'trigger') addRef.current?.focus();
-    else if (focus === 'field') fieldRef.current?.focus();
-  }, []);
   // The panel closes or shows the history: the menu goes with it.
   useEffect(() => {
     if (!isOpen || nav.view === 'history') setAddOpen(false);
@@ -496,7 +490,7 @@ export const ChatWindow = ({
               // Sending also waits for the conversation to load.
               isLoading={isStreaming || nav.loading || nav.loadFailed}
               onStop={stopHere ? onStop : undefined}
-              inputRef={setField}
+              inputRef={fieldRef}
               add={{
                 open: addOpen,
                 onToggle: () => setAddOpen((o) => !o),

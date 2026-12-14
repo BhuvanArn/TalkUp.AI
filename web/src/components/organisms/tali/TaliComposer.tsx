@@ -37,7 +37,7 @@ interface TaliComposerProps {
   /** Stops the answer: while `isLoading`, the send button becomes Stop */
   onStop?: () => void;
   /** Ref forwarded to the textarea, so the panel can focus it on open */
-  inputRef?: React.Ref<HTMLTextAreaElement>;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
   /** « + »: opens or closes « Ajouter ». Without it, no « + ». */
   add?: {
     open: boolean;
@@ -67,7 +67,8 @@ export const TaliComposer = ({
   add,
 }: TaliComposerProps) => {
   const { t } = useTranslation('app');
-  const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const ownFieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const fieldRef = inputRef ?? ownFieldRef;
   const mirrorRef = useRef<HTMLTextAreaElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
   const canSend = value.trim().length > 0 && !isLoading;
@@ -95,7 +96,7 @@ export const TaliComposer = ({
     const content = mirror.scrollHeight;
     field.style.height = `${Math.min(Math.max(content, min), max)}px`;
     field.style.overflowY = content > max ? 'auto' : 'hidden';
-  }, []);
+  }, [fieldRef]);
 
   useLayoutEffect(resize, [value, resize]);
 
@@ -113,18 +114,7 @@ export const TaliComposer = ({
     observer.observe(field);
     document.fonts?.ready.then(resize).catch(() => {});
     return () => observer.disconnect();
-  }, [resize]);
-
-  const setRefs = useCallback(
-    (node: HTMLTextAreaElement | null) => {
-      fieldRef.current = node;
-      if (typeof inputRef === 'function') inputRef(node);
-      else if (inputRef)
-        (inputRef as React.RefObject<HTMLTextAreaElement | null>).current =
-          node;
-    },
-    [inputRef],
-  );
+  }, [fieldRef, resize]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter while an input method composes (Japanese, Chinese…) confirms the
@@ -149,7 +139,7 @@ export const TaliComposer = ({
     >
       <div className="relative">
         <textarea
-          ref={setRefs}
+          ref={fieldRef}
           name="message"
           rows={MIN_LINES}
           aria-label={t('chat.input.label')}
