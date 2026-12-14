@@ -319,23 +319,28 @@ Ordre de grandeur, sans fichiers : 6 éléments × 6 à 8 000 caractères, plus 
 - Une erreur est rendue au modèle comme `{"error":"not_found"}`, jamais comme une exception qui casse le flux.
 - Sortie plafonnée à 6 000 caractères, rendue au modèle dans `<data source="tool:…">`.
 - Au plus **4 tours d'outils** par message ; ensuite, un dernier appel sans outils force la réponse.
-- Chaque appel enregistre un message `tool` (`parts: {tool, labelKey, labelParams}`).
+- Chaque appel enregistre un message `tool` (`parts: {tool, labelKey, labelParams, ok, target?}` ; `target` est l'élément lu, `{kind, id?}`, quand la lecture a réussi ; §16, lot 4).
 - Si le modèle ne gère pas les appels d'outils en streaming : tours d'outils sans streaming, et seule la réponse finale arrive en flux.
 
 ### 7.4 « Ajouter » : `GET /tali/context-sources` (lot 4)
 
-Une liste légère, sans contenu, au plus 20 lignes :
+Une liste légère, sans contenu, au plus 20 lignes, dans une enveloppe `{items, truncated}` (`truncated` : le plafond a coupé la liste) :
 
 ```json
-[
-  { "kind": "cv", "labelKey": "tali.source.cv", "updatedAt": "…" },
-  { "kind": "offer", "id": "…", "labelKey": "tali.source.offer", "labelParams": { "job": "Product Manager", "company": "Qonto" }, "updatedAt": "…" },
-  { "kind": "notes", "id": "…", "labelKey": "tali.source.notes", "labelParams": { "company": "Qonto", "count": 3 }, "updatedAt": "…" },
-  { "kind": "simulation", "id": "…", "labelKey": "tali.source.simulation", "labelParams": { "company": "Qonto", "date": "…" }, "updatedAt": "…" }
-]
+{
+  "items": [
+    { "kind": "cv", "labelKey": "tali.source.cv", "updatedAt": "…" },
+    { "kind": "application", "id": "<applicationId>", "labelKey": "tali.source.application", "labelParams": { "job": "Product Manager", "company": "Qonto" }, "updatedAt": "…",
+      "applicationId": "<applicationId>", "group": { "company": "Qonto", "jobTitle": "Product Manager", "interviewAt": "…" } },
+    { "kind": "offer", "id": "<applicationId>", "labelKey": "tali.source.offer", "labelParams": { "job": "Product Manager", "company": "Qonto" }, "updatedAt": "…", "applicationId": "…", "group": { "…": "…" } },
+    { "kind": "notes", "id": "<applicationId>", "labelKey": "tali.source.notes", "labelParams": { "company": "Qonto", "count": 3 }, "updatedAt": "…", "applicationId": "…", "group": { "…": "…" } },
+    { "kind": "simulation", "id": "<interviewId>", "labelKey": "tali.source.simulation", "labelParams": { "company": "Qonto", "date": "…" }, "updatedAt": "…", "applicationId": "…", "group": { "…": "…" } }
+  ],
+  "truncated": false
+}
 ```
 
-Ordre : le CV du profil, puis pour chaque candidature (la prochaine date d'entretien d'abord) son offre, ses notes et sa dernière simulation. Le menu se termine par « Importer un fichier » (lot 5).
+Ordre : le CV du profil, puis pour chaque candidature (la prochaine date d'entretien d'abord) la candidature elle-même, son offre, ses notes et sa dernière simulation, chacune seulement si elle existe. L'`id` d'une ligne `simulation` est l'**identifiant de l'entretien** ; celui des autres lignes d'une candidature est l'`applicationId`. Chaque ligne d'une candidature porte `applicationId` et le même `group` (entreprise, poste, date d'entretien ou `null`), pour que le web les range sous un même titre. `count` reste un nombre (pluriels d'i18next). Le menu se termine par « Importer un fichier » (lot 5).
 
 ### 7.5 Réponses structurées (lot 6)
 
@@ -525,3 +530,25 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 - **Markdown** : `breaks: true` (un retour à la ligne du modèle reste un retour à la ligne) ; `h1` à `h3` deviennent `h3`, au-delà `h4` ; un tableau devient une ligne par rangée (cellules séparées par « · ») ; une image devient son texte alternatif ; un lien externe automatique (`https://…` nu) n'affiche que son domaine. `rel` est posé par un hook de DOMPurify, pas gardé du HTML. Un lien interne passe par le routeur.
 - **Messages `tool`** : masqués jusqu'au lot 4.
 - **Retrait de `/ai/chat`** : la route, `AiService.chat`, `resolveChatContext`, le client Groq d'`AiService`, ses DTO et son `.bru`. Les formateurs que seul le chat utilisait (`formatRoadmapContext`, `formatNextInterviewContext`, `wrapContextForPrompt`) sont retirés ; `chat-context.ts` ne garde que ce que lit Tali. La surface `next-interview` du web devient un élément `application` (§5.2).
+
+### Lot 4
+
+- **Tours d'outils en flux, sans repli** : chaque appel au modèle est en streaming, tours d'outils compris. Les morceaux de `delta.tool_calls` sont réassemblés par leur `index` (identifiant et nom au premier morceau, arguments concaténés) et rendus une fois le flux du tour fini. Le repli « tours sans streaming » (§7.3) n'a pas été nécessaire en tests ; il reste à confirmer contre Groq avec `gpt-oss-120b` au smoke, en particulier les 400 `tool_use_failed` (un appel d'outil mal formé par le modèle), traités aujourd'hui comme `tali.upstream_error`.
+- **Fin de la boucle** : au plus 4 tours d'outils, puis un dernier appel **sans** `tools` (le paramètre est omis, pas `tool_choice: "none"`, que `gpt-oss` ne respecte pas toujours). Les tours qui proposent des outils envoient `tool_choice: "auto"`. Cinq appels au modèle au plus par message.
+- **`tool.start` après la lecture** : le libellé (`labelParams`) vient de la base, donc de la lecture elle-même. Le serveur lit, envoie `tool.start`, enregistre le message `tool`, puis envoie `tool.end`. Les lectures prennent quelques millisecondes ; c'est le tour suivant du modèle qui est long, et la fenêtre garde le statut affiché jusqu'au texte qui suit.
+- **Texte avant un appel d'outil** : il est gardé et diffusé ; le texte du tour suivant commence un nouveau paragraphe (`\n\n` en tête du premier `text.delta` du tour).
+- **Ordre des messages `tool`** : ils sont rangés **après** la réponse `assistant` du même tour, dont la ligne existe dès le début du flux (`(created_at, message_id)`). Le web rattache donc les messages `tool` qui suivent une réponse à cette réponse. Réessayer les supprime avec elle.
+- **`parts` d'un message `tool`** (demande de la conception) : `{tool, labelKey, labelParams?, ok, target?}`. `ok` dit si la lecture a trouvé quelque chose, pour qu'un échec reste affiché comme tel après rechargement ; le statut de la ligne le redit (`complete` ou `error`) et sert pour les lignes sans `ok`. `target` est l'élément lu, `{kind, id?}`, comme un élément de `context` (pour des sources cliquables plus tard) ; absent pour `list_applications` et pour une lecture en échec. `GET /tali/conversations/:id` renvoie `ok` et `target`. Le §4 décrit encore `parts` sans ces deux champs.
+- **Erreurs rendues au modèle** : `{"error":"not_found"}` (absent ou d'autrui), et aussi `invalid_arguments` (JSON illisible, identifiant qui n'est pas un UUID, borne dépassée, argument requis manquant), `unknown_tool`, `too_many_calls` et `unavailable` (erreur de base autre qu'un 404). Aucune n'interrompt le flux.
+- **Outil inconnu** : il n'est ni montré (`tool.*`) ni enregistré ; seul le modèle reçoit l'erreur. Le nom qu'il a écrit n'arrive jamais à l'écran.
+- **Cinq appels par tour au plus** (`TALI_MAX_TOOL_CALLS_PER_ROUND`) : les suivants reçoivent `too_many_calls`, sans lecture ni affichage.
+- **Validation des arguments** : un champ qu'un outil ne prend pas est ignoré (il ne change rien à la lecture) ; `null` vaut « absent » ; `days` accepte un entier ou une chaîne de chiffres, de 1 à 60 (30 par défaut) ; `get_simulation_debrief` exige exactement un de `applicationId` et `interviewId`. Les identifiants sont passés en minuscules.
+- **Plafond des sorties** : 6 000 caractères marque de troncature comprise, y compris pour `get_application`, plafonné à 8 000 comme élément de contexte. Les lectures réutilisent les résolveurs et formateurs du contexte (`TaliContextService.read`, désormais public).
+- **Attribut `id` des blocs `<data>`** : un bloc porte l'identifiant de son élément quand il en a un (`<data source="application" id="…" label="…">`), contexte compris, pour que le modèle relise un élément sans inventer d'identifiant. La consigne système le lui demande.
+- **`list_applications`** : une ligne par candidature (identifiant, poste et entreprise, statut, dates d'entretien et de candidature), 30 au plus, dans l'ordre de `listForUser` ; libellé sans paramètre.
+- **Libellés incomplets** : un paramètre inconnu est omis (`labelParams` sans `company` pour une candidature sans entreprise, `{}` pour une note sans titre). Le web doit prévoir une variante du libellé sans ce paramètre. Un titre de note est coupé à 80 caractères.
+- **Usage** : chaque tour compte. Un tour qui a reçu l'usage de Groq compte ses chiffres réels ; un tour sans usage est estimé seul (caractères envoyés, et pour la sortie le texte et les arguments des appels). Un tour coupé par une erreur ou un arrêt compte aussi. L'estimation ne compte pas pour une erreur sans texte, sauf si un tour avait un usage réel (§9).
+- **`context-sources`** (demandes de la conception) : enveloppe `{items, truncated}` au lieu d'un tableau ; une ligne `application` par candidature, avant son offre, ses notes et sa simulation ; chaque ligne d'une candidature porte `applicationId` et un objet `group` `{company, jobTitle, interviewAt}` (choisi plutôt que des `labelParams` répétés) ; l'`id` d'une ligne `simulation` est celui de l'entretien.
+- **Ce que « Ajouter » propose** : le CV seulement s'il est lisible (même test que le résolveur) ; l'offre seulement si `offer_details` existe ; les notes seulement s'il y en a (`count` ≥ 1, `updatedAt` de la plus récente) ; la dernière simulation quel que soit son état, comme le résolveur. Les candidatures avec un entretien à venir passent d'abord, la plus proche en tête ; un entretien passé compte comme pas d'entretien, et les autres suivent l'ordre de `listForUser` (dernière modification d'abord).
+- **Nouvelle lecture** : `InterviewReadService.latestInterviewsByApplication` (identifiants et dates seulement, une requête), pour ne pas lire les simulations candidature par candidature.
+- **Nouvelle clé** : `tali.source.application`, en plus de `tali.source.{cv,offer,notes,simulation}` et des `tali.tool.*` du §7.3.
