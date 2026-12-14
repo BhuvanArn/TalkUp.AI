@@ -116,12 +116,17 @@ def _build_repeat_result(
 class STSResult:
 	"""
 	Represents the result of a Speech-to-Speech processing request.
+
+	`phase` is also the optional `phase` field of the `sts_result` message: one
+	of interview_flow.PHASES ("presentation", "background", "skills",
+	"motivation", "questions", "closing"). It is omitted when unknown, and never
+	goes back within an interview. A service restart loses the flow, so the
+	phase inferred afterwards may be earlier than the last one sent.
 	"""
 	transcription: str
 	ai_response: str
 	audio_chunks: list[bytes]
 	simulation_complete: bool = False
-	# One of interview_flow.PHASES, None without an interview.
 	phase: str | None = None
 
 def process_sts_request(

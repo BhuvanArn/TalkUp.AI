@@ -155,6 +155,14 @@ class InterviewFlowState:
 
 
 class InterviewFlowStore:
+	"""In-memory flow store, for one process: uvicorn without --workers and one
+	queue worker.
+
+	Lost on restart. The clock restarts with the opening greeting, or with the
+	next answer when the interview is already under way, and the phase is
+	inferred again from the answer count.
+	"""
+
 	_lock = Lock()
 	_sessions: dict[str, InterviewFlowState] = {}
 	# Monotonic so a wall-clock change cannot move the interview. Tests replace it.
