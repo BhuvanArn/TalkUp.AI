@@ -930,7 +930,19 @@
           <li><strong>Conservation zéro chez Groq</strong> (§14, lot 5) : c’est une action humaine dans la console Groq. Est-elle faite, ou à faire avant la fusion ?</li>
         </ul>
         <h3>Choix de l’équipe</h3>
-        <p>À décider.</p>
+        <p>2026-12-14, Bhuvan : la recommandation, les tuiles de la piste A avec la ligne de la piste B qui dit ce que Tali garde du fichier pour la suite de la conversation.</p>
+        <ul>
+          <li>Ce que Tali garde d’un fichier aux messages suivants : en discussion (texte entier ou résumé, voir la réponse à la question 1).</li>
+          <li>Glisser-déposer et coller une image : oui, avec ce lot.</li>
+          <li>Envoyer attend que les fichiers soient lus.</li>
+          <li>Un fichier lu en partie : la tuile le dit.</li>
+          <li>Images : <code>qwen/qwen3.8-27b</code> par <code>GROQ_VISION_MODEL</code>, et l’OCR local (Tesseract) en repli quand le modèle manque ou échoue ; le texte lu part ensuite à Tali comme celui d’un PDF.</li>
+          <li>DOCX : pas au lot 5, renvoyé à l’issue 254 ; le lot 5 accepte PDF, PNG, JPG et WEBP.</li>
+          <li>Limites D2 gardées (10 Mo, 3 fichiers par message, 20 pages).</li>
+          <li>Coût : mesurer au smoke ; une limite de dépense peut aussi être posée sur la clé Groq.</li>
+          <li>Un fichier par requête d’import, les trois en parallèle.</li>
+          <li>Conservation zéro chez Groq : activée.</li>
+        </ul>
       </section>
     </main>
     <script>
