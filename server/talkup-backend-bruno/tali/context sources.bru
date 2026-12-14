@@ -1,0 +1,77 @@
+meta {
+  name: context sources
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{host}}/tali/context-sources
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~cursor: bzo5
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  What “Add” offers Tali to read, by pages: `{items, nextCursor}`, no content.
+  Reads only: nothing is saved or generated.
+
+  Order: the profile CV, then for each application (the next interview first,
+  soonest first; then the most recently updated; ties by application id) the
+  application, its offer, its notes and its latest completed simulation, each
+  only when Tali can read it (no offer row without offer details, no notes row
+  without a note, no unfinished simulation).
+
+  ## Pages
+
+  - 20 rows at most per page. An application's rows are never split across
+    pages, so a page may hold fewer than 20.
+  - The `cv` row is only on the first page.
+  - `cursor`: the `nextCursor` of the previous page (enable the parameter
+    above and paste it); `nextCursor` is null on the last page. The cursor is
+    opaque; one the server did not make answers 400 (Nest's body, no `code`),
+    like the cursor of `list conversations`. An unknown parameter answers 400.
+  - The cursor is a position in the order above: if the applications change
+    between two requests (one added or updated, an interview that passed), a
+    page can repeat rows of the previous one or skip some. Drop a row already
+    received (same `kind` and `id`).
+
+  ```json
+  {
+    "items": [
+      { "kind": "cv", "labelKey": "tali.source.cv", "updatedAt": "2026-12-01T08:00:00.000Z" },
+      {
+        "kind": "application", "id": "<applicationId>",
+        "labelKey": "tali.source.application",
+        "labelParams": { "job": "Product Manager", "company": "Qonto" },
+        "updatedAt": "2026-12-10T08:00:00.000Z",
+        "applicationId": "<applicationId>",
+        "group": { "company": "Qonto", "jobTitle": "Product Manager", "interviewAt": "2026-12-16T09:00:00.000Z" }
+      },
+      { "kind": "offer", "id": "<applicationId>", "labelKey": "tali.source.offer", "labelParams": { "job": "Product Manager", "company": "Qonto" }, "…": "…" },
+      { "kind": "notes", "id": "<applicationId>", "labelKey": "tali.source.notes", "labelParams": { "company": "Qonto", "count": 3 }, "…": "…" },
+      { "kind": "simulation", "id": "<interviewId>", "labelKey": "tali.source.simulation", "labelParams": { "company": "Qonto", "date": "2026-12-07T08:00:00.000Z" }, "…": "…" }
+    ],
+    "nextCursor": "bzo5"
+  }
+  ```
+
+  - Send a row back as a `context` element of a message: `{kind, id}`.
+  - `id`: the application id for `application`, `offer` and `notes`; the
+    **interview id** for `simulation`; none for `cv`.
+  - Every row of an application carries `applicationId` and the same `group`
+    (company, job title, interview date or null), to show them under one
+    heading.
+  - `labelKey` is an i18n key; `labelParams` come from the database.
+    `company` falls back to the job title when the company is not known, and
+    is left out when neither is. `count` is a number.
+
+  Limit: 30 per minute.
+}

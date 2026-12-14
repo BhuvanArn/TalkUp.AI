@@ -14,14 +14,14 @@ import { InterviewReadService } from "./interview-read.service";
 
 describe("InterviewReadService", () => {
   let service: InterviewReadService;
-  let interviewRepo: { findOne: jest.Mock; save: jest.Mock };
+  let interviewRepo: { findOne: jest.Mock; find: jest.Mock; save: jest.Mock };
   let transcriptRepo: { find: jest.Mock };
   let verbalAnalysis: { getForInterview: jest.Mock };
 
   const interview = { interview_id: "i1", user_id: "user-1" };
 
   beforeEach(async () => {
-    interviewRepo = { findOne: jest.fn(), save: jest.fn() };
+    interviewRepo = { findOne: jest.fn(), find: jest.fn(), save: jest.fn() };
     transcriptRepo = { find: jest.fn() };
     verbalAnalysis = { getForInterview: jest.fn() };
 
@@ -116,6 +116,57 @@ describe("InterviewReadService", () => {
       expect(transcriptRepo.find).not.toHaveBeenCalled();
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();
+    });
+  });
+
+  describe("latestCompletedInterviewsByApplication", () => {
+    it("keeps the latest interview of each application, ids and dates only", async () => {
+      const at = (day: number) => new Date(`2026-12-0${day}T08:00:00.000Z`);
+      // Newest first, as asked.
+      interviewRepo.find.mockResolvedValue([
+        {
+          interview_id: "i3",
+          application_id: "a1",
+          created_at: at(3),
+          updated_at: at(4),
+        },
+        {
+          interview_id: "i2",
+          application_id: "a2",
+          created_at: at(2),
+          updated_at: at(2),
+        },
+        {
+          interview_id: "i1",
+          application_id: "a1",
+          created_at: at(1),
+          updated_at: at(1),
+        },
+      ]);
+
+      const latest =
+        await service.latestCompletedInterviewsByApplication("user-1");
+
+      expect(interviewRepo.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            user_id: "user-1",
+            status: "completed",
+          }),
+          select: {
+            interview_id: true,
+            application_id: true,
+            created_at: true,
+            updated_at: true,
+          },
+          order: { created_at: "DESC" },
+        }),
+      );
+      expect([...latest.entries()]).toEqual([
+        ["a1", { interview_id: "i3", created_at: at(3), updated_at: at(4) }],
+        ["a2", { interview_id: "i2", created_at: at(2), updated_at: at(2) }],
+      ]);
+      expect(interviewRepo.save).not.toHaveBeenCalled();
     });
   });
 

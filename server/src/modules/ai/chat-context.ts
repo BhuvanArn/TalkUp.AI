@@ -1,6 +1,8 @@
 import type { RoadmapExtraction } from "@common/utils/groqExtraction";
 import type { agenda_event } from "@entities/agenda.entity";
 
+import { formatTaliDateTime } from "../tali/tali-time";
+
 /**
  * Compact grounding blocks for Tali. Each formatter turns owned rows the
  * server already resolved into a short, plain-text section — never raw JSON,
@@ -90,16 +92,20 @@ export const formatSimulationContext = (
   return truncateContext(lines.join("\n"));
 };
 
-/** Agenda block: the upcoming events, next one first. */
-export const formatAgendaContext = (events: agenda_event[]): string => {
+/**
+ * Agenda block: the upcoming events, next one first. Times are written in the
+ * user's time zone, with the zone and its offset.
+ */
+export const formatAgendaContext = (
+  events: agenda_event[],
+  timeZone: string,
+): string => {
   if (!events.length) {
     return "The agenda has no upcoming events.";
   }
   const lines = ["Upcoming agenda events (soonest first):"];
   for (const e of events) {
-    const when = e.start_at
-      ? new Date(e.start_at).toISOString()
-      : "unknown time";
+    const when = formatTaliDateTime(e.start_at, timeZone) ?? "unknown time";
     const loc = e.location ? ` @ ${e.location}` : "";
     lines.push(`- ${when}: ${e.title}${loc}`);
   }

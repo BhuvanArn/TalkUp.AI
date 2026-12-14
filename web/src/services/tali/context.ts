@@ -1,5 +1,42 @@
 import type { ChatContext } from '../ai/types';
-import type { TaliContextItem } from './types';
+import type { TaliContextItem, TaliContextSource } from './types';
+
+/** Elements Tali reads with one message, at most (§5.1). */
+export const TALI_CONTEXT_MAX = 6;
+
+/** Same element: same kind and same id. */
+export const sameItem = (a: TaliContextItem, b: TaliContextItem) =>
+  a.kind === b.kind && (a.id ?? '') === (b.id ?? '');
+
+/** The « Tali lit » element a row of « Ajouter » stands for. */
+export const itemOf = (source: TaliContextSource): TaliContextItem => ({
+  kind: source.kind,
+  ...(source.id ? { id: source.id } : {}),
+});
+
+/** A key for an element of « Tali lit »: its kind and its id. */
+export const keyOf = (item: TaliContextItem) => `${item.kind}:${item.id ?? ''}`;
+
+/**
+ * The element of « Tali lit » that already stands for a row of « Ajouter »,
+ * if any. A `simulation` row carries its interview's id, while the page
+ * designates the simulation by its application's id (`toTaliContext`): both
+ * name the same simulation, which must be neither sent nor counted twice.
+ */
+export const heldBy = (
+  selected: TaliContextItem[],
+  source: TaliContextSource,
+): TaliContextItem | undefined => {
+  const own = itemOf(source);
+  return (
+    selected.find((i) => sameItem(i, own)) ??
+    (source.kind === 'simulation' && source.applicationId
+      ? selected.find((i) =>
+          sameItem(i, { kind: 'simulation', id: source.applicationId }),
+        )
+      : undefined)
+  );
+};
 
 /**
  * What the page designates, as « Tali lit » elements

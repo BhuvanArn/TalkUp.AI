@@ -2,9 +2,13 @@ import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { TALI_NAME, TaliAvatar } from '@/components/atoms/tali-avatar';
 import { ChatMessage } from '@/components/molecules/chatbot/ChatMessage';
+import { TaliAddMenu } from '@/components/organisms/tali/TaliAddMenu';
 import { TaliAssistantMessage } from '@/components/organisms/tali/TaliAssistantMessage';
 import { TaliComposer } from '@/components/organisms/tali/TaliComposer';
-import { TaliContextRow } from '@/components/organisms/tali/TaliContextRow';
+import {
+  type TaliChip,
+  TaliContextRow,
+} from '@/components/organisms/tali/TaliContextRow';
 import { TaliConversationList } from '@/components/organisms/tali/TaliConversationList';
 import { TaliResume } from '@/components/organisms/tali/TaliResume';
 import { useLocale } from '@/hooks/i18n/useLocale';
@@ -14,8 +18,19 @@ import {
 } from '@/hooks/tali/useTaliStream';
 import type { TaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import { taliErrorKey } from '@/services/tali/errors';
-import type { TaliMessage } from '@/services/tali/types';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type {
+  TaliContextItem,
+  TaliContextSource,
+  TaliMessage,
+} from '@/services/tali/types';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -27,7 +42,9 @@ import { useTranslation } from 'react-i18next';
  * (backlog G6, piste B): who Tali is, one line on what it does, and three
  * suggestions built from the user's data that drop into the field. Below,
  * « Tali lit » shows what Tali answers from (the application of the page, as a
- * removable chip), above the field card (piste B of `tali-fenetre`).
+ * removable chip), above the field card (piste B of `tali-fenetre`). « + » in
+ * the card opens « Ajouter » above it (piste A of `tali-ajouter`), to add the
+ * CV or an application's documents to « Tali lit ».
  *
  * The conversation stays pinned to its bottom while it was there: as an answer
  * streams in, and as the field grows and takes height from it. Scrolled up to
@@ -89,8 +106,18 @@ interface ChatWindowProps {
   onClose: () => void;
   /** Puts a welcome suggestion in the field, without sending it */
   onPickSuggestion: (text: string) => void;
-  /** Stops grounding the chat on the application of the chip */
-  onRemoveScope: () => void;
+  /** « Tali lit »: the page's application, then the documents added */
+  chips: TaliChip[];
+  /** Removes a chip of « Tali lit » */
+  onRemoveChip: (key: string) => void;
+  /** « Ajouter »: what « Tali lit » sends, its limit, and how to change it */
+  sources: {
+    selected: TaliContextItem[];
+    max: number;
+    /** More than `max` elements: sending waits until some are removed */
+    over?: boolean;
+    onToggle: (source: TaliContextSource, on: boolean) => void;
+  };
   /** Welcome suggestions and grounding, from useTaliWelcome */
   welcome: TaliWelcome;
   /** When true, Tali is answering: sending is blocked, Stop is offered */
@@ -98,7 +125,7 @@ interface ChatWindowProps {
   /** A request refused before Tali answered */
   notice?: TaliNotice | null;
   /** Ref forwarded to the text input so the widget can focus it on open */
-  inputRef?: React.Ref<HTMLTextAreaElement>;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
   /** Conversations: the welcome, one conversation, or the history */
   nav: TaliNavigation;
 }
@@ -178,7 +205,9 @@ export const ChatWindow = ({
   onRetry,
   onClose,
   onPickSuggestion,
-  onRemoveScope,
+  chips,
+  onRemoveChip,
+  sources,
   welcome,
   isStreaming = false,
   notice,
@@ -191,9 +220,40 @@ export const ChatWindow = ({
   const contentRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
 
-  // Tool steps arrive with lot 4: until then they are not shown.
-  const shown = messages.filter((m) => m.role !== 'tool');
+  // A `tool` message is a read of the answer before it (the server stores
+  // them after their answer): it belongs to that answer, not to the thread.
+  const entries: { message: TaliMessage; reads: TaliMessage[] }[] = [];
+  for (const message of messages) {
+    if (message.role === 'tool') {
+      const owner = entries[entries.length - 1];
+      if (owner?.message.role === 'assistant') owner.reads.push(message);
+      continue;
+    }
+    entries.push({ message, reads: [] });
+  }
+  const shown = entries.map((e) => e.message);
   const last = shown[shown.length - 1];
+
+  // « Ajouter »: open until Escape, Tab or a click elsewhere.
+  const [addOpen, setAddOpen] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const ownFieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const fieldRef = inputRef ?? ownFieldRef;
+  const menuId = useId();
+  // Says why sending waits, past the limit of « Tali lit ».
+  const overId = useId();
+  const closeAdd = useCallback(
+    (focus: 'trigger' | 'field' | 'none') => {
+      setAddOpen(false);
+      if (focus === 'trigger') addRef.current?.focus();
+      else if (focus === 'field') fieldRef.current?.focus();
+    },
+    [fieldRef],
+  );
+  // The panel closes or shows the history: the menu goes with it.
+  useEffect(() => {
+    if (!isOpen || nav.view === 'history') setAddOpen(false);
+  }, [isOpen, nav.view]);
 
   const toBottom = () => {
     const el = scrollRef.current;
@@ -356,7 +416,7 @@ export const ChatWindow = ({
                 aria-busy={nav.loading || undefined}
                 className={`flex flex-col gap-4 ${isEmpty ? '' : 'mt-auto'}`}
               >
-                {shown.map((msg) =>
+                {entries.map(({ message: msg, reads }) =>
                   msg.role === 'user' ? (
                     <ChatMessage
                       key={msg.localKey ?? msg.messageId}
@@ -367,6 +427,7 @@ export const ChatWindow = ({
                     <TaliAssistantMessage
                       key={msg.localKey ?? msg.messageId}
                       message={msg}
+                      reads={reads}
                       timestamp={formatTime(msg.createdAt, intlLocale)}
                       // Only the last answer can be asked again, once it has
                       // ended, and only if the server has it: one stopped
@@ -414,10 +475,28 @@ export const ChatWindow = ({
             </div>
           </div>
 
-          <div className="shrink-0 px-4 pt-3 pb-4">
+          <div className="relative shrink-0 px-4 pt-3 pb-4">
+            {addOpen && (
+              <TaliAddMenu
+                id={menuId}
+                selected={sources.selected}
+                max={sources.max}
+                onToggle={sources.onToggle}
+                onClose={closeAdd}
+                triggerRef={addRef}
+              />
+            )}
             <TaliContextRow
-              application={welcome.scope}
-              onRemoveApplication={onRemoveScope}
+              chips={chips}
+              onRemove={onRemoveChip}
+              notice={
+                sources.over
+                  ? {
+                      id: overId,
+                      text: t('chat.context.over', { max: sources.max }),
+                    }
+                  : undefined
+              }
             />
             <TaliComposer
               value={inputValue}
@@ -426,7 +505,14 @@ export const ChatWindow = ({
               // Sending also waits for the conversation to load.
               isLoading={isStreaming || nav.loading || nav.loadFailed}
               onStop={stopHere ? onStop : undefined}
-              inputRef={inputRef}
+              blockedBy={sources.over ? overId : undefined}
+              inputRef={fieldRef}
+              add={{
+                open: addOpen,
+                onToggle: () => setAddOpen((o) => !o),
+                menuId,
+                ref: addRef,
+              }}
             />
           </div>
         </>

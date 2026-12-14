@@ -3,9 +3,13 @@ import type { user_cv } from "@entities/userCV.entity";
 
 import {
   applicationLabel,
+  companyOf,
   formatApplicationContext,
+  formatApplicationsListContext,
   formatOfferContext,
   formatProfileCvContext,
+  jobTitleOf,
+  labelCompanyOf,
   TALI_APPLICATION_CONTEXT_CHARS,
 } from "./tali-context.formatters";
 
@@ -22,6 +26,104 @@ const app = (patch: Partial<application> = {}) =>
   }) as unknown as application;
 
 describe("Tali context formatters", () => {
+  describe("formatApplicationsListContext", () => {
+    it("lists each application with its id, job, status and dates", () => {
+      const text = formatApplicationsListContext(
+        [
+          app({
+            status: "interview" as any,
+            interview_at: new Date("2026-12-20T09:00:00.000Z"),
+            applied_at: new Date("2026-12-01T09:00:00.000Z"),
+          }),
+          app({
+            application_id: "a2",
+            company_name: null as any,
+            job_title: null as any,
+            offer_details: null,
+            status: "sent" as any,
+            interview_at: null,
+            applied_at: "not a date" as any,
+          }),
+        ],
+        "Europe/Paris",
+        undefined,
+        new Date("2026-12-14T09:00:00.000Z"),
+      );
+
+      expect(text).toContain("Applications (2");
+      expect(text).toContain(
+        "- id: a1 | Product Manager — Qonto | status: interview | interview: Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1) (upcoming) | applied: Tue 1 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
+      );
+      expect(text).toContain("- id: a2 | untitled | status: sent");
+      expect(text).not.toContain("not a date");
+    });
+
+    it("says an interview is past once its time has gone by", () => {
+      const at = new Date("2026-12-03T09:00:00.000Z");
+      const list = (now: Date) =>
+        formatApplicationsListContext(
+          [app({ interview_at: at, applied_at: undefined })],
+          "Europe/Paris",
+          undefined,
+          now,
+        );
+
+      expect(list(new Date("2026-12-14T09:00:00.000Z"))).toContain(
+        "interview: Thu 3 Dec 2026, 10:00 (Europe/Paris, GMT+1) (past)",
+      );
+      expect(list(new Date("2026-12-03T08:59:00.000Z"))).toContain(
+        "(Europe/Paris, GMT+1) (upcoming)",
+      );
+    });
+
+    it("says so when nothing matches", () => {
+      expect(formatApplicationsListContext([], "Europe/Paris")).toBe(
+        "No application matches.",
+      );
+    });
+
+    it("says first that a list is filtered, and how many it leaves out", () => {
+      const text = formatApplicationsListContext(
+        [app({ status: "sent" as any })],
+        "Europe/Paris",
+        { status: "sent", others: 3 },
+      );
+
+      expect(text.split("\n")[0]).toBe(
+        'Filtered on the status "sent": 3 other applications are not listed. To find an application by company, list them without a status.',
+      );
+      expect(text).toContain("Applications (1");
+      expect(
+        formatApplicationsListContext([app()], "Europe/Paris", {
+          status: "sent",
+          others: 1,
+        }),
+      ).toContain("1 other application is not listed.");
+    });
+
+    it("says a filter found nothing, and that the others exist", () => {
+      expect(
+        formatApplicationsListContext([], "Europe/Paris", {
+          status: "accepted",
+          others: 2,
+        }),
+      ).toBe(
+        'No application has the status "accepted".\nFiltered on the status "accepted": 2 other applications are not listed. To find an application by company, list them without a status.',
+      );
+    });
+
+    it("stops at 30 applications and says how many are left", () => {
+      const many = Array.from({ length: 33 }, (_, i) =>
+        app({ application_id: `a${i}` }),
+      );
+
+      const text = formatApplicationsListContext(many, "Europe/Paris");
+
+      expect(text.match(/^- id:/gm)).toHaveLength(30);
+      expect(text).toContain("…and 3 more.");
+    });
+  });
+
   describe("applicationLabel", () => {
     it("joins the job and the company", () => {
       expect(applicationLabel(app())).toBe("Product Manager — Qonto");
@@ -37,6 +139,41 @@ describe("Tali context formatters", () => {
       ).toBe("PM — Alan");
       expect(applicationLabel({ company_name: "Alan" })).toBe("Alan");
       expect(applicationLabel({})).toBe("");
+    });
+
+    it("counts an empty name as missing, as the other readers do", () => {
+      expect(
+        applicationLabel({
+          job_title: "",
+          company_name: "",
+          offer_details: { job_title: "PM", company_name: "Alan" },
+        }),
+      ).toBe("PM — Alan");
+    });
+  });
+
+  describe("companyOf, jobTitleOf, labelCompanyOf", () => {
+    it("read the stored name, then the offer's, an empty one as missing", () => {
+      const offer = { company_name: "Alan SA", job_title: "PM" };
+      expect(companyOf({ company_name: "Alan", offer_details: offer })).toBe(
+        "Alan",
+      );
+      expect(companyOf({ company_name: "", offer_details: offer })).toBe(
+        "Alan SA",
+      );
+      expect(companyOf({ company_name: null, offer_details: null })).toBe(
+        undefined,
+      );
+      expect(jobTitleOf({ job_title: "", offer_details: offer })).toBe("PM");
+      expect(jobTitleOf({ job_title: "" })).toBeUndefined();
+    });
+
+    it("label an application by its company, else by its job", () => {
+      expect(labelCompanyOf({ company_name: "Alan", job_title: "PM" })).toBe(
+        "Alan",
+      );
+      expect(labelCompanyOf({ company_name: "", job_title: "PM" })).toBe("PM");
+      expect(labelCompanyOf({})).toBeUndefined();
     });
   });
 

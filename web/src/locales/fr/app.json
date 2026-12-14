@@ -206,7 +206,18 @@
     "ask": "Demander à Tali",
     "close": "Masquer Tali",
     "context": {
-      "label": "Tali lit"
+      "chip": {
+        "agenda": "Mon agenda",
+        "note": "Cette note",
+        "notes": "Toutes mes notes"
+      },
+      "label": "Tali lit",
+      "over": "Tali lit au plus {{max}} éléments : retirez-en un pour envoyer.",
+      "remove": {
+        "agenda": "Ne plus utiliser mon agenda",
+        "note": "Ne plus utiliser cette note",
+        "notes": "Ne plus utiliser mes notes"
+      }
     },
     "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
     "errors": {
@@ -215,10 +226,12 @@
       "gone": "Cette conversation n’existe plus.",
       "notFound": "Cette conversation n’existe plus. Votre question est revenue dans le champ : envoyez-la pour en commencer une nouvelle.",
       "nothingToRegenerate": "Il n’y a pas de question à laquelle répondre de nouveau dans cette conversation.",
+      "providerBusy": "Tali est très sollicité en ce moment. Réessayez dans un instant.",
       "quota": "Vous avez atteint la limite d’échanges avec Tali pour aujourd’hui. Elle se renouvelle demain.",
       "rateLimited": "Trop de messages d’un coup. Attendez une minute, puis réessayez.",
       "shutdown": "Tali a redémarré pendant sa réponse. Réessayez.",
       "timeout": "Tali a mis trop de temps à répondre. Réessayez, ou posez une question plus courte.",
+      "truncated": "La réponse a été coupée : demandez la suite, ou réessayez.",
       "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
       "upstream": "La réponse de Tali a été interrompue. Réessayez."
     },
@@ -273,10 +286,6 @@
       "send": "Envoyer le message",
       "stop": "Arrêter la réponse"
     },
-    "scope": {
-      "label": "Candidature · {{company}}",
-      "remove": "Ne plus utiliser la candidature {{company}}"
-    },
     "typing": "Tali écrit…",
     "welcome": {
       "company": {
@@ -298,6 +307,123 @@
     "window": {
       "messages": "Messages du chat",
       "role": "Votre coach d’entretien"
+    },
+    "sources": {
+      "add": "Ajouter un document",
+      "menu": "Documents que Tali peut lire",
+      "filter": {
+        "label": "Filtrer les documents",
+        "placeholder": "Filtrer par entreprise ou document"
+      },
+      "noMatch": "Aucun document pour « {{query}} ».",
+      "noMatchLoaded": "Aucun document pour « {{query}} » dans ce qui est chargé.",
+      "profile": "Votre profil",
+      "untitled": "Candidature sans nom",
+      "interview": "entretien {{date}}",
+      "kind": {
+        "cv": "Mon CV",
+        "application": "Toute la candidature",
+        "offer": "Offre",
+        "notes": "Notes",
+        "simulation": "Simulation",
+        "other": "Document"
+      },
+      "chipKind": {
+        "application": "Candidature",
+        "offer": "Offre",
+        "notes": "Notes",
+        "simulation": "Simulation",
+        "other": "Document"
+      },
+      "chip": "{{kind}} · {{company}}",
+      "remove": {
+        "cv": "Ne plus utiliser mon CV",
+        "application": "Ne plus utiliser la candidature {{company}}",
+        "offer": "Ne plus utiliser l’offre {{company}}",
+        "notes": "Ne plus utiliser vos notes {{company}}",
+        "simulation": "Ne plus utiliser votre simulation {{company}}",
+        "other": "Ne plus utiliser ce document"
+      },
+      "removeUntitled": {
+        "application": "Ne plus utiliser la candidature sans nom",
+        "offer": "Ne plus utiliser l’offre de la candidature sans nom",
+        "notes": "Ne plus utiliser vos notes de la candidature sans nom",
+        "simulation": "Ne plus utiliser votre simulation de la candidature sans nom"
+      },
+      "meta": {
+        "cv": "Mis à jour le {{date}}",
+        "application": "Offre, CV de la candidature, feuille de route",
+        "notes_one": "{{count}} note",
+        "notes_other": "{{count}} notes",
+        "simulation": "Dernière simulation, {{date}}"
+      },
+      "inApplication": "Déjà dans la candidature",
+      "limit": "Tali lit {{max}} éléments au plus. Retirez-en un pour en ajouter un autre.",
+      "empty": {
+        "title": "Rien à ajouter pour l’instant",
+        "body": "Tali peut lire votre CV et vos candidatures dès qu’ils sont dans TalkUp.",
+        "cv": "Importer mon CV",
+        "application": "Ajouter une candidature"
+      },
+      "cvOnly": "Vos candidatures apparaîtront ici, avec leur offre, leurs notes et leur dernière simulation.",
+      "loading": "Chargement de vos documents",
+      "error": "Vos documents n’ont pas pu être chargés.",
+      "more": "Afficher plus",
+      "moreError": "La suite n’a pas pu être chargée."
+    },
+    "tools": {
+      "listApplications": {
+        "reading": "Lecture de vos candidatures…",
+        "noun": "vos candidatures"
+      },
+      "readApplication": {
+        "reading": "Lecture de la candidature {{company}}…",
+        "noun": "la candidature {{company}}"
+      },
+      "readApplicationAny": {
+        "reading": "Lecture d’une candidature…",
+        "noun": "une candidature"
+      },
+      "readCv": {
+        "reading": "Lecture de votre CV…",
+        "noun": "votre CV"
+      },
+      "listNotes": {
+        "reading": "Lecture de vos notes {{company}}…",
+        "noun": "vos notes {{company}}"
+      },
+      "listNotesAny": {
+        "reading": "Lecture de vos notes…",
+        "noun": "vos notes"
+      },
+      "readNote": {
+        "reading": "Lecture de votre note « {{title}} »…",
+        "noun": "votre note « {{title}} »"
+      },
+      "readNoteAny": {
+        "reading": "Lecture d’une de vos notes…",
+        "noun": "une de vos notes"
+      },
+      "readAgenda": {
+        "reading": "Lecture de votre agenda…",
+        "noun": "votre agenda"
+      },
+      "readSimulation": {
+        "reading": "Lecture de votre simulation {{company}}…",
+        "noun": "votre simulation {{company}}"
+      },
+      "readSimulationAny": {
+        "reading": "Lecture de votre simulation…",
+        "noun": "votre simulation"
+      },
+      "other": {
+        "reading": "Lecture de vos documents…",
+        "noun": "vos documents"
+      },
+      "basedOn": "D’après {{list, list}}.",
+      "failed": "Tali n’a pas pu lire {{what}}.",
+      "others_one": "{{count}} autre",
+      "others_other": "{{count}} autres"
     }
   },
   "cv": {

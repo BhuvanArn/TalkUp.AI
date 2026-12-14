@@ -35,6 +35,11 @@ import { UserId } from "@common/decorators/userId.decorator";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 
+import { TaliContextSourcesService } from "./context/tali-context-sources.service";
+import {
+  ContextSourcesDto,
+  ContextSourcesQueryDto,
+} from "./dto/contextSource.dto";
 import {
   ConversationCreatedDto,
   ConversationDto,
@@ -42,6 +47,7 @@ import {
 } from "./dto/conversationResponse.dto";
 import { ListConversationsQueryDto } from "./dto/listConversationsQuery.dto";
 import { PostMessageDto } from "./dto/postMessage.dto";
+import { RegenerateDto } from "./dto/regenerate.dto";
 import { TaliConversationsService } from "./tali-conversations.service";
 import { TaliStreamService } from "./tali-stream.service";
 import { TaliThrottlerFilter } from "./tali-throttler.filter";
@@ -53,9 +59,11 @@ const SSE_EVENTS = [
   "",
   '- `message.start` — `{"userMessageId","assistantMessageId"}` (a regenerate only sends `assistantMessageId`);',
   '- `context.skipped` — `{"kind","id"}`: an element Tali could not read (missing, deleted, someone else\'s); the message goes on without it;',
+  '- `tool.start` — `{"callId","tool","labelKey","labelParams"}`: Tali read something with a tool (at most 4 rounds of tools per reply); the label is an i18n key, its parameters come from the database. A call the model got wrong (invalid arguments, unknown tool) is not sent: only the model is told;',
+  '- `tool.end` — `{"callId","ok"}`: `ok` is false when the read failed (not found, unavailable);',
   '- `text.delta` — `{"text"}`: the next piece of the reply;',
   '- `message.end` — `{"status":"complete","usage":{"in","out"}}`;',
-  '- `error` — `{"code"}`: `tali.upstream_error`, `tali.rate_limited`, `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
+  '- `error` — `{"code"}`: `tali.upstream_error`, `tali.truncated` (the answer reached its length cap; the text received is kept), `tali.provider_busy` (the model provider\'s own rate limit, shared by all users: try again in a moment), `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
   "",
   "A `: ping` comment is sent every 15 s. To stop the reply, abort the request: what was received is kept with the status `stopped`.",
   "Errors found before the stream starts are plain HTTP errors, `{statusCode, code, message}`.",
@@ -85,6 +93,7 @@ export class TaliController {
   constructor(
     private readonly conversations: TaliConversationsService,
     private readonly stream: TaliStreamService,
+    private readonly contextSources: TaliContextSourcesService,
   ) {}
 
   @ApiOperation({
@@ -147,6 +156,32 @@ export class TaliController {
     @ParamId() id: string,
   ): Promise<ConversationDto> {
     return this.conversations.getOne(userId, id);
+  }
+
+  @ApiOperation({
+    summary: "List the documents Tali can read, as offered by “Add”.",
+    description:
+      "By pages of 20 rows at most, without content: the profile CV (first page only), then for each application (those with an upcoming interview first, the soonest first; then the others, most recently updated first; ties by application id) the application, its offer, its notes and its latest completed simulation, each only when Tali can read it. An application's rows are never split across pages, so a page may hold fewer than 20. Page with the opaque `nextCursor`. The cursor is a position in that order: if the applications change between two requests, a page can repeat or skip rows of the previous one, so drop a row already received (same `kind` and `id`). Every row of an application carries `applicationId` and a `group` (company, job title, interview date). A `simulation` row's `id` is the interview id. Send a row back as a `context` element (`kind`, `id`) of a message.",
+  })
+  @ApiOkResponse({
+    description: "A page of documents, in the order to show them.",
+    type: ContextSourcesDto,
+  })
+  @ApiBadRequestResponse({ description: "Badly formatted cursor." })
+  @Throttle({ default: { limit: 30, ttl: MINUTE_MS } })
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
+  @Get("context-sources")
+  listContextSources(
+    @UserId() userId: string,
+    @Query() query: ContextSourcesQueryDto,
+  ): Promise<ContextSourcesDto> {
+    return this.contextSources.list(userId, query.cursor);
   }
 
   // On its own path: Express ignores a trailing slash, so a `DELETE
@@ -230,7 +265,10 @@ export class TaliController {
   })
   @ApiProduces("text/event-stream")
   @ApiOkResponse({ description: "The stream of events." })
-  @ApiBadRequestResponse({ description: "Badly formatted conversation id." })
+  @ApiBadRequestResponse({
+    description:
+      "Badly formatted conversation id, or a body field that is badly formatted or unknown.",
+  })
   @ApiNotFoundResponse({
     description:
       "Conversation missing or owned by someone else (`tali.not_found`).",
@@ -246,14 +284,16 @@ export class TaliController {
   @ApiServiceUnavailableResponse({
     description: "Redis or the model is unavailable (`tali.unavailable`).",
   })
+  @UsePipes(new PostValidationPipe())
   @HttpCode(HttpStatus.OK)
   @Post("conversations/:id/regenerate")
   async regenerate(
     @UserId() userId: string,
     @ParamId() id: string,
+    @Body() body: RegenerateDto,
     @Res() res: Response,
   ): Promise<void> {
-    const run = await this.stream.prepareRegenerate(userId, id);
+    const run = await this.stream.prepareRegenerate(userId, id, body);
     await this.stream.stream(run, res);
   }
 }

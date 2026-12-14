@@ -62,4 +62,36 @@ describe('useDismiss', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onDismiss).not.toHaveBeenCalled();
   });
+
+  it('treats a press on an ignored element as inside, others as outside', () => {
+    const root = document.createElement('div');
+    const trigger = document.createElement('button');
+    const elsewhere = document.createElement('button');
+    document.body.append(root, trigger, elsewhere);
+    const onDismiss = vi.fn();
+    renderHook(() =>
+      useDismiss({ current: root }, true, onDismiss, {
+        ignore: [{ current: null }, { current: trigger }],
+      }),
+    );
+    fireEvent.mouseDown(trigger);
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.mouseDown(elsewhere);
+    expect(onDismiss).toHaveBeenCalledWith('outside');
+  });
+
+  it('uses the latest ignored elements after a rerender', () => {
+    const root = document.createElement('div');
+    const trigger = document.createElement('button');
+    document.body.append(root, trigger);
+    const onDismiss = vi.fn();
+    const view = renderHook(
+      ({ ignore }) =>
+        useDismiss({ current: root }, true, onDismiss, { ignore }),
+      { initialProps: { ignore: [] as { current: HTMLElement | null }[] } },
+    );
+    view.rerender({ ignore: [{ current: trigger }] });
+    fireEvent.mouseDown(trigger);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
 });

@@ -25,11 +25,19 @@ export enum TaliMessageStatus {
   ERROR = "error",
 }
 
-/** What a `tool` message keeps: the tool's name and a label the web translates. */
+/**
+ * What a `tool` message keeps: the tool's name, a label the web translates,
+ * whether it read something, and what it read (a context element). Never the
+ * result.
+ */
 export interface TaliToolPart {
   tool: string;
   labelKey: string;
   labelParams?: Record<string, string | number>;
+  /** Absent on rows stored before lot 4 shipped this field. */
+  ok?: boolean;
+  /** The element read, when the read succeeded and names one. */
+  target?: TaliContextRef;
 }
 
 /** One "Tali reads" element sent with a `user` message: identifiers only. */

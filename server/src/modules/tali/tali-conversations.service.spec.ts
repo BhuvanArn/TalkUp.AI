@@ -361,6 +361,8 @@ describe("TaliConversationsService", () => {
           tool: "get_application",
           labelKey: "tali.tool.readApplication",
           labelParams: {},
+          // Stored before `ok` was kept: read from the status.
+          ok: true,
         },
         {
           messageId: "m3",
@@ -370,6 +372,47 @@ describe("TaliConversationsService", () => {
           createdAt: at.toISOString(),
         },
       ]);
+    });
+
+    it("returns a tool message's outcome and what it read", async () => {
+      conversationRepo.findOne.mockResolvedValue(conversation(1));
+      const at = new Date("2026-12-01T10:00:01.000Z");
+      messageRepo.find.mockResolvedValue([
+        {
+          message_id: "m2",
+          role: TaliMessageRole.TOOL,
+          content: "",
+          status: TaliMessageStatus.ERROR,
+          parts: { tool: "get_note", labelKey: "tali.tool.readNote" },
+          context: null,
+          created_at: at,
+        },
+        {
+          message_id: "m1",
+          role: TaliMessageRole.TOOL,
+          content: "",
+          status: TaliMessageStatus.COMPLETE,
+          parts: {
+            tool: "get_application",
+            labelKey: "tali.tool.readApplication",
+            labelParams: { company: "Qonto" },
+            ok: true,
+            target: { kind: "application", id: id(9) },
+          },
+          context: null,
+          created_at: at,
+        },
+      ]);
+
+      const result = await service.getOne(USER, id(1));
+
+      expect(result.messages[0]).toMatchObject({
+        labelParams: { company: "Qonto" },
+        ok: true,
+        target: { kind: "application", id: id(9) },
+      });
+      expect(result.messages[1].ok).toBe(false);
+      expect(result.messages[1]).not.toHaveProperty("target");
     });
 
     it("answers 404 for a conversation that is missing or someone else's", async () => {

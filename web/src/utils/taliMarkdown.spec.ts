@@ -55,6 +55,14 @@ describe('taliAnswerText', () => {
     expect(textOf('| a | b |\n|---|---|\n| 1 | 2 |')).toBe('a · b\n1 · 2');
   });
 
+  it('copies a <br> written in a table cell as a line break', () => {
+    expect(
+      textOf(
+        '| Step | Detail |\n|---|---|\n| 1 | Read<br>Then **ask<br/>why** |',
+      ),
+    ).toBe('Step · Detail\n1 · Read\nThen ask\nwhy');
+  });
+
   it('is empty for an empty answer', () => {
     expect(taliAnswerText('')).toBe('');
   });
@@ -158,6 +166,34 @@ describe('renderTaliMarkdown', () => {
     const html = renderTaliMarkdown('| a | b |\n|---|---|\n| 1 | 2 |');
     expect(html).not.toContain('<table');
     expect(html).toContain('a · b<br>1 · 2');
+  });
+
+  it('breaks the line at a <br>, <br/> or <br /> written in a table cell', () => {
+    const html = renderTaliMarkdown(
+      '| a | b |\n|---|---|\n| x<br>y | **p<BR/>q** r<br />s |',
+    );
+    expect(html).toBe(
+      '<p>a · b<br>x<br>y · <strong>p<br>q</strong> r<br>s</p>\n',
+    );
+    expect(html).not.toContain('&lt;br');
+  });
+
+  it('keeps any other raw HTML in a table cell as text', () => {
+    const html = renderTaliMarkdown(
+      '| a |\n|---|\n| <b>bold</b> <br class="x"> <img src=x onerror=alert(1)> |',
+    );
+    expect(html).toContain('&lt;b&gt;bold&lt;/b&gt;');
+    expect(html).toContain('&lt;br class="x"&gt;');
+    expect(html).toContain('&lt;img');
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('<img');
+  });
+
+  it('keeps a <br> outside a table as text', () => {
+    const html = renderTaliMarkdown('one<br>two\n\n<br>');
+    expect(html).toContain('one&lt;br&gt;two');
+    expect(html).toContain('&lt;br&gt;');
+    expect(html).not.toMatch(/one<br>two/);
   });
 
   it('drops rules and strikes', () => {

@@ -105,6 +105,19 @@ const readErrorCode = async (
   }
 };
 
+/**
+ * The browser's IANA time zone, sent with each message and each regenerate:
+ * Tali writes dates and times in it. Undefined when the browser cannot tell;
+ * the server then uses Europe/Paris.
+ */
+export const browserTimeZone = (): string | undefined => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export interface TaliStreamRequest {
   conversationId: string;
   /** `messages` sends a question; `regenerate` answers the last one again. */
@@ -135,7 +148,7 @@ export async function* streamTali({
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
       },
-      body: JSON.stringify(body ?? {}),
+      body: JSON.stringify({ ...body, timeZone: browserTimeZone() }),
       signal,
     });
   // No response at all (offline, DNS): the question never reached the server.

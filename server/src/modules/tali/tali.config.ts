@@ -49,8 +49,16 @@ export const TALI_PING_INTERVAL_MS = 15_000;
 /** Timeout of one request to Groq. */
 export const TALI_GROQ_TIMEOUT_MS = 60_000;
 
-/** Cap on a reply. gpt-oss spends its reasoning tokens out of it too. */
-export const TALI_MAX_OUTPUT_TOKENS = 1500;
+/**
+ * Output cap of each call to the model. gpt-oss spends its reasoning tokens
+ * out of it too: at 1 500, answers with a table or STAR examples (1 150 to
+ * 1 600 tokens with `reasoning_effort: "low"`, smoke of PR #252) were cut mid
+ * sentence. 4 096 leaves more than twice that. Only what is produced is
+ * billed and debited, so a higher cap costs nothing on short answers; a
+ * message stays bounded by 5 calls (§9). An answer that still reaches it ends
+ * in `tali.truncated`, its text kept.
+ */
+export const TALI_MAX_OUTPUT_TOKENS = 4096;
 
 /** Estimated tokens of earlier messages sent back with each message. */
 export const TALI_HISTORY_TOKEN_BUDGET = 6000;
@@ -70,3 +78,18 @@ export function loadTaliDailyTokenBudget(): number {
 
 /** Token estimate when the provider gave no usage: about 4 characters each. */
 export const estimateTokens = (chars: number): number => Math.ceil(chars / 4);
+
+/**
+ * Rounds of tool calls per reply. After the last one the model is called once
+ * more without tools, which forces it to answer.
+ */
+export const TALI_MAX_TOOL_ROUNDS = 4;
+
+/**
+ * Tool calls run per round. The model may ask for more at once: the extra
+ * ones are answered with an error and neither run, shown nor stored.
+ */
+export const TALI_MAX_TOOL_CALLS_PER_ROUND = 5;
+
+/** Cap on what a tool hands back to the model, its <data> tags left out. */
+export const TALI_TOOL_OUTPUT_MAX_CHARS = 6000;

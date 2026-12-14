@@ -5,7 +5,9 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { IsNull, Not, Repository } from "typeorm";
+
+import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
 
 import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_transcript } from "@entities/aiTranscript.entity";
@@ -96,6 +98,47 @@ export class InterviewReadService {
       order: { created_at: "DESC" },
     });
     return interview?.interview_id ?? null;
+  }
+
+  /**
+   * The latest completed interview of each of the user's applications, keyed
+   * by application id: ids and dates only, no content. An unfinished
+   * simulation has no debrief to read.
+   */
+  async latestCompletedInterviewsByApplication(
+    userId: string,
+  ): Promise<
+    Map<string, { interview_id: string; created_at: Date; updated_at: Date }>
+  > {
+    const rows = await this.aiInterviewRepository.find({
+      where: {
+        user_id: userId,
+        application_id: Not(IsNull()),
+        status: AiInterviewStatus.COMPLETED,
+      },
+      select: {
+        interview_id: true,
+        application_id: true,
+        created_at: true,
+        updated_at: true,
+      },
+      order: { created_at: "DESC" },
+    });
+    const latest = new Map<
+      string,
+      { interview_id: string; created_at: Date; updated_at: Date }
+    >();
+    for (const row of rows) {
+      const applicationId = row.application_id as string;
+      if (!latest.has(applicationId)) {
+        latest.set(applicationId, {
+          interview_id: row.interview_id,
+          created_at: row.created_at,
+          updated_at: row.updated_at,
+        });
+      }
+    }
+    return latest;
   }
 
   /** Verbal analysis of an interview the user owns, or null when there is none. */

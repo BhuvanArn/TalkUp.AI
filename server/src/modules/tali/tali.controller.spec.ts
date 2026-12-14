@@ -9,6 +9,7 @@ import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { FakeSseResponse } from "@src/test/utils/fake-sse-response";
 import { applyMockAccessTokenGuard } from "@src/test/utils/mock-guards";
 
+import { TaliContextSourcesService } from "./context/tali-context-sources.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import { TaliRun, TaliStreamService } from "./tali-stream.service";
 import { TaliSseWriter } from "./tali-sse";
@@ -27,6 +28,7 @@ describe("TaliController", () => {
   let controller: TaliController;
   let conversations: jest.Mocked<TaliConversationsService>;
   let stream: jest.Mocked<TaliStreamService>;
+  let contextSources: jest.Mocked<TaliContextSourcesService>;
 
   const run = { assistantMessageId: "m-assistant" } as TaliRun;
   /** A stream that behaves like the real one: opens, writes, ends. */
@@ -64,6 +66,12 @@ describe("TaliController", () => {
             stream: jest.fn(fakeStream),
           },
         },
+        {
+          provide: TaliContextSourcesService,
+          useValue: {
+            list: jest.fn().mockResolvedValue({ items: [], nextCursor: null }),
+          },
+        },
       ],
     });
 
@@ -72,6 +80,7 @@ describe("TaliController", () => {
     controller = module.get(TaliController);
     conversations = module.get(TaliConversationsService);
     stream = module.get(TaliStreamService);
+    contextSources = module.get(TaliContextSourcesService);
   });
 
   describe("postMessage", () => {
@@ -124,9 +133,18 @@ describe("TaliController", () => {
     it("prepares the retry, then hands the response to the stream", async () => {
       const res = new FakeSseResponse();
 
-      await controller.regenerate(USER, CONVERSATION, res.asResponse());
+      await controller.regenerate(
+        USER,
+        CONVERSATION,
+        { timeZone: "Europe/Paris" },
+        res.asResponse(),
+      );
 
-      expect(stream.prepareRegenerate).toHaveBeenCalledWith(USER, CONVERSATION);
+      expect(stream.prepareRegenerate).toHaveBeenCalledWith(
+        USER,
+        CONVERSATION,
+        { timeZone: "Europe/Paris" },
+      );
       expect(stream.stream).toHaveBeenCalledWith(run, res);
       expect(res.writableEnded).toBe(true);
     });
@@ -138,7 +156,7 @@ describe("TaliController", () => {
       const res = new FakeSseResponse();
 
       await expect(
-        controller.regenerate(USER, CONVERSATION, res.asResponse()),
+        controller.regenerate(USER, CONVERSATION, {}, res.asResponse()),
       ).rejects.toMatchObject({
         status: 409,
         code: TALI_ERROR.NOTHING_TO_REGENERATE,
@@ -181,6 +199,19 @@ describe("TaliController", () => {
     expect(conversations.remove).toHaveBeenCalledWith(USER, CONVERSATION);
   });
 
+  it("listContextSources lists what the caller can add", async () => {
+    const sources = {
+      nextCursor: null,
+      items: [{ kind: "cv", labelKey: "tali.source.cv", updatedAt: "now" }],
+    } as any;
+    contextSources.list.mockResolvedValue(sources);
+
+    await expect(
+      controller.listContextSources(USER, { cursor: "bzoz" }),
+    ).resolves.toBe(sources);
+    expect(contextSources.list).toHaveBeenCalledWith(USER, "bzoz");
+  });
+
   it("deleteAllConversations deletes the caller's history", async () => {
     await expect(
       controller.deleteAllConversations(USER),
@@ -205,6 +236,7 @@ describe("TaliController", () => {
       ["deleteConversation", undefined],
       ["postMessage", 20],
       ["regenerate", undefined],
+      ["listContextSources", 30],
     ] as const)("%s is limited to %s per minute", (handler, limit) => {
       const method = TaliController.prototype[handler];
 
@@ -257,6 +289,73 @@ describe("TaliController", () => {
         CONVERSATION,
       );
       expect(conversations.removeAll).not.toHaveBeenCalled();
+    });
+
+    it("GET /tali/context-sources answers the list", async () => {
+      const body = {
+        items: [{ kind: "cv", labelKey: "tali.source.cv", updatedAt: "now" }],
+        nextCursor: "bzoy",
+      };
+      contextSources.list.mockResolvedValue(body as any);
+
+      const response = await request(app.getHttpServer())
+        .get("/tali/context-sources")
+        .expect(200);
+
+      expect(response.body).toEqual(body);
+      expect(contextSources.list).toHaveBeenCalledWith(undefined, undefined);
+
+      await request(app.getHttpServer())
+        .get("/tali/context-sources?cursor=bzoy")
+        .expect(200);
+      expect(contextSources.list).toHaveBeenLastCalledWith(undefined, "bzoy");
+    });
+
+    it.each([
+      ["an unknown parameter", "cursor=x&limit=5"],
+      ["a cursor too long", `cursor=${"x".repeat(101)}`],
+    ])("answers 400 to a sources query with %s", async (_label, query) => {
+      await request(app.getHttpServer())
+        .get(`/tali/context-sources?${query}`)
+        .expect(400);
+
+      expect(contextSources.list).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["messages", { message: "Hi", timeZone: "America/New_York" }],
+      ["regenerate", { timeZone: "Asia/Kolkata" }],
+      ["regenerate", {}],
+    ])("POST %s accepts a time zone, or none", async (action, body) => {
+      await request(app.getHttpServer())
+        .post(`/tali/conversations/${CONVERSATION}/${action}`)
+        .send(body)
+        .expect(200);
+
+      const prepare =
+        action === "messages"
+          ? stream.prepareMessage
+          : stream.prepareRegenerate;
+      expect(prepare).toHaveBeenCalledWith(
+        undefined,
+        CONVERSATION,
+        expect.objectContaining(body),
+      );
+    });
+
+    it.each([
+      ["messages", { message: "Hi", timeZone: "Europe/Paris; drop" }],
+      ["messages", { message: "Hi", timeZone: 42 }],
+      ["regenerate", { timeZone: `Europe/${"x".repeat(64)}` }],
+      ["regenerate", { other: 1 }],
+    ])("POST %s answers 400 to a malformed body", async (action, body) => {
+      await request(app.getHttpServer())
+        .post(`/tali/conversations/${CONVERSATION}/${action}`)
+        .send(body)
+        .expect(400);
+
+      expect(stream.prepareMessage).not.toHaveBeenCalled();
+      expect(stream.prepareRegenerate).not.toHaveBeenCalled();
     });
 
     it("lists with a valid limit, turned into a number", async () => {

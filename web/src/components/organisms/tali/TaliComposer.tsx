@@ -18,6 +18,10 @@ import { useTranslation } from 'react-i18next';
  * The card is the field's frame: a click anywhere in it goes to the field,
  * and it takes the accent ring while the field has focus.
  *
+ * « + » at the bottom left (piste A of `tali-ajouter`) opens « Ajouter », the
+ * menu of the documents Tali can read; the menu itself is drawn by the panel,
+ * above the card.
+ *
  * @example
  * <TaliComposer value={value} onChange={setValue} onSend={send} isLoading={isStreaming} onStop={stop} />
  */
@@ -32,8 +36,22 @@ interface TaliComposerProps {
   isLoading?: boolean;
   /** Stops the answer: while `isLoading`, the send button becomes Stop */
   onStop?: () => void;
+  /**
+   * Id of the text that says why sending waits (« Tali lit » past its limit):
+   * while set, sending is blocked and the send button is described by it.
+   */
+  blockedBy?: string;
   /** Ref forwarded to the textarea, so the panel can focus it on open */
-  inputRef?: React.Ref<HTMLTextAreaElement>;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+  /** « + »: opens or closes « Ajouter ». Without it, no « + ». */
+  add?: {
+    open: boolean;
+    onToggle: () => void;
+    /** Id of the menu it controls */
+    menuId: string;
+    /** The button, so the menu can give the focus back to it */
+    ref: React.Ref<HTMLButtonElement>;
+  };
 }
 
 // Fallback for `text-body-m` (14 px at 1.5) when the line height can't be read.
@@ -50,13 +68,16 @@ export const TaliComposer = ({
   onSend,
   isLoading = false,
   onStop,
+  blockedBy,
   inputRef,
+  add,
 }: TaliComposerProps) => {
   const { t } = useTranslation('app');
-  const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const ownFieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const fieldRef = inputRef ?? ownFieldRef;
   const mirrorRef = useRef<HTMLTextAreaElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
-  const canSend = value.trim().length > 0 && !isLoading;
+  const canSend = value.trim().length > 0 && !isLoading && !blockedBy;
   const canStop = isLoading && !!onStop;
 
   const send = () => {
@@ -81,7 +102,7 @@ export const TaliComposer = ({
     const content = mirror.scrollHeight;
     field.style.height = `${Math.min(Math.max(content, min), max)}px`;
     field.style.overflowY = content > max ? 'auto' : 'hidden';
-  }, []);
+  }, [fieldRef]);
 
   useLayoutEffect(resize, [value, resize]);
 
@@ -99,18 +120,7 @@ export const TaliComposer = ({
     observer.observe(field);
     document.fonts?.ready.then(resize).catch(() => {});
     return () => observer.disconnect();
-  }, [resize]);
-
-  const setRefs = useCallback(
-    (node: HTMLTextAreaElement | null) => {
-      fieldRef.current = node;
-      if (typeof inputRef === 'function') inputRef(node);
-      else if (inputRef)
-        (inputRef as React.RefObject<HTMLTextAreaElement | null>).current =
-          node;
-    },
-    [inputRef],
-  );
+  }, [fieldRef, resize]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter while an input method composes (Japanese, Chinese…) confirms the
@@ -135,7 +145,7 @@ export const TaliComposer = ({
     >
       <div className="relative">
         <textarea
-          ref={setRefs}
+          ref={fieldRef}
           name="message"
           rows={MIN_LINES}
           aria-label={t('chat.input.label')}
@@ -158,6 +168,27 @@ export const TaliComposer = ({
         />
       </div>
       <div className="flex items-center justify-end">
+        {add && (
+          // 40 px on a phone, 32 px from 640 px; the raised fill says the
+          // menu is open.
+          <Button
+            ref={add.ref}
+            type="button"
+            variant="text"
+            color="neutral"
+            size="sm"
+            squared
+            onClick={add.onToggle}
+            aria-label={t('chat.sources.add')}
+            title={t('chat.sources.add')}
+            aria-haspopup="menu"
+            aria-expanded={add.open}
+            aria-controls={add.open ? add.menuId : undefined}
+            className={`-ml-1 mr-auto max-sm:h-10 max-sm:w-10 ${add.open ? 'bg-surface-raised text-text' : ''}`}
+          >
+            <Icon icon="plus" size="sm" color="inherit" />
+          </Button>
+        )}
         {/* 40 px on a phone, 32 px from 640 px. A press keeps the focus (and
             the phone keyboard) in the field, and sending disables the button,
             which would drop the focus. */}
@@ -171,6 +202,7 @@ export const TaliComposer = ({
           onClick={canStop ? onStop : send}
           disabled={!canStop && !canSend}
           aria-label={t(canStop ? 'chat.input.stop' : 'chat.input.send')}
+          aria-describedby={canStop ? undefined : blockedBy}
           className="shrink-0 sm:h-8 sm:w-8"
         >
           <Icon

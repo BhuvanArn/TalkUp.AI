@@ -244,6 +244,97 @@ describe("TaliContextService", () => {
     expect(from.getTime()).toBeGreaterThanOrEqual(before);
     expect(to.getTime() - from.getTime()).toBe(30 * 24 * 60 * 60 * 1000);
     expect(block.text).toContain("Qonto interview");
+    // In Paris time when no time zone is given.
+    expect(block.text).toContain(
+      "Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
+    );
+  });
+
+  it("agenda: times in the user's time zone", async () => {
+    const result = await service.resolve(
+      USER,
+      [{ kind: "agenda" }],
+      "America/New_York",
+    );
+
+    expect(result.blocks[0].text).toContain(
+      "Sun 20 Dec 2026, 04:00 (America/New_York, GMT-5): Qonto interview",
+    );
+  });
+
+  it("read: an agenda of another length, for a tool", async () => {
+    await service.read(USER, { kind: "agenda" }, { agendaDays: 7 });
+
+    const [, from, to] = agenda.listForRange.mock.calls[0];
+    expect(to.getTime() - from.getTime()).toBe(7 * 24 * 60 * 60 * 1000);
+  });
+
+  it("read: throws a 404 for what it cannot read, where resolve skips", async () => {
+    applications.findOwnedForRead.mockRejectedValue(
+      new NotFoundException("Application not found."),
+    );
+
+    await expect(
+      service.read(USER, { kind: "application", id: APP }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it.each([
+    ["application", APP, { company: "Qonto" }],
+    ["offer", APP, { company: "Qonto" }],
+    ["notes", APP, { company: "Qonto" }],
+    ["notes", undefined, {}],
+    ["note", NOTE, { title: "Qonto prep" }],
+  ])("%s: labelled for the tools from the database", async (kind, id, meta) => {
+    const block = await service.read(USER, id ? { kind, id } : { kind });
+
+    expect(block.meta).toEqual(meta);
+  });
+
+  it("labels by the company of the offer when the application has none", async () => {
+    applications.findOwnedRaw.mockResolvedValue({
+      ...application,
+      company_name: null,
+      offer_details: { company_name: "Alan" },
+    });
+
+    const block = await service.read(USER, { kind: "offer", id: APP });
+
+    expect(block.meta).toEqual({ company: "Alan" });
+  });
+
+  it("labels by the job when the company is not known at all", async () => {
+    applications.findOwnedForRead.mockResolvedValue({
+      ...application,
+      company_name: null,
+      job_title: null,
+      offer_details: { job_title: "Data Analyst" },
+    });
+
+    const block = await service.read(USER, { kind: "application", id: APP });
+
+    expect(block.meta).toEqual({ company: "Data Analyst" });
+  });
+
+  it("labels with nothing when neither the company nor the job is known", async () => {
+    applications.findOwnedRaw.mockResolvedValue({
+      ...application,
+      company_name: null,
+      job_title: null,
+      offer_details: null,
+    });
+
+    const block = await service.read(USER, { kind: "notes", id: APP });
+
+    expect(block.meta).toEqual({});
+  });
+
+  it("labels a note without a title with nothing", async () => {
+    notes.findOne.mockResolvedValue({ title: "", content: "" });
+
+    const block = await service.read(USER, { kind: "note", id: NOTE });
+
+    expect(block.meta).toEqual({});
   });
 
   it("simulation: the latest interview of an application", async () => {

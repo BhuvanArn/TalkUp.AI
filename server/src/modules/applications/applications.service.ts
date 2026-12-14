@@ -79,6 +79,20 @@ export interface CreateApplicationInput {
   interviewAt?: string;
 }
 
+/** An application without its offer text, CV snapshot or roadmap. */
+export interface ApplicationSummary {
+  application_id: string;
+  company_name: string | null;
+  job_title: string | null;
+  interview_at: Date | null;
+  updated_at: Date;
+  /** The offer's names only; null when the application has no offer. */
+  offer_details: {
+    company_name: string | null;
+    job_title: string | null;
+  } | null;
+}
+
 /** The offer side of a creation, resolved before anything is written. */
 type ResolvedOffer =
   | { kind: "existing"; row: application }
@@ -425,6 +439,54 @@ export class ApplicationsService {
     }
     row.cv_details = snapshot;
     return { row, cvFilled: true };
+  }
+
+  /**
+   * A light list of the user's applications: their names and dates, and of
+   * the offer only its names, null when the application has none. The offer
+   * text, the CV snapshot and the roadmap are not read.
+   */
+  async listSummariesForUser(userId: string): Promise<ApplicationSummary[]> {
+    const rows: {
+      application_id: string;
+      company_name: string | null;
+      job_title: string | null;
+      interview_at: Date | null;
+      updated_at: Date;
+      has_offer: boolean;
+      offer_company_name: string | null;
+      offer_job_title: string | null;
+    }[] = await this.applicationRepo
+      .createQueryBuilder("a")
+      .select("a.application_id", "application_id")
+      .addSelect("a.company_name", "company_name")
+      .addSelect("a.job_title", "job_title")
+      .addSelect("a.interview_at", "interview_at")
+      .addSelect("a.updated_at", "updated_at")
+      // A JSON `null` stored in the column counts as no offer, as in JS.
+      .addSelect(
+        "(a.offer_details IS NOT NULL AND CAST(a.offer_details AS text) <> 'null')",
+        "has_offer",
+      )
+      .addSelect("a.offer_details ->> 'company_name'", "offer_company_name")
+      .addSelect("a.offer_details ->> 'job_title'", "offer_job_title")
+      .where("a.user_id = :userId", { userId })
+      .orderBy("a.updated_at", "DESC")
+      .getRawMany();
+
+    return rows.map((row) => ({
+      application_id: row.application_id,
+      company_name: row.company_name,
+      job_title: row.job_title,
+      interview_at: row.interview_at,
+      updated_at: row.updated_at,
+      offer_details: row.has_offer
+        ? {
+            company_name: row.offer_company_name,
+            job_title: row.offer_job_title,
+          }
+        : null,
+    }));
   }
 
   /**

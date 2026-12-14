@@ -8,7 +8,9 @@ import { FakeSseResponse } from "@src/test/utils/fake-sse-response";
 
 import { TaliContextKind } from "./dto/postMessage.dto";
 import type { TaliLlmEvent } from "./tali-llm.service";
+import { TALI_ANSWER_NOW } from "./tali-prompt";
 import { TaliRun, TaliStreamService } from "./tali-stream.service";
+import { TALI_TOOLS } from "./tools/tali-tools";
 import { TALI_ERROR, TaliException } from "./tali.errors";
 
 const USER = "user-1";
@@ -23,6 +25,7 @@ const run = (patch: Partial<TaliRun> = {}): TaliRun => ({
   assistantMessageId: "m-assistant",
   message: "What is missing from my CV?",
   context: [],
+  timeZone: "Europe/Paris",
   lockedAt: Date.now(),
   ...patch,
 });
@@ -67,11 +70,13 @@ describe("TaliStreamService", () => {
     rewindToLastUserMessage: jest.Mock;
     loadHistory: jest.Mock;
     persistReply: jest.Mock;
+    recordToolCall: jest.Mock;
   };
   let lock: { acquire: jest.Mock; release: jest.Mock };
   let budget: { assertAvailable: jest.Mock; add: jest.Mock };
   let llm: { isAvailable: jest.Mock; model: jest.Mock; stream: jest.Mock };
   let context: { resolve: jest.Mock };
+  let tools: { execute: jest.Mock };
   let res: FakeSseResponse;
   let logSpy: jest.SpyInstance;
 
@@ -87,6 +92,7 @@ describe("TaliStreamService", () => {
       rewindToLastUserMessage: jest.fn().mockResolvedValue(null),
       loadHistory: jest.fn().mockResolvedValue([]),
       persistReply: jest.fn().mockResolvedValue(null),
+      recordToolCall: jest.fn().mockResolvedValue(undefined),
     };
     lock = {
       acquire: jest.fn().mockResolvedValue(true),
@@ -110,6 +116,7 @@ describe("TaliStreamService", () => {
     context = {
       resolve: jest.fn().mockResolvedValue({ blocks: [], skipped: [] }),
     };
+    tools = { execute: jest.fn() };
     service = new TaliStreamService(
       conversations as any,
       messages as any,
@@ -117,6 +124,7 @@ describe("TaliStreamService", () => {
       budget as any,
       llm as any,
       context as any,
+      tools as any,
     );
     res = new FakeSseResponse();
     logSpy = jest
@@ -190,6 +198,24 @@ describe("TaliStreamService", () => {
         context: [{ kind: "application", id: APP }],
       });
       expect(lock.release).not.toHaveBeenCalled();
+    });
+
+    it("keeps the user's time zone, or Paris for one the server does not know", async () => {
+      const sent = await service.prepareMessage(USER, CONVERSATION, {
+        message: "Hi",
+        timeZone: "America/New_York",
+      });
+      const unknown = await service.prepareMessage(USER, CONVERSATION, {
+        message: "Hi",
+        timeZone: "Mars/Olympus_Mons",
+      });
+      const none = await service.prepareMessage(USER, CONVERSATION, {
+        message: "Hi",
+      });
+
+      expect(sent.timeZone).toBe("America/New_York");
+      expect(unknown.timeZone).toBe("Europe/Paris");
+      expect(none.timeZone).toBe("Europe/Paris");
     });
 
     it("dates the run from the moment the lock is taken", async () => {
@@ -301,6 +327,16 @@ describe("TaliStreamService", () => {
       created_at: new Date("2026-12-09T10:00:00.000Z"),
     };
 
+    it("takes the time zone sent with the retry", async () => {
+      messages.rewindToLastUserMessage.mockResolvedValue(lastUser);
+
+      const result = await service.prepareRegenerate(USER, CONVERSATION, {
+        timeZone: "Asia/Tokyo",
+      });
+
+      expect(result.timeZone).toBe("Asia/Tokyo");
+    });
+
     it("answers 409 when the conversation has no user message", async () => {
       await expect(
         service.prepareRegenerate(USER, CONVERSATION),
@@ -335,6 +371,8 @@ describe("TaliStreamService", () => {
         message: "Second question",
         // The context stored on the message, cleaned again.
         context: [{ kind: "cv" }],
+        // No time zone sent: Paris.
+        timeZone: "Europe/Paris",
         lockedAt: expect.any(Number),
       });
       expect(lock.release).not.toHaveBeenCalled();
@@ -411,7 +449,7 @@ describe("TaliStreamService", () => {
       expect(res.statusCode).toBe(200);
       expect(res.headers["Content-Type"]).toBe("text/event-stream");
       expect(res.headersFlushed).toBe(true);
-      expect(context.resolve).toHaveBeenCalledWith(USER, refs);
+      expect(context.resolve).toHaveBeenCalledWith(USER, refs, "Europe/Paris");
       expect(res.events()).toEqual([
         {
           event: "message.start",
@@ -476,6 +514,30 @@ describe("TaliStreamService", () => {
       expect(signal).toBeInstanceOf(AbortSignal);
     });
 
+    it("tells the model today's date and time in the user's time zone, and reads in it", async () => {
+      jest.useFakeTimers({
+        now: new Date("2026-12-14T04:12:00.000Z"),
+        doNotFake: ["setImmediate", "nextTick"],
+      });
+      const refs = [{ kind: "agenda" }];
+
+      await service.stream(
+        run({ context: refs, timeZone: "America/New_York" }),
+        res.asResponse(),
+      );
+
+      const [system] = llm.stream.mock.calls[0][0];
+      expect(system.role).toBe("system");
+      expect(system.content).toContain(
+        "Now: Sunday 13 December 2026, 23:12 (America/New_York, GMT-5).",
+      );
+      expect(context.resolve).toHaveBeenCalledWith(
+        USER,
+        refs,
+        "America/New_York",
+      );
+    });
+
     it("names only the reply at the start of a regenerate", async () => {
       await service.stream(
         run({ announceUserMessage: false }),
@@ -515,6 +577,659 @@ describe("TaliStreamService", () => {
       expect(line).toContain("tokensIn=120 tokensOut=7");
       expect(line).not.toContain("CV");
       expect(line).not.toContain("SQL");
+    });
+
+    describe("tools", () => {
+      const toolCall = (id: string, name = "get_application") => ({
+        id,
+        type: "function" as const,
+        function: { name, arguments: `{"applicationId":"${APP}"}` },
+      });
+      const readApplication = {
+        part: {
+          tool: "get_application",
+          labelKey: "tali.tool.readApplication",
+          labelParams: { company: "Qonto" },
+        },
+        ok: true,
+        output: '<data source="tool:get_application">\nQonto\n</data>',
+      };
+
+      beforeEach(() => {
+        tools.execute.mockResolvedValue(readApplication);
+      });
+
+      it("keeps the text of an earlier round when Groq answers 429 to a later one", async () => {
+        llm.stream
+          .mockImplementationOnce(
+            streamOf(
+              { text: "Let me check. " },
+              { usage: { in: 100, out: 10 } },
+              { toolCalls: [toolCall("call-1")] },
+            ),
+          )
+          .mockImplementationOnce(
+            failingStream(Object.assign(new Error("429"), { status: 429 })),
+          );
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().pop()).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.PROVIDER_BUSY },
+        });
+        expect(stored()).toMatchObject({
+          content: "Let me check. ",
+          status: TaliMessageStatus.ERROR,
+        });
+        expect(budget.add).toHaveBeenCalledTimes(1);
+      });
+
+      it("reads with a tool, shows it, stores it, then streams the answer", async () => {
+        llm.stream
+          .mockImplementationOnce(
+            streamOf(
+              { usage: { in: 100, out: 10 } },
+              { toolCalls: [toolCall("call-1")] },
+            ),
+          )
+          .mockImplementationOnce(
+            streamOf(
+              { text: "Qonto wants SQL." },
+              { usage: { in: 300, out: 20 } },
+            ),
+          );
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events()).toEqual([
+          {
+            event: "message.start",
+            data: {
+              userMessageId: "m-user",
+              assistantMessageId: "m-assistant",
+            },
+          },
+          {
+            event: "tool.start",
+            data: {
+              callId: "call-1",
+              tool: "get_application",
+              labelKey: "tali.tool.readApplication",
+              labelParams: { company: "Qonto" },
+            },
+          },
+          { event: "tool.end", data: { callId: "call-1", ok: true } },
+          { event: "text.delta", data: { text: "Qonto wants SQL." } },
+          {
+            event: "message.end",
+            // Every round is billed.
+            data: { status: "complete", usage: { in: 400, out: 30 } },
+          },
+        ]);
+        expect(tools.execute).toHaveBeenCalledWith(
+          USER,
+          toolCall("call-1"),
+          "Europe/Paris",
+        );
+        expect(messages.recordToolCall).toHaveBeenCalledWith(
+          CONVERSATION,
+          readApplication.part,
+          true,
+        );
+        expect(budget.add).toHaveBeenCalledWith(USER, 430);
+        expect(stored()).toMatchObject({
+          content: "Qonto wants SQL.",
+          tokens_in: 400,
+          tokens_out: 30,
+        });
+
+        // Tools are offered; the second round gets the call and its result.
+        const [first, second] = llm.stream.mock.calls;
+        expect(first[2]).toBe(TALI_TOOLS);
+        expect(second[2]).toBe(TALI_TOOLS);
+        expect(first[0]).toHaveLength(2);
+        expect(second[0].slice(2)).toEqual([
+          {
+            role: "assistant",
+            content: null,
+            tool_calls: [toolCall("call-1")],
+          },
+          {
+            role: "tool",
+            tool_call_id: "call-1",
+            content: readApplication.output,
+          },
+        ]);
+        expect(logSpy.mock.calls[0][0]).toContain("toolRounds=1");
+      });
+
+      it("keeps the text written before a tool call, and starts a new paragraph after it", async () => {
+        llm.stream
+          .mockImplementationOnce(
+            streamOf({ text: "Let me look." }, { toolCalls: [toolCall("c1")] }),
+          )
+          .mockImplementationOnce(
+            streamOf({ text: "Found" }, { text: " it." }),
+          );
+
+        await service.stream(run(), res.asResponse());
+
+        const deltas = res
+          .events()
+          .filter((e) => e.event === "text.delta")
+          .map((e) => e.data.text);
+        expect(deltas).toEqual(["Let me look.", "\n\nFound", " it."]);
+        expect(stored()?.content).toBe("Let me look.\n\nFound it.");
+        expect(llm.stream.mock.calls[1][0][2]).toMatchObject({
+          role: "assistant",
+          content: "Let me look.",
+        });
+      });
+
+      it("stops offering tools after 4 rounds: the last call can only answer", async () => {
+        llm.stream.mockImplementation(async function* (
+          _messages: unknown,
+          _signal: AbortSignal,
+          offered?: unknown,
+        ) {
+          if (offered) yield { toolCalls: [toolCall(`c${Math.random()}`)] };
+          else yield { text: "Here is what I found." };
+        });
+
+        await service.stream(run(), res.asResponse());
+
+        expect(llm.stream).toHaveBeenCalledTimes(5);
+        expect(llm.stream.mock.calls.map((c) => Boolean(c[2]))).toEqual([
+          true,
+          true,
+          true,
+          true,
+          false,
+        ]);
+        expect(tools.execute).toHaveBeenCalledTimes(4);
+        // The last call is told to answer in text.
+        expect(llm.stream.mock.calls[4][0].at(-1)).toEqual({
+          role: "system",
+          content: TALI_ANSWER_NOW,
+        });
+        expect(llm.stream.mock.calls[3][0]).not.toContainEqual({
+          role: "system",
+          content: TALI_ANSWER_NOW,
+        });
+        expect(stored()).toMatchObject({
+          content: "Here is what I found.",
+          status: TaliMessageStatus.COMPLETE,
+        });
+        expect(logSpy.mock.calls[0][0]).toContain("toolRounds=4");
+      });
+
+      it("ends the reply when the model calls a tool it was not offered", async () => {
+        llm.stream.mockImplementation(async function* () {
+          yield { toolCalls: [toolCall(`c${Math.random()}`)] };
+        });
+
+        await service.stream(run(), res.asResponse());
+
+        expect(llm.stream).toHaveBeenCalledTimes(5);
+        expect(tools.execute).toHaveBeenCalledTimes(4);
+        // No text at all: an upstream error, as for an empty reply.
+        expect(res.events().at(-1)).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.UPSTREAM_ERROR },
+        });
+      });
+
+      it("runs 5 calls of a round at most and answers the others with an error", async () => {
+        const calls = Array.from({ length: 7 }, (_, i) => toolCall(`c${i}`));
+        llm.stream
+          .mockImplementationOnce(streamOf({ toolCalls: calls }))
+          .mockImplementationOnce(streamOf({ text: "Done." }));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(tools.execute).toHaveBeenCalledTimes(5);
+        expect(
+          res.events().filter((e) => e.event === "tool.start"),
+        ).toHaveLength(5);
+        const results = llm.stream.mock.calls[1][0].filter(
+          (m: { role: string }) => m.role === "tool",
+        );
+        expect(
+          results.map((m: { tool_call_id: string }) => m.tool_call_id),
+        ).toEqual(calls.map((c) => c.id));
+        expect(results[5].content).toBe('{"error":"too_many_calls"}');
+        expect(results[6].content).toBe('{"error":"too_many_calls"}');
+      });
+
+      it("neither shows nor stores a tool that does not exist", async () => {
+        tools.execute.mockResolvedValue({
+          part: null,
+          ok: false,
+          output: '{"error":"unknown_tool"}',
+        });
+        llm.stream
+          .mockImplementationOnce(
+            streamOf({ toolCalls: [toolCall("c1", "delete_account")] }),
+          )
+          .mockImplementationOnce(streamOf({ text: "I cannot do that." }));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().map((e) => e.event)).not.toContain("tool.start");
+        expect(messages.recordToolCall).not.toHaveBeenCalled();
+        expect(llm.stream.mock.calls[1][0].at(-1)).toEqual({
+          role: "tool",
+          tool_call_id: "c1",
+          content: '{"error":"unknown_tool"}',
+        });
+      });
+
+      it("neither shows nor stores a call with invalid arguments, but tells the model", async () => {
+        tools.execute.mockResolvedValue({
+          part: null,
+          ok: false,
+          output: '{"error":"invalid_arguments"}',
+        });
+        llm.stream
+          .mockImplementationOnce(
+            streamOf({ toolCalls: [toolCall("c1", "get_note")] }),
+          )
+          .mockImplementationOnce(streamOf({ text: "Which note?" }));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().map((e) => e.event)).not.toContain("tool.start");
+        expect(res.events().map((e) => e.event)).not.toContain("tool.end");
+        expect(messages.recordToolCall).not.toHaveBeenCalled();
+        expect(llm.stream.mock.calls[1][0].at(-1)).toEqual({
+          role: "tool",
+          tool_call_id: "c1",
+          content: '{"error":"invalid_arguments"}',
+        });
+        expect(stored()?.status).toBe(TaliMessageStatus.COMPLETE);
+      });
+
+      it("shows and stores a read that found nothing as not ok", async () => {
+        tools.execute.mockResolvedValue({
+          part: { tool: "get_note", labelKey: "tali.tool.readNote" },
+          ok: false,
+          output: '{"error":"not_found"}',
+        });
+        llm.stream
+          .mockImplementationOnce(
+            streamOf({ toolCalls: [toolCall("c1", "get_note")] }),
+          )
+          .mockImplementationOnce(streamOf({ text: "That note is gone." }));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().filter((e) => e.event.startsWith("tool."))).toEqual(
+          [
+            {
+              event: "tool.start",
+              data: {
+                callId: "c1",
+                tool: "get_note",
+                labelKey: "tali.tool.readNote",
+                labelParams: {},
+              },
+            },
+            { event: "tool.end", data: { callId: "c1", ok: false } },
+          ],
+        );
+        expect(messages.recordToolCall).toHaveBeenCalledWith(
+          CONVERSATION,
+          { tool: "get_note", labelKey: "tali.tool.readNote" },
+          false,
+        );
+        expect(stored()?.status).toBe(TaliMessageStatus.COMPLETE);
+      });
+
+      it("estimates each round the provider sent no usage for", async () => {
+        llm.stream
+          .mockImplementationOnce(streamOf({ toolCalls: [toolCall("c1")] }))
+          .mockImplementationOnce(streamOf({ text: "12345678" }));
+
+        await service.stream(run(), res.asResponse());
+
+        const chars = (messages: any[]) =>
+          messages.reduce(
+            (total: number, m: { content: string | null }) =>
+              total + (m.content?.length ?? 0),
+            0,
+          );
+        const [first, second] = llm.stream.mock.calls;
+        const callChars =
+          "get_application".length + toolCall("c1").function.arguments.length;
+        expect(stored()).toMatchObject({
+          tokens_in:
+            Math.ceil(chars(first[0]) / 4) +
+            Math.ceil((chars(second[0]) + callChars) / 4),
+          tokens_out: Math.ceil(callChars / 4) + 2,
+        });
+      });
+
+      it("charges the tool rounds of a reply that failed afterwards", async () => {
+        llm.stream
+          .mockImplementationOnce(
+            streamOf(
+              { usage: { in: 100, out: 10 } },
+              { toolCalls: [toolCall("c1")] },
+            ),
+          )
+          .mockImplementationOnce(failingStream(new Error("boom")));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(res.events().at(-1)).toEqual({
+          event: "error",
+          data: { code: TALI_ERROR.UPSTREAM_ERROR },
+        });
+        // The failed round has no usage and no text: only its prompt is
+        // estimated, and the real usage of the first round is charged.
+        const promptChars = llm.stream.mock.calls[1][0].reduce(
+          (total: number, m: { content: string | null }) =>
+            total + (m.content?.length ?? 0),
+          0,
+        );
+        const callChars =
+          "get_application".length + toolCall("c1").function.arguments.length;
+        const tokensIn = 100 + Math.ceil((promptChars + callChars) / 4);
+        expect(stored()).toMatchObject({
+          status: TaliMessageStatus.ERROR,
+          tokens_in: tokensIn,
+          tokens_out: 10,
+        });
+        expect(budget.add).toHaveBeenCalledWith(USER, tokensIn + 10);
+      });
+
+      it("stops while a tool reads: no other round, the reply is stopped", async () => {
+        let release: () => void = () => undefined;
+        tools.execute.mockImplementation(
+          () =>
+            new Promise((resolve) => {
+              release = () => resolve(readApplication);
+            }),
+        );
+        llm.stream.mockImplementationOnce(
+          streamOf({ text: "Looking." }, { toolCalls: [toolCall("c1")] }),
+        );
+
+        const done = service.stream(run(), res.asResponse());
+        await waitFor(() => tools.execute.mock.calls.length === 1);
+        res.clientCloses();
+        await done;
+        release();
+
+        expect(llm.stream).toHaveBeenCalledTimes(1);
+        expect(res.events().map((e) => e.event)).not.toContain("tool.start");
+        expect(messages.recordToolCall).not.toHaveBeenCalled();
+        expect(stored()).toMatchObject({
+          content: "Looking.",
+          status: TaliMessageStatus.STOPPED,
+        });
+      });
+
+      describe("malformed tool calls", () => {
+        const refused = Object.assign(new Error("400"), {
+          status: 400,
+          error: { error: { code: "tool_use_failed" } },
+        });
+
+        it("plays the round again once without tools when Groq refuses the call", async () => {
+          llm.stream
+            .mockImplementationOnce(failingStream(refused))
+            .mockImplementationOnce(
+              streamOf({ text: "Here it is." }, { usage: { in: 90, out: 9 } }),
+            );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(llm.stream).toHaveBeenCalledTimes(2);
+          expect(llm.stream.mock.calls[0][2]).toBe(TALI_TOOLS);
+          expect(llm.stream.mock.calls[1][2]).toBeUndefined();
+          // Same conversation: nothing of the refused round is sent back,
+          // and the model is told to answer in text.
+          expect(llm.stream.mock.calls[1][0]).toEqual([
+            ...llm.stream.mock.calls[0][0],
+            { role: "system", content: TALI_ANSWER_NOW },
+          ]);
+          expect(tools.execute).not.toHaveBeenCalled();
+          // The refused attempt sent no usage: it costs nothing.
+          expect(res.events().at(-1)).toEqual({
+            event: "message.end",
+            data: { status: "complete", usage: { in: 90, out: 9 } },
+          });
+        });
+
+        it("charges the refused attempt when Groq sent its usage", async () => {
+          llm.stream
+            .mockImplementationOnce(
+              failingStream(refused, { usage: { in: 40, out: 4 } }),
+            )
+            .mockImplementationOnce(
+              streamOf({ text: "Answer." }, { usage: { in: 90, out: 9 } }),
+            );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(stored()).toMatchObject({ tokens_in: 130, tokens_out: 13 });
+        });
+
+        it("ends with tali.upstream_error when the retry fails too", async () => {
+          llm.stream
+            .mockImplementationOnce(failingStream(refused))
+            .mockImplementationOnce(failingStream(refused));
+
+          await service.stream(run(), res.asResponse());
+
+          expect(llm.stream).toHaveBeenCalledTimes(2);
+          expect(res.events().at(-1)).toEqual({
+            event: "error",
+            data: { code: TALI_ERROR.UPSTREAM_ERROR },
+          });
+        });
+
+        it("does not retry another failure", async () => {
+          llm.stream.mockImplementationOnce(
+            failingStream(
+              Object.assign(new Error("400"), {
+                status: 400,
+                error: { error: { code: "context_length_exceeded" } },
+              }),
+            ),
+          );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(llm.stream).toHaveBeenCalledTimes(1);
+          expect(stored()?.status).toBe(TaliMessageStatus.ERROR);
+        });
+
+        it("retries without tools, running none, when the arguments are not JSON", async () => {
+          llm.stream
+            .mockImplementationOnce(
+              streamOf(
+                { usage: { in: 50, out: 5 } },
+                {
+                  toolCalls: [
+                    toolCall("c1"),
+                    {
+                      id: "c2",
+                      type: "function",
+                      function: { name: "get_note", arguments: '{"noteId":' },
+                    },
+                  ],
+                },
+              ),
+            )
+            .mockImplementationOnce(
+              streamOf({ text: "Answer." }, { usage: { in: 60, out: 6 } }),
+            );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(tools.execute).not.toHaveBeenCalled();
+          expect(res.events().map((e) => e.event)).not.toContain("tool.start");
+          expect(llm.stream.mock.calls[1][2]).toBeUndefined();
+          expect(llm.stream.mock.calls[1][0]).toEqual([
+            ...llm.stream.mock.calls[0][0],
+            { role: "system", content: TALI_ANSWER_NOW },
+          ]);
+          // The botched round was billed: it counts.
+          expect(stored()).toMatchObject({
+            content: "Answer.",
+            tokens_in: 110,
+            tokens_out: 11,
+          });
+          expect(logSpy.mock.calls[0][0]).toContain("toolRounds=0");
+        });
+
+        describe("with text streamed before the botched call", () => {
+          const deltas = () =>
+            res
+              .events()
+              .filter((e) => e.event === "text.delta")
+              .map((e) => e.data.text);
+          const badArguments = {
+            id: "c2",
+            type: "function" as const,
+            function: { name: "get_note", arguments: '{"noteId":' },
+          };
+
+          it.each([
+            [
+              "Groq refuses the call (error event)",
+              () => failingStream(refused, { text: "Your CV " }),
+            ],
+            [
+              "Groq refuses the call (x_groq.error)",
+              () =>
+                failingStream(
+                  Object.assign(new Error("stopped early"), {
+                    providerError: "tool_use_failed",
+                  }),
+                  { text: "Your CV " },
+                ),
+            ],
+            [
+              "the arguments are not JSON",
+              () =>
+                streamOf(
+                  { text: "Your CV " },
+                  { toolCalls: [toolCall("c1"), badArguments] },
+                ),
+            ],
+          ])(
+            "keeps that text and lets the retry continue it when %s",
+            async (_label, botched) => {
+              llm.stream
+                .mockImplementationOnce(botched())
+                .mockImplementationOnce(
+                  streamOf({ text: "covers the offer." }),
+                );
+
+              await service.stream(run(), res.asResponse());
+
+              const first = llm.stream.mock.calls[0][0];
+              const retry = llm.stream.mock.calls[1][0];
+              // The retry continues the partial answer: told to answer in
+              // text, then the text so far, last; no call of the botched
+              // round.
+              expect(retry).toEqual([
+                ...first,
+                { role: "system", content: TALI_ANSWER_NOW },
+                { role: "assistant", content: "Your CV " },
+              ]);
+              expect(llm.stream.mock.calls[1][2]).toBeUndefined();
+              expect(tools.execute).not.toHaveBeenCalled();
+              expect(res.events().map((e) => e.event)).not.toContain(
+                "tool.start",
+              );
+              // Streamed once, continued without a new paragraph.
+              expect(deltas()).toEqual(["Your CV ", "covers the offer."]);
+              expect(stored()).toMatchObject({
+                content: "Your CV covers the offer.",
+                status: TaliMessageStatus.COMPLETE,
+              });
+            },
+          );
+
+          it("continues only the botched round's text after a tool round", async () => {
+            llm.stream
+              .mockImplementationOnce(
+                streamOf(
+                  { text: "Let me look." },
+                  { toolCalls: [toolCall("c1")] },
+                ),
+              )
+              .mockImplementationOnce(
+                failingStream(refused, { text: "Qonto wants " }),
+              )
+              .mockImplementationOnce(streamOf({ text: "a PM." }));
+
+            await service.stream(run(), res.asResponse());
+
+            expect(llm.stream.mock.calls[2][0].at(-1)).toEqual({
+              role: "assistant",
+              content: "Qonto wants ",
+            });
+            expect(deltas()).toEqual([
+              "Let me look.",
+              "\n\nQonto wants ",
+              "a PM.",
+            ]);
+            expect(stored()?.content).toBe("Let me look.\n\nQonto wants a PM.");
+          });
+        });
+      });
+
+      it("logs why Groq refused a call, never the call itself", async () => {
+        const warn = jest.spyOn(Logger.prototype, "warn");
+        llm.stream
+          .mockImplementationOnce(
+            failingStream(
+              Object.assign(new Error("400"), {
+                name: "BadRequestError",
+                status: 400,
+                error: {
+                  error: {
+                    type: "invalid_request_error",
+                    code: "tool_use_failed",
+                    message: "parameters did not match schema",
+                    failed_generation: '{"status":"en cours"}',
+                  },
+                },
+              }),
+            ),
+          )
+          .mockImplementationOnce(streamOf({ text: "Answer." }));
+
+        await service.stream(run(), res.asResponse());
+
+        const line = warn.mock.calls.map((c) => String(c[0])).join("\n");
+        expect(line).toContain(
+          "Tali tool call refused by the provider; answering without tools: BadRequestError status=400 type=invalid_request_error code=tool_use_failed",
+        );
+        expect(line).not.toContain("en cours");
+      });
+
+      it("stops between two calls of a round", async () => {
+        tools.execute.mockImplementationOnce(async () => {
+          res.clientCloses();
+          return readApplication;
+        });
+        llm.stream.mockImplementationOnce(
+          streamOf({ toolCalls: [toolCall("c1"), toolCall("c2")] }),
+        );
+
+        await service.stream(run(), res.asResponse());
+
+        expect(tools.execute).toHaveBeenCalledTimes(1);
+        expect(llm.stream).toHaveBeenCalledTimes(1);
+        expect(stored()?.status).toBe(TaliMessageStatus.STOPPED);
+      });
     });
 
     describe("stop", () => {
@@ -640,19 +1355,104 @@ describe("TaliStreamService", () => {
         expect(res.writableEnded).toBe(true);
       });
 
-      it("reports a 429 from Groq as tali.rate_limited and charges nothing", async () => {
+      it("reports a 429 from Groq as tali.provider_busy and charges nothing", async () => {
         llm.stream.mockImplementation(
           failingStream(Object.assign(new Error("429"), { status: 429 })),
         );
 
         await service.stream(run(), res.asResponse());
 
+        // Groq's limit is the account's, not the user's throttler.
         expect(res.events().pop()).toEqual({
           event: "error",
-          data: { code: TALI_ERROR.RATE_LIMITED },
+          data: { code: TALI_ERROR.PROVIDER_BUSY },
         });
-        expect(stored()).toMatchObject({ status: TaliMessageStatus.ERROR });
+        // What is stored is what is debited: nothing.
+        expect(stored()).toEqual({
+          content: "",
+          status: TaliMessageStatus.ERROR,
+          tokens_in: 0,
+          tokens_out: 0,
+        });
         expect(budget.add).not.toHaveBeenCalled();
+        expect(logSpy.mock.calls[0][0]).toContain("tokensIn=0 tokensOut=0");
+      });
+
+      describe("an answer cut at the output cap", () => {
+        it("ends in tali.truncated, keeps its text and charges it", async () => {
+          llm.stream.mockImplementation(
+            streamOf(
+              { text: "Step 1: prepare. Step 2: " },
+              { truncated: true },
+              { usage: { in: 300, out: 4096 } },
+            ),
+          );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(res.events().map((e) => e.event)).toEqual([
+            "message.start",
+            "text.delta",
+            "error",
+          ]);
+          expect(res.events().pop()).toEqual({
+            event: "error",
+            data: { code: TALI_ERROR.TRUNCATED },
+          });
+          expect(stored()).toEqual({
+            content: "Step 1: prepare. Step 2: ",
+            status: TaliMessageStatus.ERROR,
+            tokens_in: 300,
+            tokens_out: 4096,
+          });
+          expect(budget.add).toHaveBeenCalledWith(USER, 4396);
+          expect(logSpy.mock.calls[0][0]).toContain("code=tali.truncated");
+        });
+
+        it("says upstream error when the cap was spent before any text", async () => {
+          llm.stream.mockImplementation(
+            streamOf({ truncated: true }, { usage: { in: 300, out: 4096 } }),
+          );
+
+          await service.stream(run(), res.asResponse());
+
+          expect(res.events().pop()).toEqual({
+            event: "error",
+            data: { code: TALI_ERROR.UPSTREAM_ERROR },
+          });
+          expect(budget.add).toHaveBeenCalledWith(USER, 4396);
+        });
+
+        it("only counts the last round: a tool round cut short is not the answer", async () => {
+          tools.execute.mockResolvedValue({
+            part: null,
+            ok: false,
+            output: '{"error":"invalid_arguments"}',
+          });
+          llm.stream
+            .mockImplementationOnce(
+              streamOf(
+                { truncated: true },
+                {
+                  toolCalls: [
+                    {
+                      id: "c1",
+                      type: "function",
+                      function: { name: "list_applications", arguments: "{}" },
+                    },
+                  ],
+                },
+              ),
+            )
+            .mockImplementationOnce(streamOf({ text: "Done." }));
+
+          await service.stream(run(), res.asResponse());
+
+          expect(stored()).toMatchObject({
+            content: "Done.",
+            status: TaliMessageStatus.COMPLETE,
+          });
+        });
       });
 
       it("treats an empty reply as an upstream error, and charges the usage it was billed", async () => {
@@ -674,13 +1474,36 @@ describe("TaliStreamService", () => {
         expect(budget.add).toHaveBeenCalledWith(USER, 59);
       });
 
-      it("charges nothing for an empty reply that came without usage", async () => {
+      it("charges nothing for an empty reply that came without usage, and stores nothing", async () => {
         llm.stream.mockImplementation(streamOf());
 
         await service.stream(run(), res.asResponse());
 
-        expect(stored()).toMatchObject({ status: TaliMessageStatus.ERROR });
+        expect(stored()).toMatchObject({
+          status: TaliMessageStatus.ERROR,
+          tokens_in: 0,
+          tokens_out: 0,
+        });
         expect(budget.add).not.toHaveBeenCalled();
+      });
+
+      it("stores the tokens of a failure without text only when they are debited", async () => {
+        // Groq refused the call, then the answer without tools failed too:
+        // no usage, no text. The estimate is neither debited nor stored.
+        const refused = Object.assign(new Error("400"), {
+          status: 400,
+          error: { error: { code: "tool_use_failed" } },
+        });
+        llm.stream.mockImplementation(failingStream(refused));
+
+        await service.stream(run(), res.asResponse());
+
+        expect(stored()).toMatchObject({ tokens_in: 0, tokens_out: 0 });
+        expect(budget.add).not.toHaveBeenCalled();
+        expect(logSpy.mock.calls[0][0]).toContain(
+          "code=tali.upstream_error durationMs=",
+        );
+        expect(logSpy.mock.calls[0][0]).toContain("tokensIn=0 tokensOut=0");
       });
 
       it("charges the real usage of a reply that failed after it", async () => {

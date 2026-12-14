@@ -25,7 +25,8 @@ body:json {
       {
         "kind": "cv"
       }
-    ]
+    ],
+    "timeZone": "Europe/Paris"
   }
 }
 
@@ -46,6 +47,11 @@ docs {
     **Identifiers only** — the server reloads the data under the caller's
     ownership. Send it again with every message: the server keeps no context
     between messages.
+  - `timeZone` (optional): the user's IANA time zone, as the browser reports
+    it (`Intl.DateTimeFormat().resolvedOptions().timeZone`). Tali is told
+    today's date and time in it, and every date it reads (agenda,
+    applications) is written in it, with its offset. A name that is not one
+    answers 400; one the server does not know, or none, means `Europe/Paris`.
 
   | kind | id | Tali reads |
   |---|---|---|
@@ -79,6 +85,8 @@ docs {
   ```
   event: message.start    data: {"userMessageId":"…","assistantMessageId":"…"}
   event: context.skipped  data: {"kind":"note","id":"…"}
+  event: tool.start       data: {"callId":"…","tool":"get_application","labelKey":"tali.tool.readApplication","labelParams":{"company":"Qonto"}}
+  event: tool.end         data: {"callId":"…","ok":true}
   event: text.delta       data: {"text":"Your CV covers "}
   event: message.end      data: {"status":"complete","usage":{"in":3120,"out":410}}
   event: error            data: {"code":"tali.upstream_error"}
@@ -86,11 +94,27 @@ docs {
 
   - `context.skipped`: an element that could not be read (missing, deleted,
     someone else's). The message goes on without it.
-  - `text.delta`: the next piece of the reply; concatenate them.
-  - `message.end` closes a reply that ran to its end. `usage` counts tokens:
-    the provider's figures when it sent them, an estimate otherwise.
+  - `tool.start` / `tool.end`: Tali read something with a tool. `labelKey` is
+    an i18n key (`tali.tool.*`); `labelParams` come from the database, never
+    from the model. `tool.start` is sent once the read is done (the label needs
+    it), `tool.end` right after; `ok` is false when the read failed (not
+    found, unavailable). Each read is stored as a `tool` message. A call the
+    model got wrong (invalid arguments, unknown tool) is neither sent nor
+    stored: only the model is told. Tools: `list_applications`,
+    `get_application`, `get_profile_cv`, `list_notes`, `get_note`,
+    `list_agenda`, `get_simulation_debrief`. At most 4 rounds of tools, then
+    the model must answer.
+  - `text.delta`: the next piece of the reply; concatenate them. Text written
+    before a tool call stays; the text after it starts a new paragraph.
+  - `message.end` closes a reply that ran to its end. `usage` counts tokens of
+    every call to the model, tool rounds included: the provider's figures when
+    it sent them, an estimate otherwise.
   - `error` closes a reply that failed; no `message.end` follows. Codes:
-    `tali.upstream_error`, `tali.rate_limited` (the model's own limit),
+    `tali.upstream_error`, `tali.truncated` (the answer reached its length
+    cap: the text received is kept, and stored), `tali.provider_busy` (the
+    model provider's own rate limit, shared by every user of the account, not
+    the 20 messages per minute above: try again in a moment; text already
+    received is kept),
     `tali.timeout` (cut 90 s after the request was admitted),
     `tali.conversation_deleted`, `tali.shutdown`, `tali.unavailable`.
   - A `: ping` comment is sent every 15 s.

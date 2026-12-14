@@ -166,6 +166,36 @@ export class NotesService {
     }
   }
 
+  /**
+   * How many notes each application of the user has, and when the latest of
+   * them changed. Counted in the database: no note is read. Notes linked to no
+   * application are left out.
+   */
+  async countByApplication(
+    userId: string,
+  ): Promise<Map<string, { count: number; updatedAt: Date }>> {
+    const rows: {
+      application_id: string;
+      count: string | number;
+      updated_at: Date | string;
+    }[] = await this.repo
+      .createQueryBuilder("n")
+      .select("n.application_id", "application_id")
+      .addSelect("COUNT(*)::int", "count")
+      .addSelect("MAX(n.updated_at)", "updated_at")
+      .where("n.user_id = :userId", { userId })
+      .andWhere("n.application_id IS NOT NULL")
+      .groupBy("n.application_id")
+      .getRawMany();
+
+    return new Map(
+      rows.map((row) => [
+        row.application_id,
+        { count: Number(row.count), updatedAt: new Date(row.updated_at) },
+      ]),
+    );
+  }
+
   private async findOwned(userId: string, noteId: string): Promise<note> {
     const found = await this.repo.findOne({
       where: { user_id: userId, note_id: noteId },

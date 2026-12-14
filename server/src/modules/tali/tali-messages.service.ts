@@ -8,6 +8,7 @@ import {
   TaliContextRef,
   TaliMessageRole,
   TaliMessageStatus,
+  TaliToolPart,
 } from "@entities/taliMessage.entity";
 
 import { TaliConversationsService } from "./tali-conversations.service";
@@ -107,6 +108,38 @@ export class TaliMessagesService {
       }),
     );
     await this.conversations.touch(conversationId);
+  }
+
+  /**
+   * Stores a tool call of the reply being streamed: the tool, its label,
+   * `ok` and what it read, never its result. `ok` is kept in `parts` and in
+   * the status: `complete` when it read something, `error` when it did not.
+   * Sorted after the reply's row, which exists since the start of the
+   * stream; a retry deletes them with it.
+   *
+   * Never throws: a lost row must not break the stream. When the conversation
+   * was deleted meanwhile, the reply's own update reports it.
+   */
+  async recordToolCall(
+    conversationId: string,
+    part: TaliToolPart,
+    ok: boolean,
+  ): Promise<void> {
+    try {
+      await this.messageRepo.save(
+        this.messageRepo.create({
+          conversation_id: conversationId,
+          role: TaliMessageRole.TOOL,
+          content: "",
+          parts: { ...part, ok },
+          status: ok ? TaliMessageStatus.COMPLETE : TaliMessageStatus.ERROR,
+        }),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not store a Tali tool call: ${(error as Error).name}`,
+      );
+    }
   }
 
   /**

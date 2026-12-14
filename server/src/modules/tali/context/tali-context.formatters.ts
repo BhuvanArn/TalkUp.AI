@@ -9,25 +9,42 @@ import {
 } from "../../ai/chat-context";
 import { toCvSnapshot } from "../../applications/cv-snapshot";
 import { buildSimulationContextFromApplication } from "../../simulation/simulation-application-context";
+import { formatTaliDateTime } from "../tali-time";
 
 /** An application carries the offer, the CV and the roadmap: a larger cap. */
 export const TALI_APPLICATION_CONTEXT_CHARS = 8000;
 
-/** "Product Manager — Qonto", or what is known of it. */
-export const applicationLabel = (app: {
+/**
+ * The company of an application, as stored or as read in its offer. An empty
+ * string counts as missing, here and in `jobTitleOf`.
+ */
+export const companyOf = (app: {
   company_name?: string | null;
+  offer_details?: { company_name?: string | null } | null;
+}): string | undefined =>
+  app.company_name || app.offer_details?.company_name || undefined;
+
+/** The job title of an application, as stored or as read in its offer. */
+export const jobTitleOf = (app: {
   job_title?: string | null;
-  offer_details?: {
-    company_name?: string | null;
-    job_title?: string | null;
-  } | null;
-}): string =>
-  [
-    app.job_title ?? app.offer_details?.job_title,
-    app.company_name ?? app.offer_details?.company_name,
-  ]
-    .filter(Boolean)
-    .join(" — ");
+  offer_details?: { job_title?: string | null } | null;
+}): string | undefined =>
+  app.job_title || app.offer_details?.job_title || undefined;
+
+/** What `companyOf` and `jobTitleOf` read of an application. */
+export type ApplicationNames = Parameters<typeof companyOf>[0] &
+  Parameters<typeof jobTitleOf>[0];
+
+/**
+ * What a label calls an application: its company or, when the company is not
+ * known, its job title. Undefined when neither is.
+ */
+export const labelCompanyOf = (app: ApplicationNames): string | undefined =>
+  companyOf(app) ?? jobTitleOf(app);
+
+/** "Product Manager — Qonto", or what is known of it. */
+export const applicationLabel = (app: ApplicationNames): string =>
+  [jobTitleOf(app), companyOf(app)].filter(Boolean).join(" — ");
 
 /**
  * The roadmap — only when it already exists — then the job, the offer and the
@@ -69,6 +86,74 @@ export const formatOfferContext = (
     offer_details: app.offer_details,
   });
   return truncateContext(brief, MAX_CHAT_CONTEXT_CHARS);
+};
+
+/** Applications listed by the `list_applications` tool, at most this many. */
+export const TALI_APPLICATION_LIST_MAX = 30;
+
+/** How a list of applications was filtered, said at its top. */
+export interface ApplicationsListFilter {
+  status: string;
+  /** Applications the filter left out. */
+  others: number;
+}
+
+/**
+ * One line per application, with its id so the model can read it next. The
+ * list comes most recently updated first, as `listForUser` returns it. Dates
+ * are written in the user's time zone, and an interview says whether it is
+ * past: given only the date, the model still called a past one upcoming. A
+ * filtered list says so first, with how many applications it leaves out:
+ * otherwise the model takes it for all of them, and denies that the others
+ * exist.
+ */
+export const formatApplicationsListContext = (
+  apps: Pick<
+    application,
+    | "application_id"
+    | "company_name"
+    | "job_title"
+    | "status"
+    | "interview_at"
+    | "applied_at"
+    | "offer_details"
+  >[],
+  timeZone: string,
+  filter?: ApplicationsListFilter,
+  now: Date = new Date(),
+): string => {
+  const note = filter
+    ? `Filtered on the status "${filter.status}": ${filter.others} other ` +
+      `application${filter.others === 1 ? " is" : "s are"} not listed. ` +
+      "To find an application by company, list them without a status."
+    : null;
+  if (!apps.length) {
+    return filter
+      ? `No application has the status "${filter.status}".\n${note}`
+      : "No application matches.";
+  }
+
+  const lines = [`Applications (${apps.length}, most recently updated first):`];
+  if (note) lines.unshift(note);
+  for (const app of apps.slice(0, TALI_APPLICATION_LIST_MAX)) {
+    const parts = [
+      `id: ${app.application_id}`,
+      applicationLabel(app) || "untitled",
+      `status: ${app.status}`,
+    ];
+    const interview = formatTaliDateTime(app.interview_at, timeZone);
+    if (interview) {
+      const past = new Date(app.interview_at as Date | string) < now;
+      parts.push(`interview: ${interview} (${past ? "past" : "upcoming"})`);
+    }
+    const applied = formatTaliDateTime(app.applied_at, timeZone);
+    if (applied) parts.push(`applied: ${applied}`);
+    lines.push(`- ${parts.join(" | ")}`);
+  }
+  if (apps.length > TALI_APPLICATION_LIST_MAX) {
+    lines.push(`…and ${apps.length - TALI_APPLICATION_LIST_MAX} more.`);
+  }
+  return truncateContext(lines.join("\n"), MAX_CHAT_CONTEXT_CHARS);
 };
 
 /** The profile CV alone, or null when it holds nothing worth reading. */

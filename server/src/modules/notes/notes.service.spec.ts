@@ -201,6 +201,52 @@ describe("NotesService", () => {
     });
   });
 
+  describe("countByApplication", () => {
+    it("counts each application's notes in the database, with the latest change", async () => {
+      const qb = {
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        groupBy: jest.fn().mockReturnThis(),
+        getRawMany: jest.fn().mockResolvedValue([
+          {
+            application_id: "app-1",
+            count: "3",
+            updated_at: "2026-02-01T10:00:00.000Z",
+          },
+          {
+            application_id: "app-2",
+            count: 1,
+            updated_at: new Date("2026-01-05T10:00:00.000Z"),
+          },
+        ]),
+      };
+      noteRepo.createQueryBuilder = jest.fn().mockReturnValue(qb);
+
+      const counts = await service.countByApplication("user-1");
+
+      expect(qb.where).toHaveBeenCalledWith("n.user_id = :userId", {
+        userId: "user-1",
+      });
+      expect(qb.andWhere).toHaveBeenCalledWith("n.application_id IS NOT NULL");
+      expect(qb.groupBy).toHaveBeenCalledWith("n.application_id");
+      expect(noteRepo.find).not.toHaveBeenCalled();
+      expect(counts).toEqual(
+        new Map([
+          [
+            "app-1",
+            { count: 3, updatedAt: new Date("2026-02-01T10:00:00.000Z") },
+          ],
+          [
+            "app-2",
+            { count: 1, updatedAt: new Date("2026-01-05T10:00:00.000Z") },
+          ],
+        ]),
+      );
+    });
+  });
+
   describe("findAll", () => {
     it("returns all user notes ordered updated_at DESC when no filter", async () => {
       await service.findAll("user-1", {});
