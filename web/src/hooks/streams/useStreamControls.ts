@@ -113,6 +113,8 @@ export const useStreamControls = (
     isMicActive,
     isSpeakerActive,
     isCameraActive,
+    /** Reflects a camera that did not open with the stream. */
+    setIsCameraActive,
     toggleMic,
     toggleSpeaker,
     toggleCamera,

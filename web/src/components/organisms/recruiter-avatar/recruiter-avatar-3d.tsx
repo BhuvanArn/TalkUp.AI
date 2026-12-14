@@ -295,7 +295,7 @@ export function RecruiterAvatar3D({
         aria-hidden="true"
       />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-24 z-10 bg-gradient-to-t from-black/70 to-transparent px-4 pb-3 pt-8">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/70 to-transparent px-4 pb-3 pt-8">
         <p className="text-sm font-semibold text-on-media">{recruiterName}</p>
         <p className="text-xs text-on-media/80">
           {recruiterRole ?? t(RECRUITER_DISPLAY_ROLE_KEY)}

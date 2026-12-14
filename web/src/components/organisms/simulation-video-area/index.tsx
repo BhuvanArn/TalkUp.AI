@@ -2,12 +2,13 @@ import { Icon } from '@/components/atoms/icon';
 import VideoAreaControlsBar from '@/components/molecules/video-area-controls-bar';
 import RecruiterAvatarPanel from '@/components/organisms/recruiter-avatar';
 import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruiter-avatar/types';
+import type { PanelTab } from '@/components/organisms/simulation-side-panel';
 import type { RecruiterAvatarTuning } from '@/config/recruiter-avatar';
 import type { AiSpeechTurn } from '@/hooks/simulation/useAudioPlayback';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { cn } from '@/utils/cn';
-import { formatDurationISO, formatTime } from '@/utils/time';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useAudioAnalyzer } from '../../../hooks/streams/useAudioAnalyzer';
 import { useStreamControls } from '../../../hooks/streams/useStreamControls';
@@ -25,16 +26,23 @@ interface SimulationVideoAreaProps {
   avatarMode?: RecruiterAvatarMode;
   avatarFallbackReason?: string | null;
   onAvatarFallbackRequest?: (reasonKey: RecruiterFallbackReasonKey) => void;
-  onStreamToggle?: (streaming: boolean) => void;
+  startWithCamera?: boolean;
   onStreamChange?: (stream: MediaStream | null) => void;
-  onToggleRef?: (toggleFn: (() => void) | null) => void;
-  /** Starts the call as soon as the area mounts, after the recruiter is chosen. */
-  autoStart?: boolean;
+  /** The microphone could not be opened. */
+  onMediaError?: () => void;
+  onSpeakerChange?: (active: boolean) => void;
+  onCameraChange?: (active: boolean) => void;
+  openTab?: PanelTab | null;
+  panelId?: string;
+  onTogglePanel?: (tab: PanelTab) => void;
+  onLeave?: () => void;
+  /** Connection or queue state, centred on the recruiter tile. */
+  overlay?: ReactNode;
 }
 
 /**
- * SimulationVideoArea component.
- * @returns The SimulationVideoArea component.
+ * The stage of the interview room: the recruiter large, the self-view small,
+ * and the control bar under them. Both are placed on the room's grid.
  */
 const SimulationVideoArea = ({
   isAiSpeaking = false,
@@ -48,110 +56,74 @@ const SimulationVideoArea = ({
   avatarMode = 'fallback',
   avatarFallbackReason = null,
   onAvatarFallbackRequest,
-  onStreamToggle,
+  startWithCamera = true,
   onStreamChange,
-  onToggleRef,
-  autoStart = false,
+  onMediaError,
+  onSpeakerChange,
+  onCameraChange,
+  openTab = null,
+  panelId = 'simulation-panel',
+  onTogglePanel = () => {},
+  onLeave = () => {},
+  overlay,
 }: SimulationVideoAreaProps = {}): React.ReactElement => {
-  const audioElementRef = useRef<HTMLAudioElement>(null);
-  const [shouldStartWithMic, setShouldStartWithMic] = useState(true);
-  const [shouldStartWithCamera, setShouldStartWithCamera] = useState(true);
+  const { t } = useTranslation('app');
+  const [micWanted, setMicWanted] = useState(true);
+  const [cameraWanted, setCameraWanted] = useState(startWithCamera);
   const [stream, setStream] = useState<MediaStream | null>(null);
 
-  const { videoRef, isStreaming, elapsedTime, toggleStream } = useVideoStream({
-    shouldStartWithMic,
-    shouldStartWithCamera,
-    autoStart,
+  const { videoRef, isStreaming } = useVideoStream({
+    shouldStartWithMic: micWanted,
+    shouldStartWithCamera: cameraWanted,
+    autoStart: true,
+    onError: onMediaError,
   });
-
-  useEffect(() => {
-    if (onToggleRef) {
-      onToggleRef(toggleStream);
-      return () => onToggleRef(null);
-    }
-  }, [toggleStream, onToggleRef]);
 
   const {
     isMicActive,
     isSpeakerActive,
     isCameraActive,
+    setIsCameraActive,
     toggleMic,
     toggleSpeaker,
     toggleCamera,
-  } = useStreamControls(videoRef, audioElementRef, {
-    onMicChange: setShouldStartWithMic,
-    onCameraChange: setShouldStartWithCamera,
+  } = useStreamControls(videoRef, undefined, {
+    initialCameraActive: startWithCamera,
+    onMicChange: setMicWanted,
+    onCameraChange: (active) => {
+      setCameraWanted(active);
+      onCameraChange?.(active);
+    },
+    onSpeakerChange,
   });
 
   const { isSpeaking } = useAudioAnalyzer(stream);
+
+  const onStreamChangeRef = useRef(onStreamChange);
+  onStreamChangeRef.current = onStreamChange;
 
   useEffect(() => {
     const currentStream =
       typeof MediaStream !== 'undefined' &&
       videoRef.current?.srcObject instanceof MediaStream
-        ? (videoRef.current.srcObject as MediaStream)
+        ? videoRef.current.srcObject
         : null;
-
+    // The camera may have been refused while the mic opened.
+    if (currentStream && currentStream.getVideoTracks().length === 0) {
+      setIsCameraActive(false);
+    }
     setStream(currentStream);
+    onStreamChangeRef.current?.(currentStream);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStreaming]);
 
-  const onStreamToggleRef = useRef(onStreamToggle);
-  const onStreamChangeRef = useRef(onStreamChange);
-
-  useEffect(() => {
-    onStreamToggleRef.current = onStreamToggle;
-    onStreamChangeRef.current = onStreamChange;
-  }, [onStreamToggle, onStreamChange]);
-
-  useEffect(() => {
-    if (onStreamToggleRef.current) {
-      onStreamToggleRef.current(isStreaming);
-    }
-  }, [isStreaming]);
-
-  useEffect(() => {
-    if (onStreamChangeRef.current) {
-      onStreamChangeRef.current(stream);
-    }
-  }, [stream]);
-
-  useEffect(() => {
-    if (!audioElementRef.current || !videoRef.current) return;
-
-    const audioElement = audioElementRef.current;
-
-    if (isStreaming) {
-      const src = videoRef.current.srcObject;
-      if (typeof MediaStream !== 'undefined' && src instanceof MediaStream) {
-        const stream = src as MediaStream;
-        if (stream.getAudioTracks().length > 0) {
-          audioElement.srcObject = stream;
-          audioElement.muted = !isSpeakerActive;
-          audioElement.play().catch(() => {});
-        }
-      }
-    } else {
-      if (audioElement.srcObject) {
-        audioElement.pause();
-        audioElement.srcObject = null;
-      }
-    }
-  }, [isStreaming, isSpeakerActive, videoRef]);
-
-  const handleAvatarFallbackRequest = (
-    reasonKey: RecruiterFallbackReasonKey,
-  ) => {
-    onAvatarFallbackRequest?.(reasonKey);
-  };
-
   return (
-    <div className="relative w-full aspect-video bg-video-off rounded-lg overflow-hidden">
-      {isStreaming && (
+    <>
+      <div className="bg-stage-raised rounded-card relative col-start-1 row-start-2 mx-4 min-h-0 overflow-hidden">
         <div
           className={cn(
-            'absolute inset-0 z-0 h-full w-full rounded-lg transition-all',
-            isAiSpeaking ? 'ring-4 ring-inset ring-accent' : '',
+            'rounded-card absolute inset-0 overflow-hidden',
+            isAiSpeaking && 'ring-on-media ring-2 ring-inset',
           )}
         >
           <RecruiterAvatarPanel
@@ -166,64 +138,60 @@ const SimulationVideoArea = ({
             avatarTuning={avatarTuning}
             avatarMode={avatarMode}
             capabilityFallbackReason={avatarFallbackReason}
-            onFallbackRequest={handleAvatarFallbackRequest}
+            onFallbackRequest={(reason) => onAvatarFallbackRequest?.(reason)}
           />
         </div>
-      )}
 
-      <div
-        className={cn(
-          'absolute top-4 right-4 z-20 w-1/4 aspect-video rounded-lg overflow-hidden ring-2 ring-white',
-          isSpeaking ? 'ring-4 ring-blue-500' : '',
-        )}
-      >
-        <video
-          ref={videoRef}
-          className="w-full h-full object-cover transition-all bg-video-off"
-          muted
-        />
-        <div className="flex absolute top-2 right-2 space-x-2">
-          {!isMicActive && (
-            <div className="bg-error rounded-full p-1.5">
-              <Icon icon="mic-off" size="sm" color="white" />
-            </div>
+        {overlay ? (
+          <div className="bg-scrim/60 absolute inset-0 z-30 flex items-center justify-center p-4">
+            {overlay}
+          </div>
+        ) : null}
+
+        <div
+          className={cn(
+            'bg-stage border-stage-line rounded-button absolute right-4 bottom-4 z-20 aspect-video w-52 max-w-2/5 overflow-hidden border',
+            isSpeaking && isMicActive && 'border-success border-2',
           )}
-          {!isSpeakerActive && (
-            <div className="bg-error rounded-full p-1.5">
-              <Icon icon="speaker-off" size="sm" color="white" />
+        >
+          <video
+            ref={videoRef}
+            aria-label={t('simulations.room.selfView')}
+            className={cn(
+              'h-full w-full -scale-x-100 object-cover',
+              !isCameraActive && 'invisible',
+            )}
+            muted
+            playsInline
+          />
+          {!isCameraActive ? (
+            <div className="text-stage-text-weak absolute inset-0 flex items-center justify-center">
+              <Icon icon="video-off" size="lg" aria-hidden="true" />
             </div>
-          )}
-          {!isCameraActive && (
-            <div className="bg-error rounded-full p-1.5">
-              <Icon icon="video-off" size="sm" color="white" />
-            </div>
-          )}
+          ) : null}
+          <span className="bg-stage text-on-media text-body-s rounded-button absolute bottom-2 left-2 flex items-center gap-1 px-2 py-0.5">
+            {!isMicActive ? (
+              <Icon icon="mic-off" size="xs" aria-hidden="true" />
+            ) : null}
+            {t('simulations.speakers.you')}
+          </span>
         </div>
       </div>
 
-      {isStreaming && (
-        <time
-          className="absolute top-4 left-4 z-20 rounded bg-gray-800/50 px-3 py-1 text-sm font-semibold text-on-media"
-          dateTime={formatDurationISO(elapsedTime)}
-        >
-          {formatTime(elapsedTime)}
-        </time>
-      )}
-
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <audio ref={audioElementRef} style={{ display: 'none' }} />
-
       <VideoAreaControlsBar
-        toggleStream={toggleStream}
-        isStreaming={isStreaming}
+        className="col-start-1 row-start-3"
         isMicActive={isMicActive}
         isCameraActive={isCameraActive}
         isSpeakerActive={isSpeakerActive}
         toggleMic={toggleMic}
         toggleSpeaker={toggleSpeaker}
         toggleCamera={toggleCamera}
+        openTab={openTab}
+        panelId={panelId}
+        onTogglePanel={onTogglePanel}
+        onLeave={onLeave}
       />
-    </div>
+    </>
   );
 };
 

@@ -3,15 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 interface UseVideoStreamOptions {
   shouldStartWithMic?: boolean;
   shouldStartWithCamera?: boolean;
-  /**
-   * Opens the camera and mic on mount. Skipped when an interview is already
-   * stored, so a refresh resumes that session instead of starting another.
-   */
+  /** Opens the mic, and the camera if wanted, on mount. */
   autoStart?: boolean;
+  /** The microphone could not be opened. */
+  onError?: () => void;
 }
-
-/** Same key as the interview session hook. A stored id means a call to resume. */
-const STORED_INTERVIEW_ID_KEY = 'currentInterviewID';
 
 /**
  * Custom hook to manage video stream and call timer.
@@ -29,6 +25,7 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
     shouldStartWithMic = true,
     shouldStartWithCamera = true,
     autoStart = false,
+    onError,
   } = options || {};
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -37,17 +34,22 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
   const shouldStartWithCameraRef = useRef(shouldStartWithCamera);
   shouldStartWithMicRef.current = shouldStartWithMic;
   shouldStartWithCameraRef.current = shouldStartWithCamera;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   const openStream = async (isCancelled: () => boolean) => {
+    const audio = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    };
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      // The camera is optional: a refused or absent one must not stop the call.
+      const stream = shouldStartWithCameraRef.current
+        ? await navigator.mediaDevices
+            .getUserMedia({ video: true, audio })
+            .catch(() => navigator.mediaDevices.getUserMedia({ audio }))
+        : await navigator.mediaDevices.getUserMedia({ audio });
 
       if (isCancelled()) {
         stream.getTracks().forEach((track) => track.stop());
@@ -57,13 +59,6 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
       stream.getAudioTracks().forEach((track) => {
         track.enabled = shouldStartWithMicRef.current;
       });
-
-      if (!shouldStartWithCameraRef.current) {
-        stream.getVideoTracks().forEach((track) => {
-          track.stop();
-          stream.removeTrack(track);
-        });
-      }
 
       const video = videoRef.current;
       if (video) {
@@ -79,7 +74,8 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
       }
       setIsStreaming(true);
     } catch (error) {
-      console.error('Error accessing the camera:', error);
+      console.error('Error accessing the microphone:', error);
+      if (!isCancelled()) onErrorRef.current?.();
     }
   };
 
@@ -103,7 +99,6 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
 
   useEffect(() => {
     if (!autoStart) return;
-    if (localStorage.getItem(STORED_INTERVIEW_ID_KEY)) return;
 
     let cancelled = false;
     void openStream(() => cancelled);

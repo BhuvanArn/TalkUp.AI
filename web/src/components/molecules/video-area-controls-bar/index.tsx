@@ -1,121 +1,146 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import type { IconName } from '@/components/atoms/icon/icon-map';
+import type { PanelTab } from '@/components/organisms/simulation-side-panel';
+import { STAGE_FOCUS } from '@/components/organisms/simulation-workspace/stage';
+import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
 interface VideoAreaControlsBarProps {
-  toggleStream: () => void | Promise<void>;
-  isStreaming: boolean;
   isMicActive: boolean;
   isSpeakerActive: boolean;
-  isCameraActive?: boolean;
+  isCameraActive: boolean;
   toggleMic: () => void;
   toggleSpeaker: () => void;
-  toggleCamera?: () => void | Promise<void>;
+  toggleCamera: () => void | Promise<void>;
+  openTab: PanelTab | null;
+  panelId: string;
+  onTogglePanel: (tab: PanelTab) => void;
+  onLeave: () => void;
+  className?: string;
+}
+
+interface ControlProps {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+  /** A device that is off. */
+  off?: boolean;
+  /** Whether the panel tab this button shows is open. */
+  open?: boolean;
+  controls?: string;
+}
+
+function Control({ icon, label, onClick, off, open, controls }: ControlProps) {
+  return (
+    <Button
+      type="button"
+      variant="text"
+      color="neutral"
+      size="lg"
+      squared
+      aria-label={label}
+      title={label}
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onClick}
+      className={cn(
+        STAGE_FOCUS,
+        'border-2',
+        off
+          ? 'bg-stage-danger text-stage-on-danger hover:bg-stage-danger hover:text-stage-on-danger active:bg-stage-danger active:text-stage-on-danger hover:border-on-media'
+          : 'bg-stage-raised text-on-media hover:bg-stage-line hover:text-on-media active:bg-stage-line active:text-on-media',
+        open && 'border-on-media',
+      )}
+    >
+      <Icon icon={icon} size="md" aria-hidden="true" />
+    </Button>
+  );
 }
 
 /**
- * Video Area Controls Bar Component
- * @returns {React.ReactElement} The Video Area Controls Bar component.
+ * Bottom bar of the interview room: devices, then the side panel, and "Leave"
+ * alone on the right so it is never hit by mistake.
  */
 function VideoAreaControlsBar({
-  toggleStream,
-  isStreaming,
   isMicActive,
   isSpeakerActive,
   isCameraActive,
   toggleMic,
   toggleSpeaker,
   toggleCamera,
+  openTab,
+  panelId,
+  onTogglePanel,
+  onLeave,
+  className,
 }: VideoAreaControlsBarProps): React.ReactElement {
   const { t } = useTranslation('app');
 
   return (
-    <div className="absolute bottom-6 left-1/2 z-30 flex -translate-x-1/2 transform items-center space-x-6">
-      <Button
-        size="md"
-        onClick={toggleSpeaker}
-        variant="text"
-        className={`rounded-full h-12 w-12 ${
-          isSpeakerActive
-            ? 'bg-neutral hover:bg-neutral-hover'
-            : 'bg-error hover:bg-error-hover'
-        }`}
-        aria-label={
-          isSpeakerActive
-            ? t('videoControls.muteSpeaker')
-            : t('videoControls.unmuteSpeaker')
-        }
-      >
-        <Icon
-          icon={isSpeakerActive ? 'speaker' : 'speaker-off'}
-          size="lg"
-          color="white"
-        />
-      </Button>
-
-      <Button
-        size="md"
-        onClick={toggleStream}
-        className={`rounded-full h-14 w-14 ${
-          !isStreaming
-            ? 'bg-success hover:bg-success-hover'
-            : 'bg-error hover:bg-error-hover'
-        }`}
-        aria-label={
-          !isStreaming
-            ? t('videoControls.startCall')
-            : t('videoControls.endCall')
-        }
-      >
-        <Icon
-          icon={!isStreaming ? 'call' : 'hang-up'}
-          size="xl"
-          color="white"
-        />
-      </Button>
-
-      <Button
-        size="md"
-        onClick={toggleCamera}
-        variant="text"
-        className={`rounded-full h-12 w-12 ${
-          isCameraActive
-            ? 'bg-neutral hover:bg-neutral-hover'
-            : 'bg-error hover:bg-error-hover'
-        }`}
-        aria-label={
-          isCameraActive
-            ? t('videoControls.cameraOff')
-            : t('videoControls.cameraOn')
-        }
-      >
-        <Icon
-          icon={isCameraActive ? 'video' : 'video-off'}
-          size="lg"
-          color="white"
-        />
-      </Button>
-
-      <Button
-        size="md"
-        onClick={toggleMic}
-        variant="text"
-        className={`rounded-full h-12 w-12 ${
-          isMicActive
-            ? 'bg-neutral hover:bg-neutral-hover'
-            : 'bg-error hover:bg-error-hover'
-        }`}
-        aria-label={
-          isMicActive
-            ? t('videoControls.muteMic')
-            : t('videoControls.unmuteMic')
-        }
-      >
-        <Icon
+    <div
+      className={cn(
+        'flex flex-wrap items-center justify-center gap-2 px-4 py-5 sm:grid sm:grid-cols-[1fr_auto_1fr]',
+        className,
+      )}
+    >
+      <div className="flex items-center gap-2 sm:col-start-2">
+        <Control
           icon={isMicActive ? 'mic-on' : 'mic-off'}
-          size="lg"
-          color="white"
+          off={!isMicActive}
+          label={t(
+            isMicActive ? 'videoControls.muteMic' : 'videoControls.unmuteMic',
+          )}
+          onClick={toggleMic}
         />
+        <Control
+          icon={isCameraActive ? 'video' : 'video-off'}
+          off={!isCameraActive}
+          label={t(
+            isCameraActive
+              ? 'videoControls.cameraOff'
+              : 'videoControls.cameraOn',
+          )}
+          onClick={() => void toggleCamera()}
+        />
+        <Control
+          icon={isSpeakerActive ? 'speaker' : 'speaker-off'}
+          off={!isSpeakerActive}
+          label={t(
+            isSpeakerActive
+              ? 'videoControls.muteSpeaker'
+              : 'videoControls.unmuteSpeaker',
+          )}
+          onClick={toggleSpeaker}
+        />
+        <span aria-hidden="true" className="bg-stage-line mx-2 h-8 w-px" />
+        <Control
+          icon="conversation"
+          label={t('simulations.room.tabs.transcript')}
+          open={openTab === 'transcript'}
+          controls={panelId}
+          onClick={() => onTogglePanel('transcript')}
+        />
+        <Control
+          icon="app-notes"
+          label={t('simulations.room.tabs.notes')}
+          open={openTab === 'notes'}
+          controls={panelId}
+          onClick={() => onTogglePanel('notes')}
+        />
+      </div>
+      <Button
+        type="button"
+        size="lg"
+        color="error"
+        onClick={onLeave}
+        className={cn(
+          STAGE_FOCUS,
+          'bg-stage-danger text-stage-on-danger hover:bg-stage-danger hover:text-stage-on-danger active:bg-stage-danger border-on-media/0 hover:border-on-media border-2 sm:justify-self-end',
+        )}
+      >
+        <Icon icon="hang-up" size="md" aria-hidden="true" />
+        {t('simulations.room.leave')}
       </Button>
     </div>
   );
