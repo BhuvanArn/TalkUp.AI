@@ -8,12 +8,12 @@ const CaretIcon = iconMap['caret-down'];
 export function ScoreCard({
   analysis,
   firstScore,
-  companyName,
+  applicationName,
 }: {
   analysis: SimulationAnalysis;
   /** Score of the oldest scored simulation; null when this one is it. */
   firstScore: number | null;
-  companyName: string | null;
+  applicationName: string | null;
 }) {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
@@ -28,10 +28,10 @@ export function ScoreCard({
       ? null
       : difference === 0
         ? t('simulationAnalytics.score.sameAsFirst')
-        : companyName
+        : applicationName
           ? t('simulationAnalytics.score.sinceFirstFor', {
               delta,
-              company: companyName,
+              name: applicationName,
             })
           : t('simulationAnalytics.score.sinceFirst', { delta });
 

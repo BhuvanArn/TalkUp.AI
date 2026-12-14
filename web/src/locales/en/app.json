@@ -930,7 +930,8 @@
     },
     "answer": "Answer {{number}}",
     "answerScore": "{{score}}/100",
-    "workedIntro": "The analysis does not point out strengths. These are your best-scoring answers.",
+    "workedIntro": "The analysis does not point out strengths. These are your best answers scoring {{score}}/100 or more.",
+    "workedEmpty": "The analysis does not point out strengths, and no answer scores {{score}}/100 or more in this simulation.",
     "toWorkEmpty": "No filler word or verbal tic found, and every answer scores {{score}} or more.",
     "overallAdvice": "Over the whole simulation",
     "fillers": "Filler words: {{words}}",
@@ -943,7 +944,7 @@
       "politeness": "Politeness",
       "vocabulary": "Vocabulary",
       "sinceFirst": "{{delta}} since your 1st simulation",
-      "sinceFirstFor": "{{delta}} since your 1st simulation for {{company}}",
+      "sinceFirstFor": "{{delta}} since your 1st simulation for {{name}}",
       "sameAsFirst": "Same score as your 1st simulation",
       "what": "What this score measures",
       "whatBody": "The clarity, politeness and vocabulary of your answers, from a transcript of what you said. It does not judge what your answers say, or your chances of being hired."
@@ -972,8 +973,7 @@
       "action": "Start a simulation"
     },
     "loading": "Loading your simulations…",
-    "error": "Your simulations could not be loaded.",
-    "defaultTitle": "Analytics"
+    "error": "Your simulations could not be loaded."
   },
   "simulations": {
     "applicationDescription": "Practice with the AI recruiter for this job offer.",

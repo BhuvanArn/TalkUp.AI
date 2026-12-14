@@ -1,15 +1,17 @@
 import { Button } from '@/components/atoms/button';
+import {
+  type RecruiterPersonaId,
+  getRecruiterPersona,
+} from '@/config/recruiter-personas';
 import { useInterview } from '@/services/ai/hooks';
 import { useTranslation } from 'react-i18next';
-
-import { recruiterName } from './format';
 
 export function Transcript({
   interviewId,
   personaId,
 }: {
   interviewId: string;
-  personaId: string;
+  personaId: RecruiterPersonaId;
 }) {
   const { t } = useTranslation(['app', 'common']);
   const { data, isLoading, isError, refetch } = useInterview(interviewId);
@@ -55,7 +57,7 @@ export function Transcript({
             <p className="text-body-s-strong text-text-weaker">
               {line.who_stated === 'user'
                 ? t('simulationAnalytics.transcript.you')
-                : recruiterName(personaId)}
+                : getRecruiterPersona(personaId).name}
             </p>
             <p className="text-body-l text-text [overflow-wrap:anywhere]">
               {line.content}

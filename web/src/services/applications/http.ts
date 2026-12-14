@@ -4,11 +4,11 @@ import { API_ROUTES } from '../api';
 import axiosInstance from '../axiosInstance';
 import type {
   Application,
-  ApplicationSimulation,
   ApplicationStatus,
   CreateApplicationField,
   CreateApplicationInput,
   Roadmap,
+  SimulationSummary,
 } from './types';
 
 export async function fetchApplications(): Promise<Application[]> {
@@ -119,8 +119,8 @@ export async function fetchRoadmap(applicationId: string): Promise<Roadmap> {
 
 export async function fetchSimulations(
   applicationId: string,
-): Promise<ApplicationSimulation[]> {
-  const { data } = await axiosInstance.get<ApplicationSimulation[]>(
+): Promise<SimulationSummary[]> {
+  const { data } = await axiosInstance.get<SimulationSummary[]>(
     `${API_ROUTES.applications}/${applicationId}/simulations`,
   );
   return data;

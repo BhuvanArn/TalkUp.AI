@@ -3,7 +3,7 @@ import {
   useApplicationSimulations,
   useApplications,
 } from '@/services/applications/hooks';
-import type { ApplicationSimulation } from '@/services/applications/types';
+import type { SimulationSummary } from '@/services/applications/types';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -32,7 +32,7 @@ const answer = (transcription: string, overallScore: number) => ({
   advice: ['Conseil.'],
 });
 
-const latest: ApplicationSimulation = {
+const latest: SimulationSummary = {
   interviewId: 'i2',
   createdAt: '2026-12-13T12:00:00.000Z',
   personaId: 'marc-bernard',
@@ -57,7 +57,7 @@ const latest: ApplicationSimulation = {
   },
 };
 
-const first: ApplicationSimulation = {
+const first: SimulationSummary = {
   ...latest,
   interviewId: 'i1',
   createdAt: '2026-12-02T12:00:00.000Z',
@@ -65,7 +65,7 @@ const first: ApplicationSimulation = {
   analysis: { ...latest.analysis!, overallScore: 58 },
 };
 
-const unanalyzed: ApplicationSimulation = {
+const unanalyzed: SimulationSummary = {
   ...latest,
   interviewId: 'i0',
   createdAt: '2026-12-01T12:00:00.000Z',
@@ -78,7 +78,7 @@ const unanalyzed: ApplicationSimulation = {
 const refetch = vi.fn();
 
 const mockSimulations = (state: {
-  data?: ApplicationSimulation[];
+  data?: SimulationSummary[];
   isLoading?: boolean;
   isError?: boolean;
 }) =>
@@ -133,6 +133,60 @@ describe('SimulationAnalytics', () => {
       screen.getByText('+13 since your 1st simulation for Qonto'),
     ).toBeInTheDocument();
     expect(screen.getByText('Your 3 simulations')).toBeInTheDocument();
+  });
+
+  it('lists only answers from the good mark as what worked', async () => {
+    mockSimulations({
+      data: [
+        {
+          ...latest,
+          analysis: {
+            ...latest.analysis!,
+            answers: [answer('Oui.', 69), answer('Non.', 70)],
+          },
+        },
+      ],
+    });
+    await renderPage();
+
+    expect(
+      within(screen.getByRole('tabpanel'))
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Answer 2']);
+  });
+
+  it('says when no answer reaches the good mark', async () => {
+    mockSimulations({
+      data: [
+        {
+          ...latest,
+          analysis: { ...latest.analysis!, answers: [answer('Oui.', 69)] },
+        },
+      ],
+    });
+    await renderPage();
+    const panel = screen.getByRole('tabpanel');
+
+    expect(within(panel).getByText(/no answer scores 70/)).toBeInTheDocument();
+    expect(within(panel).queryByRole('article')).not.toBeInTheDocument();
+  });
+
+  it('names the application as the user renamed it', async () => {
+    vi.mocked(useApplications).mockReturnValue({
+      data: [
+        {
+          applicationId: 'app-1',
+          companyName: 'Qonto',
+          customName: 'Dream job',
+        },
+      ],
+    } as unknown as ReturnType<typeof useApplications>);
+    await renderPage();
+
+    expect(
+      screen.getByText('+13 since your 1st simulation for Dream job'),
+    ).toBeInTheDocument();
   });
 
   it('lists answers to work on with their flagged words and advice', async () => {

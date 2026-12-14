@@ -1,15 +1,4 @@
-import {
-  RECRUITER_PERSONAS,
-  type RecruiterPersonaId,
-} from '@/config/recruiter-personas';
-import type { ApplicationSimulation } from '@/services/applications/types';
-
-export const recruiterName = (personaId: string) =>
-  (
-    RECRUITER_PERSONAS.find(
-      (persona) => persona.id === (personaId as RecruiterPersonaId),
-    ) ?? RECRUITER_PERSONAS[0]
-  ).name;
+import type { SimulationSummary } from '@/services/applications/types';
 
 export const shortDate = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
@@ -21,10 +10,10 @@ export const shortDate = (iso: string, locale: string) =>
  * recruiter also show their time, to be told apart.
  */
 export const listDates = (
-  simulations: ApplicationSimulation[],
+  simulations: SimulationSummary[],
   locale: string,
 ): Map<string, string> => {
-  const label = (item: ApplicationSimulation) =>
+  const label = (item: SimulationSummary) =>
     `${shortDate(item.createdAt, locale)} ${item.personaId}`;
   const counts = new Map<string, number>();
   for (const item of simulations) {

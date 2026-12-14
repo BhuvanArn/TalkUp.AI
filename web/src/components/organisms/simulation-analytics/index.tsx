@@ -1,9 +1,10 @@
 import { Button } from '@/components/atoms/button';
-import { Icon } from '@/components/atoms/icon';
+import { EmptyState } from '@/components/molecules/empty-state';
 import {
   useApplicationSimulations,
   useApplications,
 } from '@/services/applications/hooks';
+import { applicationName } from '@/utils/applicationName';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -85,9 +86,7 @@ export function SimulationAnalytics({
   if (isError || !simulations) {
     return (
       <CenteredState>
-        <h1 className="text-h4 text-text">
-          {t('simulationAnalytics.defaultTitle')}
-        </h1>
+        <h1 className="text-h4 text-text">{t('navigation.analytics')}</h1>
         <p role="alert" className="text-body-l text-error">
           {t('simulationAnalytics.error')}
         </p>
@@ -100,25 +99,24 @@ export function SimulationAnalytics({
 
   if (simulations.length === 0) {
     return (
-      <CenteredState>
-        <div className="bg-surface-raised rounded-full p-5">
-          <Icon icon="simulations" className="text-text-weaker h-10 w-10" />
-        </div>
-        <h1 className="text-h4 text-text">
-          {t('simulationAnalytics.empty.title')}
-        </h1>
-        <p className="text-body-m text-text-weak">
-          {t('simulationAnalytics.empty.body')}
-        </p>
-        <Button asChild color="accent" className="mt-2">
-          <Link
-            to="/applications/$applicationId/simulations"
-            params={{ applicationId }}
-          >
-            {t('simulationAnalytics.empty.action')}
-          </Link>
-        </Button>
-      </CenteredState>
+      <Frame>
+        <EmptyState
+          icon="simulations"
+          headingLevel={1}
+          title={t('simulationAnalytics.empty.title')}
+          description={t('simulationAnalytics.empty.body')}
+          action={
+            <Button asChild color="accent">
+              <Link
+                to="/applications/$applicationId/simulations"
+                params={{ applicationId }}
+              >
+                {t('simulationAnalytics.empty.action')}
+              </Link>
+            </Button>
+          }
+        />
+      </Frame>
     );
   }
 
@@ -155,7 +153,9 @@ export function SimulationAnalytics({
                   ? null
                   : (firstScored?.analysis?.overallScore ?? null)
               }
-              companyName={application?.companyName ?? null}
+              applicationName={
+                application ? applicationName(application) : null
+              }
             />
           )}
           <SimulationList

@@ -1,16 +1,17 @@
+import { getRecruiterPersona } from '@/config/recruiter-personas';
 import { useLocale } from '@/hooks/i18n/useLocale';
-import type { ApplicationSimulation } from '@/services/applications/types';
+import type { SimulationSummary } from '@/services/applications/types';
 import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
-import { listDates, recruiterName } from './format';
+import { listDates } from './format';
 
 export function SimulationList({
   simulations,
   selectedId,
   onSelect,
 }: {
-  simulations: ApplicationSimulation[];
+  simulations: SimulationSummary[];
   selectedId: string;
   onSelect: (interviewId: string) => void;
 }) {
@@ -43,7 +44,9 @@ export function SimulationList({
                   {t('simulationAnalytics.history.item', {
                     date: dates.get(item.interviewId),
                     // First name only: the column is narrow.
-                    name: recruiterName(item.personaId).split(' ')[0],
+                    name: getRecruiterPersona(item.personaId).name.split(
+                      ' ',
+                    )[0],
                   })}
                 </span>
                 <span>

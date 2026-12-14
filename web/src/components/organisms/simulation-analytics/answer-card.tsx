@@ -1,7 +1,7 @@
+import { Highlight } from '@/components/atoms/highlight';
+import { splitMatches } from '@/components/atoms/highlight/split-matches';
 import type { SimulationAnswer } from '@/services/applications/types';
 import { useTranslation } from 'react-i18next';
-
-import { splitAnswer } from './split-answer';
 
 export interface NumberedAnswer extends SimulationAnswer {
   /** Position of the answer in the simulation, from 1. */
@@ -21,13 +21,15 @@ export function AnswerCard({
   variant: 'worked' | 'toWork';
 }) {
   const { t } = useTranslation('app');
-  const { segments, found } = splitAnswer(answer.transcription, [
-    ...answer.fillers,
-    ...answer.tics,
-  ]);
+  // The analyzer matches substrings ("bon" inside "bonjour"): only the words
+  // that stand alone in the answer are highlighted and listed.
+  const flagged = [...answer.fillers, ...answer.tics];
+  const { found } = splitMatches(answer.transcription, flagged, {
+    wholeWords: true,
+  });
   const quoted = (words: string[]) =>
     words
-      .filter((word) => found.includes(word.toLowerCase()))
+      .filter((word) => found.includes(word))
       .map((word) => t('simulationAnalytics.quoted', { word }))
       .join(', ');
   // A tic that is also a filler word is listed once, as a tic.
@@ -47,19 +49,12 @@ export function AnswerCard({
         </span>
       </div>
       <blockquote className="text-body-l text-text [overflow-wrap:anywhere]">
-        {segments.map((segment, index) =>
-          segment.flagged ? (
-            <mark
-              // The segments of one answer never move.
-              key={index}
-              className="bg-warning-weak text-text rounded-xs px-0.5 shadow-[inset_0_-2px_0_var(--color-warning)]"
-            >
-              {segment.text}
-            </mark>
-          ) : (
-            segment.text
-          ),
-        )}
+        <Highlight
+          text={answer.transcription}
+          terms={flagged}
+          wholeWords
+          markClassName="text-text px-0.5 shadow-[inset_0_-2px_0_var(--color-warning)]"
+        />
       </blockquote>
       {variant === 'worked' ? (
         <dl className="text-body-m text-text-weak mt-3 flex flex-wrap gap-x-4 gap-y-1">

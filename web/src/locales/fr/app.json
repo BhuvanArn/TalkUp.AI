@@ -653,7 +653,7 @@
   "navigation": {
     "about": "À propos",
     "agenda": "Agenda",
-    "analytics": "Statistiques",
+    "analytics": "Analyses",
     "applications": "Candidatures",
     "billing": "Facturation",
     "cvAnalysis": "Analyse de CV",
@@ -930,7 +930,8 @@
     },
     "answer": "Réponse {{number}}",
     "answerScore": "{{score}}/100",
-    "workedIntro": "L’analyse ne relève pas de points forts. Voici vos réponses les mieux notées.",
+    "workedIntro": "L’analyse ne relève pas de points forts. Voici vos meilleures réponses, à partir de {{score}}/100.",
+    "workedEmpty": "L’analyse ne relève pas de points forts, et aucune réponse de cette simulation n’atteint {{score}}/100.",
     "toWorkEmpty": "Aucun mot parasite ni tic de langage relevé, et toutes les réponses obtiennent {{score}} ou plus.",
     "overallAdvice": "Sur l’ensemble de la simulation",
     "fillers": "Mots parasites : {{words}}",
@@ -943,7 +944,7 @@
       "politeness": "Politesse",
       "vocabulary": "Vocabulaire",
       "sinceFirst": "{{delta}} depuis votre 1re simulation",
-      "sinceFirstFor": "{{delta}} depuis votre 1re simulation pour {{company}}",
+      "sinceFirstFor": "{{delta}} depuis votre 1re simulation pour {{name}}",
       "sameAsFirst": "Même score qu’à votre 1re simulation",
       "what": "Ce que mesure ce score",
       "whatBody": "La clarté, la politesse et le vocabulaire de vos réponses, à partir de la transcription de vos paroles. Il ne juge ni le fond de vos réponses ni vos chances d’être recruté."
@@ -972,8 +973,7 @@
       "action": "Démarrer une simulation"
     },
     "loading": "Chargement de vos simulations…",
-    "error": "Vos simulations n’ont pas pu être chargées.",
-    "defaultTitle": "Statistiques"
+    "error": "Vos simulations n’ont pas pu être chargées."
   },
   "simulations": {
     "applicationDescription": "Entraînez-vous avec le recruteur IA sur cette offre d’emploi.",

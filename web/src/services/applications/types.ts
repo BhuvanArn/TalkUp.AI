@@ -1,3 +1,5 @@
+import type { RecruiterPersonaId } from '@/config/recruiter-personas';
+
 export type ApplicationStatus = 'sent' | 'interview' | 'accepted' | 'rejected';
 
 export interface OfferDetails {
@@ -126,6 +128,15 @@ export interface Roadmap {
   talking_points: RoadmapTalkingPoint[];
 }
 
+/** Mirror of the server AiInterviewStatus. */
+export type SimulationStatus =
+  | 'queued'
+  | 'asked'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled'
+  | 'expired';
+
 /** Mirror of the server SimulationAnswerDto: one analyzed answer. */
 export interface SimulationAnswer {
   transcription: string;
@@ -149,12 +160,12 @@ export interface SimulationAnalysis {
   answers: SimulationAnswer[];
 }
 
-/** Mirror of the server ApplicationSimulationDto. */
-export interface ApplicationSimulation {
+/** Mirror of the server SimulationSummaryDto. */
+export interface SimulationSummary {
   interviewId: string;
   createdAt: string;
-  personaId: string;
-  status: string;
+  personaId: RecruiterPersonaId;
+  status: SimulationStatus;
   durationSeconds: number | null;
   /** Null when no answer was analyzed. */
   analysis: SimulationAnalysis | null;
