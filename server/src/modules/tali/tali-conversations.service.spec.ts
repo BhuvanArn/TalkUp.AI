@@ -15,6 +15,7 @@ import {
   encodeConversationCursor,
   TaliConversationsService,
 } from "./tali-conversations.service";
+import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import { TaliLockService } from "./tali-lock.service";
 import { TALI_ERROR } from "./tali.errors";
 
@@ -38,6 +39,7 @@ describe("TaliConversationsService", () => {
   let conversationRepo: any;
   let messageRepo: any;
   let lock: { isLocked: jest.Mock };
+  let attachments: { byMessage: jest.Mock; removeUnsent: jest.Mock };
 
   beforeEach(async () => {
     conversationRepo = {
@@ -50,6 +52,10 @@ describe("TaliConversationsService", () => {
     };
     messageRepo = { find: jest.fn().mockResolvedValue([]) };
     lock = { isLocked: jest.fn().mockResolvedValue(false) };
+    attachments = {
+      byMessage: jest.fn().mockResolvedValue(new Map()),
+      removeUnsent: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -60,6 +66,7 @@ describe("TaliConversationsService", () => {
         },
         { provide: getRepositoryToken(tali_message), useValue: messageRepo },
         { provide: TaliLockService, useValue: lock },
+        { provide: TaliAttachmentsService, useValue: attachments },
       ],
     }).compile();
 
@@ -201,6 +208,7 @@ describe("TaliConversationsService", () => {
           dataSource.getRepository(tali_conversation),
           dataSource.getRepository(tali_message),
           { isLocked: jest.fn() } as unknown as TaliLockService,
+          attachments as unknown as TaliAttachmentsService,
         );
       });
 
@@ -374,6 +382,52 @@ describe("TaliConversationsService", () => {
       ]);
     });
 
+    it("shows the files joined to a user message, and to it only", async () => {
+      conversationRepo.findOne.mockResolvedValue(conversation(1));
+      const at = new Date("2026-12-01T10:00:01.000Z");
+      const file = {
+        attachmentId: id(7),
+        kind: "pdf",
+        fileName: "Grille.pdf",
+        pages: 2,
+        pagesRead: null,
+        readBy: "text",
+        truncated: false,
+      };
+      attachments.byMessage.mockResolvedValue(
+        new Map([
+          ["m1", [file]],
+          ["m2", [file]],
+        ]),
+      );
+      messageRepo.find.mockResolvedValue([
+        {
+          message_id: "m2",
+          role: TaliMessageRole.ASSISTANT,
+          content: "Answer",
+          status: TaliMessageStatus.COMPLETE,
+          parts: null,
+          context: null,
+          created_at: at,
+        },
+        {
+          message_id: "m1",
+          role: TaliMessageRole.USER,
+          content: "Question",
+          status: TaliMessageStatus.COMPLETE,
+          parts: null,
+          context: null,
+          created_at: at,
+        },
+      ]);
+
+      const result = await service.getOne(USER, id(1));
+
+      expect(attachments.byMessage).toHaveBeenCalledWith(id(1));
+      expect(result.messages[0].attachments).toEqual([file]);
+      expect(result.messages[1]).not.toHaveProperty("attachments");
+    });
+
     it("returns a tool message's outcome and what it read", async () => {
       conversationRepo.findOne.mockResolvedValue(conversation(1));
       const at = new Date("2026-12-01T10:00:01.000Z");
@@ -479,6 +533,8 @@ describe("TaliConversationsService", () => {
     expect(lock.isLocked).not.toHaveBeenCalled();
 
     expect(conversationRepo.delete).toHaveBeenCalledWith({ user_id: USER });
+    // And the files uploaded but never sent.
+    expect(attachments.removeUnsent).toHaveBeenCalledWith(USER);
   });
 
   it("touch bumps last_activity_at explicitly", async () => {

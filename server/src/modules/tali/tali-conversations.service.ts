@@ -29,6 +29,7 @@ import {
   ListConversationsQueryDto,
   TALI_LIST_DEFAULT_LIMIT,
 } from "./dto/listConversationsQuery.dto";
+import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import { TaliLockService } from "./tali-lock.service";
 import { taliBusy, taliNotFound } from "./tali.errors";
 
@@ -95,6 +96,7 @@ export class TaliConversationsService {
     @InjectRepository(tali_message)
     private readonly messageRepo: Repository<tali_message>,
     private readonly lock: TaliLockService,
+    private readonly attachments: TaliAttachmentsService,
   ) {}
 
   async create(userId: string): Promise<ConversationCreatedDto> {
@@ -172,9 +174,17 @@ export class TaliConversationsService {
       order: { created_at: "DESC", message_id: "DESC" },
       take: TALI_CONVERSATION_MESSAGE_LIMIT,
     });
+    const files = await this.attachments.byMessage(conversationId);
     return {
       ...this.toSummary(conversation),
-      messages: latest.reverse().map((row) => this.toMessage(row)),
+      messages: latest.reverse().map((row) => {
+        const message = this.toMessage(row);
+        const joined = files.get(row.message_id);
+        if (row.role === TaliMessageRole.USER && joined?.length) {
+          message.attachments = joined;
+        }
+        return message;
+      }),
     };
   }
 
@@ -199,6 +209,8 @@ export class TaliConversationsService {
    */
   async removeAll(userId: string): Promise<void> {
     await this.conversationRepo.delete({ user_id: userId });
+    // Sent files went with their conversations; these were never sent.
+    await this.attachments.removeUnsent(userId);
   }
 
   /**

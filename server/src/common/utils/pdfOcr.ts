@@ -104,15 +104,36 @@ function acquireSlot(): Promise<() => void> {
   return new Promise((resolve) => waitingOcr.push(() => resolve(release)));
 }
 
+/** The lines of one image Tesseract is sure enough of, one per line. */
+async function recognizeImage(worker: Worker, image: Buffer): Promise<string> {
+  const { data } = await worker.recognize(
+    image,
+    {},
+    { text: false, blocks: true },
+  );
+  let text = "";
+  for (const block of data.blocks ?? []) {
+    for (const paragraph of block.paragraphs) {
+      for (const line of paragraph.lines) {
+        if (line.confidence >= MIN_LINE_CONFIDENCE) {
+          text += line.text.trim() + "\n";
+        }
+      }
+    }
+  }
+  return text;
+}
+
 async function recognizePages(
   task: PDFDocumentLoadingTask,
   worker: Worker,
   stopped: () => boolean,
+  maxChars: number,
 ): Promise<string> {
   const doc = await task.promise;
   const pages = Math.min(doc.numPages, MAX_OCR_PAGES);
   let text = "";
-  for (let n = 1; n <= pages && text.length < MAX_LLM_INPUT_CHARS; n++) {
+  for (let n = 1; n <= pages && text.length < maxChars; n++) {
     const page = await doc.getPage(n);
     const { width, height } = page.getViewport({ scale: 1 });
     const scale = Math.min(
@@ -137,36 +158,25 @@ async function recognizePages(
     // Checked right before the call: a terminated worker would throw outside
     // any promise.
     if (stopped()) break;
-    const { data } = await worker.recognize(
-      image,
-      {},
-      { text: false, blocks: true },
-    );
-    for (const block of data.blocks ?? []) {
-      for (const paragraph of block.paragraphs) {
-        for (const line of paragraph.lines) {
-          if (line.confidence >= MIN_LINE_CONFIDENCE) {
-            text += line.text.trim() + "\n";
-          }
-        }
-      }
-    }
+    text += await recognizeImage(worker, image);
   }
   return text.trim();
 }
 
 /**
- * Reads the text of a PDF by OCR, for a scan or a photo with no text layer.
- * Runs locally (Tesseract, French and English): the pages never leave the
- * server. Reads at most {@link MAX_OCR_PAGES} pages and rejects after
- * `timeoutMs` ({@link OCR_TIMEOUT_MS} by default), waiting for a slot
- * included. Lines Tesseract is unsure of are left out, so a page it cannot
- * read gives a short or empty text.
+ * Runs one OCR job on a worker of its own, once a slot is free. Rejects after
+ * `timeoutMs`, waiting for the slot included; `stopped()` turns true then, and
+ * the job must check it right before each call to the worker: a terminated
+ * worker throws outside any promise.
  */
-export async function ocrPdf(
-  buffer: Buffer,
-  timeoutMs = OCR_TIMEOUT_MS,
-): Promise<string> {
+async function runOcr<T>(
+  timeoutMs: number,
+  job: (
+    worker: Worker,
+    stopped: () => boolean,
+    untilStopped: <U>(promise: Promise<U>) => Promise<U>,
+  ) => Promise<T>,
+): Promise<T> {
   let stopped = false;
   let timeUp!: (error: Error) => void;
   // Every wait below races this, so a timeout settles them all at once:
@@ -177,12 +187,11 @@ export async function ocrPdf(
     () => timeUp(new Error(`OCR timed out after ${timeoutMs} ms`)),
     timeoutMs,
   );
-  const untilStopped = <T>(promise: Promise<T>) =>
+  const untilStopped = <U>(promise: Promise<U>) =>
     Promise.race([promise, stop]);
 
   const slot = acquireSlot();
   let worker: Worker | undefined;
-  let task: PDFDocumentLoadingTask | undefined;
   try {
     await untilStopped(slot);
     const langPath = await untilStopped(tessdataDir());
@@ -199,15 +208,52 @@ export async function ocrPdf(
       () => undefined,
     );
     worker = await untilStopped(starting);
-    task = openPdf(buffer);
-    return await untilStopped(recognizePages(task, worker, () => stopped));
+    const started = worker;
+    return await untilStopped(job(started, () => stopped, untilStopped));
   } finally {
     stopped = true;
     clearTimeout(timer);
     await worker?.terminate();
-    await task?.destroy();
     // A worker still starting is ended by the hook above, a moment after
     // this slot is handed on: the cap can be passed by one, briefly.
     void slot.then((release) => release());
   }
+}
+
+/**
+ * Reads the text of a PDF by OCR, for a scan or a photo with no text layer.
+ * Runs locally (Tesseract, French and English): the pages never leave the
+ * server. Reads at most {@link MAX_OCR_PAGES} pages, stops once it has
+ * `maxChars` characters, and rejects after `timeoutMs` ({@link
+ * OCR_TIMEOUT_MS} by default), waiting for a slot included. Lines Tesseract
+ * is unsure of are left out, so a page it cannot read gives a short or empty
+ * text.
+ */
+export async function ocrPdf(
+  buffer: Buffer,
+  timeoutMs = OCR_TIMEOUT_MS,
+  maxChars = MAX_LLM_INPUT_CHARS,
+): Promise<string> {
+  let task: PDFDocumentLoadingTask | undefined;
+  try {
+    return await runOcr(timeoutMs, (worker, stopped) => {
+      task = openPdf(buffer);
+      return recognizePages(task, worker, stopped, maxChars);
+    });
+  } finally {
+    await task?.destroy();
+  }
+}
+
+/**
+ * Reads the text of an image (PNG, JPEG) by OCR, locally, with the same slots
+ * and limits as {@link ocrPdf}. Never describes the image: only its text.
+ */
+export async function ocrImage(
+  image: Buffer,
+  timeoutMs = OCR_TIMEOUT_MS,
+): Promise<string> {
+  return runOcr(timeoutMs, async (worker, stopped) =>
+    stopped() ? "" : (await recognizeImage(worker, image)).trim(),
+  );
 }

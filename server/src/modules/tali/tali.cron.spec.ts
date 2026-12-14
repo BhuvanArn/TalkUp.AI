@@ -27,6 +27,7 @@ describe("TaliRetentionCron", () => {
   let cron: TaliRetentionCron;
   let conversationRepo: { find: jest.Mock; delete: jest.Mock };
   let messageRepo: { update: jest.Mock };
+  let attachments: { purgeUnsent: jest.Mock };
 
   beforeEach(() => {
     process.env.TALI_CRON_ENABLED = "true";
@@ -35,7 +36,12 @@ describe("TaliRetentionCron", () => {
       delete: jest.fn().mockResolvedValue({ affected: 0 }),
     };
     messageRepo = { update: jest.fn().mockResolvedValue({ affected: 0 }) };
-    cron = new TaliRetentionCron(conversationRepo as any, messageRepo as any);
+    attachments = { purgeUnsent: jest.fn().mockResolvedValue(0) };
+    cron = new TaliRetentionCron(
+      conversationRepo as any,
+      messageRepo as any,
+      attachments as any,
+    );
     jest.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
@@ -128,7 +134,7 @@ describe("TaliRetentionCron", () => {
       expectOlderThanTtl(where.created_at);
       expect(where.conversation_id.getSql?.("")).toBe(NO_MESSAGE);
       expect(Logger.prototype.log).toHaveBeenCalledWith(
-        "Tali retention completed: deleted 0 conversations, deleted 2 empty conversations, failed 0 orphaned replies",
+        "Tali retention completed: deleted 0 conversations, deleted 2 empty conversations, failed 0 orphaned replies, deleted 0 unsent files",
       );
     });
 
@@ -230,6 +236,7 @@ describe("TaliRetentionCron", () => {
       const realCron = new TaliRetentionCron(
         dataSource.getRepository(tali_conversation),
         dataSource.getRepository(tali_message),
+        attachments as any,
       );
 
       await expect(realCron.failOrphanedStreams()).resolves.toBe(3);
@@ -264,6 +271,7 @@ describe("TaliRetentionCron", () => {
       const realCron = new TaliRetentionCron(
         dataSource.getRepository(tali_conversation),
         dataSource.getRepository(tali_message),
+        attachments as any,
       );
 
       await expect(realCron.purgeEmptyConversations()).resolves.toBe(1);
@@ -298,6 +306,17 @@ describe("TaliRetentionCron", () => {
     messageRepo.update.mockResolvedValueOnce({});
 
     await expect(cron.failOrphanedStreams()).resolves.toBe(0);
+  });
+
+  it("deletes the files never sent, and counts them", async () => {
+    attachments.purgeUnsent.mockResolvedValueOnce(3);
+
+    await cron.purge();
+
+    expect(attachments.purgeUnsent).toHaveBeenCalledTimes(1);
+    expect(Logger.prototype.log).toHaveBeenCalledWith(
+      expect.stringContaining("deleted 3 unsent files"),
+    );
   });
 
   it("logs a failure instead of throwing", async () => {

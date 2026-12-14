@@ -77,6 +77,7 @@ describe("TaliStreamService", () => {
   let llm: { isAvailable: jest.Mock; model: jest.Mock; stream: jest.Mock };
   let context: { resolve: jest.Mock };
   let tools: { execute: jest.Mock };
+  let attachments: { link: jest.Mock; unlink: jest.Mock; forPrompt: jest.Mock };
   let res: FakeSseResponse;
   let logSpy: jest.SpyInstance;
 
@@ -117,6 +118,11 @@ describe("TaliStreamService", () => {
       resolve: jest.fn().mockResolvedValue({ blocks: [], skipped: [] }),
     };
     tools = { execute: jest.fn() };
+    attachments = {
+      link: jest.fn().mockResolvedValue(undefined),
+      unlink: jest.fn().mockResolvedValue(undefined),
+      forPrompt: jest.fn().mockResolvedValue({ current: [], earlier: [] }),
+    };
     service = new TaliStreamService(
       conversations as any,
       messages as any,
@@ -125,6 +131,7 @@ describe("TaliStreamService", () => {
       llm as any,
       context as any,
       tools as any,
+      attachments as any,
     );
     res = new FakeSseResponse();
     logSpy = jest
@@ -198,6 +205,74 @@ describe("TaliStreamService", () => {
         context: [{ kind: "application", id: APP }],
       });
       expect(lock.release).not.toHaveBeenCalled();
+    });
+
+    describe("attachments", () => {
+      const FILE = "019ac5a6-ada7-7a96-9a38-0000000000f1";
+
+      it("joins the files to the message before storing it", async () => {
+        const result = await service.prepareMessage(USER, CONVERSATION, {
+          message: "Résume ce fichier",
+          attachmentIds: [FILE],
+        });
+
+        expect(attachments.link).toHaveBeenCalledWith(
+          USER,
+          [FILE],
+          CONVERSATION,
+          result.userMessageId,
+        );
+        expect(attachments.link.mock.invocationCallOrder[0]).toBeLessThan(
+          messages.recordUserMessage.mock.invocationCallOrder[0],
+        );
+        expect(attachments.unlink).not.toHaveBeenCalled();
+      });
+
+      it("refuses the message, storing nothing, when a file cannot be joined", async () => {
+        attachments.link.mockRejectedValue(
+          new TaliException(404, TALI_ERROR.NOT_FOUND, "Attachment not found."),
+        );
+
+        await expect(
+          service.prepareMessage(USER, CONVERSATION, {
+            message: "Hi",
+            attachmentIds: [FILE],
+          }),
+        ).rejects.toMatchObject({ status: 404, code: TALI_ERROR.NOT_FOUND });
+        expect(messages.recordUserMessage).not.toHaveBeenCalled();
+        expect(attachments.unlink).not.toHaveBeenCalled();
+        expect(lock.release).toHaveBeenCalledTimes(1);
+      });
+
+      it("gives the files back, unsent, when the message cannot be stored", async () => {
+        messages.createReply.mockRejectedValue(new Error("db down"));
+        attachments.unlink.mockRejectedValue(new Error("db down"));
+
+        await expect(
+          service.prepareMessage(USER, CONVERSATION, {
+            message: "Hi",
+            attachmentIds: [FILE],
+          }),
+        ).rejects.toThrow("db down");
+        expect(attachments.unlink).toHaveBeenCalledWith(
+          attachments.link.mock.calls[0][3],
+        );
+        expect(lock.release).toHaveBeenCalledTimes(1);
+      });
+
+      it("unlinks nothing for a message without files", async () => {
+        messages.createReply.mockRejectedValue(new Error("db down"));
+        await expect(
+          service.prepareMessage(USER, CONVERSATION, { message: "Hi" }),
+        ).rejects.toThrow("db down");
+        expect(attachments.link).toHaveBeenCalledWith(
+          USER,
+          [],
+          CONVERSATION,
+          expect.any(String),
+        );
+        expect(attachments.unlink).not.toHaveBeenCalled();
+      });
     });
 
     it("keeps the user's time zone, or Paris for one the server does not know", async () => {
@@ -514,6 +589,50 @@ describe("TaliStreamService", () => {
       expect(signal).toBeInstanceOf(AbortSignal);
     });
 
+    it("sends the message's files with the data, and counts them in the log", async () => {
+      attachments.forPrompt.mockResolvedValue({
+        current: [
+          {
+            attachment_id: "019ac5a6-ada7-7a96-9a38-0000000000f1",
+            kind: "pdf",
+            file_name: "Grille.pdf",
+            pages: 2,
+            pages_read: null,
+            read_by: "text",
+            truncated: false,
+            extracted_text: "Question 1",
+          },
+        ],
+        earlier: [],
+      });
+
+      await service.stream(run(), res.asResponse());
+
+      expect(attachments.forPrompt).toHaveBeenCalledWith(
+        CONVERSATION,
+        "m-user",
+      );
+      const [prompt] = llm.stream.mock.calls[0];
+      expect(prompt[1].content).toContain('<data source="attachment"');
+      expect(prompt[1].content).toContain("Question 1");
+      expect(logSpy.mock.calls[0][0]).toContain(" files=1");
+      expect(logSpy.mock.calls[0][0]).not.toContain("Question");
+    });
+
+    it("answers without the files when they cannot be read", async () => {
+      attachments.forPrompt.mockRejectedValue(new Error("db down"));
+
+      await service.stream(run(), res.asResponse());
+
+      const [prompt] = llm.stream.mock.calls[0];
+      expect(prompt.map((m: { role: string }) => m.role)).toEqual([
+        "system",
+        "user",
+      ]);
+      expect(logSpy.mock.calls[0][0]).toContain("status=complete");
+      expect(logSpy.mock.calls[0][0]).toContain(" files=0");
+    });
+
     it("tells the model today's date and time in the user's time zone, and reads in it", async () => {
       jest.useFakeTimers({
         now: new Date("2026-12-14T04:12:00.000Z"),
@@ -671,6 +790,7 @@ describe("TaliStreamService", () => {
           USER,
           toolCall("call-1"),
           "Europe/Paris",
+          CONVERSATION,
         );
         expect(messages.recordToolCall).toHaveBeenCalledWith(
           CONVERSATION,

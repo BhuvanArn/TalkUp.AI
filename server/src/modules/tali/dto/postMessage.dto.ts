@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsEnum,
   IsOptional,
@@ -17,6 +18,8 @@ import { TaliTimeZoneDto } from "./timeZone.dto";
 
 export const TALI_MESSAGE_MAX_CHARS = 4000;
 export const TALI_CONTEXT_MAX_ITEMS = 6;
+/** Files joined to one message (D2). */
+export const TALI_MESSAGE_MAX_ATTACHMENTS = 3;
 
 /** What Tali can read with a message. */
 export enum TaliContextKind {
@@ -91,4 +94,18 @@ export class PostMessageDto extends TaliTimeZoneDto {
   @ValidateNested({ each: true })
   @Type(() => TaliContextItemDto)
   context?: TaliContextItemDto[];
+
+  @ApiPropertyOptional({
+    description:
+      "Files joined to this message: ids from `POST /tali/attachments`, not sent with another message yet. Tali reads them in full to answer this message; with the next messages of the conversation, it only sees their start and reads them again when the question needs it.",
+    type: [String],
+    maxItems: TALI_MESSAGE_MAX_ATTACHMENTS,
+    example: ["019ac5a6-ada7-7a96-9a38-23819f37ab90"],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(TALI_MESSAGE_MAX_ATTACHMENTS)
+  @ArrayUnique()
+  @IsUUID("all", { each: true })
+  attachmentIds?: string[];
 }

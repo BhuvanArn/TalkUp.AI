@@ -8,19 +8,25 @@ import {
   Post,
   Query,
   Res,
+  UploadedFiles,
   UseFilters,
   UseGuards,
+  UseInterceptors,
   UsePipes,
   ValidationPipe,
 } from "@nestjs/common";
+import { FilesInterceptor } from "@nestjs/platform-express";
 import {
   ApiBadRequestResponse,
+  ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiPayloadTooLargeResponse,
   ApiProduces,
   ApiServiceUnavailableResponse,
   ApiTags,
@@ -35,7 +41,13 @@ import { UserId } from "@common/decorators/userId.decorator";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 
+import {
+  TaliAttachmentsService,
+  UploadedTaliFile,
+} from "./attachments/tali-attachments.service";
+import { TaliUploadFilter } from "./attachments/tali-upload.filter";
 import { TaliContextSourcesService } from "./context/tali-context-sources.service";
+import { AttachmentUploadDto } from "./dto/attachment.dto";
 import {
   ContextSourcesDto,
   ContextSourcesQueryDto,
@@ -51,6 +63,10 @@ import { RegenerateDto } from "./dto/regenerate.dto";
 import { TaliConversationsService } from "./tali-conversations.service";
 import { TaliStreamService } from "./tali-stream.service";
 import { TaliThrottlerFilter } from "./tali-throttler.filter";
+import {
+  TALI_ATTACHMENT_MAX_BYTES,
+  TALI_ATTACHMENTS_PER_MESSAGE,
+} from "./tali.config";
 
 const MINUTE_MS = 60_000;
 
@@ -59,7 +75,7 @@ const SSE_EVENTS = [
   "",
   '- `message.start` — `{"userMessageId","assistantMessageId"}` (a regenerate only sends `assistantMessageId`);',
   '- `context.skipped` — `{"kind","id"}`: an element Tali could not read (missing, deleted, someone else\'s); the message goes on without it;',
-  '- `tool.start` — `{"callId","tool","labelKey","labelParams"}`: Tali read something with a tool (at most 4 rounds of tools per reply); the label is an i18n key, its parameters come from the database. A call the model got wrong (invalid arguments, unknown tool) is not sent: only the model is told;',
+  '- `tool.start` — `{"callId","tool","labelKey","labelParams"}`: Tali read something with a tool (at most 4 rounds of tools per reply); the label is an i18n key, its parameters come from the database (`read_attachment`: `{"name"}`, the file\'s name). A call the model got wrong (invalid arguments, unknown tool) is not sent: only the model is told;',
   '- `tool.end` — `{"callId","ok"}`: `ok` is false when the read failed (not found, unavailable);',
   '- `text.delta` — `{"text"}`: the next piece of the reply;',
   '- `message.end` — `{"status":"complete","usage":{"in","out"}}`;',
@@ -94,6 +110,7 @@ export class TaliController {
     private readonly conversations: TaliConversationsService,
     private readonly stream: TaliStreamService,
     private readonly contextSources: TaliContextSourcesService,
+    private readonly attachments: TaliAttachmentsService,
   ) {}
 
   @ApiOperation({
@@ -189,6 +206,8 @@ export class TaliController {
   // client that lost its conversation id would wipe the whole history.
   @ApiOperation({
     summary: "Delete the caller's whole history of conversations with Tali.",
+    description:
+      "The files of the conversations go with them, and so do the files uploaded but never sent.",
   })
   @ApiNoContentResponse({ description: "History deleted." })
   @Throttle({ default: { limit: 5, ttl: MINUTE_MS } })
@@ -229,7 +248,7 @@ export class TaliController {
   })
   @ApiNotFoundResponse({
     description:
-      "Conversation missing or owned by someone else (`tali.not_found`).",
+      "Conversation missing or owned by someone else, or a file of `attachmentIds` missing, someone else's or already sent (`tali.not_found`).",
   })
   @ApiConflictResponse({
     description:
@@ -295,5 +314,75 @@ export class TaliController {
   ): Promise<void> {
     const run = await this.stream.prepareRegenerate(userId, id, body);
     await this.stream.stream(run, res);
+  }
+
+  @ApiOperation({
+    summary:
+      "Upload files for Tali to read: 1 to 3, sent with a later message.",
+    description:
+      "Multipart, field `files`, no other field. PDF (20 pages at most), PNG, JPEG or WEBP, 10 MB each at most; the type is read from the file's first bytes, not from its name. Each file is read now, in up to 30 s: a PDF's text (a scan: its first 3 pages, by OCR), an image's description by the vision model (or its text, by OCR, when the model is missing or fails). Only the text is kept, never the file; an image's metadata is dropped before it is sent to the vision model, whose usage counts in the daily token budget. Send the ids with a message (`attachmentIds`). A file never sent is deleted 24 hours after its upload.",
+  })
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["files"],
+      properties: {
+        files: {
+          type: "array",
+          maxItems: TALI_ATTACHMENTS_PER_MESSAGE,
+          items: { type: "string", format: "binary" },
+        },
+      },
+    },
+  })
+  @ApiCreatedResponse({
+    description:
+      "One row per file, `ready` with the attachment or `failed` with its code; a refused file does not block the others.",
+    type: AttachmentUploadDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      "No file, another field, or more than 3 files (`file.too_many`).",
+  })
+  @ApiPayloadTooLargeResponse({
+    description: "A file is over 10 MB (`file.too_large`).",
+  })
+  @UseFilters(TaliUploadFilter)
+  @UseInterceptors(
+    FilesInterceptor("files", TALI_ATTACHMENTS_PER_MESSAGE, {
+      limits: {
+        fileSize: TALI_ATTACHMENT_MAX_BYTES,
+        files: TALI_ATTACHMENTS_PER_MESSAGE,
+        fields: 0,
+      },
+    }),
+  )
+  @Post("attachments")
+  uploadAttachments(
+    @UserId() userId: string,
+    @UploadedFiles() files?: UploadedTaliFile[],
+  ): Promise<AttachmentUploadDto> {
+    return this.attachments.upload(userId, files);
+  }
+
+  @ApiOperation({
+    summary: "Remove a file not sent yet.",
+    description:
+      "A file already sent with a message stays with its conversation, and is deleted with it.",
+  })
+  @ApiNoContentResponse({ description: "File removed." })
+  @ApiBadRequestResponse({ description: "Badly formatted attachment id." })
+  @ApiNotFoundResponse({
+    description:
+      "File missing, someone else's, or already sent (`tali.not_found`).",
+  })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete("attachments/:id")
+  async deleteAttachment(
+    @UserId() userId: string,
+    @ParamId() id: string,
+  ): Promise<void> {
+    await this.attachments.remove(userId, id);
   }
 }

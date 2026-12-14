@@ -13,6 +13,7 @@ import {
   TaliMessageStatus,
 } from "@entities/taliMessage.entity";
 
+import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import {
   normalizeTaliContext,
   TaliContextService,
@@ -36,6 +37,7 @@ import {
 import {
   buildTaliMessages,
   countPromptChars,
+  formatTaliAttachments,
   TALI_ANSWER_NOW,
   taliToolError,
 } from "./tali-prompt";
@@ -139,6 +141,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     private readonly llm: TaliLlmService,
     private readonly context: TaliContextService,
     private readonly tools: TaliToolsService,
+    private readonly attachments: TaliAttachmentsService,
   ) {}
 
   /** Admits a new message: stores it and creates the reply in `streaming`. */
@@ -157,8 +160,18 @@ export class TaliStreamService implements BeforeApplicationShutdown {
       assistantMessageId,
     );
 
+    let linked = false;
     try {
       const context = normalizeTaliContext(dto.context);
+      // First: a file missing or already sent refuses the message (404)
+      // before anything is stored.
+      await this.attachments.link(
+        userId,
+        dto.attachmentIds ?? [],
+        conversationId,
+        userMessageId,
+      );
+      linked = Boolean(dto.attachmentIds?.length);
       await this.messages.recordUserMessage(conversation, {
         messageId: userMessageId,
         content: dto.message,
@@ -182,6 +195,10 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         lockedAt,
       };
     } catch (error) {
+      // The message was not stored: its files go back to the user, unsent.
+      if (linked) {
+        await this.attachments.unlink(userMessageId).catch(() => undefined);
+      }
       await this.lock.release(conversationId, assistantMessageId);
       throw this.toPrepareError(error);
     }
@@ -341,7 +358,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
       }
       // The reads take no signal: an abort stops waiting for them.
       const outcome = await unlessAborted(abort.signal, () =>
-        this.tools.execute(run.userId, call, run.timeZone),
+        this.tools.execute(run.userId, call, run.timeZone, run.conversationId),
       );
       if (!outcome) break;
 
@@ -426,6 +443,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     let truncated = false;
     let llmStarted = false;
     let skipped = 0;
+    let filesSent = 0;
     let failure: TaliErrorCode | null = null;
     let status: TaliMessageStatus = TaliMessageStatus.ERROR;
     let code: TaliErrorCode | null = null;
@@ -459,6 +477,21 @@ export class TaliStreamService implements BeforeApplicationShutdown {
           sse.event("context.skipped", ref);
         }
 
+        // The files of the message answered, in full; those of earlier
+        // messages, an entry each. Unreadable here, the message goes on
+        // without them: the model is not told of files it cannot read.
+        const files = await unlessAborted(abort.signal, () =>
+          this.attachments
+            .forPrompt(run.conversationId, run.userMessageId)
+            .catch((error: unknown) => {
+              this.logger.warn(
+                `Tali attachments unavailable: ${(error as Error).name}`,
+              );
+              return { current: [], earlier: [] };
+            }),
+        );
+        filesSent = files?.current.length ?? 0;
+
         const history = await unlessAborted(abort.signal, () =>
           this.messages.loadHistory(run.conversationId, [
             run.userMessageId,
@@ -469,6 +502,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         if (resolved && history && !abort.signal.aborted) {
           const messages: TaliLlmMessage[] = buildTaliMessages({
             blocks: resolved.blocks,
+            files: files ? formatTaliAttachments(files) : [],
             history,
             message: run.message,
             now: new Date(),
@@ -721,7 +755,8 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         `Tali message: conversation=${run.conversationId} status=${status}` +
           ` code=${code ?? "-"} durationMs=${Date.now() - run.lockedAt}` +
           ` toolRounds=${toolRounds} tokensIn=${tokensIn} tokensOut=${tokensOut}` +
-          ` contextRead=${run.context.length - skipped} contextSkipped=${skipped}`,
+          ` contextRead=${run.context.length - skipped} contextSkipped=${skipped}` +
+          ` files=${filesSent}`,
       );
     }
   }

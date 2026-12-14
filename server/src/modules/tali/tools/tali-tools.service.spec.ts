@@ -7,6 +7,9 @@ import {
 import { TaliContextKind } from "../dto/postMessage.dto";
 import { TaliToolsService } from "./tali-tools.service";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let attachments: any;
+
 const USER = "user-1";
 const APP = "019ac5a6-ada7-7a96-9a38-0000000000a1";
 const NOTE = "019ac5a6-ada7-7a96-9a38-0000000000b1";
@@ -56,7 +59,12 @@ describe("TaliToolsService", () => {
         },
       ]),
     };
-    service = new TaliToolsService(context as any, applications as any);
+    attachments = { findInConversation: jest.fn().mockResolvedValue(null) };
+    service = new TaliToolsService(
+      context as any,
+      applications as any,
+      attachments as any,
+    );
     jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
   });
 

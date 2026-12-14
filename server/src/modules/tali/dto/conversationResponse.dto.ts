@@ -5,6 +5,8 @@ import {
   TaliMessageStatus,
 } from "@entities/taliMessage.entity";
 
+import { AttachmentDto } from "./attachment.dto";
+
 const UUID_EXAMPLE = "019ac5a6-ada7-7a96-9a38-23819f37ab90";
 const DATE_EXAMPLE = "2026-12-09T10:15:00.000Z";
 
@@ -130,6 +132,13 @@ export class MessageDto {
       "`tool` messages that read something: the element read, as a `context` element (`kind`, and `id` when it has one). Absent for `list_applications`.",
   })
   target?: ContextRefDto;
+
+  @ApiPropertyOptional({
+    type: [AttachmentDto],
+    description:
+      "`user` messages: the files joined to it, in the order they were uploaded.",
+  })
+  attachments?: AttachmentDto[];
 }
 
 @ApiSchema({

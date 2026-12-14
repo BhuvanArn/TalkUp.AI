@@ -9,6 +9,7 @@ import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { FakeSseResponse } from "@src/test/utils/fake-sse-response";
 import { applyMockAccessTokenGuard } from "@src/test/utils/mock-guards";
 
+import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import { TaliContextSourcesService } from "./context/tali-context-sources.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import { TaliRun, TaliStreamService } from "./tali-stream.service";
@@ -29,6 +30,7 @@ describe("TaliController", () => {
   let conversations: jest.Mocked<TaliConversationsService>;
   let stream: jest.Mocked<TaliStreamService>;
   let contextSources: jest.Mocked<TaliContextSourcesService>;
+  let attachments: jest.Mocked<TaliAttachmentsService>;
 
   const run = { assistantMessageId: "m-assistant" } as TaliRun;
   /** A stream that behaves like the real one: opens, writes, ends. */
@@ -72,6 +74,13 @@ describe("TaliController", () => {
             list: jest.fn().mockResolvedValue({ items: [], nextCursor: null }),
           },
         },
+        {
+          provide: TaliAttachmentsService,
+          useValue: {
+            upload: jest.fn().mockResolvedValue({ items: [] }),
+            remove: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     });
 
@@ -81,6 +90,7 @@ describe("TaliController", () => {
     conversations = module.get(TaliConversationsService);
     stream = module.get(TaliStreamService);
     contextSources = module.get(TaliContextSourcesService);
+    attachments = module.get(TaliAttachmentsService);
   });
 
   describe("postMessage", () => {
@@ -219,6 +229,23 @@ describe("TaliController", () => {
     expect(conversations.removeAll).toHaveBeenCalledWith(USER);
   });
 
+  it("uploadAttachments reads the caller's files", async () => {
+    const files = [
+      { buffer: Buffer.from("x"), originalname: "a.pdf", size: 1 },
+    ];
+    await expect(controller.uploadAttachments(USER, files)).resolves.toEqual({
+      items: [],
+    });
+    expect(attachments.upload).toHaveBeenCalledWith(USER, files);
+  });
+
+  it("deleteAttachment removes a file of the caller", async () => {
+    await expect(
+      controller.deleteAttachment(USER, CONVERSATION),
+    ).resolves.toBeUndefined();
+    expect(attachments.remove).toHaveBeenCalledWith(USER, CONVERSATION);
+  });
+
   describe("guards and limits", () => {
     it("authenticates before it throttles, so the limit counts per user", () => {
       expect(Reflect.getMetadata(GUARDS_METADATA, TaliController)).toEqual([
@@ -237,6 +264,8 @@ describe("TaliController", () => {
       ["postMessage", 20],
       ["regenerate", undefined],
       ["listContextSources", 30],
+      ["uploadAttachments", undefined],
+      ["deleteAttachment", undefined],
     ] as const)("%s is limited to %s per minute", (handler, limit) => {
       const method = TaliController.prototype[handler];
 
@@ -271,6 +300,74 @@ describe("TaliController", () => {
         expect(conversations.remove).not.toHaveBeenCalled();
       },
     );
+
+    describe("POST /tali/attachments", () => {
+      const pdf = Buffer.from("%PDF-1.4 test");
+
+      it("hands the files over, read in memory", async () => {
+        attachments.upload.mockResolvedValue({ items: [] });
+
+        await request(app.getHttpServer())
+          .post("/tali/attachments")
+          .attach("files", pdf, "Grille.pdf")
+          .attach("files", pdf, "Lettre.pdf")
+          .expect(201);
+
+        const [, files] = attachments.upload.mock.calls[0];
+        expect(files?.map((f) => f.originalname)).toEqual([
+          "Grille.pdf",
+          "Lettre.pdf",
+        ]);
+        expect(files?.[0].buffer.equals(pdf)).toBe(true);
+      });
+
+      it("refuses more than 3 files with file.too_many", async () => {
+        const res = await request(app.getHttpServer())
+          .post("/tali/attachments")
+          .attach("files", pdf, "1.pdf")
+          .attach("files", pdf, "2.pdf")
+          .attach("files", pdf, "3.pdf")
+          .attach("files", pdf, "4.pdf")
+          .expect(400);
+
+        expect(res.body).toMatchObject({ code: "file.too_many" });
+        expect(attachments.upload).not.toHaveBeenCalled();
+      });
+
+      it("refuses a file over 10 MB with file.too_large", async () => {
+        const res = await request(app.getHttpServer())
+          .post("/tali/attachments")
+          .attach("files", Buffer.alloc(10 * 1024 * 1024 + 1), "big.pdf")
+          .expect(413);
+
+        expect(res.body).toMatchObject({ code: "file.too_large" });
+        expect(attachments.upload).not.toHaveBeenCalled();
+      });
+
+      it("refuses any other field", async () => {
+        await request(app.getHttpServer())
+          .post("/tali/attachments")
+          .field("note", "x")
+          .attach("files", pdf, "Grille.pdf")
+          .expect(400);
+
+        expect(attachments.upload).not.toHaveBeenCalled();
+      });
+    });
+
+    it("DELETE /tali/attachments/:id removes the file", async () => {
+      await request(app.getHttpServer())
+        .delete(`/tali/attachments/${CONVERSATION}`)
+        .expect(204);
+      expect(attachments.remove).toHaveBeenCalledWith(undefined, CONVERSATION);
+    });
+
+    it("DELETE /tali/attachments/:id refuses an id that is not a UUID", async () => {
+      await request(app.getHttpServer())
+        .delete("/tali/attachments/42")
+        .expect(400);
+      expect(attachments.remove).not.toHaveBeenCalled();
+    });
 
     it("DELETE /tali/history deletes the whole history", async () => {
       await request(app.getHttpServer()).delete("/tali/history").expect(204);
