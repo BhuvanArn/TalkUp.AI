@@ -1,9 +1,9 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
-import { IconAction } from '@/components/atoms/icon-action';
 import { TALI_NAME, TaliAvatar } from '@/components/atoms/tali-avatar';
-import { ChatInputBar } from '@/components/molecules/chatbot/ChatInputBar';
 import { ChatMessage } from '@/components/molecules/chatbot/ChatMessage';
+import { TaliComposer } from '@/components/organisms/tali/TaliComposer';
+import { TaliContextRow } from '@/components/organisms/tali/TaliContextRow';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import type { TaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import type { ParseKeys } from 'i18next';
@@ -17,8 +17,9 @@ import { useTranslation } from 'react-i18next';
  * header (avatar, name, role, close), the conversation,
  * and the message field. With no message yet it shows the welcome screen
  * (backlog G6, piste B): who Tali is, one line on what it does, and three
- * suggestions built from the user's data that drop into the field. The
- * application Tali is grounded on shows as a removable chip above the field.
+ * suggestions built from the user's data that drop into the field. Below,
+ * « Tali lit » shows what Tali answers from (the application of the page, as a
+ * removable chip), above the field card (piste B of `tali-fenetre`).
  */
 
 /**
@@ -64,7 +65,7 @@ interface ChatWindowProps {
   /** When true, Tali is writing its answer */
   isTyping?: boolean;
   /** Ref forwarded to the text input so the widget can focus it on open */
-  inputRef?: React.Ref<HTMLInputElement>;
+  inputRef?: React.Ref<HTMLTextAreaElement>;
 }
 
 const Welcome = ({
@@ -205,23 +206,11 @@ export const ChatWindow = ({
       </div>
 
       <div className="shrink-0 px-4 pt-3 pb-4">
-        {welcome.scope && (
-          <span className="mb-2 inline-flex h-7 items-center gap-2 rounded-button bg-surface-raised pl-2 pr-0.5 text-body-s text-text-weak">
-            <Icon icon="applications" size="xs" color="inherit" />
-            {t('chat.scope.label', { company: welcome.scope.companyName })}
-            <IconAction
-              icon="times"
-              size="xs"
-              color="text-weakest"
-              onClick={onRemoveScope}
-              ariaLabel={t('chat.scope.remove', {
-                company: welcome.scope.companyName,
-              })}
-              className="hover:bg-surface-raised-hover"
-            />
-          </span>
-        )}
-        <ChatInputBar
+        <TaliContextRow
+          application={welcome.scope}
+          onRemoveApplication={onRemoveScope}
+        />
+        <TaliComposer
           value={inputValue}
           onChange={onInputChange}
           onSend={onSend}
