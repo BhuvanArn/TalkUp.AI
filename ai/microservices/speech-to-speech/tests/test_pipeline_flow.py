@@ -6,7 +6,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib
+import json
 import sys
 from types import ModuleType, SimpleNamespace
 
@@ -40,6 +42,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch):
 		monkeypatch,
 		"engine.models",
 		STSModels=object,
+		load_models=lambda settings: None,
 		generate_ai_response=lambda models, messages: "Tres bien, continuez.",
 		synthesize_tts_chunks=lambda models, text, voice_id=None: [b"audio"],
 	)
@@ -100,3 +103,100 @@ def test_greeting_after_an_answer_keeps_the_clock(
 
 	assert result.ai_response == ""
 	assert flow.elapsed_seconds() == 20 * 60
+
+
+class FakeWhisper:
+	def __init__(self, text: str) -> None:
+		self.text = text
+
+	def transcribe(self, audio, **options):
+		segment = SimpleNamespace(text=self.text, no_speech_prob=0.1, avg_logprob=-0.2)
+		return [segment], None
+
+
+def _models(heard: str) -> SimpleNamespace:
+	return SimpleNamespace(
+		whisper_model=FakeWhisper(heard),
+		settings=SimpleNamespace(system_prompt="Tu es un recruteur."),
+	)
+
+
+ANSWER = "Je travaille comme developpeur depuis trois ans."
+
+
+def _run_answer(monkeypatch: pytest.MonkeyPatch, pipeline, reply: str):
+	"""One answer six minutes in, on a flow still in the background phase."""
+	clock = FakeClock()
+	monkeypatch.setattr(InterviewFlowStore, "clock", clock)
+	flow = InterviewFlowStore.get(INTERVIEW_ID)
+	flow.start_clock()
+	flow.presentation_done = True
+	flow.phase = "background"
+	clock.now += 6 * 60
+	_use_history(monkeypatch, pipeline, [{"role": "user", "content": ANSWER}])
+	monkeypatch.setattr(pipeline, "append_session_history", lambda *turn: None)
+	monkeypatch.setattr(pipeline, "generate_ai_response", lambda models, messages: reply)
+	return pipeline.process_sts_request(_models(ANSWER), b"audio", INTERVIEW_ID), flow
+
+
+def test_answered_turn_returns_and_keeps_its_phase(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	result, flow = _run_answer(monkeypatch, pipeline, "Quels langages utilisez-vous ?")
+
+	assert result.phase == "skills"
+	assert flow.phase == "skills"
+
+
+def test_failed_turn_does_not_write_the_phase(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	result, flow = _run_answer(monkeypatch, pipeline, "")
+
+	assert result.ai_response == ""
+	assert flow.phase == "background"
+
+
+@pytest.mark.parametrize("heard", ["", "euh euh euh"])
+def test_noise_after_the_interview_creates_no_flow(pipeline, heard: str) -> None:
+	result = pipeline.process_sts_request(_models(heard), b"audio", INTERVIEW_ID)
+
+	assert result.transcription == ""
+	assert result.phase is None
+	assert InterviewFlowStore.peek(INTERVIEW_ID) is None
+
+
+def test_phase_is_sent_in_the_sts_result(monkeypatch: pytest.MonkeyPatch, pipeline) -> None:
+	for name in ("engine.stsProcess", "engine.queueService"):
+		monkeypatch.delitem(sys.modules, name, raising=False)
+	sts_process = importlib.import_module("engine.stsProcess")
+	result = pipeline.STSResult(
+		transcription="Bonjour",
+		ai_response="Bonjour !",
+		audio_chunks=[],
+		phase="skills",
+	)
+
+	async def submit(audio_bytes: bytes, interview_id: str | None = None):
+		return result
+
+	sent: list[dict] = []
+
+	async def send_text(text: str) -> None:
+		sent.append(json.loads(text))
+
+	async def reply() -> None:
+		await sts_process._process_stream_and_reply(
+			SimpleNamespace(send_text=send_text),
+			asyncio.Lock(),
+			bytes(sts_process.MIN_AUDIO_BYTES),
+		)
+
+	monkeypatch.setattr(sts_process.queue_service, "submit", submit)
+	try:
+		asyncio.run(reply())
+	finally:
+		for name in ("engine.stsProcess", "engine.queueService"):
+			sys.modules.pop(name, None)
+
+	assert [message.get("phase") for message in sent] == ["skills"]
