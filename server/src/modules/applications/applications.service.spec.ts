@@ -643,6 +643,72 @@ describe("ApplicationsService", () => {
     });
   });
 
+  describe("listSummariesForUser", () => {
+    it("reads the names and dates, and of the offer only its names", async () => {
+      const at = new Date("2026-12-01T10:00:00.000Z");
+      const qb = {
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        getRawMany: jest.fn().mockResolvedValue([
+          {
+            application_id: "a1",
+            company_name: "Qonto",
+            job_title: null,
+            interview_at: null,
+            updated_at: at,
+            has_offer: true,
+            offer_company_name: "Qonto SA",
+            offer_job_title: "PM",
+          },
+          {
+            application_id: "a2",
+            company_name: null,
+            job_title: "Dev",
+            interview_at: at,
+            updated_at: at,
+            has_offer: false,
+            offer_company_name: null,
+            offer_job_title: null,
+          },
+        ]),
+      };
+      (applicationRepo as any).createQueryBuilder = jest
+        .fn()
+        .mockReturnValue(qb);
+
+      await expect(service.listSummariesForUser("u1")).resolves.toEqual([
+        {
+          application_id: "a1",
+          company_name: "Qonto",
+          job_title: null,
+          interview_at: null,
+          updated_at: at,
+          offer_details: { company_name: "Qonto SA", job_title: "PM" },
+        },
+        {
+          application_id: "a2",
+          company_name: null,
+          job_title: "Dev",
+          interview_at: at,
+          updated_at: at,
+          offer_details: null,
+        },
+      ]);
+      expect(qb.where).toHaveBeenCalledWith("a.user_id = :userId", {
+        userId: "u1",
+      });
+      // Never the offer text, the CV snapshot or the roadmap.
+      const selected = [
+        ...qb.select.mock.calls,
+        ...qb.addSelect.mock.calls,
+      ].map(([expr]) => expr as string);
+      expect(selected.join(" ")).not.toMatch(/cv_details|roadmap/);
+      expect(selected).not.toContain("a.offer_details");
+    });
+  });
+
   describe("listForUser", () => {
     it("lists the user's applications sorted by updated_at desc", async () => {
       const rows = [{ application_id: "a1" }] as application[];
