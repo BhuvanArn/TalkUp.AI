@@ -101,9 +101,11 @@ export interface ApplicationsListFilter {
 /**
  * One line per application, with its id so the model can read it next. The
  * list comes most recently updated first, as `listForUser` returns it. Dates
- * are written in the user's time zone. A filtered list says so first, with
- * how many applications it leaves out: otherwise the model takes it for all
- * of them, and denies that the others exist.
+ * are written in the user's time zone, and an interview says whether it is
+ * past: given only the date, the model still called a past one upcoming. A
+ * filtered list says so first, with how many applications it leaves out:
+ * otherwise the model takes it for all of them, and denies that the others
+ * exist.
  */
 export const formatApplicationsListContext = (
   apps: Pick<
@@ -118,6 +120,7 @@ export const formatApplicationsListContext = (
   >[],
   timeZone: string,
   filter?: ApplicationsListFilter,
+  now: Date = new Date(),
 ): string => {
   const note = filter
     ? `Filtered on the status "${filter.status}": ${filter.others} other ` +
@@ -139,7 +142,10 @@ export const formatApplicationsListContext = (
       `status: ${app.status}`,
     ];
     const interview = formatTaliDateTime(app.interview_at, timeZone);
-    if (interview) parts.push(`interview: ${interview}`);
+    if (interview) {
+      const past = new Date(app.interview_at as Date | string) < now;
+      parts.push(`interview: ${interview} (${past ? "past" : "upcoming"})`);
+    }
     const applied = formatTaliDateTime(app.applied_at, timeZone);
     if (applied) parts.push(`applied: ${applied}`);
     lines.push(`- ${parts.join(" | ")}`);

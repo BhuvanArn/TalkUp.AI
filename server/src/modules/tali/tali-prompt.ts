@@ -57,7 +57,8 @@ export const TALI_SYSTEM_PROMPT = [
 export const buildTaliSystemPrompt = (now: Date, timeZone: string): string =>
   `${TALI_SYSTEM_PROMPT}\n\nNow: ${formatTaliDateTime(now, timeZone, "long")}. ` +
   "Dates in data blocks are in this time zone: use it to tell past events " +
-  "from upcoming ones, and give times in it.";
+  "from upcoming ones, and give times in it. An interview marked (past) has " +
+  "already taken place: never present it as coming up.";
 
 /**
  * Added to the last call, made without tools: `gpt-oss` otherwise still tries

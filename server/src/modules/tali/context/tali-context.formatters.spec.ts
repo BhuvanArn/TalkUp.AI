@@ -46,14 +46,34 @@ describe("Tali context formatters", () => {
           }),
         ],
         "Europe/Paris",
+        undefined,
+        new Date("2026-12-14T09:00:00.000Z"),
       );
 
       expect(text).toContain("Applications (2");
       expect(text).toContain(
-        "- id: a1 | Product Manager — Qonto | status: interview | interview: Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1) | applied: Tue 1 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
+        "- id: a1 | Product Manager — Qonto | status: interview | interview: Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1) (upcoming) | applied: Tue 1 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
       );
       expect(text).toContain("- id: a2 | untitled | status: sent");
       expect(text).not.toContain("not a date");
+    });
+
+    it("says an interview is past once its time has gone by", () => {
+      const at = new Date("2026-12-03T09:00:00.000Z");
+      const list = (now: Date) =>
+        formatApplicationsListContext(
+          [app({ interview_at: at, applied_at: undefined })],
+          "Europe/Paris",
+          undefined,
+          now,
+        );
+
+      expect(list(new Date("2026-12-14T09:00:00.000Z"))).toContain(
+        "interview: Thu 3 Dec 2026, 10:00 (Europe/Paris, GMT+1) (past)",
+      );
+      expect(list(new Date("2026-12-03T08:59:00.000Z"))).toContain(
+        "(Europe/Paris, GMT+1) (upcoming)",
+      );
     });
 
     it("says so when nothing matches", () => {
