@@ -176,7 +176,7 @@ function AnalysisTabs({ simulation }: { simulation: SimulationSummary }) {
         tabs={TABS.map((tab) => ({ key: tab.key, label: t(tab.labelKey) }))}
         activeKey={active}
         onChange={setActive}
-        tabClassName="focus-ring"
+        tabClassName="focus-ring max-sm:px-2"
       />
 
       {TABS.map(({ key }) => (

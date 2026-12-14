@@ -42,7 +42,7 @@ export const EmptyState = ({
       <div className="bg-neutral-weaker rounded-full p-6 mb-6">
         <Icon icon={icon} className="w-12 h-12 text-text-weaker" />
       </div>
-      <Heading className="text-h2 text-text-idle font-semibold mb-2">
+      <Heading className="text-h2 text-text-idle font-semibold mb-2 text-center">
         {title}
       </Heading>
       <p className="text-body-m text-text-weaker mb-6 text-center max-w-md">
