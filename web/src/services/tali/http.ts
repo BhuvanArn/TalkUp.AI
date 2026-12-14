@@ -1,6 +1,7 @@
 import { API_ROUTES } from '../api';
 import axiosInstance from '../axiosInstance';
 import type {
+  TaliAttachmentUploadItem,
   TaliContextSourcePage,
   TaliConversation,
   TaliConversationCreated,
@@ -54,6 +55,44 @@ export const deleteTaliConversation = async (
 /** Deletes every conversation of the user. */
 export const deleteTaliHistory = async (): Promise<void> => {
   await axiosInstance.delete(`${API_ROUTES.tali}/history`);
+};
+
+/**
+ * Uploads one file for Tali to read (§8). The server answers once it has read
+ * it, up to 30 s after the upload: `onProgress` follows the upload alone,
+ * from 0 to 1.
+ */
+export const uploadTaliAttachment = async (
+  file: File,
+  {
+    signal,
+    onProgress,
+  }: { signal?: AbortSignal; onProgress?: (part: number) => void } = {},
+): Promise<TaliAttachmentUploadItem> => {
+  const body = new FormData();
+  body.append('files', file);
+  const { data } = await axiosInstance.post<{
+    items: TaliAttachmentUploadItem[];
+  }>(`${API_ROUTES.tali}/attachments`, body, {
+    signal,
+    // No read timeout: reading a scan or an image can take 30 s.
+    timeout: 0,
+    onUploadProgress: (e) => {
+      if (e.total) onProgress?.(Math.min(1, e.loaded / e.total));
+    },
+  });
+  const [item] = data.items;
+  if (!item) throw new Error('Tali answered no file');
+  return item;
+};
+
+/** Removes a file not sent yet; one already sent stays with its conversation. */
+export const deleteTaliAttachment = async (
+  attachmentId: string,
+): Promise<void> => {
+  await axiosInstance.delete(
+    `${API_ROUTES.tali}/attachments/${encodeURIComponent(attachmentId)}`,
+  );
 };
 
 /** A page of what « Ajouter » offers Tali to read (§7.4). */

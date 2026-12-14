@@ -29,12 +29,14 @@ export type TaliToolId =
   | 'readAgenda'
   | 'readSimulation'
   | 'readSimulationAny'
+  | 'readAttachment'
+  | 'readAttachmentAny'
   | 'other';
 
 interface ToolEntry {
   id: TaliToolId;
   /** The parameter the label needs, from the database */
-  param?: 'company' | 'title';
+  param?: 'company' | 'title' | 'name';
   /** The label to use when the server left that parameter out */
   bare?: TaliToolId;
 }
@@ -59,11 +61,17 @@ const TOOLS: Record<string, ToolEntry> = {
     param: 'company',
     bare: 'readSimulationAny',
   },
+  // A file of the conversation, by its name (lot 5).
+  'tali.tool.readAttachment': {
+    id: 'readAttachment',
+    param: 'name',
+    bare: 'readAttachmentAny',
+  },
 };
 
 export interface TaliToolLabel {
   id: TaliToolId;
-  params: { company?: string; title?: string };
+  params: { company?: string; title?: string; name?: string };
 }
 
 /**
@@ -88,7 +96,8 @@ export const taliToolLabel = (
 const sameLabel = (a: TaliToolLabel, b: TaliToolLabel) =>
   a.id === b.id &&
   a.params.company === b.params.company &&
-  a.params.title === b.params.title;
+  a.params.title === b.params.title &&
+  a.params.name === b.params.name;
 
 /**
  * What an answer read with its tools, from the `tool` messages that follow it:

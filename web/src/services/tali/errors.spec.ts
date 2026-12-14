@@ -24,4 +24,10 @@ describe('taliErrorKey', () => {
       'chat.errors.notFound',
     );
   });
+
+  it('says a file is gone, not the conversation', () => {
+    expect(taliErrorKey('tali.attachment_not_found', 'messages')).toBe(
+      'chat.errors.attachmentGone',
+    );
+  });
 });

@@ -16,6 +16,7 @@ const ERROR_KEYS: Partial<Record<TaliErrorCode, ParseKeys<'app'>>> = {
   'tali.truncated': 'chat.errors.truncated',
   'tali.not_found': 'chat.errors.notFound',
   'tali.nothing_to_regenerate': 'chat.errors.nothingToRegenerate',
+  'tali.attachment_not_found': 'chat.errors.attachmentGone',
 };
 
 /**

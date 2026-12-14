@@ -1,6 +1,7 @@
 import { Icon } from '@/components/atoms/icon';
 import { IconAction } from '@/components/atoms/icon-action';
 import type { IconName } from '@/components/atoms/icon/icon-map';
+import type { TaliAttachment } from '@/services/tali/types';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,6 +25,10 @@ export interface TaliChip {
  * long for the panel is cut with an ellipsis, its remove button still in
  * view. With nothing to read, the row is not shown. A notice under the chips
  * says why sending waits (more than Tali reads at once).
+ *
+ * The files of the conversation's earlier questions follow (lot 5), in the
+ * accent's pale blue and without ×, with the line that says Tali can read
+ * them again: they are not sent in full, and do not count in the six.
  */
 interface TaliContextRowProps {
   chips: TaliChip[];
@@ -31,17 +36,20 @@ interface TaliContextRowProps {
   onRemove: (key: string) => void;
   /** Why sending waits; its id names it from the send button */
   notice?: { id: string; text: string };
+  /** Files of the conversation, which Tali can read again */
+  kept?: TaliAttachment[];
 }
 
 export const TaliContextRow = ({
   chips,
   onRemove,
   notice,
+  kept = [],
 }: TaliContextRowProps) => {
   const { t } = useTranslation('app');
   const labelId = useId();
 
-  if (!chips.length && !notice) return null;
+  if (!chips.length && !notice && !kept.length) return null;
 
   return (
     <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -77,6 +85,34 @@ export const TaliContextRow = ({
           </li>
         ))}
       </ul>
+      {kept.length > 0 && (
+        <>
+          <ul
+            aria-label={t('chat.attach.kept')}
+            className="flex min-w-0 max-w-full flex-wrap gap-1.5"
+          >
+            {kept.map((file) => (
+              <li
+                key={file.attachmentId}
+                className="inline-flex h-7 max-w-full items-center gap-2 rounded-button bg-accent-weaker px-2 text-body-s text-text ring-1 ring-accent ring-inset max-sm:h-8"
+              >
+                <Icon
+                  icon={file.kind === 'image' ? 'image' : 'file-pdf'}
+                  size="xs"
+                  color="inherit"
+                  className="shrink-0"
+                />
+                <span title={file.fileName} className="min-w-0 truncate">
+                  {file.fileName}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="basis-full text-body-s text-text-weaker">
+            {t('chat.attach.keptNote')}
+          </p>
+        </>
+      )}
       {notice && (
         <p
           id={notice.id}

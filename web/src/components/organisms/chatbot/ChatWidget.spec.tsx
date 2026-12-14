@@ -1482,7 +1482,12 @@ describe('ChatWidget', () => {
       expect(
         within(group(/^Qonto/)).getAllByRole('menuitemcheckbox')[0],
       ).toHaveFocus();
+      // End: « Upload a file », the last row; above it, « Show more ».
       fireEvent.keyDown(document.activeElement as Element, { key: 'End' });
+      expect(
+        screen.getByRole('button', { name: /^Upload a file/ }),
+      ).toHaveFocus();
+      fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowUp' });
       expect(screen.getByRole('menuitem', { name: 'Show more' })).toHaveFocus();
       fireEvent.keyDown(document.activeElement as Element, { key: 'Home' });
       expect(item(/^My CV/)).toHaveFocus();
@@ -1869,7 +1874,7 @@ describe('ChatWidget', () => {
       fireEvent.click(
         within(alan).getByRole('menuitemcheckbox', { name: /^Offer/ }),
       );
-      expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/items at most/)).not.toBeInTheDocument();
       fireEvent.click(
         within(alan).getByRole('menuitemcheckbox', { name: /^Notes/ }),
       );
@@ -1893,7 +1898,7 @@ describe('ChatWidget', () => {
       // A checked row can still be removed.
       expect(item(/^My CV/)).not.toHaveAttribute('aria-disabled');
       fireEvent.click(item(/^My CV/));
-      expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/items at most/)).not.toBeInTheDocument();
     });
 
     it('counts the agenda of the page as one of the 6, with its chip', async () => {
@@ -1911,7 +1916,7 @@ describe('ChatWidget', () => {
       fireEvent.click(
         within(alan).getByRole('menuitemcheckbox', { name: /^Offer/ }),
       );
-      expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/items at most/)).not.toBeInTheDocument();
       fireEvent.click(
         within(alan).getByRole('menuitemcheckbox', { name: /^Notes/ }),
       );
@@ -1943,7 +1948,7 @@ describe('ChatWidget', () => {
         ),
       ).toHaveLength(5);
       await openAdd();
-      expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/items at most/)).not.toBeInTheDocument();
     });
 
     it("removes a simulation added by hand with the page's chip that holds it", async () => {

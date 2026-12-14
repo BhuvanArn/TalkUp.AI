@@ -67,6 +67,11 @@ interface TaliAddMenuProps {
   onClose: (focus: 'trigger' | 'field' | 'none') => void;
   /** « + »: a press on it is not a click outside */
   triggerRef: React.RefObject<HTMLButtonElement | null>;
+  /**
+   * « Importer un fichier », last (lot 5): opens the file picker. `full`:
+   * three files wait already, the row is dimmed and says why.
+   */
+  upload?: { full: boolean; onPick: () => void };
 }
 
 /**
@@ -88,6 +93,10 @@ interface TaliAddMenuProps {
  * offer says « Déjà dans la candidature ». A row the page already sends is
  * checked, a simulation too when the page names it by its application, and
  * unchecking it removes it, its chip in « Tali lit » with it.
+ *
+ * « Importer un fichier » closes the menu, below a rule, with the formats and
+ * the size (piste A of `tali-pieces-jointes`); it stays in view while the
+ * documents scroll.
  */
 export const TaliAddMenu = ({
   id,
@@ -96,6 +105,7 @@ export const TaliAddMenu = ({
   onToggle,
   onClose,
   triggerRef,
+  upload,
 }: TaliAddMenuProps) => {
   const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
@@ -184,9 +194,12 @@ export const TaliAddMenu = ({
   const [focused, setFocused] = useState<string | null>(null);
   const visibleKeys = groups.flatMap((g) => g.rows.map(rowKey));
   const current =
-    focused && (visibleKeys.includes(focused) || focused === 'more')
+    focused &&
+    (visibleKeys.includes(focused) ||
+      focused === 'more' ||
+      focused === 'import')
       ? focused
-      : visibleKeys[0];
+      : (visibleKeys[0] ?? 'import');
   const hasApplications = items.some((i) => i.applicationId);
 
   const navItems = () =>
@@ -199,14 +212,15 @@ export const TaliAddMenu = ({
     list[Math.max(0, Math.min(index, list.length - 1))].focus();
   };
 
-  // Open: the first row takes the focus, once there is one; until then the
-  // menu itself has it, so Escape and Tab still work.
+  // Open: the first row takes the focus, once the rows are loaded (not
+  // « Importer un fichier », there before them); until then the menu itself
+  // has it, so Escape and Tab still work.
   const placed = useRef(false);
   useLayoutEffect(() => {
     if (placed.current) return;
     const active = document.activeElement;
     if (!rootRef.current?.contains(active) || active === rootRef.current) {
-      if (navItems().length) {
+      if (!sources.isPending && navItems().length) {
         focusAt(0);
         placed.current = true;
       } else rootRef.current?.focus({ preventScroll: true });
@@ -301,6 +315,14 @@ export const TaliAddMenu = ({
       setQuery((v) => v + e.key);
       filterRef.current?.focus();
     }
+  };
+
+  // The picker opens on the press itself (browsers want a user gesture), then
+  // the menu closes.
+  const pick = () => {
+    if (!upload || upload.full) return;
+    upload.onPick();
+    onClose('none');
   };
 
   const more = () => {
@@ -611,6 +633,42 @@ export const TaliAddMenu = ({
         </p>
       )}
       <div className="min-h-0 overflow-y-auto">{body}</div>
+      {upload && (
+        <>
+          <hr className="mx-1 my-1.5 shrink-0 border-0 border-t border-border" />
+          <button
+            type="button"
+            data-nav=""
+            tabIndex={current === 'import' ? 0 : -1}
+            aria-disabled={upload.full || undefined}
+            onClick={pick}
+            onFocus={() => setFocused('import')}
+            className={`${rowClass} shrink-0`}
+          >
+            <Icon
+              icon="upload-file"
+              size="sm"
+              color="inherit"
+              className={`h-4.5 w-4.5 shrink-0 ${upload.full ? 'text-text-disabled' : 'text-icon'}`}
+            />
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span
+                className={`text-body-m ${upload.full ? 'text-text-disabled' : 'text-text'}`}
+              >
+                {t('chat.attach.import')}
+              </span>
+              {/* The reason stays readable while the row is dimmed. */}
+              <span className="mt-px text-body-s text-text-weaker">
+                {t(
+                  upload.full
+                    ? 'chat.attach.importFull'
+                    : 'chat.attach.importMeta',
+                )}
+              </span>
+            </span>
+          </button>
+        </>
+      )}
     </div>
   );
 };

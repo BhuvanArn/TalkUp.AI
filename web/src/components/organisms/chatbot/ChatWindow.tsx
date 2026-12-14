@@ -4,6 +4,10 @@ import { TALI_NAME, TaliAvatar } from '@/components/atoms/tali-avatar';
 import { ChatMessage } from '@/components/molecules/chatbot/ChatMessage';
 import { TaliAddMenu } from '@/components/organisms/tali/TaliAddMenu';
 import { TaliAssistantMessage } from '@/components/organisms/tali/TaliAssistantMessage';
+import {
+  TaliPendingTiles,
+  TaliSentTiles,
+} from '@/components/organisms/tali/TaliAttachmentTile';
 import { TaliComposer } from '@/components/organisms/tali/TaliComposer';
 import {
   type TaliChip,
@@ -12,13 +16,16 @@ import {
 import { TaliConversationList } from '@/components/organisms/tali/TaliConversationList';
 import { TaliResume } from '@/components/organisms/tali/TaliResume';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import type { TaliPendingFile } from '@/hooks/tali/useTaliAttachments';
 import {
   type TaliNotice,
   isLocalTaliMessage,
 } from '@/hooks/tali/useTaliStream';
 import type { TaliWelcome } from '@/hooks/ui/useTaliWelcome';
+import { TALI_ATTACHMENT_ACCEPT } from '@/services/tali/attachments';
 import { taliErrorKey } from '@/services/tali/errors';
 import type {
+  TaliAttachment,
   TaliContextItem,
   TaliContextSource,
   TaliMessage,
@@ -55,6 +62,12 @@ import { useTranslation } from 'react-i18next';
  * back, and « Tout l'historique » opens the history in place of the
  * conversation. An answer goes on while another conversation is on screen;
  * sending waits for it everywhere, and Stop shows where it is written.
+ *
+ * Files (lot 5, piste A of `tali-pieces-jointes`): « Importer un fichier » in
+ * « Ajouter », a file dropped anywhere on the panel, or pasted in the field.
+ * Each one is a tile in the card until it is sent, then above its question.
+ * Sending waits while one is read. « Tali lit » shows the files of the
+ * earlier questions, which Tali can read again.
  */
 
 /** Where Tali is in its conversations, and how to move between them. */
@@ -128,7 +141,37 @@ interface ChatWindowProps {
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
   /** Conversations: the welcome, one conversation, or the history */
   nav: TaliNavigation;
+  /** The files of the message being written (useTaliAttachments) */
+  files: {
+    pending: TaliPendingFile[];
+    /** Files left out of the last pick, past three */
+    ignored: number;
+    /** A file is still uploading or being read: sending waits */
+    reading: boolean;
+    /** Three files wait: « Importer un fichier » is dimmed */
+    full: boolean;
+    onAdd: (files: File[]) => void;
+    onRemove: (key: string) => void;
+  };
 }
+
+/** Files of the earlier questions Tali is told about, at most (§16, lot 5). */
+const KEPT_MAX = 10;
+
+/**
+ * The files of a conversation's questions, the most recent ten, oldest
+ * first: the ones Tali can read again.
+ */
+const keptFiles = (messages: TaliMessage[]): TaliAttachment[] => {
+  const all = messages.flatMap((m) =>
+    m.role === 'user' ? (m.attachments ?? []) : [],
+  );
+  return all.slice(-KEPT_MAX);
+};
+
+/** A drag that carries files, not text or a link. */
+const carriesFiles = (e: React.DragEvent) =>
+  Array.from(e.dataTransfer?.types ?? []).includes('Files');
 
 const Welcome = ({
   welcome,
@@ -213,6 +256,7 @@ export const ChatWindow = ({
   notice,
   inputRef,
   nav,
+  files,
 }: ChatWindowProps) => {
   const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
@@ -242,6 +286,12 @@ export const ChatWindow = ({
   const menuId = useId();
   // Says why sending waits, past the limit of « Tali lit ».
   const overId = useId();
+  // Says why sending waits while a file is read.
+  const readingId = useId();
+  const pickerRef = useRef<HTMLInputElement>(null);
+  // A drag of files over the panel: entering and leaving its children counts
+  // too, so the drop zone shows while the count is above zero.
+  const [dragDepth, setDragDepth] = useState(0);
   const closeAdd = useCallback(
     (focus: 'trigger' | 'field' | 'none') => {
       setAddOpen(false);
@@ -299,9 +349,59 @@ export const ChatWindow = ({
   // Tali looks at what it is busy with: the text it writes, or the field once
   // a question waits there.
   const gaze = isStreaming ? 'text' : inputValue.trim() ? 'field' : 'person';
+  const kept = keptFiles(messages);
+
+  // Files land in the card from anywhere on the panel, not in the history.
+  const dropHandlers = historyOpen
+    ? {}
+    : {
+        onDragEnter: (e: React.DragEvent) => {
+          if (!carriesFiles(e)) return;
+          e.preventDefault();
+          setDragDepth((d) => d + 1);
+        },
+        onDragOver: (e: React.DragEvent) => {
+          if (!carriesFiles(e)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        },
+        onDragLeave: (e: React.DragEvent) => {
+          if (!carriesFiles(e)) return;
+          setDragDepth((d) => Math.max(0, d - 1));
+        },
+        onDrop: (e: React.DragEvent) => {
+          if (!carriesFiles(e)) return;
+          e.preventDefault();
+          setDragDepth(0);
+          files.onAdd(Array.from(e.dataTransfer.files));
+          fieldRef.current?.focus();
+        },
+      };
 
   return (
-    <div className="flex h-full flex-col">
+    // Dropping a file is a pointer gesture; « Importer un fichier » in
+    // « Ajouter » does the same from the keyboard.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- drag and drop only, see above.
+    <div className="relative flex h-full flex-col" {...dropHandlers}>
+      {dragDepth > 0 && !historyOpen && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-accent bg-surface-sidebar/95 p-6 text-center"
+        >
+          <Icon
+            icon="upload-file"
+            size="xl"
+            color="inherit"
+            className="text-accent"
+          />
+          <p className="font-display text-body-l font-semibold text-text">
+            {t('chat.attach.drop')}
+          </p>
+          <p className="text-body-s text-text-weaker">
+            {t('chat.attach.dropMeta')}
+          </p>
+        </div>
+      )}
       {historyOpen ? (
         <>
           <div className="flex h-14 shrink-0 items-center gap-2 pr-2 pl-2">
@@ -418,11 +518,18 @@ export const ChatWindow = ({
               >
                 {entries.map(({ message: msg, reads }) =>
                   msg.role === 'user' ? (
-                    <ChatMessage
+                    <div
                       key={msg.localKey ?? msg.messageId}
-                      message={msg.content}
-                      timestamp={formatTime(msg.createdAt, intlLocale)}
-                    />
+                      className="flex flex-col items-end gap-1.5"
+                    >
+                      {!!msg.attachments?.length && (
+                        <TaliSentTiles attachments={msg.attachments} />
+                      )}
+                      <ChatMessage
+                        message={msg.content}
+                        timestamp={formatTime(msg.createdAt, intlLocale)}
+                      />
+                    </div>
                   ) : (
                     <TaliAssistantMessage
                       key={msg.localKey ?? msg.messageId}
@@ -484,10 +591,35 @@ export const ChatWindow = ({
                 onToggle={sources.onToggle}
                 onClose={closeAdd}
                 triggerRef={addRef}
+                upload={{
+                  full: files.full,
+                  onPick: () => pickerRef.current?.click(),
+                }}
               />
+            )}
+            <input
+              ref={pickerRef}
+              type="file"
+              multiple
+              accept={TALI_ATTACHMENT_ACCEPT}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="sr-only"
+              onChange={(e) => {
+                files.onAdd(Array.from(e.target.files ?? []));
+                // The same file can be picked again after it was removed.
+                e.target.value = '';
+                fieldRef.current?.focus();
+              }}
+            />
+            {files.reading && (
+              <span id={readingId} className="sr-only">
+                {t('chat.attach.waiting')}
+              </span>
             )}
             <TaliContextRow
               chips={chips}
+              kept={kept}
               onRemove={onRemoveChip}
               notice={
                 sources.over
@@ -505,8 +637,22 @@ export const ChatWindow = ({
               // Sending also waits for the conversation to load.
               isLoading={isStreaming || nav.loading || nav.loadFailed}
               onStop={stopHere ? onStop : undefined}
-              blockedBy={sources.over ? overId : undefined}
+              blockedBy={
+                sources.over ? overId : files.reading ? readingId : undefined
+              }
               inputRef={fieldRef}
+              files={
+                <TaliPendingTiles
+                  files={files.pending}
+                  ignored={files.ignored}
+                  onRemove={(key) => {
+                    files.onRemove(key);
+                    // The tile's button goes with it: back to the field.
+                    fieldRef.current?.focus();
+                  }}
+                />
+              }
+              onPasteFiles={files.onAdd}
               add={{
                 open: addOpen,
                 onToggle: () => setAddOpen((o) => !o),

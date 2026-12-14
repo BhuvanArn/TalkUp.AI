@@ -6,6 +6,7 @@ import {
   streamTali,
 } from '@/services/tali/stream';
 import type {
+  TaliAttachment,
   TaliContextItem,
   TaliConversation,
   TaliErrorCode,
@@ -258,7 +259,11 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
   );
 
   const send = useCallback(
-    async (text: string, context: TaliContextItem[]): Promise<boolean> => {
+    async (
+      text: string,
+      context: TaliContextItem[],
+      attachments: TaliAttachment[] = [],
+    ): Promise<boolean> => {
       if (busyRef.current) return false;
       busyRef.current = true;
       setStreamingId(conversationId ?? '');
@@ -294,6 +299,7 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
           status: 'complete',
           createdAt: now,
           ...(context.length ? { context } : {}),
+          ...(attachments.length ? { attachments } : {}),
         };
         const answer: TaliMessage = {
           messageId: nextLocalId('assistant'),
@@ -312,7 +318,13 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
           id,
           {
             action: 'messages',
-            body: { message: text, ...(context.length ? { context } : {}) },
+            body: {
+              message: text,
+              ...(context.length ? { context } : {}),
+              ...(attachments.length
+                ? { attachmentIds: attachments.map((a) => a.attachmentId) }
+                : {}),
+            },
           },
           { user: user.messageId, answer: answer.messageId },
         );

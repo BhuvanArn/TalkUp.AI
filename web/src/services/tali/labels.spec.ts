@@ -28,6 +28,30 @@ const tool = (
 });
 
 describe('taliToolLabel', () => {
+  it('names a file read again by its name, or any file without it', () => {
+    expect(
+      taliToolLabel('tali.tool.readAttachment', { name: 'Grille.pdf' }),
+    ).toEqual({ id: 'readAttachment', params: { name: 'Grille.pdf' } });
+    expect(taliToolLabel('tali.tool.readAttachment')).toEqual({
+      id: 'readAttachmentAny',
+      params: {},
+    });
+    expect(
+      i18next.t('app:chat.tools.readAttachment.reading', {
+        name: 'Grille.pdf',
+      }),
+    ).toBe('Reading the file “Grille.pdf”…');
+  });
+
+  it('names two files read apart', () => {
+    const { read } = taliReads([
+      tool('tali.tool.readAttachment', { name: 'a.pdf' }),
+      tool('tali.tool.readAttachment', { name: 'b.png' }),
+      tool('tali.tool.readAttachment', { name: 'a.pdf' }),
+    ]);
+    expect(read.map((r) => r.params.name)).toEqual(['a.pdf', 'b.png']);
+  });
+
   it('maps each tool key of the server to its web label', () => {
     expect(taliToolLabel('tali.tool.listApplications')).toEqual({
       id: 'listApplications',
