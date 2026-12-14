@@ -270,3 +270,100 @@ describe('useInterviewSession for the interview room', () => {
     expect(localStorageMock.store.has('currentInterviewID')).toBe(false);
   });
 });
+
+describe('useInterviewSession leaving the queue', () => {
+  const callbacks = { onConnect: vi.fn(), onDisconnect: vi.fn() };
+  const queued = { sessionStatus: 'queued', queuePosition: 2 };
+  const ready = { sessionStatus: 'ready', entrypoint: 'ws://x' };
+  const wait = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  beforeEach(() => {
+    localStorageMock.store.clear();
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    mockCancelInterview.mockResolvedValue(undefined);
+    mockUpdateInterview.mockResolvedValue(undefined);
+    mockGetInterviewSession.mockResolvedValue(queued);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('dismisses the queue toast when a queued start is left', async () => {
+    mockCreateInterview.mockResolvedValue({
+      interviewID: 'q-1',
+      status: 'queued',
+      queuePosition: 2,
+    });
+    const { result } = renderHook(() =>
+      useInterviewSession({ ...callbacks, restore: false }),
+    );
+
+    act(() => void result.current.handleStreamToggle(true));
+    await wait();
+    await act(() => result.current.handleStreamToggle(false));
+
+    expect(toast.dismiss).toHaveBeenCalledWith('sim-queue');
+    expect(mockCancelInterview).toHaveBeenCalledWith('q-1');
+    await wait(5000);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('says nothing when a resumed queue is left', async () => {
+    localStorageMock.store.set('currentInterviewID', 'q-1');
+    const { result } = renderHook(() => useInterviewSession(callbacks));
+    await wait();
+
+    await act(() => result.current.handleStreamToggle(false));
+    await wait(5000);
+
+    expect(toast.dismiss).toHaveBeenCalledWith('sim-queue');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('does not connect when the last poll answers after leaving', async () => {
+    let answer: (value: unknown) => void = () => {};
+    mockCreateInterview.mockResolvedValue({
+      interviewID: 'q-1',
+      status: 'queued',
+      queuePosition: 1,
+    });
+    mockGetInterviewSession.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { result } = renderHook(() =>
+      useInterviewSession({ ...callbacks, restore: false }),
+    );
+
+    act(() => void result.current.handleStreamToggle(true));
+    await wait();
+    await act(() => result.current.handleStreamToggle(false));
+    answer(ready);
+    await wait();
+
+    expect(callbacks.onConnect).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(mockUpdateInterview).not.toHaveBeenCalled();
+  });
+
+  it('cancels an interview left before it was looked up', async () => {
+    let answer: (value: unknown) => void = () => {};
+    localStorageMock.store.set('currentInterviewID', 'q-1');
+    mockGetInterviewSession.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { result } = renderHook(() => useInterviewSession(callbacks));
+
+    await act(() => result.current.handleStreamToggle(false));
+    answer(queued);
+    await wait();
+
+    expect(mockCancelInterview).toHaveBeenCalledWith('q-1');
+    expect(toast.loading).not.toHaveBeenCalled();
+  });
+});

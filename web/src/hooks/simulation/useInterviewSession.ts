@@ -159,6 +159,8 @@ export function useInterviewSession({
   const queueAbortRef = useRef<AbortController | null>(null);
   /** The user left while the interview was still starting. */
   const endRequestedRef = useRef(false);
+  /** The stored interview is being looked up: it may still be queued. */
+  const isLookingUpRef = useRef(false);
   const isQueuedRef = useRef(false);
   isQueuedRef.current = isQueued;
   const onSessionUnavailableRef = useRef(onSessionUnavailable);
@@ -180,7 +182,14 @@ export function useInterviewSession({
       if (!savedInterviewID) return;
 
       try {
-        const session = await getInterviewSession(savedInterviewID);
+        isLookingUpRef.current = true;
+        const session = await getInterviewSession(savedInterviewID).finally(
+          () => {
+            isLookingUpRef.current = false;
+          },
+        );
+        // Left during the lookup: the ending path has cleaned up.
+        if (endRequestedRef.current) return;
 
         if (session.sessionStatus === 'ended') {
           clearInterviewStorage();
@@ -199,15 +208,18 @@ export function useInterviewSession({
 
           queueAbortRef.current?.abort();
           queueAbortRef.current = new AbortController();
+          const { signal } = queueAbortRef.current;
 
           const entrypoint = await waitForReadyEntrypoint(
             savedInterviewID,
-            queueAbortRef.current.signal,
+            signal,
             ({ queuePosition, estimatedWaitSec }) => {
               setQueuePosition(queuePosition);
               setEstimatedWaitSec(estimatedWaitSec);
             },
           );
+          // The last poll can answer after the wait was abandoned.
+          if (signal.aborted) return;
 
           toast.dismiss('sim-queue');
           setIsQueued(false);
@@ -243,6 +255,8 @@ export function useInterviewSession({
 
         toast.success(i18next.t('app:simulations.toasts.resumed'));
       } catch (error) {
+        // Leaving aborts the queue wait: the ending path has cleaned up.
+        if (endRequestedRef.current) return;
         console.warn('Failed to restore simulation session:', error);
 
         if (isTerminalSessionRestoreError(error)) {
@@ -275,6 +289,7 @@ export function useInterviewSession({
   useEffect(() => {
     return () => {
       queueAbortRef.current?.abort();
+      toast.dismiss('sim-queue');
     };
   }, []);
 
@@ -353,15 +368,18 @@ export function useInterviewSession({
 
             queueAbortRef.current?.abort();
             queueAbortRef.current = new AbortController();
+            const { signal } = queueAbortRef.current;
 
             entrypoint = await waitForReadyEntrypoint(
               created.interviewID,
-              queueAbortRef.current.signal,
+              signal,
               ({ queuePosition, estimatedWaitSec }) => {
                 setQueuePosition(queuePosition);
                 setEstimatedWaitSec(estimatedWaitSec);
               },
             );
+            // The last poll can answer after the wait was abandoned.
+            if (signal.aborted) return;
 
             toast.dismiss('sim-queue');
             setIsQueued(false);
@@ -406,6 +424,7 @@ export function useInterviewSession({
         const interviewId = localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID);
         endRequestedRef.current = true;
         queueAbortRef.current?.abort();
+        toast.dismiss('sim-queue');
 
         try {
           onBeforeDisconnect?.();
@@ -417,7 +436,9 @@ export function useInterviewSession({
         if (interviewId) {
           try {
             // A queued interview never ran: release its place instead.
-            if (isQueuedRef.current) await cancelInterview(interviewId);
+            // Cancelling also covers one not looked up yet, maybe queued.
+            if (isQueuedRef.current || isLookingUpRef.current)
+              await cancelInterview(interviewId);
             else await updateInterview(interviewId, { status: 'completed' });
             clearInterviewStorage();
           } catch (error) {
