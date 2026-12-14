@@ -9,7 +9,11 @@ import {
 
 import { TALI_FILE_ERROR } from "./tali-attachment-reader";
 
-/** What Multer says, through Nest, when a request holds more files than allowed. */
+/**
+ * What Multer says, through Nest, when a request holds more files than allowed.
+ * Nest drops Multer's error code and keeps only this text: a Multer upgrade
+ * that rewords it would turn `file.too_many` into a plain 400 (the spec says so).
+ */
 const TOO_MANY_FILES = "Too many files";
 
 /**

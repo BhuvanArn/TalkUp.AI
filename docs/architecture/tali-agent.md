@@ -9,9 +9,9 @@ Les routes ci-dessous sont écrites sans le préfixe global : la route réelle e
 | # | Sujet | Décision | Statut |
 |---|-------|----------|--------|
 | D1 | Fenêtre | Piste B (« Tali lit », « Ajouter », réponses structurées) avec la carte de A (« + », Arrêter, Copier, Réessayer) | Validé (Bhuvan, 2026-12-09) |
-| D2 | Limites des fichiers | PDF, DOCX, PNG, JPG, WEBP ; 10 Mo par fichier ; 3 fichiers par message ; 20 pages par PDF | Validé |
+| D2 | Limites des fichiers | PDF, PNG, JPG, WEBP ; 10 Mo par fichier ; 3 fichiers par message ; 20 pages par PDF ; une image de 50 mégapixels au plus. Le DOCX passe dans #254 | Validé (Bhuvan, 2026-12-14) |
 | D3 | Images | Un appel séparé, sans contexte, qui ne fait que décrire l'image ; la description entre dans le contexte de Tali | Validé, modèle à ajuster (D4) |
-| D4 | Modèle de vision | `gpt-oss-120b` (modèle du chat) ne lit pas les images. Un modèle de vision Groq réglable par `GROQ_VISION_MODEL`, choisi dans la liste à jour de [console.groq.com/docs/vision](https://console.groq.com/docs/vision) | Proposé |
+| D4 | Modèle de vision | `gpt-oss-120b` (modèle du chat) ne lit pas les images. Un modèle de vision Groq réglable par `GROQ_VISION_MODEL`, choisi dans la liste à jour de [console.groq.com/docs/vision](https://console.groq.com/docs/vision) : `qwen/qwen3.8-27b`, avec l'OCR local en repli (§16, lot 5) | Validé (Bhuvan, 2026-12-14) |
 | D5 | Conversations | Enregistrées côté serveur, historique visible, « Nouvelle conversation » | Validé |
 | D6 | Durée de conservation | 30 jours après la dernière activité d'une conversation ; 24 h après sa création pour une conversation restée sans message ; suppression à la main d'une conversation ou de tout l'historique | Validé |
 | D7 | Où vit la boucle d'agent | `server/`, nouveau module `tali`. `ai/llm-core` ne contient qu'un script de fine-tuning : rien à y toucher | Proposé |
@@ -403,12 +403,13 @@ Délai total : 30 s par fichier.
 
 | Code | Cas | Clé i18n |
 |------|-----|----------|
-| `file.too_large` | > 10 Mo | `tali.attach.error.tooLarge` |
-| `file.too_many` | > 3 fichiers | `tali.attach.error.tooMany` |
-| `file.type_unsupported` | signature inconnue | `tali.attach.error.type` |
-| `pdf.too_many_pages` | > 20 pages | `tali.attach.error.pages` |
-| `file.unreadable` | rien d'extrait, erreur d'analyse, délai | `tali.attach.error.unreadable` |
-| `image.unreadable` | modèle de vision en échec ou absent | `tali.attach.error.image` |
+| `file.too_large` | > 10 Mo | `chat.attach.error.tooLarge` |
+| `file.too_many` | > 3 fichiers | `chat.attach.error.tooMany` |
+| `file.type_unsupported` | signature inconnue | `chat.attach.error.type` |
+| `pdf.too_many_pages` | > 20 pages | `chat.attach.error.pages` |
+| `file.unreadable` | rien d'extrait, erreur d'analyse, délai | `chat.attach.error.unreadable` |
+| `image.unreadable` | ni le modèle de vision ni l'OCR n'ont rien lu | `chat.attach.error.image` |
+| `image.too_large` | plus de 50 millions de pixels, d'après l'en-tête | `chat.attach.error.imageSize` |
 
 **Anti-virus** : pas de ClamAV au départ. Le fichier n'est jamais gardé ni servi à quelqu'un ; seules des bibliothèques d'analyse le lisent, et une image réencodée part chez Groq. À revoir si on garde un jour les fichiers bruts.
 
@@ -493,7 +494,7 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 | 2b | `237-feat-tali-stream` | Serveur : `messages` et `regenerate` en SSE sans outils, contexte par éléments (§5, tous les `kind`), lectures sans effet de bord, `InterviewReadService`, verrou, budget, arrêt propre, Bruno | 2a |
 | 3 | `237-feat-tali-streaming-web` | Web : passage à `/tali`, flux, Arrêter, Copier, Réessayer, Markdown, historique et « Nouvelle conversation », `refreshSession` partagé ; retrait de `/ai/chat` (serveur, web, Bruno) | 1, 2b |
 | 4 | `237-feat-tali-read-tools` | Serveur : outils en lecture, boucle d'agent, `context-sources`. Web : menu « Ajouter », statut des outils | 3 |
-| 5 | `237-feat-tali-attachments` | Serveur et web : `tali_attachment`, import (PDF, DOCX, images), tuiles, erreurs ; ZDR activée | 4 |
+| 5 | `237-feat-tali-attachments` | Serveur et web : `tali_attachment`, import (PDF, images), tuiles, erreurs, outil `read_attachment` ; ZDR activée | 4 |
 | 6 | `237-feat-tali-cards` | Cartes `cv_match`, `question_list`, `checklist` | 4 (5 pour `cv_match` sur un fichier) |
 | 7 | à ouvrir | Écritures, reçus d'action, journal (§10) | 6 |
 
@@ -596,5 +597,8 @@ Corrections après le smoke de la PR #252 sur le vrai modèle (`openai/gpt-oss-1
 - **Erreurs de la requête entière** : 413 `file.too_large` (un fichier au-delà de 10 Mo, coupé par Multer), 400 `file.too_many` (plus de 3 fichiers), 400 sans code (aucun fichier, ou un autre champ) : `TaliUploadFilter`.
 - **Liaison au message** : `attachmentIds` est lié avant l'enregistrement du message, en une seule mise à jour conditionnelle (fichiers de l'utilisatrice, pas encore envoyés). S'il en manque un, aucun n'est lié et le message répond 404 avec un nouveau code, `tali.attachment_not_found` : `tali.not_found` dit au web que la conversation n'existe plus, et il la quitterait. Si l'enregistrement du message échoue ensuite, les fichiers redeviennent « non envoyés ». Le Réessayer retrouve les fichiers par l'identifiant du message `user`, sans rien de plus.
 - **Suppression** : `DELETE /tali/attachments/:id` ne retire qu'un fichier pas encore envoyé (404 `tali.attachment_not_found` sinon) ; un fichier envoyé part avec sa conversation (`CASCADE`). `DELETE /tali/history` supprime aussi les fichiers jamais envoyés. Le cron les supprime 24 h après leur envoi au serveur, par lots de 500, la condition vérifiée de nouveau au moment de supprimer.
-- **Nom du fichier** : Multer lit le nom en Latin-1 ; il est relu en UTF-8 quand c'est valide, puis privé de son chemin et des caractères de contrôle, et coupé à 255 caractères.
+- **Nom du fichier** : Multer lit le nom en Latin-1 ; il est relu en UTF-8 quand c'est valide, puis privé de son chemin, des caractères de contrôle et des marques invisibles (sens d'écriture, largeur nulle), et coupé à 255 caractères.
+- **Image trop grande** : la taille d'une image est lue dans son en-tête (PNG, JPEG, WEBP) avant de la décoder, qui réserverait 4 octets par pixel ; au-delà de 50 millions de pixels, elle est refusée (`image.too_large`). Un fichier de quelques Mo peut déclarer une image de plusieurs Go.
+- **Délai d'un PDF** : à la fin des 30 s, la lecture du texte s'arrête à la page suivante au lieu de continuer sans personne pour l'attendre.
+- **Conservation zéro chez Groq** (ZDR) : activée par Bhuvan sur le compte (2026-12-14), avant l'envoi d'images au modèle de vision.
 - **`GET /tali/conversations/:id`** : un message `user` porte `attachments` quand des fichiers lui ont été joints.
