@@ -3,10 +3,13 @@ import type { user_cv } from "@entities/userCV.entity";
 
 import {
   applicationLabel,
+  companyOf,
   formatApplicationContext,
   formatApplicationsListContext,
   formatOfferContext,
   formatProfileCvContext,
+  jobTitleOf,
+  labelCompanyOf,
   TALI_APPLICATION_CONTEXT_CHARS,
 } from "./tali-context.formatters";
 
@@ -81,6 +84,41 @@ describe("Tali context formatters", () => {
       ).toBe("PM — Alan");
       expect(applicationLabel({ company_name: "Alan" })).toBe("Alan");
       expect(applicationLabel({})).toBe("");
+    });
+
+    it("counts an empty name as missing, as the other readers do", () => {
+      expect(
+        applicationLabel({
+          job_title: "",
+          company_name: "",
+          offer_details: { job_title: "PM", company_name: "Alan" },
+        }),
+      ).toBe("PM — Alan");
+    });
+  });
+
+  describe("companyOf, jobTitleOf, labelCompanyOf", () => {
+    it("read the stored name, then the offer's, an empty one as missing", () => {
+      const offer = { company_name: "Alan SA", job_title: "PM" };
+      expect(companyOf({ company_name: "Alan", offer_details: offer })).toBe(
+        "Alan",
+      );
+      expect(companyOf({ company_name: "", offer_details: offer })).toBe(
+        "Alan SA",
+      );
+      expect(companyOf({ company_name: null, offer_details: null })).toBe(
+        undefined,
+      );
+      expect(jobTitleOf({ job_title: "", offer_details: offer })).toBe("PM");
+      expect(jobTitleOf({ job_title: "" })).toBeUndefined();
+    });
+
+    it("label an application by its company, else by its job", () => {
+      expect(labelCompanyOf({ company_name: "Alan", job_title: "PM" })).toBe(
+        "Alan",
+      );
+      expect(labelCompanyOf({ company_name: "", job_title: "PM" })).toBe("PM");
+      expect(labelCompanyOf({})).toBeUndefined();
     });
   });
 

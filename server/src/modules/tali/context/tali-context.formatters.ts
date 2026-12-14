@@ -13,21 +13,37 @@ import { buildSimulationContextFromApplication } from "../../simulation/simulati
 /** An application carries the offer, the CV and the roadmap: a larger cap. */
 export const TALI_APPLICATION_CONTEXT_CHARS = 8000;
 
-/** "Product Manager — Qonto", or what is known of it. */
-export const applicationLabel = (app: {
+/**
+ * The company of an application, as stored or as read in its offer. An empty
+ * string counts as missing, here and in `jobTitleOf`.
+ */
+export const companyOf = (app: {
   company_name?: string | null;
+  offer_details?: { company_name?: string | null } | null;
+}): string | undefined =>
+  app.company_name || app.offer_details?.company_name || undefined;
+
+/** The job title of an application, as stored or as read in its offer. */
+export const jobTitleOf = (app: {
   job_title?: string | null;
-  offer_details?: {
-    company_name?: string | null;
-    job_title?: string | null;
-  } | null;
-}): string =>
-  [
-    app.job_title ?? app.offer_details?.job_title,
-    app.company_name ?? app.offer_details?.company_name,
-  ]
-    .filter(Boolean)
-    .join(" — ");
+  offer_details?: { job_title?: string | null } | null;
+}): string | undefined =>
+  app.job_title || app.offer_details?.job_title || undefined;
+
+/** What `companyOf` and `jobTitleOf` read of an application. */
+export type ApplicationNames = Parameters<typeof companyOf>[0] &
+  Parameters<typeof jobTitleOf>[0];
+
+/**
+ * What a label calls an application: its company or, when the company is not
+ * known, its job title. Undefined when neither is.
+ */
+export const labelCompanyOf = (app: ApplicationNames): string | undefined =>
+  companyOf(app) ?? jobTitleOf(app);
+
+/** "Product Manager — Qonto", or what is known of it. */
+export const applicationLabel = (app: ApplicationNames): string =>
+  [jobTitleOf(app), companyOf(app)].filter(Boolean).join(" — ");
 
 /**
  * The roadmap — only when it already exists — then the job, the offer and the

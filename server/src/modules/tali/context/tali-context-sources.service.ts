@@ -11,8 +11,12 @@ import {
   ContextSourcesDto,
   TaliContextSourceKind,
 } from "../dto/contextSource.dto";
-import { companyOf, jobTitleOf, labelCompanyOf } from "./tali-context.service";
-import { formatProfileCvContext } from "./tali-context.formatters";
+import {
+  companyOf,
+  formatProfileCvContext,
+  jobTitleOf,
+  labelCompanyOf,
+} from "./tali-context.formatters";
 
 /** Rows of a page of the “Add” menu, at most. */
 export const TALI_CONTEXT_SOURCES_PAGE_SIZE = 20;
