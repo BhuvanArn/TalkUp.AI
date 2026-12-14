@@ -1,5 +1,5 @@
 import { changeLanguage } from '@/i18n';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import toast from 'react-hot-toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 const mockHandleStreamToggle = vi.fn();
+const transcriptHolder = vi.hoisted(() => ({ complete: true }));
 
 // Stable objects: the effects under test only re-run when these change
 // identity, so any extra run after a language switch would come from `t`.
@@ -21,7 +22,28 @@ const transcript = {
 const errorPacket = { type: 'error', text: 'Transcription failed' };
 const analysis = { latest: null, aggregate: null, history: [] };
 
+const blocker = vi.hoisted(() => ({
+  status: 'idle',
+  proceed: vi.fn(),
+  reset: vi.fn(),
+  options: null as null | {
+    shouldBlockFn: (args: {
+      current: { pathname: string };
+      next: { pathname: string };
+    }) => boolean;
+    enableBeforeUnload: () => boolean;
+  },
+}));
+
+vi.mock('@tanstack/react-router', () => ({
+  useBlocker: (options: NonNullable<typeof blocker.options>) => {
+    blocker.options = options;
+    return blocker;
+  },
+}));
+
 vi.mock('@/hooks/simulation', () => ({
+  useTimeLeft: () => 900,
   useSimulationWebSocket: () => ({
     sendMessage: vi.fn(),
     sendJsonMessage: vi.fn(),
@@ -35,7 +57,7 @@ vi.mock('@/hooks/simulation', () => ({
   }),
   useAudioPlayback: () => ({
     isAiSpeaking: false,
-    simulationComplete: true,
+    simulationComplete: transcriptHolder.complete,
     transcript,
     speechTurn: null,
   }),
@@ -71,6 +93,23 @@ vi.mock('@/components/molecules/notes-editor/notes-editor', () => ({
   default: () => null,
 }));
 
+const renderWorkspace = () =>
+  render(
+    <SimulationWorkspace
+      call={{
+        applicationId: null,
+        personaId: 'sophie-martin',
+        cameraOn: false,
+        startedAt: null,
+        phase: 'presentation',
+        answers: 0,
+      }}
+      title="Practice interview"
+      onExit={vi.fn()}
+      onAbort={vi.fn()}
+    />,
+  );
+
 describe('SimulationWorkspace', () => {
   afterEach(async () => {
     await act(() => i18next.changeLanguage('en'));
@@ -79,7 +118,7 @@ describe('SimulationWorkspace', () => {
   });
 
   it('does not replay the last turn or the toasts on a language switch', async () => {
-    render(<SimulationWorkspace />);
+    renderWorkspace();
 
     expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
     expect(screen.getByText('You')).toBeInTheDocument();
@@ -95,7 +134,7 @@ describe('SimulationWorkspace', () => {
 
     // The UI follows the new language…
     expect(screen.getByText('Vous')).toBeInTheDocument();
-    expect(screen.getByText('IA')).toBeInTheDocument();
+    expect(screen.getByText('Sophie Martin')).toBeInTheDocument();
     // …but the turn pair is not appended again and nothing fires twice.
     expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
     expect(screen.getAllByText('What was the hardest part?')).toHaveLength(1);
@@ -106,7 +145,7 @@ describe('SimulationWorkspace', () => {
 
   it('translates the end-of-interview toast in the active language', async () => {
     await act(() => changeLanguage('fr'));
-    render(<SimulationWorkspace />);
+    renderWorkspace();
 
     // The French value has a no-break space before "!", so compare with it.
     expect(toast.success).toHaveBeenCalledWith(
@@ -115,5 +154,34 @@ describe('SimulationWorkspace', () => {
     expect(toast.success).toHaveBeenCalledWith(
       expect.stringMatching(/^Entretien terminé\./),
     );
+  });
+
+  it('asks before a navigation leaves a live call, and ends it on leave', async () => {
+    transcriptHolder.complete = false;
+    blocker.status = 'blocked';
+    renderWorkspace();
+
+    const room = '/simulations';
+    const blocks = (pathname: string) =>
+      blocker.options?.shouldBlockFn({
+        current: { pathname: room },
+        next: { pathname },
+      });
+    expect(blocks('/applications')).toBe(true);
+    expect(blocks(room)).toBe(false);
+    expect(blocks('/login')).toBe(false);
+    expect(blocker.options?.enableBeforeUnload()).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep going' }));
+    expect(blocker.reset).toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Leave the interview' }),
+      );
+    });
+    expect(mockHandleStreamToggle).toHaveBeenCalledWith(false);
+    expect(blocker.proceed).toHaveBeenCalled();
+    expect(blocks('/applications')).toBe(false);
   });
 });

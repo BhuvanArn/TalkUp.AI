@@ -441,4 +441,18 @@ describe('RootComponent in French', () => {
       'Chargement',
     );
   });
+
+  it.each(['/simulations', '/applications/a1/simulations'])(
+    'gives the whole window to the interview on %s: no nav, no Tali',
+    (pathname) => {
+      routerStateMock.mockReturnValue({
+        matches: [{ status: 'success' }],
+        location: { pathname },
+      });
+      render(<RootComponent />);
+      expect(screen.getByTestId('outlet')).toBeInTheDocument();
+      expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('tali-panel')).not.toBeInTheDocument();
+    },
+  );
 });

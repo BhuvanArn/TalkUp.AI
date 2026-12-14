@@ -196,3 +196,77 @@ describe('useInterviewSession restore', () => {
     expect(onSessionEnd).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useInterviewSession for the interview room', () => {
+  const callbacks = { onConnect: vi.fn(), onDisconnect: vi.fn() };
+
+  beforeEach(() => {
+    localStorageMock.store.clear();
+    vi.clearAllMocks();
+    mockHeartbeatInterview.mockResolvedValue(undefined);
+  });
+
+  it('leaves the stored interview alone for a new one', async () => {
+    localStorageMock.store.set('currentInterviewID', 'old');
+    renderHook(() => useInterviewSession({ ...callbacks, restore: false }));
+
+    await act(async () => {});
+
+    expect(mockGetInterviewSession).not.toHaveBeenCalled();
+  });
+
+  it('says so when the stored interview has ended', async () => {
+    localStorageMock.store.set('currentInterviewID', 'old');
+    mockGetInterviewSession.mockResolvedValue({ sessionStatus: 'ended' });
+    const onSessionUnavailable = vi.fn();
+
+    renderHook(() =>
+      useInterviewSession({ ...callbacks, onSessionUnavailable }),
+    );
+
+    await waitFor(() => expect(onSessionUnavailable).toHaveBeenCalledOnce());
+  });
+
+  it('says so when the interview cannot be started', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockCreateInterview.mockRejectedValue(new Error('boom'));
+    const onSessionUnavailable = vi.fn();
+    const { result } = renderHook(() =>
+      useInterviewSession({
+        ...callbacks,
+        restore: false,
+        onSessionUnavailable,
+      }),
+    );
+
+    await act(() => result.current.handleStreamToggle(true));
+
+    expect(onSessionUnavailable).toHaveBeenCalledOnce();
+  });
+
+  it('cancels an interview created after the user left', async () => {
+    let create: (value: unknown) => void = () => {};
+    mockCreateInterview.mockReturnValue(
+      new Promise((resolve) => {
+        create = resolve;
+      }),
+    );
+    const { result } = renderHook(() =>
+      useInterviewSession({ ...callbacks, restore: false }),
+    );
+
+    let started: Promise<void> = Promise.resolve();
+    act(() => {
+      started = result.current.handleStreamToggle(true);
+    });
+    await act(() => result.current.handleStreamToggle(false));
+    await act(async () => {
+      create({ interviewID: 'late', status: 'ready', entrypoint: 'ws://x' });
+      await started;
+    });
+
+    expect(mockCancelInterview).toHaveBeenCalledWith('late');
+    expect(callbacks.onConnect).not.toHaveBeenCalled();
+    expect(localStorageMock.store.has('currentInterviewID')).toBe(false);
+  });
+});

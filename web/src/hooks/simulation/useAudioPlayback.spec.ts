@@ -16,6 +16,7 @@ class MockAudioContext {
   state = 'running';
   currentTime = 0;
   destination = {};
+  createGain = vi.fn(() => ({ gain: { value: 1 }, connect: vi.fn() }));
   resume = vi.fn().mockResolvedValue(undefined);
   close = vi.fn().mockResolvedValue(undefined);
   decodeAudioData = vi.fn().mockResolvedValue({ duration: 1 });
@@ -287,5 +288,53 @@ describe('useAudioPlayback', () => {
       response: 'hello there',
       audioChunks: ['QUFB'],
     });
+  });
+
+  const phasePacket = (phase: string) => ({
+    type: 'sts_result',
+    data: JSON.stringify({ response: phase, audio_chunks: [], phase }),
+  });
+
+  it('reports the furthest interview phase of the current interview', () => {
+    const { result, rerender } = renderHook(
+      ({ message, interviewID }) => useAudioPlayback({ message, interviewID }),
+      {
+        initialProps: {
+          message: phasePacket('skills') as unknown,
+          interviewID: 'a',
+        },
+      },
+    );
+    expect(result.current.phase).toBe('skills');
+
+    for (const phase of ['background', 'nonsense']) {
+      rerender({ message: phasePacket(phase), interviewID: 'a' });
+      expect(result.current.phase).toBe('skills');
+    }
+    rerender({ message: phasePacket('closing'), interviewID: 'a' });
+    expect(result.current.phase).toBe('closing');
+
+    rerender({ message: null, interviewID: 'b' });
+    expect(result.current.phase).toBeNull();
+  });
+
+  it('mutes the recruiter voice without stopping it', async () => {
+    const ctx = new MockAudioContext();
+    const gain = { gain: { value: 1 }, connect: vi.fn() };
+    ctx.createGain = vi.fn(() => gain);
+    global.AudioContext = vi.fn(() => ctx) as unknown as typeof AudioContext;
+
+    const { result, rerender } = renderHook(
+      ({ message, muted }) => useAudioPlayback({ message, muted }),
+      { initialProps: { message: null as unknown, muted: true } },
+    );
+    await act(async () => {
+      rerender({ message: buildPacket(['QUFB']), muted: true });
+    });
+    await waitFor(() => expect(result.current.isAiSpeaking).toBe(true));
+    expect(gain.gain.value).toBe(0);
+
+    rerender({ message: null, muted: false });
+    expect(gain.gain.value).toBe(1);
   });
 });

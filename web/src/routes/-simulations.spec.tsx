@@ -19,6 +19,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import i18next from 'i18next';
+import { useEffect } from 'react';
 import { ReadyState } from 'react-use-websocket';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -77,6 +78,7 @@ const defaultAudioPlaybackReturn = {
   error: null,
   transcript: null,
   speechTurn: null,
+  phase: null,
   setAvatarSpeaking: vi.fn(),
   replaySpeechTurnDirect: vi.fn(),
 };
@@ -119,32 +121,46 @@ vi.mock('@/hooks/simulation', () => ({
       history: [],
     },
   })),
+  useTimeLeft: vi.fn(() => 900),
+  useDeviceCheck: vi.fn(() => ({
+    micState: 'granted',
+    micStream: null,
+    requestMic: vi.fn(),
+    cameraStream: null,
+    cameraFailed: false,
+    toggleCamera: vi.fn(),
+  })),
 }));
 
+vi.mock('@/hooks/streams/useAudioAnalyzer', () => ({
+  useAudioAnalyzer: () => ({ isSpeaking: false, audioLevel: 0 }),
+}));
+
+// The room opens the microphone itself; here it is live as soon as it mounts.
+const micStream = {} as MediaStream;
+
 vi.mock('@/components/organisms/simulation-video-area', () => ({
-  default: ({
-    onToggleRef,
-    onStreamToggle,
+  default: function VideoAreaMock({
+    onStreamChange,
+    onTogglePanel,
+    onLeave,
   }: {
-    onToggleRef?: (toggleFn: (() => void) | null) => void;
-    onStreamToggle?: (streaming: boolean) => void;
-  }) => {
-    // Simulate providing the toggle function via ref
-    if (onToggleRef) {
-      onToggleRef(() => {
-        // Mock toggle function
-        if (onStreamToggle) {
-          onStreamToggle(true);
-        }
-      });
-    }
+    onStreamChange?: (stream: MediaStream) => void;
+    onTogglePanel?: (tab: 'transcript') => void;
+    onLeave?: () => void;
+  }) {
+    useEffect(() => {
+      onStreamChange?.(micStream);
+    }, [onStreamChange]);
     return (
-      <button
-        onClick={() => onStreamToggle?.(true)}
-        aria-label="Start new call"
-      >
-        Start Stream
-      </button>
+      <>
+        <button type="button" onClick={() => onTogglePanel?.('transcript')}>
+          Transcript
+        </button>
+        <button type="button" onClick={onLeave}>
+          Leave
+        </button>
+      </>
     );
   },
 }));
@@ -191,64 +207,95 @@ describe('Simulations', () => {
     vi.unstubAllEnvs();
   });
 
-  it('shows the recruiter page first and starts only after a choice', async () => {
+  /** From the briefing into the room. */
+  const enterRoom = async () => {
+    renderWithProviders(<RouterProvider router={router} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the interview' }),
+    );
+  };
+
+  const openTab = async (name: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Transcript' }));
+    fireEvent.click(screen.getByRole('tab', { name }));
+  };
+
+  it('shows the recruiter page first, then the briefing', async () => {
     router.history.push('/simulations');
     renderWithProviders(<RouterProvider router={router} />);
 
-    const start = await screen.findByRole('button', {
-      name: /start the simulation/i,
+    const confirm = await screen.findByRole('button', {
+      name: /use this recruiter/i,
     });
-    expect(start).toBeDisabled();
-    expect(
-      screen.queryByRole('heading', { name: /WebSocket Connection/i }),
-    ).not.toBeInTheDocument();
+    expect(confirm).toBeDisabled();
 
     fireEvent.click(screen.getByRole('radio', { name: /Louis Moreau/i }));
-    expect(start).toBeEnabled();
-    fireEvent.click(start);
+    fireEvent.click(confirm);
 
     expect(
-      await screen.findByRole('heading', { name: /WebSocket Connection/i }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(/Louis Moreau/i).length).toBeGreaterThan(0);
-  });
-
-  it('renders the main heading correctly', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
-    expect(
-      await screen.findByRole('heading', { name: /^Simulations$/i }),
+      await screen.findByRole('heading', {
+        name: 'Your interview with Louis Moreau',
+      }),
     ).toBeInTheDocument();
   });
 
-  it('renders the WebSocket connection panel', async () => {
+  it('does not start the call before the button of the briefing', async () => {
     renderWithProviders(<RouterProvider router={router} />);
-    expect(
-      await screen.findByRole('heading', { name: /WebSocket Connection/i }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Socket URL/i)).toBeInTheDocument();
+
+    await screen.findByRole('button', { name: 'Start the interview' });
+    expect(useInterviewSession).not.toHaveBeenCalled();
+    expect(mockHandleStreamToggle).not.toHaveBeenCalled();
   });
 
-  it('renders WebSocket control buttons', async () => {
+  it('goes back to the recruiter page from the briefing', async () => {
     renderWithProviders(<RouterProvider router={router} />);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Change recruiter' }),
+    );
+
     expect(
-      await screen.findByRole('button', { name: /Send Message/i }),
+      await screen.findByRole('radio', { name: /Louis Moreau/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('starts the interview once the microphone is live in the room', async () => {
+    await enterRoom();
+
+    await waitFor(() => {
+      expect(mockHandleStreamToggle).toHaveBeenCalledWith(true);
+    });
+    expect(screen.getByRole('timer')).toHaveTextContent('15:00 left');
+    expect(screen.getByRole('list', { name: 'Interview steps' })).toBeVisible();
+  });
+
+  it('keeps the debug and analysis panels behind the Analysis tab', async () => {
+    await enterRoom();
+    await openTab('Analysis');
+
+    expect(
+      screen.getByRole('heading', { name: /WebSocket Connection/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Send JSON Message/i }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Verbal analysis/i)).toBeInTheDocument();
   });
 
-  it('renders the recruiter info box and the verbal analysis panel in sidebar', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
-    expect(
-      (await screen.findAllByText(/Sophie Martin/i)).length,
-    ).toBeGreaterThan(0);
-    // The old "Real time advice" info box was replaced by the verbal-analysis
-    // panel, which shows its "Verbal analysis" placeholder until the first turn.
-    expect(screen.getByText(/Verbal analysis/i)).toBeInTheDocument();
-    expect(
-      screen.getAllByText(/Non-technical recruiter/).length,
-    ).toBeGreaterThan(0);
+  it('asks before leaving, and says what will be analysed', async () => {
+    await enterRoom();
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Leave the interview?',
+    });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    const stay = screen.getByRole('button', { name: 'Keep going' });
+    expect(stay).toHaveFocus();
+
+    fireEvent.click(stay);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mockHandleStreamToggle).not.toHaveBeenCalledWith(false);
   });
 
   describe('in French', () => {
@@ -257,28 +304,16 @@ describe('Simulations', () => {
       localStorage.clear();
     });
 
-    it('renders the workspace and the verbal analysis panel in French', async () => {
+    it('renders the briefing in French', async () => {
       await act(() => changeLanguage('fr'));
       renderWithProviders(<RouterProvider router={router} />);
 
       expect(
-        await screen.findByText(
-          'Entraînez-vous à des entretiens dans un cadre sans risque.',
-        ),
+        await screen.findByRole('heading', {
+          name: 'Votre entretien avec Sophie Martin',
+        }),
       ).toBeInTheDocument();
-      expect(screen.getByText('Analyse verbale')).toBeInTheDocument();
-      expect(screen.getAllByText(/Recruteuse/).length).toBeGreaterThan(0);
-    });
-  });
-
-  it('calls handleStreamToggle when stream is toggled on', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
-
-    const toggleButton = screen.getByRole('button', { name: /start/i });
-    fireEvent.click(toggleButton);
-
-    await waitFor(() => {
-      expect(mockHandleStreamToggle).toHaveBeenCalledWith(true);
+      expect(screen.getByText(/Recruteuse/)).toBeInTheDocument();
     });
   });
 
@@ -296,23 +331,15 @@ describe('Simulations', () => {
         },
       });
 
-      renderWithProviders(<RouterProvider router={router} />);
+      await enterRoom();
+      await openTab('Transcript');
 
       expect(
-        await screen.findByText(/I have five years of experience\./i),
-      ).toBeInTheDocument();
+        screen.getByText(/I have five years of experience\./i),
+      ).toBeVisible();
       expect(
         screen.getByText(/Great, tell me about a challenge you faced\./i),
-      ).toBeInTheDocument();
-    });
-
-    it('does not render the old static placeholder transcript', async () => {
-      renderWithProviders(<RouterProvider router={router} />);
-
-      await screen.findByRole('heading', { name: /^Simulations$/i });
-      expect(
-        screen.queryByText(/Let's start the interview/i),
-      ).not.toBeInTheDocument();
+      ).toBeVisible();
     });
   });
 
@@ -348,9 +375,9 @@ describe('Simulations', () => {
         isAiSpeaking: true,
       });
 
-      renderWithProviders(<RouterProvider router={router} />);
+      await enterRoom();
 
-      await screen.findByRole('heading', { name: /^Simulations$/i });
+      await screen.findByRole('button', { name: 'Leave' });
 
       const lastCall = vi.mocked(useAudioStreaming).mock.calls.at(-1);
       expect(lastCall?.[0].isActive).toBe(false);
