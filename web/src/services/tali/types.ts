@@ -30,6 +30,7 @@ export type TaliErrorCode =
   | 'tali.nothing_to_regenerate'
   | 'tali.quota_exceeded'
   | 'tali.rate_limited'
+  | 'tali.provider_busy'
   | 'tali.unavailable'
   | 'tali.upstream_error'
   | 'tali.timeout'

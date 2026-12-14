@@ -216,6 +216,7 @@
       "gone": "This conversation no longer exists.",
       "notFound": "This conversation no longer exists. Your question is back in the field: send it to start a new one.",
       "nothingToRegenerate": "There is no question to answer again in this conversation.",
+      "providerBusy": "Tali is very busy right now. Try again in a moment.",
       "quota": "You have reached today’s limit with Tali. It resets tomorrow.",
       "rateLimited": "Too many messages at once. Wait a minute, then try again.",
       "shutdown": "Tali restarted while answering. Try again.",

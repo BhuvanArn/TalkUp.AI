@@ -7,6 +7,11 @@ describe('taliErrorKey', () => {
     expect(taliErrorKey('tali.truncated')).toBe('chat.errors.truncated');
   });
 
+  it("tells the provider's limit apart from the user's own", () => {
+    expect(taliErrorKey('tali.provider_busy')).toBe('chat.errors.providerBusy');
+    expect(taliErrorKey('tali.rate_limited')).toBe('chat.errors.rateLimited');
+  });
+
   it('falls back to the generic error without a code', () => {
     expect(taliErrorKey()).toBe('chat.error');
   });

@@ -7,6 +7,7 @@ const ERROR_KEYS: Partial<Record<TaliErrorCode, ParseKeys<'app'>>> = {
   'tali.busy': 'chat.errors.busy',
   'tali.quota_exceeded': 'chat.errors.quota',
   'tali.rate_limited': 'chat.errors.rateLimited',
+  'tali.provider_busy': 'chat.errors.providerBusy',
   'tali.unavailable': 'chat.errors.unavailable',
   'tali.upstream_error': 'chat.errors.upstream',
   'tali.timeout': 'chat.errors.timeout',

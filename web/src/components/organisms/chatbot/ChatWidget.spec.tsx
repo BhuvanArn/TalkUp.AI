@@ -760,6 +760,39 @@ describe('ChatWidget', () => {
     ).toBeInTheDocument();
   });
 
+  it("says Tali is busy when the provider's limit cuts an answer, and keeps its text", async () => {
+    replyWith([
+      {
+        type: 'message.start',
+        data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+      },
+      { type: 'text.delta', data: { text: 'Let me check your notes.' } },
+      { type: 'error', data: { code: 'tali.provider_busy' } },
+    ]);
+    render(<ChatWidget />);
+    openChat();
+
+    fireEvent.change(screen.getByLabelText('Chat message input'), {
+      target: { value: 'hi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Tali is very busy right now. Try again in a moment.'),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.getByText('Let me check your notes.')).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Too many messages at once. Wait a minute, then try again.',
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Try again' }),
+    ).toBeInTheDocument();
+  });
+
   describe('copy', () => {
     const copyAnswer = async (markdown: string) => {
       replyWith(answer(markdown));

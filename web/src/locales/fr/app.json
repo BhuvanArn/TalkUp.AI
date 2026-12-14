@@ -216,6 +216,7 @@
       "gone": "Cette conversation n’existe plus.",
       "notFound": "Cette conversation n’existe plus. Votre question est revenue dans le champ : envoyez-la pour en commencer une nouvelle.",
       "nothingToRegenerate": "Il n’y a pas de question à laquelle répondre de nouveau dans cette conversation.",
+      "providerBusy": "Tali est très sollicité en ce moment. Réessayez dans un instant.",
       "quota": "Vous avez atteint la limite d’échanges avec Tali pour aujourd’hui. Elle se renouvelle demain.",
       "rateLimited": "Trop de messages d’un coup. Attendez une minute, puis réessayez.",
       "shutdown": "Tali a redémarré pendant sa réponse. Réessayez.",
