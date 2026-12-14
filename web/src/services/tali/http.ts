@@ -1,6 +1,7 @@
 import { API_ROUTES } from '../api';
 import axiosInstance from '../axiosInstance';
 import type {
+  TaliContextSourcePage,
   TaliConversation,
   TaliConversationCreated,
   TaliConversationPage,
@@ -53,4 +54,15 @@ export const deleteTaliConversation = async (
 /** Deletes every conversation of the user. */
 export const deleteTaliHistory = async (): Promise<void> => {
   await axiosInstance.delete(`${API_ROUTES.tali}/history`);
+};
+
+/** A page of what « Ajouter » offers Tali to read (§7.4). */
+export const listTaliContextSources = async (
+  cursor?: string,
+): Promise<TaliContextSourcePage> => {
+  const { data } = await axiosInstance.get<TaliContextSourcePage>(
+    `${API_ROUTES.tali}/context-sources`,
+    { params: cursor ? { cursor } : undefined },
+  );
+  return data;
 };

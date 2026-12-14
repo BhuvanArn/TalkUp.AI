@@ -10,6 +10,7 @@ import {
   deleteTaliConversation,
   deleteTaliHistory,
   getTaliConversation,
+  listTaliContextSources,
   listTaliConversations,
 } from './http';
 
@@ -20,6 +21,7 @@ export const TALI_KEYS = {
   allConversations: ['tali', 'conversation'] as const,
   conversation: (conversationId: string) =>
     ['tali', 'conversation', conversationId] as const,
+  contextSources: ['tali', 'context-sources'] as const,
 };
 
 /** Deletes one conversation: its messages leave the cache, the list reloads. */
@@ -97,4 +99,20 @@ export const useTaliConversations = ({ enabled }: { enabled: boolean }) =>
           (c) => !seen.has(c.conversationId) && seen.add(c.conversationId),
         );
     },
+  });
+
+/**
+ * What « Ajouter » offers, page by page (§7.4). Read only once the menu opens,
+ * and again at the next opening after a minute: a note or a simulation made
+ * meanwhile shows up.
+ */
+export const useTaliContextSources = ({ enabled }: { enabled: boolean }) =>
+  useInfiniteQuery({
+    queryKey: TALI_KEYS.contextSources,
+    queryFn: ({ pageParam }) => listTaliContextSources(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
+    staleTime: 60_000,
+    select: (data) => data.pages.flatMap((p) => p.items),
   });

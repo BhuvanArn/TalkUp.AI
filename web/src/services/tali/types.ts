@@ -47,6 +47,15 @@ export interface TaliMessage {
   tool?: string;
   labelKey?: string;
   labelParams?: Record<string, string | number>;
+  /** A tool's read: whether it found something (lot 4). */
+  ok?: boolean;
+  /** A tool's read: the element it read, when it succeeded. */
+  target?: TaliContextItem;
+  /**
+   * Web only: the read Tali is doing for an answer that streams, from
+   * `tool.start`. It stays until the text that follows it arrives.
+   */
+  reading?: { labelKey: string; labelParams?: Record<string, string | number> };
   /**
    * Web only: why an answer ended in `error`, from the stream. A message
    * loaded from the server has none and shows the generic error.
@@ -80,6 +89,39 @@ export interface TaliConversation extends TaliConversationSummary {
 export interface TaliConversationCreated {
   conversationId: string;
   createdAt: string;
+}
+
+/** What « Ajouter » offers (§7.4): a document, never its content. */
+export type TaliContextSourceKind =
+  | 'cv'
+  | 'application'
+  | 'offer'
+  | 'notes'
+  | 'simulation';
+
+export interface TaliContextSource {
+  kind: TaliContextSourceKind;
+  /** Application id; interview id for `simulation`; absent for `cv`. */
+  id?: string;
+  labelKey: string;
+  labelParams?: Record<string, string | number>;
+  updatedAt: string;
+  /** The application the row belongs to; absent for `cv`. */
+  applicationId?: string;
+  group?: {
+    company: string | null;
+    jobTitle: string | null;
+    interviewAt: string | null;
+  };
+}
+
+/**
+ * A page of `GET /tali/context-sources`: 20 rows at most, an application's
+ * rows never split across two pages, the CV on the first page only.
+ */
+export interface TaliContextSourcePage {
+  items: TaliContextSource[];
+  nextCursor: string | null;
 }
 
 /** Body of `POST /tali/conversations/:id/messages`. */

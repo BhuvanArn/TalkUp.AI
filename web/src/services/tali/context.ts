@@ -1,6 +1,9 @@
 import type { ChatContext } from '../ai/types';
 import type { TaliContextItem } from './types';
 
+/** Elements Tali reads with one message, at most (§5.1). */
+export const TALI_CONTEXT_MAX = 6;
+
 /**
  * What the page designates, as « Tali lit » elements
  * (docs/architecture/tali-agent.md §5.2). Identifiers only: the server reloads
