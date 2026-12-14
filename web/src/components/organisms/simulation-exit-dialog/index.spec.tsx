@@ -71,6 +71,17 @@ describe('SimulationExitDialog', () => {
   });
 });
 
+describe('SimulationExitDialog while leaving', () => {
+  it('ignores Escape', () => {
+    const onStay = vi.fn();
+    render(<SimulationExitDialog {...props} onStay={onStay} isLeaving />);
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(onStay).not.toHaveBeenCalled();
+  });
+});
+
 describe('SimulationTimeLeft', () => {
   const timer = (secondsLeft: number) => {
     render(

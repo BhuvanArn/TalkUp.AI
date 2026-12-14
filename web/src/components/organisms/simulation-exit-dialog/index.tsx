@@ -34,6 +34,8 @@ export default function SimulationExitDialog({
   const stayRef = useRef<HTMLButtonElement>(null);
   const onStayRef = useRef(onStay);
   onStayRef.current = onStay;
+  const isLeavingRef = useRef(isLeaving);
+  isLeavingRef.current = isLeaving;
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -42,7 +44,7 @@ export default function SimulationExitDialog({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onStayRef.current();
+        if (!isLeavingRef.current) onStayRef.current();
         return;
       }
       if (event.key !== 'Tab') return;

@@ -374,6 +374,7 @@ export function SimulationWorkspace({
   const isNavigating = blocker.status === 'blocked';
 
   const stay = () => {
+    if (isLeaving) return;
     setIsConfirming(false);
     blocker.reset?.();
   };
