@@ -8,10 +8,15 @@ import {
   deleteTaliConversation,
   deleteTaliHistory,
   getTaliConversation,
+  listTaliContextSources,
   listTaliConversations,
 } from '@/services/tali/http';
 import { TaliHttpError, streamTali } from '@/services/tali/stream';
-import type { TaliStreamEvent } from '@/services/tali/types';
+import type {
+  TaliContextSource,
+  TaliMessage,
+  TaliStreamEvent,
+} from '@/services/tali/types';
 import useTaliStore from '@/stores/useTaliStore';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -20,6 +25,7 @@ import {
   render as rtlRender,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,6 +54,7 @@ vi.mock('@/services/tali/http', () => ({
   createTaliConversation: vi.fn(),
   getTaliConversation: vi.fn(),
   listTaliConversations: vi.fn(),
+  listTaliContextSources: vi.fn(),
   deleteTaliConversation: vi.fn(),
   deleteTaliHistory: vi.fn(),
 }));
@@ -72,6 +79,7 @@ const mockedCreate = vi.mocked(createTaliConversation);
 const mockedStream = vi.mocked(streamTali);
 const mockedList = vi.mocked(listTaliConversations);
 const mockedGet = vi.mocked(getTaliConversation);
+const mockedSources = vi.mocked(listTaliContextSources);
 
 /** A whole answer: start, the text in two deltas, end. */
 const answer = (text: string): TaliStreamEvent[] => [
@@ -122,6 +130,7 @@ const withApplications = (apps: Application[]) =>
 describe('ChatWidget', () => {
   beforeEach(() => {
     mockedList.mockResolvedValue({ items: [], nextCursor: null });
+    mockedSources.mockResolvedValue({ items: [], nextCursor: null });
     mockedCreate.mockResolvedValue({
       conversationId: 'c1',
       createdAt: '2026-12-10T10:00:00.000Z',
@@ -1118,6 +1127,620 @@ describe('ChatWidget', () => {
       fireEvent.click(screen.getByRole('button', { name: /^hi/ }));
       expect(await screen.findByText('Done.')).toBeInTheDocument();
       expect(mockedStream).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('« Add »', () => {
+    const inDays = (d: number) =>
+      new Date(Date.now() + d * 24 * 3600_000).toISOString();
+    const qontoGroup = {
+      company: 'Qonto',
+      jobTitle: 'Backend engineer (Go)',
+      interviewAt: inDays(3),
+    };
+    const alanGroup = {
+      company: 'Alan',
+      jobTitle: 'Junior Backend Developer',
+      interviewAt: null,
+    };
+    const row = (
+      kind: TaliContextSource['kind'],
+      extra: Partial<TaliContextSource> = {},
+    ): TaliContextSource => ({
+      kind,
+      labelKey: `tali.source.${kind}`,
+      updatedAt: '2026-12-02T10:00:00.000Z',
+      ...extra,
+    });
+    const ofApp = (
+      applicationId: string,
+      group: TaliContextSource['group'],
+      rows: [TaliContextSource['kind'], Partial<TaliContextSource>?][],
+    ) =>
+      rows.map(([kind, extra]) =>
+        row(kind, {
+          id: applicationId,
+          applicationId,
+          group,
+          labelParams: { company: group?.company ?? '' },
+          ...extra,
+        }),
+      );
+    const page1 = {
+      items: [
+        row('cv'),
+        ...ofApp('a1', qontoGroup, [
+          ['application'],
+          ['offer', { labelParams: { company: 'Qonto', job: 'Backend (Go)' } }],
+          ['notes', { labelParams: { company: 'Qonto', count: 3 } }],
+          [
+            'simulation',
+            {
+              id: 'i1',
+              labelParams: {
+                company: 'Qonto',
+                date: '2026-12-12T10:00:00.000Z',
+              },
+            },
+          ],
+        ]),
+        ...ofApp('a2', alanGroup, [
+          ['application'],
+          ['offer'],
+          ['notes', { labelParams: { company: 'Alan', count: 1 } }],
+        ]),
+      ],
+      nextCursor: 'p2',
+    };
+    const page2 = {
+      items: ofApp(
+        'a3',
+        { company: 'Doctolib', jobTitle: 'Full-stack', interviewAt: null },
+        [['application'], ['offer']],
+      ),
+      nextCursor: null,
+    };
+
+    const openAdd = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add a document' }));
+      return screen.findByRole('menu', { name: 'Documents Tali can read' });
+    };
+    const item = (name: string | RegExp) =>
+      screen.getByRole('menuitemcheckbox', { name });
+    const group = (name: string | RegExp) =>
+      screen.getByRole('group', { name });
+
+    beforeEach(() => {
+      mockedSources.mockResolvedValue(page1);
+    });
+
+    it('opens above the field, grouped by application, nearest interview first', async () => {
+      render(<ChatWidget />);
+      openChat();
+      expect(mockedSources).not.toHaveBeenCalled();
+      await openAdd();
+
+      expect(
+        screen.getByRole('button', { name: 'Add a document' }),
+      ).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        screen.getAllByRole('group').map((g) => g.getAttribute('aria-label')),
+      ).toEqual([
+        'Your profile',
+        expect.stringMatching(/^Qonto, interview /),
+        'Alan',
+      ]);
+      const qontoRows = within(group(/^Qonto/))
+        .getAllByRole('menuitemcheckbox')
+        .map((r) => r.textContent);
+      expect(qontoRows).toEqual([
+        'The whole applicationOffer, the application’s CV, roadmap',
+        'OfferBackend (Go)',
+        'Notes3 notes',
+        'SimulationLast simulation, Dec 12',
+      ]);
+      expect(mockedSources).toHaveBeenCalledWith(undefined);
+      // The first row has the focus; the panel's field does not.
+      await waitFor(() => expect(item(/^My CV/)).toHaveFocus());
+    });
+
+    it('moves with the arrows, toggles with Enter, closes with Escape and Tab', async () => {
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+      await waitFor(() => expect(item(/^My CV/)).toHaveFocus());
+
+      fireEvent.keyDown(item(/^My CV/), { key: 'ArrowDown' });
+      expect(
+        within(group(/^Qonto/)).getAllByRole('menuitemcheckbox')[0],
+      ).toHaveFocus();
+      fireEvent.keyDown(document.activeElement as Element, { key: 'End' });
+      expect(screen.getByRole('menuitem', { name: 'Show more' })).toHaveFocus();
+      fireEvent.keyDown(document.activeElement as Element, { key: 'Home' });
+      expect(item(/^My CV/)).toHaveFocus();
+
+      // Enter adds and the menu stays open.
+      fireEvent.keyDown(item(/^My CV/), { key: 'Enter' });
+      expect(item(/^My CV/)).toHaveAttribute('aria-checked', 'true');
+      expect(
+        screen.getByRole('list', { name: 'Tali reads' }),
+      ).toHaveTextContent('My CV');
+
+      // Escape closes the menu only, and gives the focus back to « + ».
+      fireEvent.keyDown(item(/^My CV/), { key: 'Escape' });
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Add a document' }),
+      ).toHaveFocus();
+      expect(panel()).not.toHaveAttribute('inert');
+
+      // Tab closes it and goes on to the field.
+      await openAdd();
+      await waitFor(() => expect(item(/^My CV/)).toHaveFocus());
+      fireEvent.keyDown(item(/^My CV/), { key: 'Tab' });
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Chat message input')).toHaveFocus();
+    });
+
+    it('closes on a click elsewhere', async () => {
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+      fireEvent.mouseDown(document.body);
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('filters from 8 rows: a letter typed on a row goes to the filter', async () => {
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+      await waitFor(() => expect(item(/^My CV/)).toHaveFocus());
+
+      fireEvent.keyDown(item(/^My CV/), { key: 'a' });
+      const filter = screen.getByLabelText('Filter documents');
+      expect(filter).toHaveFocus();
+      expect(filter).toHaveValue('a');
+      fireEvent.change(filter, { target: { value: 'alan' } });
+      expect(
+        screen.getAllByRole('group').map((g) => g.getAttribute('aria-label')),
+      ).toEqual(['Alan']);
+      expect(
+        screen.queryByRole('menuitem', { name: 'Show more' }),
+      ).not.toBeInTheDocument();
+
+      fireEvent.change(filter, { target: { value: 'notes' } });
+      expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(2);
+
+      fireEvent.change(filter, { target: { value: 'stripe' } });
+      expect(screen.getByText('No document for “stripe”.')).toBeInTheDocument();
+      // Escape in the filter empties it first.
+      fireEvent.keyDown(filter, { key: 'Escape' });
+      expect(filter).toHaveValue('');
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+    });
+
+    it('loads the next page with Show more, and focuses its first row', async () => {
+      mockedSources.mockResolvedValueOnce(page1).mockResolvedValueOnce(page2);
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      fireEvent.click(
+        await screen.findByRole('menuitem', { name: 'Show more' }),
+      );
+      expect(
+        await screen.findByRole('group', { name: 'Doctolib' }),
+      ).toBeInTheDocument();
+      expect(mockedSources).toHaveBeenLastCalledWith('p2');
+      await waitFor(() =>
+        expect(
+          within(group('Doctolib')).getAllByRole('menuitemcheckbox')[0],
+        ).toHaveFocus(),
+      );
+      expect(
+        screen.queryByRole('menuitem', { name: 'Show more' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('adds and removes chips, and sends them with the question', async () => {
+      replyWith(answer('Read.'));
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      fireEvent.click(item(/^My CV/));
+      fireEvent.click(
+        within(group(/^Qonto/)).getByRole('menuitemcheckbox', {
+          name: /^Notes/,
+        }),
+      );
+      const chips = screen.getByRole('list', { name: 'Tali reads' });
+      expect(chips).toHaveTextContent('My CV');
+      expect(chips).toHaveTextContent('Notes · Qonto');
+
+      // Unchecked in the menu: the chip goes.
+      fireEvent.click(item(/^My CV/));
+      expect(chips).not.toHaveTextContent('My CV');
+      fireEvent.click(item(/^My CV/));
+
+      fireEvent.keyDown(item(/^My CV/), { key: 'Escape' });
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Stop using your Qonto notes' }),
+      );
+      expect(screen.getByLabelText('Chat message input')).toHaveFocus();
+
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'hi' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      await waitFor(() =>
+        expect(screen.getByText('Read.')).toBeInTheDocument(),
+      );
+      expect(sentBody()).toEqual({ message: 'hi', context: [{ kind: 'cv' }] });
+      // Kept for the next question.
+      expect(
+        screen.getByRole('list', { name: 'Tali reads' }),
+      ).toHaveTextContent('My CV');
+    });
+
+    it('marks the offer as already in the application of the page', async () => {
+      withApplications([qonto]);
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      const qontoGroupEl = group(/^Qonto/);
+      expect(
+        within(qontoGroupEl).getByRole('menuitemcheckbox', {
+          name: /^The whole application/,
+        }),
+      ).toHaveAttribute('aria-checked', 'true');
+      const offer = within(qontoGroupEl).getByRole('menuitemcheckbox', {
+        name: /^Offer/,
+      });
+      expect(offer).toHaveTextContent('Already in the application');
+      expect(offer).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(offer);
+      expect(offer).toHaveAttribute('aria-checked', 'false');
+
+      // Unchecking the application removes the page's chip.
+      fireEvent.click(
+        within(qontoGroupEl).getByRole('menuitemcheckbox', {
+          name: /^The whole application/,
+        }),
+      );
+      expect(screen.queryByText('Application · Qonto')).not.toBeInTheDocument();
+    });
+
+    it('stops at 6 elements, says why, and dims the other rows', async () => {
+      withApplications([qonto]);
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      fireEvent.click(item(/^My CV/));
+      for (const name of [/^Notes/, /^Simulation/])
+        fireEvent.click(
+          within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
+        );
+      const alan = group('Alan');
+      fireEvent.click(
+        within(alan).getByRole('menuitemcheckbox', { name: /^Offer/ }),
+      );
+      expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+      fireEvent.click(
+        within(alan).getByRole('menuitemcheckbox', { name: /^Notes/ }),
+      );
+
+      expect(
+        screen.getByText(
+          'Tali reads 6 items at most. Remove one to add another.',
+        ),
+      ).toBeInTheDocument();
+      const alanApp = within(alan).getByRole('menuitemcheckbox', {
+        name: /^The whole application/,
+      });
+      expect(alanApp).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(alanApp);
+      expect(alanApp).toHaveAttribute('aria-checked', 'false');
+      expect(
+        within(screen.getByRole('list', { name: 'Tali reads' })).getAllByRole(
+          'listitem',
+        ),
+      ).toHaveLength(6);
+      // A checked row can still be removed.
+      expect(item(/^My CV/)).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(item(/^My CV/));
+      expect(screen.queryByText(/at most/)).not.toBeInTheDocument();
+    });
+
+    it('explains an empty list, and where to add documents', async () => {
+      mockedSources.mockResolvedValue({ items: [], nextCursor: null });
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.click(screen.getByRole('button', { name: 'Add a document' }));
+
+      expect(await screen.findByText('Nothing to add yet')).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Upload my CV' }),
+      ).toHaveAttribute('href', '/cv-analysis');
+      expect(
+        screen.getByRole('link', { name: 'Add an application' }),
+      ).toHaveAttribute('href', '/applications');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('says where the applications will be when there is only the CV', async () => {
+      mockedSources.mockResolvedValue({ items: [row('cv')], nextCursor: null });
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+      expect(
+        screen.getByText(/Your applications will show up here/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByLabelText('Filter documents'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows placeholder rows while loading, then an error with Retry', async () => {
+      let fail: (e: Error) => void = () => {};
+      mockedSources.mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            fail = reject;
+          }),
+      );
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.click(screen.getByRole('button', { name: 'Add a document' }));
+
+      expect(
+        screen.getByRole('status', { name: 'Loading your documents' }),
+      ).toHaveAttribute('aria-busy', 'true');
+      await act(async () => fail(new Error('500')));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Your documents couldn’t be loaded.',
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByRole('menu')).toBeInTheDocument();
+    });
+  });
+
+  describe('reads', () => {
+    it('says what Tali reads while it answers, then what the answer is based on', async () => {
+      let next: () => void = () => {};
+      const wait = () =>
+        new Promise<void>((resolve) => {
+          next = resolve;
+        });
+      mockedStream.mockImplementationOnce(async function* () {
+        yield {
+          type: 'message.start',
+          data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+        } as TaliStreamEvent;
+        yield {
+          type: 'tool.start',
+          data: {
+            callId: 'c1',
+            tool: 'get_application',
+            labelKey: 'tali.tool.readApplication',
+            labelParams: { company: 'Qonto' },
+          },
+        } as TaliStreamEvent;
+        yield {
+          type: 'tool.end',
+          data: { callId: 'c1', ok: true },
+        } as TaliStreamEvent;
+        await wait();
+        yield {
+          type: 'tool.start',
+          data: {
+            callId: 'c2',
+            tool: 'get_profile_cv',
+            labelKey: 'tali.tool.readCv',
+          },
+        } as TaliStreamEvent;
+        yield {
+          type: 'tool.end',
+          data: { callId: 'c2', ok: false },
+        } as TaliStreamEvent;
+        await wait();
+        yield {
+          type: 'text.delta',
+          data: { text: 'Work on Go.' },
+        } as TaliStreamEvent;
+        yield {
+          type: 'message.end',
+          data: { status: 'complete' },
+        } as TaliStreamEvent;
+      });
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'hi' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+      // One line, kept after tool.end until the next read or the text.
+      expect(
+        await screen.findByText('Reading the Qonto application…'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Tali is writing…')).not.toBeInTheDocument();
+      await act(async () => next());
+      expect(await screen.findByText('Reading your CV…')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Reading the Qonto application…'),
+      ).not.toBeInTheDocument();
+      await act(async () => next());
+
+      expect(await screen.findByText('Work on Go.')).toBeInTheDocument();
+      expect(screen.queryByText('Reading your CV…')).not.toBeInTheDocument();
+      expect(
+        screen.getByText('Based on the Qonto application.'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Tali couldn’t read your CV.'),
+      ).toBeInTheDocument();
+    });
+
+    it('rebuilds the sentence from the stored tool messages after a reload', async () => {
+      const at = '2026-12-14T10:00:00.000Z';
+      const toolMsg = (
+        id: string,
+        labelKey: string,
+        labelParams: Record<string, string> = {},
+        ok = true,
+      ): TaliMessage => ({
+        messageId: id,
+        role: 'tool',
+        content: '',
+        status: ok ? 'complete' : 'error',
+        createdAt: at,
+        tool: 'x',
+        labelKey,
+        labelParams,
+        ok,
+      });
+      mockedGet.mockResolvedValue({
+        conversationId: 'k1',
+        title: 'Prepare',
+        lastActivityAt: at,
+        messages: [
+          {
+            messageId: 'q1',
+            role: 'user',
+            content: 'Prepare',
+            status: 'complete',
+            createdAt: at,
+          },
+          {
+            messageId: 'r1',
+            role: 'assistant',
+            content: 'First.',
+            status: 'complete',
+            createdAt: at,
+          },
+          toolMsg('t1', 'tali.tool.readApplication', { company: 'Qonto' }),
+          toolMsg('t2', 'tali.tool.listNotes', { company: 'Qonto' }),
+          toolMsg('t3', 'tali.tool.readSimulation', { company: 'Qonto' }),
+          toolMsg('t4', 'tali.tool.listApplications'),
+          toolMsg('t5', 'tali.tool.readAgenda'),
+          toolMsg(
+            't6',
+            'tali.tool.readApplication',
+            { company: 'Alan' },
+            false,
+          ),
+          {
+            messageId: 'q2',
+            role: 'user',
+            content: 'And?',
+            status: 'complete',
+            createdAt: at,
+          },
+          {
+            messageId: 'r2',
+            role: 'assistant',
+            content: 'Second.',
+            status: 'complete',
+            createdAt: at,
+          },
+          toolMsg('t7', 'tali.tool.peekMinds'),
+        ],
+      });
+      act(() => useTaliStore.setState({ conversationId: 'k1' }));
+      render(<ChatWidget />);
+      openChat();
+
+      expect(await screen.findByText('Second.')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Based on the Qonto application, your Qonto notes, your Qonto simulation, your applications, and 1 other.',
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Tali couldn’t read the Alan application.'),
+      ).toBeInTheDocument();
+      // An unknown key gets the generic label, never the raw key.
+      expect(screen.getByText('Based on your documents.')).toBeInTheDocument();
+      expect(screen.queryByText(/peekMinds/)).not.toBeInTheDocument();
+    });
+
+    it('builds the sentence in French', async () => {
+      const at = '2026-12-14T10:00:00.000Z';
+      mockedGet.mockResolvedValue({
+        conversationId: 'k1',
+        title: 'Prepare',
+        lastActivityAt: at,
+        messages: [
+          {
+            messageId: 'q1',
+            role: 'user',
+            content: 'Prépare',
+            status: 'complete',
+            createdAt: at,
+          },
+          {
+            messageId: 'r1',
+            role: 'assistant',
+            content: 'Voilà.',
+            status: 'complete',
+            createdAt: at,
+          },
+          {
+            messageId: 't1',
+            role: 'tool',
+            content: '',
+            status: 'complete',
+            createdAt: at,
+            labelKey: 'tali.tool.readApplication',
+            labelParams: { company: 'Qonto' },
+            ok: true,
+          },
+          {
+            messageId: 't2',
+            role: 'tool',
+            content: '',
+            status: 'complete',
+            createdAt: at,
+            labelKey: 'tali.tool.listNotes',
+            labelParams: { company: 'Qonto' },
+            ok: true,
+          },
+          {
+            messageId: 't3',
+            role: 'tool',
+            content: '',
+            status: 'complete',
+            createdAt: at,
+            labelKey: 'tali.tool.readNote',
+            labelParams: {},
+            ok: false,
+          },
+        ],
+      });
+      await act(async () => {
+        await changeLanguage('fr');
+      });
+      try {
+        act(() => useTaliStore.setState({ conversationId: 'k1' }));
+        render(<ChatWidget />);
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Demander à Tali' }),
+        );
+        expect(await screen.findByText('Voilà.')).toBeInTheDocument();
+        expect(
+          screen.getByText('D’après la candidature Qonto et vos notes Qonto.'),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText('Tali n’a pas pu lire une de vos notes.'),
+        ).toBeInTheDocument();
+      } finally {
+        await act(() => i18next.changeLanguage('en'));
+        localStorage.clear();
+      }
     });
   });
 });
