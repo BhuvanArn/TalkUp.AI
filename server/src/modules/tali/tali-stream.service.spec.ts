@@ -1382,7 +1382,7 @@ describe("TaliStreamService", () => {
           expect(logSpy.mock.calls[0][0]).toContain("code=tali.truncated");
         });
 
-        it("says truncated too when the cap was spent before any text", async () => {
+        it("says upstream error when the cap was spent before any text", async () => {
           llm.stream.mockImplementation(
             streamOf({ truncated: true }, { usage: { in: 300, out: 4096 } }),
           );
@@ -1391,7 +1391,7 @@ describe("TaliStreamService", () => {
 
           expect(res.events().pop()).toEqual({
             event: "error",
-            data: { code: TALI_ERROR.TRUNCATED },
+            data: { code: TALI_ERROR.UPSTREAM_ERROR },
           });
           expect(budget.add).toHaveBeenCalledWith(USER, 4396);
         });

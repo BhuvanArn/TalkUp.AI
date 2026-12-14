@@ -592,8 +592,9 @@ export class TaliStreamService implements BeforeApplicationShutdown {
             if (abort.signal.aborted) break;
           }
           // The answer reached the output cap: its text is kept, but it is
-          // not complete. Otherwise, the model sent nothing.
-          if (!abort.signal.aborted && truncated) {
+          // not complete. A cap reached before any text leaves nothing to
+          // continue, so it is told like a reply that never came.
+          if (!abort.signal.aborted && truncated && text) {
             failure = TALI_ERROR.TRUNCATED;
           } else if (!abort.signal.aborted && !text) {
             failure = TALI_ERROR.UPSTREAM_ERROR;
