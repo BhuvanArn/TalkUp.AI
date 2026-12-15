@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 
@@ -25,16 +25,17 @@ const aliases = {
 
 /**
  * The commit this bundle is built from, shown in the account menu (issue 283).
- * The CI's variable first (Vercel builds may have no .git), then git; empty
+ * Vercel's variable first (its builds may have no .git), then git; empty
  * when neither is there, and the app says "unknown".
  */
 const commitSha = (): string => {
-  const fromCi = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
-  if (fromCi) return fromCi;
+  const fromVercel = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (fromVercel) return fromVercel;
   try {
-    return execSync('git rev-parse HEAD', {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: __dirname,
       stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 5000,
     })
       .toString()
       .trim();
