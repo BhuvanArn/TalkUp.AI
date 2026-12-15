@@ -4,7 +4,7 @@ import { useLocale } from '@/hooks/i18n/useLocale';
 import { useUpdateApplicationInterviewAt } from '@/services/applications/hooks';
 import { dateInputToIso, isoToDateInput } from '@/utils/date-input';
 import { format } from 'date-fns';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const PlusIcon = iconMap.plus;
@@ -38,6 +38,8 @@ export const InterviewDatePill = ({
   const { dateFnsLocale } = useLocale();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  const nameId = useId();
+  const contentId = useId();
   const updateInterviewAt = useUpdateApplicationInterviewAt();
 
   const pillClass = interviewAt
@@ -91,10 +93,20 @@ export const InterviewDatePill = ({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
+        // Set: named « Interview date » then what it shows, as the native
+        // input was; unset, « Add interview date » already says it.
+        aria-labelledby={interviewAt ? `${nameId} ${contentId}` : undefined}
         onClick={() => setOpen((was) => !was)}
         className={`relative flex cursor-pointer flex-wrap items-center gap-2 rounded-full border px-4 py-2 text-left transition-colors focus-ring ${pillClass}`}
       >
-        {content}
+        {interviewAt && (
+          <span id={nameId} className="sr-only">
+            {t('applications.card.interviewDate')}
+          </span>
+        )}
+        <span id={contentId} className="contents">
+          {content}
+        </span>
       </button>
       {open && (
         <DatePickerPanel

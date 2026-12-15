@@ -78,7 +78,11 @@ describe('InterviewDatePill', () => {
     // The set pill is one button with an Edit affordance; it opens the panel
     // on the saved date.
     expect(screen.getByText(/edit/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /26 Jul 2026/ }));
+    // Named as the native input was: the field, then what it shows.
+    const pill = screen.getByRole('button', {
+      name: /^Interview date Interview 26 Jul 2026/,
+    });
+    fireEvent.click(pill);
     const input = screen.getByRole('textbox', { name: 'Interview date' });
     expect(input).toHaveValue('07/26/2026');
     expect(input).toHaveFocus();

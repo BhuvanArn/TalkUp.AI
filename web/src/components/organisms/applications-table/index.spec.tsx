@@ -138,6 +138,47 @@ describe('ApplicationsTable', () => {
     );
   });
 
+  it('moves the focus to the date that replaces the button once it is saved', () => {
+    const props = {
+      sortKey: 'company' as const,
+      sortDir: 'asc' as const,
+      onSortChange: vi.fn(),
+      onOpenTraining: vi.fn(),
+      onInterviewAtChange: vi.fn(),
+    };
+    const alan = app({
+      applicationId: '2',
+      companyName: 'Alan',
+      status: 'interview',
+    });
+    const { rerender } = render(
+      <ApplicationsTable applications={[alan]} {...props} />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Interview date not set: click to add it',
+      }),
+    );
+    fireEvent.change(
+      screen.getByRole('textbox', {
+        name: 'Interview date not set: click to add it',
+      }),
+      { target: { value: '01122027' } },
+    );
+    expect(props.onInterviewAtChange).toHaveBeenCalledOnce();
+
+    // The optimistic update lands: the row now shows the date.
+    rerender(
+      <ApplicationsTable
+        applications={[
+          { ...alan, interviewAt: new Date(2027, 0, 12).toISOString() },
+        ]}
+        {...props}
+      />,
+    );
+    expect(document.activeElement).toHaveTextContent('12 Jan 2027');
+  });
+
   it('shows a custom name first and the company in the role cell', () => {
     render(
       <ApplicationsTable
