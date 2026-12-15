@@ -82,3 +82,15 @@ IT_JOB_KEYWORDS: frozenset[str] = frozenset({
 	"fullstack", "cloud", "microservice", "architecture", "sécurité", "securite",
 	"test", "tests", "tdd", "bdd", "ia", "machine learning", "data",
 })
+
+# Mots courants d'une offre d'emploi : ils comptent dans les exigences du poste,
+# mais ne sont pas à présenter comme des mots-clés positifs.
+REQUIREMENT_STOPWORDS: frozenset[str] = frozenset({
+	"afin", "ainsi", "alors", "après", "aussi", "autre", "autres", "avant",
+	"avec", "avez", "avoir", "bien", "cette", "chez", "comme", "dans", "depuis",
+	"deux", "doit", "donc", "elle", "elles", "entre", "être", "êtes", "fait",
+	"faire", "leur", "leurs", "mais", "même", "moins", "notre", "nous", "parmi",
+	"pendant", "plus", "pour", "quel", "quelle", "sans", "sera", "serez", "sont",
+	"sous", "tous", "tout", "toute", "toutes", "très", "vers", "vos", "votre",
+	"vous", "with", "from", "this", "that", "your", "have", "will",
+})

@@ -24,6 +24,7 @@ from .word_lists import (
 	OVERLY_FORMAL_WORDS,
 	POLITENESS_MARKERS,
 	PROFESSIONAL_WORDS,
+	REQUIREMENT_STOPWORDS,
 	TIC_EXPRESSIONS,
 )
 
@@ -54,6 +55,18 @@ def _count_phrase_occurrences(text: str, phrases: frozenset[str]) -> tuple[int, 
 
 def _count_word_occurrences(tokens: list[str], words: frozenset[str]) -> int:
 	return sum(1 for token in tokens if token in words)
+
+
+def _find_phrases(text: str, phrases: frozenset[str]) -> list[str]:
+	"""Return the phrases present as whole words, in order of first appearance."""
+	normalized = _normalize(text)
+	positions: list[tuple[int, str]] = []
+	for phrase in phrases:
+		# Whole words only: "commercial" must not report "merci".
+		match = re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", normalized)
+		if match:
+			positions.append((match.start(), phrase))
+	return [phrase for _, phrase in sorted(positions)]
 
 
 def _detect_repeated_phrases(tokens: list[str], min_len: int = 3) -> int:
@@ -195,9 +208,18 @@ def analyze_turn(
 	professional_count = _count_word_occurrences(tokens, PROFESSIONAL_WORDS)
 	job_keyword_count = _count_word_occurrences(tokens, IT_JOB_KEYWORDS)
 
+	job_keywords = set(IT_JOB_KEYWORDS)
+
 	if job_context and job_context.requirements:
 		req_tokens = set(_tokenize(job_context.requirements))
 		job_keyword_count += sum(1 for t in tokens if t in req_tokens and len(t) > 3)
+		job_keywords.update(
+			t for t in req_tokens if len(t) > 3 and t not in REQUIREMENT_STOPWORDS
+		)
+
+	# dict.fromkeys deduplicates while keeping the order of first appearance.
+	professional_terms = list(dict.fromkeys(t for t in tokens if t in PROFESSIONAL_WORDS))
+	job_keyword_terms = list(dict.fromkeys(t for t in tokens if t in job_keywords))
 
 	repeated_phrase_count = _detect_repeated_phrases(tokens)
 
@@ -247,6 +269,9 @@ def analyze_turn(
 		metrics=metrics,
 		detected_tics=detected_tics,
 		detected_fillers=detected_fillers,
+		politeness_terms=_find_phrases(transcription, POLITENESS_MARKERS),
+		professional_terms=professional_terms,
+		job_keyword_terms=job_keyword_terms,
 		warnings=warnings,
 		advice=advice,
 	)
