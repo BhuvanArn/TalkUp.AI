@@ -870,7 +870,7 @@
               <div><dt>Intention</dt><dd>Un champ texte qui montre et attend le format de la langue (JJ/MM/AAAA, MM/DD/YYYY), et un bouton qui ouvre un calendrier pour qui préfère cliquer.</dd></div>
               <div><dt>Idée forte</dt><dd>Rien n’est enregistré tant que la date n’est pas complète et plausible : les barres obliques se placent seules, l’année compte ses quatre chiffres avant de compter.</dd></div>
               <div><dt>Références</dt><dd><ul>
-                <li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/">WAI-ARIA APG, Date Picker Dialog</a> : champ texte + bouton, grille aux flèches, Échap ; repris tel quel.</li>
+                <li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/">WAI-ARIA APG, Date Picker Dialog</a> : champ texte + bouton, grille aux flèches, Échap ; repris, sauf la modale : notre panneau n’est pas modal (ni aria-modal ni piège de focus, il se ferme quand Tab en sort), pour rester léger dans un menu ou une fenêtre déjà ouverts.</li>
                 <li><a href="https://mui.com/x/react-date-pickers/date-picker/">MUI DatePicker</a> (champ + icône) : on retient le format selon la langue ; on laisse les segments et les années en liste.</li>
                 <li>Liv-web, <code>DateField</code> : masque <code>jj/mm/aaaa</code>, année à quatre chiffres obligatoire, grille à focus mobile ; on reprend le masque et la grille, on laisse le bouton Appliquer.</li>
               </ul></dd></div>
@@ -881,7 +881,7 @@
                 <li>Erreur sous le champ, icône + texte (5,32:1 clair) : « Saisissez une année entre 1900 et 2100. », liée par aria-describedby, aria-invalid sur le champ.</li>
                 <li>Bord du champ border-input 3,16:1 clair, 3,4:1 sombre ; bord du panneau border-strong, sans ombre (lisible en sombre).</li>
               </ul></dd></div>
-              <div><dt>Compromis</dt><dd>Une grille maison à maintenir (focus, annonces) ; sur téléphone, pas la roue native de l’appareil.</dd></div>
+              <div><dt>Compromis</dt><dd>Une grille maison à maintenir (focus, annonces) : une bibliothèque ne remplacerait que la grille (environ 200 lignes), le masque, le parseur, le brouillon et le panneau resteraient à écrire, et Liv-web n’en utilise pas non plus ; sur téléphone, pas la roue native de l’appareil.</dd></div>
               <div><dt>Écarts Figma ↔ code</dt><dd>Aucun élément du backlog ; tokens existants, aucune nouvelle valeur.</dd></div>
             </dl>
           </div>
