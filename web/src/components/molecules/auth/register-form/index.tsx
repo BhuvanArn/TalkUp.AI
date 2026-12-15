@@ -197,10 +197,15 @@ export const RegisterForm = ({
         <form.Field
           name="organizationCode"
           validators={{
-            onChange: ({ value }) =>
-              value && value.trim().length > 32
-                ? ('auth:validation.organizationCodeTooLong' satisfies ValidationKey)
-                : undefined,
+            // The server's rule (CreateUserDto): 4 to 32 characters, or empty.
+            onChange: ({ value }) => {
+              const code = value.trim();
+              if (code.length > 32)
+                return 'auth:validation.organizationCodeTooLong' satisfies ValidationKey;
+              if (code.length > 0 && code.length < 4)
+                return 'auth:validation.organizationCodeTooShort' satisfies ValidationKey;
+              return undefined;
+            },
           }}
         >
           {(field) => (

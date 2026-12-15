@@ -2,10 +2,7 @@ import { Button } from '@/components/atoms/button';
 import { CheckboxInput } from '@/components/atoms/checkbox-input';
 import { FieldError } from '@/components/atoms/field-error';
 import { InterviewDateField } from '@/components/molecules/cv-import-interview-date';
-import {
-  MAX_PDF_SIZE_MB,
-  PdfDropZone,
-} from '@/components/molecules/cv-import-pdf-drop-zone';
+import { PdfDropZone } from '@/components/molecules/cv-import-pdf-drop-zone';
 import { SelectedFile } from '@/components/molecules/cv-import-selected-file';
 import {
   ANALYSIS_STEPS,
@@ -499,7 +496,7 @@ export function CVAnalysisPage() {
               className="text-error mt-0.5 shrink-0"
               aria-hidden="true"
             />
-            {t(`cv.startError.${startError}`, { max: MAX_PDF_SIZE_MB })}
+            {t(`cv.startError.${startError}`)}
           </p>
         )}
 

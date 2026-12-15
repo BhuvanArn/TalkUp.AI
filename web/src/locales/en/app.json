@@ -559,7 +559,7 @@
       "network": "The connection dropped during the analysis. Check your internet connection, then start again: everything you entered is kept.",
       "server": "TalkUp could not finish the analysis because of a problem on our side. Start it again in a minute: everything you entered is kept.",
       "throttled": "You started several analyses in a short time. Wait a minute, then start again: everything you entered is kept.",
-      "tooLarge": "One of the files is over {{max}} MB. Go back to the offer or CV step, and upload a lighter PDF.",
+      "tooLarge": "The files you sent are too large. Upload lighter PDFs, then start again.",
       "unknown": "The analysis could not be completed. Start it again; if it keeps happening, try again a little later. Everything you entered is kept."
     },
     "steps": {

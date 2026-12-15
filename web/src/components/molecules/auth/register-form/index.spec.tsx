@@ -355,6 +355,33 @@ describe('RegisterForm', () => {
       });
     });
 
+    it('refuses a code shorter than the server accepts', async () => {
+      render(<RegisterForm />);
+
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText(/^username$/i), {
+          target: { value: 'candidate1' },
+        });
+        fireEvent.change(screen.getByLabelText(/^email$/i), {
+          target: { value: 'c@example.com' },
+        });
+        fireEvent.change(screen.getByLabelText(/^password$/i), {
+          target: { value: 'Abcdefg1*' },
+        });
+        fireEvent.change(screen.getByLabelText(/organization code/i), {
+          target: { value: ' ABC ' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: /Register/i }));
+      });
+
+      expect(
+        await screen.findByText(
+          'The organization code has at least 4 characters. Check it, or leave the field empty.',
+        ),
+      ).toBeInTheDocument();
+      expect(mutateMock).not.toHaveBeenCalled();
+    });
+
     it('omits the code from the payload when left blank', async () => {
       render(<RegisterForm />);
 

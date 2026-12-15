@@ -121,6 +121,63 @@ describe('VerifyEmailForm', () => {
       expect(screen.queryByText('Invalid verification code')).toBeNull();
     });
 
+    it('stays neutral for a field the server refused', async () => {
+      verifyMutate.mockImplementation(
+        failWith(
+          Object.assign(new Error('Request failed'), {
+            isAxiosError: true,
+            response: {
+              status: 400,
+              data: {
+                message: 'Badly formatted parameters',
+                errors: [{ field: 'email' }],
+              },
+            },
+          }),
+        ),
+      );
+      render(
+        <VerifyEmailForm initialEmail="user@example.com" redirectTo="/" />,
+      );
+      await act(async () => {
+        fireEvent.change(
+          screen.getByRole('textbox', { name: 'Verification code' }),
+          { target: { value: '123456' } },
+        );
+        fireEvent.click(
+          screen.getByRole('button', { name: /Verify and continue/i }),
+        );
+      });
+      expect(
+        await screen.findByText('We could not verify your code. Check it', {
+          exact: false,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('This code is incorrect', { exact: false }),
+      ).toBeNull();
+    });
+
+    it.each([
+      [undefined, 'Network error'],
+      [500, 'Could not resend code. Please try again.'],
+    ])('explains a %s on resend', async (status, text) => {
+      resendMutate.mockImplementation(failWith(httpError(status)));
+      render(
+        <VerifyEmailForm initialEmail="user@example.com" redirectTo="/" />,
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Resend code/i }));
+      });
+      expect(
+        await screen.findByText(text, { exact: false }),
+      ).toBeInTheDocument();
+      // No cooldown: the user may ask again right away.
+      expect(
+        screen.getByRole('button', { name: /^Resend code$/ }),
+      ).toBeEnabled();
+    });
+
     it('asks to wait when a new code was just sent', async () => {
       resendMutate.mockImplementation(failWith(httpError(429)));
       render(

@@ -82,8 +82,9 @@ export const usePostRegister = () => {
         search: { email: variables.email, redirect: APP_HOME },
       });
     },
+    // No toast: the register form, the only caller, shows what happened
+    // and what to do next to its fields.
     onError: (error) => {
-      toast.error(i18next.t('auth:toasts.registrationFailed'));
       console.error('Error during registration:', error);
     },
   });
@@ -268,8 +269,9 @@ export const usePostLogin = () => {
       const redirectTo = inAppPath(search.get('redirect'));
       router.navigate({ to: redirectTo });
     },
+    // No toast: the login form, the only caller, shows what happened and
+    // what to do next under its fields.
     onError: (error) => {
-      toast.error(i18next.t('auth:toasts.loginFailed'));
       console.error('Error during login:', error);
     },
   });

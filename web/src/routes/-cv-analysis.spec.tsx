@@ -472,7 +472,7 @@ describe('CV analysis page (C3, three steps)', () => {
     const cases: [Error, string][] = [
       [httpError(500), 'because of a problem on our side'],
       [httpError(), 'Check your internet connection'],
-      [httpError(413), 'One of the files is over 5 MB'],
+      [httpError(413), 'The files you sent are too large'],
       [httpError(400), 'The analysis could not be completed'],
       [new Error('boom'), 'The analysis could not be completed'],
     ];
@@ -481,9 +481,36 @@ describe('CV analysis page (C3, three steps)', () => {
       await start();
       expect(screen.getByRole('alert')).toHaveTextContent(text);
       expect(screen.getByRole('alert')).toHaveTextContent(
-        /everything you entered is kept|upload a lighter PDF/i,
+        /everything you entered is kept|Upload lighter PDFs/i,
       );
     }
+
+    // A new attempt clears it at once, and a success leaves nothing behind.
+    let succeed: (value: typeof application) => void = () => {};
+    mutateAsync.mockReturnValue(
+      new Promise<typeof application>((resolve) => {
+        succeed = resolve;
+      }),
+    );
+    await start();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await act(async () => succeed(application));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('clears the message when the user leaves the step', async () => {
+    mutateAsync.mockRejectedValue(
+      Object.assign(new Error('Request failed'), {
+        isAxiosError: true,
+        response: { status: 500, data: {} },
+      }),
+    );
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
 
     // Leaving the step clears the message: it was about the last attempt.
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
