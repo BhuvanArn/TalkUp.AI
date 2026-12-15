@@ -931,6 +931,7 @@
     "answer": "Réponse {{number}}",
     "answerScore": "{{score}}/100",
     "workedIntro": "Vos meilleures réponses, à partir de {{score}}/100.",
+    "workedIntroMixed": "Vos réponses à partir de {{score}}/100, et celles où un point fort ressort.",
     "workedIntroStrengths": "Les mots qui jouent pour vous sont soulignés en vert.",
     "strengths": "Points forts : {{words}}",
     "remarksSoon": "Remarques rédigées sur vos points forts : à venir.",

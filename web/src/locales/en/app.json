@@ -931,6 +931,7 @@
     "answer": "Answer {{number}}",
     "answerScore": "{{score}}/100",
     "workedIntro": "Your best answers, from {{score}}/100.",
+    "workedIntroMixed": "Your answers from {{score}}/100, and those where a strength stands out.",
     "workedIntroStrengths": "The words that work for you are underlined in green.",
     "strengths": "Strengths: {{words}}",
     "remarksSoon": "Written remarks on your strengths: coming soon.",

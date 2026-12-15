@@ -143,7 +143,11 @@ function AnalysisTabs({ simulation }: { simulation: SimulationSummary }) {
         <>
           {hasGood && (
             <p className="text-body-m text-text-weaker">
-              {t('simulationAnalytics.workedIntro', { score: GOOD_SCORE })}
+              {underlined
+                ? t('simulationAnalytics.workedIntroMixed', {
+                    score: GOOD_SCORE,
+                  })
+                : t('simulationAnalytics.workedIntro', { score: GOOD_SCORE })}
             </p>
           )}
           {underlined && (
