@@ -188,11 +188,12 @@ describe('ApplicationsKanban card drag', () => {
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('keeps a simple click a click, and the training link opens', () => {
+  it('keeps a click with a slight move a click, and the training link opens', () => {
     const { card, handle, onOpenTraining } = renderBoard();
-    fireEvent.mouseDown(card, { button: 0, clientX: 0, clientY: 0 });
-    fireEvent.mouseUp(document);
+    pressAndMove(card, 4);
+    // Checked while the button is still down, under the 8px threshold.
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    act(release);
 
     fireEvent.click(screen.getByRole('button', { name: 'Resume training' }));
     expect(onOpenTraining).toHaveBeenCalledWith('a1');
@@ -227,6 +228,17 @@ describe('ApplicationsKanban card drag', () => {
     pressAndMove(screen.getByRole('heading', { level: 2 }), 40);
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
     act(release);
+  });
+
+  it('never drags with the middle or back button', () => {
+    const { handle } = renderBoard();
+    const body = screen.getByText(/^Sent /);
+    for (const button of [1, 3]) {
+      fireEvent.mouseDown(body, { button, clientX: 0, clientY: 0 });
+      fireEvent.mouseMove(document, { clientX: 40, clientY: 0 });
+      expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+      act(release);
+    }
   });
 
   it('never drags from the training link', () => {
