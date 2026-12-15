@@ -32,16 +32,16 @@ import {
   extractCvFromPdf,
   extractPdfText,
 } from "../../common/utils/pdfExtraction";
-import { cleanPastedText } from "../../common/utils/pastedText";
+import {
+  MIN_OFFER_TEXT_CHARS,
+  cleanPastedText,
+} from "../../common/utils/pastedText";
 import {
   canonicalizeOfferUrl,
   isSafeFetchUrl,
 } from "../../common/utils/urlGuard";
 import { upsertByUser } from "../../common/utils/upsertByUser";
 import { toCvSnapshot } from "./cv-snapshot";
-
-/** Minimum text a job offer (PDF or pasted) must hold before it is worth an LLM call. */
-export const MIN_OFFER_TEXT_CHARS = 80;
 
 /**
  * Most roadmaps one user can have generating at once. Reading the list starts

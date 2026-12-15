@@ -5,6 +5,9 @@
  */
 export const MAX_OFFER_TEXT_CHARS = 15000;
 
+/** Minimum text a job offer (PDF or pasted) must hold before it is worth an LLM call. */
+export const MIN_OFFER_TEXT_CHARS = 80;
+
 // C0 and C1 control characters except tab (\t) and line feed (\n), plus the
 // invisible format characters a copy from a web page or a mail carries along
 // (zero-width spaces and joiners, bidi marks and overrides, BOM).
