@@ -143,6 +143,9 @@ export const DateField = ({
               setOpen(true);
             } else if (onEnter && event.key === 'Enter') {
               event.preventDefault();
+              // A refused date keeps the field, its error and the focus: the
+              // compact panel must not close on it without a word.
+              if (error) return;
               leave();
               onEnter();
             }

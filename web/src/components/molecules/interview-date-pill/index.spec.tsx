@@ -119,6 +119,28 @@ describe('InterviewDatePill', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('keeps the panel open on Enter over a refused date', () => {
+    render(
+      <InterviewDatePill
+        applicationId="app-1"
+        interviewAt={null}
+        topicsCount={4}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /add interview date/i }),
+    );
+    const input = screen.getByRole('textbox', { name: 'Interview date' });
+    fireEvent.change(input, { target: { value: '02312027' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This date does not exist.',
+    );
+    expect(input).toHaveFocus();
+    expect(mockMutate).not.toHaveBeenCalled();
+  });
+
   it('sends nothing while the year is typed digit by digit', () => {
     render(
       <InterviewDatePill
