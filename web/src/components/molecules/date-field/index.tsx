@@ -40,6 +40,11 @@ interface DateFieldProps {
   size?: keyof typeof SIZES;
   /** The calendar button; off inside a panel that already shows one. */
   calendar?: boolean;
+  /** Told whenever the typed date becomes refused (`false`: complete but
+   * impossible or out of bounds) or fine again. A refused date is kept on
+   * screen and never reported through `onChange`, so a form must block its
+   * submit while this is false. */
+  onValidityChange?: (valid: boolean) => void;
   /** Focus the field on mount. */
   focusOnMount?: boolean;
   /** Enter in the field (the form is not submitted when this is set). */
@@ -66,6 +71,7 @@ export const DateField = ({
   size = 'lg',
   calendar = true,
   focusOnMount,
+  onValidityChange,
   onEnter,
   className,
 }: DateFieldProps) => {
@@ -87,6 +93,13 @@ export const DateField = ({
     month: t('dateField.parts.month'),
     year: t('dateField.parts.year'),
   });
+
+  const validityRef = useRef(onValidityChange);
+  validityRef.current = onValidityChange;
+  const valid = error === null;
+  useEffect(() => {
+    validityRef.current?.(valid);
+  }, [valid]);
 
   // The panel of a compact trigger was opened to type a date.
   useEffect(() => {
@@ -117,6 +130,12 @@ export const DateField = ({
             .filter(Boolean)
             .join(' ')}
           onChange={(event) => change(event.target.value)}
+          // A pasted date replaces the field, read whole: `maxLength` would
+          // otherwise cut `01 / 08 / 2027` before it is cleaned.
+          onPaste={(event) => {
+            event.preventDefault();
+            change(event.clipboardData.getData('text'));
+          }}
           onBlur={leave}
           onKeyDown={(event) => {
             if (calendar && event.altKey && event.key === 'ArrowDown') {

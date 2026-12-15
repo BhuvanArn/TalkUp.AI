@@ -1,8 +1,8 @@
 import {
   type DayOrder,
   formatDay,
-  maskDay,
   parseDay,
+  toTyped,
 } from '@/utils/date-input';
 import { useState } from 'react';
 
@@ -37,7 +37,7 @@ export const useDateInputDraft = (
   }
 
   const change = (raw: string) => {
-    const masked = maskDay(raw);
+    const masked = toTyped(raw, order);
     setText(masked);
     const parsed = parseDay(masked, order);
     setError(parsed && 'error' in parsed ? parsed.error : null);

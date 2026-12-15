@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   dateInputToIso,
@@ -8,6 +8,7 @@ import {
   isoToDateInput,
   maskDay,
   parseDay,
+  toTyped,
 } from './date-input';
 
 describe('date input helpers', () => {
@@ -27,6 +28,24 @@ describe('date input helpers', () => {
     expect(dayOrderFor('en')).toBe('mdy');
     expect(formatDay('2027-01-12', 'dmy')).toBe('12/01/2027');
     expect(formatDay('2027-01-12', 'mdy')).toBe('01/12/2027');
+  });
+});
+
+describe('in a time zone west of UTC', () => {
+  const zone = process.env.TZ;
+  beforeAll(() => {
+    process.env.TZ = 'America/Los_Angeles';
+  });
+  afterAll(() => {
+    process.env.TZ = zone;
+  });
+
+  it('keeps the calendar day through the stored ISO', () => {
+    // UTC midnight would print as the 14th here.
+    expect(new Date(2026, 11, 15).getTimezoneOffset()).toBeGreaterThan(0);
+    const iso = dateInputToIso('2026-12-15');
+    expect(isoToDateInput(iso)).toBe('2026-12-15');
+    expect(isoToDateInput(dateInputToIso('2027-03-14'))).toBe('2027-03-14');
   });
 });
 
@@ -79,5 +98,31 @@ describe('parseDay', () => {
     expect(parseDay('31/02/2027', 'dmy')).toEqual({ error: 'invalid' });
     expect(parseDay('13/01/2027', 'mdy')).toEqual({ error: 'invalid' });
     expect(parseDay('00/01/2027', 'dmy')).toEqual({ error: 'invalid' });
+  });
+
+  it('knows leap days and takes both bounds', () => {
+    expect(parseDay('29/02/2028', 'dmy')).toEqual({ day: '2028-02-29' });
+    expect(parseDay('29/02/2027', 'dmy')).toEqual({ error: 'invalid' });
+    expect(parseDay('29/02/2100', 'dmy')).toEqual({ error: 'invalid' });
+    expect(parseDay('01/01/1900', 'dmy')).toEqual({ day: '1900-01-01' });
+    expect(parseDay('12/31/2100', 'mdy')).toEqual({ day: '2100-12-31' });
+  });
+
+  it('waits while a part deleted in the middle is retyped', () => {
+    expect(maskDay('01//2027')).toBe('01//2027');
+    expect(parseDay('01//2027', 'dmy')).toBeNull();
+  });
+});
+
+describe('toTyped', () => {
+  it('reads a date written year first, as pasted from elsewhere', () => {
+    expect(toTyped('2027-08-01', 'dmy')).toBe('01/08/2027');
+    expect(toTyped('2027/08/01', 'mdy')).toBe('08/01/2027');
+    expect(toTyped(' 2027-8-1 ', 'dmy')).toBe('01/08/2027');
+  });
+
+  it('cleans spaces and other separators', () => {
+    expect(toTyped('01 / 08 / 2027', 'dmy')).toBe('01/08/2027');
+    expect(toTyped('0108', 'dmy')).toBe('01/08');
   });
 });

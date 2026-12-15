@@ -47,6 +47,64 @@ describe('DateField', () => {
     expect(field()).toHaveAccessibleDescription('Format: MM/DD/YYYY');
   });
 
+  it('reads a pasted date, ISO or spaced, whatever the field held', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Harness initial="2027-01-12" onChange={onChange} />);
+    await user.click(field());
+    await user.paste('2027-08-01');
+    expect(field()).toHaveValue('08/01/2027');
+    expect(onChange).toHaveBeenLastCalledWith('2027-08-01');
+    await user.paste('09 / 15 / 2027');
+    expect(field()).toHaveValue('09/15/2027');
+    expect(onChange).toHaveBeenLastCalledWith('2027-09-15');
+  });
+
+  it('tells the form when the date is refused, and when it is fine again', async () => {
+    const user = userEvent.setup();
+    const onValidityChange = vi.fn();
+    render(
+      <DateField
+        aria-label="When"
+        value=""
+        onChange={vi.fn()}
+        onValidityChange={onValidityChange}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'When' });
+    await user.type(input, '01011800');
+    expect(onValidityChange).toHaveBeenLastCalledWith(false);
+    await user.clear(input);
+    expect(onValidityChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('calls onEnter on Enter', async () => {
+    const user = userEvent.setup();
+    const onEnter = vi.fn();
+    render(
+      <DateField
+        aria-label="When"
+        value=""
+        onChange={vi.fn()}
+        onEnter={onEnter}
+      />,
+    );
+    await user.type(screen.getByRole('textbox', { name: 'When' }), '{Enter}');
+    expect(onEnter).toHaveBeenCalledOnce();
+  });
+
+  it('closes the calendar when Tab leaves it', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial="2027-01-12" />);
+    await user.click(calendarButton());
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    // Day -> previous month -> next month -> out of the panel.
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('names the calendar button with the date it holds', () => {
     const { unmount } = render(<Harness />);
     expect(calendarButton()).toHaveAccessibleName(

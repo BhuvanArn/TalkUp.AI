@@ -66,20 +66,27 @@ export const DatePanel = ({
     // Capture: a modal's own scroll does not bubble to window.
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
+    // An error line under the field, or a calendar of six weeks instead of
+    // five, changes a size without any scroll or resize.
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    observer?.observe(panel);
+    observer?.observe(anchor);
     return () => {
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
+      observer?.disconnect();
     };
   }, [anchorRef]);
 
-  // Not `useDismiss`: it listens to Escape in the bubble phase without
-  // stopping it, so the card menu or the event modal around the panel would
-  // close too; and it tests `contains()` on `mousedown`, where a press inside
-  // the panel must be read from `composedPath()` (the card menu's own check
-  // runs on `pointerdown`).
+  // Not `useDismiss`: it hears Escape in the bubble phase without stopping
+  // it, so the card menu or the event modal around the panel would close too.
+  // The outside press uses `composedPath()` on `pointerdown`, as the card
+  // menu does.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      // An IME uses Escape to cancel its composition.
+      if (event.key !== 'Escape' || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
       closeRef.current(true);

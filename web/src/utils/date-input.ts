@@ -61,6 +61,19 @@ export const formatDay = (day: string, order: DayOrder): string => {
   return order === 'dmy' ? `${d}/${mo}/${y}` : `${mo}/${d}/${y}`;
 };
 
+/**
+ * What was typed or pasted, as the field shows it. A date written year first
+ * (`2027-08-01`, `2027/08/01`, the ISO form copied from elsewhere) is read
+ * as such and put in the language order before the mask, which would
+ * otherwise cut its year in two.
+ */
+export const toTyped = (text: string, order: DayOrder): string => {
+  const iso = /^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\s*$/.exec(text);
+  if (!iso) return maskDay(text);
+  const [, y, m, d] = iso;
+  return formatDay(`${y}-${pad(Number(m))}-${pad(Number(d))}`, order);
+};
+
 /** Widths of the two first parts and the year. */
 const WIDTHS = [2, 2, 4];
 
