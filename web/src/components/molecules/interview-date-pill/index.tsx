@@ -1,12 +1,12 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useUpdateApplicationInterviewAt } from '@/services/applications/hooks';
-import { MAX_DATE_INPUT } from '@/utils/date-input';
 import {
+  MAX_DATE_INPUT,
   dateInputToIso,
   isCompleteDateInput,
   isoToDateInput,
-} from '@/utils/time';
+} from '@/utils/date-input';
 import { format } from 'date-fns';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';

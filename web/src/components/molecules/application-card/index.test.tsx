@@ -128,6 +128,39 @@ describe('ApplicationCard', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
+  it('saves the interview date only once its year is complete, keeping what is typed', async () => {
+    const onInterviewAtChange = vi.fn();
+    const user = userEvent.setup();
+    wrap(
+      <ApplicationCard
+        application={{ ...app, interviewAt: '2027-03-10T00:00:00.000Z' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={onInterviewAtChange}
+        onOpenTraining={noop}
+      />,
+    );
+    await user.click(screen.getByLabelText('Application actions'));
+    const input = screen.getByLabelText('Interview date');
+
+    for (const value of ['0002-08-01', '0020-08-01', '0202-08-01']) {
+      fireEvent.change(input, { target: { value } });
+      expect(input).toHaveValue(value);
+    }
+    expect(onInterviewAtChange).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: '2027-08-01' } });
+    expect(onInterviewAtChange).toHaveBeenCalledOnce();
+    expect(onInterviewAtChange).toHaveBeenCalledWith(
+      'a1',
+      new Date(2027, 7, 1).toISOString(),
+    );
+    // Still the same, focused-able input: not remounted while typing.
+    expect(screen.getByLabelText('Interview date')).toBe(input);
+    expect(input).toHaveAttribute('max', '9999-12-31');
+  });
+
   it('requires a confirmation modal to delete', () => {
     const onDelete = vi.fn();
     wrap(

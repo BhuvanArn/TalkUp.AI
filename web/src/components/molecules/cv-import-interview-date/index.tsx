@@ -1,7 +1,10 @@
+import { useDateInputDraft } from '@/hooks/utils/useDateInputDraft';
 import { cn } from '@/utils/cn';
-import { MAX_DATE_INPUT } from '@/utils/date-input';
-import { isCompleteDateInput } from '@/utils/time';
-import { useState } from 'react';
+import {
+  MAX_DATE_INPUT,
+  isCompleteDateInput,
+  isDateInputHalfTyped,
+} from '@/utils/date-input';
 import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../../atoms/icon/icon-map';
@@ -44,15 +47,7 @@ export const InterviewDateField = ({
   const { t } = useTranslation('app');
   const days = daysUntil(value);
 
-  // The field keeps what is typed and only reports a complete day. Feeding a
-  // half-typed year back (0002 is read as 1902) is how "01082027" became 1907.
-  const external = toInputValue(value);
-  const [draft, setDraft] = useState(external);
-  const [lastExternal, setLastExternal] = useState(external);
-  if (external !== lastExternal) {
-    setLastExternal(external);
-    setDraft(external);
-  }
+  const [draft, setDraft] = useDateInputDraft(toInputValue(value));
 
   const urgency =
     days === null
@@ -105,6 +100,7 @@ export const InterviewDateField = ({
           onChange={(e) => {
             const next = e.target.value;
             setDraft(next);
+            if (isDateInputHalfTyped(e.target)) return;
             if (!next) return onChange(null);
             if (!isCompleteDateInput(next)) return;
             const [year, month, day] = next.split('-').map(Number);

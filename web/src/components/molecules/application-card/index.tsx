@@ -2,17 +2,19 @@ import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import { useDateInputDraft } from '@/hooks/utils/useDateInputDraft';
 import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
 import { applicationName, applicationSubtitle } from '@/utils/applicationName';
-import { MAX_DATE_INPUT } from '@/utils/date-input';
 import {
+  MAX_DATE_INPUT,
   dateInputToIso,
   isCompleteDateInput,
+  isDateInputHalfTyped,
   isoToDateInput,
-} from '@/utils/time';
+} from '@/utils/date-input';
 import { useDraggable } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
@@ -96,6 +98,10 @@ export const ApplicationCard = ({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  // Saves only complete days; see useDateInputDraft.
+  const [interviewDraft, setInterviewDraft] = useDateInputDraft(
+    isoToDateInput(application.interviewAt),
+  );
 
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
@@ -262,13 +268,11 @@ export const ApplicationCard = ({
                   type="date"
                   aria-label={t('applications.card.interviewDate')}
                   max={MAX_DATE_INPUT}
-                  // Uncontrolled, like the interview pill: each digit of the
-                  // year fires a change (0002, 0020…), and only a complete
-                  // day may be saved. Keyed so a saved date re-seeds it.
-                  defaultValue={isoToDateInput(application.interviewAt)}
-                  key={application.interviewAt ?? 'unset'}
+                  value={interviewDraft}
                   onChange={(e) => {
                     const val = e.target.value;
+                    setInterviewDraft(val);
+                    if (isDateInputHalfTyped(e.target)) return;
                     if (!val) {
                       onInterviewAtChange(application.applicationId, null);
                     } else if (isCompleteDateInput(val)) {
