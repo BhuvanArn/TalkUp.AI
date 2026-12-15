@@ -75,11 +75,14 @@ const PACKET_PATTERNS: ReadonlyArray<[PacketCase, RegExp]> = [
 const MAX_DEPTH = 3;
 
 function normalize(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
 /** Every text the packet carries: `text`, `error`, `message`, `data`. */
-function collectTexts(value: unknown, depth = 0): string[] {
+export function collectTexts(value: unknown, depth = 0): string[] {
   if (depth > MAX_DEPTH || value == null) return [];
   if (typeof value === 'string') {
     const trimmed = value.trim();
@@ -101,7 +104,9 @@ function collectTexts(value: unknown, depth = 0): string[] {
 
 function caseFromCode(code: unknown): PacketCase | null {
   if (typeof code !== 'string') return null;
-  const camel = code.replace(/[_-](\w)/g, (_, c: string) => c.toUpperCase());
+  const camel = code
+    .toLowerCase()
+    .replace(/[_-](\w)/g, (_, c: string) => c.toUpperCase());
   return (PACKET_CASES as readonly string[]).includes(camel)
     ? (camel as PacketCase)
     : null;
@@ -150,6 +155,14 @@ export function describeStartError(error: unknown): SimulationErrorKey {
     if (error.message === SESSION_ENDED_BEFORE_START) {
       return SIMULATION_ERROR_KEYS.sessionEnded;
     }
+  }
+  // A timeout or a cancelled request is not proof of being offline.
+  if (
+    axios.isCancel(error) ||
+    (axios.isAxiosError(error) &&
+      ['ECONNABORTED', 'ETIMEDOUT', 'ERR_CANCELED'].includes(error.code ?? ''))
+  ) {
+    return SIMULATION_ERROR_KEYS.startFailed;
   }
   const offline =
     (typeof navigator !== 'undefined' && navigator.onLine === false) ||

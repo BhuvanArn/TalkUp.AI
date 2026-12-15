@@ -1,4 +1,4 @@
-import { AxiosError, AxiosHeaders } from 'axios';
+import { AxiosError, AxiosHeaders, CanceledError } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -75,6 +75,21 @@ describe('describeSocketPacket', () => {
     ).toBe(KEYS.audioTooShort);
   });
 
+  it('reads a code whatever its case', () => {
+    expect(
+      describeSocketPacket({ type: 'error', code: 'AUDIO_TOO_SHORT' }),
+    ).toBe(KEYS.audioTooShort);
+  });
+
+  it('matches texts with or without accents', () => {
+    expect(
+      describeSocketPacket({
+        type: 'warning',
+        text: 'Erreur temporaire de synthèse vocale.',
+      }),
+    ).toBe(KEYS.voiceFailed);
+  });
+
   it('falls back to the generic key for unknown codes and empty packets', () => {
     expect(describeSocketPacket({ type: 'error', code: 'nope' })).toBe(
       KEYS.unknown,
@@ -119,6 +134,16 @@ describe('describeStartError', () => {
 
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     expect(describeStartError(new Error('anything'))).toBe(KEYS.offline);
+  });
+
+  it('does not call a timeout or a cancelled request offline', () => {
+    expect(describeStartError(new AxiosError('timeout', 'ECONNABORTED'))).toBe(
+      KEYS.startFailed,
+    );
+    expect(describeStartError(new AxiosError('canceled', 'ERR_CANCELED'))).toBe(
+      KEYS.startFailed,
+    );
+    expect(describeStartError(new CanceledError())).toBe(KEYS.startFailed);
   });
 
   it('keeps the generic start error for a server answer', () => {
