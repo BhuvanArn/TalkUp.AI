@@ -141,6 +141,26 @@ describe('InterviewDatePill', () => {
     expect(mockMutate).not.toHaveBeenCalled();
   });
 
+  it('closes the panel on Enter over a valid date and gives the focus back', () => {
+    render(
+      <InterviewDatePill
+        applicationId="app-1"
+        interviewAt={null}
+        topicsCount={4}
+      />,
+    );
+    const trigger = screen.getByRole('button', {
+      name: /add interview date/i,
+    });
+    fireEvent.click(trigger);
+    const input = screen.getByRole('textbox', { name: 'Interview date' });
+    fireEvent.change(input, { target: { value: '08012027' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(mockMutate).toHaveBeenCalledOnce();
+  });
+
   it('sends nothing while the year is typed digit by digit', () => {
     render(
       <InterviewDatePill

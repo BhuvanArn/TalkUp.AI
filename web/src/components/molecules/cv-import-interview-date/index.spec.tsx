@@ -1,6 +1,7 @@
 import { changeLanguage } from '@/i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { format } from 'date-fns';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,6 +77,23 @@ describe('InterviewDateField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'This date does not exist.',
     );
+  });
+
+  it('shows the countdown again once the refused date is fixed', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <InterviewDateField value={inDays(10)} onChange={onChange} />,
+    );
+    const input = screen.getByLabelText('Interview date (optional)');
+    await userEvent.clear(input);
+    await userEvent.type(input, '02312027');
+    expect(screen.queryByText(/days left/)).not.toBeInTheDocument();
+    await userEvent.clear(input);
+    const fixed = inDays(3);
+    await userEvent.type(input, format(fixed, 'MMddyyyy'));
+    expect(onChange).toHaveBeenCalled();
+    rerender(<InterviewDateField value={fixed} onChange={onChange} />);
+    expect(screen.getByText('3 days left')).toBeInTheDocument();
   });
 
   it('sends null when the field is left empty or cleared', async () => {
