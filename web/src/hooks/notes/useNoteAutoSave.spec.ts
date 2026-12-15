@@ -93,6 +93,46 @@ describe('useNoteAutoSave', () => {
     });
   });
 
+  it('sends what was typed while a save was out', async () => {
+    let resolveFirst: () => void = () => undefined;
+    (updateNote as any)
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((r) => {
+            resolveFirst = r;
+          }),
+      )
+      .mockResolvedValue(undefined);
+    mockEditor.getHTML.mockReturnValue('<p>Bonjour mor</p>');
+
+    const { result } = renderHook(() =>
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
+    );
+    const updateHandler = mockEditor.on.mock.calls[0][1];
+    act(() => updateHandler());
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    // The last keystroke lands while the first save is out.
+    mockEditor.getHTML.mockReturnValue('<p>Bonjour more</p>');
+    act(() => updateHandler());
+    await act(async () => {
+      vi.advanceTimersByTime(1000); // no second request while one is out
+      resolveFirst();
+    });
+    expect(updateNote).toHaveBeenCalledTimes(1);
+    expect(result.current.saveStatus).toBe('unsaved');
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(updateNote).toHaveBeenLastCalledWith('note-1', {
+      content: '<p>Bonjour more</p>',
+    });
+    expect(result.current.saveStatus).toBe('saved');
+  });
+
   it('handles save errors', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     (updateNote as any).mockRejectedValue(new Error('Save failed'));

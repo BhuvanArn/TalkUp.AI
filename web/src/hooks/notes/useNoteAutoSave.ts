@@ -30,6 +30,8 @@ export const useNoteAutoSave = (
   useEffect(() => {
     const saveNote = async () => {
       if (!note || !hasUnsavedChanges.current || !editor) return;
+      // One save at a time: the next tick picks up what was typed meanwhile.
+      if (savePromiseRef.current) return;
 
       const savePromise = (async () => {
         try {
@@ -39,8 +41,14 @@ export const useNoteAutoSave = (
           await updateNote(noteId, { content });
 
           lastSavedContent.current = content;
-          hasUnsavedChanges.current = false;
-          setSaveStatus('saved');
+          // Typed while the request was out: still unsaved, or the last
+          // keystrokes would never be sent.
+          if (editor.getHTML() === content) {
+            hasUnsavedChanges.current = false;
+            setSaveStatus('saved');
+          } else {
+            setSaveStatus('unsaved');
+          }
         } catch (err) {
           console.error('Error saving note:', err);
           setSaveStatus('error');
