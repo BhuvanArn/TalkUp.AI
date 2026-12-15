@@ -47,7 +47,9 @@ export const InterviewDateField = ({
   const { t } = useTranslation('app');
   const days = daysUntil(value);
 
-  const [draft, setDraft] = useDateInputDraft(toInputValue(value));
+  const { draft, setDraft, revertIncomplete } = useDateInputDraft(
+    toInputValue(value),
+  );
 
   const urgency =
     days === null
@@ -106,6 +108,7 @@ export const InterviewDateField = ({
             const [year, month, day] = next.split('-').map(Number);
             onChange(new Date(year, month - 1, day));
           }}
+          onBlur={revertIncomplete}
           className="text-body-m text-text bg-surface border-border-input focus-visible:border-accent focus-visible:ring-accent rounded-button h-12 flex-1 cursor-pointer border px-4 outline-none focus-visible:ring-2"
         />
         {value && (

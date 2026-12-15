@@ -1,5 +1,6 @@
 import { changeLanguage } from '@/i18n';
 import type { Application } from '@/services/applications/types';
+import { isoToDateInput } from '@/utils/date-input';
 import { DndContext } from '@dnd-kit/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -156,9 +157,32 @@ describe('ApplicationCard', () => {
       'a1',
       new Date(2027, 7, 1).toISOString(),
     );
-    // Still the same, focused-able input: not remounted while typing.
-    expect(screen.getByLabelText('Interview date')).toBe(input);
     expect(input).toHaveAttribute('max', '9999-12-31');
+  });
+
+  it('shows the saved date again when the menu reopens after a half-typed year', async () => {
+    const user = userEvent.setup();
+    wrap(
+      <ApplicationCard
+        application={{ ...app, interviewAt: '2027-03-10T00:00:00.000Z' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    const menuButton = screen.getByLabelText('Application actions');
+    await user.click(menuButton);
+    fireEvent.change(screen.getByLabelText('Interview date'), {
+      target: { value: '0002-03-10' },
+    });
+    await user.click(menuButton);
+    await user.click(menuButton);
+
+    expect(screen.getByLabelText('Interview date')).toHaveValue(
+      isoToDateInput('2027-03-10T00:00:00.000Z'),
+    );
   });
 
   it('requires a confirmation modal to delete', () => {

@@ -78,6 +78,43 @@ interface ApplicationCardProps {
 }
 
 /**
+ * The interview date in the card's menu. It is mounted each time the menu
+ * opens, so its draft starts from the saved date: a year left half typed
+ * when the menu closed is not shown again. Saves only complete days; see
+ * useDateInputDraft.
+ */
+const InterviewDateInput = ({
+  label,
+  interviewAt,
+  onChange,
+}: {
+  label: string;
+  interviewAt: string | null;
+  onChange: (iso: string | null) => void;
+}) => {
+  const { draft, setDraft, revertIncomplete } = useDateInputDraft(
+    isoToDateInput(interviewAt),
+  );
+  return (
+    <input
+      type="date"
+      aria-label={label}
+      max={MAX_DATE_INPUT}
+      value={draft}
+      onChange={(e) => {
+        const val = e.target.value;
+        setDraft(val);
+        if (isDateInputHalfTyped(e.target)) return;
+        if (!val) onChange(null);
+        else if (isCompleteDateInput(val)) onChange(dateInputToIso(val));
+      }}
+      onBlur={revertIncomplete}
+      className="text-body-s text-text bg-surface border-border focus-visible:border-accent min-w-0 flex-1 cursor-pointer rounded border px-2 py-1 outline-none"
+    />
+  );
+};
+
+/**
  * Kanban card for one job application. A clearly bounded header (company + role)
  * is the drag handle between status columns; below it sit the applied date, an
  * interview-date row, the training link, and a ▾ menu (status fallback, set
@@ -98,10 +135,6 @@ export const ApplicationCard = ({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  // Saves only complete days; see useDateInputDraft.
-  const [interviewDraft, setInterviewDraft] = useDateInputDraft(
-    isoToDateInput(application.interviewAt),
-  );
 
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
@@ -264,25 +297,12 @@ export const ApplicationCard = ({
                   aria-hidden="true"
                   className="text-text-weak shrink-0"
                 />
-                <input
-                  type="date"
-                  aria-label={t('applications.card.interviewDate')}
-                  max={MAX_DATE_INPUT}
-                  value={interviewDraft}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setInterviewDraft(val);
-                    if (isDateInputHalfTyped(e.target)) return;
-                    if (!val) {
-                      onInterviewAtChange(application.applicationId, null);
-                    } else if (isCompleteDateInput(val)) {
-                      onInterviewAtChange(
-                        application.applicationId,
-                        dateInputToIso(val),
-                      );
-                    }
-                  }}
-                  className="text-body-s text-text bg-surface border-border focus-visible:border-accent min-w-0 flex-1 cursor-pointer rounded border px-2 py-1 outline-none"
+                <InterviewDateInput
+                  label={t('applications.card.interviewDate')}
+                  interviewAt={application.interviewAt}
+                  onChange={(iso) =>
+                    onInterviewAtChange(application.applicationId, iso)
+                  }
                 />
                 {application.interviewAt && (
                   <button

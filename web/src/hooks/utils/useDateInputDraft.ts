@@ -1,3 +1,4 @@
+import { isCompleteDateInput } from '@/utils/date-input';
 import { useState } from 'react';
 
 /**
@@ -8,7 +9,10 @@ import { useState } from 'react';
  * controlled and mounted, so focus never jumps while typing.
  *
  * @param external - The saved value as `YYYY-MM-DD` (`''` for none). When it
- *   changes (saved, cleared elsewhere), the draft follows it.
+ *   changes (saved, cleared elsewhere, rolled back), the draft follows it.
+ * @returns `draft` and `setDraft` for the input's value and change, and
+ *   `revertIncomplete` for its blur: a date left half typed goes back to the
+ *   saved one, so the field never shows a date that is not the saved one.
  */
 export const useDateInputDraft = (external: string) => {
   const [draft, setDraft] = useState(external);
@@ -17,5 +21,8 @@ export const useDateInputDraft = (external: string) => {
     setLastExternal(external);
     setDraft(external);
   }
-  return [draft, setDraft] as const;
+  const revertIncomplete = () => {
+    if (!isCompleteDateInput(draft)) setDraft(external);
+  };
+  return { draft, setDraft, revertIncomplete };
 };

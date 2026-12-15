@@ -2,14 +2,6 @@ import { getLanguage } from '@/i18n';
 import { getLocale } from '@/i18n/locale';
 import i18next from 'i18next';
 
-// The `YYYY-MM-DD` date-input helpers moved to `./date-input`, which loads
-// no i18n; re-exported for the callers that still import them from here.
-export {
-  dateInputToIso,
-  isCompleteDateInput,
-  isoToDateInput,
-} from './date-input';
-
 /**
  * Formats a time duration (e.g., seconds) into a human-readable string (e.g., 00:03:45).
  * (Assuming this is your original function)
