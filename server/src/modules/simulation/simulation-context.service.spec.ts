@@ -195,6 +195,16 @@ describe("SimulationContextService", () => {
       ]);
     });
 
+    it("stores the exchange in Postgres only after Redis and the heartbeat", async () => {
+      redis.get.mockResolvedValueOnce(JSON.stringify(baseCtx));
+
+      await service.appendTurn("int-1", "hello", "hi there");
+
+      const order = (mock: jest.Mock) => mock.mock.invocationCallOrder[0];
+      expect(order(redis.set)).toBeLessThan(order(capacity.touchHeartbeat));
+      expect(order(capacity.touchHeartbeat)).toBeLessThan(order(turns.record));
+    });
+
     it("stores nothing when there is no context", async () => {
       redis.get.mockResolvedValueOnce(null);
 
