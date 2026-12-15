@@ -33,9 +33,14 @@ class _SessionState:
 class SessionStore:
 	"""Thread-safe in-memory store isolated by interview_id.
 
-	A finalized session is kept aside until the TTL: if a late turn arrives, it
-	is restored with its history, so that the next persist (which replaces the
-	backend record) never shrinks an analysis to the late turns only.
+	A finalized session is kept aside until the TTL and restored, history
+	included, if a late turn arrives: each persist replaces the whole backend
+	record, so starting over would shrink the analysis to the late turns only.
+	Late turns do happen:
+	- the analysis of the last answer can land after the finalize sent on
+	  session_end (they are separate tasks in the STS);
+	- a candidate can come back after the idle finalize here (10 min by default)
+	  and before the STS evicts the interview (30 min).
 	"""
 
 	def __init__(
