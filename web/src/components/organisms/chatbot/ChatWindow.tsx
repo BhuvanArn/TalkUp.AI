@@ -238,22 +238,15 @@ const Welcome = ({
               aria-label={t('chat.welcome.send', { text: s })}
               aria-disabled={blocked ? true : undefined}
               aria-describedby={blocked ? blocked.reason : undefined}
-              className={`group focus-ring flex w-full min-h-10 items-center gap-2 rounded-button border border-border-strong bg-background py-2 pr-2 pl-3 text-left text-body-m font-medium text-text ${
-                blocked
-                  ? 'cursor-default opacity-60'
-                  : 'cursor-pointer hover:border-accent hover:bg-accent-weaker'
-              }`}
+              // Waiting: the disabled text colour, no fade (web/DESIGN.md).
+              className="group focus-ring flex w-full min-h-10 cursor-pointer items-center gap-2 rounded-button border border-border-strong bg-background py-2 pr-2 pl-3 text-left text-body-m font-medium text-text not-aria-disabled:hover:border-accent not-aria-disabled:hover:bg-accent-weaker aria-disabled:cursor-default aria-disabled:text-text-disabled"
             >
               <span className="flex-1">{s}</span>
               <Icon
                 icon="arrow-up"
                 size="sm"
                 color="inherit"
-                className={`shrink-0 text-text-weaker ${
-                  blocked
-                    ? ''
-                    : 'group-hover:text-accent group-focus-visible:text-accent'
-                }`}
+                className="shrink-0 text-text-weaker group-aria-disabled:text-text-disabled group-not-aria-disabled:group-hover:text-accent group-not-aria-disabled:group-focus-visible:text-accent"
               />
             </button>
           </li>
