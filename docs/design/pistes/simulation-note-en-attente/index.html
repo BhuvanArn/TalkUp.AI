@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Salle de simulation : note en attente et erreurs traduites</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-15. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-stage: #111c31;
+  --color-stage-raised: #1f2e4d;
+  --color-stage-line: #2f3f63;
+  --color-stage-text-weak: #b4bdd0;
+  --color-stage-danger: #f4a093;
+  --color-stage-on-danger: #111c31;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-stage: #0c1526;
+  --color-stage-raised: #18253f;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* p286 mockups */
+      .context { width: 344px; max-width: 100%; }
+      html[data-theme="dark"] .only-light,
+      html:not([data-theme="dark"]) .only-dark { display: none !important; }
+      .foot { display: flex; align-items: center; gap: 8px; height: 100%; padding: 12px; background: var(--color-background); border-top: 1px solid var(--color-border); box-sizing: border-box; }
+      .foot .status { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--color-text-weaker); flex: 1; min-width: 0; }
+      .foot .del { width: 32px; height: 32px; display: grid; place-items: center; color: var(--color-error); }
+      .foot .save { height: 32px; padding: 0 12px; border-radius: var(--radius-button, 8px); border: 1px solid var(--color-border); font: 600 13px var(--font-display); color: var(--color-text-weaker); background: var(--color-surface); display: flex; align-items: center; gap: 6px; }
+      .foot .save.on { color: var(--color-text); border-color: var(--color-text); background: transparent; }
+      .band { background: var(--color-background); padding: 12px 16px; box-sizing: border-box; height: 100%; }
+      .band .note-info { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: 8px; background: var(--color-surface); border: 1px solid var(--color-border); font-size: 13px; line-height: 18px; color: var(--color-text-weak); }
+      .band .note-info svg { flex: none; margin-top: 1px; color: var(--color-accent); }
+      .band .typed { margin: 12px 0 0; font-size: 14px; line-height: 21px; color: var(--color-text); }
+      .toasts { display: grid; gap: 12px; margin-top: 16px; max-width: 26rem; }
+      .toast { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 8px; background: var(--color-background); border: 1px solid var(--color-border); box-shadow: 0 3px 10px rgb(0 0 0 / 0.1); font-size: 14px; line-height: 20px; color: var(--color-text); }
+      .toast i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--color-error); margin-top: 1px; }
+      .canvas-title { margin: 16px 16px 8px; font-size: 13px; color: var(--color-text-weak); }
+      .piste-canvas .pad { padding: 16px; }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Salle de simulation : note en attente et erreurs traduites</h1>
+        <p class="meta">Pistes de design du 2026-12-15</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <!-- Phase 0. One short line each, five lines in total: no paragraphs. Add an "Avant" capture of the real screen
+             (capture.mjs, light and dark) below if it exists. -->
+        <p><strong>Mode :</strong> salle de simulation, panneau latéral « Notes » et messages d’erreur (toasts) pendant l’appel, clair et sombre, 1440 et 390.</p>
+        <p><strong>Utilisateur :</strong> candidate qui ouvre ses notes pendant que la salle se connecte, ou qui parle quand le service a un souci, en français ou en anglais.</p>
+        <p><strong>Tâche principale :</strong> noter une idée sans la perdre, et comprendre une erreur assez pour savoir quoi faire.</p>
+        <p><strong>Le concept, remis en question :</strong> faut-il bloquer la note tant que l’entretien n’existe pas ? Non : l’utilisateur ne sait pas qu’un identifiant manque ; la note doit être gardée et le dire. Les erreurs ne doivent jamais recopier le texte du serveur, toujours une clé traduite qui dit quoi faire.</p>
+        <p><strong>Registre Figma :</strong> aucun élément de <code>figma-backlog.md</code> concerné ; source : tokens du code et composant <code>SaveStatus</code>.</p>
+      </section>
+
+      <!-- Phase 0 captures (capture.mjs). Delete the block if the screen does not exist yet. -->
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-light-1440.png" alt="Salle en connexion, panneau Notes avec du texte et « Modifications non enregistrées », clair, 1440 px" />
+          <figcaption>Aujourd'hui, clair, 1440 px : la note tapée avant l'entretien n'est jamais enregistrée</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-1440.png" alt="La même salle en thème sombre" />
+          <figcaption>Aujourd'hui, sombre, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-light-390.png" alt="La même salle à 390 px" />
+          <figcaption>Aujourd'hui, clair, 390 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-toast-en-1440.png" alt="Interface en anglais, toast d'erreur en français : « Erreur temporaire de synthese vocale. Reessayez. »" />
+          <figcaption>Aujourd'hui, interface en anglais : le texte brut du serveur s'affiche en français</figcaption>
+        </figure>
+      </section>
+
+      <div class="pistes">
+        
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : <!-- nom court --></h2>
+            <!-- One sentence per line: the page must be read in five minutes. -->
+            <dl>
+              <div><dt>Intention</dt><dd>Dire, là où l’on lit déjà l’état d’enregistrement, que la note est gardée et quand elle sera enregistrée.</dd></div>
+              <div><dt>Idée forte</dt><dd>Un statut « en attente » avec une horloge à la place de « Modifications non enregistrées », et « Enregistrer » désactivé tant qu’il n’y a rien à enregistrer.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://www.notion.so">Notion</a> : l’état de synchronisation reste discret, au même endroit ; on ne garde pas son libellé vague.</li><li><a href="https://docs.google.com">Google Docs</a> : « Enregistrement… / Enregistré » au même endroit ; on en garde la place fixe.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Proximité (Gestalt) : le statut est collé au bouton Enregistrer ; Jakob : même place que l’état d’enregistrement des notes.</dd></div>
+              <div><dt>États et mesures</dt><dd>États : en attente (horloge, --color-text-weaker 6,2:1 clair, 8,1:1 sombre), puis Enregistrement…, puis Enregistré ; pied 61 px, bouton 32 px ; en FR le libellé passe sur 2 lignes à 344 px, 1 ligne à 390.</dd></div>
+              <div><dt>Compromis</dt><dd>Discret : on peut ne pas le lire, mais la note est gardée de toute façon.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun : réutilise la ligne de SaveStatus, les tokens et l’icône clock.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <p class="canvas-title"><span data-lang="fr">Panneau Notes, 344 px, pendant « Connexion avec Sophie… »</span><span data-lang="en">Notes panel, 344 px, while “Connecting with Sophie…”</span></p>
+            <div class="pad">
+              <div class="context">
+                <img class="only-light" src="context.png" alt="Panneau Notes réel, clair, avec la note tapée" />
+                <img class="only-dark" src="context-dark.png" alt="Panneau Notes réel, sombre" />
+                <div class="slot" style="left:0;right:0;bottom:0;height:62px"><div class="foot"><span class="status"><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24Zm0 192a88 88 0 1 1 88-88 88.1 88.1 0 0 1-88 88Zm64-88a8 8 0 0 1-8 8h-56a8 8 0 0 1-8-8V72a8 8 0 0 1 16 0v48h48a8 8 0 0 1 8 8Z"/></svg><span><span data-lang="fr">Enregistrée au début de l’entretien</span><span data-lang="en">Saved once the interview starts</span></span></span><span class="del"><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M216 48h-40v-8a24 24 0 0 0-24-24h-48a24 24 0 0 0-24 24v8H40a8 8 0 0 0 0 16h8v144a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16V64h8a8 8 0 0 0 0-16ZM96 40a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8v8H96Zm96 168H64V64h128Z"/></svg></span><span class="save">✓ <span data-lang="fr">Enregistrer</span><span data-lang="en">Save</span></span></div></div>
+              </div>
+              <div class="toasts" aria-label="Toasts">
+                <div class="toast"><i></i><span><span data-lang="fr">La voix du recruteur a été coupée. Redonnez votre réponse pour entendre sa réplique.</span><span data-lang="en">The recruiter's voice cut out. Give your answer again to hear the reply.</span></span></div>
+                <div class="toast"><i></i><span><span data-lang="fr">La connexion à l’entretien a été perdue. Reconnexion en cours… Vérifiez votre connexion internet.</span><span data-lang="en">The connection to the interview was lost. Reconnecting… Check your internet connection.</span></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : <!-- nom court --></h2>
+            <!-- One sentence per line: the page must be read in five minutes. -->
+            <dl>
+              <div><dt>Intention</dt><dd>Prévenir avant même la frappe que l’entretien n’existe pas encore et que la note attend.</dd></div>
+              <div><dt>Idée forte</dt><dd>Un bandeau d’information au-dessus du texte, qui disparaît quand l’entretien commence.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://slack.com">Slack</a> : bandeau « hors ligne, vos messages partiront à la reconnexion » ; on en garde la promesse explicite.</li><li><a href="https://www.figma.com">Figma</a> : bandeau de connexion perdue ; on ne garde pas sa couleur d’alerte, ce n’est pas une erreur.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Von Restorff : le bandeau attire l’œil ; charge cognitive : une phrase de plus à lire pendant l’appel.</dd></div>
+              <div><dt>États et mesures</dt><dd>Bandeau 13/18 px, padding 8/12, --color-text-weak sur --color-surface 10,8:1 ; pousse le texte de 58 px puis le remonte au démarrage (saut de mise en page).</dd></div>
+              <div><dt>Compromis</dt><dd>Plus visible, mais il double le « Connexion avec Sophie… » déjà affiché, prend de la hauteur et fait sauter le texte quand il disparaît.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun ; nouveau motif de bandeau dans le panneau.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <p class="canvas-title"><span data-lang="fr">Panneau Notes, 344 px, pendant « Connexion avec Sophie… »</span><span data-lang="en">Notes panel, 344 px, while “Connecting with Sophie…”</span></p>
+            <div class="pad">
+              <div class="context">
+                <img class="only-light" src="context.png" alt="Panneau Notes réel, clair, avec la note tapée" />
+                <img class="only-dark" src="context-dark.png" alt="Panneau Notes réel, sombre" />
+                <div class="slot" style="left:0;right:0;top:50px;height:150px"><div class="band"><p class="note-info"><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24Zm0 192a88 88 0 1 1 88-88 88.1 88.1 0 0 1-88 88Zm16-40a8 8 0 0 1-8 8 16 16 0 0 1-16-16v-40a8 8 0 0 1 0-16 16 16 0 0 1 16 16v40a8 8 0 0 1 8 8Zm-32-92a12 12 0 1 1 12 12 12 12 0 0 1-12-12Z"/></svg><span><span data-lang="fr">L’entretien n’a pas encore commencé. Votre note sera enregistrée dès qu’il démarre.</span><span data-lang="en">The interview has not started yet. Your note will be saved as soon as it does.</span></span></p><p class="typed">Relancer sur le budget du design system. Demander la taille de l'équipe produit.</p></div></div>
+                <div class="slot" style="left:0;right:0;bottom:0;height:62px"><div class="foot"><span class="status"></span><span class="del"><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true" fill="currentColor"><path d="M216 48h-40v-8a24 24 0 0 0-24-24h-48a24 24 0 0 0-24 24v8H40a8 8 0 0 0 0 16h8v144a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16V64h8a8 8 0 0 0 0-16ZM96 40a8 8 0 0 1 8-8h48a8 8 0 0 1 8 8v8H96Zm96 168H64V64h128Z"/></svg></span><span class="save">✓ <span data-lang="fr">Enregistrer</span><span data-lang="en">Save</span></span></div></div>
+              </div>
+              <div class="toasts" aria-label="Toasts">
+                <div class="toast"><i></i><span><span data-lang="fr">La voix du recruteur a été coupée. Redonnez votre réponse pour entendre sa réplique.</span><span data-lang="en">The recruiter's voice cut out. Give your answer again to hear the reply.</span></span></div>
+                <div class="toast"><i></i><span><span data-lang="fr">La connexion à l’entretien a été perdue. Reconnexion en cours… Vérifiez votre connexion internet.</span><span data-lang="en">The connection to the interview was lost. Reconnecting… Check your internet connection.</span></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste A : le statut est là où l’on regarde déjà l’état d’enregistrement, il ne fait pas sauter le texte et disparaît de lui-même en « Enregistré » quelques secondes plus tard. Les messages d’erreur sont les mêmes dans les deux pistes : une clé traduite par cas connu, un repli traduit pour l’inconnu.</p>
+        <h3>Questions bloquantes</h3>
+        <!-- What the team must answer before building (data, back end, product), one per line. -->
+        <ul>
+          <li>Quitter avant que l’entretien existe : la note reste dans l’onglet (sessionStorage) et revient au prochain lancement pour la même candidature ; faut-il plutôt l’enregistrer comme note générale ? (choix produit, option prudente appliquée : rien n’est envoyé au serveur sans entretien).</li>
+          <li>Le serveur IA n’envoie pas de code d’erreur : le front reconnaît ses textes connus ; un champ <code>code</code> côté <code>ai/</code> rendrait la correspondance plus sûre (déjà lu s’il existe).</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <p>Choix délégué à l’agent par Bhuvan, 2026-12-15. Piste A, statut dans le pied du panneau, avec « Enregistrer » désactivé pendant l’attente : la plus facile à comprendre (un seul endroit pour l’état de la note), sans saut de mise en page, et sans phrase de plus à lire pendant l’appel.</p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>
