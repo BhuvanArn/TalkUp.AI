@@ -128,11 +128,11 @@ describe("InterviewReadService", () => {
         { turn_id: "t1", role: "ai", content: "Bonjour.", created_at: at },
         { turn_id: "t2", role: "user", content: "Camille.", created_at: at },
       ]);
+      transcriptRepo.find.mockResolvedValue([{ content: "Camille." }]);
 
       const result = await service.getInterviewById("i1", "user-1", true);
 
       expect(turns.list).toHaveBeenCalledWith("i1");
-      expect(transcriptRepo.find).not.toHaveBeenCalled();
       expect(result.transcripts).toEqual([
         {
           transcript_id: "t1",
@@ -147,6 +147,28 @@ describe("InterviewReadService", () => {
           inserted_at: at,
         },
       ]);
+    });
+
+    it.each([
+      ["only the greeting was stored", [{ role: "ai", content: "Bonjour." }]],
+      [
+        "fewer answers were stored than the core kept",
+        [
+          { role: "ai", content: "Bonjour." },
+          { role: "user", content: "Camille." },
+        ],
+      ],
+    ])("falls back to the candidate lines when %s", async (_case, stored) => {
+      interviewRepo.findOne.mockResolvedValue(interview);
+      turns.list.mockResolvedValue(
+        stored.map((turn, index) => ({ ...turn, turn_id: `t${index}` })),
+      );
+      const lines = [{ content: "Camille." }, { content: "Paris." }];
+      transcriptRepo.find.mockResolvedValue(lines);
+
+      const result = await service.getInterviewById("i1", "user-1", true);
+
+      expect(result.transcripts).toEqual(lines);
     });
 
     it("answers 404 when the interview is missing or someone else's", async () => {
@@ -367,8 +389,13 @@ describe("InterviewReadService", () => {
             {
               transcription: "Bonjour.",
               analysis: {
-                detected_politeness: ["bonjour", 4, "Merci"],
-                detected_professional_words: ["merci", " activation ", ""],
+                detected_politeness: ["bonjour", 4, "Merci", "s’il vous plaît"],
+                detected_professional_words: [
+                  "merci",
+                  "s'il vous plait",
+                  " activation ",
+                  "",
+                ],
                 detected_job_keywords: ["React"],
               },
             },
@@ -387,7 +414,10 @@ describe("InterviewReadService", () => {
 
       expect(
         result.analysis?.answers.map((answer) => answer.strengths),
-      ).toEqual([["bonjour", "merci", "activation", "React"], []]);
+      ).toEqual([
+        ["bonjour", "Merci", "s’il vous plaît", "activation", "React"],
+        [],
+      ]);
     });
 
     it("keeps a completed simulation without analysis, and drops requests that never took place", async () => {

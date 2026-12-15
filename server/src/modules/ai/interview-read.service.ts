@@ -8,6 +8,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, IsNull, Not, Repository } from "typeorm";
 
 import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
+import { AiTranscriptStated } from "@common/enums/AiTranscriptStated";
 
 import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_transcript } from "@entities/aiTranscript.entity";
@@ -126,8 +127,21 @@ export class InterviewReadService {
   }
 
   private async readTranscript(interviewId: string) {
-    const turns = await this.simulationTurns.list(interviewId);
-    if (turns.length > 0) {
+    const [turns, candidateLines] = await Promise.all([
+      this.simulationTurns.list(interviewId),
+      this.aiTranscriptRepository.find({
+        where: { interview_id: interviewId },
+        order: { inserted_at: "ASC" },
+      }),
+    ]);
+    const storedAnswers = turns.filter(
+      (turn) => turn.role === AiTranscriptStated.User,
+    ).length;
+    // The stored exchanges are shown only when they hold at least every
+    // candidate line the core kept. Otherwise (a simulation begun before they
+    // were stored, a lost /history write, one cut after the greeting) the
+    // candidate's own lines are worth more than the recruiter's.
+    if (turns.length > 0 && storedAnswers >= candidateLines.length) {
       return turns.map((turn) => ({
         transcript_id: turn.turn_id,
         content: turn.content,
@@ -135,10 +149,7 @@ export class InterviewReadService {
         inserted_at: turn.created_at,
       }));
     }
-    return this.aiTranscriptRepository.find({
-      where: { interview_id: interviewId },
-      order: { inserted_at: "ASC" },
-    });
+    return candidateLines;
   }
 
   /**
