@@ -2,6 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 
 import { OtpPurpose } from "@common/enums/OtpPurpose";
+import { DEFAULT_LANGUAGE, Language } from "@common/i18n/language";
 
 import { OtpGeneratedEvent } from "@src/modules/auth/events/otp-generated.event";
 import { OrganizationInviteCreatedEvent } from "@src/modules/organization/events/organization-invite-created.event";
@@ -15,6 +16,70 @@ const OTP_EXPIRY_MINUTES = 15;
 const SECURITY_NOTE =
   "Do NOT share this code with anyone. Only enter it on the official TalkUp website. If someone asks you for it, it could be a scam.";
 const SIGNOFF = "— The TalkUp Team";
+
+/** The words of the code emails (sign-up, password reset, new device), per language. */
+const OTP_STRINGS: Record<
+  Language,
+  {
+    intro: string;
+    securityNote: string;
+    signoff: string;
+    templates: Record<
+      OtpPurpose | "default",
+      { subject: (code: string) => string; heading: string }
+    >;
+  }
+> = {
+  en: {
+    intro: "Your one-time verification code is:",
+    securityNote: SECURITY_NOTE,
+    signoff: SIGNOFF,
+    templates: {
+      [OtpPurpose.REGISTER]: {
+        subject: (code) => `${code} is your TalkUp verification code`,
+        heading: "Confirm your email",
+      },
+      [OtpPurpose.RESET_PASSWORD]: {
+        subject: (code) => `${code} is your TalkUp password reset code`,
+        heading: "Password reset request",
+      },
+      [OtpPurpose.NEW_DEVICE]: {
+        subject: (code) => `${code} is your TalkUp device verification code`,
+        heading: "New device verification",
+      },
+      default: {
+        subject: (code) => `${code} is your TalkUp verification code`,
+        heading: "Verification required",
+      },
+    },
+  },
+  fr: {
+    intro: "Votre code de vérification à usage unique\u00a0:",
+    securityNote:
+      "Ne communiquez ce code à personne. Saisissez-le uniquement sur le site officiel de TalkUp. Si quelqu’un vous le demande, il peut s’agir d’une arnaque.",
+    signoff: "— L’équipe TalkUp",
+    templates: {
+      [OtpPurpose.REGISTER]: {
+        subject: (code) => `${code} est votre code de vérification TalkUp`,
+        heading: "Confirmez votre adresse e-mail",
+      },
+      [OtpPurpose.RESET_PASSWORD]: {
+        subject: (code) =>
+          `${code} est votre code de réinitialisation du mot de passe TalkUp`,
+        heading: "Réinitialisation du mot de passe",
+      },
+      [OtpPurpose.NEW_DEVICE]: {
+        subject: (code) =>
+          `${code} est votre code de vérification d’appareil TalkUp`,
+        heading: "Vérification d’un nouvel appareil",
+      },
+      default: {
+        subject: (code) => `${code} est votre code de vérification TalkUp`,
+        heading: "Vérification requise",
+      },
+    },
+  },
+};
 
 @Injectable()
 export class MailListener {
@@ -85,18 +150,22 @@ export class MailListener {
       return;
     }
 
+    const language = payload.language ?? DEFAULT_LANGUAGE;
+    const strings = OTP_STRINGS[language];
     const { subject, heading } = this.resolveTemplate(
       payload.purpose,
       payload.plainOtp,
+      language,
     );
 
     const { html, text } = renderOtpEmail({
       heading,
-      intro: "Your one-time verification code is:",
+      intro: strings.intro,
       code: payload.plainOtp,
       expiryMinutes: OTP_EXPIRY_MINUTES,
-      securityNote: SECURITY_NOTE,
-      signoff: SIGNOFF,
+      securityNote: strings.securityNote,
+      signoff: strings.signoff,
+      language,
     });
 
     try {
@@ -208,6 +277,7 @@ export class MailListener {
   private resolveTemplate(
     purpose: OtpPurpose,
     code: string,
+    language: Language,
   ): {
     subject: string;
     heading: string;
@@ -215,27 +285,8 @@ export class MailListener {
     // Lead the subject with the code so it is visible in the inbox list and
     // notification preview (Railway-style), which lets the recipient read it
     // without opening the mail. The code is single-use and short-lived.
-    switch (purpose) {
-      case OtpPurpose.REGISTER:
-        return {
-          subject: `${code} is your TalkUp verification code`,
-          heading: "Confirm your email",
-        };
-      case OtpPurpose.RESET_PASSWORD:
-        return {
-          subject: `${code} is your TalkUp password reset code`,
-          heading: "Password reset request",
-        };
-      case OtpPurpose.NEW_DEVICE:
-        return {
-          subject: `${code} is your TalkUp device verification code`,
-          heading: "New device verification",
-        };
-      default:
-        return {
-          subject: `${code} is your TalkUp verification code`,
-          heading: "Verification required",
-        };
-    }
+    const templates = OTP_STRINGS[language].templates;
+    const template = templates[purpose] ?? templates.default;
+    return { subject: template.subject(code), heading: template.heading };
   }
 }
