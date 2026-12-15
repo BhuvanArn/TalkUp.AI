@@ -101,6 +101,26 @@ class TestAnalyzer:
 		result = analyze_turn("Je suis commercial.")
 		assert result.politeness_terms == []
 
+	@pytest.mark.parametrize(
+		("text", "expected"),
+		[
+			("Je suis commercial.", 0),
+			("Un mot de remerciement.", 0),
+			("Merci.", 1),
+			("Merci beaucoup.", 1),
+			("Je vous remercie.", 1),
+			("Merci, vraiment merci.", 2),
+		],
+	)
+	def test_politeness_count_matches_whole_words(self, text: str, expected: int) -> None:
+		assert analyze_turn(text).metrics.politeness_count == expected
+
+	def test_phrase_counts_ignore_substrings(self) -> None:
+		result = analyze_turn("Bonjour, l'auditeur a quelquefois des bénéfices.")
+		assert result.metrics.filler_word_count == 0
+		assert result.metrics.tic_count == 0
+		assert result.metrics.overly_formal_count == 0
+
 	def test_positive_terms_default_to_empty(self) -> None:
 		result = analyze_turn("Le chat dort.")
 		assert result.politeness_terms == []

@@ -41,13 +41,17 @@ def _tokenize(text: str) -> list[str]:
 	return _WORD_RE.findall(_normalize(text))
 
 
+def _phrase_pattern(phrase: str) -> str:
+	# Whole words only: "commercial" must not match "merci".
+	return rf"(?<!\w){re.escape(phrase)}(?!\w)"
+
+
 def _count_phrase_occurrences(text: str, phrases: frozenset[str]) -> tuple[int, list[str]]:
 	normalized = _normalize(text)
 	found: list[str] = []
 	count = 0
 	for phrase in sorted(phrases, key=len, reverse=True):
-		pattern = re.escape(phrase)
-		matches = re.findall(pattern, normalized)
+		matches = re.findall(_phrase_pattern(phrase), normalized)
 		if matches:
 			count += len(matches)
 			found.append(phrase)
@@ -63,8 +67,7 @@ def _find_phrases(text: str, phrases: frozenset[str]) -> list[str]:
 	normalized = _normalize(text)
 	positions: list[tuple[int, str]] = []
 	for phrase in phrases:
-		# Whole words only: "commercial" must not report "merci".
-		match = re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", normalized)
+		match = re.search(_phrase_pattern(phrase), normalized)
 		if match:
 			positions.append((match.start(), phrase))
 	return [phrase for _, phrase in sorted(positions)]
