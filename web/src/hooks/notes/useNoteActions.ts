@@ -17,8 +17,10 @@ export const useNoteActions = (
   const [showColorPicker, setShowColorPicker] = useState(false);
   // Escape cancels; the blur that may follow must not save what was cancelled.
   const titleCancelled = useRef(false);
-  // Enter or ✓ then the field's blur (or blur then ✓) would save twice.
+  // Enter or ✓ then the field's blur (or blur then ✓) would save twice. The
+  // state makes the field read-only meanwhile, so nothing typed is dropped.
   const titleSaving = useRef(false);
+  const [isSavingTitle, setIsSavingTitle] = useState(false);
 
   const handleTitleEdit = () => {
     if (note) {
@@ -39,6 +41,7 @@ export const useNoteActions = (
     }
 
     titleSaving.current = true;
+    setIsSavingTitle(true);
     try {
       await updateNote(noteId, { title: editedTitle });
       updateNoteInList(noteId, { title: editedTitle });
@@ -48,6 +51,7 @@ export const useNoteActions = (
       console.error('Error updating title:', err);
     } finally {
       titleSaving.current = false;
+      setIsSavingTitle(false);
     }
   };
 
@@ -94,6 +98,7 @@ export const useNoteActions = (
 
   return {
     isEditing,
+    isSavingTitle,
     editedTitle,
     setEditedTitle,
     showDeleteModal,
