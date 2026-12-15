@@ -31,7 +31,8 @@ export class SimulationTurnService {
   ): Promise<void> {
     try {
       // Turns of one interview arrive one request at a time, and are never
-      // deleted one by one: the count is the next position.
+      // deleted one by one: the count is the next position. The unique index
+      // turns a race into a logged failure rather than a silent tie.
       const next = await this.turnRepo.count({
         where: { interview_id: interviewId },
       });
@@ -53,7 +54,11 @@ export class SimulationTurnService {
     }
   }
 
-  /** The interview's lines in order; empty for one run before they were kept. */
+  /**
+   * The interview's lines in order; empty for one run before they were kept.
+   * No ownership check: the caller must have checked that the user owns the
+   * interview.
+   */
   list(interviewId: string): Promise<ai_simulation_turn[]> {
     return this.turnRepo.find({
       where: { interview_id: interviewId },
