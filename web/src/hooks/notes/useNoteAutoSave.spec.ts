@@ -41,7 +41,7 @@ describe('useNoteAutoSave', () => {
 
   it('initializes with saved status', () => {
     const { result } = renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     expect(result.current.saveStatus).toBe('saved');
@@ -49,9 +49,7 @@ describe('useNoteAutoSave', () => {
   });
 
   it('sets editor content on initialization', () => {
-    renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
-    );
+    renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
 
     expect(mockEditor.commands.setContent).toHaveBeenCalledWith(
       mockNote.content,
@@ -60,7 +58,7 @@ describe('useNoteAutoSave', () => {
 
   it('updates status when editor content changes', () => {
     const { result } = renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     // Simulate editor update
@@ -77,9 +75,7 @@ describe('useNoteAutoSave', () => {
   it('auto-saves after interval', async () => {
     mockEditor.getHTML.mockReturnValue('<p>New content</p>');
 
-    renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
-    );
+    renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
 
     // Trigger update
     const updateHandler = mockEditor.on.mock.calls[0][1];
@@ -93,7 +89,6 @@ describe('useNoteAutoSave', () => {
     });
 
     expect(updateNote).toHaveBeenCalledWith('note-1', {
-      title: 'Test Note',
       content: '<p>New content</p>',
     });
   });
@@ -104,7 +99,7 @@ describe('useNoteAutoSave', () => {
     mockEditor.getHTML.mockReturnValue('<p>New content</p>');
 
     const { result, unmount } = renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     // Trigger update
@@ -134,7 +129,7 @@ describe('useNoteAutoSave', () => {
     mockEditor.getHTML.mockReturnValue('<p>Immediate content</p>');
 
     const { result, unmount } = renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     await act(async () => {
@@ -142,7 +137,6 @@ describe('useNoteAutoSave', () => {
     });
 
     expect(updateNote).toHaveBeenCalledWith('note-1', {
-      title: 'Test Note',
       content: '<p>Immediate content</p>',
     });
     expect(result.current.saveStatus).toBe('saved');

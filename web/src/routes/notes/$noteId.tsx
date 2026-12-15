@@ -16,7 +16,7 @@ import { useRichTextEditor } from '@/hooks/utils/useRichTextEditor';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { createFileRoute } from '@tanstack/react-router';
 import { EditorContent } from '@tiptap/react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/notes/$noteId')({
@@ -52,12 +52,13 @@ function RouteComponent() {
     handleColorChange,
     handleDelete,
   } = useNoteActions(noteId, note, setNote);
+  const titleCancelled = useRef(false);
+  const saveTitleButton = useRef<HTMLButtonElement>(null);
 
   const { saveStatus, hasUnsavedChanges, saveNow } = useNoteAutoSave(
     noteId,
     note,
     editorData.editor,
-    editedTitle,
   );
 
   useEffect(() => {
@@ -149,9 +150,23 @@ function RouteComponent() {
                   type="text"
                   value={editedTitle}
                   onChange={(e) => setEditedTitle(e.target.value)}
+                  onFocus={() => {
+                    titleCancelled.current = false;
+                  }}
+                  onBlur={(e) => {
+                    // The check button saves on its own click; Escape
+                    // cancels: neither should also save on the way out.
+                    if (titleCancelled.current) {
+                      titleCancelled.current = false;
+                      return;
+                    }
+                    if (e.relatedTarget === saveTitleButton.current) return;
+                    void handleTitleSave();
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleTitleSave();
                     if (e.key === 'Escape') {
+                      titleCancelled.current = true;
                       handleTitleCancel();
                       e.preventDefault();
                       e.stopPropagation();
@@ -160,6 +175,7 @@ function RouteComponent() {
                   className="text-h1 text-text-idle bg-transparent border-b-2 border-accent focus:outline-none"
                 />
                 <Button
+                  ref={saveTitleButton}
                   variant="text"
                   color="accent"
                   className="p-2"

@@ -98,6 +98,29 @@ describe('useNoteActions', () => {
     expect(result.current.isEditing).toBe(false);
   });
 
+  it.each([
+    ['unchanged', 'Test Note'],
+    ['empty', '   '],
+  ])('closes an %s title without sending it', async (_, title) => {
+    mocks.updateNote.mockClear();
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+
+    act(() => {
+      result.current.handleTitleEdit();
+      result.current.setEditedTitle(title);
+    });
+
+    await act(async () => {
+      await result.current.handleTitleSave();
+    });
+
+    expect(mocks.updateNote).not.toHaveBeenCalled();
+    expect(result.current.isEditing).toBe(false);
+    expect(result.current.editedTitle).toBe('Test Note');
+  });
+
   it('handles color change', async () => {
     const { result } = renderHook(() =>
       useNoteActions('1', mockNote, mockSetNote),

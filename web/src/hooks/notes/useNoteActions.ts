@@ -25,6 +25,14 @@ export const useNoteActions = (
 
   const handleTitleSave = async () => {
     if (!note) return;
+    // Leaving the field also saves (blur), so a title typed and then left
+    // behind is kept. Nothing to send when it is unchanged; an empty title
+    // keeps the previous one.
+    if (editedTitle.trim() === '' || editedTitle === note.title) {
+      setEditedTitle(note.title);
+      setIsEditing(false);
+      return;
+    }
 
     try {
       await updateNote(noteId, { title: editedTitle });

@@ -2,15 +2,17 @@ import type { SaveStatusType } from '@/components/molecules/save-status';
 import { updateNote } from '@/services/notes/http';
 import type { Note } from '@/services/notes/types';
 import type { Editor } from '@tiptap/react';
-import i18next from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 
-/** Custom hook for managing note auto-save functionality */
+/**
+ * Saves the note's content as it is typed. The title is not sent: it is saved
+ * by the title field itself (Enter, the check button, or leaving the field),
+ * so a title being typed, or cancelled with Escape, is never saved from here.
+ */
 export const useNoteAutoSave = (
   noteId: string,
   note: Note | null,
   editor: Editor | null,
-  title: string,
 ) => {
   const [saveStatus, setSaveStatus] = useState<SaveStatusType>('saved');
   const hasUnsavedChanges = useRef(false);
@@ -34,15 +36,7 @@ export const useNoteAutoSave = (
           setSaveStatus('saving');
           const content = editor.getHTML();
 
-          const safeTitle =
-            typeof title === 'string' && title.trim()
-              ? title
-              : note?.title || i18next.t('app:notes.untitled');
-
-          await updateNote(noteId, {
-            title: safeTitle,
-            content,
-          });
+          await updateNote(noteId, { content });
 
           lastSavedContent.current = content;
           hasUnsavedChanges.current = false;
@@ -71,7 +65,7 @@ export const useNoteAutoSave = (
         clearInterval(autoSaveInterval.current);
       }
     };
-  }, [noteId, title, note, editor]);
+  }, [noteId, note, editor]);
 
   useEffect(() => {
     if (!editor) return;
@@ -101,21 +95,14 @@ export const useNoteAutoSave = (
 
           if (note && editor && hasUnsavedChanges.current) {
             const content = editor.getHTML();
-            const safeTitle =
-              typeof title === 'string' && title.trim()
-                ? title
-                : note?.title || i18next.t('app:notes.untitled');
-            await updateNote(noteId, {
-              title: safeTitle,
-              content,
-            });
+            await updateNote(noteId, { content });
           }
         } catch (err) {
           console.error('Error saving note on unmount:', err);
         }
       })();
     };
-  }, [note, editor, noteId, title]);
+  }, [note, editor, noteId]);
 
   const saveNow = async () => {
     if (!note || !editor) return;
@@ -125,14 +112,7 @@ export const useNoteAutoSave = (
       const content = editor.getHTML();
 
       const savePromise = (async () => {
-        const safeTitle =
-          typeof title === 'string' && title.trim()
-            ? title
-            : note?.title || i18next.t('app:notes.untitled');
-        await updateNote(noteId, {
-          title: safeTitle,
-          content,
-        });
+        await updateNote(noteId, { content });
       })();
 
       savePromiseRef.current = savePromise;
