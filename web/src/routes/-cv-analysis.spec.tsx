@@ -233,7 +233,7 @@ describe('CV analysis page (C3, three steps)', () => {
     pickOfferMode('Text');
     fillOfferText(`  ${OFFER_TEXT}\n\n`);
     expect(
-      screen.getByText(`${OFFER_TEXT.length} / 15,000 characters`),
+      screen.getByText(`${OFFER_TEXT.length + 4} / 15,000 characters`),
     ).toBeInTheDocument();
     next();
     next();
@@ -259,13 +259,29 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
   });
 
-  it('counts the offer text as the server will once cleaned', async () => {
+  it('holds Next until the text the server keeps reaches 80 characters', async () => {
     await renderPage();
     pickOfferMode('Text');
-    // 40 words of 1 letter with runs of spaces: 79 characters once collapsed.
-    fillOfferText(`${'a   '.repeat(39)}a\u200B\u200B\n\n\n`);
-    expect(screen.getByText('79 / 15,000 characters')).toBeInTheDocument();
+    // 40 one-letter words with runs of spaces, bidi isolates and controls:
+    // 79 characters once cleaned, as on the server.
+    const padded = `${'a   '.repeat(39)}a\u2066\u2069\u0007\n\n\n`;
+    fillOfferText(padded);
+    // The count is the raw length, like the textarea's maxLength.
+    expect(
+      screen.getByText(`${padded.length} / 15,000 characters`),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('counts an accent typed as two characters once, as the server does', async () => {
+    await renderPage();
+    pickOfferMode('Text');
+    // 9 words, 89 characters in NFC, 98 decomposed: 80 decomposed characters
+    // are fewer than 80 once composed.
+    fillOfferText('Inge\u0301nieur '.repeat(8).slice(0, 80));
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    fillOfferText('Inge\u0301nieur '.repeat(9));
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
   });
 
   it('says when only the start of a long offer is analyzed', async () => {

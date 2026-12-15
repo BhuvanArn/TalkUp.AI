@@ -13,12 +13,12 @@ import { useLocale } from '@/hooks/i18n/useLocale';
 import { useCreateApplication } from '@/services/applications/hooks';
 import { createApplicationErrorField } from '@/services/applications/http';
 import {
-  type Application,
   OFFER_TEXT_ANALYZED_CHARS,
   OFFER_TEXT_MAX_CHARS,
   OFFER_TEXT_MIN_CHARS,
-  cleanedOfferTextLength,
-} from '@/services/applications/types';
+  cleanOfferText,
+} from '@/services/applications/offer-text';
+import type { Application } from '@/services/applications/types';
 import { MY_CV_STATUS_QUERY_KEY, useMyCvStatus } from '@/services/users/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { cn } from '@/utils/cn';
@@ -104,7 +104,9 @@ export function CVAnalysisPage() {
 
   const cvChoice: CvChoice = pickedCv ?? (hasSavedCv ? 'saved' : 'new');
   const urlValid = isAllowedJobUrl(jobUrl);
-  const offerTextLength = cleanedOfferTextLength(offerText);
+  // The minimum and the analyzed part are about what the server keeps once
+  // it cleans the text; the maximum, like the textarea's maxLength, is raw.
+  const offerTextLength = cleanOfferText(offerText).length;
   const offerValid = {
     link: urlValid,
     text: offerTextLength >= OFFER_TEXT_MIN_CHARS,
@@ -424,7 +426,7 @@ export function CVAnalysisPage() {
                         </span>
                         <span>
                           {t('cv.offer.textCount', {
-                            length: formatCount(offerTextLength),
+                            length: formatCount(offerText.length),
                             max: formatCount(OFFER_TEXT_MAX_CHARS),
                           })}
                         </span>
