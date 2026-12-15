@@ -72,6 +72,11 @@ export const DatePanel = ({
     };
   }, [anchorRef]);
 
+  // Not `useDismiss`: it listens to Escape in the bubble phase without
+  // stopping it, so the card menu or the event modal around the panel would
+  // close too; and it tests `contains()` on `mousedown`, where a press inside
+  // the panel must be read from `composedPath()` (the card menu's own check
+  // runs on `pointerdown`).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
