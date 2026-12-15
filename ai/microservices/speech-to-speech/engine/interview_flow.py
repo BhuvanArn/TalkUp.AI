@@ -43,10 +43,11 @@ FAREWELL_FROM_SECONDS = 14 * 60
 # an interview, so a candidate who is still there is never dropped.
 IDLE_TTL_SECONDS = 30 * 60
 
-# How long an ended interview is remembered, so that late audio is ignored. Longer
-# than any chunk still in flight (the core waits at most 5 min for a reply), short
-# enough for the list to stay small.
-ENDED_TTL_SECONDS = 10 * 60
+# How long an ended interview is remembered, so that late audio is ignored. It
+# also covers a page reload after the update to "completed" failed: the browser
+# keeps the id, the interview stays in_progress in Nest and session_start is sent
+# again. As long as the verbal analyzer keeps its sessions.
+ENDED_TTL_SECONDS = 2 * 60 * 60
 
 # (phase, from turn, from seconds), in interview order.
 _PHASE_OPENINGS = (
@@ -179,9 +180,9 @@ class InterviewFlowStore:
 
 	A flow idle for IDLE_TTL_SECONDS is evicted, on the next access to the store.
 	An interview closed with `end` is remembered for ENDED_TTL_SECONDS, and no
-	flow is stored for it meanwhile, not even after a new session_start, which is
-	answered as a completed simulation: the server creates a new interview id for
-	every call.
+	flow is stored for it meanwhile, not even after a new session_start (e.g. a
+	reload), which is answered as a completed simulation: a new call gets a new
+	interview id from the server.
 
 	Lost on restart. The clock restarts with the opening greeting, or with the
 	next answer when the interview is already under way, and the phase is

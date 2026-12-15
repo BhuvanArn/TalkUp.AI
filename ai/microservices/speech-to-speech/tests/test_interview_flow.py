@@ -414,6 +414,7 @@ def test_ended_interview_stores_no_flow(monkeypatch: pytest.MonkeyPatch) -> None
 def test_end_of_an_interview_is_forgotten(monkeypatch: pytest.MonkeyPatch) -> None:
 	clock = _fake_clocks(monkeypatch)
 	InterviewFlowStore.end("int-expiry")
+	assert ENDED_TTL_SECONDS == 2 * 60 * 60
 
 	clock.now += ENDED_TTL_SECONDS
 	assert InterviewFlowStore.is_ended("int-expiry") is True
