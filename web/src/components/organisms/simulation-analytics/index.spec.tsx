@@ -200,7 +200,14 @@ describe('SimulationAnalytics', () => {
               {
                 ...answer('Euh, bonjour, le taux d’activation monte.', 45),
                 fillers: ['euh'],
-                strengths: ['Bonjour', 'activation', 'euh', 'tau'],
+                strengths: [
+                  'Bonjour',
+                  'activation',
+                  'euh',
+                  'tau',
+                  'bonjour',
+                  'Activation',
+                ],
               },
               answer('Oui.', 40),
             ],
@@ -265,7 +272,10 @@ describe('SimulationAnalytics', () => {
     expect(within(panel).getAllByRole('article')).toHaveLength(5);
     expect(panel).not.toHaveTextContent('Quatrième bonne réponse.');
     expect(panel).toHaveTextContent('Merci encore.');
-    expect(panel).toHaveTextContent('Your best answers, from 70/100.');
+    expect(panel).not.toHaveTextContent('Your best answers');
+    expect(panel).toHaveTextContent(
+      'Your answers from 70/100, and those where a strength stands out.',
+    );
     expect(panel).toHaveTextContent(
       'The words that work for you are underlined in green.',
     );

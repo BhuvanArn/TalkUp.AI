@@ -19,13 +19,16 @@ export const foundStrengths = (answer: SimulationAnswer): string[] => {
   const flagged = new Set(
     [...answer.fillers, ...answer.tics].map((word) => foldTerm(word.trim())),
   );
-  return splitMatches(
-    answer.transcription,
-    (answer.strengths ?? []).filter(
-      (word) => !flagged.has(foldTerm(word.trim())),
-    ),
-    { wholeWords: true },
-  ).found;
+  // Once each, by the same folding as the matching: “s’il” and “s'il” are one.
+  const seen = new Set<string>();
+  const strengths = (answer.strengths ?? []).filter((word) => {
+    const key = foldTerm(word.trim());
+    if (flagged.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return splitMatches(answer.transcription, strengths, { wholeWords: true })
+    .found;
 };
 
 /**
