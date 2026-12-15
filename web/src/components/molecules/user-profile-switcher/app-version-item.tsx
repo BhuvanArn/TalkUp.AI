@@ -71,7 +71,6 @@ export const AppVersionItem = ({
     <button
       type="button"
       role="menuitem"
-      data-testid="app-version"
       title={t('userMenu.version.copy')}
       className="group flex min-h-8 w-full items-center justify-between gap-2 rounded-lg py-1.5 pl-3 pr-2 text-left text-body-s tabular-nums text-text-weakest transition-colors hover:bg-surface-sidebar-hover hover:text-text-weak focus-ring cursor-pointer"
       onClick={copy}
