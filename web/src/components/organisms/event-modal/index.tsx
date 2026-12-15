@@ -1,13 +1,12 @@
-import { BaseInput } from '@/components/atoms/base-input';
 import { Button } from '@/components/atoms/button';
 import ConfirmationModal from '@/components/atoms/confirmation-modal';
 import { Icon } from '@/components/atoms/icon';
 import IconAction from '@/components/atoms/icon-action';
 import { TextArea } from '@/components/atoms/text-area';
 import { TimeComboBox } from '@/components/atoms/time-combobox';
+import { DateField } from '@/components/molecules/date-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { useCalendarEventModal } from '@/hooks/calendar/useCalendarEventModal';
-import { MAX_DATE_INPUT } from '@/utils/date-input';
 import { EVENT_COLORS, EventColorName } from '@/utils/eventColors';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -121,12 +120,11 @@ const CalendarModal = () => {
                   {t('agenda.eventModal.start')}
                 </label>
                 <div className="flex flex-col gap-2">
-                  <BaseInput
+                  <DateField
                     id="event-modal-start-date"
-                    type="date"
-                    max={MAX_DATE_INPUT}
+                    size="md"
                     value={startDate}
-                    onChange={(e) => handleChange('startDate', e.target.value)}
+                    onChange={(day) => handleChange('startDate', day)}
                   />
                   <TimeComboBox
                     value={startTime}
@@ -143,12 +141,11 @@ const CalendarModal = () => {
                   {t('agenda.eventModal.end')}
                 </label>
                 <div className="flex flex-col gap-2">
-                  <BaseInput
+                  <DateField
                     id="event-modal-end-date"
-                    type="date"
-                    max={MAX_DATE_INPUT}
+                    size="md"
                     value={endDate}
-                    onChange={(e) => handleChange('endDate', e.target.value)}
+                    onChange={(day) => handleChange('endDate', day)}
                   />
                   <TimeComboBox
                     value={endTime}

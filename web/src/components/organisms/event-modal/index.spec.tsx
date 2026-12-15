@@ -3,11 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 // Mock child components to keep tests focused on the modal logic
-vi.mock('@/components/atoms/base-input', () => ({
-  BaseInput: (props: any) => (
-    <input data-testid={`base-input-${props.type}`} {...props} />
-  ),
-}));
 
 vi.mock('@/components/atoms/button', () => ({
   Button: (props: any) => (
@@ -39,6 +34,19 @@ vi.mock('@/components/atoms/time-combobox', () => ({
       id={props.id}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
+      value={props.value}
+      onChange={(e) => props.onChange(e.target.value)}
+    />
+  ),
+}));
+
+// The real field loads i18n and the calendar: too slow for this modal's
+// first test. Its own tests cover it.
+vi.mock('@/components/molecules/date-field', () => ({
+  DateField: (props: any) => (
+    <input
+      data-testid="date-field"
+      id={props.id}
       value={props.value}
       onChange={(e) => props.onChange(e.target.value)}
     />

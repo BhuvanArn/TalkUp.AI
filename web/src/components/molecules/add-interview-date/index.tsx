@@ -1,11 +1,9 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { Tooltip } from '@/components/atoms/tooltip';
-import {
-  MAX_DATE_INPUT,
-  dateInputToIso,
-  isCompleteDateInput,
-} from '@/utils/date-input';
-import { useRef } from 'react';
+import { DatePickerPanel } from '@/components/molecules/date-field';
+import { cn } from '@/utils/cn';
+import { dateInputToIso } from '@/utils/date-input';
+import { useRef, useState } from 'react';
 
 interface AddInterviewDateProps {
   /** Accessible name, also shown as the tooltip. */
@@ -18,57 +16,58 @@ interface AddInterviewDateProps {
 }
 
 /**
- * Icon button that sets a missing interview date. A transparent date input
- * covers the calendar icon, so a click opens the native picker (same pattern
- * as InterviewDatePill). The tooltip repeats the name for sighted users only:
- * it is not wired as a description, so screen readers hear it once.
+ * Icon button that sets a missing interview date. It opens the date panel
+ * (a typed field above a calendar, see DateField). The tooltip repeats the
+ * name for sighted users only: it is not wired as a description, so screen
+ * readers hear it once.
  */
 export const AddInterviewDate = ({
   label,
   revealOnHover = false,
   onChange,
 }: AddInterviewDateProps) => {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const CalendarPlus = iconMap['calendar-plus'];
 
-  // showPicker() must run inside the click gesture; without it, clicking the
-  // input still opens the picker.
-  const openPicker = () => {
-    try {
-      inputRef.current?.showPicker?.();
-    } catch {
-      // The input has focus anyway.
-    }
-  };
-
   return (
-    <Tooltip content={label} describe={false}>
-      {(trigger) => (
-        <label
-          onClick={openPicker}
-          className={`text-text-weakest hover:text-accent hover:bg-accent-weak has-[:focus-visible]:ring-accent relative -ml-2 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md align-middle has-[:focus-visible]:ring-2 ${
-            revealOnHover
-              ? 'opacity-0 group-hover:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:hidden'
-              : ''
-          }`}
-        >
-          <CalendarPlus size={16} aria-hidden="true" />
-          <input
-            ref={inputRef}
-            type="date"
-            max={MAX_DATE_INPUT}
+    <>
+      <Tooltip content={label} describe={false}>
+        {(trigger) => (
+          <button
+            ref={buttonRef}
+            type="button"
             aria-label={label}
+            aria-haspopup="dialog"
+            aria-expanded={open}
             {...trigger}
-            className="absolute inset-0 cursor-pointer opacity-0"
-            onChange={(event) => {
-              if (isCompleteDateInput(event.target.value)) {
-                onChange(dateInputToIso(event.target.value));
-              }
-            }}
-          />
-        </label>
+            onClick={() => setOpen((was) => !was)}
+            className={cn(
+              'text-text-weakest hover:text-accent hover:bg-accent-weak -ml-2 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md align-middle focus-ring',
+              revealOnHover &&
+                !open &&
+                'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:hidden',
+            )}
+          >
+            <CalendarPlus size={16} aria-hidden="true" />
+          </button>
+        )}
+      </Tooltip>
+      {open && (
+        <DatePickerPanel
+          anchorRef={buttonRef}
+          label={label}
+          value=""
+          onChange={(day) => {
+            if (day) onChange(dateInputToIso(day));
+          }}
+          onClose={(returnFocus) => {
+            setOpen(false);
+            if (returnFocus) buttonRef.current?.focus();
+          }}
+        />
       )}
-    </Tooltip>
+    </>
   );
 };
 

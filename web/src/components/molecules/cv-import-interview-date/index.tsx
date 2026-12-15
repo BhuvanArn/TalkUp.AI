@@ -1,10 +1,6 @@
-import { useDateInputDraft } from '@/hooks/utils/useDateInputDraft';
+import { DateField } from '@/components/molecules/date-field';
 import { cn } from '@/utils/cn';
-import {
-  MAX_DATE_INPUT,
-  isCompleteDateInput,
-  isDateInputHalfTyped,
-} from '@/utils/date-input';
+import { dateToDay, dayToDate } from '@/utils/date-input';
 import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../../atoms/icon/icon-map';
@@ -16,14 +12,9 @@ interface InterviewDateFieldProps {
   onChange: (date: Date | null) => void;
 }
 
-/** Date → `YYYY-MM-DD` for a native date input, in local time. */
-const toInputValue = (date: Date | null): string => {
-  if (!date || isNaN(date.getTime())) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
+/** Date → `YYYY-MM-DD` for the date field, in local time. */
+const toDay = (date: Date | null): string =>
+  date && !isNaN(date.getTime()) ? dateToDay(date) : '';
 
 /** Whole days from today to `date` (negative once it has passed). */
 const daysUntil = (date: Date | null): number | null => {
@@ -46,10 +37,6 @@ export const InterviewDateField = ({
 }: InterviewDateFieldProps) => {
   const { t } = useTranslation('app');
   const days = daysUntil(value);
-
-  const { draft, setDraft, revertIncomplete } = useDateInputDraft(
-    toInputValue(value),
-  );
 
   const urgency =
     days === null
@@ -92,24 +79,18 @@ export const InterviewDateField = ({
           </span>
         )}
       </div>
-      <div className="flex max-w-80 items-center gap-2">
-        <input
+      <div className="flex max-w-80 items-start gap-2">
+        <DateField
           id="cv-interview-date"
-          type="date"
-          value={draft}
-          max={MAX_DATE_INPUT}
+          value={toDay(value)}
           aria-describedby="cv-interview-date-hint"
-          onChange={(e) => {
-            const next = e.target.value;
-            setDraft(next);
-            if (isDateInputHalfTyped(e.target)) return;
-            if (!next) return onChange(null);
-            if (!isCompleteDateInput(next)) return;
-            const [year, month, day] = next.split('-').map(Number);
-            onChange(new Date(year, month - 1, day));
+          onChange={(day) => {
+            if (!day) return onChange(null);
+            const date = dayToDate(day);
+            date.setHours(0, 0, 0, 0);
+            onChange(date);
           }}
-          onBlur={(e) => revertIncomplete(e.currentTarget)}
-          className="text-body-m text-text bg-surface border-border-input focus-visible:border-accent focus-visible:ring-accent rounded-button h-12 flex-1 cursor-pointer border px-4 outline-none focus-visible:ring-2"
+          className="flex-1"
         />
         {value && (
           <button

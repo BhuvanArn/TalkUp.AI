@@ -1,5 +1,6 @@
 import { changeLanguage } from '@/i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,53 +21,71 @@ describe('InterviewDateField', () => {
 
   it('labels the date as optional and explains it can stay empty', () => {
     render(<InterviewDateField value={null} onChange={vi.fn()} />);
-    expect(screen.getByLabelText('Interview date (optional)')).toHaveAttribute(
-      'type',
-      'date',
+    const input = screen.getByLabelText('Interview date (optional)');
+    expect(input).toHaveAttribute('placeholder', 'MM/DD/YYYY');
+    expect(input).toHaveAccessibleDescription(
+      'Format: MM/DD/YYYY Leave it empty if you don’t know yet.',
     );
-    expect(
-      screen.getByText('Leave it empty if you don’t know yet.'),
-    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Clear date' }),
     ).not.toBeInTheDocument();
   });
 
-  it('turns the picked day into a local Date', () => {
+  it('turns the typed day into a local Date', async () => {
     const onChange = vi.fn();
     render(<InterviewDateField value={null} onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText('Interview date (optional)'), {
-      target: { value: '2027-01-12' },
-    });
-    expect(onChange).toHaveBeenCalledWith(new Date(2027, 0, 12));
+    await userEvent.type(
+      screen.getByLabelText('Interview date (optional)'),
+      '01122027',
+    );
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new Date(2027, 0, 12));
   });
 
-  it('waits for a four-digit year before reporting the day', () => {
-    // Typing the year fires a change per digit; 0002 must not become 1902.
+  it('waits for a four-digit year before reporting the day', async () => {
+    // Typing the year one digit at a time must not become 1902.
     const onChange = vi.fn();
     render(<InterviewDateField value={null} onChange={onChange} />);
     const input = screen.getByLabelText('Interview date (optional)');
-    for (const value of ['0002-08-01', '0020-08-01', '0202-08-01']) {
-      fireEvent.change(input, { target: { value } });
-      expect(input).toHaveValue(value);
-    }
+    await userEvent.type(input, '0801202');
+    expect(input).toHaveValue('08/01/202');
     expect(onChange).not.toHaveBeenCalled();
 
-    fireEvent.change(input, { target: { value: '2027-08-01' } });
-    expect(onChange).toHaveBeenCalledOnce();
-    expect(onChange).toHaveBeenCalledWith(new Date(2027, 7, 1));
-    expect(input).toHaveAttribute('max', '9999-12-31');
+    await userEvent.type(input, '7');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(new Date(2027, 7, 1));
   });
 
-  it('sends null when the input is emptied or cleared', () => {
+  it('explains a year out of bounds and saves nothing', async () => {
+    const onChange = vi.fn();
+    render(<InterviewDateField value={null} onChange={onChange} />);
+    const input = screen.getByLabelText('Interview date (optional)');
+    await userEvent.type(input, '08011027');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a year between 1900 and 2100.',
+    );
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('sends null when the field is left empty or cleared', async () => {
     const onChange = vi.fn();
     render(<InterviewDateField value={inDays(10)} onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText('Interview date (optional)'), {
-      target: { value: '' },
-    });
+    const input = screen.getByLabelText('Interview date (optional)');
+    await userEvent.clear(input);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(input);
     fireEvent.click(screen.getByRole('button', { name: 'Clear date' }));
     expect(onChange).toHaveBeenNthCalledWith(1, null);
     expect(onChange).toHaveBeenNthCalledWith(2, null);
+  });
+
+  it('shows the date in the French order in French', async () => {
+    await act(() => changeLanguage('fr'));
+    render(
+      <InterviewDateField value={new Date(2027, 0, 12)} onChange={vi.fn()} />,
+    );
+    const input = screen.getByLabelText('Date de l’entretien (facultatif)');
+    expect(input).toHaveValue('12/01/2027');
+    expect(input).toHaveAttribute('placeholder', 'JJ/MM/AAAA');
   });
 
   it.each([

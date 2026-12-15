@@ -115,15 +115,23 @@ describe('ApplicationsTable', () => {
     const row = (company: string) =>
       within(table().getByRole('row', { name: new RegExp(company) }));
     // Interview column: always shown. Sent: revealed on row hover or focus.
-    const interview = row('Alan').getByLabelText(
-      'Interview date not set: click to add it',
-    );
-    expect(interview.closest('label')).not.toHaveClass('opacity-0');
-    const sent = row('Qonto').getByLabelText('Add the interview date');
-    expect(sent.closest('label')).toHaveClass('opacity-0');
+    const interview = row('Alan').getByRole('button', {
+      name: 'Interview date not set: click to add it',
+    });
+    expect(interview).not.toHaveClass('opacity-0');
+    const sent = row('Qonto').getByRole('button', {
+      name: 'Add the interview date',
+    });
+    expect(sent).toHaveClass('opacity-0');
     expect(row('Mirakl').queryByLabelText(/interview date/i)).toBeNull();
 
-    fireEvent.change(interview, { target: { value: '2026-12-15' } });
+    // It opens the date panel, its typed field focused.
+    fireEvent.click(interview);
+    const field = screen.getByRole('textbox', {
+      name: 'Interview date not set: click to add it',
+    });
+    expect(field).toHaveFocus();
+    fireEvent.change(field, { target: { value: '12152026' } });
     expect(onInterviewAtChange).toHaveBeenCalledWith(
       '2',
       new Date(2026, 11, 15).toISOString(),

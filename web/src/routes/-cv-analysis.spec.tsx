@@ -255,7 +255,7 @@ describe('CV analysis page (C3, three steps)', () => {
     fireEvent.change(
       screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
       {
-        target: { value: '2027-01-12' },
+        target: { value: '01/12/2027' },
       },
     );
     await consentAndStart();
@@ -273,7 +273,7 @@ describe('CV analysis page (C3, three steps)', () => {
     );
     expect(
       screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
-    ).toHaveValue('2027-01-12');
+    ).toHaveValue('01/12/2027');
     expect(screen.getByLabelText(/I consent to TalkUp/)).toBeChecked();
   });
 
@@ -484,7 +484,7 @@ describe('CV analysis page (C3, three steps)', () => {
     fireEvent.change(
       screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
       {
-        target: { value: '2027-01-12' },
+        target: { value: '01/12/2027' },
       },
     );
     await consentAndStart();

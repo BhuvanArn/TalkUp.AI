@@ -48,7 +48,10 @@ describe('InterviewDatePill', () => {
     expect(screen.getByText('Entretien le 26 juil. 2026')).toBeInTheDocument();
     expect(screen.getByText(/14 jours restants/)).toBeInTheDocument();
     expect(screen.getByText(/2 sujets\/semaine/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Date d’entretien')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Entretien le/ }));
+    expect(
+      screen.getByRole('textbox', { name: 'Date d’entretien' }),
+    ).toHaveValue('26/07/2026');
   });
 
   it('shows date, countdown and pace when the interview date is set', () => {
@@ -72,19 +75,22 @@ describe('InterviewDatePill', () => {
         topicsCount={4}
       />,
     );
-    // Set state exposes an Edit affordance and a seeded date input.
+    // The set pill is one button with an Edit affordance; it opens the panel
+    // on the saved date.
     expect(screen.getByText(/edit/i)).toBeInTheDocument();
-    const input = screen.getByLabelText<HTMLInputElement>('Interview date');
-    expect(input.value).toBe('2026-07-26');
-    // Picking a new date writes it through the same mutation.
-    fireEvent.change(input, { target: { value: '2026-08-15' } });
+    fireEvent.click(screen.getByRole('button', { name: /26 Jul 2026/ }));
+    const input = screen.getByRole('textbox', { name: 'Interview date' });
+    expect(input).toHaveValue('07/26/2026');
+    expect(input).toHaveFocus();
+    // A typed day writes through the same mutation.
+    fireEvent.change(input, { target: { value: '08152026' } });
     expect(mockMutate).toHaveBeenCalledWith({
       applicationId: 'app-1',
       interviewAt: new Date(2026, 7, 15).toISOString(),
     });
   });
 
-  it('saves the picked date from the unset state', () => {
+  it('saves the day picked in the calendar from the unset state', () => {
     render(
       <InterviewDatePill
         applicationId="app-1"
@@ -92,20 +98,24 @@ describe('InterviewDatePill', () => {
         topicsCount={4}
       />,
     );
-    // Unset pill shows the prompt and a full-bleed date input as the hit target.
-    expect(screen.getByText(/add interview date/i)).toBeInTheDocument();
-    const input = screen.getByLabelText('Interview date');
-    fireEvent.change(input, { target: { value: '2026-07-26' } });
+    fireEvent.click(
+      screen.getByRole('button', { name: /add interview date/i }),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Interview date' }),
+    ).toBeVisible();
+    // The calendar opens on today's month (July 2026).
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Sunday, July 26th, 2026' }),
+    );
     expect(mockMutate).toHaveBeenCalledWith({
       applicationId: 'app-1',
       interviewAt: new Date(2026, 6, 26).toISOString(),
     });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opening the picker never throws showPicker gesture errors', () => {
-    // Regression: showPicker() must be called from the click gesture, not a ref
-    // (which threw "requires a user gesture"). jsdom has no showPicker, so the
-    // guarded call must simply no-op rather than crash.
+  it('sends nothing while the year is typed digit by digit', () => {
     render(
       <InterviewDatePill
         applicationId="app-1"
@@ -113,8 +123,15 @@ describe('InterviewDatePill', () => {
         topicsCount={4}
       />,
     );
-    expect(() =>
-      fireEvent.click(screen.getByText(/add interview date/i)),
-    ).not.toThrow();
+    fireEvent.click(
+      screen.getByRole('button', { name: /add interview date/i }),
+    );
+    const input = screen.getByRole('textbox', { name: 'Interview date' });
+    for (const value of ['08/01/2', '08/01/20', '08/01/202']) {
+      fireEvent.change(input, { target: { value } });
+    }
+    expect(mockMutate).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '08/01/2027' } });
+    expect(mockMutate).toHaveBeenCalledOnce();
   });
 });
