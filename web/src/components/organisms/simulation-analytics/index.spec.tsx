@@ -168,8 +168,91 @@ describe('SimulationAnalytics', () => {
     await renderPage();
     const panel = screen.getByRole('tabpanel');
 
-    expect(within(panel).getByText(/no answer scores 70/)).toBeInTheDocument();
+    expect(panel).toHaveTextContent(
+      'No answer in this simulation reaches 70/100 yet: keep practising.',
+    );
     expect(within(panel).queryByRole('article')).not.toBeInTheDocument();
+    expect(
+      within(panel).queryByText(/Written remarks/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('announces the written remarks as coming soon', async () => {
+    await renderPage();
+    const panel = screen.getByRole('tabpanel');
+
+    expect(
+      within(panel).getByText(
+        'Written remarks on your strengths: coming soon.',
+      ),
+    ).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Your best answers, from 70/100.');
+  });
+
+  it('underlines the strengths in green and lists them', async () => {
+    mockSimulations({
+      data: [
+        {
+          ...latest,
+          analysis: {
+            ...latest.analysis!,
+            answers: [
+              {
+                ...answer('Euh, bonjour, le taux d’activation monte.', 45),
+                fillers: ['euh'],
+                strengths: ['Bonjour', 'activation', 'euh', 'tau'],
+              },
+              answer('Oui.', 40),
+            ],
+          },
+        },
+      ],
+    });
+    await renderPage();
+    const panel = screen.getByRole('tabpanel');
+
+    // Below 70, but it has strengths: it is part of what worked.
+    expect(within(panel).getAllByRole('article')).toHaveLength(1);
+    const marks = [...panel.querySelectorAll('mark')];
+    expect(marks.map((mark) => mark.textContent)).toEqual([
+      'Euh',
+      'bonjour',
+      'activation',
+    ]);
+    expect(marks[0]).toHaveClass('bg-warning-weak');
+    expect(marks[1]).toHaveClass('bg-success-weak');
+    expect(marks[2]).toHaveClass('bg-success-weak');
+    expect(
+      within(panel).getByText('Strengths: “Bonjour”, “activation”'),
+    ).toBeInTheDocument();
+    expect(panel).toHaveTextContent(
+      'The words that work for you are underlined in green.',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'To work on' }));
+    expect(
+      screen.getByRole('tabpanel').querySelector('.bg-success-weak'),
+    ).toBeNull();
+  });
+
+  it.each(['cancelled', 'expired', 'in_progress'] as const)(
+    'marks a %s simulation as interrupted, in the list and the header',
+    async (status) => {
+      mockSimulations({ data: [{ ...latest, status }] });
+      await renderPage();
+
+      expect(screen.getAllByText('Interrupted')).toHaveLength(2);
+      expect(
+        screen.getByRole('button', { name: /Interrupted/ }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('does not mark a completed simulation', async () => {
+    mockSimulations({ data: [latest] });
+    await renderPage();
+
+    expect(screen.queryByText('Interrupted')).not.toBeInTheDocument();
   });
 
   it('names the application as the user renamed it', async () => {
@@ -257,6 +340,14 @@ describe('SimulationAnalytics', () => {
     const panel = screen.getByRole('tabpanel');
 
     expect(useInterview).toHaveBeenCalledWith('i2');
+    const lines = within(panel).getAllByRole('listitem');
+    expect(lines.map((line) => line.textContent)).toEqual([
+      'Marc BernardPrésentez-vous.',
+      'YouCamille.',
+    ]);
+    // The recruiter is set back, the candidate is not.
+    expect(lines[0]).toHaveClass('border-l-2');
+    expect(lines[1]).not.toHaveClass('border-l-2');
     expect(within(panel).getByText('Marc Bernard')).toBeInTheDocument();
     expect(within(panel).getByText('You')).toBeInTheDocument();
     expect(
@@ -306,7 +397,7 @@ describe('SimulationAnalytics', () => {
     expect(
       screen.getByText('No analysis for this simulation'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Interrupted')).toBeInTheDocument();
+    expect(screen.getAllByText('Interrupted')).toHaveLength(2);
     expect(screen.queryByText('Speaking score')).not.toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });

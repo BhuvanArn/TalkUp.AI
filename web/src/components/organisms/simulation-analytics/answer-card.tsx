@@ -1,5 +1,8 @@
 import { Highlight } from '@/components/atoms/highlight';
-import { splitMatches } from '@/components/atoms/highlight/split-matches';
+import {
+  foldTerm,
+  splitMatches,
+} from '@/components/atoms/highlight/split-matches';
 import type { SimulationAnswer } from '@/services/applications/types';
 import { useTranslation } from 'react-i18next';
 
@@ -9,8 +12,26 @@ export interface NumberedAnswer extends SimulationAnswer {
 }
 
 /**
- * One answer in the candidate's own words, fillers and tics highlighted. The
- * underline marks them without relying on colour, and they are listed below.
+ * The positive words standing alone in an answer. The analyzer's fillers win:
+ * a word cannot be both.
+ */
+export const foundStrengths = (answer: SimulationAnswer): string[] => {
+  const flagged = new Set(
+    [...answer.fillers, ...answer.tics].map((word) => foldTerm(word.trim())),
+  );
+  return splitMatches(
+    answer.transcription,
+    (answer.strengths ?? []).filter(
+      (word) => !flagged.has(foldTerm(word.trim())),
+    ),
+    { wholeWords: true },
+  ).found;
+};
+
+/**
+ * One answer in the candidate's own words, fillers and tics highlighted, and
+ * strengths too in what worked. The underline marks them without relying on
+ * colour alone: each kind is also listed below.
  */
 export function AnswerCard({
   answer,
@@ -33,6 +54,7 @@ export function AnswerCard({
       .map((word) => t('simulationAnalytics.quoted', { word }))
       .join(', ');
   // A tic that is also a filler word is listed once, as a tic.
+  const strengths = variant === 'worked' ? foundStrengths(answer) : [];
   const tics = quoted(answer.tics);
   const fillers = quoted(
     answer.fillers.filter((word) => !answer.tics.includes(word)),
@@ -54,8 +76,19 @@ export function AnswerCard({
           terms={flagged}
           wholeWords
           markClassName="text-text px-0.5 shadow-[inset_0_-2px_0_var(--color-warning)]"
+          okTerms={strengths}
+          okClassName="text-text px-0.5 shadow-[inset_0_-2px_0_var(--color-success)]"
         />
       </blockquote>
+      {strengths.length > 0 && (
+        <p className="text-body-m text-text-weak mt-3">
+          {t('simulationAnalytics.strengths', {
+            words: strengths
+              .map((word) => t('simulationAnalytics.quoted', { word }))
+              .join(', '),
+          })}
+        </p>
+      )}
       {variant === 'worked' ? (
         <dl className="text-body-m text-text-weak mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {(
