@@ -726,7 +726,8 @@
       "placeholder": "Type here...",
       "save": "Save",
       "title": "Notes",
-      "pending": "Saved once the interview starts"
+      "pending": "Saved once the interview starts",
+      "loadFailed": "The note could not be loaded. Save to try again."
     },
     "loading": "Loading notes...",
     "showingFor": "Showing notes for <application/>",

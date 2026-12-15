@@ -36,6 +36,15 @@ const NotesEditor = ({ interviewID, draftScope }: NotesEditorProps) => {
             <Icon icon="clock" className="h-4 w-4" aria-hidden="true" />
             <span>{t('notes.floating.pending')}</span>
           </p>
+        ) : saveStatus === 'loadFailed' ? (
+          <p className="text-error text-body-s flex items-center gap-2">
+            <Icon
+              icon="error"
+              className="h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{t('notes.floating.loadFailed')}</span>
+          </p>
         ) : (
           <SaveStatus status={saveStatus} />
         )}
@@ -55,8 +64,12 @@ const NotesEditor = ({ interviewID, draftScope }: NotesEditorProps) => {
             variant="outlined"
             color="neutral"
             size="sm"
-            // Nothing can be saved before the interview's note is loaded.
-            disabled={saveStatus === 'pending' || !isLoaded}
+            // Nothing can be saved before the interview's note is loaded;
+            // after a failed lookup, Save looks it up again.
+            disabled={
+              saveStatus === 'pending' ||
+              (!isLoaded && saveStatus !== 'loadFailed')
+            }
             onClick={() => void saveNow()}
           >
             <Icon icon="check" size="sm" aria-hidden="true" />

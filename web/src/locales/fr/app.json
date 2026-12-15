@@ -726,7 +726,8 @@
       "placeholder": "Écrivez ici…",
       "save": "Enregistrer",
       "title": "Notes",
-      "pending": "Enregistrée au début de l’entretien"
+      "pending": "Enregistrée au début de l’entretien",
+      "loadFailed": "La note n’a pas pu être chargée. Enregistrez pour réessayer."
     },
     "loading": "Chargement des notes…",
     "showingFor": "Notes pour <application/>",

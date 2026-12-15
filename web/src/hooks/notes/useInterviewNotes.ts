@@ -14,8 +14,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const MAX_CONSECUTIVE_FAILURES = 3;
 const AUTOSAVE_INTERVAL_MS = 1000;
 
-/** `pending`: text typed before the interview exists, saved once it does. */
-export type InterviewNoteStatus = SaveStatusType | 'pending';
+/**
+ * `pending`: text typed before the interview exists, saved once it does.
+ * `loadFailed`: the interview's note could not be looked up; nothing is
+ * saved until it is (Save, or typing, tries again).
+ */
+export type InterviewNoteStatus = SaveStatusType | 'pending' | 'loadFailed';
 
 /**
  * A draft found in the tab (a reload, a failed start, a room left early)
@@ -68,6 +72,8 @@ export const useInterviewNotes = (
   const loadedRef = useRef(false);
   const lookingUpRef = useRef(false);
   const lookupFailuresRef = useRef(0);
+  /** The last lookup failed: the status says so, not a save failure. */
+  const lookupFailedRef = useRef(false);
   const lookupRef = useRef<() => Promise<void>>(async () => {});
   /**
    * The stored draft mirrors this editor (read at mount, or written by it):
@@ -92,13 +98,15 @@ export const useInterviewNotes = (
       draftOwnedRef.current = true;
       draftInEditorRef.current = true;
     }
-    setSaveStatus(
-      interviewIDRef.current != null
-        ? 'unsaved'
-        : t.trim()
-          ? 'pending'
-          : 'saved',
-    );
+    if (interviewIDRef.current == null) {
+      setSaveStatus(t.trim() ? 'pending' : 'saved');
+    } else if (!loadedRef.current && lookupFailedRef.current) {
+      // Typing again gives the lookup a new round of tries.
+      lookupFailuresRef.current = 0;
+      setSaveStatus('loadFailed');
+    } else {
+      setSaveStatus('unsaved');
+    }
   }, []);
 
   // A save that holds the draft lets it go; a newer one is kept.
@@ -117,6 +125,7 @@ export const useInterviewNotes = (
     setIsLoaded(false);
     lookingUpRef.current = false;
     lookupFailuresRef.current = 0;
+    lookupFailedRef.current = false;
     failuresRef.current = 0;
     // Text typed before the first interview id is kept; a switch from one
     // interview to another (or to none) starts from an empty note.
@@ -165,12 +174,14 @@ export const useInterviewNotes = (
         loadedRef.current = true;
         setIsLoaded(true);
         lookupFailuresRef.current = 0;
+        lookupFailedRef.current = false;
         setSaveStatus(dirtyRef.current ? 'unsaved' : 'saved');
       } catch (err) {
         if (cancelled) return;
         console.error('Error loading interview notes:', err);
         lookupFailuresRef.current += 1;
-        setSaveStatus('error');
+        lookupFailedRef.current = true;
+        setSaveStatus('loadFailed');
       } finally {
         if (!cancelled) lookingUpRef.current = false;
       }
