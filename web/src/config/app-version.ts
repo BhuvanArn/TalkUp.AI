@@ -4,7 +4,11 @@
  * (`define`); `web/package.json` stays at 0.0.0 and says nothing.
  */
 export interface AppVersion {
-  /** Full commit SHA, or null when the build could not tell (no git, no CI) */
+  /**
+   * Full commit SHA, or null when the build could not tell (no git, no
+   * Vercel). In dev it is HEAD when the dev server started: it does not follow
+   * later commits and does not say whether the working tree is dirty.
+   */
   commit: string | null;
   /** First 7 characters of the commit, as GitHub shows it */
   shortCommit: string | null;
