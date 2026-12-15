@@ -58,6 +58,30 @@ describe('Highlight', () => {
     expect(container.textContent).toBe('İstanbul, euh, İzmir');
   });
 
+  it('marks the positive terms apart, the others winning a tie', () => {
+    const { container } = render(
+      <Highlight
+        text="Merci, euh, c’est clair."
+        terms={['euh', 'clair']}
+        okTerms={['merci', 'Clair']}
+        wholeWords
+      />,
+    );
+    expect(marks(container)).toEqual(['Merci', 'euh', 'clair']);
+    expect(
+      [...container.querySelectorAll('mark')].map((mark) =>
+        mark.classList.contains('bg-success-weak'),
+      ),
+    ).toEqual([true, false, false]);
+  });
+
+  it('marks positive terms on their own', () => {
+    const { container } = render(
+      <Highlight text="Merci." okTerms={['merci']} />,
+    );
+    expect(container.querySelector('mark')).toHaveClass('bg-success-weak');
+  });
+
   it('reports only the terms that matched', () => {
     expect(
       splitMatches('Bonjour, Euh.', ['bon', 'euh'], { wholeWords: true }).found,
