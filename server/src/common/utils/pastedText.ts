@@ -11,6 +11,7 @@ export const MIN_OFFER_TEXT_CHARS = 80;
 // Line breaks other than \n: vertical tab, form feed (a page break in text
 // copied from a PDF), next line, line and paragraph separators.
 // Keep in sync with web/src/services/applications/offer-text.ts.
+// oxlint-disable-next-line no-control-regex -- removing them is the point
 const OTHER_LINE_BREAKS = /[\u000B\u000C\u0085\u2028\u2029]/g;
 
 // C0 and C1 control characters except tab and line feed (the line breaks
@@ -22,6 +23,7 @@ const OTHER_LINE_BREAKS = /[\u000B\u000C\u0085\u2028\u2029]/g;
 // character (Trojan Source).
 // Keep in sync with web/src/services/applications/offer-text.ts.
 const INVISIBLE_CHARS =
+  // oxlint-disable-next-line no-control-regex -- removing them is the point
   /[\u0000-\u0008\u000E-\u001F\u007F-\u0084\u0086-\u009F\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
 /**
