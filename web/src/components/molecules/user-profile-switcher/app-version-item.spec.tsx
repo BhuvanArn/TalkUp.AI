@@ -8,7 +8,8 @@ const SHA = '01fb5519c0ffee0123456789abcdef0123456789';
 const VERSION = {
   commit: SHA,
   shortCommit: '01fb551',
-  builtAt: new Date('2026-12-14T17:02:11.000Z'),
+  // Local noon: 14 Dec whatever the machine's time zone (NZ is UTC+13 now).
+  builtAt: new Date(2026, 11, 14, 12),
 };
 
 describe('AppVersionItem', () => {
@@ -75,7 +76,7 @@ describe('AppVersionItem', () => {
     });
 
     expect(writeText).toHaveBeenCalledWith(
-      `TalkUp web ${SHA} (built 2026-12-14T17:02:11.000Z)`,
+      `TalkUp web ${SHA} (built ${VERSION.builtAt.toISOString()})`,
     );
     expect(screen.getByRole('menuitem')).toHaveAccessibleName('Version copied');
     // Announced by the live region.
@@ -85,6 +86,33 @@ describe('AppVersionItem', () => {
 
     act(() => {
       vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole('menuitem')).toHaveAccessibleName(
+      'Version 01fb551 · Dec 14, 2026 Copy version',
+    );
+  });
+
+  it('restarts the delay on a second click', async () => {
+    vi.useFakeTimers();
+    render(<AppVersionItem version={VERSION} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem'));
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem'));
+    });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    // 3 s after the first click, 1.5 s after the second: still shown.
+    expect(screen.getByRole('menuitem')).toHaveAccessibleName('Version copied');
+    expect(writeText).toHaveBeenCalledTimes(2);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
     });
     expect(screen.getByRole('menuitem')).toHaveAccessibleName(
       'Version 01fb551 · Dec 14, 2026 Copy version',
