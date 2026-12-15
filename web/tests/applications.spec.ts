@@ -58,11 +58,14 @@ test.describe('applications kanban', () => {
     await expect(
       page.getByRole('link', { name: 'Create my first application' }),
     ).toBeVisible();
-    // The top-left "+ New application" button only appears once an application
-    // exists; the empty state's own CTA is the sole entry point.
+    // The page's "+ New application" button only appears once an application
+    // exists; the empty state's own CTA is the sole entry point. Scoped to
+    // <main>: the sidebar entry to the same page has the same name.
     await expect(
-      page.getByRole('link', { name: '+ New application' }),
-    ).toBeHidden();
+      page
+        .getByRole('main')
+        .getByRole('link', { name: 'New application', exact: true }),
+    ).toHaveCount(0);
   });
 
   test('renders a card in its column and persists a menu status change', async ({
@@ -81,6 +84,13 @@ test.describe('applications kanban', () => {
     await page.goto('/applications');
     const sentColumn = page.getByTestId('kanban-column-sent');
     await expect(sentColumn.getByText('Datadog Paris')).toBeVisible();
+    // With an application, the page's own add button shows (the same
+    // locator as the empty-state test, so that check is not vacuous).
+    await expect(
+      page
+        .getByRole('main')
+        .getByRole('link', { name: 'New application', exact: true }),
+    ).toBeVisible();
 
     await page.getByLabel('Application actions').click();
     await page.getByRole('menuitem', { name: 'Interview' }).click();
