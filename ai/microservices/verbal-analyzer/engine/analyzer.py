@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
+from functools import lru_cache
 
 from .schemas import (
 	JobContext,
@@ -41,21 +42,26 @@ def _tokenize(text: str) -> list[str]:
 	return _WORD_RE.findall(_normalize(text))
 
 
-def _phrase_pattern(phrase: str) -> str:
+@lru_cache(maxsize=None)
+def _phrase_regex(phrases: frozenset[str]) -> re.Pattern[str]:
+	# Longest first, so that a phrase wins over the shorter ones it contains.
+	alternatives = [re.escape(p) for p in sorted(phrases, key=lambda p: (-len(p), p))]
 	# Whole words only: "commercial" must not match "merci".
-	return rf"(?<!\w){re.escape(phrase)}(?!\w)"
+	return re.compile(rf"(?<!\w)(?:{'|'.join(alternatives)})(?!\w)")
+
+
+def _match_phrases(text: str, phrases: frozenset[str]) -> list[str]:
+	"""Return every match of the list, scanning once from left to right.
+
+	A character belongs to one match only: "bon ben voilà" is "bon ben" then
+	"voilà", not also "ben voilà", "bon" and "ben".
+	"""
+	return [m.group() for m in _phrase_regex(phrases).finditer(_normalize(text))]
 
 
 def _count_phrase_occurrences(text: str, phrases: frozenset[str]) -> tuple[int, list[str]]:
-	normalized = _normalize(text)
-	found: list[str] = []
-	count = 0
-	for phrase in sorted(phrases, key=len, reverse=True):
-		matches = re.findall(_phrase_pattern(phrase), normalized)
-		if matches:
-			count += len(matches)
-			found.append(phrase)
-	return count, found
+	matches = _match_phrases(text, phrases)
+	return len(matches), list(dict.fromkeys(matches))
 
 
 def _count_word_occurrences(tokens: list[str], words: frozenset[str]) -> int:
@@ -64,13 +70,7 @@ def _count_word_occurrences(tokens: list[str], words: frozenset[str]) -> int:
 
 def _find_phrases(text: str, phrases: frozenset[str]) -> list[str]:
 	"""Return the phrases present as whole words, in order of first appearance."""
-	normalized = _normalize(text)
-	positions: list[tuple[int, str]] = []
-	for phrase in phrases:
-		match = re.search(_phrase_pattern(phrase), normalized)
-		if match:
-			positions.append((match.start(), phrase))
-	return [phrase for _, phrase in sorted(positions)]
+	return list(dict.fromkeys(_match_phrases(text, phrases)))
 
 
 def _detect_repeated_phrases(tokens: list[str], min_len: int = 3) -> int:

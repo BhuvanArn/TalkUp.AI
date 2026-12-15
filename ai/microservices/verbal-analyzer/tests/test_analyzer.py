@@ -123,6 +123,25 @@ class TestAnalyzer:
 		assert result.metrics.tic_count == 0
 		assert result.metrics.overly_formal_count == 0
 
+	@pytest.mark.parametrize(
+		("text", "metric", "expected"),
+		[
+			# "bon ben" is consumed first, "voilà" is what remains.
+			("Bon ben voilà.", "filler_word_count", 2),
+			("Voilà voilà.", "tic_count", 1),
+			("Et tout ça.", "tic_count", 1),
+		],
+	)
+	def test_overlapping_phrases_count_once(
+		self, text: str, metric: str, expected: int
+	) -> None:
+		assert getattr(analyze_turn(text).metrics, metric) == expected
+
+	def test_detected_phrases_match_the_counts(self) -> None:
+		result = analyze_turn("Bon ben voilà.")
+		assert result.detected_fillers == ["bon ben", "voilà"]
+		assert result.detected_tics == ["voilà"]
+
 	def test_stretched_hesitation_still_counts(self) -> None:
 		assert analyze_turn("Euhhh je ne sais pas.").metrics.filler_word_count == 1
 
