@@ -820,10 +820,10 @@
             <h2 id="piste-1A-title">Point 1 · Piste A : la règle écrite sous le champ, toujours visible</h2>
             <dl>
               <div><dt>Intention</dt><dd>Donner la règle avant la première frappe, au même endroit et dans le même style que celle du mot de passe juste en dessous.</dd></div>
-              <div><dt>Idée forte</dt><dd>Une ligne d’aide fixe, liée au champ par <code>aria-describedby</code>, et un exemple de nom (« camille2026 ») que la règle accepte.</dd></div>
+              <div><dt>Idée forte</dt><dd>Une aide fixe, liée au champ par <code>aria-describedby</code>, et un exemple de nom (« camille2026 ») que la règle accepte.</dd></div>
               <div><dt>Références</dt><dd><ul><li><a href="https://github.com/signup">GitHub, inscription</a> : la contrainte du nom d’utilisateur est écrite sous le champ avant toute saisie.</li><li><a href="https://design-system.service.gov.uk/components/text-input/">GOV.UK Design System</a> : le « hint » se place entre le libellé et l’erreur, et reste affiché quand l’erreur apparaît.</li></ul></dd></div>
               <div><dt>Lois UX</dt><dd>Reconnaissance plutôt que rappel (Nielsen n° 6) : la règle est sous les yeux ; Proximité (Gestalt) : aide et erreur collées au champ qu’elles concernent.</dd></div>
-              <div><dt>États et mesures</dt><dd>Vide : aide seule ; refusé : aide + erreur. Aide 14 px <code>text-weaker</code> 6,2:1 en clair, 8:1 en sombre ; 8 px entre le champ et l’aide, comme pour le mot de passe ; une ligne à 390 px en français.</dd></div>
+              <div><dt>États et mesures</dt><dd>Vide : aide seule ; refusé : aide + erreur. Aide 14 px <code>text-weaker</code> 6,2:1 en clair, 8:1 en sombre ; 8 px entre le champ et l’aide, comme pour le mot de passe ; deux lignes à 384 et 358 px, sans déborder du champ (mesuré) : « sans accent » lève l’ambiguïté sur « é ».</dd></div>
               <div><dt>Compromis</dt><dd>La règle ne dit pas en direct ce qui manque : c’est l’erreur, déjà vérifiée à chaque frappe, qui le fait.</dd></div>
               <div><dt>Écarts Figma ↔ code</dt><dd>Aucun : A2 (inscription) montre l’aide du mot de passe, on applique le même motif au nom.</dd></div>
             </dl>
@@ -836,13 +836,13 @@
                   <p class="mock-cap"><span data-lang="fr">Avant la saisie</span><span data-lang="en">Before typing</span></p>
                   <span class="m-label"><span data-lang="fr">Nom d’utilisateur</span><span data-lang="en">Username</span></span>
                   <span class="m-input is-placeholder"><span data-lang="fr">p. ex. camille2026</span><span data-lang="en">e.g. camille2026</span></span>
-                  <p class="m-hint"><span data-lang="fr">3 à 20 caractères : lettres et chiffres uniquement</span><span data-lang="en">3–20 characters: letters and numbers only</span></p>
+                  <p class="m-hint"><span data-lang="fr">3 à 20 caractères : lettres sans accent et chiffres, sans espace ni symbole</span><span data-lang="en">3–20 characters: letters without accents and numbers, no spaces or symbols</span></p>
                 </div>
                 <div class="mock-col">
                   <p class="mock-cap"><span data-lang="fr">Saisie refusée</span><span data-lang="en">Rejected input</span></p>
                   <span class="m-label"><span data-lang="fr">Nom d’utilisateur</span><span data-lang="en">Username</span></span>
                   <span class="m-input">camille_dev</span>
-                  <p class="m-hint"><span data-lang="fr">3 à 20 caractères : lettres et chiffres uniquement</span><span data-lang="en">3–20 characters: letters and numbers only</span></p>
+                  <p class="m-hint"><span data-lang="fr">3 à 20 caractères : lettres sans accent et chiffres, sans espace ni symbole</span><span data-lang="en">3–20 characters: letters without accents and numbers, no spaces or symbols</span></p>
                   <p class="m-error"><span data-lang="fr">Le nom d’utilisateur ne peut contenir que des lettres et des chiffres</span><span data-lang="en">Username must contain only letters and numbers</span></p>
                 </div>
               </div>
@@ -898,7 +898,7 @@
               <div><dt>Idée forte</dt><dd>Un cas, un message : le statut que le serveur renvoie déjà (429, 413, 400, 5xx, pas de réponse) choisit la phrase, jamais le texte technique du serveur.</dd></div>
               <div><dt>Références</dt><dd><ul><li><a href="https://stripe.com/docs/payments/checkout">Stripe Checkout</a> : l’erreur de paiement reste au-dessus du bouton Payer, avec la cause et l’action.</li><li><a href="https://design-system.service.gov.uk/components/error-summary/">GOV.UK, error summary</a> : le message dit quoi faire, pas seulement ce qui a raté.</li></ul></dd></div>
               <div><dt>Lois UX</dt><dd>Aider à reconnaître, diagnostiquer et corriger les erreurs (Nielsen n° 9) ; Proximité : le message touche le bouton Lancer.</dd></div>
-              <div><dt>États et mesures</dt><dd>Six cas : réseau, trop d’essais, fichier trop lourd, pas un PDF, problème serveur, inconnu ; texte 14 px <code>text</code> sur <code>error-weaker</code> 13,4:1, icône <code>error</code> 4,6:1 ; 12 / 16 px de marge, 16 px au-dessus des boutons ; annoncé par <code>role="alert"</code>.</dd></div>
+              <div><dt>États et mesures</dt><dd>Cinq cas : réseau, trop d’essais, fichier trop lourd, problème serveur, autre (dont un 400 sans champ, qui peut être un fichier non PDF ou un champ mal formé) ; texte 14 px <code>text</code> sur <code>error-weaker</code> 13,4:1, icône <code>error</code> 4,6:1 ; 12 / 16 px de marge, 16 px au-dessus des boutons ; annoncé par <code>role="alert"</code>.</dd></div>
               <div><dt>Compromis</dt><dd>Prend une place fixe dans la page tant que l’essai suivant n’est pas lancé ; disparaît dès qu’on change d’étape.</dd></div>
               <div><dt>Écarts Figma ↔ code</dt><dd>Aucun : C3 (analyse en étapes) place déjà le bandeau « vos informations sont conservées » au même endroit.</dd></div>
             </dl>
@@ -916,7 +916,6 @@
                     <li><span data-lang="fr">Réseau : « La connexion a été coupée pendant l’analyse. Vérifiez votre connexion Internet, puis relancez : tout ce que vous avez saisi est conservé. »</span><span data-lang="en">Network: “The connection dropped during the analysis. Check your internet connection, then start again: everything you entered is kept.”</span></li>
                     <li><span data-lang="fr">429 : « Vous avez lancé plusieurs analyses en peu de temps. Attendez une minute, puis relancez. »</span><span data-lang="en">429: “You started several analyses in a short time. Wait a minute, then start again.”</span></li>
                     <li><span data-lang="fr">413 : « Un des fichiers dépasse 5 Mo. Revenez à l’étape de l’offre ou du CV, et importez un PDF plus léger. »</span><span data-lang="en">413: “One of the files is over 5 MB. Go back to the offer or CV step, and upload a lighter PDF.”</span></li>
-                    <li><span data-lang="fr">400 sans champ : « Un des fichiers n’est pas un PDF. Importez l’offre et votre CV au format PDF, puis relancez l’analyse. »</span><span data-lang="en">400 without a field: “One of the files is not a PDF. Upload the job offer and your CV as PDFs, then start the analysis again.”</span></li>
                   </ul>
                 </div>
                 <div class="mock-col">
@@ -938,7 +937,7 @@
               <div><dt>Idée forte</dt><dd>Aucun changement de mise en page : seuls les mots changent.</dd></div>
               <div><dt>Références</dt><dd><ul><li><a href="https://react-hot-toast.com/">react-hot-toast</a>, déjà utilisé par l’app : ce qu’on en garde, c’est le composant existant, sans rien à construire.</li></ul></dd></div>
               <div><dt>Lois UX</dt><dd>Nielsen n° 9 respecté pour le texte ; mais la mémoire de travail est sollicitée : le toast part au bout de 4 s, avant qu’on ait fini de lire deux phrases.</dd></div>
-              <div><dt>États et mesures</dt><dd>Mêmes six textes ; toast de 360 px max, il recouvre le haut du titre de la page (capture « Avant ») ; texte 16 px <code>text</code> sur <code>background</code> 15,4:1.</dd></div>
+              <div><dt>États et mesures</dt><dd>Mêmes cinq textes ; toast de 360 px max, il recouvre le haut du titre de la page (capture « Avant ») ; texte 16 px <code>text</code> sur <code>background</code> 15,4:1.</dd></div>
               <div><dt>Compromis</dt><dd>Message éphémère et loin du bouton Lancer ; un texte de deux phrases dans un toast se lit mal.</dd></div>
               <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
             </dl>
@@ -1022,7 +1021,7 @@
       <section class="decision" id="decision" aria-labelledby="decision-title">
         <h2 id="decision-title">Décision</h2>
         <h3>Recommandation</h3>
-        <p>Point 1 : piste A, la règle en une ligne sous le champ, comme celle du mot de passe ; l’erreur, déjà vérifiée à chaque frappe, dit ce qui manque, sans liste de plus à lire ni annonce à chaque touche. Point 2 : piste A, un message qui reste près du bouton Lancer et choisi par le statut du serveur ; un toast de deux phrases part avant d’être lu. Point 3 : piste A, « Nouvelle candidature » : c’est ce que la page crée, et c’est déjà le nom du bouton qui y mène.</p>
+        <p>Point 1 : piste A, la règle écrite sous le champ, comme celle du mot de passe ; l’erreur, déjà vérifiée à chaque frappe, dit ce qui manque, sans liste de plus à lire ni annonce à chaque touche. Point 2 : piste A, un message qui reste près du bouton Lancer et choisi par le statut du serveur ; un toast de deux phrases part avant d’être lu. Point 3 : piste A, « Nouvelle candidature » : c’est ce que la page crée, et c’est déjà le nom du bouton qui y mène.</p>
         <h3>Questions bloquantes</h3>
         <ul>
           <li>Aucune pour construire. À trancher plus tard : faut-il garder le toast « La connexion a échoué » au-dessus du message précis du formulaire (laissé tel quel ici, par prudence) ?</li>
