@@ -1,3 +1,4 @@
+import { textToHtml } from '@/services/notes/htmlText';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,6 +36,7 @@ describe('useInterviewNotes', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    sessionStorage.clear();
   });
 
   it('is inert when interviewID is null', () => {
@@ -162,6 +164,144 @@ describe('useInterviewNotes', () => {
       title: 'Simulation notes',
       content: '<p>unsaved edit</p>',
       interviewId: 'int-1',
+    });
+  });
+
+  describe('text typed before the interview exists', () => {
+    const DRAFT = 'talkup.simulation.noteDraft';
+
+    it('keeps it as pending and saves it once the interview exists', async () => {
+      const { result, rerender } = renderHook(
+        ({ interviewID }) => useInterviewNotes(interviewID, 'app-1'),
+        { initialProps: { interviewID: null as string | null } },
+      );
+      act(() => result.current.setContent('early idea'));
+      expect(result.current.saveStatus).toBe('pending');
+      expect(JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}')).toEqual({
+        scope: 'app-1',
+        text: 'early idea',
+      });
+
+      await act(async () => {
+        rerender({ interviewID: 'int-1' });
+      });
+      await vi.waitFor(() => expect(result.current.saveStatus).toBe('unsaved'));
+      expect(result.current.content).toBe('early idea');
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(createNoteMock).toHaveBeenCalledTimes(1);
+      expect(createNoteMock).toHaveBeenCalledWith({
+        title: 'Simulation notes',
+        content: '<p>early idea</p>',
+        interviewId: 'int-1',
+      });
+      expect(result.current.saveStatus).toBe('saved');
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
+
+      // Later ticks do not create it again.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+      expect(createNoteMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('adds it under an existing server note instead of overwriting it', async () => {
+      getUserNotesMock.mockResolvedValue([noteFor('<p>from server</p>')]);
+      const { result, rerender } = renderHook(
+        ({ interviewID }) => useInterviewNotes(interviewID, 'app-1'),
+        { initialProps: { interviewID: null as string | null } },
+      );
+      act(() => result.current.setContent('typed offline'));
+
+      await act(async () => {
+        rerender({ interviewID: 'int-1' });
+      });
+      await vi.waitFor(() =>
+        expect(result.current.content).toBe('from server\n\ntyped offline'),
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(createNoteMock).not.toHaveBeenCalled();
+      expect(updateNoteMock).toHaveBeenCalledWith('n1', {
+        content: textToHtml('from server\n\ntyped offline'),
+      });
+    });
+
+    it('does not add it twice when the server note already has it', async () => {
+      getUserNotesMock.mockResolvedValue([noteFor('<p>already saved</p>')]);
+      sessionStorage.setItem(
+        DRAFT,
+        JSON.stringify({ scope: 'app-1', text: 'already saved' }),
+      );
+      const { result, rerender } = renderHook(
+        ({ interviewID }) => useInterviewNotes(interviewID, 'app-1'),
+        { initialProps: { interviewID: null as string | null } },
+      );
+      expect(result.current.content).toBe('already saved');
+
+      await act(async () => {
+        rerender({ interviewID: 'int-1' });
+      });
+      await vi.waitFor(() => expect(result.current.saveStatus).toBe('saved'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(result.current.content).toBe('already saved');
+      expect(updateNoteMock).not.toHaveBeenCalled();
+      expect(createNoteMock).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it('keeps keystrokes typed while the note is being looked up', async () => {
+      let resolveLookup: (notes: unknown[]) => void = () => {};
+      getUserNotesMock.mockImplementation(
+        () =>
+          new Promise((res) => {
+            resolveLookup = res;
+          }),
+      );
+      const { result } = renderHook(() => useInterviewNotes('int-1', 'app-1'));
+      act(() => result.current.setContent('fast typing'));
+
+      // No save before the lookup: it could duplicate the server's note.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(createNoteMock).not.toHaveBeenCalled();
+
+      await act(async () => {
+        resolveLookup([]);
+      });
+      expect(result.current.content).toBe('fast typing');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(createNoteMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives the text back after a reload or a new start for the same call only', () => {
+      sessionStorage.setItem(
+        DRAFT,
+        JSON.stringify({ scope: 'app-1', text: 'kept in this tab' }),
+      );
+      const same = renderHook(() => useInterviewNotes(null, 'app-1'));
+      expect(same.result.current.content).toBe('kept in this tab');
+      expect(same.result.current.saveStatus).toBe('pending');
+
+      const other = renderHook(() => useInterviewNotes(null, 'app-2'));
+      expect(other.result.current.content).toBe('');
+      expect(other.result.current.saveStatus).toBe('saved');
+    });
+
+    it('forgets the draft when the text is cleared', () => {
+      const { result } = renderHook(() => useInterviewNotes(null, 'app-1'));
+      act(() => result.current.setContent('oops'));
+      act(() => result.current.setContent(''));
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
+      expect(result.current.saveStatus).toBe('saved');
     });
   });
 });
