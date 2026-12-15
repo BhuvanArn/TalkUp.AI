@@ -60,7 +60,7 @@ OVERLY_FORMAL_WORDS: frozenset[str] = frozenset({
 
 # Marqueurs de politesse
 POLITENESS_MARKERS: frozenset[str] = frozenset({
-	"merci", "s'il vous plaît", "s il vous plait", "svp", "je vous remercie",
+	"merci", "s'il vous plaît", "s'il vous plait", "s il vous plait", "svp", "je vous remercie",
 	"excusez-moi", "excusez moi", "pardon", "avec plaisir", "bonjour",
 	"bonsoir", "au revoir", "cordialement", "je vous prie", "vous remercier",
 	"pardonnez-moi", "pardonnez moi",

@@ -33,14 +33,21 @@ from .word_lists import (
 _WORD_RE = re.compile(r"[a-zàâäéèêëïîôùûüçœæ0-9'-]+", re.IGNORECASE)
 _SENTENCE_SPLIT_RE = re.compile(r"[.!?…]+")
 _ELISION_RE = re.compile(r"^(?:qu|[cdjlmnst])'")
+_APOSTROPHES = str.maketrans("’‘ʼ", "'''")
 
 
-def _normalize(text: str) -> str:
+def _lower(text: str) -> str:
 	return unicodedata.normalize("NFKC", text).lower().strip()
 
 
+def _normalize(text: str) -> str:
+	"""Text as the phrase lists spell it, with a straight apostrophe."""
+	return _lower(text).translate(_APOSTROPHES)
+
+
 def _tokenize(text: str) -> list[str]:
-	return _WORD_RE.findall(_normalize(text))
+	# Typographic apostrophes stay word breaks: "l’équipe" still yields "équipe".
+	return _WORD_RE.findall(_lower(text))
 
 
 @lru_cache(maxsize=None)

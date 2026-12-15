@@ -117,6 +117,21 @@ class TestAnalyzer:
 	def test_politeness_count_matches_whole_words(self, text: str, expected: int) -> None:
 		assert analyze_turn(text).metrics.politeness_count == expected
 
+	@pytest.mark.parametrize(
+		("text", "metric"),
+		[
+			("s’il vous plaît", "politeness_count"),
+			("S'il vous plait.", "politeness_count"),
+			("c’est-à-dire", "tic_count"),
+			("j’avoue", "tic_count"),
+		],
+	)
+	def test_apostrophe_and_accent_variants(self, text: str, metric: str) -> None:
+		assert getattr(analyze_turn(text).metrics, metric) == 1
+
+	def test_typographic_elision_keeps_the_word(self) -> None:
+		assert analyze_turn("J’aime l’équipe.").professional_terms == ["équipe"]
+
 	def test_phrase_counts_ignore_substrings(self) -> None:
 		result = analyze_turn("Bonjour, l'auditeur a quelquefois des bénéfices.")
 		assert result.metrics.filler_word_count == 0
