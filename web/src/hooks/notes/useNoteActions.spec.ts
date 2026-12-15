@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   deleteNoteFromList: vi.fn(),
   updateNote: vi.fn(),
   deleteNote: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock('@/hooks/notes/useNotesList', () => ({
@@ -18,6 +19,10 @@ vi.mock('@/hooks/notes/useNotesList', () => ({
     revertNoteInList: mocks.revertNoteInList,
     deleteNoteFromList: mocks.deleteNoteFromList,
   }),
+}));
+
+vi.mock('react-hot-toast', () => ({
+  default: { error: mocks.toastError },
 }));
 
 vi.mock('@/services/notes/http', () => ({
@@ -119,6 +124,30 @@ describe('useNoteActions', () => {
     expect(mocks.updateNote).not.toHaveBeenCalled();
     expect(result.current.isEditing).toBe(false);
     expect(result.current.editedTitle).toBe('Test Note');
+  });
+
+  it('says so and keeps the field open when the title fails to save', async () => {
+    mocks.updateNote.mockClear();
+    mocks.updateNoteInList.mockClear();
+    mocks.updateNote.mockRejectedValueOnce(new Error('network'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+
+    act(() => {
+      result.current.handleTitleEdit();
+      result.current.setEditedTitle('New Title');
+    });
+    await act(async () => {
+      await result.current.handleTitleSave();
+    });
+
+    expect(mocks.toastError).toHaveBeenCalledTimes(1);
+    expect(mocks.updateNoteInList).not.toHaveBeenCalled();
+    expect(result.current.isEditing).toBe(true);
+    expect(result.current.editedTitle).toBe('New Title');
+    expect(result.current.isSavingTitle).toBe(false);
   });
 
   it('saves the title when the field is left', async () => {

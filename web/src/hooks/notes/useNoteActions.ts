@@ -2,7 +2,9 @@ import type { BubbleProps } from '@/components/atoms/bubble/types';
 import { useNotesList } from '@/hooks/notes/useNotesList';
 import { deleteNote, updateNote } from '@/services/notes/http';
 import type { Note } from '@/services/notes/types';
+import i18next from 'i18next';
 import { useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 
 /** Custom hook for managing note actions */
 export const useNoteActions = (
@@ -31,7 +33,8 @@ export const useNoteActions = (
   };
 
   /** Saves the title (Enter, ✓, or leaving the field). Nothing is sent when it
-   * is unchanged; an empty title keeps the previous one. */
+   * is unchanged; an empty title keeps the previous one. On failure a toast
+   * says so and the field stays open. */
   const handleTitleSave = async () => {
     if (!note || titleSaving.current) return;
     if (editedTitle.trim() === '' || editedTitle === note.title) {
@@ -48,7 +51,9 @@ export const useNoteActions = (
       setNote({ ...note, title: editedTitle });
       setIsEditing(false);
     } catch (err) {
+      // The field stays open with what was typed, so the user can retry.
       console.error('Error updating title:', err);
+      toast.error(i18next.t('app:notes.editor.titleSaveError'));
     } finally {
       titleSaving.current = false;
       setIsSavingTitle(false);

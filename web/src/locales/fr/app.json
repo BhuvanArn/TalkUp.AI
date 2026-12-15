@@ -693,7 +693,8 @@
       "loading": "Chargement de la note…",
       "saveTitle": "Enregistrer le titre",
       "share": "Partager la note",
-      "shareLabel": "Partager"
+      "shareLabel": "Partager",
+      "titleSaveError": "Le titre n’a pas été enregistré. Réessayez."
     },
     "empty": {
       "cta": "Créer votre première note",
