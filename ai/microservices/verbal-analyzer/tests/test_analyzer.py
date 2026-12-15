@@ -142,8 +142,17 @@ class TestAnalyzer:
 		assert result.detected_fillers == ["bon ben", "voilà"]
 		assert result.detected_tics == ["voilà"]
 
-	def test_stretched_hesitation_still_counts(self) -> None:
-		assert analyze_turn("Euhhh je ne sais pas.").metrics.filler_word_count == 1
+	@pytest.mark.parametrize(
+		"word", ["hmmm", "hummm", "heuuu", "euuuh", "euhhhh", "bahhh", "mmmh", "euh", "hum"]
+	)
+	def test_stretched_hesitation_still_counts(self, word: str) -> None:
+		result = analyze_turn(f"{word.capitalize()}, je ne sais pas.")
+		assert result.metrics.filler_word_count == 1
+		assert result.detected_fillers == [word]
+
+	@pytest.mark.parametrize("word", ["humble", "heureux", "bahamas", "eu", "m", "mm"])
+	def test_words_close_to_hesitations_do_not_count(self, word: str) -> None:
+		assert analyze_turn(f"J'ai {word}.").metrics.filler_word_count == 0
 
 	def test_positive_terms_default_to_empty(self) -> None:
 		result = analyze_turn("Le chat dort.")

@@ -19,6 +19,7 @@ from .schemas import (
 )
 from .word_lists import (
 	FILLER_WORDS,
+	HESITATION_PATTERN,
 	IMPOLITE_WORDS,
 	INFORMAL_WORDS,
 	IT_JOB_KEYWORDS,
@@ -43,24 +44,28 @@ def _tokenize(text: str) -> list[str]:
 
 
 @lru_cache(maxsize=None)
-def _phrase_regex(phrases: frozenset[str]) -> re.Pattern[str]:
+def _phrase_regex(phrases: frozenset[str], extra: str = "") -> re.Pattern[str]:
 	# Longest first, so that a phrase wins over the shorter ones it contains.
 	alternatives = [re.escape(p) for p in sorted(phrases, key=lambda p: (-len(p), p))]
+	if extra:
+		alternatives.append(extra)
 	# Whole words only: "commercial" must not match "merci".
 	return re.compile(rf"(?<!\w)(?:{'|'.join(alternatives)})(?!\w)")
 
 
-def _match_phrases(text: str, phrases: frozenset[str]) -> list[str]:
+def _match_phrases(text: str, phrases: frozenset[str], extra: str = "") -> list[str]:
 	"""Return every match of the list, scanning once from left to right.
 
 	A character belongs to one match only: "bon ben voilà" is "bon ben" then
 	"voilà", not also "ben voilà", "bon" and "ben".
 	"""
-	return [m.group() for m in _phrase_regex(phrases).finditer(_normalize(text))]
+	return [m.group() for m in _phrase_regex(phrases, extra).finditer(_normalize(text))]
 
 
-def _count_phrase_occurrences(text: str, phrases: frozenset[str]) -> tuple[int, list[str]]:
-	matches = _match_phrases(text, phrases)
+def _count_phrase_occurrences(
+	text: str, phrases: frozenset[str], extra: str = ""
+) -> tuple[int, list[str]]:
+	matches = _match_phrases(text, phrases, extra)
 	return len(matches), list(dict.fromkeys(matches))
 
 
@@ -211,7 +216,9 @@ def analyze_turn(
 	sentence_count = _sentence_count(transcription)
 	lexical_richness = unique_words / word_count if word_count else 0.0
 
-	filler_count, detected_fillers = _count_phrase_occurrences(transcription, FILLER_WORDS)
+	filler_count, detected_fillers = _count_phrase_occurrences(
+		transcription, FILLER_WORDS, HESITATION_PATTERN
+	)
 	tic_count, detected_tics = _count_phrase_occurrences(transcription, TIC_EXPRESSIONS)
 	informal_count = _count_word_occurrences(tokens, INFORMAL_WORDS)
 	impolite_count = _count_word_occurrences(tokens, IMPOLITE_WORDS)

@@ -6,9 +6,12 @@
 
 from __future__ import annotations
 
-# Mots de remplissage / hésitation
+# Hésitations, quelle que soit leur longueur : euh, heu, hum, hmm, mmh, bah.
+# Un "h" (ou trois "m") est exigé : "eu" est un mot, "m" et "mm" des abréviations.
+HESITATION_PATTERN = r"e+u+h+|h+e+u+h*|h+u+m+|h+m+h*|m+h+|m{3,}|b+a+h+"
+
+# Mots de remplissage (les hésitations sont couvertes par HESITATION_PATTERN)
 FILLER_WORDS: frozenset[str] = frozenset({
-	"euh", "euuh", "euhh", "euhhh", "heu", "heuu", "hum", "hmm", "hm", "mmh", "mh", "bah",
 	"ben", "genre", "enfin", "voila", "voilà", "quoi", "tu vois", "vous voyez",
 	"en gros", "comment dire", "disons", "bref", "allez", "bon", "donc",
 	"du coup", "bon ben", "ben voilà", "ben voila", "ouais bon",
