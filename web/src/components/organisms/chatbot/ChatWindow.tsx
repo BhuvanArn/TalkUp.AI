@@ -186,7 +186,8 @@ const Welcome = ({
   onSend: (text: string) => void;
   /**
    * Sending waits (an answer being written, « Tali lit » past its limit):
-   * the suggestions dim, described by `reason` when there is one.
+   * the suggestions turn to the disabled colour, described by `reason`
+   * when there is one.
    */
   blocked: { reason?: string } | false;
   /** Id for the line that says Tali answers in another conversation */
