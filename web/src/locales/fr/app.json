@@ -986,7 +986,8 @@
       },
       "camera": {
         "title": "Votre caméra (facultative)",
-        "text": "Pour vous voir pendant l’entretien. Votre image n’est ni envoyée ni enregistrée.",
+        "text": "Pour vous voir pendant l’entretien. Pour l’instant, seule votre voix est analysée : l’analyse de votre gestuelle arrive bientôt. Votre image n’est ni envoyée ni enregistrée.",
+        "soon": "Bientôt",
         "on": "Activer la caméra",
         "off": "Couper la caméra",
         "unavailable": "Impossible d’ouvrir la caméra. L’entretien peut se faire sans.",

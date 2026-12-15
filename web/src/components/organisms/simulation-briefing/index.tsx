@@ -1,3 +1,4 @@
+import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import {
@@ -213,9 +214,14 @@ export default function SimulationBriefing({
 
           <Step index={2}>
             <div className="min-w-0 flex-1">
-              <h2 className="text-h6 text-text">
-                {t('simulations.briefing.camera.title')}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-h6 text-text">
+                  {t('simulations.briefing.camera.title')}
+                </h2>
+                <Badge color="neutral">
+                  {t('simulations.briefing.camera.soon')}
+                </Badge>
+              </div>
               <p className="text-body-m text-text-weak mt-1">
                 {t('simulations.briefing.camera.text')}
               </p>

@@ -986,7 +986,8 @@
       },
       "camera": {
         "title": "Your camera (optional)",
-        "text": "To see yourself during the interview. Your video is neither sent nor recorded.",
+        "text": "To see yourself during the interview. For now only your voice is analyzed: body language analysis is coming soon. Your video is neither sent nor recorded.",
+        "soon": "Soon",
         "on": "Turn the camera on",
         "off": "Turn the camera off",
         "unavailable": "The camera could not be opened. You can do the interview without it.",
