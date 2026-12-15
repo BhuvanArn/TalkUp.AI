@@ -267,9 +267,10 @@ describe('Profile page', () => {
       expect(matches[0]).toBeInTheDocument();
     });
 
-    it('shows the 78% objective progress', () => {
+    it('shows no made-up goal progress', () => {
       renderProfile();
-      expect(screen.getByText('78%')).toBeInTheDocument();
+      expect(screen.queryByText('Goal')).not.toBeInTheDocument();
+      expect(screen.queryByText('78%')).not.toBeInTheDocument();
     });
 
     it('shows the banner style button', () => {
@@ -659,24 +660,17 @@ describe('Profile page in French', () => {
     localStorage.clear();
   });
 
-  it('renders the tabs, side cards and goal percentage in French', async () => {
+  it('renders the tabs and side card in French, without a goal card', async () => {
     await act(() => changeLanguage('fr'));
     renderProfile();
     expect(screen.getByTestId('tab-general')).toHaveTextContent('Général');
     expect(screen.getByTestId('tab-appearance')).toHaveTextContent('Apparence');
     expect(screen.getByText('Présentation')).toBeInTheDocument();
-    expect(screen.getByText('Objectif')).toBeInTheDocument();
+    expect(screen.queryByText('Objectif')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Changer le style de la bannière' }),
     ).toBeInTheDocument();
-    // fr-FR puts a no-break space before the percent sign (U+00A0 or U+202F
-    // depending on the ICU version). Trim only: the default normalizer would
-    // turn it into a plain space and hide a regression.
-    expect(
-      screen.getByText(/^78[  ]%$/, {
-        normalizer: (text) => text.trim(),
-      }),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     // A listed job title is stored in English and shown translated.
     expect(
       screen.getByText('Candidat Product Manager · TalkUp Pro'),
