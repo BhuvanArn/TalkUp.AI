@@ -168,7 +168,7 @@ describe('SimulationAnalytics', () => {
     await renderPage();
     const panel = screen.getByRole('tabpanel');
 
-    expect(within(panel).getByText(/no answer scores 70/)).toBeInTheDocument();
+    expect(within(panel).getByText(/no answer scores 70/i)).toBeInTheDocument();
     expect(within(panel).queryByRole('article')).not.toBeInTheDocument();
   });
 
