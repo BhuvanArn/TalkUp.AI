@@ -4,6 +4,7 @@ import {
   getRecruiterPersona,
 } from '@/config/recruiter-personas';
 import { useInterview } from '@/services/ai/hooks';
+import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
 export function Transcript({
@@ -52,18 +53,30 @@ export function Transcript({
         </p>
       )}
       <ol className="flex flex-col gap-4">
-        {data.transcripts.map((line) => (
-          <li key={line.transcript_id}>
-            <p className="text-body-s-strong text-text-weaker">
-              {line.who_stated === 'user'
-                ? t('simulationAnalytics.transcript.you')
-                : getRecruiterPersona(personaId).name}
-            </p>
-            <p className="text-body-l text-text [overflow-wrap:anywhere]">
-              {line.content}
-            </p>
-          </li>
-        ))}
+        {data.transcripts.map((line) => {
+          const you = line.who_stated === 'user';
+          return (
+            // The recruiter's lines are set back, the candidate's words lead.
+            <li
+              key={line.transcript_id}
+              className={you ? undefined : 'border-border border-l-2 pl-3'}
+            >
+              <p className="text-body-s-strong text-text-weaker">
+                {you
+                  ? t('simulationAnalytics.transcript.you')
+                  : getRecruiterPersona(personaId).name}
+              </p>
+              <p
+                className={cn(
+                  'text-body-l [overflow-wrap:anywhere]',
+                  you ? 'text-text' : 'text-text-weak',
+                )}
+              >
+                {line.content}
+              </p>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
