@@ -293,7 +293,7 @@ export function CVAnalysisPage() {
                     <label
                       key={mode}
                       className={cn(
-                        'text-button-m flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-md px-3',
+                        'text-button-m relative flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-md px-3',
                         'focus-within:ring-accent focus-within:ring-2',
                         offerMode === mode
                           ? 'bg-background text-text shadow-[inset_0_0_0_1px_var(--color-border-input)]'
@@ -309,7 +309,9 @@ export function CVAnalysisPage() {
                           setOfferMode(mode);
                           setFileSwapped(false);
                         }}
-                        className="sr-only"
+                        // Invisible but as large as its segment: the whole
+                        // segment is the radio's target.
+                        className="absolute inset-0 m-0 cursor-pointer appearance-none opacity-0"
                       />
                       {t(`cv.offer.mode.${mode}`)}
                     </label>
