@@ -1,48 +1,29 @@
 import type { SaveStatusType } from '@/components/molecules/save-status';
 import { htmlToText, textToHtml } from '@/services/notes/htmlText';
 import { createNote, getUserNotes, updateNote } from '@/services/notes/http';
+import {
+  clearNoteDraft,
+  readNoteDraft,
+  writeNoteDraft,
+} from '@/utils/simulation/noteDraft';
 import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const MAX_CONSECUTIVE_FAILURES = 3;
 const AUTOSAVE_INTERVAL_MS = 1000;
-const DRAFT_KEY = 'talkup.simulation.noteDraft';
 
 /** `pending`: text typed before the interview exists, saved once it does. */
 export type InterviewNoteStatus = SaveStatusType | 'pending';
 
 /**
- * The text typed before the interview exists is kept in this tab
- * (sessionStorage), so a reload, or a start that failed and is tried again,
- * gives it back. `scope` ties it to the call (the application).
+ * The text kept for this call (a draft from a reload, a failed start or a
+ * room left early) joined with what is typed now, without repeating it.
  */
-function readDraft(scope: string): string {
-  try {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
-    if (!raw) return '';
-    const draft = JSON.parse(raw) as { scope?: unknown; text?: unknown };
-    return draft.scope === scope && typeof draft.text === 'string'
-      ? draft.text
-      : '';
-  } catch {
-    return '';
-  }
-}
-
-function writeDraft(scope: string, text: string): void {
-  try {
-    if (text.trim()) {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ scope, text }));
-    } else {
-      sessionStorage.removeItem(DRAFT_KEY);
-    }
-  } catch {
-    // Storage blocked: the text stays in memory until the interview exists.
-  }
-}
-
-function clearDraft(scope: string): void {
-  if (readDraft(scope)) writeDraft(scope, '');
+function joinDraft(draft: string, typed: string): string {
+  if (!draft.trim()) return typed;
+  if (!typed.trim() || draft.includes(typed.trim())) return draft;
+  if (typed.includes(draft.trim())) return typed;
+  return `${draft}\n\n${typed}`;
 }
 
 /**
@@ -59,14 +40,16 @@ function mergePending(serverText: string, pending: string): string {
 /**
  * Owns the in-simulation note lifecycle: one note per interview, loaded on
  * mount and auto-upserted on a 1s timer. Text typed while interviewID is
- * null is kept (status `pending`) and saved as soon as the interview exists.
+ * null is kept (status `pending`, and in this tab's sessionStorage, see
+ * `noteDraft`) and saved as soon as the interview exists: once an
+ * interview's note is loaded, the draft is joined to it and removed.
  */
 export const useInterviewNotes = (
   interviewID: string | null,
   draftScope = '',
 ) => {
   const [initialDraft] = useState(() =>
-    interviewID == null ? readDraft(draftScope) : '',
+    interviewID == null ? readNoteDraft(draftScope) : '',
   );
   const [content, setContentState] = useState(initialDraft);
   const [saveStatus, setSaveStatus] = useState<InterviewNoteStatus>(
@@ -92,7 +75,7 @@ export const useInterviewNotes = (
     contentRef.current = t;
     dirtyRef.current = true;
     if (interviewIDRef.current == null) {
-      writeDraft(scopeRef.current, t);
+      writeNoteDraft(scopeRef.current, t);
       setSaveStatus(t.trim() ? 'pending' : 'saved');
     } else {
       setSaveStatus('unsaved');
@@ -126,13 +109,16 @@ export const useInterviewNotes = (
         const existing = notes[0];
         if (existing) noteIdRef.current = existing.note_id;
         const serverText = existing ? htmlToText(existing.content) : '';
-        // Read now: keystrokes made during the lookup are kept too.
+        // Read now: keystrokes made during the lookup are kept too, and so
+        // is a draft left in this tab (even when the room mounted with an id).
         const typed = dirtyRef.current ? contentRef.current : '';
-        const text = mergePending(serverText, typed);
+        const pending = joinDraft(readNoteDraft(scopeRef.current), typed);
+        const text = mergePending(serverText, pending);
         setContentState(text);
         contentRef.current = text;
         dirtyRef.current = text !== serverText;
-        if (!dirtyRef.current) clearDraft(scopeRef.current);
+        // The text is in the editor now, saved by the timer or the flush.
+        clearNoteDraft(scopeRef.current);
         setSaveStatus(dirtyRef.current ? 'unsaved' : 'saved');
       } catch (err) {
         if (cancelled) return;
@@ -148,7 +134,7 @@ export const useInterviewNotes = (
       // Not looked up yet: creating a note could duplicate the server's.
       // Keep the text in this tab instead.
       if (!loadedRef.current) {
-        writeDraft(scopeRef.current, contentRef.current);
+        writeNoteDraft(scopeRef.current, contentRef.current);
         return;
       }
       // Flush unsaved edits for the interview this effect instance was
@@ -175,7 +161,7 @@ export const useInterviewNotes = (
               interviewId: prevInterviewID,
             });
           }
-          clearDraft(scopeRef.current);
+          clearNoteDraft(scopeRef.current);
         } catch (err) {
           console.error('Error flushing interview notes on change:', err);
         } finally {
@@ -207,7 +193,7 @@ export const useInterviewNotes = (
         noteIdRef.current = created.note_id;
       }
       // The text typed before the interview is on the server now.
-      clearDraft(scopeRef.current);
+      clearNoteDraft(scopeRef.current);
       // Only clear dirty if no newer edit happened during the save.
       if (contentRef.current === snapshot) dirtyRef.current = false;
       failuresRef.current = 0;

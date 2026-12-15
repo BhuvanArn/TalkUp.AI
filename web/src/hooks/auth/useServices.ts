@@ -9,6 +9,7 @@ import { heroVariantData, trackEvent } from '@/utils/analytics';
 import { type AuthStatus, checkAuthStatus } from '@/utils/auth.guards';
 import { extractErrorMessage } from '@/utils/error';
 import { inAppPath } from '@/utils/in-app-path';
+import { clearSimulationStorage } from '@/utils/simulation/noteDraft';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import i18next from 'i18next';
@@ -298,6 +299,7 @@ export const usePostLogout = () => {
       // Drop every cached query so the next account to sign in on this tab never
       // sees the previous user's data (profile, role/org, applications, etc.).
       queryClient.clear();
+      clearSimulationStorage();
       toast.success(i18next.t('auth:toasts.logoutSucceeded'));
       router.navigate({ to: '/login' });
     },
@@ -305,6 +307,7 @@ export const usePostLogout = () => {
       // Even if the server call fails we still log out locally — clear too.
       logout();
       queryClient.clear();
+      clearSimulationStorage();
       toast.error(i18next.t('auth:toasts.logoutFailed'));
       console.error('Error during logout:', error);
       router.navigate({ to: '/login' });

@@ -25,7 +25,7 @@ describe('NotesEditor', () => {
   });
 
   it('passes interviewID to the hook', () => {
-    render(<NotesEditor interviewID="int-1" draftKey="app-1" />);
+    render(<NotesEditor interviewID="int-1" draftScope="app-1" />);
     expect(useInterviewNotesMock).toHaveBeenCalledWith('int-1', 'app-1');
   });
 

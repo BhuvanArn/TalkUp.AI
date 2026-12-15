@@ -296,6 +296,53 @@ describe('useInterviewNotes', () => {
       expect(other.result.current.saveStatus).toBe('saved');
     });
 
+    it('joins a draft left in the tab when the room mounts with an interview', async () => {
+      getUserNotesMock.mockResolvedValue([noteFor('<p>from server</p>')]);
+      sessionStorage.setItem(
+        DRAFT,
+        JSON.stringify({ scope: 'app-1', text: 'left behind' }),
+      );
+      const { result } = renderHook(() => useInterviewNotes('int-1', 'app-1'));
+      await vi.waitFor(() =>
+        expect(result.current.content).toBe('from server\n\nleft behind'),
+      );
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(updateNoteMock).toHaveBeenCalledWith('n1', {
+        content: textToHtml('from server\n\nleft behind'),
+      });
+    });
+
+    it('does not leave a draft behind after leaving during the lookup', async () => {
+      let resolveLookup: (notes: unknown[]) => void = () => {};
+      getUserNotesMock.mockImplementationOnce(
+        () =>
+          new Promise((res) => {
+            resolveLookup = res;
+          }),
+      );
+      const first = renderHook(() => useInterviewNotes('int-1', 'app-1'));
+      act(() => first.result.current.setContent('typed during lookup'));
+      first.unmount();
+      // Kept for the next room: saving now could duplicate the server's note.
+      expect(JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}').text).toBe(
+        'typed during lookup',
+      );
+      resolveLookup([]);
+
+      const second = renderHook(() => useInterviewNotes('int-1', 'app-1'));
+      await vi.waitFor(() =>
+        expect(second.result.current.content).toBe('typed during lookup'),
+      );
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(createNoteMock).toHaveBeenCalledTimes(1);
+    });
+
     it('forgets the draft when the text is cleared', () => {
       const { result } = renderHook(() => useInterviewNotes(null, 'app-1'));
       act(() => result.current.setContent('oops'));

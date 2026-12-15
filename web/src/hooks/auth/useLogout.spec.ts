@@ -162,4 +162,22 @@ describe('useLogout', () => {
       expect(queryClient.getQueryData(['user-profile'])).toBeUndefined();
     });
   });
+
+  it('forgets the simulation note draft and the call kept for a reload', async () => {
+    sessionStorage.setItem(
+      'talkup.simulation.noteDraft',
+      JSON.stringify({ scope: 'a1', text: 'private idea' }),
+    );
+    localStorage.setItem('talkup.simulation.call', '{"applicationId":"a1"}');
+    const { result } = renderHook(() => useLogout(), {
+      wrapper: createWrapper().wrapper,
+    });
+
+    result.current.logout();
+
+    await waitFor(() => {
+      expect(sessionStorage.getItem('talkup.simulation.noteDraft')).toBeNull();
+      expect(localStorage.getItem('talkup.simulation.call')).toBeNull();
+    });
+  });
 });

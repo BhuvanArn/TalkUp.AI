@@ -8,7 +8,7 @@ interface NotesEditorProps {
   /** The active interview id, or null/undefined when no simulation is running. */
   interviewID?: string | null;
   /** Ties the text typed before the interview exists to this call. */
-  draftKey?: string;
+  draftScope?: string;
 }
 
 /**
@@ -16,11 +16,11 @@ interface NotesEditorProps {
  * Persists one note per interview via useInterviewNotes. Text typed before
  * the interview exists is kept and saved once it starts.
  */
-const NotesEditor = ({ interviewID, draftKey }: NotesEditorProps) => {
+const NotesEditor = ({ interviewID, draftScope }: NotesEditorProps) => {
   const { t } = useTranslation('app');
   const { content, setContent, saveStatus, saveNow } = useInterviewNotes(
     interviewID ?? null,
-    draftKey,
+    draftScope,
   );
 
   return (
@@ -36,7 +36,7 @@ const NotesEditor = ({ interviewID, draftKey }: NotesEditorProps) => {
         {saveStatus === 'pending' ? (
           <p className="text-text-weaker text-body-s flex items-center gap-2">
             <Icon icon="clock" className="h-4 w-4" aria-hidden="true" />
-            <span>{t('simulationNotes.pending')}</span>
+            <span>{t('notes.floating.pending')}</span>
           </p>
         ) : (
           <SaveStatus status={saveStatus} />
