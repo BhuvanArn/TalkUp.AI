@@ -121,7 +121,7 @@
       }
     },
     "empty": {
-      "cta": "Lancer une analyse CV + offre",
+      "cta": "Créer ma première candidature",
       "description": "Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.",
       "title": "Aucune candidature pour l’instant"
     },
@@ -555,6 +555,14 @@
       "replaces": "Il remplace le CV enregistré sur votre profil."
     },
     "start": "Lancer l’analyse TalkUp",
+    "startError": {
+      "format": "Un des fichiers n’est pas un PDF. Importez l’offre et votre CV au format PDF, puis relancez l’analyse.",
+      "network": "La connexion a été coupée pendant l’analyse. Vérifiez votre connexion Internet, puis relancez : tout ce que vous avez saisi est conservé.",
+      "server": "TalkUp n’a pas pu terminer l’analyse, à cause d’un problème de notre côté. Relancez-la dans une minute : tout ce que vous avez saisi est conservé.",
+      "throttled": "Vous avez lancé plusieurs analyses en peu de temps. Attendez une minute, puis relancez : tout ce que vous avez saisi est conservé.",
+      "tooLarge": "Un des fichiers dépasse {{max}} Mo. Revenez à l’étape de l’offre ou du CV, et importez un PDF plus léger.",
+      "unknown": "L’analyse n’a pas pu aboutir. Relancez-la ; si cela se reproduit, réessayez un peu plus tard. Tout ce que vous avez saisi est conservé."
+    },
     "steps": {
       "attention": "à revoir",
       "cv": "Votre CV",
@@ -563,12 +571,8 @@
       "label": "Étapes de l’analyse",
       "offer": "Offre d’emploi"
     },
-    "subtitle": "Ajoutez l’offre et votre CV : TalkUp les compare pour vous.",
-    "title": "Analyse de compatibilité",
-    "toasts": {
-      "failed": "L’analyse a échoué. Réessayez dans un instant.",
-      "throttled": "Trop de tentatives. Réessayez dans une minute."
-    }
+    "subtitle": "Ajoutez l’offre et votre CV : TalkUp les compare et prépare votre entraînement.",
+    "title": "Nouvelle candidature"
   },
   "diary": {
     "description": "Cette page présente le composant polyvalent `InputMolecule`, capable d’afficher différents types de champs avec libellés et textes d’aide.",
@@ -657,7 +661,7 @@
     "analytics": "Statistiques",
     "applications": "Candidatures",
     "billing": "Facturation",
-    "cvAnalysis": "Analyse de CV",
+    "cvAnalysis": "Nouvelle candidature",
     "home": "Accueil",
     "integrations": "Intégrations",
     "invites": "Invitations",
@@ -823,7 +827,7 @@
     "defaultHeading": "Parcours de préparation",
     "emptyNoOffer": "Pas encore de parcours de préparation. Analysez d’abord une offre.",
     "emptyWithOffer": "Impossible de créer un parcours à partir de cette offre pour l’instant : essayez « Régénérer ».",
-    "goToCvAnalysis": "Aller à l’analyse de CV",
+    "goToCvAnalysis": "Créer une candidature",
     "loadError": "Impossible de charger votre parcours de préparation.",
     "loading": "Création de votre parcours de préparation…",
     "loadingSteps": {

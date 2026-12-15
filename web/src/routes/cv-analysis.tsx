@@ -2,7 +2,10 @@ import { Button } from '@/components/atoms/button';
 import { CheckboxInput } from '@/components/atoms/checkbox-input';
 import { FieldError } from '@/components/atoms/field-error';
 import { InterviewDateField } from '@/components/molecules/cv-import-interview-date';
-import { PdfDropZone } from '@/components/molecules/cv-import-pdf-drop-zone';
+import {
+  MAX_PDF_SIZE_MB,
+  PdfDropZone,
+} from '@/components/molecules/cv-import-pdf-drop-zone';
 import { SelectedFile } from '@/components/molecules/cv-import-selected-file';
 import {
   ANALYSIS_STEPS,
@@ -16,12 +19,11 @@ import type { Application } from '@/services/applications/types';
 import { MY_CV_STATUS_QUERY_KEY, useMyCvStatus } from '@/services/users/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { cn } from '@/utils/cn';
+import { httpErrorKind } from '@/utils/error';
 import { isAllowedJobUrl } from '@/utils/validators';
 import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../components/atoms/icon/icon-map';
@@ -31,6 +33,7 @@ import { AnalysisResultCard } from '../components/organisms/cv-import-analysis-r
 const LinkIcon = iconMap.link;
 const CheckIcon = iconMap.check;
 const BackIcon = iconMap['arrow-left'];
+const WarningIcon = iconMap.warning;
 
 /**
  * @route /cv-analysis
@@ -51,6 +54,37 @@ type CvChoice = 'saved' | 'new';
 
 /** Why the server could not read the offer, as shown under step 1. */
 type OfferError = 'link' | 'pdf';
+
+/**
+ * Why the analysis could not start when no single input is at fault, from
+ * the status the server sends. Each one has its own message: what happened
+ * and what to do (`cv.startError.*`).
+ */
+type StartError =
+  | 'network'
+  | 'throttled'
+  | 'tooLarge'
+  | 'format'
+  | 'server'
+  | 'unknown';
+
+const startErrorOf = (error: unknown): StartError => {
+  switch (httpErrorKind(error)) {
+    case 'network':
+      return 'network';
+    case 'throttled':
+      return 'throttled';
+    case 'tooLarge':
+      return 'tooLarge';
+    // A 400 without a field: a file whose declared type is not PDF.
+    case 'badRequest':
+      return 'format';
+    case 'server':
+      return 'server';
+    default:
+      return 'unknown';
+  }
+};
 
 /**
  * CVAnalysisPage Component
@@ -84,6 +118,7 @@ export function CVAnalysisPage() {
   const [consent, setConsent] = useState(false);
   const [saveCv, setSaveCv] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [startError, setStartError] = useState<StartError | null>(null);
   const [createdApplication, setCreatedApplication] =
     useState<Application | null>(null);
   // True once the user picked or removed a file on this step: the file card
@@ -124,6 +159,7 @@ export function CVAnalysisPage() {
     setVisited((prev) => new Set(prev).add(next));
     setStep(next);
     setFileSwapped(false);
+    setStartError(null);
   };
   const stepIndex = ANALYSIS_STEPS.indexOf(step);
   const goNext = () => goTo(ANALYSIS_STEPS[stepIndex + 1]);
@@ -144,6 +180,7 @@ export function CVAnalysisPage() {
   const handleStartAnalysis = async () => {
     if (!offerValid || !cvValid || !consent) return;
     const newCv = cvChoice === 'new' ? cvFile : null;
+    setStartError(null);
     setIsAnalyzing(true);
     try {
       const app = await createApplicationMutation.mutateAsync({
@@ -169,11 +206,7 @@ export function CVAnalysisPage() {
         setCvError(true);
         goTo('cv');
       } else {
-        const throttled =
-          axios.isAxiosError(error) && error.response?.status === 429;
-        toast.error(
-          throttled ? t('cv.toasts.throttled') : t('cv.toasts.failed'),
-        );
+        setStartError(startErrorOf(error));
       }
       // Start was disabled during the request and lost focus; when the step
       // does not change, put the user back at the top of the current step.
@@ -199,6 +232,7 @@ export function CVAnalysisPage() {
     setConsent(false);
     setSaveCv(false);
     setFileSwapped(false);
+    setStartError(null);
   };
 
   const handleStartCourse = () => {
@@ -457,6 +491,22 @@ export function CVAnalysisPage() {
             {step === 'offer'
               ? t('cv.offer.errors.kept')
               : t('cv.cvStep.errorKept')}
+          </p>
+        )}
+
+        {/* Not tied to one input: stays next to Start, which relaunches the
+            analysis with everything the user entered (C3). */}
+        {startError && (
+          <p
+            role="alert"
+            className="bg-error-weaker text-body-s text-text rounded-button m-0 flex items-start gap-2 px-4 py-3"
+          >
+            <WarningIcon
+              size={16}
+              className="text-error mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+            {t(`cv.startError.${startError}`, { max: MAX_PDF_SIZE_MB })}
           </p>
         )}
 

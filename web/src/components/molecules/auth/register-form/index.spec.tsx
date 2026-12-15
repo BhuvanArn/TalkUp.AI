@@ -1,3 +1,4 @@
+import { usernameSchema, validateWithSchema } from '@/utils/validators';
 import {
   act,
   fireEvent,
@@ -380,6 +381,80 @@ describe('RegisterForm', () => {
           expect.anything(),
         );
       });
+    });
+  });
+  describe('Username rule (#282)', () => {
+    it('shows the server rule before any error and keeps it while typing', async () => {
+      render(<RegisterForm />);
+      const username = screen.getByLabelText(/^username$/i);
+      const rule = '3–20 characters: letters and numbers only';
+      expect(screen.getByText(rule)).toBeVisible();
+      expect(username).toHaveAccessibleDescription(rule);
+
+      await act(async () => {
+        fireEvent.change(username, { target: { value: 'camille_dev' } });
+      });
+      expect(
+        await screen.findByText(
+          'Username must contain only letters and numbers',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(rule)).toBeVisible();
+    });
+
+    it('suggests a placeholder that the rule accepts', () => {
+      render(<RegisterForm />);
+      const example = screen
+        .getByLabelText(/^username$/i)
+        .getAttribute('placeholder')
+        ?.replace(/^e\.g\. /, '');
+      expect(example).toBe('camille2026');
+      expect(validateWithSchema(example ?? '', usernameSchema)).toBeUndefined();
+    });
+  });
+
+  describe('Server errors (#282)', () => {
+    const httpError = (status?: number) =>
+      Object.assign(new Error('Request failed'), {
+        isAxiosError: true,
+        response:
+          status === undefined
+            ? undefined
+            : { status, data: { message: 'raw server text' } },
+      });
+
+    const submitWith = async (error: unknown, code = '') => {
+      mutateMock.mockImplementation(
+        (_payload: unknown, options: { onError: (e: unknown) => void }) =>
+          options.onError(error),
+      );
+      render(<RegisterForm initialCode={code} />);
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText(/^username$/i), {
+          target: { value: 'candidate1' },
+        });
+        fireEvent.change(screen.getByLabelText(/^email$/i), {
+          target: { value: 'c@example.com' },
+        });
+        fireEvent.change(screen.getByLabelText(/^password$/i), {
+          target: { value: 'Abcdefg1*' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: /Register/i }));
+      });
+      return screen.findByRole('alert');
+    };
+
+    it.each([
+      [409, '', 'An account already exists with this email'],
+      [400, 'ABCDEFGHJKLM', 'This organization code is not valid'],
+      [400, '', 'Some details were not accepted'],
+      [429, '', 'Too many sign-up attempts. Wait a minute'],
+      [500, '', 'because of a problem on our side'],
+      [undefined, '', 'Network error'],
+    ])('explains a %s (code "%s")', async (status, code, text) => {
+      const alert = await submitWith(httpError(status), code);
+      expect(alert).toHaveTextContent(text);
+      expect(alert).not.toHaveTextContent('raw server text');
     });
   });
 });

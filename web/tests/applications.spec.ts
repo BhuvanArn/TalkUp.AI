@@ -56,7 +56,7 @@ test.describe('applications kanban', () => {
     await page.goto('/applications');
     await expect(page.getByText('No applications yet')).toBeVisible();
     await expect(
-      page.getByRole('link', { name: 'Start a CV + offer analysis' }),
+      page.getByRole('link', { name: 'Create my first application' }),
     ).toBeVisible();
     // The top-left "+ New application" button only appears once an application
     // exists; the empty state's own CTA is the sole entry point.

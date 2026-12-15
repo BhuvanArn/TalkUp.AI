@@ -4,7 +4,7 @@ import { FieldErrors } from '@/components/molecules/auth/field-errors';
 import { PasswordField } from '@/components/molecules/auth/password-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { usePostLogin } from '@/hooks/auth/useServices';
-import { extractErrorMessage } from '@/utils/error';
+import { httpErrorKind } from '@/utils/error';
 import {
   emailSchema,
   loginPasswordSchema,
@@ -12,8 +12,30 @@ import {
 } from '@/utils/validators';
 import { useForm } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+
+/**
+ * What the login error says, from the status the server sends: never its
+ * own message, which is English and, on purpose, the same for an unknown
+ * email, a wrong password and an unverified account.
+ */
+const loginErrorMessage = (
+  error: unknown,
+  t: TFunction<['auth', 'common']>,
+): string => {
+  switch (httpErrorKind(error)) {
+    case 'unauthorized':
+      return t('loginForm.errors.invalidCredentials');
+    case 'throttled':
+      return t('loginForm.errors.throttled');
+    case 'network':
+      return t('common:errors.network');
+    default:
+      return t('loginForm.errors.failed');
+  }
+};
 
 /**
  * A component that renders a login form with username and password fields.
@@ -52,9 +74,7 @@ export const LoginForm = () => {
         },
         {
           onError: (error: unknown) => {
-            setServerError(
-              extractErrorMessage(error, t('loginForm.errors.failed')),
-            );
+            setServerError(loginErrorMessage(error, t));
           },
           onSuccess: () => setServerError(null),
         },

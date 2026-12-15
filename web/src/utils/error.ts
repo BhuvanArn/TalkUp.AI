@@ -1,3 +1,4 @@
+import axios from 'axios';
 import i18next from 'i18next';
 
 /**
@@ -142,4 +143,38 @@ export const extractErrorMessage = (
 
   // Default to fallback
   return fallback;
+};
+
+/**
+ * What kind of failure an HTTP call ended in, read from the status the server
+ * already sends. Lets a screen say what happened and what to do without
+ * showing the server's own (English, technical) message.
+ *
+ * - `network`: no answer at all (offline, server unreachable, timeout)
+ * - `badRequest` (400), `unauthorized` (401, 403), `conflict` (409),
+ *   `tooLarge` (413), `throttled` (429), `server` (5xx)
+ * - `unknown`: anything else, including a request the app cancelled
+ */
+export type HttpErrorKind =
+  | 'network'
+  | 'badRequest'
+  | 'unauthorized'
+  | 'conflict'
+  | 'tooLarge'
+  | 'throttled'
+  | 'server'
+  | 'unknown';
+
+export const httpErrorKind = (error: unknown): HttpErrorKind => {
+  if (!axios.isAxiosError(error)) return 'unknown';
+  if (error.code === 'ERR_CANCELED') return 'unknown';
+  const status = error.response?.status;
+  if (status === undefined) return 'network';
+  if (status === 400) return 'badRequest';
+  if (status === 401 || status === 403) return 'unauthorized';
+  if (status === 409) return 'conflict';
+  if (status === 413) return 'tooLarge';
+  if (status === 429) return 'throttled';
+  if (status >= 500) return 'server';
+  return 'unknown';
 };

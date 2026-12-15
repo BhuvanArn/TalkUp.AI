@@ -3,7 +3,7 @@ import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { FieldErrors } from '@/components/molecules/auth/field-errors';
 import { usePostResendOtp, usePostVerifyEmail } from '@/hooks/auth/useServices';
-import { extractErrorMessage } from '@/utils/error';
+import { httpErrorKind } from '@/utils/error';
 import {
   emailSchema,
   otpCodeSchema,
@@ -11,10 +11,33 @@ import {
 } from '@/utils/validators';
 import { useForm } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 const RESEND_COOLDOWN_SEC = 60;
+
+/**
+ * What the verification error says, from the status the server sends rather
+ * than its own (English) message: a wrong, used or expired code answers 400
+ * or 401.
+ */
+const verifyErrorMessage = (
+  error: unknown,
+  t: TFunction<['auth', 'common']>,
+): string => {
+  switch (httpErrorKind(error)) {
+    case 'badRequest':
+    case 'unauthorized':
+      return t('verifyEmailForm.errors.invalidCode');
+    case 'throttled':
+      return t('verifyEmailForm.errors.throttled');
+    case 'network':
+      return t('common:errors.network');
+    default:
+      return t('verifyEmailForm.errors.failed');
+  }
+};
 
 type VerifyEmailFormProps = {
   initialEmail: string;
@@ -65,9 +88,7 @@ export const VerifyEmailForm = ({
         },
         {
           onError: (error: unknown) => {
-            setServerError(
-              extractErrorMessage(error, t('verifyEmailForm.errors.failed')),
-            );
+            setServerError(verifyErrorMessage(error, t));
           },
         },
       );
@@ -192,21 +213,14 @@ export const VerifyEmailForm = ({
                   startCooldown();
                 },
                 onError: (error: unknown) => {
-                  const msg = extractErrorMessage(
-                    error,
-                    t('otpCode.errors.resendFailed'),
-                  );
-                  setServerError(msg);
-                  if (
-                    typeof error === 'object' &&
-                    error !== null &&
-                    'response' in error &&
-                    typeof (error as { response?: { status?: number } })
-                      .response?.status === 'number' &&
-                    (error as { response: { status: number } }).response
-                      .status === 429
-                  ) {
+                  const kind = httpErrorKind(error);
+                  if (kind === 'throttled') {
+                    setServerError(t('otpCode.errors.resendThrottled'));
                     startCooldown();
+                  } else if (kind === 'network') {
+                    setServerError(t('common:errors.network'));
+                  } else {
+                    setServerError(t('otpCode.errors.resendFailed'));
                   }
                 },
               },

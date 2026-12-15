@@ -4,7 +4,7 @@ import { FieldErrors } from '@/components/molecules/auth/field-errors';
 import { PasswordField } from '@/components/molecules/auth/password-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { usePostRegister } from '@/hooks/auth/useServices';
-import { extractErrorMessage } from '@/utils/error';
+import { httpErrorKind } from '@/utils/error';
 import {
   type ValidationKey,
   emailSchema,
@@ -14,8 +14,38 @@ import {
 } from '@/utils/validators';
 import { useForm } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+
+/** Id of the username rule, read by screen readers with the field. */
+const USERNAME_HINT_ID = 'username-hint';
+
+/**
+ * What the sign-up error says, from the status the server sends rather than
+ * its own (English) message. The server answers 409 only for an email that
+ * already has an account, and every unusable organization code with one 400.
+ */
+const registerErrorMessage = (
+  error: unknown,
+  withOrganizationCode: boolean,
+  t: TFunction<['auth', 'common']>,
+): string => {
+  switch (httpErrorKind(error)) {
+    case 'conflict':
+      return t('registerForm.errors.emailTaken');
+    case 'badRequest':
+      return withOrganizationCode
+        ? t('registerForm.errors.organizationCode')
+        : t('registerForm.errors.invalid');
+    case 'throttled':
+      return t('registerForm.errors.throttled');
+    case 'network':
+      return t('common:errors.network');
+    default:
+      return t('registerForm.errors.failed');
+  }
+};
 
 /**
  * A component that renders a registration form with username, email, and password fields.
@@ -52,17 +82,18 @@ export const RegisterForm = ({
     },
     onSubmit: ({ value }) => {
       setServerError(null);
+      const organizationCode = value.organizationCode.trim() || undefined;
       postRegister.mutate(
         {
           username: value.username,
           email: value.email,
           password: value.password,
-          organizationCode: value.organizationCode.trim() || undefined,
+          organizationCode,
         },
         {
           onError: (error: unknown) => {
             setServerError(
-              extractErrorMessage(error, t('registerForm.errors.failed')),
+              registerErrorMessage(error, Boolean(organizationCode), t),
             );
           },
           onSuccess: () => setServerError(null),
@@ -106,7 +137,16 @@ export const RegisterForm = ({
                 onBlur={field.handleBlur}
                 label={t('registerForm.usernameLabel')}
                 placeholder={t('registerForm.usernamePlaceholder')}
+                aria-describedby={USERNAME_HINT_ID}
               />
+              {/* The server's rule (CreateUserDto), shown before the first
+                  error and kept while typing. */}
+              <p
+                id={USERNAME_HINT_ID}
+                className="text-label-s text-text-weaker"
+              >
+                {t('registerForm.usernameHint')}
+              </p>
               <FieldErrors errors={field.state.meta.errors} />
             </div>
           )}
