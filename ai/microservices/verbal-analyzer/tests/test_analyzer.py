@@ -69,6 +69,27 @@ class TestAnalyzer:
 		result = analyze_turn(text, ctx)
 		assert result.metrics.job_keyword_count >= 2
 
+	def test_lists_positive_terms_once_in_order(self) -> None:
+		ctx = JobContext(requirements="Maîtrise de Figma avec une équipe")
+		text = (
+			"Bonjour ! Mon projet Python avec Figma : une équipe, un PROJET. "
+			"Merci, bonjour."
+		)
+		result = analyze_turn(text, ctx)
+		assert result.politeness_terms == ["bonjour", "merci"]
+		assert result.professional_terms == ["projet", "équipe"]
+		assert result.job_keyword_terms == ["python", "figma", "équipe"]
+
+	def test_politeness_terms_match_whole_words(self) -> None:
+		result = analyze_turn("Je suis commercial.")
+		assert result.politeness_terms == []
+
+	def test_positive_terms_default_to_empty(self) -> None:
+		result = analyze_turn("Le chat dort.")
+		assert result.politeness_terms == []
+		assert result.professional_terms == []
+		assert result.job_keyword_terms == []
+
 
 class TestSessionStore:
 	def test_session_isolation(self) -> None:
