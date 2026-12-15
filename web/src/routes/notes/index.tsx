@@ -246,6 +246,7 @@ export function Notes() {
             title={t('notes.emptyFilter.title')}
             description={t('notes.emptyFilter.description')}
             actionLabel={t('notes.emptyFilter.cta')}
+            actionCreates={false}
             onAction={() => setFilter('all')}
           />
         ) : (
