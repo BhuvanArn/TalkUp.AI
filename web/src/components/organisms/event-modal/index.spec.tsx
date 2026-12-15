@@ -255,16 +255,72 @@ describe('CalendarModal / event-modal', () => {
     expect(start).toHaveValue('01/12/2027');
     fireEvent.change(start, { target: { value: '02312027' } });
     expect(start).toHaveAttribute('aria-invalid', 'true');
+    // A form error left by an earlier submit is cleared as soon as the date
+    // is refused, and again on submit.
+    expect(clearError).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByText('Create'));
     expect(handleSubmit).not.toHaveBeenCalled();
     expect(start).toHaveFocus();
-    // A form error left by an earlier submit is cleared.
-    expect(clearError).toHaveBeenCalled();
+    expect(clearError).toHaveBeenCalledTimes(2);
 
     // Fixed: the submit goes through again.
     fireEvent.change(start, { target: { value: '02282027' } });
     fireEvent.click(screen.getByText('Create'));
     expect(handleSubmit).toHaveBeenCalledTimes(1);
+  }, 20000);
+
+  it('drops the « end before start » error once a date is refused', async () => {
+    vi.resetModules();
+    vi.doUnmock('@/components/molecules/date-field');
+    const { useState } = await import('react');
+    const handleSubmit = vi.fn();
+    // Hook with state: the submit sets the form error, clearError drops it.
+    vi.doMock('@/hooks/calendar/useCalendarEventModal', () => ({
+      useCalendarEventModal: () => {
+        const [errorMessage, setError] = useState<string | null>(null);
+        return {
+          isModalOpen: true,
+          closeModal: vi.fn(),
+          modalEventToEdit: null,
+          formData: {
+            title: 'Entretien Doctolib',
+            description: '',
+            color: 'blue',
+            startDate: '2027-01-12',
+            startTime: '10:00',
+            endDate: '2027-01-12',
+            endTime: '09:00',
+          },
+          setFormData: vi.fn(),
+          errorMessage,
+          handleSubmit: () => {
+            handleSubmit();
+            setError('End time must be after start time');
+          },
+          handleDelete: vi.fn(),
+          clearError: () => setError(null),
+        };
+      },
+    }));
+    const CalendarModal = (await import('./index')).default;
+    render(<CalendarModal />);
+
+    fireEvent.click(screen.getByText('Create'));
+    expect(
+      screen.getByText('End time must be after start time'),
+    ).toBeInTheDocument();
+
+    const end = screen.getByLabelText('End');
+    fireEvent.change(end, { target: { value: '02312027' } });
+    expect(
+      screen.queryByText('End time must be after start time'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Create'));
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+    expect(end).toHaveFocus();
+    expect(
+      screen.queryByText('End time must be after start time'),
+    ).not.toBeInTheDocument();
   }, 20000);
 });
 

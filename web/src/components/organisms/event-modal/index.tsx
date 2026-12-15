@@ -43,11 +43,15 @@ const CalendarModal = () => {
     start: false,
     end: false,
   });
+  // A refused date takes over from an older form error (« end before start »):
+  // only the field's own error stays, already before the submit.
+  const setDateValidity = (key: 'start' | 'end', valid: boolean) => {
+    setInvalidDates((prev) => ({ ...prev, [key]: !valid }));
+    if (!valid) clearError();
+  };
   const submit = () => {
     const invalid = (['start', 'end'] as const).find((k) => invalidDates[k]);
     if (invalid) {
-      // An older form error (« end before start ») is no longer the one at
-      // fault: only the field's own error stays.
       clearError();
       document.getElementById(`event-modal-${invalid}-date`)?.focus();
       return;
@@ -133,7 +137,7 @@ const CalendarModal = () => {
             {/* Rows shared by both columns (subgrid): an error under one date
                 does not push its time below the other one. */}
             <div className="grid grid-cols-2 gap-x-4">
-              <div className="row-span-3 grid grid-rows-subgrid gap-y-2">
+              <div className="row-span-3 grid grid-rows-subgrid gap-y-0">
                 <label
                   className="text-label-m text-idle"
                   htmlFor="event-modal-start-date"
@@ -145,17 +149,17 @@ const CalendarModal = () => {
                   size="md"
                   value={startDate}
                   onChange={(day) => handleChange('startDate', day)}
-                  onValidityChange={(valid) =>
-                    setInvalidDates((prev) => ({ ...prev, start: !valid }))
-                  }
+                  onValidityChange={(valid) => setDateValidity('start', valid)}
                 />
-                <TimeComboBox
-                  value={startTime}
-                  onChange={(e) => handleChange('startTime', e)}
-                  aria-label={t('agenda.eventModal.startTime')}
-                />
+                <div className="pt-2">
+                  <TimeComboBox
+                    value={startTime}
+                    onChange={(e) => handleChange('startTime', e)}
+                    aria-label={t('agenda.eventModal.startTime')}
+                  />
+                </div>
               </div>
-              <div className="row-span-3 grid grid-rows-subgrid gap-y-2">
+              <div className="row-span-3 grid grid-rows-subgrid gap-y-0">
                 <label
                   className="text-label-m text-idle"
                   htmlFor="event-modal-end-date"
@@ -167,15 +171,15 @@ const CalendarModal = () => {
                   size="md"
                   value={endDate}
                   onChange={(day) => handleChange('endDate', day)}
-                  onValidityChange={(valid) =>
-                    setInvalidDates((prev) => ({ ...prev, end: !valid }))
-                  }
+                  onValidityChange={(valid) => setDateValidity('end', valid)}
                 />
-                <TimeComboBox
-                  value={endTime}
-                  onChange={(e) => handleChange('endTime', e)}
-                  aria-label={t('agenda.eventModal.endTime')}
-                />
+                <div className="pt-2">
+                  <TimeComboBox
+                    value={endTime}
+                    onChange={(e) => handleChange('endTime', e)}
+                    aria-label={t('agenda.eventModal.endTime')}
+                  />
+                </div>
               </div>
             </div>
 
