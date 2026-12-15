@@ -188,6 +188,17 @@ async def _process_stream_and_reply(
 		result = await queue_service.submit(audio_bytes, interview_id=interview_id)
 		if result.ignored:
 			await _send_silent_result(websocket, send_lock, request_id)
+			# An answer cut off by the end still counts in the verbal analysis.
+			if interview_id and result.transcription:
+				asyncio.create_task(
+					_send_va_result_followup(
+						websocket,
+						send_lock,
+						interview_id,
+						result.transcription,
+						request_id,
+					),
+				)
 			return
 
 		# Gate on the AI text, not the audio: a valid reply whose TTS yielded
