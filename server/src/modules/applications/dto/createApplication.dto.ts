@@ -1,4 +1,5 @@
 import { ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
 import {
   IsIn,
   IsISO8601,
@@ -30,6 +31,11 @@ export class CreateApplicationDto {
   })
   url?: string;
 
+  // Multipart sends line breaks as CRLF: count each as one character, as the
+  // textarea and the JSON body do, before the length check.
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" ? value.replace(/\r\n?/g, "\n") : value,
+  )
   @IsOptional()
   @IsString()
   @IsNotEmpty()
