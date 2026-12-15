@@ -19,6 +19,18 @@ export type DayOrder = 'dmy' | 'mdy';
 export const dayOrderFor = (language: string): DayOrder =>
   language === 'en' ? 'mdy' : 'dmy';
 
+/** The format shown to the user, built from the same order as the parser,
+ * so the hint can never disagree with what is read: `JJ/MM/AAAA` from the
+ * French letters, `MM/DD/YYYY` from the English ones. */
+export const dayPattern = (
+  order: DayOrder,
+  parts: { day: string; month: string; year: string },
+): string =>
+  (order === 'dmy'
+    ? [parts.day, parts.month, parts.year]
+    : [parts.month, parts.day, parts.year]
+  ).join('/');
+
 /** `YYYY-MM-DD` -> a LOCAL midnight ISO. `new Date('2026-08-01')` would be
  * UTC midnight, which renders one day earlier west of UTC. */
 export const dateInputToIso = (value: string): string => {

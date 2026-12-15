@@ -64,9 +64,14 @@
     "reset": "Réinitialiser"
   },
   "dateField": {
-    "placeholder": "JJ/MM/AAAA",
+    "parts": {
+      "day": "JJ",
+      "month": "MM",
+      "year": "AAAA"
+    },
     "format": "Format : {{format}}",
     "openCalendar": "Choisir une date dans le calendrier",
+    "openCalendarWithDate": "Choisir une date, actuellement le {{date}}",
     "calendar": "Calendrier",
     "previousMonth": "Mois précédent",
     "nextMonth": "Mois suivant",

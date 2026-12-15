@@ -64,9 +64,14 @@
     "reset": "Reset"
   },
   "dateField": {
-    "placeholder": "MM/DD/YYYY",
+    "parts": {
+      "day": "DD",
+      "month": "MM",
+      "year": "YYYY"
+    },
     "format": "Format: {{format}}",
     "openCalendar": "Choose a date in the calendar",
+    "openCalendarWithDate": "Choose a date, currently {{date}}",
     "calendar": "Calendar",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",

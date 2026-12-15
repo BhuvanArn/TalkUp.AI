@@ -201,7 +201,7 @@ describe('ApplicationCard', () => {
     );
     await user.click(screen.getByLabelText('Application actions'));
     await user.click(
-      screen.getByRole('button', { name: 'Choose a date in the calendar' }),
+      screen.getByRole('button', { name: /^Choose a date, currently/ }),
     );
     expect(
       screen.getByRole('dialog', { name: 'Calendar' }),
@@ -211,7 +211,7 @@ describe('ApplicationCard', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: 'Choose a date in the calendar' }),
+      screen.getByRole('button', { name: /^Choose a date, currently/ }),
     );
     await user.click(
       screen.getByRole('button', { name: 'Thursday, March 18th, 2027' }),

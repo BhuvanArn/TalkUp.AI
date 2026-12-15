@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { changeLanguage } from '@/i18n';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DateField } from './index';
 
@@ -31,13 +33,42 @@ const Harness = ({
 
 const field = () => screen.getByRole('textbox', { name: 'Interview date' });
 const calendarButton = () =>
-  screen.getByRole('button', { name: 'Choose a date in the calendar' });
+  screen.getByRole('button', { name: /^Choose a date/ });
 
 describe('DateField', () => {
+  afterEach(async () => {
+    await act(() => i18next.changeLanguage('en'));
+    localStorage.clear();
+  });
+
   it('shows the saved day in the language order, with the format as hint', () => {
     render(<Harness initial="2027-01-12" />);
     expect(field()).toHaveValue('01/12/2027');
     expect(field()).toHaveAccessibleDescription('Format: MM/DD/YYYY');
+  });
+
+  it('names the calendar button with the date it holds', () => {
+    const { unmount } = render(<Harness />);
+    expect(calendarButton()).toHaveAccessibleName(
+      'Choose a date in the calendar',
+    );
+    unmount();
+    render(<Harness initial="2027-01-12" />);
+    expect(calendarButton()).toHaveAccessibleName(
+      'Choose a date, currently Tuesday, January 12th, 2027',
+    );
+  });
+
+  it('builds the format hint from the order it reads, in each language', async () => {
+    const { unmount } = render(<Harness initial="2027-01-12" />);
+    expect(field()).toHaveAttribute('placeholder', 'MM/DD/YYYY');
+    unmount();
+    await act(() => changeLanguage('fr'));
+    render(<Harness initial="2027-01-12" />);
+    const input = screen.getByRole('textbox', { name: 'Interview date' });
+    expect(input).toHaveAttribute('placeholder', 'JJ/MM/AAAA');
+    // The day (12) sits where the hint puts JJ.
+    expect(input).toHaveValue('12/01/2027');
   });
 
   it('opens the calendar on the day, picks one, and gives the focus back', async () => {

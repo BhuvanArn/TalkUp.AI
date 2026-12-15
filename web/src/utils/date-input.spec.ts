@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   dateInputToIso,
   dayOrderFor,
+  dayPattern,
   formatDay,
   isoToDateInput,
   maskDay,
@@ -26,6 +27,19 @@ describe('date input helpers', () => {
     expect(dayOrderFor('en')).toBe('mdy');
     expect(formatDay('2027-01-12', 'dmy')).toBe('12/01/2027');
     expect(formatDay('2027-01-12', 'mdy')).toBe('01/12/2027');
+  });
+});
+
+describe('dayPattern', () => {
+  it('puts each letter where formatDay puts that part', () => {
+    const parts = { day: 'DD', month: 'MM', year: 'YYYY' };
+    for (const order of ['dmy', 'mdy'] as const) {
+      const pattern = dayPattern(order, parts).split('/');
+      const shown = formatDay('2027-01-12', order).split('/');
+      expect(shown[pattern.indexOf('DD')]).toBe('12');
+      expect(shown[pattern.indexOf('MM')]).toBe('01');
+      expect(shown[pattern.indexOf('YYYY')]).toBe('2027');
+    }
   });
 });
 

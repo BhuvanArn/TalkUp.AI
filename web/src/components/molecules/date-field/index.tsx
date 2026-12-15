@@ -4,7 +4,14 @@ import { iconMap } from '@/components/atoms/icon/icon-map';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useDateInputDraft } from '@/hooks/utils/useDateInputDraft';
 import { cn } from '@/utils/cn';
-import { MAX_YEAR, MIN_YEAR, dayOrderFor } from '@/utils/date-input';
+import {
+  MAX_YEAR,
+  MIN_YEAR,
+  dayOrderFor,
+  dayPattern,
+  dayToDate,
+} from '@/utils/date-input';
+import { format } from 'date-fns';
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -63,7 +70,8 @@ export const DateField = ({
   className,
 }: DateFieldProps) => {
   const { t } = useTranslation('common');
-  const order = dayOrderFor(useLocale().language);
+  const { language, dateFnsLocale } = useLocale();
+  const order = dayOrderFor(language);
   const { text, error, change, leave } = useDateInputDraft(
     value,
     order,
@@ -74,7 +82,11 @@ export const DateField = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const errorId = useId();
-  const placeholder = t('dateField.placeholder');
+  const placeholder = dayPattern(order, {
+    day: t('dateField.parts.day'),
+    month: t('dateField.parts.month'),
+    year: t('dateField.parts.year'),
+  });
 
   // The panel of a compact trigger was opened to type a date.
   useEffect(() => {
@@ -128,7 +140,15 @@ export const DateField = ({
         {calendar && (
           <button
             type="button"
-            aria-label={t('dateField.openCalendar')}
+            aria-label={
+              value
+                ? t('dateField.openCalendarWithDate', {
+                    date: format(dayToDate(value), 'PPPP', {
+                      locale: dateFnsLocale,
+                    }),
+                  })
+                : t('dateField.openCalendar')
+            }
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={() => setOpen((was) => !was)}
