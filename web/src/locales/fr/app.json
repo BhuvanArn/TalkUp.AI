@@ -541,10 +541,11 @@
       },
       "pdfTitle": "Déposez le PDF de l’offre ici, ou <browse>parcourez vos fichiers</browse>",
       "placeholder": "https://www.linkedin.com/jobs/view/…",
-      "textCount": "{{count}} / {{max}} caractères",
+      "textCount": "{{length}} / {{max}} caractères",
       "textHelper": "Collez l’offre en entier, au moins {{min}} caractères.",
       "textLabel": "Texte de l’offre d’emploi",
-      "textPlaceholder": "Collez ici l’offre complète : intitulé, entreprise, missions, profil…"
+      "textPlaceholder": "Collez ici l’offre complète : intitulé, entreprise, missions, profil…",
+      "textTruncated": "Seuls les {{max}} premiers caractères seront analysés : gardez les missions et le profil recherché."
     },
     "or": "ou",
     "processing": {

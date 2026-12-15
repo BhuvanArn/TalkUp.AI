@@ -14,8 +14,10 @@ import { useCreateApplication } from '@/services/applications/hooks';
 import { createApplicationErrorField } from '@/services/applications/http';
 import {
   type Application,
+  OFFER_TEXT_ANALYZED_CHARS,
   OFFER_TEXT_MAX_CHARS,
   OFFER_TEXT_MIN_CHARS,
+  cleanedOfferTextLength,
 } from '@/services/applications/types';
 import { MY_CV_STATUS_QUERY_KEY, useMyCvStatus } from '@/services/users/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
@@ -102,7 +104,7 @@ export function CVAnalysisPage() {
 
   const cvChoice: CvChoice = pickedCv ?? (hasSavedCv ? 'saved' : 'new');
   const urlValid = isAllowedJobUrl(jobUrl);
-  const offerTextLength = offerText.trim().length;
+  const offerTextLength = cleanedOfferTextLength(offerText);
   const offerValid = {
     link: urlValid,
     text: offerTextLength >= OFFER_TEXT_MIN_CHARS,
@@ -294,7 +296,8 @@ export function CVAnalysisPage() {
                       key={mode}
                       className={cn(
                         'text-button-m relative flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-md px-3',
-                        'focus-within:ring-accent focus-within:ring-2',
+                        // Keyboard focus only, as the other segmented controls.
+                        'has-[:focus-visible]:ring-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-offset-1',
                         offerMode === mode
                           ? 'bg-background text-text shadow-[inset_0_0_0_1px_var(--color-border-input)]'
                           : 'text-text-weak hover:text-text',
@@ -382,7 +385,8 @@ export function CVAnalysisPage() {
                     {t('cv.offer.textLabel')}
                   </label>
                   {/* Plain text only: it is sent to the server as is and never
-                      rendered as HTML. */}
+                      rendered as HTML. Not the TextArea atom: it forces cols=50
+                      and has no error state, and its label handling is #206. */}
                   <textarea
                     id="job-offer-text"
                     name="offerText"
@@ -420,10 +424,19 @@ export function CVAnalysisPage() {
                         </span>
                         <span>
                           {t('cv.offer.textCount', {
-                            count: formatCount(offerTextLength),
+                            length: formatCount(offerTextLength),
                             max: formatCount(OFFER_TEXT_MAX_CHARS),
                           })}
                         </span>
+                      </p>
+                    )}
+                    {/* Kept up to the server's 15,000, but the LLM reads less:
+                        say so rather than let the count suggest otherwise. */}
+                    {offerTextLength > OFFER_TEXT_ANALYZED_CHARS && (
+                      <p className="text-body-s text-text-weak mt-2">
+                        {t('cv.offer.textTruncated', {
+                          max: formatCount(OFFER_TEXT_ANALYZED_CHARS),
+                        })}
                       </p>
                     )}
                   </div>

@@ -541,10 +541,11 @@
       },
       "pdfTitle": "Drop the offer PDF here, or <browse>browse your files</browse>",
       "placeholder": "https://www.linkedin.com/jobs/view/…",
-      "textCount": "{{count}} / {{max}} characters",
+      "textCount": "{{length}} / {{max}} characters",
       "textHelper": "Paste the whole offer, at least {{min}} characters.",
       "textLabel": "Job offer text",
-      "textPlaceholder": "Paste the full offer here: title, company, missions, profile…"
+      "textPlaceholder": "Paste the full offer here: title, company, missions, profile…",
+      "textTruncated": "Only the first {{max}} characters will be analyzed: keep the missions and the profile sought."
     },
     "or": "or",
     "processing": {

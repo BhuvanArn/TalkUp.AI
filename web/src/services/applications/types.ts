@@ -101,6 +101,20 @@ export interface CreateApplicationInput {
  */
 export const OFFER_TEXT_MIN_CHARS = 80;
 export const OFFER_TEXT_MAX_CHARS = 15000;
+/** The LLM reads only this much of an offer (the server's MAX_LLM_INPUT_CHARS). */
+export const OFFER_TEXT_ANALYZED_CHARS = 8000;
+
+/**
+ * The length the server will count once it has cleaned a pasted offer, or a
+ * little less: invisible characters dropped, runs of spaces and line breaks
+ * as one. Next then never opens on a text the server refuses as too short.
+ */
+export function cleanedOfferTextLength(text: string): number {
+  return text
+    .replace(/[\u200B-\u200F\u2060-\u2064\uFEFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim().length;
+}
 
 /** Form input a failed creation points at (the server's 400 `field`). */
 export type CreateApplicationField = 'offer' | 'cv';

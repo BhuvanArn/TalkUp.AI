@@ -259,6 +259,29 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
   });
 
+  it('counts the offer text as the server will once cleaned', async () => {
+    await renderPage();
+    pickOfferMode('Text');
+    // 40 words of 1 letter with runs of spaces: 79 characters once collapsed.
+    fillOfferText(`${'a   '.repeat(39)}a\u200B\u200B\n\n\n`);
+    expect(screen.getByText('79 / 15,000 characters')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('says when only the start of a long offer is analyzed', async () => {
+    await renderPage();
+    pickOfferMode('Text');
+    fillOfferText('a'.repeat(8000));
+    expect(screen.queryByText(/Only the first/)).not.toBeInTheDocument();
+    fillOfferText('a'.repeat(8001));
+    expect(
+      screen.getByText(
+        'Only the first 8,000 characters will be analyzed: keep the missions and the profile sought.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+  });
+
   it('shows an unreadable offer text under the text field only', async () => {
     mutateAsync.mockRejectedValue(fieldError('offer'));
     await renderPage();
