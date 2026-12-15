@@ -32,12 +32,12 @@ import {
   extractCvFromPdf,
   extractPdfText,
 } from "../../common/utils/pdfExtraction";
+import { cleanPastedText } from "../../common/utils/pastedText";
 import {
   canonicalizeOfferUrl,
   isSafeFetchUrl,
 } from "../../common/utils/urlGuard";
 import { upsertByUser } from "../../common/utils/upsertByUser";
-import { cleanPastedText } from "../../common/utils/pastedText";
 import { toCvSnapshot } from "./cv-snapshot";
 
 /** Minimum text a job offer (PDF or pasted) must hold before it is worth an LLM call. */
