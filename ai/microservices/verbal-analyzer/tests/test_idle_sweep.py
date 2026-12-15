@@ -156,6 +156,9 @@ def test_late_turn_keeps_the_history(
 def test_failed_persist_does_not_stop_the_others(
 	store: SessionStore, clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+	"""`_persist_summary_to_backend` catches its own exceptions, so this only
+	guards against a future change.
+	"""
 	seen: list[str] = []
 
 	def persist(summary: SessionSummary) -> None:
