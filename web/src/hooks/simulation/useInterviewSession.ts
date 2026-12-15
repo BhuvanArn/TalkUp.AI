@@ -5,6 +5,7 @@ import {
   heartbeatInterview,
   updateInterview,
 } from '@/services/ai/http';
+import { describeStartError } from '@/utils/simulation/socket-errors';
 import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import axios from 'axios';
 import i18next from 'i18next';
@@ -415,7 +416,7 @@ export function useInterviewSession({
           localStorage.removeItem(STORAGE_KEYS.INTERVIEW_ID);
           localStorage.removeItem(STORAGE_KEYS.INTERVIEW_URL);
           localStorage.removeItem(STORAGE_KEYS.IS_STREAMING);
-          toast.error(i18next.t('app:simulations.toasts.startFailed'));
+          toast.error(i18next.t(describeStartError(error)));
           onSessionUnavailableRef.current?.();
         } finally {
           processingRef.current = false;

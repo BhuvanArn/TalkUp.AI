@@ -947,7 +947,6 @@
       "resumeFailed": "Unable to resume the simulation right now. Reload the page to try again.",
       "sessionExpired": "The previous session has expired. You can start a new interview.",
       "startFailed": "Failed to start interview. Please try again.",
-      "transcriptionError": "An error occurred during transcription.",
       "yourTurn": "It's your turn — starting the simulation",
       "micUnavailable": "The microphone stopped working. Check it, then start again."
     },
@@ -1114,5 +1113,22 @@
     },
     "status": "Status:",
     "wsError": "WebSocket Error:"
+  },
+  "simulationErrors": {
+    "audioTooShort": "Your answer was too short to be heard. Speak a little longer, then pause.",
+    "notHeard": "Your answer was not heard clearly. Say it again, a little closer to the microphone.",
+    "greetingFailed": "The recruiter's greeting could not be played. You can start speaking.",
+    "voiceFailed": "The recruiter's voice cut out. Give your answer again to hear the reply.",
+    "timeout": "The reply took too long. Give your answer again.",
+    "serviceUnavailable": "The interview service is not responding. Wait a moment, then give your answer again. If it keeps happening, leave and start again.",
+    "sessionInvalid": "This interview session is no longer valid. Leave the room and start a new interview.",
+    "unknown": "Something went wrong during the interview. Give your answer again. If it keeps happening, leave and start again.",
+    "connectionLost": "The connection to the interview was lost. Reconnecting… Check your internet connection.",
+    "queueTimedOut": "The wait in the queue was too long. Try again in a few minutes.",
+    "sessionEnded": "The interview closed before it started. Start a new one.",
+    "offline": "The interview could not start: you seem to be offline. Check your internet connection, then try again."
+  },
+  "simulationNotes": {
+    "pending": "Saved once the interview starts"
   }
 }

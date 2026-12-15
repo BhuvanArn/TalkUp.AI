@@ -947,7 +947,6 @@
       "resumeFailed": "Impossible de reprendre la simulation pour le moment. Rechargez la page pour réessayer.",
       "sessionExpired": "La session précédente a expiré. Vous pouvez démarrer un nouvel entretien.",
       "startFailed": "Impossible de démarrer l’entretien. Veuillez réessayer.",
-      "transcriptionError": "Une erreur est survenue pendant la transcription.",
       "yourTurn": "C’est votre tour — démarrage de la simulation",
       "micUnavailable": "Le micro ne répond plus. Vérifiez-le, puis recommencez."
     },
@@ -1114,5 +1113,22 @@
     },
     "status": "Statut :",
     "wsError": "Erreur WebSocket :"
+  },
+  "simulationErrors": {
+    "audioTooShort": "Votre réponse était trop courte pour être entendue. Parlez un peu plus longtemps, puis marquez une pause.",
+    "notHeard": "Votre réponse n’a pas été bien entendue. Redites-la, un peu plus près du micro.",
+    "greetingFailed": "L’accueil du recruteur n’a pas pu être lu. Vous pouvez commencer à parler.",
+    "voiceFailed": "La voix du recruteur a été coupée. Redonnez votre réponse pour entendre sa réplique.",
+    "timeout": "La réponse a pris trop de temps. Redonnez votre réponse.",
+    "serviceUnavailable": "Le service d’entretien ne répond pas. Patientez un instant, puis redonnez votre réponse. Si cela continue, quittez et recommencez.",
+    "sessionInvalid": "Cette session d’entretien n’est plus valide. Quittez la salle et démarrez un nouvel entretien.",
+    "unknown": "Un problème est survenu pendant l’entretien. Redonnez votre réponse. Si cela continue, quittez et recommencez.",
+    "connectionLost": "La connexion à l’entretien a été perdue. Reconnexion en cours… Vérifiez votre connexion internet.",
+    "queueTimedOut": "L’attente dans la file a été trop longue. Réessayez dans quelques minutes.",
+    "sessionEnded": "L’entretien s’est fermé avant de commencer. Démarrez-en un nouveau.",
+    "offline": "L’entretien n’a pas pu démarrer : vous semblez hors ligne. Vérifiez votre connexion internet, puis réessayez."
+  },
+  "simulationNotes": {
+    "pending": "Enregistrée au début de l’entretien"
   }
 }

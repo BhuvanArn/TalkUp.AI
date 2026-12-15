@@ -34,6 +34,12 @@ import {
   clearCallContext,
   saveCallContext,
 } from '@/utils/simulation/callContext';
+import {
+  SIMULATION_ERROR_KEYS,
+  type SimulationErrorKey,
+  describeSocketClose,
+  describeSocketPacket,
+} from '@/utils/simulation/socket-errors';
 import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import { useBlocker } from '@tanstack/react-router';
 import i18next from 'i18next';
@@ -41,6 +47,8 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ReadyState } from 'react-use-websocket';
+
+const CONNECTION_TOAST_ID = 'sim-connection';
 
 export interface SimulationWorkspaceProps {
   /** The call to run, as picked on the briefing or restored after a reload. */
@@ -70,7 +78,7 @@ export function SimulationWorkspace({
   const [context, setContext] = useState(call);
   const { applicationId, personaId } = context;
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-  const [wsError, setWsError] = useState<string | null>(null);
+  const [wsError, setWsError] = useState<SimulationErrorKey | null>(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
   const [isAwaitingAiResponse, setIsAwaitingAiResponse] = useState(false);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
@@ -101,6 +109,14 @@ export function SimulationWorkspace({
   const persona = getRecruiterPersona(personaId);
   const avatar = getRecruiterAvatar(personaId);
   const firstName = persona.name.split(' ')[0];
+
+  // One toast for a lost connection, however many retries fail.
+  const showConnectionError = (key: SimulationErrorKey) => {
+    setWsError(key);
+    if (!endedRef.current) {
+      toast.error(i18next.t(key), { id: CONNECTION_TOAST_ID });
+    }
+  };
 
   const abort = () => {
     if (endedRef.current) return;
@@ -161,20 +177,16 @@ export function SimulationWorkspace({
     onOpen: () => {
       setWsError(null);
       setConnectionAttempts(0);
+      toast.dismiss(CONNECTION_TOAST_ID);
     },
     onClose: (event) => {
       greetingSentRef.current = false;
-      if (event.code !== 1000 && event.code !== 1001) {
-        setWsError(
-          `Connection closed: ${event.code} - ${event.reason || 'Unknown reason'}`,
-        );
-      }
+      const key = describeSocketClose(event.code);
+      if (key) showConnectionError(key);
     },
     onError: () => {
       setConnectionAttempts((prev) => prev + 1);
-      setWsError(
-        'Failed to connect to WebSocket server. Check URL and server status.',
-      );
+      showConnectionError(SIMULATION_ERROR_KEYS.connectionLost);
     },
   });
 
@@ -329,11 +341,8 @@ export function SimulationWorkspace({
     if (type !== 'error' && type !== 'warning') return;
 
     setIsAwaitingAiResponse(false);
-    const text =
-      typeof packet.text === 'string' && packet.text.trim()
-        ? packet.text
-        : i18next.t('app:simulations.toasts.transcriptionError');
-    toast.error(text);
+    // The packet's own text comes from the server, untranslated: show the key.
+    toast.error(i18next.t(describeSocketPacket(packet)));
   }, [lastJsonMessage]);
 
   const {
@@ -504,7 +513,9 @@ export function SimulationWorkspace({
               recruiterName={persona.name}
             />
           ),
-          notes: <NotesEditor interviewID={interviewID} />,
+          notes: (
+            <NotesEditor interviewID={interviewID} draftKey={applicationId} />
+          ),
           analysis: (
             <>
               <VerbalAnalysisPanel analysis={analysis} />
@@ -524,7 +535,7 @@ export function SimulationWorkspace({
                   packetsSent={packetsSent}
                   supportedMimeType={supportedMimeType}
                   audioError={audioError}
-                  wsError={wsError}
+                  wsError={wsError && i18next.t(wsError)}
                   connectionAttempts={connectionAttempts}
                 />
               )}
