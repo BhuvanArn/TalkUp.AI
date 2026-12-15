@@ -281,6 +281,22 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
             ? t('otpCode.resendCountdown', { seconds: resendSecondsLeft })
             : t('otpCode.resend')}
         </Button>
+        {/* Shown to everyone: an unverified account gets no reset code, and
+            the server answers it like an unknown address. */}
+        <p className="text-idle text-label-m text-center">
+          <Trans
+            t={t}
+            i18nKey="resetPasswordForm.neverVerified"
+            components={{
+              signup: (
+                <Link
+                  to="/register"
+                  className="underline hover:text-active cursor-pointer"
+                />
+              ),
+            }}
+          />
+        </p>
       </div>
 
       <p className="text-idle text-label-m">
