@@ -66,6 +66,18 @@ describe('InterviewDateField', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('hides the countdown of the saved date while a refused one is typed', async () => {
+    render(<InterviewDateField value={inDays(10)} onChange={vi.fn()} />);
+    expect(screen.getByText('10 days left')).toBeInTheDocument();
+    const input = screen.getByLabelText('Interview date (optional)');
+    await userEvent.clear(input);
+    await userEvent.type(input, '02312027');
+    expect(screen.queryByText('10 days left')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This date does not exist.',
+    );
+  });
+
   it('sends null when the field is left empty or cleared', async () => {
     const onChange = vi.fn();
     render(<InterviewDateField value={inDays(10)} onChange={onChange} />);

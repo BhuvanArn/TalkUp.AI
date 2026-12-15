@@ -1,6 +1,7 @@
 import { DateField } from '@/components/molecules/date-field';
 import { cn } from '@/utils/cn';
 import { dateToDay, dayToDate } from '@/utils/date-input';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../../atoms/icon/icon-map';
@@ -39,7 +40,10 @@ export const InterviewDateField = ({
   onValidityChange,
 }: InterviewDateFieldProps) => {
   const { t } = useTranslation('app');
-  const days = daysUntil(value);
+  // While a refused date (31/02) is typed, the saved one is not what the
+  // field shows: no countdown for it.
+  const [refused, setRefused] = useState(false);
+  const days = refused ? null : daysUntil(value);
 
   const urgency =
     days === null
@@ -87,7 +91,10 @@ export const InterviewDateField = ({
           id="cv-interview-date"
           value={toDay(value)}
           aria-describedby="cv-interview-date-hint"
-          onValidityChange={onValidityChange}
+          onValidityChange={(valid) => {
+            setRefused(!valid);
+            onValidityChange?.(valid);
+          }}
           onChange={(day) => {
             if (!day) return onChange(null);
             const date = dayToDate(day);
