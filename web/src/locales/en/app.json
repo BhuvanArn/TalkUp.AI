@@ -303,7 +303,9 @@
       },
       "line": "Your AI coach. I help you prepare your interviews, one question at a time.",
       "suggestions": "Suggested questions",
-      "title": "Hi, I’m Tali"
+      "title": "Hi, I’m Tali",
+      "busy": "Tali is finishing an answer in another conversation.",
+      "send": "Send: {{text}}"
     },
     "window": {
       "messages": "Chat messages",

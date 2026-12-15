@@ -47,7 +47,8 @@ import { useTranslation } from 'react-i18next';
  * header (avatar, name, role, close), the conversation,
  * and the message field. With no message yet it shows the welcome screen
  * (backlog G6, piste B): who Tali is, one line on what it does, and three
- * suggestions built from the user's data that drop into the field. Below,
+ * questions built from the user's data, each sent with a click (piste A of
+ * `tali-suggestion-envoie`). Below,
  * « Tali lit » shows what Tali answers from (the application of the page, as a
  * removable chip), above the field card (piste B of `tali-fenetre`). « + » in
  * the card opens « Ajouter » above it (piste A of `tali-ajouter`), to add the
@@ -117,8 +118,8 @@ interface ChatWindowProps {
   onRetry: () => void;
   /** Closes the window */
   onClose: () => void;
-  /** Puts a welcome suggestion in the field, without sending it */
-  onPickSuggestion: (text: string) => void;
+  /** Sends a welcome suggestion, leaving the field and its files as they are */
+  onSendSuggestion: (text: string) => void;
   /** « Tali lit »: the page's application, then the documents added */
   chips: TaliChip[];
   /** Removes a chip of « Tali lit » */
@@ -175,12 +176,21 @@ const carriesFiles = (e: React.DragEvent) =>
 
 const Welcome = ({
   welcome,
-  onPick,
+  onSend,
+  blocked,
+  busyId,
   isOpen,
   nav,
 }: {
   welcome: TaliWelcome;
-  onPick: (text: string) => void;
+  onSend: (text: string) => void;
+  /**
+   * Sending waits (an answer being written, « Tali lit » past its limit):
+   * the suggestions dim, described by `reason` when there is one.
+   */
+  blocked: { reason?: string } | false;
+  /** Id for the line that says Tali answers in another conversation */
+  busyId: string;
   isOpen: boolean;
   nav: TaliNavigation;
 }) => {
@@ -218,16 +228,42 @@ const Welcome = ({
       >
         {welcome.suggestions.map((s) => (
           <li key={s}>
+            {/* `aria-disabled`, not `disabled`: the focus stays on the
+                button while sending waits. The arrow is the send button's. */}
             <button
               type="button"
-              onClick={() => onPick(s)}
-              className="focus-ring w-full min-h-10 rounded-button border border-border-strong bg-background px-3 py-2 text-left text-body-m font-medium text-text cursor-pointer hover:border-accent hover:bg-accent-weaker"
+              onClick={() => {
+                if (!blocked) onSend(s);
+              }}
+              aria-label={t('chat.welcome.send', { text: s })}
+              aria-disabled={blocked ? true : undefined}
+              aria-describedby={blocked ? blocked.reason : undefined}
+              className={`group focus-ring flex w-full min-h-10 items-center gap-2 rounded-button border border-border-strong bg-background py-2 pr-2 pl-3 text-left text-body-m font-medium text-text ${
+                blocked
+                  ? 'cursor-default opacity-60'
+                  : 'cursor-pointer hover:border-accent hover:bg-accent-weaker'
+              }`}
             >
-              {s}
+              <span className="flex-1">{s}</span>
+              <Icon
+                icon="arrow-up"
+                size="sm"
+                color="inherit"
+                className={`shrink-0 text-text-weaker ${
+                  blocked
+                    ? ''
+                    : 'group-hover:text-accent group-focus-visible:text-accent'
+                }`}
+              />
             </button>
           </li>
         ))}
       </ul>
+      {blocked && blocked.reason === busyId && (
+        <p id={busyId} className="mt-2 text-body-s text-text-weaker">
+          {t('chat.welcome.busy')}
+        </p>
+      )}
       <TaliResume
         enabled={isOpen}
         streamingId={nav.streamingId}
@@ -247,7 +283,7 @@ export const ChatWindow = ({
   onStop,
   onRetry,
   onClose,
-  onPickSuggestion,
+  onSendSuggestion,
   chips,
   onRemoveChip,
   sources,
@@ -288,6 +324,8 @@ export const ChatWindow = ({
   const overId = useId();
   // Says why sending waits while a file is read.
   const readingId = useId();
+  // Says why the suggestions wait while Tali answers elsewhere.
+  const busyId = useId();
   const pickerRef = useRef<HTMLInputElement>(null);
   // A drag of files over the panel: entering and leaving its children counts
   // too, so the drop zone shows while the count is above zero.
@@ -504,7 +542,16 @@ export const ChatWindow = ({
               {isWelcome && (
                 <Welcome
                   welcome={welcome}
-                  onPick={onPickSuggestion}
+                  onSend={onSendSuggestion}
+                  blocked={
+                    sources.over
+                      ? { reason: overId }
+                      : isStreaming
+                        ? // '': this conversation is being created.
+                          { reason: nav.streamingId ? busyId : undefined }
+                        : false
+                  }
+                  busyId={busyId}
                   isOpen={isOpen}
                   nav={nav}
                 />

@@ -275,13 +275,28 @@ export const ChatWidget = () => {
 
   const panelRef = useRef<HTMLElement>(null);
 
-  // A suggestion waits in the field: the user can edit it before sending.
-  const pickSuggestion = useCallback(
-    (text: string) => {
-      setInputValue(text);
-      inputRef.current?.focus();
+  // A suggestion is a whole question: a click sends it (piste A of
+  // `tali-suggestion-envoie`). It goes alone, with « Tali lit »: a draft in
+  // the field and its files are the user's next message, and stay there.
+  // One at a time, even on a double click.
+  const sendingSuggestion = useRef(false);
+  const sendSuggestion = useCallback(
+    async (text: string) => {
+      // The field keeps the focus, ready for the next question, as the
+      // welcome and its buttons go.
+      inputRef.current?.focus({ preventScroll: true });
+      if (sendingSuggestion.current || stream.isStreaming || overLimit) return;
+      sendingSuggestion.current = true;
+      try {
+        const accepted = await sendToTali(text, selected);
+        // Refused before Tali answered: the question waits in the field, to
+        // try again, unless the user is writing another one.
+        if (!accepted && !useTaliStore.getState().draft) setInputValue(text);
+      } finally {
+        sendingSuggestion.current = false;
+      }
     },
-    [setInputValue],
+    [overLimit, selected, sendToTali, setInputValue, stream.isStreaming],
   );
 
   // Focus follows the panel. On open it goes to the field, so keyboard and
@@ -344,7 +359,7 @@ export const ChatWidget = () => {
           onStop={stream.stop}
           onRetry={stream.regenerate}
           onClose={close}
-          onPickSuggestion={pickSuggestion}
+          onSendSuggestion={sendSuggestion}
           // The chip's button goes with it: focus moves to the field rather
           // than falling to the page, where Escape would no longer close Tali.
           chips={chips}
