@@ -37,7 +37,7 @@ interface DateCalendarProps {
 }
 
 const NAV_BUTTON =
-  'text-icon hover:text-icon-hover hover:bg-surface-raised flex h-8 w-8 cursor-pointer items-center justify-center rounded-button focus-ring';
+  'text-icon hover:text-icon-hover hover:bg-surface-raised disabled:text-text-disabled flex h-8 w-8 cursor-pointer items-center justify-center rounded-button focus-ring disabled:cursor-not-allowed disabled:hover:bg-transparent';
 
 /**
  * DateCalendar Atom
@@ -87,9 +87,16 @@ export const DateCalendar = ({
   const today = new Date();
 
   const go = (date: Date, focus = true) => {
+    const next = clamp(date);
+    // Armed only when the day changes: a key clamped at a bound keeps the
+    // same day, the effect does not run, and the flag would then pull the
+    // focus into the grid on some later, unrelated change.
+    if (dateToDay(next) === focusedDay) return;
     moveFocus.current = focus;
-    setFocused(clamp(date));
+    setFocused(next);
   };
+  const atMin = isSameMonth(focused, MIN_DATE);
+  const atMax = isSameMonth(focused, MAX_DATE);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const moves: Record<string, () => Date> = {
@@ -116,6 +123,7 @@ export const DateCalendar = ({
         <button
           type="button"
           aria-label={t('dateField.previousMonth')}
+          disabled={atMin}
           onClick={() => go(addMonths(focused, -1), false)}
           className={NAV_BUTTON}
         >
@@ -131,6 +139,7 @@ export const DateCalendar = ({
         <button
           type="button"
           aria-label={t('dateField.nextMonth')}
+          disabled={atMax}
           onClick={() => go(addMonths(focused, 1), false)}
           className={NAV_BUTTON}
         >

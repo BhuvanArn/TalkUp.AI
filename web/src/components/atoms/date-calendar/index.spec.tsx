@@ -70,6 +70,41 @@ describe('DateCalendar', () => {
     expect(screen.getByRole('grid', { name: 'janvier 2027' })).toBeVisible();
   });
 
+  it('does not take the focus later after a key stopped at a bound', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <>
+        <DateCalendar value="2100-12-31" onSelect={vi.fn()} focusOnMount />
+        <input aria-label="Typed" />
+      </>,
+    );
+    await user.keyboard('{ArrowRight}');
+    screen.getByRole('textbox', { name: 'Typed' }).focus();
+    // A date typed in the field above moves the grid: the focus stays put.
+    rerender(
+      <>
+        <DateCalendar value="2100-06-01" onSelect={vi.fn()} focusOnMount />
+        <input aria-label="Typed" />
+      </>,
+    );
+    expect(screen.getByRole('textbox', { name: 'Typed' })).toHaveFocus();
+  });
+
+  it('disables the month arrows at the bounds', () => {
+    const { unmount } = render(
+      <DateCalendar value="2100-12-31" onSelect={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Previous month' }),
+    ).toBeEnabled();
+    unmount();
+    render(<DateCalendar value="1900-01-01" onSelect={vi.fn()} />);
+    expect(
+      screen.getByRole('button', { name: 'Previous month' }),
+    ).toBeDisabled();
+  });
+
   it('does not go past the year bounds', async () => {
     const user = userEvent.setup();
     render(<DateCalendar value="2100-12-30" onSelect={vi.fn()} focusOnMount />);
