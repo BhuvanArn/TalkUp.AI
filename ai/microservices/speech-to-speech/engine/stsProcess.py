@@ -402,6 +402,13 @@ async def websocket_endpoint(websocket: WebSocket):
 				if payload.get("type") == "session_end":
 					end_interview_id = payload.get("interview_id") or payload.get("stream_id")
 					if isinstance(end_interview_id, str) and end_interview_id.strip():
+						if not interview_id_allowed(claims, end_interview_id):
+							await _ws_send_json(
+								websocket,
+								send_lock,
+								{"type": "error", "text": "interview_id does not match session token"},
+							)
+							continue
 						InterviewFlowStore.end(end_interview_id.strip())
 						SimulationBriefStore.clear(end_interview_id.strip())
 						asyncio.create_task(

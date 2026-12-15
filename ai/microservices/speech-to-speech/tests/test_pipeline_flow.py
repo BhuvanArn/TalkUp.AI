@@ -16,6 +16,7 @@ import pytest
 
 from engine import session_context
 from engine.interview_flow import InterviewFlowStore
+from engine.ws_auth import WsSessionClaims
 
 INTERVIEW_ID = "int-pipeline"
 GREETING = "Bonjour, pourriez-vous vous presenter ?"
@@ -334,9 +335,10 @@ def test_turn_ignored_by_the_pipeline_gets_a_silent_reply(
 	assert sent == [SILENT_REPLY]
 
 
-def test_session_end_marks_the_interview_as_ended(
-	monkeypatch: pytest.MonkeyPatch, sts_process
-) -> None:
+def _send_session_end(
+	monkeypatch: pytest.MonkeyPatch, sts_process, claims=None
+) -> tuple[list[dict], list[str]]:
+	"""Messages sent back and interviews finalized for one session_end."""
 	incoming = [
 		{
 			"type": "websocket.receive",
@@ -344,9 +346,10 @@ def test_session_end_marks_the_interview_as_ended(
 		},
 	]
 	sent: list[dict] = []
+	finalized: list[str] = []
 
 	async def authenticate(websocket):
-		return True, None
+		return True, claims
 
 	async def accept() -> None:
 		pass
@@ -360,7 +363,7 @@ def test_session_end_marks_the_interview_as_ended(
 		sent.append(json.loads(text))
 
 	monkeypatch.setattr(sts_process, "authenticate_websocket", authenticate)
-	monkeypatch.setattr(sts_process, "finalize_session", lambda interview_id: None)
+	monkeypatch.setattr(sts_process, "finalize_session", finalized.append)
 	InterviewFlowStore.get(INTERVIEW_ID)
 
 	asyncio.run(
@@ -369,6 +372,30 @@ def test_session_end_marks_the_interview_as_ended(
 		)
 	)
 
+	return sent, finalized
+
+
+def test_session_end_marks_the_interview_as_ended(
+	monkeypatch: pytest.MonkeyPatch, sts_process
+) -> None:
+	sent, finalized = _send_session_end(monkeypatch, sts_process)
+
 	assert InterviewFlowStore.is_ended(INTERVIEW_ID) is True
 	assert InterviewFlowStore.peek(INTERVIEW_ID) is None
 	assert [message["type"] for message in sent] == ["session_end_ack"]
+	assert finalized == [INTERVIEW_ID]
+
+
+def test_session_end_for_another_interview_is_refused(
+	monkeypatch: pytest.MonkeyPatch, sts_process
+) -> None:
+	claims = WsSessionClaims("int-other", "user-1", "simulation_ws")
+
+	sent, finalized = _send_session_end(monkeypatch, sts_process, claims)
+
+	assert sent == [
+		{"type": "error", "text": "interview_id does not match session token"}
+	]
+	assert InterviewFlowStore.is_ended(INTERVIEW_ID) is False
+	assert InterviewFlowStore.peek(INTERVIEW_ID) is not None
+	assert finalized == []
