@@ -24,6 +24,10 @@ const errorPacket = {
   type: 'error',
   data: '{"type":"error","text":"Audio trop court. Parlez un peu plus longtemps."}',
 };
+const packetHolder = vi.hoisted(() => ({
+  packet: null as null | Record<string, unknown>,
+}));
+packetHolder.packet = errorPacket;
 const analysis = { latest: null, aggregate: null, history: [] };
 
 const blocker = vi.hoisted(() => ({
@@ -65,7 +69,7 @@ vi.mock('@/hooks/simulation', () => ({
       sendPing: vi.fn(),
       sendSessionStart: vi.fn(),
       lastMessage: null,
-      lastJsonMessage: errorPacket,
+      lastJsonMessage: packetHolder.packet,
       readyState: 3,
       connect: vi.fn(),
       disconnect: vi.fn(),
@@ -262,7 +266,7 @@ describe('SimulationWorkspace', () => {
       expect(toast.error).toHaveBeenCalledTimes(2);
       expect(toast.error).toHaveBeenLastCalledWith(
         'The connection to the interview was lost. Reconnecting… Check your internet connection.',
-        { id: 'sim-connection' },
+        { id: 'sim-connection', duration: Infinity },
       );
 
       act(() => socket.props?.onOpen?.());
@@ -285,6 +289,41 @@ describe('SimulationWorkspace', () => {
       // No interview yet: a failing microphone aborts the room.
       await act(async () => videoArea.onMediaError());
       expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('says nothing for the socket closed by the room unmounting', () => {
+      transcriptHolder.complete = false;
+      const { unmount } = renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+
+      unmount();
+      // react-use-websocket closes without a code on cleanup: 1005 / 1006.
+      socket.props?.onClose?.(new CloseEvent('close', { code: 1006 }));
+      socket.props?.onError?.(new Event('error'));
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('logs an unknown error packet without its ids', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      packetHolder.packet = {
+        type: 'error',
+        stream_id: 'int-secret',
+        key: 'secret-key',
+        data: 'something odd',
+      };
+      renderWorkspace();
+      expect(toast.error).toHaveBeenCalledWith(
+        i18next.t('app:simulations.errors.unknown'),
+      );
+      expect(warn).toHaveBeenCalledWith('Unknown simulation error packet', {
+        type: 'error',
+        code: undefined,
+        texts: ['something odd'],
+      });
+      expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret/);
+      packetHolder.packet = errorPacket;
+      warn.mockRestore();
     });
 
     it('says nothing when the socket closes normally', () => {

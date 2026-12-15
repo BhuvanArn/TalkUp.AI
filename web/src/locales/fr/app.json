@@ -1128,6 +1128,7 @@
       "uninstantiated": "Non initialisée"
     },
     "status": "Statut :",
-    "wsError": "Erreur WebSocket :"
+    "wsError": "Erreur WebSocket :",
+    "closeCode": "(code {{code}} : {{reason}})"
   }
 }

@@ -37,6 +37,7 @@ import {
 import {
   SIMULATION_ERROR_KEYS,
   type SimulationErrorKey,
+  collectTexts,
   describeSocketClose,
   describeSocketPacket,
 } from '@/utils/simulation/simulation-errors';
@@ -78,7 +79,11 @@ export function SimulationWorkspace({
   const [context, setContext] = useState(call);
   const { applicationId, personaId } = context;
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-  const [wsError, setWsError] = useState<SimulationErrorKey | null>(null);
+  const [wsError, setWsError] = useState<{
+    key: SimulationErrorKey;
+    code?: number;
+    reason?: string;
+  } | null>(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
   const [isAwaitingAiResponse, setIsAwaitingAiResponse] = useState(false);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
@@ -104,6 +109,8 @@ export function SimulationWorkspace({
   const interviewIDRef = useRef<string | null>(null);
   const greetingSentRef = useRef(false);
   const startedRef = useRef(false);
+  /** Set when the room unmounts: a late socket close says nothing. */
+  const unmountedRef = useRef(false);
   /** Set once the call is over: nothing is saved or blocked after that. */
   const endedRef = useRef(false);
   const persona = getRecruiterPersona(personaId);
@@ -111,15 +118,19 @@ export function SimulationWorkspace({
   const firstName = persona.name.split(' ')[0];
 
   // One toast for a lost connection, however many retries fail. It stays
-  // once they all failed, until the room is left.
-  const showConnectionError = (key: SimulationErrorKey, final = false) => {
-    setWsError(key);
-    if (!endedRef.current) {
-      toast.error(i18next.t(key), {
-        id: CONNECTION_TOAST_ID,
-        ...(final ? { duration: Infinity } : {}),
-      });
-    }
+  // until the socket reopens or the room is left (no blinking every retry).
+  const showConnectionError = (
+    key: SimulationErrorKey,
+    close?: { code: number; reason: string },
+  ) => {
+    setWsError({ key, ...close });
+    // react-use-websocket closes the socket when the room unmounts: that
+    // late close must not raise a toast on the next page.
+    if (endedRef.current || unmountedRef.current) return;
+    toast.error(i18next.t(key), {
+      id: CONNECTION_TOAST_ID,
+      duration: Infinity,
+    });
   };
 
   const abort = () => {
@@ -187,14 +198,16 @@ export function SimulationWorkspace({
     onClose: (event) => {
       greetingSentRef.current = false;
       const key = describeSocketClose(event.code);
-      if (key) showConnectionError(key);
+      if (key) {
+        showConnectionError(key, { code: event.code, reason: event.reason });
+      }
     },
     onError: () => {
       setConnectionAttempts((prev) => prev + 1);
       showConnectionError(SIMULATION_ERROR_KEYS.connectionLost);
     },
     onReconnectStop: () =>
-      showConnectionError(SIMULATION_ERROR_KEYS.connectionFailed, true),
+      showConnectionError(SIMULATION_ERROR_KEYS.connectionFailed),
   });
 
   connectRef.current = connect;
@@ -328,7 +341,13 @@ export function SimulationWorkspace({
   }, [transcript]);
 
   // The room can unmount without ending the call (a redirect): no toast left.
-  useEffect(() => () => toast.dismiss(CONNECTION_TOAST_ID), []);
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      toast.dismiss(CONNECTION_TOAST_ID);
+    };
+  }, []);
 
   const endCall = async () => {
     endedRef.current = true;
@@ -353,7 +372,16 @@ export function SimulationWorkspace({
 
     setIsAwaitingAiResponse(false);
     // The packet's own text comes from the server, untranslated: show the key.
-    toast.error(i18next.t(describeSocketPacket(packet)));
+    const key = describeSocketPacket(packet);
+    if (key === SIMULATION_ERROR_KEYS.unknown) {
+      // Only the packet's kind and error texts: no ids, keys or audio.
+      console.warn('Unknown simulation error packet', {
+        type,
+        code: packet.code,
+        texts: collectTexts(packet),
+      });
+    }
+    toast.error(i18next.t(key));
   }, [lastJsonMessage]);
 
   const {
@@ -546,7 +574,17 @@ export function SimulationWorkspace({
                   packetsSent={packetsSent}
                   supportedMimeType={supportedMimeType}
                   audioError={audioError}
-                  wsError={wsError && i18next.t(wsError)}
+                  wsError={
+                    wsError &&
+                    `${i18next.t(wsError.key)}${
+                      wsError.code === undefined
+                        ? ''
+                        : ` ${t('wsDebug.closeCode', {
+                            code: wsError.code,
+                            reason: wsError.reason || '—',
+                          })}`
+                    }`
+                  }
                   connectionAttempts={connectionAttempts}
                 />
               )}
