@@ -211,11 +211,12 @@ export const ApplicationCard = ({
     >
       <div className="flex items-start justify-between gap-2">
         {/* Bounded header: the keyboard handle (Space or Enter picks the card
-            up). The pointer drags the whole card; see pressFromCardBody. */}
+            up). The pointer drags the whole card; see pressFromCardBody. Its
+            cursor follows the card's, over the base role="button" pointer. */}
         <div
           ref={setActivatorNodeRef}
           {...attributes}
-          className="bg-surface-raised border-border flex min-w-6 flex-1 items-center gap-2.5 rounded-lg border p-2 focus-ring"
+          className="bg-surface-raised border-border flex min-w-6 flex-1 cursor-[inherit] items-center gap-2.5 rounded-lg border p-2 focus-ring"
         >
           <span
             aria-hidden="true"

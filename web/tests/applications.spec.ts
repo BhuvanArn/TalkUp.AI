@@ -160,12 +160,19 @@ test.describe('applications kanban', () => {
     const body = sentColumn.getByText(/^Sent /);
     await expect(body).toBeVisible();
 
+    // The header (role="button" from dnd-kit) shows the card's grab cursor,
+    // not the base pointer of buttons.
+    const header = sentColumn.getByRole('button', { name: 'Datadog Paris' });
+    const cursor = () => header.evaluate((el) => getComputedStyle(el).cursor);
+    expect(await cursor()).toBe('grab');
+
     const from = await body.boundingBox();
     const to = await interviewColumn.boundingBox();
     if (!from || !to) throw new Error('board not laid out');
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 });
+    expect(await cursor()).toBe('grabbing');
     await page.mouse.up();
 
     await expect.poll(() => patchBody?.status).toBe('interview');
