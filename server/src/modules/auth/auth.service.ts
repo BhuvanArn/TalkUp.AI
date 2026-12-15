@@ -614,6 +614,15 @@ export class AuthService {
       return;
     }
 
+    // An unverified account cannot log in, so a reset would lead nowhere;
+    // registering again is its way back. Answer as for an unknown address, same
+    // cost and floor, so the response doesn't tell which addresses are verified.
+    if (!emailEntity.is_verified) {
+      await bcrypt.hash("dummy", 10);
+      await this.applyMinimumResetRequestDuration(startedAt);
+      return;
+    }
+
     const plainOtp = this.generateOtpCode();
     const codeHash = await bcrypt.hash(plainOtp, 10);
 

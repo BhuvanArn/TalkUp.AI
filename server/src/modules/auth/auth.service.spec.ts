@@ -824,9 +824,25 @@ describe("AuthService", () => {
       expect(mockEventEmitter.emit).not.toHaveBeenCalled();
     });
 
+    it("returns silently when the email is not verified yet", async () => {
+      mockedBcrypt.hash.mockResolvedValue("dummy-hash" as never);
+      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      mockDataSource.transaction.mockClear();
+
+      const dto: PasswordResetRequestDto = { email: "test@example.com" };
+      const promise = service.passwordResetRequest(dto);
+      await jest.runAllTimersAsync();
+      await promise;
+
+      expect(mockDataSource.transaction).not.toHaveBeenCalled();
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
+    });
+
     it("creates OTP and emits reset event when email exists", async () => {
       mockedBcrypt.hash.mockResolvedValue("hash" as never);
-      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      mockUserEmailRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockEmail, is_verified: true });
 
       mockDataSource.transaction.mockImplementation(async (cb: any) =>
         cb({
