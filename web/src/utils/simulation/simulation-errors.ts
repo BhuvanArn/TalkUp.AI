@@ -7,20 +7,26 @@ import axios from 'axios';
  * `unknown`, so every message is in the user's language and says what to do.
  */
 export const SIMULATION_ERROR_KEYS = {
-  audioTooShort: 'app:simulationErrors.audioTooShort',
-  notHeard: 'app:simulationErrors.notHeard',
-  greetingFailed: 'app:simulationErrors.greetingFailed',
-  voiceFailed: 'app:simulationErrors.voiceFailed',
-  timeout: 'app:simulationErrors.timeout',
-  serviceUnavailable: 'app:simulationErrors.serviceUnavailable',
-  sessionInvalid: 'app:simulationErrors.sessionInvalid',
-  unknown: 'app:simulationErrors.unknown',
-  connectionLost: 'app:simulationErrors.connectionLost',
-  queueTimedOut: 'app:simulationErrors.queueTimedOut',
-  sessionEnded: 'app:simulationErrors.sessionEnded',
-  offline: 'app:simulationErrors.offline',
+  audioTooShort: 'app:simulations.errors.audioTooShort',
+  notHeard: 'app:simulations.errors.notHeard',
+  greetingFailed: 'app:simulations.errors.greetingFailed',
+  voiceFailed: 'app:simulations.errors.voiceFailed',
+  timeout: 'app:simulations.errors.timeout',
+  serviceUnavailable: 'app:simulations.errors.serviceUnavailable',
+  sessionInvalid: 'app:simulations.errors.sessionInvalid',
+  unknown: 'app:simulations.errors.unknown',
+  connectionLost: 'app:simulations.errors.connectionLost',
+  connectionFailed: 'app:simulations.errors.connectionFailed',
+  queueTimedOut: 'app:simulations.errors.queueTimedOut',
+  sessionEnded: 'app:simulations.errors.sessionEnded',
+  offline: 'app:simulations.errors.offline',
   startFailed: 'app:simulations.toasts.startFailed',
 } as const;
+
+/** Messages of the errors `useInterviewSession` throws, read back here. */
+export const QUEUE_WAIT_TIMED_OUT = 'Queue wait timed out';
+export const SESSION_ENDED_BEFORE_START =
+  'Simulation session ended before start';
 
 export type SimulationErrorCase = keyof typeof SIMULATION_ERROR_KEYS;
 export type SimulationErrorKey =
@@ -39,7 +45,20 @@ const PACKET_CASES = [
 
 type PacketCase = (typeof PACKET_CASES)[number] | 'unknown';
 
-/** Known server texts, checked in order on lower-case text without accents. */
+/**
+ * Known server texts, checked in order on lower-case text without accents.
+ * Sources (texts copied from `ai/`, update both together):
+ * - `ai/microservices/speech-to-speech/engine/stsProcess.py`: "Audio trop
+ *   court…", "Je n'ai pas bien entendu…", "Erreur temporaire lors de
+ *   l'accueil…", "Erreur temporaire de synthese vocale…", "interview_id does
+ *   not match session token";
+ * - `ai/core/server/src/network/WebsocketManager.cpp`: "microservices manager
+ *   unavailable", "… requires stream_id or interview_id", "failed to register
+ *   simulation context on STS", and the STS packet relayed JSON-encoded in
+ *   `data`;
+ * - `ai/core/server/src/network/MicroservicesManager.cpp`: "STS connection not
+ *   available", "Read timeout".
+ */
 const PACKET_PATTERNS: ReadonlyArray<[PacketCase, RegExp]> = [
   ['audioTooShort', /audio trop court|too short/],
   ['notHeard', /pas bien entendu|didn'?t (catch|hear)|could not hear/],
@@ -109,8 +128,8 @@ export function describeSocketPacket(packet: unknown): SimulationErrorKey {
   return SIMULATION_ERROR_KEYS.unknown;
 }
 
-/** Close codes that end the call on purpose: nothing to tell the user. */
-const NORMAL_CLOSE_CODES = new Set([1000, 1001]);
+/** Close codes that end the call on purpose: no reconnect, nothing to say. */
+export const NORMAL_CLOSE_CODES: ReadonlySet<number> = new Set([1000, 1001]);
 
 /**
  * The key to show when the socket closes, or null when it closed normally.
@@ -125,10 +144,10 @@ export function describeSocketClose(code: number): SimulationErrorKey | null {
 /** The key to show when an interview could not be started. */
 export function describeStartError(error: unknown): SimulationErrorKey {
   if (error instanceof Error) {
-    if (error.message === 'Queue wait timed out') {
+    if (error.message === QUEUE_WAIT_TIMED_OUT) {
       return SIMULATION_ERROR_KEYS.queueTimedOut;
     }
-    if (error.message === 'Simulation session ended before start') {
+    if (error.message === SESSION_ENDED_BEFORE_START) {
       return SIMULATION_ERROR_KEYS.sessionEnded;
     }
   }

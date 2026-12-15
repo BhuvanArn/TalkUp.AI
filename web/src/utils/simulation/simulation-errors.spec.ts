@@ -6,7 +6,7 @@ import {
   describeSocketClose,
   describeSocketPacket,
   describeStartError,
-} from './socket-errors';
+} from './simulation-errors';
 
 /** The core server relays the AI's packet JSON-encoded in `data`. */
 const relayed = (inner: object) => ({

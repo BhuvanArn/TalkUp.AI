@@ -51,6 +51,7 @@ const socket = vi.hoisted(() => ({
     onOpen?: () => void;
     onClose?: (event: CloseEvent) => void;
     onError?: (event: Event) => void;
+    onReconnectStop?: (attempts: number) => void;
   },
 }));
 
@@ -242,7 +243,7 @@ describe('SimulationWorkspace', () => {
       renderWorkspace();
 
       expect(toast.error).toHaveBeenCalledWith(
-        i18next.t('app:simulationErrors.audioTooShort'),
+        i18next.t('app:simulations.errors.audioTooShort'),
       );
       expect(toast.error).toHaveBeenCalledWith(
         expect.stringMatching(/^Votre réponse était trop courte/),
@@ -265,6 +266,24 @@ describe('SimulationWorkspace', () => {
       );
 
       act(() => socket.props?.onOpen?.());
+      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('keeps a final toast once every reconnect failed, gone when leaving', async () => {
+      transcriptHolder.complete = false;
+      blocker.status = 'idle';
+      renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+      vi.mocked(toast.dismiss).mockClear();
+
+      act(() => socket.props?.onReconnectStop?.(20));
+      expect(toast.error).toHaveBeenLastCalledWith(
+        'Connection lost. Leave and start the simulation again.',
+        { id: 'sim-connection', duration: Infinity },
+      );
+
+      // No interview yet: a failing microphone aborts the room.
+      await act(async () => videoArea.onMediaError());
       expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
     });
 

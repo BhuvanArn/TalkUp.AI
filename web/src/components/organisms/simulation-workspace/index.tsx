@@ -39,7 +39,7 @@ import {
   type SimulationErrorKey,
   describeSocketClose,
   describeSocketPacket,
-} from '@/utils/simulation/socket-errors';
+} from '@/utils/simulation/simulation-errors';
 import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import { useBlocker } from '@tanstack/react-router';
 import i18next from 'i18next';
@@ -110,17 +110,22 @@ export function SimulationWorkspace({
   const avatar = getRecruiterAvatar(personaId);
   const firstName = persona.name.split(' ')[0];
 
-  // One toast for a lost connection, however many retries fail.
-  const showConnectionError = (key: SimulationErrorKey) => {
+  // One toast for a lost connection, however many retries fail. It stays
+  // once they all failed, until the room is left.
+  const showConnectionError = (key: SimulationErrorKey, final = false) => {
     setWsError(key);
     if (!endedRef.current) {
-      toast.error(i18next.t(key), { id: CONNECTION_TOAST_ID });
+      toast.error(i18next.t(key), {
+        id: CONNECTION_TOAST_ID,
+        ...(final ? { duration: Infinity } : {}),
+      });
     }
   };
 
   const abort = () => {
     if (endedRef.current) return;
     endedRef.current = true;
+    toast.dismiss(CONNECTION_TOAST_ID);
     clearCallContext();
     onAbort();
   };
@@ -188,6 +193,8 @@ export function SimulationWorkspace({
       setConnectionAttempts((prev) => prev + 1);
       showConnectionError(SIMULATION_ERROR_KEYS.connectionLost);
     },
+    onReconnectStop: () =>
+      showConnectionError(SIMULATION_ERROR_KEYS.connectionFailed, true),
   });
 
   connectRef.current = connect;
@@ -320,8 +327,12 @@ export function SimulationWorkspace({
     }
   }, [transcript]);
 
+  // The room can unmount without ending the call (a redirect): no toast left.
+  useEffect(() => () => toast.dismiss(CONNECTION_TOAST_ID), []);
+
   const endCall = async () => {
     endedRef.current = true;
+    toast.dismiss(CONNECTION_TOAST_ID);
     clearCallContext();
     await handleStreamToggle(false);
   };
@@ -514,7 +525,7 @@ export function SimulationWorkspace({
             />
           ),
           notes: (
-            <NotesEditor interviewID={interviewID} draftKey={applicationId} />
+            <NotesEditor interviewID={interviewID} draftScope={applicationId} />
           ),
           analysis: (
             <>
