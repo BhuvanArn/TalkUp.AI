@@ -50,6 +50,8 @@ const toAnswer = (turn: unknown): SimulationAnswerDto | null => {
     fillers: asStrings(scores.detected_fillers),
     tics: asStrings(scores.detected_tics),
     advice: asStrings(scores.advice),
+    // Positive terms per turn, sent by the verbal analyzer from #267 on;
+    // absent before, hence [].
     strengths: unique([
       ...asStrings(scores.detected_politeness),
       ...asStrings(scores.detected_professional_words),

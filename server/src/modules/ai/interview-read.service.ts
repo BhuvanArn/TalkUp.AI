@@ -142,7 +142,9 @@ export class InterviewReadService {
   }
 
   /**
-   * An interview the user owns, with its transcripts in order, or null. Unlike
+   * An interview the user owns, with its candidate lines in order
+   * (`ai_transcript` only; whether Tali's debrief reads both voices is a
+   * separate issue), or null. Unlike
    * `getInterviewById` it neither throws nor logs when it finds nothing: for a
    * caller that tries an id which may not be an interview's.
    */
