@@ -1,43 +1,55 @@
 import { clearCallContext } from './callContext';
 
 /**
- * A simulation note typed before its interview exists, kept in this tab
- * (sessionStorage: gone when the tab closes) until it is saved with an
- * interview. `scope` ties it to the call (the application).
+ * A simulation note typed before its interview exists (or not saved yet when
+ * the room closed), kept in this tab until a save with an interview holds it.
+ * sessionStorage: this tab only, gone when the tab closes. One key per
+ * application (`scope`), so two calls never share a draft.
  */
-const NOTE_DRAFT_KEY = 'talkup.simulation.noteDraft';
+const NOTE_DRAFT_PREFIX = 'talkup.simulation.noteDraft:';
+
+const draftKey = (scope: string) => `${NOTE_DRAFT_PREFIX}${scope}`;
 
 export function readNoteDraft(scope: string): string {
   try {
-    const raw = sessionStorage.getItem(NOTE_DRAFT_KEY);
-    if (!raw) return '';
-    const draft = JSON.parse(raw) as { scope?: unknown; text?: unknown };
-    return draft.scope === scope && typeof draft.text === 'string'
-      ? draft.text
-      : '';
+    return sessionStorage.getItem(draftKey(scope)) ?? '';
   } catch {
     return '';
   }
 }
 
-/** Keeps the text for `scope`; an empty text removes the draft. */
+/** Keeps the text for `scope`; a blank text removes the draft. */
 export function writeNoteDraft(scope: string, text: string): void {
   try {
-    if (text.trim()) {
-      sessionStorage.setItem(NOTE_DRAFT_KEY, JSON.stringify({ scope, text }));
-    } else {
-      sessionStorage.removeItem(NOTE_DRAFT_KEY);
-    }
+    if (text.trim()) sessionStorage.setItem(draftKey(scope), text);
+    else sessionStorage.removeItem(draftKey(scope));
   } catch {
-    // Storage blocked: the text stays in memory until the interview exists.
+    // Storage blocked: the text stays in memory only.
   }
 }
 
-/** Removes the draft of `scope`, or any draft when no scope is given. */
-export function clearNoteDraft(scope?: string): void {
-  if (scope !== undefined && !readNoteDraft(scope)) return;
+export function clearNoteDraft(scope: string): void {
+  writeNoteDraft(scope, '');
+}
+
+/**
+ * Removes the draft of `scope` once a save holding it succeeded. A newer
+ * draft (typed after the saved snapshot) is kept.
+ */
+export function clearNoteDraftIfSaved(scope: string, saved: string): void {
+  const draft = readNoteDraft(scope);
+  if (draft && saved.includes(draft.trim())) clearNoteDraft(scope);
+}
+
+/** Every application's draft, e.g. on logout. */
+export function clearAllNoteDrafts(): void {
   try {
-    sessionStorage.removeItem(NOTE_DRAFT_KEY);
+    const keys: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key?.startsWith(NOTE_DRAFT_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => sessionStorage.removeItem(key));
   } catch {
     // ignore
   }
@@ -45,9 +57,9 @@ export function clearNoteDraft(scope?: string): void {
 
 /**
  * Called on logout: the next account on this tab gets neither the previous
- * user's note draft nor the call kept for a reload.
+ * user's note drafts nor the call kept for a reload.
  */
 export function clearSimulationStorage(): void {
-  clearNoteDraft();
+  clearAllNoteDrafts();
   clearCallContext();
 }

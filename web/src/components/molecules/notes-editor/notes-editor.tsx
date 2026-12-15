@@ -18,10 +18,8 @@ interface NotesEditorProps {
  */
 const NotesEditor = ({ interviewID, draftScope }: NotesEditorProps) => {
   const { t } = useTranslation('app');
-  const { content, setContent, saveStatus, saveNow } = useInterviewNotes(
-    interviewID ?? null,
-    draftScope,
-  );
+  const { content, setContent, saveStatus, saveNow, isLoaded } =
+    useInterviewNotes(interviewID ?? null, draftScope);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -57,8 +55,8 @@ const NotesEditor = ({ interviewID, draftScope }: NotesEditorProps) => {
             variant="outlined"
             color="neutral"
             size="sm"
-            // Nothing can be saved before the interview exists.
-            disabled={saveStatus === 'pending'}
+            // Nothing can be saved before the interview's note is loaded.
+            disabled={saveStatus === 'pending' || !isLoaded}
             onClick={() => void saveNow()}
           >
             <Icon icon="check" size="sm" aria-hidden="true" />

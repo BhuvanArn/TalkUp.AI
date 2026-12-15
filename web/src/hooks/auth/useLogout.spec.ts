@@ -164,10 +164,8 @@ describe('useLogout', () => {
   });
 
   it('forgets the simulation note draft and the call kept for a reload', async () => {
-    sessionStorage.setItem(
-      'talkup.simulation.noteDraft',
-      JSON.stringify({ scope: 'a1', text: 'private idea' }),
-    );
+    sessionStorage.setItem('talkup.simulation.noteDraft:a1', 'private idea');
+    sessionStorage.setItem('talkup.simulation.noteDraft:a2', 'other idea');
     localStorage.setItem('talkup.simulation.call', '{"applicationId":"a1"}');
     const { result } = renderHook(() => useLogout(), {
       wrapper: createWrapper().wrapper,
@@ -176,7 +174,12 @@ describe('useLogout', () => {
     result.current.logout();
 
     await waitFor(() => {
-      expect(sessionStorage.getItem('talkup.simulation.noteDraft')).toBeNull();
+      expect(
+        sessionStorage.getItem('talkup.simulation.noteDraft:a1'),
+      ).toBeNull();
+      expect(
+        sessionStorage.getItem('talkup.simulation.noteDraft:a2'),
+      ).toBeNull();
       expect(localStorage.getItem('talkup.simulation.call')).toBeNull();
     });
   });

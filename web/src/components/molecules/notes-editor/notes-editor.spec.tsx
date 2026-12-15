@@ -21,6 +21,7 @@ describe('NotesEditor', () => {
       setContent,
       saveStatus: 'saved',
       saveNow,
+      isLoaded: true,
     });
   });
 
@@ -66,6 +67,18 @@ describe('NotesEditor', () => {
       screen.getByText('Saved once the interview starts'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
+  });
+
+  it('disables Save until the interview note is loaded', () => {
+    useInterviewNotesMock.mockReturnValue({
+      content: '',
+      setContent,
+      saveStatus: 'saved',
+      saveNow,
+      isLoaded: false,
+    });
+    render(<NotesEditor interviewID="int-1" />);
     expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
   });
 });

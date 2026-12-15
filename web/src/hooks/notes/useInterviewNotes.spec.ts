@@ -168,25 +168,35 @@ describe('useInterviewNotes', () => {
   });
 
   describe('text typed before the interview exists', () => {
-    const DRAFT = 'talkup.simulation.noteDraft';
-
-    it('keeps it as pending and saves it once the interview exists', async () => {
-      const { result, rerender } = renderHook(
+    const DRAFT = 'talkup.simulation.noteDraft:app-1';
+    const deferred = () => {
+      let resolve: (notes: unknown[]) => void = () => {};
+      const promise = new Promise<unknown[]>((res) => {
+        resolve = res;
+      });
+      return { promise, resolve };
+    };
+    const startWithDraft = (text: string) => {
+      const hook = renderHook(
         ({ interviewID }) => useInterviewNotes(interviewID, 'app-1'),
         { initialProps: { interviewID: null as string | null } },
       );
-      act(() => result.current.setContent('early idea'));
+      act(() => hook.result.current.setContent(text));
+      return hook;
+    };
+
+    it('keeps it as pending and saves it once the interview exists', async () => {
+      const { result, rerender } = startWithDraft('early idea');
       expect(result.current.saveStatus).toBe('pending');
-      expect(JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}')).toEqual({
-        scope: 'app-1',
-        text: 'early idea',
-      });
+      expect(sessionStorage.getItem(DRAFT)).toBe('early idea');
 
       await act(async () => {
         rerender({ interviewID: 'int-1' });
       });
       await vi.waitFor(() => expect(result.current.saveStatus).toBe('unsaved'));
       expect(result.current.content).toBe('early idea');
+      // Kept until a save holds it.
+      expect(sessionStorage.getItem(DRAFT)).toBe('early idea');
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
@@ -209,11 +219,7 @@ describe('useInterviewNotes', () => {
 
     it('adds it under an existing server note instead of overwriting it', async () => {
       getUserNotesMock.mockResolvedValue([noteFor('<p>from server</p>')]);
-      const { result, rerender } = renderHook(
-        ({ interviewID }) => useInterviewNotes(interviewID, 'app-1'),
-        { initialProps: { interviewID: null as string | null } },
-      );
-      act(() => result.current.setContent('typed offline'));
+      const { result, rerender } = startWithDraft('typed offline');
 
       await act(async () => {
         rerender({ interviewID: 'int-1' });
@@ -232,10 +238,7 @@ describe('useInterviewNotes', () => {
 
     it('does not add it twice when the server note already has it', async () => {
       getUserNotesMock.mockResolvedValue([noteFor('<p>already saved</p>')]);
-      sessionStorage.setItem(
-        DRAFT,
-        JSON.stringify({ scope: 'app-1', text: 'already saved' }),
-      );
+      sessionStorage.setItem(DRAFT, 'already saved');
       const { result, rerender } = renderHook(
         ({ interviewID }) => useInterviewNotes(interviewID, 'app-1'),
         { initialProps: { interviewID: null as string | null } },
@@ -256,13 +259,8 @@ describe('useInterviewNotes', () => {
     });
 
     it('keeps keystrokes typed while the note is being looked up', async () => {
-      let resolveLookup: (notes: unknown[]) => void = () => {};
-      getUserNotesMock.mockImplementation(
-        () =>
-          new Promise((res) => {
-            resolveLookup = res;
-          }),
-      );
+      const lookup = deferred();
+      getUserNotesMock.mockReturnValue(lookup.promise);
       const { result } = renderHook(() => useInterviewNotes('int-1', 'app-1'));
       act(() => result.current.setContent('fast typing'));
 
@@ -273,7 +271,7 @@ describe('useInterviewNotes', () => {
       expect(createNoteMock).not.toHaveBeenCalled();
 
       await act(async () => {
-        resolveLookup([]);
+        lookup.resolve([]);
       });
       expect(result.current.content).toBe('fast typing');
       await act(async () => {
@@ -282,11 +280,138 @@ describe('useInterviewNotes', () => {
       expect(createNoteMock).toHaveBeenCalledTimes(1);
     });
 
-    it('gives the text back after a reload or a new start for the same call only', () => {
-      sessionStorage.setItem(
-        DRAFT,
-        JSON.stringify({ scope: 'app-1', text: 'kept in this tab' }),
+    it('keeps a correction made during the lookup, not the stale draft', async () => {
+      const lookup = deferred();
+      getUserNotesMock.mockReturnValue(lookup.promise);
+      const { result, rerender } = startWithDraft('Hello wrld');
+      await act(async () => {
+        rerender({ interviewID: 'int-1' });
+      });
+      act(() => result.current.setContent('Hello world'));
+
+      await act(async () => {
+        lookup.resolve([]);
+      });
+      expect(result.current.content).toBe('Hello world');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(createNoteMock).toHaveBeenCalledWith(
+        expect.objectContaining({ content: '<p>Hello world</p>' }),
       );
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it('keeps an erase made during the lookup: the draft does not come back', async () => {
+      const lookup = deferred();
+      getUserNotesMock.mockReturnValue(lookup.promise);
+      const { result, rerender } = startWithDraft('to be erased');
+      await act(async () => {
+        rerender({ interviewID: 'int-1' });
+      });
+      act(() => result.current.setContent(''));
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
+
+      await act(async () => {
+        lookup.resolve([]);
+      });
+      expect(result.current.content).toBe('');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(createNoteMock).not.toHaveBeenCalled();
+    });
+
+    it('creates nothing while the lookup fails, then joins once it succeeds', async () => {
+      const consoleSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      getUserNotesMock
+        .mockRejectedValueOnce(new Error('down'))
+        .mockResolvedValue([noteFor('<p>from server</p>')]);
+      const { result, rerender } = startWithDraft('typed early');
+      await act(async () => {
+        rerender({ interviewID: 'int-1' });
+      });
+      expect(result.current.saveStatus).toBe('error');
+      expect(result.current.isLoaded).toBe(false);
+      expect(createNoteMock).not.toHaveBeenCalled();
+
+      // The next tick looks the note up again, before any save.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(getUserNotesMock).toHaveBeenCalledTimes(2);
+      expect(result.current.content).toBe('from server\n\ntyped early');
+      expect(result.current.isLoaded).toBe(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(createNoteMock).not.toHaveBeenCalled();
+      expect(updateNoteMock).toHaveBeenCalledWith('n1', {
+        content: textToHtml('from server\n\ntyped early'),
+      });
+      consoleSpy.mockRestore();
+    });
+
+    it('stops looking up after 3 failures, until saveNow', async () => {
+      const consoleSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      getUserNotesMock.mockRejectedValue(new Error('down'));
+      const { result } = renderHook(() => useInterviewNotes('int-1', 'app-1'));
+      for (let i = 0; i < 5; i++) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      expect(getUserNotesMock).toHaveBeenCalledTimes(3);
+
+      getUserNotesMock.mockResolvedValue([]);
+      act(() => result.current.setContent('typed'));
+      await act(async () => {
+        await result.current.saveNow();
+      });
+      expect(getUserNotesMock).toHaveBeenCalledTimes(4);
+      expect(createNoteMock).toHaveBeenCalledTimes(1);
+      consoleSpy.mockRestore();
+    });
+
+    it('keeps a draft typed after the saved snapshot until a save holds it', async () => {
+      let resolveCreate: (v: unknown) => void = () => {};
+      createNoteMock.mockImplementationOnce(
+        () =>
+          new Promise((res) => {
+            resolveCreate = res;
+          }),
+      );
+      const { result, rerender } = startWithDraft('first');
+      await act(async () => {
+        rerender({ interviewID: 'int-1' });
+      });
+      await vi.waitFor(() => expect(result.current.isLoaded).toBe(true));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(createNoteMock).toHaveBeenCalledTimes(1);
+      act(() => result.current.setContent('first and second'));
+      await act(async () => {
+        resolveCreate(noteFor('<p>first</p>'));
+      });
+      // The save held "first" only: the newer draft stays.
+      expect(sessionStorage.getItem(DRAFT)).toBe('first and second');
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(updateNoteMock).toHaveBeenCalledWith('n1', {
+        content: '<p>first and second</p>',
+      });
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it('gives the text back after a reload or a new start for the same call only', () => {
+      sessionStorage.setItem(DRAFT, 'kept in this tab');
       const same = renderHook(() => useInterviewNotes(null, 'app-1'));
       expect(same.result.current.content).toBe('kept in this tab');
       expect(same.result.current.saveStatus).toBe('pending');
@@ -298,49 +423,39 @@ describe('useInterviewNotes', () => {
 
     it('joins a draft left in the tab when the room mounts with an interview', async () => {
       getUserNotesMock.mockResolvedValue([noteFor('<p>from server</p>')]);
-      sessionStorage.setItem(
-        DRAFT,
-        JSON.stringify({ scope: 'app-1', text: 'left behind' }),
-      );
+      sessionStorage.setItem(DRAFT, 'left behind');
       const { result } = renderHook(() => useInterviewNotes('int-1', 'app-1'));
       await vi.waitFor(() =>
         expect(result.current.content).toBe('from server\n\nleft behind'),
       );
-      expect(sessionStorage.getItem(DRAFT)).toBeNull();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
       expect(updateNoteMock).toHaveBeenCalledWith('n1', {
         content: textToHtml('from server\n\nleft behind'),
       });
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
     });
 
-    it('does not leave a draft behind after leaving during the lookup', async () => {
-      let resolveLookup: (notes: unknown[]) => void = () => {};
-      getUserNotesMock.mockImplementationOnce(
-        () =>
-          new Promise((res) => {
-            resolveLookup = res;
-          }),
-      );
+    it('does not leave a stuck draft after leaving during the lookup', async () => {
+      const lookup = deferred();
+      getUserNotesMock.mockReturnValueOnce(lookup.promise);
       const first = renderHook(() => useInterviewNotes('int-1', 'app-1'));
       act(() => first.result.current.setContent('typed during lookup'));
       first.unmount();
       // Kept for the next room: saving now could duplicate the server's note.
-      expect(JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}').text).toBe(
-        'typed during lookup',
-      );
-      resolveLookup([]);
+      expect(sessionStorage.getItem(DRAFT)).toBe('typed during lookup');
+      lookup.resolve([]);
 
       const second = renderHook(() => useInterviewNotes('int-1', 'app-1'));
       await vi.waitFor(() =>
         expect(second.result.current.content).toBe('typed during lookup'),
       );
-      expect(sessionStorage.getItem(DRAFT)).toBeNull();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
       expect(createNoteMock).toHaveBeenCalledTimes(1);
+      expect(sessionStorage.getItem(DRAFT)).toBeNull();
     });
 
     it('forgets the draft when the text is cleared', () => {

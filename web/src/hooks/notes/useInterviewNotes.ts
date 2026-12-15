@@ -3,12 +3,14 @@ import { htmlToText, textToHtml } from '@/services/notes/htmlText';
 import { createNote, getUserNotes, updateNote } from '@/services/notes/http';
 import {
   clearNoteDraft,
+  clearNoteDraftIfSaved,
   readNoteDraft,
   writeNoteDraft,
 } from '@/utils/simulation/noteDraft';
 import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/** Failed lookups or saves in a row before the timer stops trying. */
 const MAX_CONSECUTIVE_FAILURES = 3;
 const AUTOSAVE_INTERVAL_MS = 1000;
 
@@ -16,8 +18,8 @@ const AUTOSAVE_INTERVAL_MS = 1000;
 export type InterviewNoteStatus = SaveStatusType | 'pending';
 
 /**
- * The text kept for this call (a draft from a reload, a failed start or a
- * room left early) joined with what is typed now, without repeating it.
+ * A draft found in the tab (a reload, a failed start, a room left early)
+ * joined with what is typed now, without repeating it.
  */
 function joinDraft(draft: string, typed: string): string {
   if (!draft.trim()) return typed;
@@ -38,11 +40,11 @@ function mergePending(serverText: string, pending: string): string {
 }
 
 /**
- * Owns the in-simulation note lifecycle: one note per interview, loaded on
- * mount and auto-upserted on a 1s timer. Text typed while interviewID is
- * null is kept (status `pending`, and in this tab's sessionStorage, see
- * `noteDraft`) and saved as soon as the interview exists: once an
- * interview's note is loaded, the draft is joined to it and removed.
+ * Owns the in-simulation note lifecycle: one note per interview, looked up
+ * first, then auto-upserted on a 1s timer. Text typed while interviewID is
+ * null is kept (status `pending`, and as a draft in this tab, see
+ * `noteDraft`) and saved as soon as the interview exists. Nothing is created
+ * before the lookup succeeded: a failed lookup is retried on the next tick.
  */
 export const useInterviewNotes = (
   interviewID: string | null,
@@ -55,14 +57,25 @@ export const useInterviewNotes = (
   const [saveStatus, setSaveStatus] = useState<InterviewNoteStatus>(
     initialDraft.trim() ? 'pending' : 'saved',
   );
+  const [isLoaded, setIsLoaded] = useState(false);
 
   const noteIdRef = useRef<string | null>(null);
   const contentRef = useRef(initialDraft);
   const dirtyRef = useRef(initialDraft.trim() !== '');
   const savingRef = useRef(false);
   const failuresRef = useRef(0);
-  /** The interview's note was looked up: saving cannot duplicate it. */
+  /** The interview's note was looked up successfully: a create is safe. */
   const loadedRef = useRef(false);
+  const lookingUpRef = useRef(false);
+  const lookupFailuresRef = useRef(0);
+  const lookupRef = useRef<() => Promise<void>>(async () => {});
+  /**
+   * The stored draft mirrors this editor (read at mount, or written by it):
+   * reading it again would bring back text the user has since changed.
+   */
+  const draftInEditorRef = useRef(interviewID == null);
+  /** This editor keeps the draft in sync until a save holds it. */
+  const draftOwnedRef = useRef(interviewID == null);
   /** Interview of the previous load, to tell a first id from a switch. */
   const previousIdRef = useRef<string | null>(null);
   const interviewIDRef = useRef(interviewID);
@@ -74,21 +87,36 @@ export const useInterviewNotes = (
     setContentState(t);
     contentRef.current = t;
     dirtyRef.current = true;
-    if (interviewIDRef.current == null) {
+    if (interviewIDRef.current == null || draftOwnedRef.current) {
       writeNoteDraft(scopeRef.current, t);
-      setSaveStatus(t.trim() ? 'pending' : 'saved');
-    } else {
-      setSaveStatus('unsaved');
+      draftOwnedRef.current = true;
+      draftInEditorRef.current = true;
     }
+    setSaveStatus(
+      interviewIDRef.current != null
+        ? 'unsaved'
+        : t.trim()
+          ? 'pending'
+          : 'saved',
+    );
   }, []);
 
-  // Load the interview's existing note (if any).
+  // A save that holds the draft lets it go; a newer one is kept.
+  const releaseDraft = (saved: string) => {
+    clearNoteDraftIfSaved(scopeRef.current, saved);
+    if (!readNoteDraft(scopeRef.current)) draftOwnedRef.current = false;
+  };
+
+  // Look up the interview's existing note (if any), retried by the timer.
   useEffect(() => {
     const switched =
       previousIdRef.current !== null && previousIdRef.current !== interviewID;
     previousIdRef.current = interviewID;
     noteIdRef.current = null;
     loadedRef.current = false;
+    setIsLoaded(false);
+    lookingUpRef.current = false;
+    lookupFailuresRef.current = 0;
     failuresRef.current = 0;
     // Text typed before the first interview id is kept; a switch from one
     // interview to another (or to none) starts from an empty note.
@@ -98,36 +126,58 @@ export const useInterviewNotes = (
       contentRef.current = '';
       setSaveStatus('saved');
     }
-    if (interviewID == null) return;
+    if (interviewID == null) {
+      lookupRef.current = async () => {};
+      return;
+    }
     if (dirtyRef.current) setSaveStatus('unsaved');
 
     let cancelled = false;
-    (async () => {
+    const lookup = async () => {
+      if (cancelled || loadedRef.current || lookingUpRef.current) return;
+      lookingUpRef.current = true;
       try {
         const notes = await getUserNotes({ interviewId: interviewID });
         if (cancelled) return;
         const existing = notes[0];
         if (existing) noteIdRef.current = existing.note_id;
         const serverText = existing ? htmlToText(existing.content) : '';
-        // Read now: keystrokes made during the lookup are kept too, and so
-        // is a draft left in this tab (even when the room mounted with an id).
+        // Read now: keystrokes made during the lookup are kept. A draft left
+        // in this tab by another room is joined, never one this editor
+        // already shows (a correction made since would be undone).
         const typed = dirtyRef.current ? contentRef.current : '';
-        const pending = joinDraft(readNoteDraft(scopeRef.current), typed);
+        const pending = draftInEditorRef.current
+          ? typed
+          : joinDraft(readNoteDraft(scopeRef.current), typed);
+        draftInEditorRef.current = true;
         const text = mergePending(serverText, pending);
         setContentState(text);
         contentRef.current = text;
         dirtyRef.current = text !== serverText;
-        // The text is in the editor now, saved by the timer or the flush.
-        clearNoteDraft(scopeRef.current);
+        if (dirtyRef.current) {
+          // Kept until a save holds it: a reload before then loses nothing.
+          writeNoteDraft(scopeRef.current, text);
+          draftOwnedRef.current = true;
+        } else {
+          clearNoteDraft(scopeRef.current);
+          draftOwnedRef.current = false;
+        }
+        loadedRef.current = true;
+        setIsLoaded(true);
+        lookupFailuresRef.current = 0;
         setSaveStatus(dirtyRef.current ? 'unsaved' : 'saved');
       } catch (err) {
         if (cancelled) return;
         console.error('Error loading interview notes:', err);
+        lookupFailuresRef.current += 1;
         setSaveStatus('error');
       } finally {
-        if (!cancelled) loadedRef.current = true;
+        if (!cancelled) lookingUpRef.current = false;
       }
-    })();
+    };
+    lookupRef.current = lookup;
+    void lookup();
+
     return () => {
       cancelled = true;
       if (!dirtyRef.current || savingRef.current) return;
@@ -161,7 +211,8 @@ export const useInterviewNotes = (
               interviewId: prevInterviewID,
             });
           }
-          clearNoteDraft(scopeRef.current);
+          // Only a draft this snapshot holds: a newer one is kept.
+          clearNoteDraftIfSaved(scopeRef.current, snapshot);
         } catch (err) {
           console.error('Error flushing interview notes on change:', err);
         } finally {
@@ -192,8 +243,7 @@ export const useInterviewNotes = (
         });
         noteIdRef.current = created.note_id;
       }
-      // The text typed before the interview is on the server now.
-      clearNoteDraft(scopeRef.current);
+      releaseDraft(snapshot);
       // Only clear dirty if no newer edit happened during the save.
       if (contentRef.current === snapshot) dirtyRef.current = false;
       failuresRef.current = 0;
@@ -205,12 +255,20 @@ export const useInterviewNotes = (
     } finally {
       savingRef.current = false;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [interviewID]);
 
-  // 1s autosave timer; halts after MAX_CONSECUTIVE_FAILURES.
+  // 1s timer: the lookup until it succeeds, then the autosave. Each halts
+  // after MAX_CONSECUTIVE_FAILURES, until saveNow.
   useEffect(() => {
     if (interviewID == null) return;
     const id = setInterval(() => {
+      if (!loadedRef.current) {
+        if (lookupFailuresRef.current < MAX_CONSECUTIVE_FAILURES) {
+          void lookupRef.current();
+        }
+        return;
+      }
       if (failuresRef.current >= MAX_CONSECUTIVE_FAILURES) return;
       void doSave();
     }, AUTOSAVE_INTERVAL_MS);
@@ -224,11 +282,13 @@ export const useInterviewNotes = (
     };
   }, [doSave]);
 
-  // Manual save: resets the failure counter and forces one attempt.
+  // Manual save: resets the failure counters and forces one attempt.
   const saveNow = useCallback(async () => {
     failuresRef.current = 0;
+    lookupFailuresRef.current = 0;
+    if (!loadedRef.current) await lookupRef.current();
     await doSave();
   }, [doSave]);
 
-  return { content, setContent, saveStatus, saveNow };
+  return { content, setContent, saveStatus, saveNow, isLoaded };
 };
