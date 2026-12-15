@@ -506,7 +506,8 @@ export class AuthService {
     });
 
     // Enumeration defense: a resend for an address we can't (or won't) mail —
-    // unknown email, orphan email row, or an already-verified account — returns
+    // unknown email, orphan email row, an already-verified account asking for a
+    // signup code, or a never-verified address asking for a reset code — returns
     // the SAME silent success as a real resend. Throwing distinct errors here
     // (404/409) would let an attacker probe which addresses exist and which are
     // already verified. Mirrors passwordResetRequest. The dummy hash keeps the

@@ -1195,6 +1195,36 @@ describe("AuthService", () => {
       expect(mockedBcrypt.compare).toHaveBeenCalled();
     });
 
+    it("still resends a reset code to a verified address", async () => {
+      mockOtpRepo.findOne = jest.fn().mockResolvedValue(null);
+      mockUserEmailRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockEmail, is_verified: true });
+      mockUserRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockUser, status: UserStatus.ACTIVE });
+      mockedBcrypt.hash.mockResolvedValue("h" as never);
+      mockDataSource.transaction.mockImplementation(async (cb: any) =>
+        cb({
+          getRepository: () => ({
+            delete: jest.fn().mockResolvedValue({ affected: 1 }),
+            create: jest.fn().mockReturnValue(mockOtp),
+            save: jest.fn().mockResolvedValue(mockOtp),
+          }),
+        }),
+      );
+
+      await service.resendOtp("test@example.com", OtpPurpose.RESET_PASSWORD);
+      expect(mockDataSource.transaction).toHaveBeenCalled();
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        "auth.otp_generated",
+        expect.objectContaining({
+          email: "test@example.com",
+          purpose: OtpPurpose.RESET_PASSWORD,
+        }),
+      );
+    });
+
     it("emits event when resend succeeds", async () => {
       mockOtpRepo.findOne = jest.fn().mockResolvedValue(null);
       mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
