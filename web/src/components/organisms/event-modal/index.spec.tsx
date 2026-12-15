@@ -221,6 +221,47 @@ describe('CalendarModal / event-modal', () => {
     expect(updateBtn).toBeInTheDocument();
     expect(updateBtn.closest('button')).not.toBeDisabled();
   });
+
+  it('keeps a refused date with its error and blocks the submit, with the real date field', async () => {
+    vi.resetModules();
+    vi.doUnmock('@/components/molecules/date-field');
+    const handleSubmit = vi.fn();
+    vi.doMock('@/hooks/calendar/useCalendarEventModal', () => ({
+      useCalendarEventModal: () => ({
+        isModalOpen: true,
+        closeModal: vi.fn(),
+        modalEventToEdit: null,
+        formData: {
+          title: 'Entretien Doctolib',
+          description: '',
+          color: 'blue',
+          startDate: '2027-01-12',
+          startTime: '09:00',
+          endDate: '2027-01-12',
+          endTime: '10:00',
+        },
+        setFormData: vi.fn(),
+        errorMessage: '',
+        handleSubmit,
+        handleDelete: vi.fn(),
+      }),
+    }));
+    const CalendarModal = (await import('./index')).default;
+    render(<CalendarModal />);
+
+    const start = screen.getByLabelText('Start');
+    expect(start).toHaveValue('01/12/2027');
+    fireEvent.change(start, { target: { value: '02312027' } });
+    expect(start).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(screen.getByText('Create'));
+    expect(handleSubmit).not.toHaveBeenCalled();
+    expect(start).toHaveFocus();
+
+    // Fixed: the submit goes through again.
+    fireEvent.change(start, { target: { value: '02282027' } });
+    fireEvent.click(screen.getByText('Create'));
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+  }, 20000);
 });
 
 export {};

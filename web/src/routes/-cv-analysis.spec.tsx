@@ -476,6 +476,24 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
   });
 
+  it('does not start while the interview date is refused, and focuses it', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    const date = screen.getByLabelText('Interview date (optional)', {
+      selector: 'input',
+    });
+    fireEvent.change(date, { target: { value: '02/31/2027' } });
+    await consentAndStart();
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(date).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This date does not exist.',
+    );
+  });
+
   it('sends the interview date as the start of that local day', async () => {
     await renderPage();
     fillLink();

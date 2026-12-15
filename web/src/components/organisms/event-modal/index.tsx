@@ -36,6 +36,21 @@ const CalendarModal = () => {
   const { title, description, color, startDate, startTime, endDate, endTime } =
     formData;
 
+  // Date fields holding a refused date (31/02): shown with their error, never
+  // reported, so the form still has the previous day. Submit must not send it.
+  const [invalidDates, setInvalidDates] = useState({
+    start: false,
+    end: false,
+  });
+  const submit = () => {
+    const invalid = (['start', 'end'] as const).find((k) => invalidDates[k]);
+    if (invalid) {
+      document.getElementById(`event-modal-${invalid}-date`)?.focus();
+      return;
+    }
+    void handleSubmit();
+  };
+
   const handleChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -125,6 +140,9 @@ const CalendarModal = () => {
                     size="md"
                     value={startDate}
                     onChange={(day) => handleChange('startDate', day)}
+                    onValidityChange={(valid) =>
+                      setInvalidDates((prev) => ({ ...prev, start: !valid }))
+                    }
                   />
                   <TimeComboBox
                     value={startTime}
@@ -146,6 +164,9 @@ const CalendarModal = () => {
                     size="md"
                     value={endDate}
                     onChange={(day) => handleChange('endDate', day)}
+                    onValidityChange={(valid) =>
+                      setInvalidDates((prev) => ({ ...prev, end: !valid }))
+                    }
                   />
                   <TimeComboBox
                     value={endTime}
@@ -199,11 +220,7 @@ const CalendarModal = () => {
             <Button color="sidebar" onClick={closeModal}>
               {t('common:actions.cancel')}
             </Button>
-            <Button
-              color="accent"
-              onClick={handleSubmit}
-              disabled={!title.trim()}
-            >
+            <Button color="accent" onClick={submit} disabled={!title.trim()}>
               {modalEventToEdit
                 ? t('agenda.eventModal.update')
                 : t('agenda.eventModal.create')}

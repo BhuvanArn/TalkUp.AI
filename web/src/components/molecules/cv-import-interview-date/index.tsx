@@ -10,6 +10,8 @@ const CloseIcon = iconMap.times;
 interface InterviewDateFieldProps {
   value: Date | null;
   onChange: (date: Date | null) => void;
+  /** See DateField: false while a refused date is typed. */
+  onValidityChange?: (valid: boolean) => void;
 }
 
 /** Date → `YYYY-MM-DD` for the date field, in local time. */
@@ -34,6 +36,7 @@ const daysUntil = (date: Date | null): number | null => {
 export const InterviewDateField = ({
   value,
   onChange,
+  onValidityChange,
 }: InterviewDateFieldProps) => {
   const { t } = useTranslation('app');
   const days = daysUntil(value);
@@ -84,6 +87,7 @@ export const InterviewDateField = ({
           id="cv-interview-date"
           value={toDay(value)}
           aria-describedby="cv-interview-date-hint"
+          onValidityChange={onValidityChange}
           onChange={(day) => {
             if (!day) return onChange(null);
             const date = dayToDate(day);
