@@ -8,7 +8,7 @@ from __future__ import annotations
 
 # Mots de remplissage / hésitation
 FILLER_WORDS: frozenset[str] = frozenset({
-	"euh", "euuh", "heu", "heuu", "hum", "hmm", "hm", "mmh", "mh", "bah",
+	"euh", "euuh", "euhh", "euhhh", "heu", "heuu", "hum", "hmm", "hm", "mmh", "mh", "bah",
 	"ben", "genre", "enfin", "voila", "voilà", "quoi", "tu vois", "vous voyez",
 	"en gros", "comment dire", "disons", "bref", "allez", "bon", "donc",
 	"du coup", "bon ben", "ben voilà", "ben voila", "ouais bon",
@@ -59,7 +59,8 @@ OVERLY_FORMAL_WORDS: frozenset[str] = frozenset({
 POLITENESS_MARKERS: frozenset[str] = frozenset({
 	"merci", "s'il vous plaît", "s il vous plait", "svp", "je vous remercie",
 	"excusez-moi", "excusez moi", "pardon", "avec plaisir", "bonjour",
-	"bonsoir", "au revoir", "cordialement", "je vous prie",
+	"bonsoir", "au revoir", "cordialement", "je vous prie", "vous remercier",
+	"pardonnez-moi", "pardonnez moi",
 })
 
 # Vocabulaire professionnel pertinent en entretien

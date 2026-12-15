@@ -110,6 +110,8 @@ class TestAnalyzer:
 			("Merci beaucoup.", 1),
 			("Je vous remercie.", 1),
 			("Merci, vraiment merci.", 2),
+			("Je tiens à vous remercier.", 1),
+			("Pardonnez-moi, je reprends.", 1),
 		],
 	)
 	def test_politeness_count_matches_whole_words(self, text: str, expected: int) -> None:
@@ -120,6 +122,9 @@ class TestAnalyzer:
 		assert result.metrics.filler_word_count == 0
 		assert result.metrics.tic_count == 0
 		assert result.metrics.overly_formal_count == 0
+
+	def test_stretched_hesitation_still_counts(self) -> None:
+		assert analyze_turn("Euhhh je ne sais pas.").metrics.filler_word_count == 1
 
 	def test_positive_terms_default_to_empty(self) -> None:
 		result = analyze_turn("Le chat dort.")
