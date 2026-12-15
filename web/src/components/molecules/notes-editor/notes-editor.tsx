@@ -57,6 +57,8 @@ const NotesEditor = ({ interviewID, draftKey }: NotesEditorProps) => {
             variant="outlined"
             color="neutral"
             size="sm"
+            // Nothing can be saved before the interview exists.
+            disabled={saveStatus === 'pending'}
             onClick={() => void saveNow()}
           >
             <Icon icon="check" size="sm" aria-hidden="true" />

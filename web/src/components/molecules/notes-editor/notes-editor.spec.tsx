@@ -66,5 +66,6 @@ describe('NotesEditor', () => {
       screen.getByText('Saved once the interview starts'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
   });
 });
