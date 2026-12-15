@@ -4,7 +4,10 @@ import {
   type TaliNavigation,
 } from '@/components/organisms/chatbot/ChatWindow';
 import type { TaliChip } from '@/components/organisms/tali/TaliContextRow';
-import { useTaliAttachments } from '@/hooks/tali/useTaliAttachments';
+import {
+  type TaliPendingFile,
+  useTaliAttachments,
+} from '@/hooks/tali/useTaliAttachments';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
@@ -224,45 +227,44 @@ export const ChatWidget = () => {
     },
   };
 
-  const handleSend = useCallback(async () => {
-    const text = inputValue.trim();
-    // A conversation not loaded yet (or that failed to load) has nothing to
-    // write the question and its answer into: sending waits for it.
-    const unloaded = !!conversationId && !conversation.data;
-    if (
-      !text ||
-      stream.isStreaming ||
-      unloaded ||
-      overLimit ||
-      attachments.reading
-    )
-      return;
-    setInputValue('');
-    // Every tile leaves the card; only the files read go with the question.
-    const files = takeFiles();
-    const ready = files.flatMap((f) =>
-      f.state === 'ready' && f.attachment ? [f.attachment] : [],
-    ) satisfies TaliAttachment[];
-    const accepted = await sendToTali(text, selected, ready);
-    // Refused before Tali answered: the question comes back to the field,
-    // unless the user already started another one, and its files to the card.
-    if (!accepted) {
+  // A conversation not loaded yet (or that failed to load) has nothing to
+  // write the question and its answer into; past six elements, the server
+  // would refuse the message; one at a time. Sending waits, from the field
+  // and from a suggestion alike.
+  const unloaded = !!conversationId && !conversation.data;
+  const sendWaits = stream.isStreaming || unloaded || overLimit;
+
+  // Sends a question with « Tali lit » and the files given. Refused before
+  // Tali answered, the question comes back to the field, unless the user
+  // already started another one, and its files to the card.
+  const ask = useCallback(
+    async (text: string, files: TaliPendingFile[] = []) => {
+      // Only the files read go with the question.
+      const ready = files.flatMap((f) =>
+        f.state === 'ready' && f.attachment ? [f.attachment] : [],
+      ) satisfies TaliAttachment[];
+      const accepted = await sendToTali(text, selected, ready);
+      if (accepted) return;
       if (!useTaliStore.getState().draft) setInputValue(text);
-      restoreFiles(files, lastNotice()?.code === 'tali.attachment_not_found');
-    }
+      if (files.length)
+        restoreFiles(files, lastNotice()?.code === 'tali.attachment_not_found');
+    },
+    [lastNotice, restoreFiles, selected, sendToTali, setInputValue],
+  );
+
+  const handleSend = useCallback(() => {
+    const text = inputValue.trim();
+    if (!text || sendWaits || attachments.reading) return;
+    setInputValue('');
+    // Every tile leaves the card, with the question.
+    void ask(text, takeFiles());
   }, [
     attachments.reading,
-    conversationId,
-    conversation.data,
+    ask,
     inputValue,
-    overLimit,
-    stream.isStreaming,
-    sendToTali,
-    lastNotice,
+    sendWaits,
     setInputValue,
-    selected,
     takeFiles,
-    restoreFiles,
   ]);
 
   useEffect(() => {
@@ -278,25 +280,16 @@ export const ChatWidget = () => {
   // A suggestion is a whole question: a click sends it (piste A of
   // `tali-suggestion-envoie`). It goes alone, with « Tali lit »: a draft in
   // the field and its files are the user's next message, and stay there.
-  // One at a time, even on a double click.
-  const sendingSuggestion = useRef(false);
+  // A double click sends once: the first click starts the answer, which
+  // re-renders with `sendWaits` before the second click is handled.
   const sendSuggestion = useCallback(
-    async (text: string) => {
+    (text: string) => {
       // The field keeps the focus, ready for the next question, as the
       // welcome and its buttons go.
       inputRef.current?.focus({ preventScroll: true });
-      if (sendingSuggestion.current || stream.isStreaming || overLimit) return;
-      sendingSuggestion.current = true;
-      try {
-        const accepted = await sendToTali(text, selected);
-        // Refused before Tali answered: the question waits in the field, to
-        // try again, unless the user is writing another one.
-        if (!accepted && !useTaliStore.getState().draft) setInputValue(text);
-      } finally {
-        sendingSuggestion.current = false;
-      }
+      if (!sendWaits) void ask(text);
     },
-    [overLimit, selected, sendToTali, setInputValue, stream.isStreaming],
+    [ask, sendWaits],
   );
 
   // Focus follows the panel. On open it goes to the field, so keyboard and
