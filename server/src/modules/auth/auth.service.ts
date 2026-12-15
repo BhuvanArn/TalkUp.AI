@@ -535,9 +535,12 @@ export class AuthService {
       return;
     }
 
+    // An unverified address gets no reset code, here as in
+    // passwordResetRequest: the reset page's "resend" would otherwise mail one.
     if (
-      purpose === OtpPurpose.REGISTER &&
-      userEntity.status === UserStatus.ACTIVE
+      (purpose === OtpPurpose.REGISTER &&
+        userEntity.status === UserStatus.ACTIVE) ||
+      (purpose === OtpPurpose.RESET_PASSWORD && !emailEntity.is_verified)
     ) {
       await bcrypt.compare("000000", DUMMY_OTP_HASH);
       await this.applyMinimumResetRequestDuration(
@@ -659,7 +662,9 @@ export class AuthService {
       where: { email: passwordResetVerifyDto.email },
     });
 
-    if (!emailEntity) {
+    // An unverified address is refused like an unknown one, so a reset code
+    // issued before it was blocked upstream cannot be used either.
+    if (!emailEntity || !emailEntity.is_verified) {
       await bcrypt.compare(passwordResetVerifyDto.code, DUMMY_OTP_HASH);
       throw new BadRequestException(GENERIC_RESET_VERIFY_ERROR);
     }
