@@ -31,6 +31,7 @@ const CalendarModal = () => {
     errorMessage,
     handleSubmit,
     handleDelete,
+    clearError,
   } = useCalendarEventModal();
 
   const { title, description, color, startDate, startTime, endDate, endTime } =
@@ -45,6 +46,9 @@ const CalendarModal = () => {
   const submit = () => {
     const invalid = (['start', 'end'] as const).find((k) => invalidDates[k]);
     if (invalid) {
+      // An older form error (« end before start ») is no longer the one at
+      // fault: only the field's own error stays.
+      clearError();
       document.getElementById(`event-modal-${invalid}-date`)?.focus();
       return;
     }
@@ -126,54 +130,52 @@ const CalendarModal = () => {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
+            {/* Rows shared by both columns (subgrid): an error under one date
+                does not push its time below the other one. */}
+            <div className="grid grid-cols-2 gap-x-4">
+              <div className="row-span-3 grid grid-rows-subgrid gap-y-2">
                 <label
                   className="text-label-m text-idle"
                   htmlFor="event-modal-start-date"
                 >
                   {t('agenda.eventModal.start')}
                 </label>
-                <div className="flex flex-col gap-2">
-                  <DateField
-                    id="event-modal-start-date"
-                    size="md"
-                    value={startDate}
-                    onChange={(day) => handleChange('startDate', day)}
-                    onValidityChange={(valid) =>
-                      setInvalidDates((prev) => ({ ...prev, start: !valid }))
-                    }
-                  />
-                  <TimeComboBox
-                    value={startTime}
-                    onChange={(e) => handleChange('startTime', e)}
-                    aria-label={t('agenda.eventModal.startTime')}
-                  />
-                </div>
+                <DateField
+                  id="event-modal-start-date"
+                  size="md"
+                  value={startDate}
+                  onChange={(day) => handleChange('startDate', day)}
+                  onValidityChange={(valid) =>
+                    setInvalidDates((prev) => ({ ...prev, start: !valid }))
+                  }
+                />
+                <TimeComboBox
+                  value={startTime}
+                  onChange={(e) => handleChange('startTime', e)}
+                  aria-label={t('agenda.eventModal.startTime')}
+                />
               </div>
-              <div>
+              <div className="row-span-3 grid grid-rows-subgrid gap-y-2">
                 <label
                   className="text-label-m text-idle"
                   htmlFor="event-modal-end-date"
                 >
                   {t('agenda.eventModal.end')}
                 </label>
-                <div className="flex flex-col gap-2">
-                  <DateField
-                    id="event-modal-end-date"
-                    size="md"
-                    value={endDate}
-                    onChange={(day) => handleChange('endDate', day)}
-                    onValidityChange={(valid) =>
-                      setInvalidDates((prev) => ({ ...prev, end: !valid }))
-                    }
-                  />
-                  <TimeComboBox
-                    value={endTime}
-                    onChange={(e) => handleChange('endTime', e)}
-                    aria-label={t('agenda.eventModal.endTime')}
-                  />
-                </div>
+                <DateField
+                  id="event-modal-end-date"
+                  size="md"
+                  value={endDate}
+                  onChange={(day) => handleChange('endDate', day)}
+                  onValidityChange={(valid) =>
+                    setInvalidDates((prev) => ({ ...prev, end: !valid }))
+                  }
+                />
+                <TimeComboBox
+                  value={endTime}
+                  onChange={(e) => handleChange('endTime', e)}
+                  aria-label={t('agenda.eventModal.endTime')}
+                />
               </div>
             </div>
 

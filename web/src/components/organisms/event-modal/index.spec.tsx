@@ -226,6 +226,7 @@ describe('CalendarModal / event-modal', () => {
     vi.resetModules();
     vi.doUnmock('@/components/molecules/date-field');
     const handleSubmit = vi.fn();
+    const clearError = vi.fn();
     vi.doMock('@/hooks/calendar/useCalendarEventModal', () => ({
       useCalendarEventModal: () => ({
         isModalOpen: true,
@@ -244,6 +245,7 @@ describe('CalendarModal / event-modal', () => {
         errorMessage: '',
         handleSubmit,
         handleDelete: vi.fn(),
+        clearError,
       }),
     }));
     const CalendarModal = (await import('./index')).default;
@@ -256,6 +258,8 @@ describe('CalendarModal / event-modal', () => {
     fireEvent.click(screen.getByText('Create'));
     expect(handleSubmit).not.toHaveBeenCalled();
     expect(start).toHaveFocus();
+    // A form error left by an earlier submit is cleared.
+    expect(clearError).toHaveBeenCalled();
 
     // Fixed: the submit goes through again.
     fireEvent.change(start, { target: { value: '02282027' } });
