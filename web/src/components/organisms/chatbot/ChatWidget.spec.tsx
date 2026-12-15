@@ -326,6 +326,37 @@ describe('ChatWidget', () => {
       expect(field()).toHaveValue('And about salary');
     });
 
+    it('on a touch screen, gives the focus to the panel, not the field', async () => {
+      // The field would open the phone keyboard over the answer.
+      const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+          ({
+            matches: query === '(pointer: coarse)',
+            media: query,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+          }) as unknown as MediaQueryList,
+      );
+      try {
+        replyWith(answer('On the go.'));
+        render(<ChatWidget />);
+        openChat();
+
+        fireEvent.click(suggestion());
+
+        await waitFor(() =>
+          expect(screen.getByText('On the go.')).toBeInTheDocument(),
+        );
+        expect(panel()).toHaveFocus();
+        expect(field()).not.toHaveFocus();
+        // Escape still closes Tali from there.
+        fireEvent.keyDown(panel(), { key: 'Escape' });
+        expect(panel()).toHaveAttribute('inert');
+      } finally {
+        matchMedia.mockRestore();
+      }
+    });
+
     it('sends once on a double click', async () => {
       replyWith(answer('Once.'));
       render(<ChatWidget />);

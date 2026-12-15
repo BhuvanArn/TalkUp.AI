@@ -10,6 +10,7 @@ import {
 } from '@/hooks/tali/useTaliAttachments';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
+import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import { useApplications } from '@/services/applications/hooks';
 import {
@@ -280,16 +281,22 @@ export const ChatWidget = () => {
   // A suggestion is a whole question: a click sends it (piste A of
   // `tali-suggestion-envoie`). It goes alone, with « Tali lit »: a draft in
   // the field and its files are the user's next message, and stay there.
-  // A double click sends once: the first click starts the answer, which
-  // re-renders with `sendWaits` before the second click is handled.
+  // A double click sends once: the first click starts the answer, and the
+  // re-render before the second one marks the suggestions `blocked` in the
+  // welcome, which ignores it; `sendWaits` here and the stream's own busy
+  // guard stand behind.
+  const touch = useMediaQuery('(pointer: coarse)');
   const sendSuggestion = useCallback(
     (text: string) => {
-      // The field keeps the focus, ready for the next question, as the
-      // welcome and its buttons go.
-      inputRef.current?.focus({ preventScroll: true });
+      // The welcome and its buttons go: with a keyboard or a mouse, the field
+      // takes the focus, ready for the next question. On a touch screen it
+      // would open the keyboard over the answer (the field's Enter follows
+      // the same rule): the panel takes it, so Escape still closes Tali.
+      if (touch) panelRef.current?.focus({ preventScroll: true });
+      else inputRef.current?.focus({ preventScroll: true });
       if (!sendWaits) void ask(text);
     },
-    [ask, sendWaits],
+    [ask, sendWaits, touch],
   );
 
   // Focus follows the panel. On open it goes to the field, so keyboard and
@@ -323,6 +330,8 @@ export const ChatWidget = () => {
       aria-label={TALI_NAME}
       // Closed: out of reach at once, while it still slides away.
       inert={!isOpen}
+      // Takes the focus after a suggestion on a touch screen.
+      tabIndex={-1}
       // Escape closes Tali only from inside it: on the page beside it, Escape
       // belongs to the page (a modal, a menu).
       onKeyDown={(e) => {
@@ -334,7 +343,7 @@ export const ChatWidget = () => {
       // Closed, it is also invisible once it has slid away. Only closing
       // transitions visibility, so it stays visible while it slides out;
       // opening shows it at once, so the field can take focus straight away.
-      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
+      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip outline-none bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
         isOpen
           ? 'visible translate-x-0 transition-[translate]'
           : 'invisible translate-x-full transition-[translate,visibility]'
