@@ -72,7 +72,7 @@ export const useInterviewNotes = (
   const loadedRef = useRef(false);
   const lookingUpRef = useRef(false);
   const lookupFailuresRef = useRef(0);
-  /** The last lookup failed: the status says so, not a save failure. */
+  /** The automatic lookups gave up: the status says so, Save tries again. */
   const lookupFailedRef = useRef(false);
   const lookupRef = useRef<() => Promise<void>>(async () => {});
   /**
@@ -100,11 +100,11 @@ export const useInterviewNotes = (
     }
     if (interviewIDRef.current == null) {
       setSaveStatus(t.trim() ? 'pending' : 'saved');
-    } else if (!loadedRef.current && lookupFailedRef.current) {
-      // Typing again gives the lookup a new round of tries.
-      lookupFailuresRef.current = 0;
-      setSaveStatus('loadFailed');
     } else {
+      // Typing again gives the lookup and the autosave a new round of tries.
+      lookupFailuresRef.current = 0;
+      lookupFailedRef.current = false;
+      failuresRef.current = 0;
       setSaveStatus('unsaved');
     }
   }, []);
@@ -180,8 +180,12 @@ export const useInterviewNotes = (
         if (cancelled) return;
         console.error('Error loading interview notes:', err);
         lookupFailuresRef.current += 1;
-        lookupFailedRef.current = true;
-        setSaveStatus('loadFailed');
+        // Said (and Save enabled) only once the timer stops retrying;
+        // until then the current status stays.
+        if (lookupFailuresRef.current >= MAX_CONSECUTIVE_FAILURES) {
+          lookupFailedRef.current = true;
+          setSaveStatus('loadFailed');
+        }
       } finally {
         if (!cancelled) lookingUpRef.current = false;
       }
@@ -297,7 +301,13 @@ export const useInterviewNotes = (
   const saveNow = useCallback(async () => {
     failuresRef.current = 0;
     lookupFailuresRef.current = 0;
-    if (!loadedRef.current) await lookupRef.current();
+    if (!loadedRef.current) {
+      if (lookupFailedRef.current) {
+        lookupFailedRef.current = false;
+        setSaveStatus(dirtyRef.current ? 'unsaved' : 'saved');
+      }
+      await lookupRef.current();
+    }
     await doSave();
   }, [doSave]);
 

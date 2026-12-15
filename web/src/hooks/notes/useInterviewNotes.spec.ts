@@ -333,7 +333,8 @@ describe('useInterviewNotes', () => {
       await act(async () => {
         rerender({ interviewID: 'int-1' });
       });
-      expect(result.current.saveStatus).toBe('loadFailed');
+      // One failure: the timer will retry, the status does not change yet.
+      expect(result.current.saveStatus).toBe('unsaved');
       expect(result.current.isLoaded).toBe(false);
       expect(createNoteMock).not.toHaveBeenCalled();
 
@@ -354,26 +355,37 @@ describe('useInterviewNotes', () => {
       consoleSpy.mockRestore();
     });
 
-    it('stops looking up after 3 failures, until saveNow', async () => {
+    it('says the lookup failed only once the retries gave up, until saveNow', async () => {
       const consoleSpy = vi
         .spyOn(console, 'error')
         .mockImplementation(() => {});
       getUserNotesMock.mockRejectedValue(new Error('down'));
-      const { result } = renderHook(() => useInterviewNotes('int-1', 'app-1'));
-      for (let i = 0; i < 5; i++) {
+      const { result, rerender } = startWithDraft('typed early');
+      await act(async () => {
+        rerender({ interviewID: 'int-1' });
+      });
+      expect(result.current.saveStatus).toBe('unsaved');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(getUserNotesMock).toHaveBeenCalledTimes(2);
+      expect(result.current.saveStatus).toBe('unsaved');
+      for (let i = 0; i < 4; i++) {
         await act(async () => {
           await vi.advanceTimersByTimeAsync(1000);
         });
       }
       expect(getUserNotesMock).toHaveBeenCalledTimes(3);
+      expect(result.current.saveStatus).toBe('loadFailed');
 
+      // The click alone (no typing) resets the count and looks it up again.
       getUserNotesMock.mockResolvedValue([]);
-      act(() => result.current.setContent('typed'));
       await act(async () => {
         await result.current.saveNow();
       });
       expect(getUserNotesMock).toHaveBeenCalledTimes(4);
       expect(createNoteMock).toHaveBeenCalledTimes(1);
+      expect(result.current.saveStatus).toBe('saved');
       consoleSpy.mockRestore();
     });
 
@@ -393,7 +405,7 @@ describe('useInterviewNotes', () => {
 
       getUserNotesMock.mockResolvedValue([]);
       act(() => result.current.setContent('typed again'));
-      expect(result.current.saveStatus).toBe('loadFailed');
+      expect(result.current.saveStatus).toBe('unsaved');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
@@ -403,6 +415,31 @@ describe('useInterviewNotes', () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
       expect(createNoteMock).toHaveBeenCalledTimes(1);
+      consoleSpy.mockRestore();
+    });
+
+    it('autosaves again when typing resumes after the saves gave up', async () => {
+      const consoleSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      createNoteMock.mockRejectedValue(new Error('down'));
+      const { result } = renderHook(() => useInterviewNotes('int-1', 'app-1'));
+      await vi.waitFor(() => expect(result.current.isLoaded).toBe(true));
+      act(() => result.current.setContent('typed'));
+      for (let i = 0; i < 5; i++) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      expect(createNoteMock).toHaveBeenCalledTimes(3);
+
+      createNoteMock.mockResolvedValue(noteFor('<p>typed more</p>'));
+      act(() => result.current.setContent('typed more'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(createNoteMock).toHaveBeenCalledTimes(4);
+      expect(result.current.saveStatus).toBe('saved');
       consoleSpy.mockRestore();
     });
 

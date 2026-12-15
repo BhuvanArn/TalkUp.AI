@@ -83,4 +83,54 @@ describe('NotesEditor when the note cannot be looked up', () => {
     expect(updateNoteMock).toHaveBeenCalledTimes(1);
     expect(createNoteMock).not.toHaveBeenCalled();
   });
+
+  it('the smoke scenario: typed before the interview, lookups give up, Save recovers', async () => {
+    const { rerender } = render(
+      <NotesEditor interviewID={null} draftScope="app-1" />,
+    );
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Première idée : parler du projet Atlas' },
+    });
+    expect(
+      screen.getByText('Saved once the interview starts'),
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      rerender(<NotesEditor interviewID="int-1" draftScope="app-1" />);
+    });
+    const save = screen.getByRole('button', { name: /^save$/i });
+    // Still retrying on its own: no failure shown, nothing to click yet.
+    expect(save).toBeDisabled();
+    expect(
+      screen.queryByText('The note could not be loaded. Save to try again.'),
+    ).not.toBeInTheDocument();
+
+    for (let i = 0; i < 5; i++) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+    }
+    expect(getUserNotesMock).toHaveBeenCalledTimes(3);
+    expect(
+      screen.getByText('The note could not be loaded. Save to try again.'),
+    ).toBeInTheDocument();
+    expect(save).toBeEnabled();
+
+    getUserNotesMock.mockResolvedValue([serverNote('<p>from server</p>')]);
+    await act(async () => {
+      fireEvent.click(save);
+    });
+    expect(getUserNotesMock).toHaveBeenCalledTimes(4);
+    expect(screen.getByRole('textbox')).toHaveValue(
+      'from server\n\nPremière idée : parler du projet Atlas',
+    );
+    expect(updateNoteMock).toHaveBeenCalledTimes(1);
+    expect(createNoteMock).not.toHaveBeenCalled();
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(updateNoteMock).toHaveBeenCalledTimes(1);
+    expect(createNoteMock).not.toHaveBeenCalled();
+  });
 });
