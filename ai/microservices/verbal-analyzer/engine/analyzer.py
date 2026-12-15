@@ -300,9 +300,9 @@ def analyze_turn(
 		metrics=metrics,
 		detected_tics=detected_tics,
 		detected_fillers=detected_fillers,
-		politeness_terms=_find_phrases(transcription, POLITENESS_MARKERS),
-		professional_terms=professional_terms,
-		job_keyword_terms=job_keyword_terms,
+		detected_politeness=_find_phrases(transcription, POLITENESS_MARKERS),
+		detected_professional_words=professional_terms,
+		detected_job_keywords=job_keyword_terms,
 		warnings=warnings,
 		advice=advice,
 	)

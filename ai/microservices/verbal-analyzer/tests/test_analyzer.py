@@ -76,9 +76,9 @@ class TestAnalyzer:
 			"Merci, bonjour."
 		)
 		result = analyze_turn(text, ctx)
-		assert result.politeness_terms == ["bonjour", "merci"]
-		assert result.professional_terms == ["projet", "équipe"]
-		assert result.job_keyword_terms == ["python", "figma"]
+		assert result.detected_politeness == ["bonjour", "merci"]
+		assert result.detected_professional_words == ["projet", "équipe"]
+		assert result.detected_job_keywords == ["python", "figma"]
 
 	def test_job_keyword_terms_skip_common_offer_words(self) -> None:
 		ctx = JobContext(
@@ -92,14 +92,14 @@ class TestAnalyzer:
 			"la maîtrise de Python, un travail et un poste basé à Paris depuis 2020.",
 			ctx,
 		)
-		assert result.professional_terms == ["expérience", "équipe"]
-		assert result.job_keyword_terms == ["maîtrise", "python", "paris"]
+		assert result.detected_professional_words == ["expérience", "équipe"]
+		assert result.detected_job_keywords == ["maîtrise", "python", "paris"]
 		# The filtered words still count: the scores do not move.
 		assert result.metrics.job_keyword_count == 14
 
 	def test_politeness_terms_match_whole_words(self) -> None:
 		result = analyze_turn("Je suis commercial.")
-		assert result.politeness_terms == []
+		assert result.detected_politeness == []
 
 	@pytest.mark.parametrize(
 		("text", "expected"),
@@ -130,7 +130,7 @@ class TestAnalyzer:
 		assert getattr(analyze_turn(text).metrics, metric) == 1
 
 	def test_typographic_elision_keeps_the_word(self) -> None:
-		assert analyze_turn("J’aime l’équipe.").professional_terms == ["équipe"]
+		assert analyze_turn("J’aime l’équipe.").detected_professional_words == ["équipe"]
 
 	def test_phrase_counts_ignore_substrings(self) -> None:
 		result = analyze_turn("Bonjour, l'auditeur a quelquefois des bénéfices.")
@@ -173,9 +173,9 @@ class TestAnalyzer:
 
 	def test_positive_terms_default_to_empty(self) -> None:
 		result = analyze_turn("Le chat dort.")
-		assert result.politeness_terms == []
-		assert result.professional_terms == []
-		assert result.job_keyword_terms == []
+		assert result.detected_politeness == []
+		assert result.detected_professional_words == []
+		assert result.detected_job_keywords == []
 
 
 class TestSessionStore:

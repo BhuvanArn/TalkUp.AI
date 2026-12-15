@@ -62,9 +62,9 @@ class TurnAnalysis(BaseModel):
 	detected_tics: list[str] = Field(default_factory=list)
 	detected_fillers: list[str] = Field(default_factory=list)
 	# Positive terms: lowercased (NFKC), deduplicated, in order of first appearance.
-	politeness_terms: list[str] = Field(default_factory=list)
-	professional_terms: list[str] = Field(default_factory=list)
-	job_keyword_terms: list[str] = Field(default_factory=list)
+	detected_politeness: list[str] = Field(default_factory=list)
+	detected_professional_words: list[str] = Field(default_factory=list)
+	detected_job_keywords: list[str] = Field(default_factory=list)
 	warnings: list[str] = Field(default_factory=list)
 	advice: list[str] = Field(default_factory=list)
 
