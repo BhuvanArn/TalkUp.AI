@@ -1,6 +1,7 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useUpdateApplicationInterviewAt } from '@/services/applications/hooks';
+import { MAX_DATE_INPUT } from '@/utils/date-input';
 import {
   dateInputToIso,
   isCompleteDateInput,
@@ -107,6 +108,7 @@ export const InterviewDatePill = ({
       <input
         ref={inputRef}
         type="date"
+        max={MAX_DATE_INPUT}
         aria-label={t('applications.card.interviewDate')}
         // Seed with the current value so editing opens on the set date; keyed so
         // a fresh value from a successful write re-seeds the input.

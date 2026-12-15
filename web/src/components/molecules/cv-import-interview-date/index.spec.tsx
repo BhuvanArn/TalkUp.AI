@@ -41,6 +41,23 @@ describe('InterviewDateField', () => {
     expect(onChange).toHaveBeenCalledWith(new Date(2027, 0, 12));
   });
 
+  it('waits for a four-digit year before reporting the day', () => {
+    // Typing the year fires a change per digit; 0002 must not become 1902.
+    const onChange = vi.fn();
+    render(<InterviewDateField value={null} onChange={onChange} />);
+    const input = screen.getByLabelText('Interview date (optional)');
+    for (const value of ['0002-08-01', '0020-08-01', '0202-08-01']) {
+      fireEvent.change(input, { target: { value } });
+      expect(input).toHaveValue(value);
+    }
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: '2027-08-01' } });
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange).toHaveBeenCalledWith(new Date(2027, 7, 1));
+    expect(input).toHaveAttribute('max', '9999-12-31');
+  });
+
   it('sends null when the input is emptied or cleared', () => {
     const onChange = vi.fn();
     render(<InterviewDateField value={inDays(10)} onChange={onChange} />);

@@ -7,7 +7,12 @@ import type {
   ApplicationStatus,
 } from '@/services/applications/types';
 import { applicationName, applicationSubtitle } from '@/utils/applicationName';
-import { dateInputToIso, isoToDateInput } from '@/utils/time';
+import { MAX_DATE_INPUT } from '@/utils/date-input';
+import {
+  dateInputToIso,
+  isCompleteDateInput,
+  isoToDateInput,
+} from '@/utils/time';
 import { useDraggable } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
@@ -256,13 +261,22 @@ export const ApplicationCard = ({
                 <input
                   type="date"
                   aria-label={t('applications.card.interviewDate')}
-                  value={isoToDateInput(application.interviewAt)}
+                  max={MAX_DATE_INPUT}
+                  // Uncontrolled, like the interview pill: each digit of the
+                  // year fires a change (0002, 0020…), and only a complete
+                  // day may be saved. Keyed so a saved date re-seeds it.
+                  defaultValue={isoToDateInput(application.interviewAt)}
+                  key={application.interviewAt ?? 'unset'}
                   onChange={(e) => {
                     const val = e.target.value;
-                    onInterviewAtChange(
-                      application.applicationId,
-                      val ? dateInputToIso(val) : null,
-                    );
+                    if (!val) {
+                      onInterviewAtChange(application.applicationId, null);
+                    } else if (isCompleteDateInput(val)) {
+                      onInterviewAtChange(
+                        application.applicationId,
+                        dateInputToIso(val),
+                      );
+                    }
                   }}
                   className="text-body-s text-text bg-surface border-border focus-visible:border-accent min-w-0 flex-1 cursor-pointer rounded border px-2 py-1 outline-none"
                 />

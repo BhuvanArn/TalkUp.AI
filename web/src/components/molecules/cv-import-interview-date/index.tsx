@@ -1,4 +1,7 @@
 import { cn } from '@/utils/cn';
+import { MAX_DATE_INPUT } from '@/utils/date-input';
+import { isCompleteDateInput } from '@/utils/time';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../../atoms/icon/icon-map';
@@ -40,6 +43,16 @@ export const InterviewDateField = ({
 }: InterviewDateFieldProps) => {
   const { t } = useTranslation('app');
   const days = daysUntil(value);
+
+  // The field keeps what is typed and only reports a complete day. Feeding a
+  // half-typed year back (0002 is read as 1902) is how "01082027" became 1907.
+  const external = toInputValue(value);
+  const [draft, setDraft] = useState(external);
+  const [lastExternal, setLastExternal] = useState(external);
+  if (external !== lastExternal) {
+    setLastExternal(external);
+    setDraft(external);
+  }
 
   const urgency =
     days === null
@@ -86,11 +99,15 @@ export const InterviewDateField = ({
         <input
           id="cv-interview-date"
           type="date"
-          value={toInputValue(value)}
+          value={draft}
+          max={MAX_DATE_INPUT}
           aria-describedby="cv-interview-date-hint"
           onChange={(e) => {
-            if (!e.target.value) return onChange(null);
-            const [year, month, day] = e.target.value.split('-').map(Number);
+            const next = e.target.value;
+            setDraft(next);
+            if (!next) return onChange(null);
+            if (!isCompleteDateInput(next)) return;
+            const [year, month, day] = next.split('-').map(Number);
             onChange(new Date(year, month - 1, day));
           }}
           className="text-body-m text-text bg-surface border-border-input focus-visible:border-accent focus-visible:ring-accent rounded-button h-12 flex-1 cursor-pointer border px-4 outline-none focus-visible:ring-2"
