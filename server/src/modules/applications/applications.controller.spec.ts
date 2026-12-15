@@ -114,6 +114,15 @@ describe("ApplicationsController", () => {
     expect(mockService.matchScoreStatus).toHaveBeenCalledWith(row);
   });
 
+  it("passes pasted offer text to the service", async () => {
+    const offerText = "Backend engineer at Qonto. ".repeat(5);
+    await controller.create(mockUser, { offerText });
+    expect(mockService.create).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ offerText, url: undefined }),
+    );
+  });
+
   it("passes the uploaded offer and CV files and reads saveCv from a multipart string", async () => {
     const offer = { buffer: Buffer.from("offer") };
     const cv = { buffer: Buffer.from("cv") };
