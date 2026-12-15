@@ -179,8 +179,9 @@ class InterviewFlowStore:
 
 	A flow idle for IDLE_TTL_SECONDS is evicted, on the next access to the store.
 	An interview closed with `end` is remembered for ENDED_TTL_SECONDS, and no
-	flow is stored for it meanwhile, not even after a new session_start: the web
-	creates a new interview id for every call.
+	flow is stored for it meanwhile, not even after a new session_start, which is
+	answered as a completed simulation: the server creates a new interview id for
+	every call.
 
 	Lost on restart. The clock restarts with the opening greeting, or with the
 	next answer when the interview is already under way, and the phase is
@@ -260,7 +261,7 @@ class InterviewFlowStore:
 
 	@classmethod
 	def clear(cls, interview_id: str) -> None:
-		"""Forget the interview entirely, its end included."""
+		"""Test helper: forget the interview entirely, its end included."""
 		with cls._lock:
 			cls._sessions.pop(interview_id, None)
 			cls._ended.pop(interview_id, None)
