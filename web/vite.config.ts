@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
+import { execSync } from 'node:child_process';
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 
@@ -22,6 +23,26 @@ const aliases = {
   '@/i18n': path.resolve(__dirname, 'src/i18n'),
 };
 
+/**
+ * The commit this bundle is built from, shown in the account menu (issue 283).
+ * The CI's variable first (Vercel builds may have no .git), then git; empty
+ * when neither is there, and the app says "unknown".
+ */
+const commitSha = (): string => {
+  const fromCi = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
+  if (fromCi) return fromCi;
+  try {
+    return execSync('git rev-parse HEAD', {
+      cwd: __dirname,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+      .toString()
+      .trim();
+  } catch {
+    return '';
+  }
+};
+
 export default defineConfig({
   plugins: [
     TanStackRouterVite({ target: 'react', autoCodeSplitting: true }),
@@ -36,6 +57,10 @@ export default defineConfig({
     ),
     'import.meta.env.VITE_VERCEL_GIT_PULL_REQUEST_ID': JSON.stringify(
       process.env.VERCEL_GIT_PULL_REQUEST_ID,
+    ),
+    'import.meta.env.VITE_APP_COMMIT_SHA': JSON.stringify(commitSha()),
+    'import.meta.env.VITE_APP_BUILD_TIME': JSON.stringify(
+      new Date().toISOString(),
     ),
   },
   resolve: {
