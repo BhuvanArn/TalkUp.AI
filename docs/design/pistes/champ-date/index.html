@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Un vrai champ de date, au format de la langue</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-15. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups: the date field at its real sizes (card menu 224 px, CV form 320 px, event modal 168 px). ---- */
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        padding: 24px;
+      }
+      .state {
+        flex: 0 1 340px;
+        min-width: 0;
+        margin: 0;
+      }
+      .state > figcaption {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text-weak);
+      }
+      .m-box {
+        padding: 16px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+      }
+      .m-label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: var(--font-size-label-m);
+        color: var(--color-text-weak);
+      }
+      .m-field {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 48px;
+        padding: 0 8px 0 16px;
+        font-size: var(--font-size-body-m);
+        font-variant-numeric: tabular-nums;
+        color: var(--color-text);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+      }
+      .m-field.is-focus {
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 2px var(--color-accent);
+      }
+      .m-field.is-error {
+        border-color: var(--color-error);
+      }
+      .m-field .ph {
+        color: var(--color-text-weakest);
+      }
+      .m-field .caret {
+        display: inline-block;
+        width: 1px;
+        height: 18px;
+        margin-left: 1px;
+        background: var(--color-text);
+        vertical-align: middle;
+      }
+      .m-icon-btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        color: var(--color-icon);
+        border-radius: var(--radius-button);
+      }
+      .m-icon-btn.is-on {
+        color: var(--color-accent-hover);
+        background: var(--color-accent-weak);
+      }
+      .m-icon-btn svg,
+      .m-trigger svg {
+        width: 16px;
+        height: 16px;
+      }
+      .m-trigger {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 12px 0 16px;
+        font-size: var(--font-size-body-m);
+        color: var(--color-text);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+      }
+      .m-trigger .end {
+        margin-left: auto;
+        color: var(--color-icon);
+      }
+      .m-seg {
+        padding: 2px 3px;
+        border-radius: 4px;
+      }
+      .m-seg.is-on {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+      }
+      .m-seg.is-ph {
+        color: var(--color-text-weakest);
+      }
+      .m-pop {
+        width: 296px;
+        max-width: 100%;
+        margin-top: 4px;
+        padding: 12px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-card);
+      }
+      .m-cal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: var(--font-size-label-m);
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .m-cal {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        text-align: center;
+        font-size: var(--font-size-body-m);
+        font-variant-numeric: tabular-nums;
+      }
+      .m-cal .wd {
+        font-size: var(--font-size-body-s);
+        color: var(--color-text-weaker);
+        padding-bottom: 4px;
+      }
+      .m-cal .d {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        color: var(--color-text);
+        border-radius: var(--radius-button);
+      }
+      .m-cal .d.out {
+        color: var(--color-text-weakest);
+      }
+      .m-cal .d.today {
+        box-shadow: inset 0 0 0 1px var(--color-accent);
+        font-weight: 600;
+      }
+      .m-cal .d.sel {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        font-weight: 600;
+      }
+      .m-cal .d.focus {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 1px;
+      }
+      .m-pop-foot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--color-border);
+      }
+      .m-small-field {
+        width: 120px;
+        height: 36px;
+        padding: 0 8px;
+        display: flex;
+        align-items: center;
+        font-size: var(--font-size-body-m);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+      }
+      .m-btn {
+        height: 32px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        font-family: var(--font-display);
+        font-size: var(--font-size-button-s);
+        border-radius: var(--radius-button);
+        border: 1px solid var(--color-border);
+        color: var(--color-text);
+      }
+      .m-btn.primary {
+        margin-left: auto;
+        color: var(--color-on-accent);
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+      }
+      .m-hint {
+        margin: 8px 0 0;
+        font-size: var(--font-size-body-s);
+        color: var(--color-text-weaker);
+      }
+      .m-error {
+        display: flex;
+        gap: 8px;
+        margin: 8px 0 0;
+        font-size: var(--font-size-body-s);
+        color: var(--color-error);
+      }
+      .m-sr {
+        margin: 8px 0 0;
+        font-size: 12px;
+        color: var(--color-text-weaker);
+      }
+      .keytable {
+        width: calc(100% - 48px);
+        margin: 0 24px 24px;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .keytable th,
+      .keytable td {
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+        border-top: 1px solid var(--color-border);
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Un vrai champ de date, au format de la langue</h1>
+        <p class="meta">Pistes de design du 2026-12-15</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> Operate, cinq champs date : analyse de CV, menu d’une carte de candidature, bouton « ajouter une date » du tableau, pastille d’entretien du parcours, début et fin d’un événement de l’agenda (issue 280).</p>
+        <p><strong>Utilisateur :</strong> une candidate (Camille, entretien chez Doctolib le 12 janvier 2027) qui note une date au clavier sur ordinateur, ou au doigt sur téléphone.</p>
+        <p><strong>Tâche principale :</strong> saisir ou choisir un jour juste, dans le format de sa langue, sans qu’une saisie à moitié faite ne soit enregistrée.</p>
+        <p><strong>Le concept, remis en question :</strong> le champ natif du navigateur suit la langue du navigateur, pas celle de TalkUp (capture EN ci-dessous : 12/01/2027 pour le 12 janvier), et l’année se tape chiffre par chiffre (0002, 0020, 0202…), d’où les 19xx corrigés en urgence par la PR 277 ; faut-il un champ à taper, un bouton qui ouvre un calendrier, ou un champ segmenté ?</p>
+        <p><strong>Registre Figma :</strong> aucun élément du backlog ; à 390 px les écrans dépendent encore de M1 (barre latérale).</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-carte-light-1440-fr.png" alt="Tableau des candidatures, menu de la carte Doctolib ouvert avec le champ date natif, thème clair" />
+          <figcaption>Aujourd’hui, clair, 1440 px (FR) : champ natif dans le menu de la carte</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-carte-dark-1440-en.png" alt="Le même menu en anglais, thème sombre, la date affichée 12/01/2027" />
+          <figcaption>Aujourd’hui, sombre, 1440 px (EN) : « 12/01/2027 » en anglais, alors qu’on attend 01/12/2027</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-agenda-light-1440-fr.png" alt="Fenêtre Créer un événement avec deux champs date natifs" />
+          <figcaption>Aujourd’hui, clair, 1440 px : début et fin de l’événement</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-agenda-dark-390-fr.png" alt="La même fenêtre à 390 px, thème sombre" />
+          <figcaption>Aujourd’hui, sombre, 390 px (FR) : fenêtre décalée par la barre latérale (M1)</figcaption>
+        </figure>
+      </section>
+
+      <div class="pistes">
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : un champ à taper, un bouton calendrier</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Un champ texte qui montre et attend le format de la langue (JJ/MM/AAAA, MM/DD/YYYY), et un bouton qui ouvre un calendrier pour qui préfère cliquer.</dd></div>
+              <div><dt>Idée forte</dt><dd>Rien n’est enregistré tant que la date n’est pas complète et plausible : les barres obliques se placent seules, l’année compte ses quatre chiffres avant de compter.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/">WAI-ARIA APG, Date Picker Dialog</a> : champ texte + bouton, grille aux flèches, Échap ; repris tel quel.</li>
+                <li><a href="https://mui.com/x/react-date-pickers/date-picker/">MUI DatePicker</a> (champ + icône) : on retient le format selon la langue ; on laisse les segments et les années en liste.</li>
+                <li>Liv-web, <code>DateField</code> : masque <code>jj/mm/aaaa</code>, année à quatre chiffres obligatoire, grille à focus mobile ; on reprend le masque et la grille, on laisse le bouton Appliquer.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Jakob (le champ texte + icône de Doctolib, de la SNCF, de Gmail) et Postel (on accepte « 1/8/2027 » et « 01082027 », on rend toujours « 01/08/2027 »).</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Champ 48 px (formulaire CV) ou 32 px (menu de carte) ; bouton calendrier 32 × 32 dans le champ ; cellules du calendrier 36 px, texte 14 px.</li>
+                <li>Jour choisi : accent plein + texte on-accent (4,93:1 clair, 8,37:1 sombre) ; aujourd’hui : contour accent 1 px et gras, jamais un fond.</li>
+                <li>Erreur sous le champ, icône + texte (5,32:1 clair) : « Saisissez une année entre 1900 et 2100. », liée par aria-describedby, aria-invalid sur le champ.</li>
+                <li>Bord du champ border-input 3,16:1 clair, 3,4:1 sombre ; bord du panneau border-strong, sans ombre (lisible en sombre).</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Une grille maison à maintenir (focus, annonces) ; sur téléphone, pas la roue native de l’appareil.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun élément du backlog ; tokens existants, aucune nouvelle valeur.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="states">
+              <figure class="state">
+                <figcaption><span data-lang="fr">1. On tape « 0108202 » : barres placées, année incomplète</span><span data-lang="en">1. Typing “0801202”: slashes placed, year incomplete</span></figcaption>
+                <div class="m-box">
+                  <span class="m-label"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span>
+                  <div class="m-field is-focus"><span><span data-lang="fr">01/08/2<span class="caret"></span><span class="ph">AAA</span></span><span data-lang="en">08/01/2<span class="caret"></span><span class="ph">YYY</span></span></span><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></span></div>
+                  <p class="m-hint"><span data-lang="fr">Rien n’est enregistré : l’année n’a qu’un chiffre.</span><span data-lang="en">Nothing is saved yet: the year has one digit.</span></p>
+                </div>
+              </figure>
+              <figure class="state">
+                <figcaption><span data-lang="fr">2. Calendrier ouvert, focus sur le 12</span><span data-lang="en">2. Calendar open, focus on the 12th</span></figcaption>
+                <div class="m-box">
+                  <span class="m-label"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span>
+                  <div class="m-field"><span><span data-lang="fr">12/01/2027</span><span data-lang="en">01/12/2027</span></span><span class="m-icon-btn is-on"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></span></div>
+                  <div class="m-pop"><div data-lang="fr"><div class="m-cal-head"><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span><span>janvier 2027</span><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div><div class="m-cal"><span class="wd">lu</span><span class="wd">ma</span><span class="wd">me</span><span class="wd">je</span><span class="wd">ve</span><span class="wd">sa</span><span class="wd">di</span><span class="d out" aria-hidden="true">28</span><span class="d out" aria-hidden="true">29</span><span class="d out" aria-hidden="true">30</span><span class="d out" aria-hidden="true">31</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d">8</span><span class="d">9</span><span class="d">10</span><span class="d">11</span><span class="d sel focus">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span></div></div><div data-lang="en"><div class="m-cal-head"><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span><span>January 2027</span><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div><div class="m-cal"><span class="wd">Su</span><span class="wd">Mo</span><span class="wd">Tu</span><span class="wd">We</span><span class="wd">Th</span><span class="wd">Fr</span><span class="wd">Sa</span><span class="d out" aria-hidden="true">27</span><span class="d out" aria-hidden="true">28</span><span class="d out" aria-hidden="true">29</span><span class="d out" aria-hidden="true">30</span><span class="d out" aria-hidden="true">31</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d">8</span><span class="d">9</span><span class="d">10</span><span class="d">11</span><span class="d sel focus">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d out" aria-hidden="true">1</span><span class="d out" aria-hidden="true">2</span><span class="d out" aria-hidden="true">3</span><span class="d out" aria-hidden="true">4</span><span class="d out" aria-hidden="true">5</span><span class="d out" aria-hidden="true">6</span></div></div></div>
+                </div>
+              </figure>
+              <figure class="state">
+                <figcaption><span data-lang="fr">3. Année hors bornes : erreur, rien n’est enregistré</span><span data-lang="en">3. Year out of range: error, nothing saved</span></figcaption>
+                <div class="m-box">
+                  <span class="m-label"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span>
+                  <div class="m-field is-error"><span><span data-lang="fr">12/01/1027</span><span data-lang="en">01/12/1027</span></span><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></span></div>
+                  <p class="m-error"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 6.5v3.5M8 11.5v.5" stroke="currentColor" stroke-width="1.3"/></svg><span><span data-lang="fr">Saisissez une année entre 1900 et 2100.</span><span data-lang="en">Enter a year between 1900 and 2100.</span></span></p>
+                </div>
+              </figure>
+            </div>
+            <table class="keytable">
+              <caption class="visually-hidden">Clavier, piste A</caption>
+              <thead><tr><th scope="col">Action</th><th scope="col">Piste A</th></tr></thead>
+              <tbody>
+                <tr><td>Taper</td><td>Chiffres seulement, barres placées seules ; enregistré dès que la date est complète et valide, jamais avant.</td></tr>
+                <tr><td>Quitter le champ</td><td>Date à moitié tapée : retour à la date enregistrée (comme la PR 277) ; date complète mais impossible : elle reste, avec l’erreur.</td></tr>
+                <tr><td>Bouton calendrier, Alt+↓</td><td>Ouvre le calendrier sur la date du champ, le focus sur ce jour ; flèches = jour / semaine, PgPréc / PgSuiv = mois, Maj+PgPréc / PgSuiv = année, Début / Fin = semaine.</td></tr>
+                <tr><td>Entrée, Espace</td><td>Choisit le jour, ferme, rend le focus au champ.</td></tr>
+                <tr><td>Échap, clic dehors</td><td>Ferme le calendrier sans rien changer ; le menu ou la fenêtre autour reste ouvert.</td></tr>
+                <tr><td>Pastille, bouton « ajouter »</td><td>Pas de place pour un champ : ils ouvrent le même panneau, champ à taper au-dessus de la grille.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : un bouton qui ouvre un panneau</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Le champ devient un bouton qui affiche la date en toutes lettres ; on choisit ou on tape la date dans un panneau, et on valide.</dd></div>
+              <div><dt>Idée forte</dt><dd>« 12 janv. 2027 » plutôt que des chiffres : impossible de confondre jour et mois, dans aucune langue.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li>Liv-web, <code>DateField</code> : bouton + panneau (grille, champ jj/mm/aaaa, Effacer, Appliquer) ; repris en entier.</li>
+                <li><a href="https://calendar.google.com">Google Agenda</a>, date d’un événement : texte en toutes lettres, calendrier au clic ; on laisse la saisie directe dans le libellé.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Reconnaissance plutôt que rappel (le mois écrit) ; mais deux étapes de plus pour qui tape (ouvrir, valider).</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Bouton 48 px, panneau 296 px : grille 7 × 36 px, champ 120 px, boutons 32 px ; Appliquer primary + on-accent 8,1:1 clair.</li>
+                <li>Nom du bouton : libellé + date (« Date d’entretien, 12 janv. 2027 »).</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Plus lent au clavier (Entrée, Tab jusqu’au champ, taper, Entrée) ; le panneau ne tient pas dans le menu de la carte (224 px) sans déborder.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="states">
+              <figure class="state">
+                <figcaption><span data-lang="fr">1. Fermé : la date en toutes lettres</span><span data-lang="en">1. Closed: the date in words</span></figcaption>
+                <div class="m-box">
+                  <span class="m-label"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span>
+                  <div class="m-trigger"><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></span><span><span data-lang="fr">12 janv. 2027</span><span data-lang="en">Jan 12, 2027</span></span><span class="end"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div>
+                </div>
+              </figure>
+              <figure class="state">
+                <figcaption><span data-lang="fr">2. Ouvert : grille, saisie, Effacer, Appliquer</span><span data-lang="en">2. Open: grid, typing, Clear, Apply</span></figcaption>
+                <div class="m-box">
+                  <span class="m-label"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span>
+                  <div class="m-trigger"><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></span><span><span data-lang="fr">12 janv. 2027</span><span data-lang="en">Jan 12, 2027</span></span><span class="end"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div>
+                  <div class="m-pop"><div data-lang="fr"><div class="m-cal-head"><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span><span>janvier 2027</span><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div><div class="m-cal"><span class="wd">lu</span><span class="wd">ma</span><span class="wd">me</span><span class="wd">je</span><span class="wd">ve</span><span class="wd">sa</span><span class="wd">di</span><span class="d out" aria-hidden="true">28</span><span class="d out" aria-hidden="true">29</span><span class="d out" aria-hidden="true">30</span><span class="d out" aria-hidden="true">31</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d">8</span><span class="d">9</span><span class="d">10</span><span class="d">11</span><span class="d sel focus">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span></div></div><div data-lang="en"><div class="m-cal-head"><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span><span>January 2027</span><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></div><div class="m-cal"><span class="wd">Su</span><span class="wd">Mo</span><span class="wd">Tu</span><span class="wd">We</span><span class="wd">Th</span><span class="wd">Fr</span><span class="wd">Sa</span><span class="d out" aria-hidden="true">27</span><span class="d out" aria-hidden="true">28</span><span class="d out" aria-hidden="true">29</span><span class="d out" aria-hidden="true">30</span><span class="d out" aria-hidden="true">31</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d">8</span><span class="d">9</span><span class="d">10</span><span class="d">11</span><span class="d sel focus">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d">19</span><span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span><span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d out" aria-hidden="true">1</span><span class="d out" aria-hidden="true">2</span><span class="d out" aria-hidden="true">3</span><span class="d out" aria-hidden="true">4</span><span class="d out" aria-hidden="true">5</span><span class="d out" aria-hidden="true">6</span></div></div>
+                    <div class="m-pop-foot"><span class="m-small-field"><span data-lang="fr">12/01/2027</span><span data-lang="en">01/12/2027</span></span><span class="m-btn"><span data-lang="fr">Effacer</span><span data-lang="en">Clear</span></span><span class="m-btn primary"><span data-lang="fr">Appliquer</span><span data-lang="en">Apply</span></span></div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : un champ segmenté jour, mois, année</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Trois segments réglables, dans l’ordre de la langue, comme le champ natif mais à nous : ↑ ↓ changent la valeur, l’année reste vide tant qu’elle n’a pas ses quatre chiffres.</dd></div>
+              <div><dt>Idée forte</dt><dd>Chaque segment est un compteur : impossible de taper un 13e mois ou un 32 du mois.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li><a href="https://react-spectrum.adobe.com/react-aria/DateField.html">React Aria DateField</a> : segments role="spinbutton", ordre selon la langue ; on retient l’ordre, on laisse la dépendance (non installée).</li>
+                <li><a href="https://developer.apple.com/design/human-interface-guidelines/pickers">Apple HIG, date pickers</a> (macOS) : segments + calendrier compact.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Prévention des erreurs (Nielsen n° 5) ; mais Jakob joue contre : coller « 12/01/2027 » ou effacer d’un coup ne marche pas comme dans un champ texte.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Segment focalisé : accent plein + on-accent 4,93:1 clair ; segments vides en text-weakest 4,53:1.</li>
+                <li>Lecteur d’écran : « Jour, 12, compteur, 1 à 31 » ; trois arrêts Tab au lieu d’un.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Le plus de code (trois compteurs, saisie, collage, effacement) et un rendu lecteur d’écran inégal (VoiceOver lit mal les compteurs en chaîne).</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="states">
+              <figure class="state">
+                <figcaption><span data-lang="fr">1. Année en cours de saisie : « 2 », rien n’est enregistré</span><span data-lang="en">1. Year being typed: “2”, nothing saved</span></figcaption>
+                <div class="m-box">
+                  <span class="m-label"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span>
+                  <div class="m-field is-focus"><span data-lang="fr"><span class="m-seg">12</span>/<span class="m-seg">01</span>/<span class="m-seg is-on">2<span class="caret"></span></span><span class="m-seg is-ph">aaa</span></span><span data-lang="en"><span class="m-seg">01</span>/<span class="m-seg">12</span>/<span class="m-seg is-on">2<span class="caret"></span></span><span class="m-seg is-ph">yyy</span></span><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></span></div>
+                </div>
+              </figure>
+              <figure class="state">
+                <figcaption><span data-lang="fr">2. Mois focalisé : ↑ passe à février</span><span data-lang="en">2. Month focused: ↑ moves to February</span></figcaption>
+                <div class="m-box">
+                  <span class="m-label"><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span>
+                  <div class="m-field is-focus"><span data-lang="fr"><span class="m-seg">12</span>/<span class="m-seg is-on">01</span>/<span class="m-seg">2027</span></span><span data-lang="en"><span class="m-seg is-on">01</span>/<span class="m-seg">12</span>/<span class="m-seg">2027</span></span><span class="m-icon-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5" fill="none" stroke="currentColor"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor"/></svg></span></div>
+                  <p class="m-sr"><span data-lang="fr">NVDA : <q>Mois, 1, compteur, 1 à 12</q></span><span data-lang="en">NVDA: <q lang="en">Month, 1, spin button, 1 to 12</q></span></p>
+                </div>
+              </figure>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste A : un seul champ texte, le plus facile à comprendre (on tape comme on écrit, on colle, on efface), le plus sûr (rien d’enregistré avant une date complète et plausible) et le plus léger (aucune dépendance, une grille sans bibliothèque). Elle tient aussi dans le menu de la carte, où le panneau de B déborde.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Bornes de l’année : 1900 à 2100 partout ; faut-il interdire une date d’entretien passée ? (aujourd’hui seulement signalée dans l’analyse de CV ; laissé tel quel.)</li>
+          <li>Date complète mais impossible (31/02, année 1027) en quittant le champ : elle reste affichée avec l’erreur, sans être enregistrée ; une date à moitié tapée revient à la date enregistrée (la PR 277).</li>
+        </ul>
+        <h3>Choix de l’équipe</h3>
+        <p>Choix délégué à l’agent par Bhuvan, 2026-12-15 : piste A. Raison : la plus lisible et la plus sûre pour un candidat (un champ, le format de sa langue écrit dedans), accessible selon le modèle APG, sans nouvelle dépendance, et la seule qui tient dans le menu étroit d’une carte. On reprend de Liv-web le masque à quatre chiffres d’année et la grille à focus mobile ; on laisse le bouton Appliquer et le panneau en deux étapes.</p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>
