@@ -71,7 +71,8 @@ export class ApplicationsController {
             offer: {
               type: "string",
               format: "binary",
-              description: "Job offer PDF (multipart only), instead of url or offerText",
+              description:
+                "Job offer PDF (multipart only), instead of url or offerText",
             },
             cv: {
               type: "string",
