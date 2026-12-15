@@ -9,10 +9,12 @@ import type {
 import { applicationName, applicationSubtitle } from '@/utils/applicationName';
 import { dateInputToIso, isoToDateInput } from '@/utils/time';
 import { useDraggable } from '@dnd-kit/core';
+import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** `app` translation keys of the status labels, in board order. */
@@ -54,6 +56,38 @@ const DragIcon = iconMap.applications;
 const ChevronIcon = iconMap['caret-down'];
 const TrashIcon = iconMap.delete;
 
+/** Parts of the card that keep their own press: the menu (its trigger, items
+ * and date field), the training link, the delete modal. */
+const OWN_PRESS_SELECTOR =
+  'button, a, input, select, textarea, label, [role="menu"], [data-no-card-drag]';
+
+/**
+ * The whole card is the pointer drag surface (issue 284), so the sensors' press
+ * listeners sit on the card and skip presses that start on a part with its own
+ * press, or outside the card's DOM (a portal, whose events bubble through
+ * React). Keyboard listeners pass through: dnd-kit only starts a keyboard drag
+ * from the activator node (the focusable header).
+ */
+const pressFromCardBody = (
+  listeners: DraggableSyntheticListeners,
+): DraggableSyntheticListeners =>
+  listeners &&
+  Object.fromEntries(
+    Object.entries(listeners).map(([name, handler]) => [
+      name,
+      name === 'onKeyDown'
+        ? handler
+        : (event: SyntheticEvent<HTMLElement>) => {
+            const card = event.currentTarget;
+            const target = event.target;
+            if (!(target instanceof Element) || !card.contains(target)) return;
+            const control = target.closest(OWN_PRESS_SELECTOR);
+            if (control && card.contains(control)) return;
+            handler(event);
+          },
+    ]),
+  );
+
 interface ApplicationCardProps {
   application: Application;
   /** True while a status/delete mutation for THIS card is in flight — freezes
@@ -72,7 +106,8 @@ interface ApplicationCardProps {
 
 /**
  * Kanban card for one job application. A clearly bounded header (company + role)
- * is the drag handle between status columns; below it sit the applied date, an
+ * is the keyboard drag handle; a pointer drags the whole card, past a small
+ * threshold so a click stays a click. Below it sit the applied date, an
  * interview-date row, the training link, and a ▾ menu (status fallback, set
  * interview date, delete with inline confirm).
  */
@@ -92,11 +127,17 @@ export const ApplicationCard = ({
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: application.applicationId,
-      disabled: isPending,
-    });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: application.applicationId,
+    disabled: isPending,
+  });
 
   const style = transform
     ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
@@ -147,17 +188,23 @@ export const ApplicationCard = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`bg-surface-card border-border rounded-card border p-3 ${
-        isDragging ? 'z-10 opacity-80 shadow-lg' : ''
-      } ${isPending ? 'opacity-60' : ''}`}
+      {...pressFromCardBody(listeners)}
+      data-testid="application-card"
+      className={`bg-surface-card border-border group rounded-card border p-3 transition-colors ${
+        isPending
+          ? 'opacity-60'
+          : isDragging
+            ? 'z-10 cursor-grabbing border-border-strong shadow-lg'
+            : 'hover:border-border-strong cursor-grab active:cursor-grabbing'
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
-        {/* Bounded, grab-cursor header = the drag handle. The raised surface and
-            border make it obvious this block is what you pick up and move. */}
+        {/* Bounded header: the keyboard handle (Space or Enter picks the card
+            up). The pointer drags the whole card; see pressFromCardBody. */}
         <div
-          {...listeners}
+          ref={setActivatorNodeRef}
           {...attributes}
-          className="bg-surface-raised border-border hover:border-border-strong group flex min-w-6 flex-1 cursor-grab items-center gap-2.5 rounded-lg border p-2 transition-colors active:cursor-grabbing focus-ring"
+          className="bg-surface-raised border-border flex min-w-6 flex-1 items-center gap-2.5 rounded-lg border p-2 focus-ring"
         >
           <span
             aria-hidden="true"
@@ -299,26 +346,30 @@ export const ApplicationCard = ({
         </div>
       </div>
 
-      <ConfirmModal
-        isOpen={isDeleteModalOpen}
-        title={t('applications.deleteModal.title')}
-        message={
-          applicationName(application)
-            ? t('applications.deleteModal.message', {
-                company: applicationName(application),
-              })
-            : t('applications.deleteModal.messageUnnamed')
-        }
-        confirmLabel={t('common:actions.delete')}
-        cancelLabel={t('common:actions.cancel')}
-        confirmColor="error"
-        icon="trash"
-        onConfirm={() => {
-          onDelete(application.applicationId);
-          setIsDeleteModalOpen(false);
-        }}
-        onCancel={() => setIsDeleteModalOpen(false)}
-      />
+      {/* The delete modal renders inside the card (no portal): it keeps its
+          own cursor and never starts a drag. */}
+      <div className="contents cursor-auto" data-no-card-drag>
+        <ConfirmModal
+          isOpen={isDeleteModalOpen}
+          title={t('applications.deleteModal.title')}
+          message={
+            applicationName(application)
+              ? t('applications.deleteModal.message', {
+                  company: applicationName(application),
+                })
+              : t('applications.deleteModal.messageUnnamed')
+          }
+          confirmLabel={t('common:actions.delete')}
+          cancelLabel={t('common:actions.cancel')}
+          confirmColor="error"
+          icon="trash"
+          onConfirm={() => {
+            onDelete(application.applicationId);
+            setIsDeleteModalOpen(false);
+          }}
+          onCancel={() => setIsDeleteModalOpen(false)}
+        />
+      </div>
 
       {/* Interview status: an explicit scheduled/not-scheduled line, most useful
           in the Interview column but shown whenever a date is set. */}
