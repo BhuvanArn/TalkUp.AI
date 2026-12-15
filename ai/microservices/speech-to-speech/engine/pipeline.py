@@ -122,12 +122,25 @@ class STSResult:
 	"motivation", "questions", "closing"). It is omitted when unknown, and never
 	goes back within an interview. A service restart loses the flow, so the
 	phase inferred afterwards may be earlier than the last one sent.
+
+	`ignored` marks audio or a session_start received after the interview ended:
+	nothing was done with it.
 	"""
 	transcription: str
 	ai_response: str
 	audio_chunks: list[bytes]
 	simulation_complete: bool = False
 	phase: str | None = None
+	ignored: bool = False
+
+
+def _has_ended(interview_id: str | None) -> bool:
+	return bool(interview_id) and InterviewFlowStore.is_ended(interview_id)
+
+
+def _ignored_result() -> STSResult:
+	return STSResult(transcription="", ai_response="", audio_chunks=[], ignored=True)
+
 
 def process_sts_request(
 	models: STSModels,
@@ -137,6 +150,9 @@ def process_sts_request(
 	"""
 	Processes a Speech-to-Speech request by transcribing the input audio, generating an AI response, and synthesizing the response into audio chunks.
 	"""
+	if _has_ended(interview_id):
+		return _ignored_result()
+
 	audio_np = decode_audio_to_float32(audio_bytes)
 	segments, _info = models.whisper_model.transcribe(
 		audio_np,
@@ -170,6 +186,10 @@ def process_sts_request(
 		if not _should_drop_segment(segment)
 	]
 	user_text = re.sub(r"\s+", " ", " ".join(kept)).strip()
+
+	# The interview may have ended during the transcription.
+	if _has_ended(interview_id):
+		return _ignored_result()
 
 	persona_id, voice_id = _persona_binding(interview_id)
 	# Noise must not create a flow, e.g. after the interview ended.
@@ -222,14 +242,16 @@ def process_sts_request(
 			generate_ai_response(models, messages),
 			persona_id,
 		)
+	# Or during the reply: skip the speech synthesis and the history.
+	if _has_ended(interview_id):
+		return _ignored_result()
 	audio_chunks = list(synthesize_tts_chunks(models, ai_response, voice_id))
 
 	simulation_complete = False
 	if interview_id and ai_response:
 		if farewell_sent:
 			simulation_complete = True
-			if flow:
-				InterviewFlowStore.clear(interview_id)
+			InterviewFlowStore.end(interview_id)
 		elif flow and farewell_due:
 			flow.farewell_sent = True
 		# Only an answered turn counts: the time-based farewell needs a closing
@@ -260,6 +282,8 @@ def generate_opening_greeting(
 	"""Generate the proactive opening greeting when a session starts."""
 	if not interview_id:
 		return STSResult(transcription="", ai_response="", audio_chunks=[])
+	if _has_ended(interview_id):
+		return _ignored_result()
 
 	# A reconnect (or restored session) re-sends session_start while the
 	# interview is already under way. Once the candidate has spoken at least

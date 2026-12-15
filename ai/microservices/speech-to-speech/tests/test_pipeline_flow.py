@@ -166,21 +166,31 @@ def test_noise_after_the_interview_creates_no_flow(pipeline, heard: str) -> None
 	assert InterviewFlowStore.peek(INTERVIEW_ID) is None
 
 
-def test_phase_is_sent_in_the_sts_result(monkeypatch: pytest.MonkeyPatch, pipeline) -> None:
-	for name in ("engine.stsProcess", "engine.queueService"):
+@pytest.fixture
+def sts_process(monkeypatch: pytest.MonkeyPatch, pipeline):
+	names = ("engine.stsProcess", "engine.queueService")
+	for name in names:
 		monkeypatch.delitem(sys.modules, name, raising=False)
-	sts_process = importlib.import_module("engine.stsProcess")
-	result = pipeline.STSResult(
-		transcription="Bonjour",
-		ai_response="Bonjour !",
-		audio_chunks=[],
-		phase="skills",
-	)
+	yield importlib.import_module("engine.stsProcess")
+	for name in names:
+		sys.modules.pop(name, None)
+
+
+def _reply_to_turn(
+	monkeypatch: pytest.MonkeyPatch,
+	sts_process,
+	result,
+	audio: bytes | None = None,
+	request_id: int | None = None,
+	interview_id: str | None = None,
+) -> tuple[list[dict], list[bytes]]:
+	"""Messages sent for one turn, and the audio that reached the queue."""
+	submitted: list[bytes] = []
+	sent: list[dict] = []
 
 	async def submit(audio_bytes: bytes, interview_id: str | None = None):
+		submitted.append(audio_bytes)
 		return result
-
-	sent: list[dict] = []
 
 	async def send_text(text: str) -> None:
 		sent.append(json.loads(text))
@@ -189,14 +199,176 @@ def test_phase_is_sent_in_the_sts_result(monkeypatch: pytest.MonkeyPatch, pipeli
 		await sts_process._process_stream_and_reply(
 			SimpleNamespace(send_text=send_text),
 			asyncio.Lock(),
-			bytes(sts_process.MIN_AUDIO_BYTES),
+			bytes(sts_process.MIN_AUDIO_BYTES) if audio is None else audio,
+			request_id,
+			interview_id,
 		)
 
 	monkeypatch.setattr(sts_process.queue_service, "submit", submit)
-	try:
-		asyncio.run(reply())
-	finally:
-		for name in ("engine.stsProcess", "engine.queueService"):
-			sys.modules.pop(name, None)
+	asyncio.run(reply())
+	return sent, submitted
+
+
+def test_phase_is_sent_in_the_sts_result(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	result = pipeline.STSResult(
+		transcription="Bonjour",
+		ai_response="Bonjour !",
+		audio_chunks=[],
+		phase="skills",
+	)
+
+	sent, _ = _reply_to_turn(monkeypatch, sts_process, result)
 
 	assert [message.get("phase") for message in sent] == ["skills"]
+
+
+def _forbid_models(monkeypatch: pytest.MonkeyPatch, pipeline) -> None:
+	def fail(*args, **kwargs):
+		raise AssertionError("no model work after the end of the interview")
+
+	for name in (
+		"decode_audio_to_float32",
+		"generate_ai_response",
+		"synthesize_tts_chunks",
+		"append_session_history",
+		"append_assistant_turn",
+	):
+		monkeypatch.setattr(pipeline, name, fail)
+
+
+def _assert_ignored(result) -> None:
+	assert result.ignored is True
+	assert result.ai_response == ""
+	assert result.audio_chunks == []
+	assert result.phase is None
+	assert result.simulation_complete is False
+	assert InterviewFlowStore.peek(INTERVIEW_ID) is None
+
+
+def test_late_turn_after_the_farewell_is_ignored(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	flow = InterviewFlowStore.get(INTERVIEW_ID)
+	flow.farewell_sent = True
+	_use_history(monkeypatch, pipeline, [{"role": "user", "content": ANSWER}])
+	monkeypatch.setattr(pipeline, "append_session_history", lambda *turn: None)
+
+	last = pipeline.process_sts_request(_models(ANSWER), b"audio", INTERVIEW_ID)
+	assert last.simulation_complete is True
+	assert last.ignored is False
+
+	_forbid_models(monkeypatch, pipeline)
+	_assert_ignored(pipeline.process_sts_request(_models(ANSWER), b"audio", INTERVIEW_ID))
+	_assert_ignored(pipeline.generate_opening_greeting(SimpleNamespace(), INTERVIEW_ID))
+
+
+def test_end_during_the_transcription_drops_the_turn(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_forbid_models(monkeypatch, pipeline)
+	monkeypatch.setattr(pipeline, "decode_audio_to_float32", lambda data: data)
+	models = _models(ANSWER)
+	transcribe = models.whisper_model.transcribe
+
+	def transcribe_then_end(audio, **options):
+		InterviewFlowStore.end(INTERVIEW_ID)
+		return transcribe(audio, **options)
+
+	models.whisper_model.transcribe = transcribe_then_end
+
+	_assert_ignored(pipeline.process_sts_request(models, b"audio", INTERVIEW_ID))
+
+
+def test_end_during_the_reply_drops_the_turn(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_forbid_models(monkeypatch, pipeline)
+	monkeypatch.setattr(pipeline, "decode_audio_to_float32", lambda data: data)
+	_use_history(monkeypatch, pipeline, [])
+
+	def reply_then_end(models, messages):
+		InterviewFlowStore.end(INTERVIEW_ID)
+		return "Tres bien."
+
+	monkeypatch.setattr(pipeline, "generate_ai_response", reply_then_end)
+
+	_assert_ignored(pipeline.process_sts_request(_models(ANSWER), b"audio", INTERVIEW_ID))
+
+
+SILENT_REPLY = {
+	"type": "sts_result",
+	"transcription": "",
+	"response": "",
+	"audio_chunks": [],
+	"request_id": 7,
+}
+
+
+@pytest.mark.parametrize("audio", [b"", None], ids=["too_short", "full"])
+def test_late_audio_gets_a_silent_reply_without_queueing(
+	monkeypatch: pytest.MonkeyPatch, sts_process, audio: bytes | None
+) -> None:
+	InterviewFlowStore.end(INTERVIEW_ID)
+
+	sent, submitted = _reply_to_turn(
+		monkeypatch, sts_process, None, audio, 7, INTERVIEW_ID
+	)
+
+	assert sent == [SILENT_REPLY]
+	assert submitted == []
+
+
+def test_turn_ignored_by_the_pipeline_gets_a_silent_reply(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	result = pipeline.STSResult(
+		transcription="", ai_response="", audio_chunks=[], ignored=True
+	)
+
+	sent, _ = _reply_to_turn(
+		monkeypatch, sts_process, result, None, 7, INTERVIEW_ID
+	)
+
+	assert sent == [SILENT_REPLY]
+
+
+def test_session_end_marks_the_interview_as_ended(
+	monkeypatch: pytest.MonkeyPatch, sts_process
+) -> None:
+	incoming = [
+		{
+			"type": "websocket.receive",
+			"text": json.dumps({"type": "session_end", "interview_id": INTERVIEW_ID}),
+		},
+	]
+	sent: list[dict] = []
+
+	async def authenticate(websocket):
+		return True, None
+
+	async def accept() -> None:
+		pass
+
+	async def receive():
+		if incoming:
+			return incoming.pop()
+		raise RuntimeError("closed")
+
+	async def send_text(text: str) -> None:
+		sent.append(json.loads(text))
+
+	monkeypatch.setattr(sts_process, "authenticate_websocket", authenticate)
+	monkeypatch.setattr(sts_process, "finalize_session", lambda interview_id: None)
+	InterviewFlowStore.get(INTERVIEW_ID)
+
+	asyncio.run(
+		sts_process.websocket_endpoint(
+			SimpleNamespace(accept=accept, receive=receive, send_text=send_text)
+		)
+	)
+
+	assert InterviewFlowStore.is_ended(INTERVIEW_ID) is True
+	assert InterviewFlowStore.peek(INTERVIEW_ID) is None
+	assert [message["type"] for message in sent] == ["session_end_ack"]

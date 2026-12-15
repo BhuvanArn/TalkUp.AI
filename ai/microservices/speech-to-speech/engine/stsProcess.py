@@ -41,6 +41,30 @@ async def _ws_send_json(websocket: WebSocket, send_lock: asyncio.Lock, payload: 
 		await websocket.send_text(json.dumps(payload))
 
 
+async def _send_silent_result(
+	websocket: WebSocket,
+	send_lock: asyncio.Lock,
+	request_id: int | None,
+	phase: str | None = None,
+) -> None:
+	"""Answer a request with nothing to say.
+
+	The core waits for a reply to each request_id before sending the next one.
+	"""
+	if request_id is None:
+		return
+	payload: dict = {
+		"type": "sts_result",
+		"transcription": "",
+		"response": "",
+		"audio_chunks": [],
+		"request_id": request_id,
+	}
+	if phase:
+		payload["phase"] = phase
+	await _ws_send_json(websocket, send_lock, payload)
+
+
 async def _handle_simulation_context(
 	websocket: WebSocket,
 	send_lock: asyncio.Lock,
@@ -133,6 +157,10 @@ async def _process_stream_and_reply(
 ) -> None:
 	"""Process one utterance and reply (responses stay in FIFO order per connection)."""
 	try:
+		if interview_id and InterviewFlowStore.is_ended(interview_id):
+			await _send_silent_result(websocket, send_lock, request_id)
+			return
+
 		if len(audio_bytes) < MIN_AUDIO_BYTES:
 			NOTIFIER.send_notification(
 				EnumMcs.MicroservicesNames.STS,
@@ -152,6 +180,9 @@ async def _process_stream_and_reply(
 			return
 
 		result = await queue_service.submit(audio_bytes, interview_id=interview_id)
+		if result.ignored:
+			await _send_silent_result(websocket, send_lock, request_id)
+			return
 
 		# Gate on the AI text, not the audio: a valid reply whose TTS yielded
 		# no chunks must still reach the client (transcript/avatar) as an
@@ -249,17 +280,7 @@ async def _process_session_start_and_reply(
 		)
 
 		if not result.ai_response:
-			if request_id is not None:
-				silent_payload: dict = {
-					"type": "sts_result",
-					"transcription": "",
-					"response": "",
-					"audio_chunks": [],
-					"request_id": request_id,
-				}
-				if result.phase:
-					silent_payload["phase"] = result.phase
-				await _ws_send_json(websocket, send_lock, silent_payload)
+			await _send_silent_result(websocket, send_lock, request_id, result.phase)
 			return
 
 		NOTIFIER.send_notification(
@@ -381,7 +402,7 @@ async def websocket_endpoint(websocket: WebSocket):
 				if payload.get("type") == "session_end":
 					end_interview_id = payload.get("interview_id") or payload.get("stream_id")
 					if isinstance(end_interview_id, str) and end_interview_id.strip():
-						InterviewFlowStore.clear(end_interview_id.strip())
+						InterviewFlowStore.end(end_interview_id.strip())
 						SimulationBriefStore.clear(end_interview_id.strip())
 						asyncio.create_task(
 							asyncio.to_thread(finalize_session, end_interview_id.strip()),

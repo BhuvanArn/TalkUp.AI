@@ -10,6 +10,7 @@ import pytest
 
 from engine.interview_flow import (
 	CLOSING_FROM_SECONDS,
+	ENDED_TTL_SECONDS,
 	FAREWELL_FROM_SECONDS,
 	FAREWELL_FROM_TURN,
 	IDLE_TTL_SECONDS,
@@ -395,3 +396,26 @@ def test_brief_activity_postpones_eviction(
 	clock.now += IDLE_TTL_SECONDS
 	assert SimulationBriefStore.get("int-active") is not None
 	SimulationBriefStore.clear("int-active")
+
+
+def test_ended_interview_stores_no_flow(monkeypatch: pytest.MonkeyPatch) -> None:
+	_fake_clocks(monkeypatch)
+	InterviewFlowStore.clear("int-ended")
+	InterviewFlowStore.get("int-ended")
+
+	InterviewFlowStore.end("int-ended")
+	InterviewFlowStore.get("int-ended")
+
+	assert InterviewFlowStore.is_ended("int-ended") is True
+	assert InterviewFlowStore.peek("int-ended") is None
+	InterviewFlowStore.clear("int-ended")
+
+
+def test_end_of_an_interview_is_forgotten(monkeypatch: pytest.MonkeyPatch) -> None:
+	clock = _fake_clocks(monkeypatch)
+	InterviewFlowStore.end("int-expiry")
+
+	clock.now += ENDED_TTL_SECONDS
+	assert InterviewFlowStore.is_ended("int-expiry") is True
+	clock.now += 1
+	assert InterviewFlowStore.is_ended("int-expiry") is False
