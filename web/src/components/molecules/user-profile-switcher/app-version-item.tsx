@@ -11,7 +11,11 @@ import { useTranslation } from 'react-i18next';
 // How long the line says the version was copied (or could not be).
 const FEEDBACK_MS = 2000;
 
-type CopyState = 'idle' | 'copied' | 'failed';
+// `at` makes every click a new state: a second click while "copied" shows
+// restarts the delay.
+type CopyState = { kind: 'idle' } | { kind: 'copied' | 'failed'; at: number };
+
+const IDLE: CopyState = { kind: 'idle' };
 
 interface AppVersionItemProps {
   /** Injected in tests; the build's version otherwise */
@@ -29,11 +33,11 @@ export const AppVersionItem = ({
 }: AppVersionItemProps) => {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
-  const [state, setState] = useState<CopyState>('idle');
+  const [state, setState] = useState<CopyState>(IDLE);
 
   useEffect(() => {
-    if (state === 'idle') return;
-    const timer = window.setTimeout(() => setState('idle'), FEEDBACK_MS);
+    if (state.kind === 'idle') return;
+    const timer = window.setTimeout(() => setState(IDLE), FEEDBACK_MS);
     return () => window.clearTimeout(timer);
   }, [state]);
 
@@ -50,20 +54,23 @@ export const AppVersionItem = ({
     : t('userMenu.version.label', { commit });
 
   const copy = async () => {
+    // Back to idle first: the live region empties, so a second click is
+    // announced again.
+    setState(IDLE);
     try {
       await navigator.clipboard.writeText(appVersionClipboardText(version));
-      setState('copied');
+      setState({ kind: 'copied', at: Date.now() });
     } catch {
       // Clipboard refused (permissions, insecure context): the SHA stays
       // readable on the line, the tester can still type it.
-      setState('failed');
+      setState({ kind: 'failed', at: Date.now() });
     }
   };
 
   const feedback =
-    state === 'copied'
+    state.kind === 'copied'
       ? t('userMenu.version.copied')
-      : state === 'failed'
+      : state.kind === 'failed'
         ? t('userMenu.version.copyFailed')
         : '';
 
@@ -71,27 +78,26 @@ export const AppVersionItem = ({
     <button
       type="button"
       role="menuitem"
-      title={t('userMenu.version.copy')}
       className="group flex min-h-8 w-full items-center justify-between gap-2 rounded-lg py-1.5 pl-3 pr-2 text-left text-body-s tabular-nums text-text-weakest transition-colors hover:bg-surface-sidebar-hover hover:text-text-weak focus-ring cursor-pointer"
       onClick={copy}
     >
-      <span className="whitespace-nowrap" aria-hidden={state !== 'idle'}>
-        {state === 'idle' ? label : feedback}
+      <span className="whitespace-nowrap" aria-hidden={state.kind !== 'idle'}>
+        {state.kind === 'idle' ? label : feedback}
       </span>
       {/* The action, for assistive tech; the feedback is announced once. */}
       <span className="sr-only">
-        {state === 'idle' && t('userMenu.version.copy')}
+        {state.kind === 'idle' && t('userMenu.version.copy')}
       </span>
       <span aria-live="polite" className="sr-only">
         {feedback}
       </span>
       <Icon
-        icon={state === 'copied' ? 'copied' : 'copy'}
+        icon={state.kind === 'copied' ? 'copied' : 'copy'}
         size="sm"
         color="inherit"
         aria-hidden
         className={
-          state === 'copied'
+          state.kind === 'copied'
             ? 'shrink-0'
             : 'shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100'
         }
