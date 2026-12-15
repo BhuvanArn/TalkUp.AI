@@ -30,6 +30,7 @@ from .word_lists import (
 
 _WORD_RE = re.compile(r"[a-zàâäéèêëïîôùûüçœæ0-9'-]+", re.IGNORECASE)
 _SENTENCE_SPLIT_RE = re.compile(r"[.!?…]+")
+_ELISION_RE = re.compile(r"^(?:qu|[cdjlmnst])'")
 
 
 def _normalize(text: str) -> str:
@@ -189,6 +190,14 @@ def _build_advice(
 	return warnings, advice
 
 
+def _is_listable_keyword(token: str, professional_terms: list[str]) -> bool:
+	"""Whether a matched job keyword is worth showing to the candidate."""
+	word = _ELISION_RE.sub("", token)
+	return not (
+		word.isdigit() or word in REQUIREMENT_STOPWORDS or word in professional_terms
+	)
+
+
 def analyze_turn(
 	transcription: str,
 	job_context: JobContext | None = None,
@@ -213,13 +222,18 @@ def analyze_turn(
 	if job_context and job_context.requirements:
 		req_tokens = set(_tokenize(job_context.requirements))
 		job_keyword_count += sum(1 for t in tokens if t in req_tokens and len(t) > 3)
-		job_keywords.update(
-			t for t in req_tokens if len(t) > 3 and t not in REQUIREMENT_STOPWORDS
-		)
+		job_keywords.update(t for t in req_tokens if len(t) > 3)
 
 	# dict.fromkeys deduplicates while keeping the order of first appearance.
 	professional_terms = list(dict.fromkeys(t for t in tokens if t in PROFESSIONAL_WORDS))
-	job_keyword_terms = list(dict.fromkeys(t for t in tokens if t in job_keywords))
+	# Only the list is filtered: the count and the scores keep every match.
+	job_keyword_terms = list(
+		dict.fromkeys(
+			t
+			for t in tokens
+			if t in job_keywords and _is_listable_keyword(t, professional_terms)
+		)
+	)
 
 	repeated_phrase_count = _detect_repeated_phrases(tokens)
 

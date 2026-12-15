@@ -78,7 +78,24 @@ class TestAnalyzer:
 		result = analyze_turn(text, ctx)
 		assert result.politeness_terms == ["bonjour", "merci"]
 		assert result.professional_terms == ["projet", "équipe"]
-		assert result.job_keyword_terms == ["python", "figma", "équipe"]
+		assert result.job_keyword_terms == ["python", "figma"]
+
+	def test_job_keyword_terms_skip_common_offer_words(self) -> None:
+		ctx = JobContext(
+			requirements=(
+				"trois années d'expérience minimum, maîtrise de Python, "
+				"travail en équipe, poste basé à Paris, depuis 2020"
+			)
+		)
+		result = analyze_turn(
+			"J'ai trois années d'expérience minimum, une expérience en équipe, "
+			"la maîtrise de Python, un travail et un poste basé à Paris depuis 2020.",
+			ctx,
+		)
+		assert result.professional_terms == ["expérience", "équipe"]
+		assert result.job_keyword_terms == ["maîtrise", "python", "paris"]
+		# The filtered words still count: the scores do not move.
+		assert result.metrics.job_keyword_count == 14
 
 	def test_politeness_terms_match_whole_words(self) -> None:
 		result = analyze_turn("Je suis commercial.")

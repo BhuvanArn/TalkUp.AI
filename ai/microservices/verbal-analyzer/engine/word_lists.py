@@ -93,4 +93,11 @@ REQUIREMENT_STOPWORDS: frozenset[str] = frozenset({
 	"pendant", "plus", "pour", "quel", "quelle", "sans", "sera", "serez", "sont",
 	"sous", "tous", "tout", "toute", "toutes", "très", "vers", "vos", "votre",
 	"vous", "with", "from", "this", "that", "your", "have", "will",
+	"année", "années", "annee", "annees", "travail", "poste", "profil",
+	"minimum", "maximum", "candidat", "candidate", "candidats", "mission",
+	"missions", "entreprise", "basé", "basée", "lieu", "contrat", "temps",
+	"plein", "partiel", "salaire",
+	# Nombres en toutes lettres (ceux de 3 lettres ou moins sont déjà écartés).
+	"trois", "quatre", "cinq", "sept", "huit", "neuf", "premier", "première",
+	"premiers", "premières", "second", "seconde", "deuxième", "troisième",
 })
