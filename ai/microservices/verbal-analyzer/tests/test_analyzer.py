@@ -137,6 +137,8 @@ class TestAnalyzer:
 		assert result.metrics.filler_word_count == 0
 		assert result.metrics.tic_count == 0
 		assert result.metrics.overly_formal_count == 0
+		# "surtout ça" contains the tic "tout ça".
+		assert analyze_turn("Surtout ça.").metrics.tic_count == 0
 
 	@pytest.mark.parametrize(
 		("text", "metric", "expected"),
