@@ -108,7 +108,7 @@ const InterviewDateInput = ({
         if (!val) onChange(null);
         else if (isCompleteDateInput(val)) onChange(dateInputToIso(val));
       }}
-      onBlur={revertIncomplete}
+      onBlur={(e) => revertIncomplete(e.currentTarget)}
       className="text-body-s text-text bg-surface border-border focus-visible:border-accent min-w-0 flex-1 cursor-pointer rounded border px-2 py-1 outline-none"
     />
   );

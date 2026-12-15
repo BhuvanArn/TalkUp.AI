@@ -11,8 +11,9 @@ import { useState } from 'react';
  * @param external - The saved value as `YYYY-MM-DD` (`''` for none). When it
  *   changes (saved, cleared elsewhere, rolled back), the draft follows it.
  * @returns `draft` and `setDraft` for the input's value and change, and
- *   `revertIncomplete` for its blur: a date left half typed goes back to the
- *   saved one, so the field never shows a date that is not the saved one.
+ *   `revertIncomplete` for its blur (pass the input): a date left half typed
+ *   goes back to the saved one, so the field never shows a date that is not
+ *   the saved one.
  */
 export const useDateInputDraft = (external: string) => {
   const [draft, setDraft] = useState(external);
@@ -21,8 +22,13 @@ export const useDateInputDraft = (external: string) => {
     setLastExternal(external);
     setDraft(external);
   }
-  const revertIncomplete = () => {
-    if (!isCompleteDateInput(draft)) setDraft(external);
+  const revertIncomplete = (input?: HTMLInputElement) => {
+    if (isCompleteDateInput(draft)) return;
+    setDraft(external);
+    // A half-typed date reads '' like an empty field: when nothing is saved,
+    // the state does not change and React leaves the typed segments on
+    // screen, so clear them on the element itself.
+    if (input) input.value = external;
   };
   return { draft, setDraft, revertIncomplete };
 };

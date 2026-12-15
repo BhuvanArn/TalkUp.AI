@@ -29,4 +29,14 @@ describe('useDateInputDraft', () => {
     act(() => result.current.revertIncomplete());
     expect(result.current.draft).toBe('2027-08-01');
   });
+
+  it('clears half-typed segments on the element when nothing is saved', () => {
+    const { result } = renderHook(() => useDateInputDraft(''));
+    // The browser reports '' for "01/0" and keeps showing the segments.
+    const input = { value: '' } as HTMLInputElement;
+
+    act(() => result.current.revertIncomplete(input));
+    expect(input.value).toBe('');
+    expect(result.current.draft).toBe('');
+  });
 });
