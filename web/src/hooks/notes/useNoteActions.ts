@@ -2,7 +2,7 @@ import type { BubbleProps } from '@/components/atoms/bubble/types';
 import { useNotesList } from '@/hooks/notes/useNotesList';
 import { deleteNote, updateNote } from '@/services/notes/http';
 import type { Note } from '@/services/notes/types';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 /** Custom hook for managing note actions */
 export const useNoteActions = (
@@ -15,25 +15,30 @@ export const useNoteActions = (
   const [editedTitle, setEditedTitle] = useState(note?.title || '');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showColorPicker, setShowColorPicker] = useState(false);
+  // Escape cancels; the blur that may follow must not save what was cancelled.
+  const titleCancelled = useRef(false);
+  // Enter or ✓ then the field's blur (or blur then ✓) would save twice.
+  const titleSaving = useRef(false);
 
   const handleTitleEdit = () => {
     if (note) {
+      titleCancelled.current = false;
       setEditedTitle(note.title);
       setIsEditing(true);
     }
   };
 
+  /** Saves the title (Enter, ✓, or leaving the field). Nothing is sent when it
+   * is unchanged; an empty title keeps the previous one. */
   const handleTitleSave = async () => {
-    if (!note) return;
-    // Leaving the field also saves (blur), so a title typed and then left
-    // behind is kept. Nothing to send when it is unchanged; an empty title
-    // keeps the previous one.
+    if (!note || titleSaving.current) return;
     if (editedTitle.trim() === '' || editedTitle === note.title) {
       setEditedTitle(note.title);
       setIsEditing(false);
       return;
     }
 
+    titleSaving.current = true;
     try {
       await updateNote(noteId, { title: editedTitle });
       updateNoteInList(noteId, { title: editedTitle });
@@ -41,11 +46,23 @@ export const useNoteActions = (
       setIsEditing(false);
     } catch (err) {
       console.error('Error updating title:', err);
+    } finally {
+      titleSaving.current = false;
     }
+  };
+
+  /** Leaving the title field keeps what was typed, unless Escape cancelled it. */
+  const handleTitleBlur = () => {
+    if (titleCancelled.current) {
+      titleCancelled.current = false;
+      return;
+    }
+    void handleTitleSave();
   };
 
   const handleTitleCancel = () => {
     if (note) {
+      titleCancelled.current = true;
       setEditedTitle(note.title);
       setIsEditing(false);
     }
@@ -85,6 +102,7 @@ export const useNoteActions = (
     setShowColorPicker,
     handleTitleEdit,
     handleTitleSave,
+    handleTitleBlur,
     handleTitleCancel,
     handleColorChange,
     handleDelete,

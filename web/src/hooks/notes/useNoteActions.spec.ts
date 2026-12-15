@@ -121,6 +121,72 @@ describe('useNoteActions', () => {
     expect(result.current.editedTitle).toBe('Test Note');
   });
 
+  it('saves the title when the field is left', async () => {
+    mocks.updateNote.mockClear();
+    mocks.updateNote.mockResolvedValue(undefined);
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+
+    act(() => {
+      result.current.handleTitleEdit();
+      result.current.setEditedTitle('Left behind');
+    });
+    await act(async () => {
+      result.current.handleTitleBlur();
+    });
+
+    expect(mocks.updateNote).toHaveBeenCalledWith('1', {
+      title: 'Left behind',
+    });
+  });
+
+  it('does not save a title cancelled with Escape when the field then blurs', async () => {
+    mocks.updateNote.mockClear();
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+
+    act(() => {
+      result.current.handleTitleEdit();
+      result.current.setEditedTitle('Discarded');
+    });
+    act(() => {
+      result.current.handleTitleCancel();
+    });
+    await act(async () => {
+      result.current.handleTitleBlur();
+    });
+
+    expect(mocks.updateNote).not.toHaveBeenCalled();
+    expect(result.current.editedTitle).toBe('Test Note');
+  });
+
+  it('sends the title once when Enter and the blur both save', async () => {
+    mocks.updateNote.mockClear();
+    let resolve: () => void = () => undefined;
+    mocks.updateNote.mockReturnValue(
+      new Promise<void>((r) => {
+        resolve = r;
+      }),
+    );
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+
+    act(() => {
+      result.current.handleTitleEdit();
+      result.current.setEditedTitle('Once');
+    });
+    await act(async () => {
+      void result.current.handleTitleSave();
+      result.current.handleTitleBlur();
+      resolve();
+    });
+
+    expect(mocks.updateNote).toHaveBeenCalledOnce();
+  });
+
   it('handles color change', async () => {
     const { result } = renderHook(() =>
       useNoteActions('1', mockNote, mockSetNote),
