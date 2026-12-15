@@ -270,7 +270,7 @@ describe('Profile page', () => {
     it('shows no made-up goal progress', () => {
       renderProfile();
       expect(screen.queryByText('Goal')).not.toBeInTheDocument();
-      expect(screen.queryByText('78%')).not.toBeInTheDocument();
+      expect(screen.queryByText(/78\s?%/)).not.toBeInTheDocument();
     });
 
     it('shows the banner style button', () => {
@@ -667,6 +667,7 @@ describe('Profile page in French', () => {
     expect(screen.getByTestId('tab-appearance')).toHaveTextContent('Apparence');
     expect(screen.getByText('Présentation')).toBeInTheDocument();
     expect(screen.queryByText('Objectif')).not.toBeInTheDocument();
+    expect(screen.queryByText(/78\s?%/)).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Changer le style de la bannière' }),
     ).toBeInTheDocument();
