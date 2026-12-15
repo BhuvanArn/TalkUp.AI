@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clarté : nom d’utilisateur, messages d’erreur, libellé de l’analyse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-15. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups (issue 282). Tokens only. ---- */
+      .mock-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px;
+        padding: 24px;
+      }
+      .mock-col {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 384px;
+        max-width: 100%;
+      }
+      .mock-cap {
+        margin: 0 0 4px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text-weak);
+      }
+      .m-label {
+        font-size: 16px;
+        color: var(--color-text-weak);
+      }
+      .m-input {
+        display: flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 8px;
+        font-size: 16px;
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+      }
+      .m-input.is-placeholder {
+        color: var(--color-text-weaker);
+      }
+      .m-hint {
+        margin: 0;
+        font-size: 14px;
+        color: var(--color-text-weaker);
+      }
+      .m-error {
+        margin: 0 0 0 4px;
+        font-size: 16px;
+        font-weight: 500;
+        color: var(--color-error);
+      }
+      .m-check {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+        color: var(--color-text-weaker);
+      }
+      .m-check li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .m-check .ok {
+        color: var(--color-success);
+      }
+      .m-check .ko {
+        color: var(--color-error);
+      }
+      .m-check svg {
+        flex-shrink: 0;
+      }
+      .m-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 0;
+        padding: 12px 16px;
+        font-size: 14px;
+        color: var(--color-text);
+        background: var(--color-error-weaker);
+        border-radius: var(--radius-button);
+      }
+      .m-alert svg {
+        flex-shrink: 0;
+        margin-top: 2px;
+        color: var(--color-error);
+      }
+      .m-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .m-btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 16px;
+        font-family: var(--font-display);
+        font-size: 16px;
+        border-radius: var(--radius-button);
+      }
+      .m-btn.primary {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+      }
+      .m-btn.outlined {
+        color: var(--color-text);
+        border: 2px solid var(--color-text);
+      }
+      .m-toast {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        max-width: 360px;
+        padding: 12px 16px;
+        font-size: 16px;
+        color: var(--color-text);
+        background: var(--color-background);
+        border-radius: var(--radius-button);
+        box-shadow: 0 3px 10px rgb(0 0 0 / 0.1), 0 3px 3px rgb(0 0 0 / 0.05);
+      }
+      .m-toast svg {
+        flex-shrink: 0;
+        margin-top: 3px;
+        color: var(--color-error);
+      }
+      .m-center-error {
+        margin: 0;
+        font-size: 16px;
+        text-align: center;
+        color: var(--color-error);
+      }
+      .m-cv {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        width: 720px;
+        max-width: 100%;
+      }
+      .m-side {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 223px;
+        padding: 8px;
+        background: var(--color-surface-sidebar);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+      }
+      .m-nav {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 32px;
+        padding: 0 12px;
+        font-family: var(--font-display);
+        font-size: 12px;
+        color: var(--color-text-weak);
+        border-radius: var(--radius-button);
+      }
+      .m-nav.active {
+        color: var(--color-text);
+        background: var(--color-surface-sidebar-active);
+      }
+      .m-nav svg {
+        flex-shrink: 0;
+      }
+      .m-page-head {
+        text-align: center;
+      }
+      .m-page-head h3 {
+        margin: 0;
+      }
+      .m-page-head p {
+        margin: 8px 0 0;
+        color: var(--color-text-weaker);
+      }
+      .m-links {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Clarté : nom d’utilisateur, messages d’erreur, libellé de l’analyse</h1>
+        <p class="meta">Pistes de design du 2026-12-15</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> trois « small changes » d’une même issue (issue 282, retours des bêta-testeurs), une section par point, deux pistes chacun.</p>
+        <p><strong>Utilisateur :</strong> une candidate qui découvre TalkUp : elle s’inscrit, se connecte, puis ajoute sa première offre avec son CV.</p>
+        <p><strong>Tâche principale :</strong> franchir l’inscription et l’analyse sans être bloquée par une règle cachée, un message vague ou un libellé qui ne dit pas ce que fait la page.</p>
+        <p><strong>Le concept, remis en question :</strong> une erreur bien écrite ne suffit pas si la règle n’apparaît qu’après l’erreur ; et « Analyse de CV » décrit un moyen (lire le CV), pas ce que la page produit : une candidature avec son score et son parcours.</p>
+        <p><strong>Registre Figma :</strong> aucun élément de <code>docs/design/figma-backlog.md</code> concerné ; source de vérité : le code (<code>tailwind.css</code>, <code>web/DESIGN.md</code>).</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-inscription-light-fr-1440.png" alt="Inscription aujourd’hui : la règle du nom d’utilisateur n’apparaît qu’en rouge, après l’erreur, et l’exemple camille_dev est refusé" />
+          <figcaption>Inscription : la règle n’apparaît qu’après l’erreur, et l’exemple « camille_dev » est lui-même refusé (clair, 1440 px)</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-inscription-light-fr-390.png" alt="Inscription aujourd’hui, 390 px" />
+          <figcaption>Inscription, 390 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-analyse-echec-500-light-fr-1440.png" alt="Échec d’analyse aujourd’hui : un toast « L’analyse a échoué. Réessayez dans un instant. » recouvre le titre" />
+          <figcaption>Échec d’analyse (500) : un toast vague, qui recouvre le titre et disparaît</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-connexion-light-fr-1440.png" alt="Connexion aujourd’hui : le message du serveur s’affiche en anglais, Invalid email or password" />
+          <figcaption>Connexion en français : le message du serveur s’affiche en anglais</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-page-dark-fr-1440.png" alt="Page Analyse de CV aujourd’hui, sombre : barre latérale « Analyse de CV », titre « Analyse de compatibilité »" />
+          <figcaption>Libellé : « Analyse de CV » dans la barre, « Analyse de compatibilité » en titre, « Nouvelle candidature » sur le bouton qui y mène (sombre)</figcaption>
+        </figure>
+      </section>
+
+      <div class="pistes">
+        <section class="piste" data-piste="1A" aria-labelledby="piste-1A-title">
+          <div class="piste-meta">
+            <h2 id="piste-1A-title">Point 1 · Piste A : la règle écrite sous le champ, toujours visible</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Donner la règle avant la première frappe, au même endroit et dans le même style que celle du mot de passe juste en dessous.</dd></div>
+              <div><dt>Idée forte</dt><dd>Une ligne d’aide fixe, liée au champ par <code>aria-describedby</code>, et un exemple de nom (« camille2026 ») que la règle accepte.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://github.com/signup">GitHub, inscription</a> : la contrainte du nom d’utilisateur est écrite sous le champ avant toute saisie.</li><li><a href="https://design-system.service.gov.uk/components/text-input/">GOV.UK Design System</a> : le « hint » se place entre le libellé et l’erreur, et reste affiché quand l’erreur apparaît.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Reconnaissance plutôt que rappel (Nielsen n° 6) : la règle est sous les yeux ; Proximité (Gestalt) : aide et erreur collées au champ qu’elles concernent.</dd></div>
+              <div><dt>États et mesures</dt><dd>Vide : aide seule ; refusé : aide + erreur. Aide 14 px <code>text-weaker</code> 6,2:1 en clair, 8:1 en sombre ; 8 px entre le champ et l’aide, comme pour le mot de passe ; une ligne à 390 px en français.</dd></div>
+              <div><dt>Compromis</dt><dd>La règle ne dit pas en direct ce qui manque : c’est l’erreur, déjà vérifiée à chaque frappe, qui le fait.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun : A2 (inscription) montre l’aide du mot de passe, on applique le même motif au nom.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="stack">
+              <img src="context-inscription.png" alt="Aujourd’hui : champ Nom d’utilisateur avec l’erreur seule" />
+              <div class="mock-row">
+                <div class="mock-col">
+                  <p class="mock-cap"><span data-lang="fr">Avant la saisie</span><span data-lang="en">Before typing</span></p>
+                  <span class="m-label"><span data-lang="fr">Nom d’utilisateur</span><span data-lang="en">Username</span></span>
+                  <span class="m-input is-placeholder"><span data-lang="fr">p. ex. camille2026</span><span data-lang="en">e.g. camille2026</span></span>
+                  <p class="m-hint"><span data-lang="fr">3 à 20 caractères : lettres et chiffres uniquement</span><span data-lang="en">3–20 characters: letters and numbers only</span></p>
+                </div>
+                <div class="mock-col">
+                  <p class="mock-cap"><span data-lang="fr">Saisie refusée</span><span data-lang="en">Rejected input</span></p>
+                  <span class="m-label"><span data-lang="fr">Nom d’utilisateur</span><span data-lang="en">Username</span></span>
+                  <span class="m-input">camille_dev</span>
+                  <p class="m-hint"><span data-lang="fr">3 à 20 caractères : lettres et chiffres uniquement</span><span data-lang="en">3–20 characters: letters and numbers only</span></p>
+                  <p class="m-error"><span data-lang="fr">Le nom d’utilisateur ne peut contenir que des lettres et des chiffres</span><span data-lang="en">Username must contain only letters and numbers</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="1B" aria-labelledby="piste-1B-title">
+          <div class="piste-meta">
+            <h2 id="piste-1B-title">Point 1 · Piste B : une liste de contrôle qui se coche pendant la frappe</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Montrer chaque condition et la cocher dès qu’elle est remplie, pour que l’utilisatrice voie ce qui manque avant d’envoyer.</dd></div>
+              <div><dt>Idée forte</dt><dd>Deux conditions, chacune avec son état (neutre, remplie, non remplie), mises à jour à chaque frappe.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://accounts.google.com/signup">Google, création de compte</a> : des règles listées qui se valident pendant la saisie.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Visibilité de l’état du système (Nielsen n° 1) ; mais la loi de Hick joue contre : deux lignes de plus à lire pour une règle courte.</dd></div>
+              <div><dt>États et mesures</dt><dd>Neutre, remplie (<code>success</code> 5,4:1), non remplie (<code>error</code> 5,3:1) ; icône 16 px + texte, jamais la couleur seule ; deux lignes de 21 px, soit 46 px de plus sous le champ.</dd></div>
+              <div><dt>Compromis</dt><dd>Double l’erreur déjà affichée, ajoute une annonce à chaque frappe pour un lecteur d’écran, et allonge un formulaire déjà long à 390 px.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>S’écarte de A2, où l’aide est une seule ligne : demande l’accord de la designer.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="stack">
+              <img src="context-inscription.png" alt="Aujourd’hui : champ Nom d’utilisateur avec l’erreur seule" />
+              <div class="mock-row">
+                <div class="mock-col">
+                  <p class="mock-cap"><span data-lang="fr">Avant la saisie</span><span data-lang="en">Before typing</span></p>
+                  <span class="m-label"><span data-lang="fr">Nom d’utilisateur</span><span data-lang="en">Username</span></span>
+                  <span class="m-input is-placeholder"><span data-lang="fr">p. ex. camille2026</span><span data-lang="en">e.g. camille2026</span></span>
+                  <ul class="m-check">
+                    <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor" /></svg><span data-lang="fr">3 à 20 caractères</span><span data-lang="en">3–20 characters</span></li>
+                    <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor" /></svg><span data-lang="fr">Lettres et chiffres uniquement</span><span data-lang="en">Letters and numbers only</span></li>
+                  </ul>
+                </div>
+                <div class="mock-col">
+                  <p class="mock-cap"><span data-lang="fr">Pendant la frappe</span><span data-lang="en">While typing</span></p>
+                  <span class="m-label"><span data-lang="fr">Nom d’utilisateur</span><span data-lang="en">Username</span></span>
+                  <span class="m-input">camille_dev</span>
+                  <ul class="m-check">
+                    <li class="ok"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2" fill="none" /></svg><span data-lang="fr">3 à 20 caractères</span><span data-lang="en">3–20 characters</span></li>
+                    <li class="ko"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" /></svg><span data-lang="fr">Lettres et chiffres uniquement</span><span data-lang="en">Letters and numbers only</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="2A" aria-labelledby="piste-2A-title">
+          <div class="piste-meta">
+            <h2 id="piste-2A-title">Point 2 · Piste A : un message qui reste, à côté du bouton qui relance</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Dire ce qui s’est passé et quoi faire, à l’endroit où l’utilisatrice va agir, tant qu’elle n’a pas relancé.</dd></div>
+              <div><dt>Idée forte</dt><dd>Un cas, un message : le statut que le serveur renvoie déjà (429, 413, 400, 5xx, pas de réponse) choisit la phrase, jamais le texte technique du serveur.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://stripe.com/docs/payments/checkout">Stripe Checkout</a> : l’erreur de paiement reste au-dessus du bouton Payer, avec la cause et l’action.</li><li><a href="https://design-system.service.gov.uk/components/error-summary/">GOV.UK, error summary</a> : le message dit quoi faire, pas seulement ce qui a raté.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Aider à reconnaître, diagnostiquer et corriger les erreurs (Nielsen n° 9) ; Proximité : le message touche le bouton Lancer.</dd></div>
+              <div><dt>États et mesures</dt><dd>Six cas : réseau, trop d’essais, fichier trop lourd, pas un PDF, problème serveur, inconnu ; texte 14 px <code>text</code> sur <code>error-weaker</code> 13,4:1, icône <code>error</code> 4,6:1 ; 12 / 16 px de marge, 16 px au-dessus des boutons ; annoncé par <code>role="alert"</code>.</dd></div>
+              <div><dt>Compromis</dt><dd>Prend une place fixe dans la page tant que l’essai suivant n’est pas lancé ; disparaît dès qu’on change d’étape.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun : C3 (analyse en étapes) place déjà le bandeau « vos informations sont conservées » au même endroit.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="stack">
+              <img src="context-analyse.png" alt="Aujourd’hui : toast vague au-dessus du titre de la page" />
+              <div class="mock-row">
+                <div class="m-cv">
+                  <p class="mock-cap"><span data-lang="fr">Analyse, problème serveur (500)</span><span data-lang="en">Analysis, server problem (500)</span></p>
+                  <p class="m-alert"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 13H1z" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 6v4M8 11.5v1.5" stroke="currentColor" stroke-width="1.5" /></svg><span><span data-lang="fr">TalkUp n’a pas pu terminer l’analyse, à cause d’un problème de notre côté. Relancez-la dans une minute : tout ce que vous avez saisi est conservé.</span><span data-lang="en">TalkUp could not finish the analysis because of a problem on our side. Start it again in a minute: everything you entered is kept.</span></span></p>
+                  <div class="m-actions"><span class="m-btn outlined"><span data-lang="fr">Retour</span><span data-lang="en">Back</span></span><span class="m-btn primary"><span data-lang="fr">Lancer l’analyse TalkUp</span><span data-lang="en">Start TalkUp Analysis</span></span></div>
+                  <p class="mock-cap"><span data-lang="fr">Les autres cas, même emplacement</span><span data-lang="en">The other cases, same place</span></p>
+                  <ul class="m-links">
+                    <li><span data-lang="fr">Réseau : « La connexion a été coupée pendant l’analyse. Vérifiez votre connexion Internet, puis relancez : tout ce que vous avez saisi est conservé. »</span><span data-lang="en">Network: “The connection dropped during the analysis. Check your internet connection, then start again: everything you entered is kept.”</span></li>
+                    <li><span data-lang="fr">429 : « Vous avez lancé plusieurs analyses en peu de temps. Attendez une minute, puis relancez. »</span><span data-lang="en">429: “You started several analyses in a short time. Wait a minute, then start again.”</span></li>
+                    <li><span data-lang="fr">413 : « Un des fichiers dépasse 5 Mo. Revenez à l’étape de l’offre ou du CV, et importez un PDF plus léger. »</span><span data-lang="en">413: “One of the files is over 5 MB. Go back to the offer or CV step, and upload a lighter PDF.”</span></li>
+                    <li><span data-lang="fr">400 sans champ : « Un des fichiers n’est pas un PDF. Importez l’offre et votre CV au format PDF, puis relancez l’analyse. »</span><span data-lang="en">400 without a field: “One of the files is not a PDF. Upload the job offer and your CV as PDFs, then start the analysis again.”</span></li>
+                  </ul>
+                </div>
+                <div class="mock-col">
+                  <p class="mock-cap"><span data-lang="fr">Connexion refusée (401), dans la langue de l’app</span><span data-lang="en">Login refused (401), in the app’s language</span></p>
+                  <p class="m-center-error"><span data-lang="fr">Adresse e-mail ou mot de passe incorrect. Vérifiez votre saisie, ou utilisez « Mot de passe oublié ? ». Si vous venez de créer votre compte, validez d’abord votre adresse e-mail.</span><span data-lang="en">Incorrect email or password. Check what you typed, or use “Forgot your password?”. If you just created your account, verify your email first.</span></p>
+                  <p class="mock-cap"><span data-lang="fr">Inscription, adresse déjà utilisée (409)</span><span data-lang="en">Sign-up, email already used (409)</span></p>
+                  <p class="m-center-error"><span data-lang="fr">Un compte existe déjà avec cette adresse e-mail. Connectez-vous, ou utilisez « Mot de passe oublié ? » sur la page de connexion.</span><span data-lang="en">An account already exists with this email. Log in, or use “Forgot your password?” on the login page.</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="2B" aria-labelledby="piste-2B-title">
+          <div class="piste-meta">
+            <h2 id="piste-2B-title">Point 2 · Piste B : le même texte précis, dans le toast d’aujourd’hui</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Garder l’interaction actuelle (un toast en haut) et ne changer que le texte, cas par cas.</dd></div>
+              <div><dt>Idée forte</dt><dd>Aucun changement de mise en page : seuls les mots changent.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://react-hot-toast.com/">react-hot-toast</a>, déjà utilisé par l’app : ce qu’on en garde, c’est le composant existant, sans rien à construire.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Nielsen n° 9 respecté pour le texte ; mais la mémoire de travail est sollicitée : le toast part au bout de 4 s, avant qu’on ait fini de lire deux phrases.</dd></div>
+              <div><dt>États et mesures</dt><dd>Mêmes six textes ; toast de 360 px max, il recouvre le haut du titre de la page (capture « Avant ») ; texte 16 px <code>text</code> sur <code>background</code> 15,4:1.</dd></div>
+              <div><dt>Compromis</dt><dd>Message éphémère et loin du bouton Lancer ; un texte de deux phrases dans un toast se lit mal.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="mock-row">
+              <div class="mock-col">
+                <p class="mock-cap"><span data-lang="fr">Toast, 4 s</span><span data-lang="en">Toast, 4 s</span></p>
+                <div class="m-toast"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" /><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="var(--color-background)" stroke-width="1.5" /></svg><span><span data-lang="fr">TalkUp n’a pas pu terminer l’analyse, à cause d’un problème de notre côté. Relancez-la dans une minute : tout ce que vous avez saisi est conservé.</span><span data-lang="en">TalkUp could not finish the analysis because of a problem on our side. Start it again in a minute: everything you entered is kept.</span></span></div>
+                <div class="m-page-head"><h3 class="text-h2"><span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></h3></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="3A" aria-labelledby="piste-3A-title">
+          <div class="piste-meta">
+            <h2 id="piste-3A-title">Point 3 · Piste A : « Nouvelle candidature », ce que la page produit</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Nommer la page par ce qu’on en obtient : elle lit l’offre et le CV, les compare, puis crée une candidature avec son score et son parcours d’entraînement.</dd></div>
+              <div><dt>Idée forte</dt><dd>Un seul nom partout : barre latérale, titre de la page, bouton « Nouvelle candidature » de la liste (déjà ainsi), état vide « Créer ma première candidature ».</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://www.notion.so">Notion</a>, <a href="https://linear.app">Linear</a> : « New page », « New issue » nomment l’objet créé, pas le traitement.</li><li><a href="https://www.welcometothejungle.com">Welcome to the Jungle</a> : « Mes candidatures », l’objet que la candidate suit.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Correspondance avec le monde réel (Nielsen n° 2) : on « ajoute une candidature », on ne « fait pas une analyse de CV » ; Jakob : même vocabulaire que les sites d’emploi.</dd></div>
+              <div><dt>États et mesures</dt><dd>« Nouvelle candidature » mesuré dans l’app : 118 px de texte (12 px) dans un lien de 223 px, sur une ligne ; anglais « New application » : 89 px.</dd></div>
+              <div><dt>Compromis</dt><dd>« Candidatures » et « Nouvelle candidature » se suivent dans la barre : deux entrées proches, mais l’une liste, l’autre ajoute.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun ; route <code>/cv-analysis</code> et clés i18n inchangées.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="stack">
+              <img src="context-barre.png" alt="Aujourd’hui : barre latérale avec Analyse de CV" />
+              <div class="mock-row">
+                <div class="m-side">
+                  <span class="m-nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /><rect x="11" y="3" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /><rect x="3" y="11" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /></svg><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></span>
+                  <span class="m-nav active"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2" width="12" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M7 7h6M7 10h6M7 13h4" stroke="currentColor" stroke-width="1.5" /></svg><span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+                  <span class="m-nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>Agenda</span>
+                  <span class="m-nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>Notes</span>
+                </div>
+                <div class="m-page-head" style="flex: 1; min-width: 280px">
+                  <h3 class="text-h2"><span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></h3>
+                  <p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare et prépare votre entraînement.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them and prepares your training.</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="3B" aria-labelledby="piste-3B-title">
+          <div class="piste-meta">
+            <h2 id="piste-3B-title">Point 3 · Piste B : « Analyser une offre », ce que la page fait</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Nommer l’action : la candidate apporte une offre, TalkUp la compare à son CV.</dd></div>
+              <div><dt>Idée forte</dt><dd>Le verbe en tête de la barre, l’offre au centre plutôt que le CV.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://www.jobscan.co">Jobscan</a> : « Scan », l’outil se présente comme une comparaison CV / offre.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Nielsen n° 2 respecté pour l’action ; mais la page crée une candidature, que le libellé ne promet pas : écart entre l’attente et le résultat.</dd></div>
+              <div><dt>États et mesures</dt><dd>« Analyser une offre » : 18 caractères, environ 105 px estimés à 12 px, tient sur une ligne ; anglais « Analyze a job offer » du même ordre.</dd></div>
+              <div><dt>Compromis</dt><dd>Le bouton « Nouvelle candidature » de la liste mène à une page qui s’appelle autrement : deux noms pour la même chose.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="stack">
+              <img src="context-barre.png" alt="Aujourd’hui : barre latérale avec Analyse de CV" />
+              <div class="mock-row">
+                <div class="m-side">
+                  <span class="m-nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /><rect x="11" y="3" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /><rect x="3" y="11" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /></svg><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></span>
+                  <span class="m-nav active"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2" width="12" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M7 7h6M7 10h6M7 13h4" stroke="currentColor" stroke-width="1.5" /></svg><span data-lang="fr">Analyser une offre</span><span data-lang="en">Analyze a job offer</span></span>
+                  <span class="m-nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>Agenda</span>
+                  <span class="m-nav"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="3" width="12" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>Notes</span>
+                </div>
+                <div class="m-page-head" style="flex: 1; min-width: 280px">
+                  <h3 class="text-h2"><span data-lang="fr">Analyser une offre</span><span data-lang="en">Analyze a job offer</span></h3>
+                  <p class="text-body-l"><span data-lang="fr">Ajoutez l’offre et votre CV : TalkUp les compare et prépare votre entraînement.</span><span data-lang="en">Add the job offer and your CV: TalkUp compares them and prepares your training.</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Point 1 : piste A, la règle en une ligne sous le champ, comme celle du mot de passe ; l’erreur, déjà vérifiée à chaque frappe, dit ce qui manque, sans liste de plus à lire ni annonce à chaque touche. Point 2 : piste A, un message qui reste près du bouton Lancer et choisi par le statut du serveur ; un toast de deux phrases part avant d’être lu. Point 3 : piste A, « Nouvelle candidature » : c’est ce que la page crée, et c’est déjà le nom du bouton qui y mène.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Aucune pour construire. À trancher plus tard : faut-il garder le toast « La connexion a échoué » au-dessus du message précis du formulaire (laissé tel quel ici, par prudence) ?</li>
+          <li>Les erreurs de la simulation (démarrage, reprise) ne sont pas réécrites ici : les PR ouvertes 262 et 264 refont ces écrans.</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <p>Choix délégué à l’agent par Bhuvan, 2026-12-15. Point 1 : piste A ; point 2 : piste A ; point 3 : piste A. Raison : pour chaque point, la piste la plus facile à comprendre (une ligne, un message à côté de l’action, un nom qui dit le résultat), sûre (aucun texte technique du serveur à l’écran, règle identique à celle du serveur) et légère (composants et tokens existants, pas de nouvelle dépendance).</p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>
