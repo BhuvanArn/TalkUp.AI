@@ -95,15 +95,19 @@ describe("ApplicationsController", () => {
   });
 
   it("creates an application from a url and maps to camelCase", async () => {
-    const dto = await controller.create(mockUser, {
-      url: "https://example.com/job",
-    });
+    const dto = await controller.create(
+      mockUser,
+      { url: "https://example.com/job" },
+      {},
+      "fr",
+    );
     expect(mockService.create).toHaveBeenCalledWith("u1", {
       url: "https://example.com/job",
       offerPdf: undefined,
       cvPdf: undefined,
       saveCv: false,
       interviewAt: undefined,
+      language: "fr",
     });
     expect(dto.applicationId).toBe("a1");
     expect(dto.companyName).toBe("Datadog");
@@ -128,6 +132,7 @@ describe("ApplicationsController", () => {
       cvPdf: cv,
       saveCv: true,
       interviewAt: "2026-07-15T00:00:00.000Z",
+      language: "en",
     });
   });
 

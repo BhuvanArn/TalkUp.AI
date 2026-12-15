@@ -20,7 +20,7 @@ export function parseAcceptLanguage(header: string | undefined): Language {
     .split(",")
     .map((part, index) => {
       const [range, ...params] = part.trim().split(";");
-      const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
+      const q = params.map((p) => p.trim()).find((p) => /^q=/i.test(p));
       const weight = q ? Number(q.slice(2)) : 1;
       return {
         tag: range.trim().split("-")[0].toLowerCase(),

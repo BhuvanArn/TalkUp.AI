@@ -128,8 +128,8 @@ export class ApplicationsController {
   async create(
     @CurrentUser() user: user,
     @Body() dto: CreateApplicationDto,
-    @UploadedFiles() files?: { offer?: UploadedPdf[]; cv?: UploadedPdf[] },
-    @RequestLanguage() language?: Language,
+    @UploadedFiles() files: { offer?: UploadedPdf[]; cv?: UploadedPdf[] } = {},
+    @RequestLanguage() language: Language = "en",
   ): Promise<GetApplicationDto> {
     const row = await this.applicationsService.create(user.user_id, {
       url: dto.url,

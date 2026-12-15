@@ -40,7 +40,7 @@ const LAYOUT_STRINGS: Record<
     expiry: (minutes) => `Ce code expire dans ${minutes}\u00a0minutes.`,
     codeLabel: "Code\u00a0:",
     footer:
-      "Envoyé par TalkUp. Si vous n’êtes pas à l’origine de cette demande, vous pouvez ignorer ce courriel.",
+      "Envoyé par TalkUp. Si vous n’êtes pas à l’origine de cette demande, vous pouvez ignorer cet e-mail.",
   },
 };
 

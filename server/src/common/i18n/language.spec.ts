@@ -13,6 +13,8 @@ describe("parseAcceptLanguage", () => {
     ["de,es", "en"],
     ["fr;q=0,en;q=0.1", "en"],
     ["*", "en"],
+    ["fr;Q=0,en", "en"],
+    ["fr;q=abc,en", "en"],
   ])("reads %p as %p", (header, expected) => {
     expect(parseAcceptLanguage(header)).toBe(expected);
   });
