@@ -607,17 +607,11 @@ export class AuthService {
       where: { email: passwordResetRequestDto.email },
     });
 
-    if (!emailEntity) {
-      // Keep timing consistent for unknown emails.
-      await bcrypt.hash("dummy", 10);
-      await this.applyMinimumResetRequestDuration(startedAt);
-      return;
-    }
-
-    // An unverified account cannot log in, so a reset would lead nowhere;
-    // registering again is its way back. Answer as for an unknown address, same
-    // cost and floor, so the response doesn't tell which addresses are verified.
-    if (!emailEntity.is_verified) {
+    // Unknown address, or one never verified: no code. An unverified account
+    // is still PENDING (verifyEmail sets both together) and cannot log in, so a
+    // reset would lead nowhere; registering again is its way back. One branch,
+    // same cost and floor, so the response tells neither case apart.
+    if (!emailEntity || !emailEntity.is_verified) {
       await bcrypt.hash("dummy", 10);
       await this.applyMinimumResetRequestDuration(startedAt);
       return;

@@ -261,7 +261,8 @@ export class AuthController {
   }
 
   @ApiAcceptedResponse({
-    description: "If the account exists, a reset OTP request is processed.",
+    description:
+      "If a verified account exists for this email, a reset code is sent. The response is the same either way.",
   })
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } })

@@ -827,13 +827,13 @@ describe("AuthService", () => {
     it("returns silently when the email is not verified yet", async () => {
       mockedBcrypt.hash.mockResolvedValue("dummy-hash" as never);
       mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
-      mockDataSource.transaction.mockClear();
 
       const dto: PasswordResetRequestDto = { email: "test@example.com" };
       const promise = service.passwordResetRequest(dto);
       await jest.runAllTimersAsync();
       await promise;
 
+      expect(mockedBcrypt.hash).toHaveBeenCalledWith("dummy", 10);
       expect(mockDataSource.transaction).not.toHaveBeenCalled();
       expect(mockEventEmitter.emit).not.toHaveBeenCalled();
     });

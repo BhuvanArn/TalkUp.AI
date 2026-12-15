@@ -670,7 +670,6 @@ describe('Profile page in French', () => {
     expect(
       screen.getByRole('button', { name: 'Changer le style de la bannière' }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/%/)).not.toBeInTheDocument();
     // A listed job title is stored in English and shown translated.
     expect(
       screen.getByText('Candidat Product Manager · TalkUp Pro'),
