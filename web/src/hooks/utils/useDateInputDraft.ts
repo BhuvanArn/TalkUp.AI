@@ -1,34 +1,62 @@
-import { isCompleteDateInput } from '@/utils/date-input';
+import {
+  type DayOrder,
+  formatDay,
+  maskDay,
+  parseDay,
+} from '@/utils/date-input';
 import { useState } from 'react';
 
 /**
- * What a native date input shows while it is being typed in. Typing the year
- * fires a change per digit (0002, 0020, 0202, 2027): the field must keep those
- * as typed and report only a complete day, never feed a half-typed year back
- * (0002 is read as 1902, which is how "01082027" became 1907). The input stays
- * controlled and mounted, so focus never jumps while typing.
+ * The text of a typed date field. It keeps what is typed and reports only a
+ * day that exists, with a four-digit year inside the bounds: typing the year
+ * one digit at a time (2, 20, 202) never saves 1902, and nothing is sent per
+ * digit. A complete but impossible date (31/02, year 1027) gives an `error`
+ * and saves nothing.
  *
- * @param external - The saved value as `YYYY-MM-DD` (`''` for none). When it
- *   changes (saved, cleared elsewhere, rolled back), the draft follows it.
- * @returns `draft` and `setDraft` for the input's value and change, and
- *   `revertIncomplete` for its blur (pass the input): a date left half typed
- *   goes back to the saved one, so the field never shows a date that is not
- *   the saved one.
+ * @param value - The saved day, `YYYY-MM-DD` (`''` for none). When it
+ *   changes (saved, cleared elsewhere, rolled back), the text follows it.
+ * @param order - The parts' order for the active language.
+ * @param onChange - Called with a new complete day, or `''` when the field is
+ *   left empty.
+ * @returns `text` and `change` for the input, `error` once the typed date is
+ *   complete but refused, and `leave` for its blur: a date left half typed
+ *   goes back to the saved one, so it never erases it.
  */
-export const useDateInputDraft = (external: string) => {
-  const [draft, setDraft] = useState(external);
-  const [lastExternal, setLastExternal] = useState(external);
-  if (external !== lastExternal) {
-    setLastExternal(external);
-    setDraft(external);
+export const useDateInputDraft = (
+  value: string,
+  order: DayOrder,
+  onChange: (day: string) => void,
+) => {
+  const [text, setText] = useState(() => formatDay(value, order));
+  const [error, setError] = useState<'year' | 'invalid' | null>(null);
+  const [last, setLast] = useState(`${value}|${order}`);
+  if (`${value}|${order}` !== last) {
+    setLast(`${value}|${order}`);
+    setText(formatDay(value, order));
+    setError(null);
   }
-  const revertIncomplete = (input?: HTMLInputElement) => {
-    if (isCompleteDateInput(draft)) return;
-    setDraft(external);
-    // A half-typed date reads '' like an empty field: when nothing is saved,
-    // the state does not change and React leaves the typed segments on
-    // screen, so clear them on the element itself.
-    if (input) input.value = external;
+
+  const change = (raw: string) => {
+    const masked = maskDay(raw);
+    setText(masked);
+    const parsed = parseDay(masked, order);
+    setError(parsed && 'error' in parsed ? parsed.error : null);
+    if (parsed && 'day' in parsed && parsed.day !== value) {
+      onChange(parsed.day);
+    }
   };
-  return { draft, setDraft, revertIncomplete };
+
+  const leave = () => {
+    // Emptied on purpose: cleared, but only on leaving, so selecting the
+    // text to type over it does not erase the saved date on the way.
+    if (text === '') {
+      if (value !== '') onChange('');
+      return;
+    }
+    const parsed = parseDay(text, order);
+    if (parsed === null) setText(formatDay(value, order));
+    else if ('day' in parsed) setText(formatDay(parsed.day, order));
+  };
+
+  return { text, error, change, leave };
 };
