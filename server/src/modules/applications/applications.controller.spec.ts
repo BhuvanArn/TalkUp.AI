@@ -144,7 +144,7 @@ describe("ApplicationsController", () => {
 
   it("lists the current user's applications", async () => {
     const list = await controller.list(mockUser);
-    expect(mockService.listForUser).toHaveBeenCalledWith("u1");
+    expect(mockService.listForUser).toHaveBeenCalledWith("u1", undefined);
     expect(list).toHaveLength(1);
     expect(list[0].jobTitle).toBe("SRE");
     expect(list[0].matchScore).toBeNull();
@@ -201,8 +201,8 @@ describe("ApplicationsController", () => {
   });
 
   it("returns the roadmap for an owned application", async () => {
-    const dto = await controller.getRoadmap(mockUser, "a1");
-    expect(mockService.getRoadmap).toHaveBeenCalledWith("u1", "a1");
+    const dto = await controller.getRoadmap(mockUser, "a1", "fr");
+    expect(mockService.getRoadmap).toHaveBeenCalledWith("u1", "a1", "fr");
     expect(dto.match_score).toBe(62);
     expect(dto.topics[0].title).toBe("Kubernetes fundamentals");
     expect(dto.talking_points[0].mission).toBe("Own the deployment pipeline");
@@ -210,7 +210,11 @@ describe("ApplicationsController", () => {
 
   it("regenerates the roadmap", async () => {
     const dto = await controller.regenerateRoadmap(mockUser, "a1");
-    expect(mockService.regenerateRoadmap).toHaveBeenCalledWith("u1", "a1");
+    expect(mockService.regenerateRoadmap).toHaveBeenCalledWith(
+      "u1",
+      "a1",
+      undefined,
+    );
     expect(dto.summary).toBe("Close the Kubernetes gap.");
   });
 

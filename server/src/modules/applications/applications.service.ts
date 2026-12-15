@@ -37,6 +37,7 @@ import {
   isSafeFetchUrl,
 } from "../../common/utils/urlGuard";
 import { upsertByUser } from "../../common/utils/upsertByUser";
+import { DEFAULT_LANGUAGE, Language } from "@common/i18n/language";
 import { toCvSnapshot } from "./cv-snapshot";
 
 /** Minimum text a job-offer PDF must yield before it is worth an LLM call. */
@@ -66,6 +67,16 @@ interface FailedRoadmap {
  * the user back to the right step. */
 export type CreateApplicationField = "offer" | "cv";
 
+/**
+ * The roadmap's text is shown as is: it must be in the reader's language, not
+ * the offer's or the CV's (the beta found English talking points in the
+ * French interface). French addresses the reader with "vous", as the app does.
+ */
+const ROADMAP_LANGUAGE_RULE: Record<Language, string> = {
+  en: 'Language: write every "summary", "title", "rationale", "mission" and "angle" in English, whatever the language of the offer and the CV.',
+  fr: 'Language: write every "summary", "title", "rationale", "mission" and "angle" in French, whatever the language of the offer and the CV; address the reader formally with "vous" and "votre" (never "tu"). The JSON keys and the "priority" values stay in English.',
+};
+
 export interface CreateApplicationInput {
   /** Public URL of the job offer. Exactly one of `url` / `offerPdf`. */
   url?: string;
@@ -77,6 +88,8 @@ export interface CreateApplicationInput {
   saveCv?: boolean;
   /** Optional interview date/time (ISO 8601). */
   interviewAt?: string;
+  /** Language the roadmap is written in (the request's). */
+  language?: Language;
 }
 
 /** An application without its offer text, CV snapshot or roadmap. */
@@ -162,7 +175,14 @@ export class ApplicationsService {
     userId: string,
     input: CreateApplicationInput,
   ): Promise<application> {
-    const { url, offerPdf, cvPdf, saveCv = false, interviewAt } = input;
+    const {
+      url,
+      offerPdf,
+      cvPdf,
+      saveCv = false,
+      interviewAt,
+      language = DEFAULT_LANGUAGE,
+    } = input;
 
     if (url && offerPdf) {
       throw new BadRequestException({
@@ -203,7 +223,7 @@ export class ApplicationsService {
     // application deserves a fresh try even if an earlier one failed.
     if (!saved.roadmap) {
       this.forgetRoadmap(saved.application_id);
-      this.generateInBackground(saved);
+      this.generateInBackground(saved, language);
     }
     if (uploadedCv && saveCv) {
       // Best effort: the application already exists, so failing the request
@@ -495,12 +515,15 @@ export class ApplicationsService {
    * generation was lost to a restart), most recently updated first and at most
    * MAX_ROADMAPS_IN_FLIGHT_PER_USER at a time.
    */
-  async listForUser(userId: string): Promise<application[]> {
+  async listForUser(
+    userId: string,
+    language: Language = DEFAULT_LANGUAGE,
+  ): Promise<application[]> {
     const rows = await this.applicationRepo.find({
       where: { user_id: userId },
       order: { updated_at: "DESC" },
     });
-    this.backfillRoadmaps(rows);
+    this.backfillRoadmaps(rows, language);
     return rows;
   }
 
@@ -528,7 +551,7 @@ export class ApplicationsService {
     return Boolean(row.offer_details || row.cv_details);
   }
 
-  private backfillRoadmaps(rows: application[]): void {
+  private backfillRoadmaps(rows: application[], language: Language): void {
     let running = rows.filter((row) =>
       this.inFlightRoadmaps.has(row.application_id),
     ).length;
@@ -537,7 +560,7 @@ export class ApplicationsService {
       if (!this.isDueForBackfill(row)) continue;
       const failed = this.failedRoadmaps.get(row.application_id);
       if (failed) failed.autoRetried = true;
-      this.generateInBackground(row);
+      this.generateInBackground(row, language);
       running += 1;
     }
   }
@@ -561,9 +584,9 @@ export class ApplicationsService {
   }
 
   /** Starts a generation nobody awaits: a failure is logged and leaves the roadmap null. */
-  private generateInBackground(row: application): void {
+  private generateInBackground(row: application, language: Language): void {
     if (!this.canGenerateRoadmap(row)) return;
-    this.generateOnce(row).catch((error: unknown) => {
+    this.generateOnce(row, language).catch((error: unknown) => {
       this.logger.warn(
         `Roadmap not generated for application ${row.application_id}: ${error instanceof Error ? error.message : String(error)}`,
       );
@@ -615,11 +638,12 @@ export class ApplicationsService {
   async getRoadmap(
     userId: string,
     applicationId: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<RoadmapExtraction> {
     const row = await this.findOwnedRaw(userId, applicationId);
     if (row.roadmap) return row.roadmap;
     if (!row.offer_details && !row.cv_details) return this.emptyRoadmap();
-    return this.generateOnce(row);
+    return this.generateOnce(row, language);
   }
 
   /**
@@ -629,18 +653,24 @@ export class ApplicationsService {
   async regenerateRoadmap(
     userId: string,
     applicationId: string,
+    language: Language = DEFAULT_LANGUAGE,
   ): Promise<RoadmapExtraction> {
     const row = await this.findOwnedRaw(userId, applicationId);
-    return this.generateOnce(row);
+    return this.generateOnce(row, language);
   }
 
   /**
    * Coalesces concurrent generations for one application onto a single Groq
    * call: the first caller registers an in-flight promise, later callers await
    * it instead of firing their own. Cleared in `finally` so the next request
-   * (e.g. a regenerate) can start fresh.
+   * (e.g. a regenerate) can start fresh. The roadmap is written once, in the
+   * language of the request that started it, and stays in it until it is
+   * regenerated.
    */
-  private generateOnce(row: application): Promise<RoadmapExtraction> {
+  private generateOnce(
+    row: application,
+    language: Language,
+  ): Promise<RoadmapExtraction> {
     const id = row.application_id;
     const existing = this.inFlightRoadmaps.get(id);
     if (existing) return existing;
@@ -648,7 +678,7 @@ export class ApplicationsService {
     const token = {};
     this.generationTokens.set(id, token);
     const isCurrent = () => this.generationTokens.get(id) === token;
-    const promise = this.generateAndSaveRoadmap(row, isCurrent)
+    const promise = this.generateAndSaveRoadmap(row, isCurrent, language)
       .then(
         (roadmap) => {
           if (isCurrent()) this.failedRoadmaps.delete(id);
@@ -690,9 +720,10 @@ export class ApplicationsService {
   private async generateAndSaveRoadmap(
     row: application,
     isCurrent: () => boolean,
+    language: Language,
   ): Promise<RoadmapExtraction> {
     const raw = await extractWithGroq<RoadmapExtraction>(
-      this.buildRoadmapPrompt(row.offer_details, row.cv_details),
+      this.buildRoadmapPrompt(row.offer_details, row.cv_details, language),
     );
     const roadmap = this.normalizeRoadmap(raw);
     // Built from a CV that has since been replaced, or for a removed row.
@@ -770,6 +801,7 @@ export class ApplicationsService {
   private buildRoadmapPrompt(
     offer: application["offer_details"],
     cv: application["cv_details"],
+    language: Language,
   ): string {
     return `You are a career-preparation coach speaking DIRECTLY to the candidate, who is the reader. Compare the JOB OFFER and the reader's CV below and return ONLY a valid JSON object (no markdown, no backticks, no comments) with exactly this structure:
       {
@@ -801,6 +833,7 @@ export class ApplicationsService {
       - "priority" is exactly one of "HIGH", "MED", "LOW": "HIGH" for topics the offer requires and your CV lacks, "MED" for topics to strengthen, "LOW" for topics to refresh
       - "gap" is true when the offer requires the topic and your CV shows no evidence of it
       - "talking_points" are forward-looking interview talking points drawn from the offer's "missions" (the responsibilities you would take on if hired), most important first, 3 to 5 items. For each, "mission" restates one responsibility from the offer, and "angle" is ONE short sentence, addressed to you, on how you would approach or assess that responsibility — and it MUST explicitly draw on a concrete skill or experience from YOUR CV (e.g. mission "Maintain legacy C services", angle "You've stabilised code with characterization tests before, so you'd start by mapping the C modules and adding tests around them."). Do NOT invent missions the offer does not mention. If the offer lists no missions (or there is no offer), return "talking_points": []
+      - ${ROADMAP_LANGUAGE_RULE[language]}
       - If one input is null, build the plan from the other; if both are null, return {"match_score": 0, "summary": "", "topics": [], "talking_points": []}
 
       JOB OFFER:
