@@ -91,6 +91,17 @@ const fillLink = (value = URL) =>
     target: { value },
   });
 
+const pickOfferMode = (name: 'Link' | 'Text' | 'PDF') =>
+  fireEvent.click(screen.getByRole('radio', { name }));
+
+const OFFER_TEXT =
+  'Backend Go developer – Qonto – Paris, permanent contract. Join the Payments team and run the transfer APIs.';
+
+const fillOfferText = (value = OFFER_TEXT) =>
+  fireEvent.change(screen.getByLabelText('Job offer text'), {
+    target: { value },
+  });
+
 const chooseFile = (label: string, file: File) =>
   fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), {
     target: { files: [file] },
@@ -180,16 +191,31 @@ describe('CV analysis page (C3, three steps)', () => {
     ).toBeDisabled();
   });
 
-  it('takes the offer as a PDF and greys out the link field', async () => {
+  it('offers the link first, then shows one field per form of the offer', async () => {
     await renderPage();
+    expect(screen.getByRole('radio', { name: 'Link' })).toBeChecked();
+    expect(screen.queryByLabelText('Job offer text')).not.toBeInTheDocument();
+    pickOfferMode('Text');
+    expect(screen.queryByLabelText('Job offer link')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Job offer text')).toBeInTheDocument();
+    pickOfferMode('PDF');
+    expect(screen.queryByLabelText('Job offer text')).not.toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Drop the offer PDF here, or browse your files', {
+        selector: 'input',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('takes the offer as a PDF and sends only the PDF', async () => {
+    await renderPage();
+    // A link typed first is kept but not sent once the PDF is chosen.
+    fillLink();
+    pickOfferMode('PDF');
     chooseFile(
       'Drop the offer PDF here, or browse your files',
       pdf('qonto-offer.pdf'),
     );
-    expect(screen.getByLabelText('Job offer link')).toBeDisabled();
-    expect(
-      screen.getByText('Remove the PDF to use a link instead.'),
-    ).toBeInTheDocument();
     next();
     next();
     await consentAndStart();
@@ -199,6 +225,65 @@ describe('CV analysis page (C3, three steps)', () => {
         offerFile: expect.objectContaining({ name: 'qonto-offer.pdf' }),
       }),
     );
+  });
+
+  it('analyzes pasted offer text, trimmed, without a link', async () => {
+    await renderPage();
+    fillLink();
+    pickOfferMode('Text');
+    fillOfferText(`  ${OFFER_TEXT}\n\n`);
+    expect(
+      screen.getByText(`${OFFER_TEXT.length} / 15,000 characters`),
+    ).toBeInTheDocument();
+    next();
+    next();
+    await consentAndStart();
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: undefined,
+        offerText: OFFER_TEXT,
+        offerFile: undefined,
+      }),
+    );
+  });
+
+  it('asks for at least 80 characters of offer text', async () => {
+    await renderPage();
+    pickOfferMode('Text');
+    expect(
+      screen.getByText('Paste the whole offer, at least 80 characters.'),
+    ).toBeInTheDocument();
+    fillOfferText('Backend Go developer at Qonto');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    fillOfferText(OFFER_TEXT);
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+  });
+
+  it('shows an unreadable offer text under the text field only', async () => {
+    mutateAsync.mockRejectedValue(fieldError('offer'));
+    await renderPage();
+    pickOfferMode('Text');
+    fillOfferText();
+    next();
+    next();
+    await consentAndStart();
+
+    expect(screen.getByLabelText('Job offer text')).toHaveValue(OFFER_TEXT);
+    expect(screen.getByLabelText('Job offer text')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'TalkUp couldn’t read this offer.',
+    );
+    // Another form of the offer is a new try: no error there.
+    pickOfferMode('Link');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // Back on the text, the error is still about it, until it changes.
+    pickOfferMode('Text');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    fillOfferText(`${OFFER_TEXT} Hybrid, two days remote.`);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('sends a new CV and saves it only when the user asks', async () => {
@@ -314,6 +399,7 @@ describe('CV analysis page (C3, three steps)', () => {
   it('names the PDF when an offer PDF cannot be read', async () => {
     mutateAsync.mockRejectedValue(fieldError('offer'));
     await renderPage();
+    pickOfferMode('PDF');
     chooseFile(
       'Drop the offer PDF here, or browse your files',
       pdf('scan.pdf'),
@@ -601,6 +687,7 @@ describe('CV analysis page (C3, three steps)', () => {
 
   it('moves focus between a chosen file and the drop zone', async () => {
     await renderPage();
+    pickOfferMode('PDF');
     chooseFile(
       'Drop the offer PDF here, or browse your files',
       pdf('offer.pdf'),
@@ -633,6 +720,7 @@ describe('CV analysis page (C3, three steps)', () => {
       await screen.findByRole('button', { name: 'Analyze another profile' }),
     );
     expect(screen.getByLabelText('Job offer link')).toHaveValue('');
+    expect(screen.getByRole('radio', { name: 'Link' })).toBeChecked();
   });
 
   it('renders the steps and errors in French', async () => {
@@ -647,6 +735,11 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Saisissez le lien complet',
     );
+    fireEvent.click(screen.getByRole('radio', { name: 'Texte' }));
+    expect(
+      screen.getByLabelText('Texte de l’offre d’emploi'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('0 / 15 000 caractères')).toBeInTheDocument();
   });
 
   it('names a step to fix and what is kept in French', async () => {

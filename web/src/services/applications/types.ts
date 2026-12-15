@@ -81,8 +81,10 @@ export interface Application {
 
 /** What the compatibility analysis sends to create an application. */
 export interface CreateApplicationInput {
-  /** Public link of the job offer. Exactly one of `url` / `offerFile`. */
+  /** Public link of the job offer. Exactly one of `url` / `offerText` / `offerFile`. */
   url?: string;
+  /** The job offer's text, pasted by the user. */
+  offerText?: string;
   /** The job offer as a PDF, when its page cannot be read. */
   offerFile?: File;
   /** A new CV (PDF). Without it the server uses the CV saved on the profile. */
@@ -92,6 +94,13 @@ export interface CreateApplicationInput {
   /** Optional interview date (ISO string). */
   interviewAt?: string | null;
 }
+
+/**
+ * Bounds of a pasted job offer, as the server checks them: under the minimum
+ * there is not enough to analyze, over the maximum the request is refused.
+ */
+export const OFFER_TEXT_MIN_CHARS = 80;
+export const OFFER_TEXT_MAX_CHARS = 15000;
 
 /** Form input a failed creation points at (the server's 400 `field`). */
 export type CreateApplicationField = 'offer' | 'cv';

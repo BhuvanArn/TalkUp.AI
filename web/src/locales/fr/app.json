@@ -524,17 +524,27 @@
       "removeLabel": "Retirer {{name}}"
     },
     "offer": {
-      "disabledHint": "Retirez le PDF pour utiliser un lien.",
       "errors": {
         "kept": "Votre CV, la date d’entretien et votre consentement sont conservés.",
-        "link": "Nous n’avons pas pu lire cette page. Vérifiez le lien ou importez l’offre en PDF.",
-        "pdf": "Nous n’avons pas pu lire ce PDF. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, ou collez le lien de l’offre."
+        "link": "Nous n’avons pas pu lire cette page. Vérifiez le lien, importez l’offre en PDF ou collez son texte.",
+        "pdf": "Nous n’avons pas pu lire ce PDF. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, ou collez le lien ou le texte de l’offre.",
+        "text": "TalkUp n’a pas pu lire cette offre. Collez le texte complet de l’annonce, au moins {{min}} caractères."
       },
       "helper": "TalkUp extraira automatiquement les informations de l’annonce.",
       "invalid": "Saisissez le lien complet de l’offre, commençant par https://",
       "label": "Lien de l’offre d’emploi",
+      "mode": {
+        "legend": "Sous quelle forme avez-vous l’offre ?",
+        "link": "Lien",
+        "pdf": "PDF",
+        "text": "Texte"
+      },
       "pdfTitle": "Déposez le PDF de l’offre ici, ou <browse>parcourez vos fichiers</browse>",
-      "placeholder": "https://www.linkedin.com/jobs/view/…"
+      "placeholder": "https://www.linkedin.com/jobs/view/…",
+      "textCount": "{{count}} / {{max}} caractères",
+      "textHelper": "Collez l’offre en entier, au moins {{min}} caractères.",
+      "textLabel": "Texte de l’offre d’emploi",
+      "textPlaceholder": "Collez ici l’offre complète : intitulé, entreprise, missions, profil…"
     },
     "or": "ou",
     "processing": {

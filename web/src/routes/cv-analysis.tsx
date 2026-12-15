@@ -12,7 +12,11 @@ import {
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useCreateApplication } from '@/services/applications/hooks';
 import { createApplicationErrorField } from '@/services/applications/http';
-import type { Application } from '@/services/applications/types';
+import {
+  type Application,
+  OFFER_TEXT_MAX_CHARS,
+  OFFER_TEXT_MIN_CHARS,
+} from '@/services/applications/types';
 import { MY_CV_STATUS_QUERY_KEY, useMyCvStatus } from '@/services/users/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { cn } from '@/utils/cn';
@@ -49,8 +53,9 @@ export const Route = createFileRoute('/cv-analysis')({
 /** Which CV the analysis uses: the one saved on the profile, or a new PDF. */
 type CvChoice = 'saved' | 'new';
 
-/** Why the server could not read the offer, as shown under step 1. */
-type OfferError = 'link' | 'pdf';
+/** How the user gives the job offer: one of the three, chosen first. */
+type OfferMode = 'link' | 'text' | 'pdf';
+const OFFER_MODES: readonly OfferMode[] = ['link', 'text', 'pdf'];
 
 /**
  * CVAnalysisPage Component
@@ -74,8 +79,13 @@ export function CVAnalysisPage() {
   );
   const [jobUrl, setJobUrl] = useState('');
   const [urlTouched, setUrlTouched] = useState(false);
+  const [offerMode, setOfferMode] = useState<OfferMode>('link');
+  const [offerText, setOfferText] = useState('');
   const [offerFile, setOfferFile] = useState<File | null>(null);
-  const [offerError, setOfferError] = useState<OfferError | null>(null);
+  // The input the server could not read. It only counts while that input is
+  // the one on screen: switching to another form of the offer is a new try,
+  // and switching back shows the error again.
+  const [failedOffer, setFailedOffer] = useState<OfferMode | null>(null);
   // Null until the user picks: then the saved CV wins when there is one.
   const [pickedCv, setPickedCv] = useState<CvChoice | null>(null);
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -92,7 +102,13 @@ export function CVAnalysisPage() {
 
   const cvChoice: CvChoice = pickedCv ?? (hasSavedCv ? 'saved' : 'new');
   const urlValid = isAllowedJobUrl(jobUrl);
-  const offerValid = offerFile !== null || urlValid;
+  const offerTextLength = offerText.trim().length;
+  const offerValid = {
+    link: urlValid,
+    text: offerTextLength >= OFFER_TEXT_MIN_CHARS,
+    pdf: offerFile !== null,
+  }[offerMode];
+  const offerError = failedOffer === offerMode ? failedOffer : null;
   const cvValid = cvChoice === 'saved' ? hasSavedCv : cvFile !== null;
   const valid: Record<AnalysisStep, boolean> = {
     offer: offerValid && !offerError,
@@ -147,8 +163,9 @@ export function CVAnalysisPage() {
     setIsAnalyzing(true);
     try {
       const app = await createApplicationMutation.mutateAsync({
-        url: offerFile ? undefined : jobUrl.trim(),
-        offerFile: offerFile ?? undefined,
+        url: offerMode === 'link' ? jobUrl.trim() : undefined,
+        offerText: offerMode === 'text' ? offerText.trim() : undefined,
+        offerFile: offerMode === 'pdf' ? (offerFile ?? undefined) : undefined,
         cvFile: newCv ?? undefined,
         saveCv: Boolean(newCv) && saveCv,
         interviewAt: deadline ? deadline.toISOString() : null,
@@ -160,12 +177,12 @@ export function CVAnalysisPage() {
     } catch (error) {
       const field = createApplicationErrorField(error);
       if (field === 'offer') {
-        setOfferError(offerFile ? 'pdf' : 'link');
+        setFailedOffer(offerMode);
         goTo('offer');
       } else if (field === 'cv') {
         // The server reads the offer before the CV: a CV error means the
         // offer was read this time, so an earlier offer error no longer holds.
-        setOfferError(null);
+        setFailedOffer(null);
         setCvError(true);
         goTo('cv');
       } else {
@@ -190,8 +207,10 @@ export function CVAnalysisPage() {
     setVisited(new Set(['offer']));
     setJobUrl('');
     setUrlTouched(false);
+    setOfferMode('link');
+    setOfferText('');
     setOfferFile(null);
-    setOfferError(null);
+    setFailedOffer(null);
     setPickedCv(null);
     setCvFile(null);
     setCvError(false);
@@ -223,9 +242,11 @@ export function CVAnalysisPage() {
     );
   }
 
-  const showInvalidUrl =
-    !offerFile && urlTouched && jobUrl.trim() !== '' && !urlValid;
+  const showInvalidUrl = urlTouched && jobUrl.trim() !== '' && !urlValid;
   const urlHintId = 'job-url-hint';
+  const offerTextHintId = 'job-offer-text-hint';
+  const formatCount = (n: number) =>
+    new Intl.NumberFormat(intlLocale).format(n);
 
   return (
     <div className="bg-surface flex min-h-full flex-col px-5 pt-16 pb-12">
@@ -260,85 +281,180 @@ export function CVAnalysisPage() {
 
           {step === 'offer' && (
             <>
-              <label
-                htmlFor="job-url"
-                className="text-label-m text-text-weak mb-2 block"
-              >
-                {t('cv.offer.label')}
-              </label>
-              {/* The input carries its own border and focus ring; the link
-                  icon sits inside it. Border token is the input one (3:1). */}
-              <div className="relative">
-                <LinkIcon
-                  size={18}
-                  className="text-text-weakest pointer-events-none absolute top-1/2 left-4 -translate-y-1/2"
-                  aria-hidden="true"
-                />
-                <input
-                  id="job-url"
-                  name="jobUrl"
-                  type="url"
-                  // The server's limit: a longer link would fail without a field.
-                  maxLength={2048}
-                  disabled={offerFile !== null}
-                  aria-invalid={offerError === 'link' || showInvalidUrl}
-                  aria-describedby={urlHintId}
-                  className={cn(
-                    'text-body-m text-text rounded-button h-12 w-full border pr-4 pl-11 outline-none',
-                    'focus-visible:border-accent focus-visible:ring-accent focus-visible:ring-2',
-                    'disabled:bg-disabled disabled:border-border disabled:text-text-disabled',
-                    offerError === 'link' || showInvalidUrl
-                      ? 'border-error ring-error ring-1'
-                      : 'bg-surface border-border-input',
-                  )}
-                  placeholder={t('cv.offer.placeholder')}
-                  value={jobUrl}
-                  onBlur={() => setUrlTouched(true)}
-                  onChange={(e) => {
-                    setJobUrl(e.target.value);
-                    setOfferError(null);
-                  }}
-                />
-              </div>
-              <div id={urlHintId}>
-                {offerError === 'link' ? (
-                  <FieldError message={t('cv.offer.errors.link')} />
-                ) : showInvalidUrl ? (
-                  <FieldError message={t('cv.offer.invalid')} />
-                ) : (
-                  <p className="text-body-s text-text-weaker mt-2">
-                    {offerFile
-                      ? t('cv.offer.disabledHint')
-                      : t('cv.offer.helper')}
-                  </p>
-                )}
-              </div>
+              {/* The form of the offer comes first, then one field: three
+                  inputs on screen at once made users hesitate. Native radios
+                  give the arrow-key navigation of a radio group. */}
+              <fieldset className="m-0 mb-5 border-0 p-0">
+                <legend className="text-label-m text-text-weak mb-2">
+                  {t('cv.offer.mode.legend')}
+                </legend>
+                <div className="bg-surface-raised rounded-button flex gap-1 p-1">
+                  {OFFER_MODES.map((mode) => (
+                    <label
+                      key={mode}
+                      className={cn(
+                        'text-button-m flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-md px-3',
+                        'focus-within:ring-accent focus-within:ring-2',
+                        offerMode === mode
+                          ? 'bg-background text-text shadow-[inset_0_0_0_1px_var(--color-border-input)]'
+                          : 'text-text-weak hover:text-text',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="offer-mode"
+                        value={mode}
+                        checked={offerMode === mode}
+                        onChange={() => {
+                          setOfferMode(mode);
+                          setFileSwapped(false);
+                        }}
+                        className="sr-only"
+                      />
+                      {t(`cv.offer.mode.${mode}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
-              <OrDivider />
-
-              {offerFile ? (
-                <SelectedFile
-                  file={offerFile}
-                  focusOnMount={fileSwapped}
-                  onRemove={() => {
-                    setOfferFile(null);
-                    setOfferError(null);
-                    setFileSwapped(true);
-                  }}
-                />
-              ) : (
-                <PdfDropZone
-                  titleKey="cv.offer.pdfTitle"
-                  focusOnMount={fileSwapped}
-                  onFileSelect={(file) => {
-                    setOfferFile(file);
-                    setOfferError(null);
-                    setFileSwapped(true);
-                  }}
-                />
+              {offerMode === 'link' && (
+                <>
+                  <label
+                    htmlFor="job-url"
+                    className="text-label-m text-text-weak mb-2 block"
+                  >
+                    {t('cv.offer.label')}
+                  </label>
+                  {/* The input carries its own border and focus ring; the link
+                      icon sits inside it. Border token is the input one (3:1). */}
+                  <div className="relative">
+                    <LinkIcon
+                      size={18}
+                      className="text-text-weakest pointer-events-none absolute top-1/2 left-4 -translate-y-1/2"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="job-url"
+                      name="jobUrl"
+                      type="url"
+                      // The server's limit: a longer link would fail without a field.
+                      maxLength={2048}
+                      aria-invalid={offerError === 'link' || showInvalidUrl}
+                      aria-describedby={urlHintId}
+                      className={cn(
+                        'text-body-m text-text rounded-button h-12 w-full border pr-4 pl-11 outline-none',
+                        'focus-visible:border-accent focus-visible:ring-accent focus-visible:ring-2',
+                        offerError === 'link' || showInvalidUrl
+                          ? 'border-error ring-error ring-1'
+                          : 'bg-surface border-border-input',
+                      )}
+                      placeholder={t('cv.offer.placeholder')}
+                      value={jobUrl}
+                      onBlur={() => setUrlTouched(true)}
+                      onChange={(e) => {
+                        setJobUrl(e.target.value);
+                        setFailedOffer(null);
+                      }}
+                    />
+                  </div>
+                  <div id={urlHintId}>
+                    {offerError === 'link' ? (
+                      <FieldError message={t('cv.offer.errors.link')} />
+                    ) : showInvalidUrl ? (
+                      <FieldError message={t('cv.offer.invalid')} />
+                    ) : (
+                      <p className="text-body-s text-text-weaker mt-2">
+                        {t('cv.offer.helper')}
+                      </p>
+                    )}
+                  </div>
+                </>
               )}
-              {offerError === 'pdf' && (
-                <FieldError message={t('cv.offer.errors.pdf')} />
+
+              {offerMode === 'text' && (
+                <>
+                  <label
+                    htmlFor="job-offer-text"
+                    className="text-label-m text-text-weak mb-2 block"
+                  >
+                    {t('cv.offer.textLabel')}
+                  </label>
+                  {/* Plain text only: it is sent to the server as is and never
+                      rendered as HTML. */}
+                  <textarea
+                    id="job-offer-text"
+                    name="offerText"
+                    rows={9}
+                    maxLength={OFFER_TEXT_MAX_CHARS}
+                    aria-invalid={offerError === 'text'}
+                    aria-describedby={offerTextHintId}
+                    className={cn(
+                      'text-body-m text-text rounded-button block w-full resize-y border px-4 py-3 outline-none',
+                      'focus-visible:border-accent focus-visible:ring-accent focus-visible:ring-2',
+                      offerError === 'text'
+                        ? 'border-error ring-error ring-1'
+                        : 'bg-surface border-border-input',
+                    )}
+                    placeholder={t('cv.offer.textPlaceholder')}
+                    value={offerText}
+                    onChange={(e) => {
+                      setOfferText(e.target.value);
+                      setFailedOffer(null);
+                    }}
+                  />
+                  <div id={offerTextHintId}>
+                    {offerError === 'text' ? (
+                      <FieldError
+                        message={t('cv.offer.errors.text', {
+                          min: OFFER_TEXT_MIN_CHARS,
+                        })}
+                      />
+                    ) : (
+                      <p className="text-body-s text-text-weaker mt-2 flex flex-wrap justify-between gap-x-4">
+                        <span>
+                          {t('cv.offer.textHelper', {
+                            min: OFFER_TEXT_MIN_CHARS,
+                          })}
+                        </span>
+                        <span>
+                          {t('cv.offer.textCount', {
+                            count: formatCount(offerTextLength),
+                            max: formatCount(OFFER_TEXT_MAX_CHARS),
+                          })}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {offerMode === 'pdf' && (
+                <>
+                  {offerFile ? (
+                    <SelectedFile
+                      file={offerFile}
+                      focusOnMount={fileSwapped}
+                      onRemove={() => {
+                        setOfferFile(null);
+                        setFailedOffer(null);
+                        setFileSwapped(true);
+                      }}
+                    />
+                  ) : (
+                    <PdfDropZone
+                      titleKey="cv.offer.pdfTitle"
+                      focusOnMount={fileSwapped}
+                      onFileSelect={(file) => {
+                        setOfferFile(file);
+                        setFailedOffer(null);
+                        setFileSwapped(true);
+                      }}
+                    />
+                  )}
+                  {offerError === 'pdf' && (
+                    <FieldError message={t('cv.offer.errors.pdf')} />
+                  )}
+                </>
               )}
             </>
           )}
