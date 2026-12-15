@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useNoteActions } from './useNoteActions';
@@ -126,11 +127,17 @@ describe('useNoteActions', () => {
     expect(result.current.editedTitle).toBe('Test Note');
   });
 
-  it('says so and keeps the field open when the title fails to save', async () => {
+  it('says so, keeps the field open and lets the user retry when the title fails to save', async () => {
     mocks.updateNote.mockClear();
     mocks.updateNoteInList.mockClear();
-    mocks.updateNote.mockRejectedValueOnce(new Error('network'));
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.toastError.mockClear();
+    mockSetNote.mockClear();
+    mocks.updateNote
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(undefined);
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
     const { result } = renderHook(() =>
       useNoteActions('1', mockNote, mockSetNote),
     );
@@ -143,11 +150,59 @@ describe('useNoteActions', () => {
       await result.current.handleTitleSave();
     });
 
-    expect(mocks.toastError).toHaveBeenCalledTimes(1);
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      i18next.t('app:notes.editor.titleSaveError'),
+      { id: 'note-title-save-error' },
+    );
+    expect(mockSetNote).not.toHaveBeenCalled();
     expect(mocks.updateNoteInList).not.toHaveBeenCalled();
     expect(result.current.isEditing).toBe(true);
     expect(result.current.editedTitle).toBe('New Title');
     expect(result.current.isSavingTitle).toBe(false);
+
+    await act(async () => {
+      await result.current.handleTitleSave();
+    });
+
+    expect(mocks.updateNote).toHaveBeenCalledTimes(2);
+    expect(mockSetNote).toHaveBeenCalledWith({
+      ...mockNote,
+      title: 'New Title',
+    });
+    expect(result.current.isEditing).toBe(false);
+    consoleError.mockRestore();
+  });
+
+  it('ignores Escape while the title is saving', async () => {
+    let resolveSave: () => void = () => {};
+    mocks.updateNote.mockClear();
+    mocks.updateNote.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (resolveSave = resolve)),
+    );
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+
+    act(() => {
+      result.current.handleTitleEdit();
+      result.current.setEditedTitle('New Title');
+    });
+    let saving: Promise<void> = Promise.resolve();
+    act(() => {
+      saving = result.current.handleTitleSave();
+    });
+    act(() => {
+      result.current.handleTitleCancel();
+    });
+
+    expect(result.current.isEditing).toBe(true);
+    expect(result.current.editedTitle).toBe('New Title');
+
+    await act(async () => {
+      resolveSave();
+      await saving;
+    });
+    expect(result.current.isEditing).toBe(false);
   });
 
   it('saves the title when the field is left', async () => {

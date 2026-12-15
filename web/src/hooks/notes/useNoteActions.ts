@@ -6,6 +6,8 @@ import i18next from 'i18next';
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 
+const TITLE_SAVE_ERROR_TOAST = 'note-title-save-error';
+
 /** Custom hook for managing note actions */
 export const useNoteActions = (
   noteId: string,
@@ -51,9 +53,12 @@ export const useNoteActions = (
       setNote({ ...note, title: editedTitle });
       setIsEditing(false);
     } catch (err) {
-      // The field stays open with what was typed, so the user can retry.
+      // The field stays open with what was typed, so the user can retry. The
+      // id keeps one toast on screen when several attempts fail in a row.
       console.error('Error updating title:', err);
-      toast.error(i18next.t('app:notes.editor.titleSaveError'));
+      toast.error(i18next.t('app:notes.editor.titleSaveError'), {
+        id: TITLE_SAVE_ERROR_TOAST,
+      });
     } finally {
       titleSaving.current = false;
       setIsSavingTitle(false);
@@ -69,8 +74,11 @@ export const useNoteActions = (
     void handleTitleSave();
   };
 
+  /** Escape is ignored while a save is in flight: the title it would restore
+   * may be replaced by the save, or the failure would ask to retry a closed
+   * field. */
   const handleTitleCancel = () => {
-    if (note) {
+    if (note && !titleSaving.current) {
       titleCancelled.current = true;
       setEditedTitle(note.title);
       setIsEditing(false);
