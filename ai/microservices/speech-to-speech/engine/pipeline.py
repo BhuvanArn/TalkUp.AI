@@ -124,7 +124,8 @@ class STSResult:
 	phase inferred afterwards may be earlier than the last one sent.
 
 	`ignored` marks audio or a session_start received after the interview ended:
-	nothing was done with it.
+	nothing was done with it. The reply to such a session_start says
+	`simulation_complete`, the reply to such audio does not.
 	"""
 	transcription: str
 	ai_response: str

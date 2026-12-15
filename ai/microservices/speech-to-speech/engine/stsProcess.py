@@ -46,10 +46,14 @@ async def _send_silent_result(
 	send_lock: asyncio.Lock,
 	request_id: int | None,
 	phase: str | None = None,
+	simulation_complete: bool = False,
 ) -> None:
 	"""Answer a request with nothing to say.
 
 	The core waits for a reply to each request_id before sending the next one.
+	`simulation_complete` makes the web close the call: set it for a
+	session_start on an ended interview, never for late audio, or the web would
+	end the call twice.
 	"""
 	if request_id is None:
 		return
@@ -62,6 +66,8 @@ async def _send_silent_result(
 	}
 	if phase:
 		payload["phase"] = phase
+	if simulation_complete:
+		payload["simulation_complete"] = True
 	await _ws_send_json(websocket, send_lock, payload)
 
 
@@ -280,7 +286,14 @@ async def _process_session_start_and_reply(
 		)
 
 		if not result.ai_response:
-			await _send_silent_result(websocket, send_lock, request_id, result.phase)
+			await _send_silent_result(
+				websocket,
+				send_lock,
+				request_id,
+				result.phase,
+				# Ignored: the interview is over, so the web has to close the call.
+				simulation_complete=result.ignored,
+			)
 			return
 
 		NOTIFIER.send_notification(

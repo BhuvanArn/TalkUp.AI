@@ -375,6 +375,45 @@ def _send_session_end(
 	return sent, finalized
 
 
+def _reply_to_session_start(
+	monkeypatch: pytest.MonkeyPatch, sts_process
+) -> list[dict]:
+	sent: list[dict] = []
+
+	async def send_text(text: str) -> None:
+		sent.append(json.loads(text))
+
+	async def reply() -> None:
+		await sts_process._process_session_start_and_reply(
+			SimpleNamespace(send_text=send_text), asyncio.Lock(), INTERVIEW_ID, 7
+		)
+
+	asyncio.run(reply())
+	return sent
+
+
+def test_session_start_on_an_ended_interview_completes_the_simulation(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	_forbid_models(monkeypatch, pipeline)
+	InterviewFlowStore.end(INTERVIEW_ID)
+
+	sent = _reply_to_session_start(monkeypatch, sts_process)
+
+	assert sent == [{**SILENT_REPLY, "simulation_complete": True}]
+
+
+def test_session_start_mid_interview_does_not_complete_the_simulation(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	_forbid_models(monkeypatch, pipeline)
+	_use_history(monkeypatch, pipeline, [{"role": "user", "content": "Bonjour"}])
+
+	sent = _reply_to_session_start(monkeypatch, sts_process)
+
+	assert sent == [SILENT_REPLY]
+
+
 def test_session_end_marks_the_interview_as_ended(
 	monkeypatch: pytest.MonkeyPatch, sts_process
 ) -> None:
