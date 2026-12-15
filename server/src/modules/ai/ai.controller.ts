@@ -85,7 +85,8 @@ export class AiController {
   }
 
   @ApiOkResponse({
-    description: "Retrieve a single AI interview by id.",
+    description:
+      "A single AI interview with its transcripts in order: both voices when they were stored, else the candidate's lines.",
   })
   @ApiBadRequestResponse({
     description: "Badly formatted parameter.",

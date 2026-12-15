@@ -5,12 +5,14 @@ import { REDIS_CLIENT } from "@common/redis/redis.constants";
 import { CreateAiInterviewDto } from "../ai/dto/createAiInterview.dto";
 import { SimulationContextService } from "./simulation-context.service";
 import { SimulationCapacityService } from "./simulation-capacity.service";
+import { SimulationTurnService } from "./simulation-turn.service";
 import { SimRedisKeys } from "./simulation.redis-keys";
 
 describe("SimulationContextService", () => {
   let service: SimulationContextService;
   let redis: { get: jest.Mock; set: jest.Mock; del: jest.Mock };
   let capacity: { touchHeartbeat: jest.Mock };
+  let turns: { record: jest.Mock };
 
   beforeEach(async () => {
     redis = {
@@ -19,12 +21,14 @@ describe("SimulationContextService", () => {
       del: jest.fn(),
     };
     capacity = { touchHeartbeat: jest.fn() };
+    turns = { record: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SimulationContextService,
         { provide: REDIS_CLIENT, useValue: redis },
         { provide: SimulationCapacityService, useValue: capacity },
+        { provide: SimulationTurnService, useValue: turns },
       ],
     }).compile();
 
@@ -185,6 +189,19 @@ describe("SimulationContextService", () => {
         { role: "assistant", content: "hi there" },
       ]);
       expect(capacity.touchHeartbeat).toHaveBeenCalledWith("int-1", "user-1");
+      expect(turns.record).toHaveBeenCalledWith("int-1", [
+        { role: "user", content: "hello" },
+        { role: "ai", content: "hi there" },
+      ]);
+    });
+
+    it("stores nothing when there is no context", async () => {
+      redis.get.mockResolvedValueOnce(null);
+
+      await expect(service.appendTurn("int-1", "a", "b")).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(turns.record).not.toHaveBeenCalled();
     });
 
     it("trims history to the last historyMaxTurns*2 entries", async () => {
@@ -232,6 +249,9 @@ describe("SimulationContextService", () => {
         { role: "assistant", content: "Bonjour et bienvenue" },
       ]);
       expect(capacity.touchHeartbeat).toHaveBeenCalledWith("int-1", "user-1");
+      expect(turns.record).toHaveBeenCalledWith("int-1", [
+        { role: "ai", content: "Bonjour et bienvenue" },
+      ]);
     });
 
     it("trims history to the last historyMaxTurns*2 entries", async () => {

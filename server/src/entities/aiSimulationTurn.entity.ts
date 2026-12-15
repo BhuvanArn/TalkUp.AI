@@ -1,0 +1,56 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  JoinColumn,
+  BeforeInsert,
+  ManyToOne,
+  Index,
+} from "typeorm";
+import { uuidv7 } from "uuidv7";
+
+import { AiTranscriptStated } from "@common/enums/AiTranscriptStated";
+
+import { ai_interview } from "./aiInterview.entity";
+
+/**
+ * One line said during a simulation, by the candidate or the recruiter, in the
+ * order the server received it. Kept apart from `ai_transcript`, which the C++
+ * core writes (candidate lines only) at its own pace.
+ *
+ * Created by TypeORM synchronize — no migration.
+ */
+@Entity()
+@Index(["interview_id", "position"])
+export class ai_simulation_turn {
+  @PrimaryGeneratedColumn("uuid")
+  turn_id: string;
+
+  @ManyToOne(() => ai_interview, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "interview_id" })
+  interview_id: string;
+
+  @Column({ type: "enum", enum: AiTranscriptStated })
+  role: AiTranscriptStated;
+
+  @Column({ type: "text" })
+  content: string;
+
+  /** Order within the interview, from 0. */
+  @Column({ type: "int" })
+  position: number;
+
+  @CreateDateColumn({
+    type: "timestamp with time zone",
+    default: () => "CURRENT_TIMESTAMP",
+  })
+  created_at: Date;
+
+  // ------ UUID manual generation to ensure V7 format ------ //
+
+  @BeforeInsert()
+  generateUUIDv7() {
+    if (!this.turn_id) this.turn_id = uuidv7();
+  }
+}

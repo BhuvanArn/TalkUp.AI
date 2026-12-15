@@ -14,6 +14,7 @@ import { ai_transcript } from "@entities/aiTranscript.entity";
 import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
 import { ApplicationsService } from "../applications/applications.service";
+import { SimulationTurnService } from "../simulation/simulation-turn.service";
 import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal-analysis.service";
 import { SimulationSummaryDto } from "./dto/simulationSummary.dto";
 import { toSimulationSummary } from "./simulation-summary.mapper";
@@ -36,6 +37,7 @@ export class InterviewReadService {
     @InjectRepository(ai_verbal_analysis)
     private readonly analysisRepository: Repository<ai_verbal_analysis>,
     private readonly applicationsService: ApplicationsService,
+    private readonly simulationTurns: SimulationTurnService,
   ) {}
 
   /**
@@ -84,7 +86,11 @@ export class InterviewReadService {
       );
   }
 
-  /** 404 when the interview is missing or belongs to someone else. */
+  /**
+   * 404 when the interview is missing or belongs to someone else. Its
+   * transcripts are both voices in order when they were stored, else the
+   * candidate's lines alone.
+   */
   async getInterviewById(
     interviewId: string,
     userId: string,
@@ -103,10 +109,7 @@ export class InterviewReadService {
       }
 
       const transcripts = getTranscripts
-        ? await this.aiTranscriptRepository.find({
-            where: { interview_id: interviewId },
-            order: { inserted_at: "ASC" },
-          })
+        ? await this.readTranscript(interviewId)
         : [];
       return { ...interview, transcripts };
     } catch (error) {
@@ -120,6 +123,22 @@ export class InterviewReadService {
         "Internal server error while getting the interview.",
       );
     }
+  }
+
+  private async readTranscript(interviewId: string) {
+    const turns = await this.simulationTurns.list(interviewId);
+    if (turns.length > 0) {
+      return turns.map((turn) => ({
+        transcript_id: turn.turn_id,
+        content: turn.content,
+        who_stated: turn.role,
+        inserted_at: turn.created_at,
+      }));
+    }
+    return this.aiTranscriptRepository.find({
+      where: { interview_id: interviewId },
+      order: { inserted_at: "ASC" },
+    });
   }
 
   /**

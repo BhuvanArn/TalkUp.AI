@@ -12,6 +12,7 @@ import { ai_transcript } from "@entities/aiTranscript.entity";
 import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
 import { ApplicationsService } from "../applications/applications.service";
+import { SimulationTurnService } from "../simulation/simulation-turn.service";
 import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal-analysis.service";
 import { InterviewReadService } from "./interview-read.service";
 
@@ -61,6 +62,7 @@ describe("InterviewReadService", () => {
   let verbalAnalysis: { getForInterview: jest.Mock };
   let analysisRepo: { find: jest.Mock };
   let applications: { findOwnedRaw: jest.Mock };
+  let turns: { list: jest.Mock };
 
   const interview = { interview_id: "i1", user_id: "user-1" };
 
@@ -70,10 +72,12 @@ describe("InterviewReadService", () => {
     verbalAnalysis = { getForInterview: jest.fn() };
     analysisRepo = { find: jest.fn().mockResolvedValue([]) };
     applications = { findOwnedRaw: jest.fn() };
+    turns = { list: jest.fn().mockResolvedValue([]) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterviewReadService,
+        { provide: SimulationTurnService, useValue: turns },
         { provide: getRepositoryToken(ai_interview), useValue: interviewRepo },
         {
           provide: getRepositoryToken(ai_transcript),
@@ -104,7 +108,7 @@ describe("InterviewReadService", () => {
       expect(transcriptRepo.find).not.toHaveBeenCalled();
     });
 
-    it("loads the transcripts in order when asked", async () => {
+    it("loads the candidate lines when no exchange was stored", async () => {
       interviewRepo.findOne.mockResolvedValue(interview);
       transcriptRepo.find.mockResolvedValue([{ content: "hi" }]);
 
@@ -115,6 +119,34 @@ describe("InterviewReadService", () => {
         order: { inserted_at: "ASC" },
       });
       expect(result.transcripts).toEqual([{ content: "hi" }]);
+    });
+
+    it("returns both voices from the stored exchanges, in their order", async () => {
+      const at = new Date("2026-12-13T10:00:00Z");
+      interviewRepo.findOne.mockResolvedValue(interview);
+      turns.list.mockResolvedValue([
+        { turn_id: "t1", role: "ai", content: "Bonjour.", created_at: at },
+        { turn_id: "t2", role: "user", content: "Camille.", created_at: at },
+      ]);
+
+      const result = await service.getInterviewById("i1", "user-1", true);
+
+      expect(turns.list).toHaveBeenCalledWith("i1");
+      expect(transcriptRepo.find).not.toHaveBeenCalled();
+      expect(result.transcripts).toEqual([
+        {
+          transcript_id: "t1",
+          content: "Bonjour.",
+          who_stated: "ai",
+          inserted_at: at,
+        },
+        {
+          transcript_id: "t2",
+          content: "Camille.",
+          who_stated: "user",
+          inserted_at: at,
+        },
+      ]);
     });
 
     it("answers 404 when the interview is missing or someone else's", async () => {
