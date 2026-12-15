@@ -143,8 +143,8 @@ describe("ApplicationsController", () => {
   });
 
   it("lists the current user's applications", async () => {
-    const list = await controller.list(mockUser);
-    expect(mockService.listForUser).toHaveBeenCalledWith("u1", undefined);
+    const list = await controller.list(mockUser, "en");
+    expect(mockService.listForUser).toHaveBeenCalledWith("u1", "en");
     expect(list).toHaveLength(1);
     expect(list[0].jobTitle).toBe("SRE");
     expect(list[0].matchScore).toBeNull();
@@ -155,7 +155,7 @@ describe("ApplicationsController", () => {
     (mockService.listForUser as jest.Mock).mockResolvedValueOnce([
       { ...row, roadmap: roadmapFixture },
     ]);
-    const list = await controller.list(mockUser);
+    const list = await controller.list(mockUser, "en");
     expect(list[0].matchScore).toBe(roadmapFixture.match_score);
     expect(list[0].matchScoreStatus).toBe(MatchScoreStatus.READY);
   });
@@ -209,11 +209,11 @@ describe("ApplicationsController", () => {
   });
 
   it("regenerates the roadmap", async () => {
-    const dto = await controller.regenerateRoadmap(mockUser, "a1");
+    const dto = await controller.regenerateRoadmap(mockUser, "a1", "en");
     expect(mockService.regenerateRoadmap).toHaveBeenCalledWith(
       "u1",
       "a1",
-      undefined,
+      "en",
     );
     expect(dto.summary).toBe("Close the Kubernetes gap.");
   });

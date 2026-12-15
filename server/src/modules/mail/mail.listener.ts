@@ -11,13 +11,11 @@ import { renderOtpEmail } from "./templates/email-layout";
 
 const OTP_EXPIRY_MINUTES = 15;
 
-// Anti-phishing warning. Lead clause (up to first period) is emphasised by the
-// renderer. TalkUp never asks for this code by phone, email, or chat.
-const SECURITY_NOTE =
-  "Do NOT share this code with anyone. Only enter it on the official TalkUp website. If someone asks you for it, it could be a scam.";
-const SIGNOFF = "— The TalkUp Team";
-
-/** The words of the code emails (sign-up, password reset, new device), per language. */
+/**
+ * The words of the code emails (sign-up, password reset, new device), per
+ * language. The organization emails use the English ones until they are
+ * translated too.
+ */
 const OTP_STRINGS: Record<
   Language,
   {
@@ -32,8 +30,11 @@ const OTP_STRINGS: Record<
 > = {
   en: {
     intro: "Your one-time verification code is:",
-    securityNote: SECURITY_NOTE,
-    signoff: SIGNOFF,
+    // Anti-phishing warning. Lead clause (up to first period) is emphasised by
+    // the renderer. TalkUp never asks for this code by phone, email, or chat.
+    securityNote:
+      "Do NOT share this code with anyone. Only enter it on the official TalkUp website. If someone asks you for it, it could be a scam.",
+    signoff: "— The TalkUp Team",
     templates: {
       [OtpPurpose.REGISTER]: {
         subject: (code) => `${code} is your TalkUp verification code`,
@@ -114,8 +115,8 @@ export class MailListener {
           }
         : undefined,
       note: "Enter the code in the Organization code field of the TalkUp register page.",
-      securityNote: SECURITY_NOTE,
-      signoff: SIGNOFF,
+      securityNote: OTP_STRINGS.en.securityNote,
+      signoff: OTP_STRINGS.en.signoff,
     });
 
     try {
@@ -214,8 +215,8 @@ export class MailListener {
           }
         : undefined,
       note: "Verify your email using the TalkUp sign-in flow on the website.",
-      securityNote: SECURITY_NOTE,
-      signoff: SIGNOFF,
+      securityNote: OTP_STRINGS.en.securityNote,
+      signoff: OTP_STRINGS.en.signoff,
     });
 
     try {
@@ -255,8 +256,8 @@ export class MailListener {
           }
         : undefined,
       note: "Verify your email using the TalkUp sign-in flow on the website.",
-      securityNote: SECURITY_NOTE,
-      signoff: SIGNOFF,
+      securityNote: OTP_STRINGS.en.securityNote,
+      signoff: OTP_STRINGS.en.signoff,
     });
 
     try {

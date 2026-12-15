@@ -152,7 +152,7 @@ export class ApplicationsController {
   @Get()
   async list(
     @CurrentUser() user: user,
-    @RequestLanguage() language?: Language,
+    @RequestLanguage() language: Language,
   ): Promise<GetApplicationDto[]> {
     const rows = await this.applicationsService.listForUser(
       user.user_id,
@@ -234,7 +234,7 @@ export class ApplicationsController {
   async getRoadmap(
     @CurrentUser() user: user,
     @Param("id", new ParseUUIDPipe()) id: string,
-    @RequestLanguage() language?: Language,
+    @RequestLanguage() language: Language,
   ): Promise<GetRoadmapDto> {
     const roadmap = await this.applicationsService.getRoadmap(
       user.user_id,
@@ -266,7 +266,7 @@ export class ApplicationsController {
   async regenerateRoadmap(
     @CurrentUser() user: user,
     @Param("id", new ParseUUIDPipe()) id: string,
-    @RequestLanguage() language?: Language,
+    @RequestLanguage() language: Language,
   ): Promise<GetRoadmapDto> {
     const roadmap = await this.applicationsService.regenerateRoadmap(
       user.user_id,
