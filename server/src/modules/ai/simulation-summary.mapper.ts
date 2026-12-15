@@ -26,6 +26,16 @@ const asStrings = (value: unknown): string[] =>
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 
+/** Listed once each, whatever the analyzer list and the case. */
+const unique = (words: string[]): string[] => [
+  ...new Map(
+    words
+      .map((word) => word.trim())
+      .filter(Boolean)
+      .map((word) => [word.toLowerCase(), word]),
+  ).values(),
+];
+
 /** A turn without the candidate's words has nothing to show: dropped. */
 const toAnswer = (turn: unknown): SimulationAnswerDto | null => {
   const { transcription, analysis } = asRecord(turn);
@@ -40,6 +50,11 @@ const toAnswer = (turn: unknown): SimulationAnswerDto | null => {
     fillers: asStrings(scores.detected_fillers),
     tics: asStrings(scores.detected_tics),
     advice: asStrings(scores.advice),
+    strengths: unique([
+      ...asStrings(scores.detected_politeness),
+      ...asStrings(scores.detected_professional_words),
+      ...asStrings(scores.detected_job_keywords),
+    ]),
   };
 };
 

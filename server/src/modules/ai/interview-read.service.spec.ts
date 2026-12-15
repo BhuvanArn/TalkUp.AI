@@ -352,10 +352,42 @@ describe("InterviewReadService", () => {
               fillers: ["euh", "du coup"],
               tics: ["du coup"],
               advice: ["Marquez une pause."],
+              strengths: [],
             },
           ],
         },
       });
+    });
+
+    it("merges the positive words of each answer, once each", async () => {
+      interviewRepo.find.mockResolvedValue([simulation({})]);
+      analysisRepo.find.mockResolvedValue([
+        analysisRecord({
+          turns: [
+            {
+              transcription: "Bonjour.",
+              analysis: {
+                detected_politeness: ["bonjour", 4, "Merci"],
+                detected_professional_words: ["merci", " activation ", ""],
+                detected_job_keywords: ["React"],
+              },
+            },
+            {
+              transcription: "Oui.",
+              analysis: {
+                detected_politeness: "bonjour",
+                detected_job_keywords: { a: 1 },
+              },
+            },
+          ],
+        }),
+      ]);
+
+      const [result] = await service.listSimulations("u1");
+
+      expect(
+        result.analysis?.answers.map((answer) => answer.strengths),
+      ).toEqual([["bonjour", "merci", "activation", "React"], []]);
     });
 
     it("keeps a completed simulation without analysis, and drops requests that never took place", async () => {
@@ -435,6 +467,7 @@ describe("InterviewReadService", () => {
             fillers: [],
             tics: [],
             advice: [],
+            strengths: [],
           },
         ],
       });
