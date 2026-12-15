@@ -218,9 +218,12 @@ describe('ApplicationsKanban card drag', () => {
   });
 
   it('never drags from the delete confirmation', () => {
-    const { handle } = renderBoard();
+    const { card, handle } = renderBoard();
     fireEvent.click(screen.getByLabelText('Application actions'));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    // The modal sits inside the card: no grab cursor or hover under it.
+    expect(card).not.toHaveClass('cursor-grab');
+    expect(card).not.toHaveClass('hover:border-border-strong');
     pressAndMove(screen.getByRole('heading', { level: 2 }), 40);
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
     act(release);
