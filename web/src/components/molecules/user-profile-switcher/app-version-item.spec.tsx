@@ -54,6 +54,19 @@ describe('AppVersionItem', () => {
     expect(screen.getByText('Version unknown')).toBeInTheDocument();
   });
 
+  // A build without git still knows its date: "Version unknown · <date>".
+  it('keeps the build date when the commit is unknown', async () => {
+    await changeLanguage('fr');
+    render(
+      <AppVersionItem
+        version={{ ...VERSION, commit: null, shortCommit: null }}
+      />,
+    );
+    expect(
+      screen.getByText('Version inconnue · 14 déc. 2026'),
+    ).toBeInTheDocument();
+  });
+
   it('copies the full version, then says so for two seconds', async () => {
     vi.useFakeTimers();
     render(<AppVersionItem version={VERSION} />);
