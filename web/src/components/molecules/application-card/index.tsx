@@ -57,8 +57,8 @@ const ChevronIcon = iconMap['caret-down'];
 const TrashIcon = iconMap.delete;
 
 /** Parts of the card that keep their own press: the menu (its trigger, items
- * and date field, calendar included) and the training link. The delete modal
- * is handled apart: the card does not drag while it is open. */
+ * and date field, and its calendar once PR 292 lands) and the training link. The
+ * delete modal is handled apart: the card does not drag while it is open. */
 const OWN_PRESS_SELECTOR =
   'button, a, input, select, textarea, label, [role="menu"]';
 
@@ -79,6 +79,13 @@ const pressFromCardBody = (
       name === 'onKeyDown'
         ? handler
         : (event: SyntheticEvent<HTMLElement>) => {
+            // MouseSensor only refuses the right button: the middle and
+            // back/forward buttons must not drag the card either.
+            if (
+              event.nativeEvent instanceof MouseEvent &&
+              event.nativeEvent.button !== 0
+            )
+              return;
             const card = event.currentTarget;
             const target = event.target;
             if (!(target instanceof Element) || !card.contains(target)) return;
@@ -192,7 +199,7 @@ export const ApplicationCard = ({
       // open, the card neither drags nor shows its grab cursor and hover.
       {...(isDeleteModalOpen ? {} : pressFromCardBody(listeners))}
       data-testid="application-card"
-      className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text ${
+      className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text [&_:is(input,textarea,[contenteditable])]:select-text ${
         isPending
           ? 'opacity-60'
           : isDeleteModalOpen
