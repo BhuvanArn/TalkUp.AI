@@ -12,6 +12,7 @@ from engine.interview_flow import (
 	CLOSING_FROM_SECONDS,
 	FAREWELL_FROM_SECONDS,
 	FAREWELL_FROM_TURN,
+	IDLE_TTL_SECONDS,
 	MOTIVATION_FROM_SECONDS,
 	PHASES,
 	QUESTIONS_FROM_SECONDS,
@@ -26,6 +27,7 @@ from engine.interview_flow import (
 	mark_presentation_done,
 	resolve_phase,
 )
+from engine.simulation_brief import SimulationBrief, SimulationBriefStore
 
 
 class FakeClock:
@@ -335,3 +337,61 @@ def test_time_based_instruction_follows_the_phase() -> None:
 		phase=resolve_phase(3, True, MOTIVATION_FROM_SECONDS),
 	)
 	assert "MOTIVATION" in instruction
+
+
+def _fake_clocks(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
+	clock = FakeClock()
+	monkeypatch.setattr(InterviewFlowStore, "clock", clock)
+	monkeypatch.setattr(SimulationBriefStore, "clock", clock)
+	return clock
+
+
+def test_idle_flow_is_evicted(monkeypatch: pytest.MonkeyPatch) -> None:
+	clock = _fake_clocks(monkeypatch)
+	InterviewFlowStore.clear("int-idle")
+	InterviewFlowStore.get("int-idle")
+
+	clock.now += IDLE_TTL_SECONDS + 1
+	assert InterviewFlowStore.peek("int-idle") is None
+
+
+def test_active_flow_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
+	clock = _fake_clocks(monkeypatch)
+	InterviewFlowStore.clear("int-active")
+	state = InterviewFlowStore.get("int-active")
+
+	for access in (InterviewFlowStore.get, InterviewFlowStore.peek, InterviewFlowStore.get):
+		clock.now += IDLE_TTL_SECONDS
+		assert access("int-active") is state
+	InterviewFlowStore.clear("int-active")
+
+
+def test_idle_brief_is_evicted(monkeypatch: pytest.MonkeyPatch) -> None:
+	clock = _fake_clocks(monkeypatch)
+	SimulationBriefStore.register("int-idle", SimulationBrief())
+
+	clock.now += IDLE_TTL_SECONDS + 1
+	assert SimulationBriefStore.get("int-idle") is None
+
+
+@pytest.mark.parametrize(
+	"touch",
+	[
+		lambda: SimulationBriefStore.get("int-active"),
+		lambda: SimulationBriefStore.register("int-active", SimulationBrief()),
+		lambda: SimulationBriefStore.append_turn("int-active", "a", "b"),
+		lambda: SimulationBriefStore.append_assistant("int-active", "b"),
+	],
+	ids=["get", "register", "append_turn", "append_assistant"],
+)
+def test_brief_activity_postpones_eviction(
+	monkeypatch: pytest.MonkeyPatch, touch
+) -> None:
+	clock = _fake_clocks(monkeypatch)
+	SimulationBriefStore.register("int-active", SimulationBrief())
+
+	clock.now += IDLE_TTL_SECONDS
+	touch()
+	clock.now += IDLE_TTL_SECONDS
+	assert SimulationBriefStore.get("int-active") is not None
+	SimulationBriefStore.clear("int-active")

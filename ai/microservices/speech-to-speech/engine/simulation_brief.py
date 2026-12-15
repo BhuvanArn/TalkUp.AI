@@ -6,11 +6,13 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from threading import Lock
 from typing import Any
 
 from .enumMcs import EnumMcs
+from .interview_flow import IDLE_TTL_SECONDS
 from .notifications import Notifications
 from .personas import build_persona_prompt, resolve_persona_id
 
@@ -72,20 +74,50 @@ class SimulationBrief:
 class _SessionState:
 	brief: SimulationBrief
 	history: list[dict[str, str]] = field(default_factory=list)
+	last_access: float = 0.0
 
 
 class SimulationBriefStore:
-	"""In-memory session store (Scenario A — IA stack, one process STS)."""
+	"""In-memory session store (Scenario A — IA stack, one process STS).
+
+	Lost on restart. A session idle for IDLE_TTL_SECONDS is evicted, on the next
+	access to the store.
+	"""
 
 	_lock = Lock()
 	_sessions: dict[str, _SessionState] = {}
+	# Tests replace it.
+	clock = staticmethod(time.monotonic)
+
+	@classmethod
+	def _purge_expired(cls) -> None:
+		"""Call with the lock held."""
+		now = cls.clock()
+		expired = [
+			interview_id
+			for interview_id, state in cls._sessions.items()
+			if now - state.last_access > IDLE_TTL_SECONDS
+		]
+		for interview_id in expired:
+			cls._sessions.pop(interview_id, None)
+
+	@classmethod
+	def _touch(cls, interview_id: str) -> _SessionState | None:
+		"""Call with the lock held."""
+		cls._purge_expired()
+		state = cls._sessions.get(interview_id)
+		if state is not None:
+			state.last_access = cls.clock()
+		return state
 
 	@classmethod
 	def register(cls, interview_id: str, brief: SimulationBrief) -> None:
 		with cls._lock:
-			existing = cls._sessions.get(interview_id)
+			existing = cls._touch(interview_id)
 			history = existing.history if existing else []
-			cls._sessions[interview_id] = _SessionState(brief=brief, history=history)
+			cls._sessions[interview_id] = _SessionState(
+				brief=brief, history=history, last_access=cls.clock()
+			)
 		NOTIFIER.send_notification(
 			EnumMcs.MicroservicesNames.STS,
 			0,
@@ -95,12 +127,12 @@ class SimulationBriefStore:
 	@classmethod
 	def get(cls, interview_id: str) -> _SessionState | None:
 		with cls._lock:
-			return cls._sessions.get(interview_id)
+			return cls._touch(interview_id)
 
 	@classmethod
 	def append_turn(cls, interview_id: str, user_text: str, assistant_text: str) -> None:
 		with cls._lock:
-			state = cls._sessions.get(interview_id)
+			state = cls._touch(interview_id)
 			if state is None:
 				return
 			state.history.append({"role": "user", "content": user_text})
@@ -111,7 +143,7 @@ class SimulationBriefStore:
 	@classmethod
 	def append_assistant(cls, interview_id: str, assistant_text: str) -> None:
 		with cls._lock:
-			state = cls._sessions.get(interview_id)
+			state = cls._touch(interview_id)
 			if state is None:
 				return
 			state.history.append({"role": "assistant", "content": assistant_text})
