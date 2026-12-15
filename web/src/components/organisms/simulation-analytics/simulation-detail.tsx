@@ -105,14 +105,25 @@ function AnalysisTabs({ simulation }: { simulation: SimulationSummary }) {
   const answers: NumberedAnswer[] = (simulation.analysis?.answers ?? []).map(
     (answer, index) => ({ ...answer, number: index + 1 }),
   );
-  const best = answers
+  // Every answer with a strength is shown, whatever its score (owner decision
+  // on #268: a strength is worth saying). Good answers without one fill in,
+  // capped as before.
+  const withStrengths = answers.filter(
+    (answer) => foundStrengths(answer).length > 0,
+  );
+  const goodOnly = answers
     .filter(
       (answer) =>
-        answer.overallScore >= GOOD_SCORE || foundStrengths(answer).length > 0,
+        answer.overallScore >= GOOD_SCORE &&
+        foundStrengths(answer).length === 0,
     )
     .sort((a, b) => b.overallScore - a.overallScore)
     .slice(0, BEST_ANSWERS);
-  const underlined = best.some((answer) => foundStrengths(answer).length > 0);
+  const best = [...withStrengths, ...goodOnly].sort(
+    (a, b) => b.overallScore - a.overallScore,
+  );
+  const underlined = withStrengths.length > 0;
+  const hasGood = goodOnly.length > 0;
   const toWork = answers.filter(needsWork);
   const summary = simulation.analysis?.summaryAdvice ?? [];
 
@@ -130,11 +141,16 @@ function AnalysisTabs({ simulation }: { simulation: SimulationSummary }) {
         )
       ) : (
         <>
-          <p className="text-body-m text-text-weaker">
-            {underlined
-              ? t('simulationAnalytics.workedIntroStrengths')
-              : t('simulationAnalytics.workedIntro', { score: GOOD_SCORE })}
-          </p>
+          {hasGood && (
+            <p className="text-body-m text-text-weaker">
+              {t('simulationAnalytics.workedIntro', { score: GOOD_SCORE })}
+            </p>
+          )}
+          {underlined && (
+            <p className="text-body-m text-text-weaker">
+              {t('simulationAnalytics.workedIntroStrengths')}
+            </p>
+          )}
           {best.map((answer) => (
             <AnswerCard key={answer.number} answer={answer} variant="worked" />
           ))}

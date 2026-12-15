@@ -235,6 +235,42 @@ describe('SimulationAnalytics', () => {
     ).toBeNull();
   });
 
+  it('shows every answer with a strength, beyond the cap of good answers', async () => {
+    const withStrength = (text: string, score: number) => ({
+      ...answer(text, score),
+      strengths: ['merci'],
+    });
+    mockSimulations({
+      data: [
+        {
+          ...latest,
+          analysis: {
+            ...latest.analysis!,
+            answers: [
+              answer('Première bonne réponse.', 90),
+              answer('Deuxième bonne réponse.', 85),
+              answer('Troisième bonne réponse.', 80),
+              answer('Quatrième bonne réponse.', 75),
+              withStrength('Merci pour la question.', 30),
+              withStrength('Merci encore.', 20),
+            ],
+          },
+        },
+      ],
+    });
+    await renderPage();
+    const panel = screen.getByRole('tabpanel');
+
+    // Three good answers without strength, plus both answers with one.
+    expect(within(panel).getAllByRole('article')).toHaveLength(5);
+    expect(panel).not.toHaveTextContent('Quatrième bonne réponse.');
+    expect(panel).toHaveTextContent('Merci encore.');
+    expect(panel).toHaveTextContent('Your best answers, from 70/100.');
+    expect(panel).toHaveTextContent(
+      'The words that work for you are underlined in green.',
+    );
+  });
+
   it.each(['cancelled', 'expired', 'in_progress'] as const)(
     'marks a %s simulation as interrupted, in the list and the header',
     async (status) => {
