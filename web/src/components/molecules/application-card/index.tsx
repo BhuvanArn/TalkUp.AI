@@ -57,9 +57,10 @@ const ChevronIcon = iconMap['caret-down'];
 const TrashIcon = iconMap.delete;
 
 /** Parts of the card that keep their own press: the menu (its trigger, items
- * and date field), the training link, the delete modal. */
+ * and date field, calendar included) and the training link. The delete modal
+ * is handled apart: the card does not drag while it is open. */
 const OWN_PRESS_SELECTOR =
-  'button, a, input, select, textarea, label, [role="menu"], [data-no-card-drag]';
+  'button, a, input, select, textarea, label, [role="menu"]';
 
 /**
  * The whole card is the pointer drag surface (issue 284), so the sensors' press
@@ -81,8 +82,7 @@ const pressFromCardBody = (
             const card = event.currentTarget;
             const target = event.target;
             if (!(target instanceof Element) || !card.contains(target)) return;
-            const control = target.closest(OWN_PRESS_SELECTOR);
-            if (control && card.contains(control)) return;
+            if (target.closest(OWN_PRESS_SELECTOR)) return;
             handler(event);
           },
     ]),
@@ -188,14 +188,18 @@ export const ApplicationCard = ({
     <div
       ref={setNodeRef}
       style={style}
-      {...pressFromCardBody(listeners)}
+      // The delete modal renders inside the card (no portal): while it is
+      // open, the card neither drags nor shows its grab cursor and hover.
+      {...(isDeleteModalOpen ? {} : pressFromCardBody(listeners))}
       data-testid="application-card"
-      className={`bg-surface-card border-border group rounded-card border p-3 transition-colors ${
+      className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text ${
         isPending
           ? 'opacity-60'
-          : isDragging
-            ? 'z-10 cursor-grabbing border-border-strong shadow-lg'
-            : 'hover:border-border-strong cursor-grab active:cursor-grabbing'
+          : isDeleteModalOpen
+            ? ''
+            : isDragging
+              ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
+              : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -346,30 +350,26 @@ export const ApplicationCard = ({
         </div>
       </div>
 
-      {/* The delete modal renders inside the card (no portal): it keeps its
-          own cursor and never starts a drag. */}
-      <div className="contents cursor-auto" data-no-card-drag>
-        <ConfirmModal
-          isOpen={isDeleteModalOpen}
-          title={t('applications.deleteModal.title')}
-          message={
-            applicationName(application)
-              ? t('applications.deleteModal.message', {
-                  company: applicationName(application),
-                })
-              : t('applications.deleteModal.messageUnnamed')
-          }
-          confirmLabel={t('common:actions.delete')}
-          cancelLabel={t('common:actions.cancel')}
-          confirmColor="error"
-          icon="trash"
-          onConfirm={() => {
-            onDelete(application.applicationId);
-            setIsDeleteModalOpen(false);
-          }}
-          onCancel={() => setIsDeleteModalOpen(false)}
-        />
-      </div>
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title={t('applications.deleteModal.title')}
+        message={
+          applicationName(application)
+            ? t('applications.deleteModal.message', {
+                company: applicationName(application),
+              })
+            : t('applications.deleteModal.messageUnnamed')
+        }
+        confirmLabel={t('common:actions.delete')}
+        cancelLabel={t('common:actions.cancel')}
+        confirmColor="error"
+        icon="trash"
+        onConfirm={() => {
+          onDelete(application.applicationId);
+          setIsDeleteModalOpen(false);
+        }}
+        onCancel={() => setIsDeleteModalOpen(false)}
+      />
 
       {/* Interview status: an explicit scheduled/not-scheduled line, most useful
           in the Interview column but shown whenever a date is set. */}
