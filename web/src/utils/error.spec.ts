@@ -2,7 +2,7 @@ import { changeLanguage } from '@/i18n';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { extractErrorMessage, httpErrorKind } from './error';
+import { extractErrorMessage, httpErrorKind, isValidationError } from './error';
 
 const GENERIC_EN = 'Something went wrong. Please try again.';
 const GENERIC_FR = 'Une erreur est survenue. Veuillez réessayer.';
@@ -114,5 +114,28 @@ describe('httpErrorKind', () => {
   it('reads anything that is not an HTTP error as unknown', () => {
     expect(httpErrorKind(new Error('boom'))).toBe('unknown');
     expect(httpErrorKind(undefined)).toBe('unknown');
+  });
+});
+
+describe('isValidationError', () => {
+  const bad = (data: unknown, status = 400) =>
+    Object.assign(new Error('Request failed'), {
+      isAxiosError: true,
+      response: { status, data },
+    });
+
+  it('spots the field list of PostValidationPipe and Nest pipes', () => {
+    expect(isValidationError(bad({ errors: [{ field: 'username' }] }))).toBe(
+      true,
+    );
+    expect(isValidationError(bad({ message: ['username too short'] }))).toBe(
+      true,
+    );
+  });
+
+  it('leaves out a business 400 and other statuses', () => {
+    expect(isValidationError(bad({ message: 'Invalid code' }))).toBe(false);
+    expect(isValidationError(bad({ errors: [] }, 422))).toBe(false);
+    expect(isValidationError(new Error('boom'))).toBe(false);
   });
 });

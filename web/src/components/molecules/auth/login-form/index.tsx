@@ -6,34 +6,33 @@ import { InputMolecule } from '@/components/molecules/input-molecule';
 import { usePostLogin } from '@/hooks/auth/useServices';
 import { httpErrorKind } from '@/utils/error';
 import {
+  type ValidationKey,
   emailSchema,
   loginPasswordSchema,
   validateWithSchema,
 } from '@/utils/validators';
 import { useForm } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
-import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 /**
- * What the login error says, from the status the server sends: never its
- * own message, which is English and, on purpose, the same for an unknown
- * email, a wrong password and an unverified account.
+ * Key of the login error, from the status the server sends: never its own
+ * message, which is English and, on purpose, the same for an unknown email,
+ * a wrong password and an unverified account. Translated at render.
  */
-const loginErrorMessage = (
-  error: unknown,
-  t: TFunction<['auth', 'common']>,
-): string => {
+const loginErrorKey = (error: unknown): ValidationKey => {
   switch (httpErrorKind(error)) {
     case 'unauthorized':
-      return t('loginForm.errors.invalidCredentials');
+      return 'auth:loginForm.errors.invalidCredentials';
     case 'throttled':
-      return t('loginForm.errors.throttled');
+      return 'auth:loginForm.errors.throttled';
     case 'network':
-      return t('common:errors.network');
+      return 'common:errors.network';
+    case 'server':
+      return 'auth:loginForm.errors.failed';
     default:
-      return t('loginForm.errors.failed');
+      return 'auth:loginForm.errors.unknown';
   }
 };
 
@@ -58,7 +57,7 @@ const loginErrorMessage = (
 export const LoginForm = () => {
   const { t } = useTranslation(['auth', 'common']);
   const postLogin = usePostLogin();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<ValidationKey | null>(null);
 
   const form = useForm({
     defaultValues: {
@@ -74,7 +73,7 @@ export const LoginForm = () => {
         },
         {
           onError: (error: unknown) => {
-            setServerError(loginErrorMessage(error, t));
+            setServerError(loginErrorKey(error));
           },
           onSuccess: () => setServerError(null),
         },
@@ -147,7 +146,7 @@ export const LoginForm = () => {
         </form.Field>
         {serverError && (
           <div className="text-label-m text-error text-center" role="alert">
-            {serverError}
+            {t(serverError)}
           </div>
         )}
         <Link

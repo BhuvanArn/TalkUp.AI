@@ -262,6 +262,7 @@ describe('LoginForm', () => {
       [401, 'Incorrect email or password. Check what you typed'],
       [429, 'Too many login attempts. Wait a minute'],
       [500, 'because of a problem on our side'],
+      [404, 'We could not log you in. Try again'],
       [undefined, 'Network error'],
     ])('explains a %s in the app language', async (status, text) => {
       postLoginMock.mockRejectedValue(httpError(status));

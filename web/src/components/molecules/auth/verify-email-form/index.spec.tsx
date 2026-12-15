@@ -100,6 +100,7 @@ describe('VerifyEmailForm', () => {
       [400, 'This code is incorrect or has expired'],
       [429, 'Too many attempts. Wait a minute'],
       [500, 'because of a problem on our side'],
+      [404, 'We could not verify your code. Check it'],
       [undefined, 'Network error'],
     ])('explains a %s on verify', async (status, text) => {
       verifyMutate.mockImplementation(failWith(httpError(status)));

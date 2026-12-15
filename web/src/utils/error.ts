@@ -178,3 +178,19 @@ export const httpErrorKind = (error: unknown): HttpErrorKind => {
   if (status >= 500) return 'server';
   return 'unknown';
 };
+
+/**
+ * Whether a 400 comes from the server's DTO validation, not from a business
+ * rule: `PostValidationPipe` lists the fields in `errors`, Nest's default
+ * `ValidationPipe` sends `message` as an array. Only the shape is read, never
+ * the text.
+ */
+export const isValidationError = (error: unknown): boolean => {
+  if (!axios.isAxiosError(error) || error.response?.status !== 400) {
+    return false;
+  }
+  const data = error.response.data as
+    | { errors?: unknown; message?: unknown }
+    | undefined;
+  return Array.isArray(data?.errors) || Array.isArray(data?.message);
+};

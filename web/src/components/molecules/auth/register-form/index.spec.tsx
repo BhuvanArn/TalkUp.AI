@@ -387,7 +387,8 @@ describe('RegisterForm', () => {
     it('shows the server rule before any error and keeps it while typing', async () => {
       render(<RegisterForm />);
       const username = screen.getByLabelText(/^username$/i);
-      const rule = '3–20 characters: letters and numbers only';
+      const rule =
+        '3–20 characters: letters without accents and numbers, no spaces or symbols';
       expect(screen.getByText(rule)).toBeVisible();
       expect(username).toHaveAccessibleDescription(rule);
 
@@ -414,13 +415,21 @@ describe('RegisterForm', () => {
   });
 
   describe('Server errors (#282)', () => {
-    const httpError = (status?: number) =>
+    const httpError = (status?: number, validation = false) =>
       Object.assign(new Error('Request failed'), {
         isAxiosError: true,
         response:
           status === undefined
             ? undefined
-            : { status, data: { message: 'raw server text' } },
+            : {
+                status,
+                data: {
+                  message: 'raw server text',
+                  ...(validation
+                    ? { errors: [{ field: 'username', constraints: {} }] }
+                    : {}),
+                },
+              },
       });
 
     const submitWith = async (error: unknown, code = '') => {
@@ -450,11 +459,28 @@ describe('RegisterForm', () => {
       [400, '', 'Some details were not accepted'],
       [429, '', 'Too many sign-up attempts. Wait a minute'],
       [500, '', 'because of a problem on our side'],
+      [404, '', 'We could not create your account. Check the fields'],
       [undefined, '', 'Network error'],
     ])('explains a %s (code "%s")', async (status, code, text) => {
       const alert = await submitWith(httpError(status), code);
       expect(alert).toHaveTextContent(text);
       expect(alert).not.toHaveTextContent('raw server text');
+    });
+
+    it('does not blame the code for a field the server refused', async () => {
+      const alert = await submitWith(httpError(400, true), 'ABCDEFGHJKLM');
+      expect(alert).toHaveTextContent('Some details were not accepted');
+      expect(alert).not.toHaveTextContent('organization code');
+      expect(alert).not.toHaveTextContent('raw server text');
+    });
+
+    it('ties the rule to the field with a generated id', () => {
+      render(<RegisterForm />);
+      const id = screen
+        .getByLabelText(/^username$/i)
+        .getAttribute('aria-describedby');
+      expect(id).toBeTruthy();
+      expect(id).not.toBe('username-hint');
     });
   });
 });

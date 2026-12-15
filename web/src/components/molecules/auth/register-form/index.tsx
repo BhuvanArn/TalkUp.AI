@@ -4,7 +4,7 @@ import { FieldErrors } from '@/components/molecules/auth/field-errors';
 import { PasswordField } from '@/components/molecules/auth/password-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { usePostRegister } from '@/hooks/auth/useServices';
-import { httpErrorKind } from '@/utils/error';
+import { httpErrorKind, isValidationError } from '@/utils/error';
 import {
   type ValidationKey,
   emailSchema,
@@ -14,36 +14,34 @@ import {
 } from '@/utils/validators';
 import { useForm } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
-import type { TFunction } from 'i18next';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-/** Id of the username rule, read by screen readers with the field. */
-const USERNAME_HINT_ID = 'username-hint';
-
 /**
- * What the sign-up error says, from the status the server sends rather than
- * its own (English) message. The server answers 409 only for an email that
- * already has an account, and every unusable organization code with one 400.
+ * Key of the sign-up error, from the status the server sends rather than its
+ * own (English) message. Translated at render. The server answers 409 only
+ * for an email that already has an account, a field it refuses with a 400
+ * listing the fields, and every unusable organization code with a plain 400.
  */
-const registerErrorMessage = (
+const registerErrorKey = (
   error: unknown,
   withOrganizationCode: boolean,
-  t: TFunction<['auth', 'common']>,
-): string => {
+): ValidationKey => {
   switch (httpErrorKind(error)) {
     case 'conflict':
-      return t('registerForm.errors.emailTaken');
+      return 'auth:registerForm.errors.emailTaken';
     case 'badRequest':
-      return withOrganizationCode
-        ? t('registerForm.errors.organizationCode')
-        : t('registerForm.errors.invalid');
+      return withOrganizationCode && !isValidationError(error)
+        ? 'auth:registerForm.errors.organizationCode'
+        : 'auth:registerForm.errors.invalid';
     case 'throttled':
-      return t('registerForm.errors.throttled');
+      return 'auth:registerForm.errors.throttled';
     case 'network':
-      return t('common:errors.network');
+      return 'common:errors.network';
+    case 'server':
+      return 'auth:registerForm.errors.failed';
     default:
-      return t('registerForm.errors.failed');
+      return 'auth:registerForm.errors.unknown';
   }
 };
 
@@ -71,7 +69,9 @@ export const RegisterForm = ({
 }: { initialCode?: string } = {}) => {
   const { t } = useTranslation(['auth', 'common']);
   const postRegister = usePostRegister();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<ValidationKey | null>(null);
+  // The username rule, read by screen readers with the field.
+  const usernameHintId = useId();
 
   const form = useForm({
     defaultValues: {
@@ -92,9 +92,7 @@ export const RegisterForm = ({
         },
         {
           onError: (error: unknown) => {
-            setServerError(
-              registerErrorMessage(error, Boolean(organizationCode), t),
-            );
+            setServerError(registerErrorKey(error, Boolean(organizationCode)));
           },
           onSuccess: () => setServerError(null),
         },
@@ -137,14 +135,11 @@ export const RegisterForm = ({
                 onBlur={field.handleBlur}
                 label={t('registerForm.usernameLabel')}
                 placeholder={t('registerForm.usernamePlaceholder')}
-                aria-describedby={USERNAME_HINT_ID}
+                aria-describedby={usernameHintId}
               />
               {/* The server's rule (CreateUserDto), shown before the first
                   error and kept while typing. */}
-              <p
-                id={USERNAME_HINT_ID}
-                className="text-label-s text-text-weaker"
-              >
+              <p id={usernameHintId} className="text-label-s text-text-weaker">
                 {t('registerForm.usernameHint')}
               </p>
               <FieldErrors errors={field.state.meta.errors} />
@@ -228,7 +223,7 @@ export const RegisterForm = ({
         </form.Field>
         {serverError && (
           <div className="text-label-m text-error text-center" role="alert">
-            {serverError}
+            {t(serverError)}
           </div>
         )}
         <Link

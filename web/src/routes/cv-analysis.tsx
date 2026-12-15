@@ -60,13 +60,7 @@ type OfferError = 'link' | 'pdf';
  * the status the server sends. Each one has its own message: what happened
  * and what to do (`cv.startError.*`).
  */
-type StartError =
-  | 'network'
-  | 'throttled'
-  | 'tooLarge'
-  | 'format'
-  | 'server'
-  | 'unknown';
+type StartError = 'network' | 'throttled' | 'tooLarge' | 'server' | 'unknown';
 
 const startErrorOf = (error: unknown): StartError => {
   switch (httpErrorKind(error)) {
@@ -76,11 +70,10 @@ const startErrorOf = (error: unknown): StartError => {
       return 'throttled';
     case 'tooLarge':
       return 'tooLarge';
-    // A 400 without a field: a file whose declared type is not PDF.
-    case 'badRequest':
-      return 'format';
     case 'server':
       return 'server';
+    // A 400 without a field is a file declared as something else than a PDF,
+    // or an empty or malformed field: nothing precise to tell the user.
     default:
       return 'unknown';
   }

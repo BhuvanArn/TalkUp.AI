@@ -473,7 +473,7 @@ describe('CV analysis page (C3, three steps)', () => {
       [httpError(500), 'because of a problem on our side'],
       [httpError(), 'Check your internet connection'],
       [httpError(413), 'One of the files is over 5 MB'],
-      [httpError(400), 'One of the files is not a PDF'],
+      [httpError(400), 'The analysis could not be completed'],
       [new Error('boom'), 'The analysis could not be completed'],
     ];
     for (const [error, text] of cases) {
@@ -481,7 +481,7 @@ describe('CV analysis page (C3, three steps)', () => {
       await start();
       expect(screen.getByRole('alert')).toHaveTextContent(text);
       expect(screen.getByRole('alert')).toHaveTextContent(
-        /everything you entered is kept|upload a lighter PDF|start the analysis again/i,
+        /everything you entered is kept|upload a lighter PDF/i,
       );
     }
 

@@ -556,7 +556,6 @@
     },
     "start": "Start TalkUp Analysis",
     "startError": {
-      "format": "One of the files is not a PDF. Upload the job offer and your CV as PDFs, then start the analysis again.",
       "network": "The connection dropped during the analysis. Check your internet connection, then start again: everything you entered is kept.",
       "server": "TalkUp could not finish the analysis because of a problem on our side. Start it again in a minute: everything you entered is kept.",
       "throttled": "You started several analyses in a short time. Wait a minute, then start again: everything you entered is kept.",

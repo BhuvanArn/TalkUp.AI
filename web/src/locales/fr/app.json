@@ -556,7 +556,6 @@
     },
     "start": "Lancer l’analyse TalkUp",
     "startError": {
-      "format": "Un des fichiers n’est pas un PDF. Importez l’offre et votre CV au format PDF, puis relancez l’analyse.",
       "network": "La connexion a été coupée pendant l’analyse. Vérifiez votre connexion Internet, puis relancez : tout ce que vous avez saisi est conservé.",
       "server": "TalkUp n’a pas pu terminer l’analyse, à cause d’un problème de notre côté. Relancez-la dans une minute : tout ce que vous avez saisi est conservé.",
       "throttled": "Vous avez lancé plusieurs analyses en peu de temps. Attendez une minute, puis relancez : tout ce que vous avez saisi est conservé.",

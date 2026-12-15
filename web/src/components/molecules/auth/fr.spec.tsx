@@ -154,7 +154,34 @@ describe('auth flows in French', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'La connexion n’a pas abouti, à cause d’un problème de notre côté.',
+        'La connexion n’a pas abouti. Réessayez',
+      );
+    });
+
+    it('translates the error shown when the language changes', async () => {
+      settleWith(services.usePostLogin, ({ onError }) =>
+        onError?.(
+          Object.assign(new Error('Request failed with status code 429'), {
+            isAxiosError: true,
+            response: { status: 429, data: {} },
+          }),
+        ),
+      );
+      render(<LoginForm />);
+      fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
+        target: { value: 'user@example.com' },
+      });
+      fireEvent.change(screen.getByLabelText('Mot de passe'), {
+        target: { value: 'secret' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Trop de tentatives de connexion.',
+      );
+
+      await act(() => i18next.changeLanguage('en'));
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Too many login attempts.',
       );
     });
 
