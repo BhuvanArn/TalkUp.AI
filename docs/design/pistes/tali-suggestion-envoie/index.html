@@ -633,7 +633,8 @@
         .sugg.hover { border-color: var(--color-accent); background: var(--color-accent-weaker); }
         .sugg.hover svg { color: var(--color-accent); }
         .sugg.focus { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-        .sugg.off { opacity: 0.6; }
+        .sugg.off { color: var(--color-text-disabled); }
+        .sugg.off svg { color: var(--color-text-disabled); }
         .hint { margin: 8px 0 0; font-size: 12px; color: var(--color-text-weaker); }
         .field { margin-top: 16px; border: 1px solid var(--color-border-input, var(--color-border-strong)); border-radius: 12px; background: var(--color-background); padding: 12px; min-height: 64px; font-size: 14px; color: var(--color-text); }
         .field .ph { color: var(--color-text-weakest); }
@@ -650,7 +651,7 @@
               <div><dt>Idée forte</dt><dd>La flèche d’envoi du champ, en petit au bout de chaque suggestion : le même signe veut dire « envoyer » partout.</dd></div>
               <div><dt>Références</dt><dd><ul><li>ChatGPT et Claude.ai : les suggestions d’accueil envoient la question ; on retient l’envoi direct, on laisse leurs cartes illustrées.</li><li>Perplexity, questions liées sous une réponse : une flèche à droite annonce l’envoi ; on la reprend.</li></ul></dd></div>
               <div><dt>Lois UX</dt><dd>Cohérence (Jakob) : même flèche que le bouton d’envoi ; Fitts : toute la ligne de 40 px est la cible.</dd></div>
-              <div><dt>États et mesures</dt><dd><ul><li>Cible 40 px de haut, toute la largeur ; flèche 16 px, texte-faible 6,2:1 (clair) et 8,1:1 (sombre).</li><li>Survol et focus : bordure et flèche accent, accent sur fond accent-faible 4,5:1 (clair), 7,0:1 (sombre).</li><li>Nom accessible : « Envoyer : Quelles questions poser au recruteur ? ».</li><li>Brouillon dans le champ : la suggestion part seule, le brouillon et ses fichiers restent en place.</li><li>Tali répond ailleurs : suggestions grisées (aria-disabled), une ligne dit pourquoi.</li><li>Double clic : un seul envoi.</li></ul></dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Cible 40 px de haut, toute la largeur ; flèche 16 px, texte-faible 6,2:1 (clair) et 8,1:1 (sombre).</li><li>Survol et focus : bordure et flèche accent, accent sur fond accent-faible 4,5:1 (clair), 7,0:1 (sombre).</li><li>Nom accessible : « Envoyer : Quelles questions poser au recruteur ? ».</li><li>Brouillon dans le champ : la suggestion part seule, le brouillon et ses fichiers restent en place.</li><li>Tali répond ailleurs : suggestions en <code>text-disabled</code> (6,2:1 clair, 6,8:1 sombre, sans fondu, aria-disabled), une ligne dit pourquoi.</li><li>Double clic : un seul envoi.</li></ul></dd></div>
               <div><dt>Compromis</dt><dd>On ne peut plus retoucher une suggestion avant de l’envoyer ; il faut la retaper ou poser une question de suivi.</dd></div>
               <div><dt>Écarts Figma ↔ code</dt><dd>Aucun : G6 ne dit pas ce que fait le clic.</dd></div>
             </dl>
@@ -732,6 +733,8 @@
         </ul>
         <h3>Choix de l'équipe</h3>
         <p>Choix délégué à l’agent par Bhuvan, 2026-12-15 : piste A. Raison : toutes les suggestions sont des questions complètes ; un seul geste, un seul signe (la flèche d’envoi du champ), et un nom accessible qui dit « Envoyer ». Le brouillon et les fichiers en attente ne sont jamais touchés.</p>
+        <p>Fichiers en attente dans le champ : par prudence, ils ne partent pas avec une suggestion ; ils restent avec le brouillon et partent avec le message de l’utilisateur. Point produit encore ouvert (voir la question bloquante ci-dessus).</p>
+        <p>Mise en œuvre : une suggestion en attente (réponse en cours, « Tali lit » au-delà de six) passe en <code>text-disabled</code>, texte et flèche (6,2:1 en clair, 6,8:1 en sombre), sans fondu d’opacité.</p>
       </section>
     </main>
 
