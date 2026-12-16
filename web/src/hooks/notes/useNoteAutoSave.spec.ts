@@ -21,10 +21,40 @@ describe('useNoteAutoSave', () => {
     updated_at: '2024-01-01T00:00:00Z',
   };
 
+  /** What each `chain()…run()` loaded, and how. */
+  type Load = {
+    meta: Record<string, unknown>;
+    content?: string;
+    options?: { emitUpdate?: boolean };
+  };
+  let loads: Load[] = [];
+  const emitUpdate = () =>
+    mockEditor.on.mock.calls
+      .filter(([event]) => event === 'update')
+      .forEach(([, handler]) => handler());
+
   const mockEditor = {
-    commands: {
-      setContent: vi.fn(),
-    },
+    // Like TipTap: a load emits `update` to the listeners unless told not to.
+    chain: vi.fn(() => {
+      const load: Load = { meta: {} };
+      const builder = {
+        setMeta: (key: string, value: unknown) => {
+          load.meta[key] = value;
+          return builder;
+        },
+        setContent: (content: string, options?: { emitUpdate?: boolean }) => {
+          load.content = content;
+          load.options = options;
+          return builder;
+        },
+        run: () => {
+          loads.push(load);
+          if (load.options?.emitUpdate !== false) emitUpdate();
+          return true;
+        },
+      };
+      return builder;
+    }),
     getHTML: vi.fn(),
     on: vi.fn(),
     off: vi.fn(),
@@ -32,7 +62,10 @@ describe('useNoteAutoSave', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    loads = [];
     vi.useFakeTimers();
+    // What the editor shows once the note is loaded.
+    mockEditor.getHTML.mockReturnValue(mockNote.content);
   });
 
   afterEach(() => {
@@ -48,12 +81,56 @@ describe('useNoteAutoSave', () => {
     expect(result.current.hasUnsavedChanges.current).toBe(false);
   });
 
-  it('sets editor content on initialization', () => {
+  it('loads the note silently and out of the undo history', () => {
     renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
 
-    expect(mockEditor.commands.setContent).toHaveBeenCalledWith(
-      mockNote.content,
+    expect(loads).toEqual([
+      {
+        meta: { addToHistory: false },
+        content: mockNote.content,
+        options: { emitUpdate: false },
+      },
+    ]);
+  });
+
+  it('keeps a note saved when it arrives after the editor listens', async () => {
+    // As on the page: the editor exists first, the note is fetched after.
+    const { result, rerender } = renderHook(
+      ({ note }) => useNoteAutoSave('note-1', note, mockEditor as any),
+      { initialProps: { note: null as typeof mockNote | null } },
     );
+    expect(mockEditor.on).toHaveBeenCalledWith('update', expect.any(Function));
+
+    rerender({ note: mockNote });
+    await act(async () => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(result.current.saveStatus).toBe('saved');
+    expect(updateNote).not.toHaveBeenCalled();
+  });
+
+  it('keeps an opened note saved, even once the editor normalised it', async () => {
+    // TipTap rewrites the stored HTML: StarterKit's TrailingNode appends an
+    // empty paragraph after a note that ends on a heading, in a transaction
+    // appended to the silent load, so no `update` either. The baseline must
+    // be what the editor holds.
+    const heading = { ...mockNote, content: '<h1>Title</h1>' };
+    mockEditor.getHTML.mockReturnValue('<h1>Title</h1><p></p>');
+    const { result } = renderHook(() =>
+      useNoteAutoSave('note-1', heading, mockEditor as any),
+    );
+
+    // The next `update` is compared with that, not with the stored string.
+    const updateHandler = mockEditor.on.mock.calls[0][1];
+    act(() => updateHandler());
+    await act(async () => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(result.current.saveStatus).toBe('saved');
+    expect(result.current.hasUnsavedChanges.current).toBe(false);
+    expect(updateNote).not.toHaveBeenCalled();
   });
 
   it('updates status when editor content changes', () => {
@@ -73,11 +150,10 @@ describe('useNoteAutoSave', () => {
   });
 
   it('auto-saves after interval', async () => {
-    mockEditor.getHTML.mockReturnValue('<p>New content</p>');
-
     renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
 
     // Trigger update
+    mockEditor.getHTML.mockReturnValue('<p>New content</p>');
     const updateHandler = mockEditor.on.mock.calls[0][1];
     act(() => {
       updateHandler();
@@ -103,11 +179,10 @@ describe('useNoteAutoSave', () => {
           }),
       )
       .mockResolvedValue(undefined);
-    mockEditor.getHTML.mockReturnValue('<p>Bonjour mor</p>');
-
     const { result } = renderHook(() =>
       useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
+    mockEditor.getHTML.mockReturnValue('<p>Bonjour mor</p>');
     const updateHandler = mockEditor.on.mock.calls[0][1];
     act(() => updateHandler());
 
@@ -136,13 +211,13 @@ describe('useNoteAutoSave', () => {
   it('handles save errors', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     (updateNote as any).mockRejectedValue(new Error('Save failed'));
-    mockEditor.getHTML.mockReturnValue('<p>New content</p>');
 
     const { result, unmount } = renderHook(() =>
       useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     // Trigger update
+    mockEditor.getHTML.mockReturnValue('<p>New content</p>');
     const updateHandler = mockEditor.on.mock.calls[0][1];
     act(() => {
       updateHandler();

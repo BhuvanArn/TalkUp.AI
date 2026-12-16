@@ -22,8 +22,18 @@ export const useNoteAutoSave = (
 
   useEffect(() => {
     if (editor && note?.content) {
-      editor.commands.setContent(note.content);
-      lastSavedContent.current = note.content;
+      // Loading the note is not an edit. TipTap 3 emits `update` by default,
+      // which marked every opened note unsaved and saved it unchanged. Out of
+      // the undo history too: a Ctrl+Z right after opening would empty the
+      // editor, and the autosave would then save the note empty. The baseline
+      // is the editor's own HTML, which can differ from the stored string
+      // once TipTap has normalised it.
+      editor
+        .chain()
+        .setMeta('addToHistory', false)
+        .setContent(note.content, { emitUpdate: false })
+        .run();
+      lastSavedContent.current = editor.getHTML();
     }
   }, [editor, note?.content]);
 
