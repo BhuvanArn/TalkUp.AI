@@ -756,28 +756,6 @@
   "profile": {
     "avatarAlt": "{{name}}'s avatar"
   },
-  "progression": {
-    "downloadReport": "Download Report",
-    "goal": {
-      "reached": "Goal Reached",
-      "target": "→ {{target}}% Target"
-    },
-    "history": "Simulation History",
-    "overview": "Overview",
-    "stats": {
-      "averageScore": "Average Score",
-      "averageScoreDetail": "↑ {{change}}% over 30 days",
-      "improvement": "Overall Improvement",
-      "improvementDetail": "vs previous month",
-      "nextGoal": "Next Goal",
-      "totalSimulations": "Total Simulations",
-      "totalSimulationsDetail": "90% of goals achieved",
-      "totalTime": "Total Time",
-      "totalTimeDetail": "In practical interviews"
-    },
-    "subtitle": "Visualize your evolution and identify your strengths",
-    "title": "Progression and Statistics"
-  },
   "recruiter": {
     "fallback": {
       "contextLost": "WebGL context lost — using static avatar.",
@@ -994,22 +972,6 @@
   },
   "simulations": {
     "description": "Practice interview scenarios in a safe environment.",
-    "history": {
-      "action": "Action",
-      "date": "Date",
-      "finalScore": "Final Score",
-      "loadMore": "Load more...",
-      "showing": "Showing 1 to {{to}} of {{total}} results",
-      "status": {
-        "cancelled": "Cancelled",
-        "completed": "Completed",
-        "inProgress": "In Progress"
-      },
-      "statusHeader": "Status",
-      "time": "Time",
-      "title": "Title",
-      "viewAnalysis": "View Analysis"
-    },
     "queue": {
       "position": "Position: <strong>{{position}}</strong>",
       "positionWithWait": "Position: <strong>{{position}}</strong> — estimated wait ~<strong>{{minutes}}</strong> min",

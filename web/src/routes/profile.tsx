@@ -18,7 +18,6 @@ import {
   JOB_OPTIONS,
 } from '@/components/organisms/profile-settings/constants';
 import { useAuthStatus } from '@/hooks/auth/useServices';
-import { useLocale } from '@/hooks/i18n/useLocale';
 import AuthService from '@/services/auth/http';
 import {
   deleteMyAccount,
@@ -51,8 +50,6 @@ export const Route = createFileRoute('/profile')({
 
 const THEME_ACCENT = '#2B70C9';
 const SECURITY_SIGNIN_PREF_KEY = 'securityEmailOnNewDevice';
-/** Placeholder goal progress shown in the side card (0–1). */
-const GOAL_PROGRESS = 0.78;
 const authService = new AuthService();
 
 type Tab =
@@ -226,7 +223,6 @@ const emptySnapshot = (): ProfileSnapshot => ({
 
 function Profile() {
   const { t } = useTranslation('settings');
-  const { intlLocale } = useLocale();
   const queryClient = useQueryClient();
   const { data: authStatus } = useAuthStatus();
   const organizationId = authStatus?.organizationId ?? null;
@@ -803,50 +799,6 @@ function Profile() {
                   >
                     <strong>{t('profile.intro.bioLabel')}</strong> {bio}
                   </p>
-                </div>
-
-                <div
-                  style={{
-                    ...sideCardStyle,
-                    background:
-                      'linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%)',
-                    color: 'white',
-                    border: 'none',
-                  }}
-                >
-                  <div
-                    style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}
-                  >
-                    {t('profile.goal.title')}
-                  </div>
-                  <div
-                    style={{
-                      height: 6,
-                      background: 'rgba(255,255,255,0.2)',
-                      borderRadius: 10,
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: `${GOAL_PROGRESS * 100}%`,
-                        height: '100%',
-                        background: 'white',
-                        borderRadius: 10,
-                      }}
-                    />
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      marginTop: 6,
-                      opacity: 0.8,
-                      textAlign: 'right',
-                    }}
-                  >
-                    {GOAL_PROGRESS.toLocaleString(intlLocale, {
-                      style: 'percent',
-                    })}
-                  </div>
                 </div>
               </div>
 

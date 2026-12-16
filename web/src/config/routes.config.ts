@@ -23,7 +23,6 @@ export const routeConfigs: RouteConfig[] = [
   { path: '/profile', requiresAuth: true },
   { path: '/cv-analysis', requiresAuth: true },
   { path: '/simulations', requiresAuth: true },
-  { path: '/progression', requiresAuth: true },
   { path: '/diary', requiresAuth: true },
 
   // Protected routes - Applications

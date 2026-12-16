@@ -14,7 +14,6 @@ import { Route as SimulationsRouteImport } from './routes/simulations'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RegisterOrganizationRouteImport } from './routes/register-organization'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as ProgressionRouteImport } from './routes/progression'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as OrganizationCreatedRouteImport } from './routes/organization-created'
@@ -65,11 +64,6 @@ const RegisterOrganizationRoute = RegisterOrganizationRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProgressionRoute = ProgressionRouteImport.update({
-  id: '/progression',
-  path: '/progression',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -218,7 +212,6 @@ export interface FileRoutesByFullPath {
   '/organization-created': typeof OrganizationCreatedRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
-  '/progression': typeof ProgressionRoute
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -252,7 +245,6 @@ export interface FileRoutesByTo {
   '/organization-created': typeof OrganizationCreatedRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
-  '/progression': typeof ProgressionRoute
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -287,7 +279,6 @@ export interface FileRoutesById {
   '/organization-created': typeof OrganizationCreatedRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
-  '/progression': typeof ProgressionRoute
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -323,7 +314,6 @@ export interface FileRouteTypes {
     | '/organization-created'
     | '/privacy'
     | '/profile'
-    | '/progression'
     | '/register'
     | '/register-organization'
     | '/reset-password'
@@ -357,7 +347,6 @@ export interface FileRouteTypes {
     | '/organization-created'
     | '/privacy'
     | '/profile'
-    | '/progression'
     | '/register'
     | '/register-organization'
     | '/reset-password'
@@ -391,7 +380,6 @@ export interface FileRouteTypes {
     | '/organization-created'
     | '/privacy'
     | '/profile'
-    | '/progression'
     | '/register'
     | '/register-organization'
     | '/reset-password'
@@ -426,7 +414,6 @@ export interface RootRouteChildren {
   OrganizationCreatedRoute: typeof OrganizationCreatedRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
-  ProgressionRoute: typeof ProgressionRoute
   RegisterRoute: typeof RegisterRoute
   RegisterOrganizationRoute: typeof RegisterOrganizationRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -485,13 +472,6 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/progression': {
-      id: '/progression'
-      path: '/progression'
-      fullPath: '/progression'
-      preLoaderRoute: typeof ProgressionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -690,7 +670,6 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizationCreatedRoute: OrganizationCreatedRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
-  ProgressionRoute: ProgressionRoute,
   RegisterRoute: RegisterRoute,
   RegisterOrganizationRoute: RegisterOrganizationRoute,
   ResetPasswordRoute: ResetPasswordRoute,

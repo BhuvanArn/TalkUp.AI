@@ -756,28 +756,6 @@
   "profile": {
     "avatarAlt": "Avatar de {{name}}"
   },
-  "progression": {
-    "downloadReport": "Télécharger le rapport",
-    "goal": {
-      "reached": "Objectif atteint",
-      "target": "→ objectif {{target}} %"
-    },
-    "history": "Historique des simulations",
-    "overview": "Vue d’ensemble",
-    "stats": {
-      "averageScore": "Score moyen",
-      "averageScoreDetail": "↑ {{change}} % sur 30 jours",
-      "improvement": "Progression globale",
-      "improvementDetail": "par rapport au mois dernier",
-      "nextGoal": "Prochain objectif",
-      "totalSimulations": "Simulations réalisées",
-      "totalSimulationsDetail": "90 % des objectifs atteints",
-      "totalTime": "Temps total",
-      "totalTimeDetail": "En entretiens pratiques"
-    },
-    "subtitle": "Visualisez votre évolution et identifiez vos points forts",
-    "title": "Progression et statistiques"
-  },
   "recruiter": {
     "fallback": {
       "contextLost": "Contexte WebGL perdu : passage à l’avatar statique.",
@@ -994,22 +972,6 @@
   },
   "simulations": {
     "description": "Entraînez-vous à des entretiens dans un cadre sans risque.",
-    "history": {
-      "action": "Action",
-      "date": "Date",
-      "finalScore": "Score final",
-      "loadMore": "Afficher plus…",
-      "showing": "Affichage de 1 à {{to}} sur {{total}} résultats",
-      "status": {
-        "cancelled": "Annulée",
-        "completed": "Terminée",
-        "inProgress": "En cours"
-      },
-      "statusHeader": "Statut",
-      "time": "Heure",
-      "title": "Titre",
-      "viewAnalysis": "Voir l’analyse"
-    },
     "queue": {
       "position": "Position : <strong>{{position}}</strong>",
       "positionWithWait": "Position : <strong>{{position}}</strong> — attente estimée ~<strong>{{minutes}}</strong> min",

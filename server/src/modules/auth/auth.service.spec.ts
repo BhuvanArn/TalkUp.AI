@@ -822,12 +822,46 @@ describe("AuthService", () => {
       await jest.runAllTimersAsync();
       await promise;
 
+      expect(mockedBcrypt.hash).toHaveBeenCalledWith("dummy", 10);
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
+    });
+
+    it("answers an unverified address after the same minimum duration", async () => {
+      mockedBcrypt.hash.mockResolvedValue("dummy-hash" as never);
+      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      let settled = false;
+
+      const promise = service
+        .passwordResetRequest({ email: "test@example.com" })
+        .then(() => {
+          settled = true;
+        });
+      await jest.advanceTimersByTimeAsync(119);
+      expect(settled).toBe(false);
+      await jest.advanceTimersByTimeAsync(1);
+      await promise;
+      expect(settled).toBe(true);
+    });
+
+    it("returns silently when the email is not verified yet", async () => {
+      mockedBcrypt.hash.mockResolvedValue("dummy-hash" as never);
+      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+
+      const dto: PasswordResetRequestDto = { email: "test@example.com" };
+      const promise = service.passwordResetRequest(dto);
+      await jest.runAllTimersAsync();
+      await promise;
+
+      expect(mockedBcrypt.hash).toHaveBeenCalledWith("dummy", 10);
+      expect(mockDataSource.transaction).not.toHaveBeenCalled();
       expect(mockEventEmitter.emit).not.toHaveBeenCalled();
     });
 
     it("creates OTP and emits reset event when email exists", async () => {
       mockedBcrypt.hash.mockResolvedValue("hash" as never);
-      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      mockUserEmailRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockEmail, is_verified: true });
 
       mockDataSource.transaction.mockImplementation(async (cb: any) =>
         cb({
@@ -867,6 +901,23 @@ describe("AuthService", () => {
       );
     });
 
+    it("refuses an unverified address like an unknown one", async () => {
+      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      mockedBcrypt.compare.mockResolvedValue(true as never);
+      mockDataSource.transaction.mockClear();
+
+      await expect(
+        service.passwordResetVerify({
+          email: "test@example.com",
+          code: "123456",
+          purpose: OtpPurpose.RESET_PASSWORD,
+        }),
+      ).rejects.toThrow(
+        new BadRequestException("Invalid or expired verification code"),
+      );
+      expect(mockDataSource.transaction).not.toHaveBeenCalled();
+    });
+
     it("throws when OTP verification fails in transaction", async () => {
       const dto: PasswordResetVerifyDto = {
         email: "test@example.com",
@@ -874,7 +925,9 @@ describe("AuthService", () => {
         purpose: OtpPurpose.RESET_PASSWORD,
       };
 
-      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      mockUserEmailRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockEmail, is_verified: true });
       mockUserRepo.findOne = jest.fn().mockResolvedValue(mockUser);
 
       mockDataSource.transaction.mockImplementation(async (cb: any) =>
@@ -904,7 +957,9 @@ describe("AuthService", () => {
         purpose: OtpPurpose.RESET_PASSWORD,
       };
 
-      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      mockUserEmailRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockEmail, is_verified: true });
       mockUserRepo.findOne = jest.fn().mockResolvedValue(mockUser);
 
       const otpEntity = {
@@ -947,7 +1002,9 @@ describe("AuthService", () => {
         purpose: OtpPurpose.RESET_PASSWORD,
       };
 
-      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      mockUserEmailRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockEmail, is_verified: true });
       mockUserRepo.findOne = jest
         .fn()
         .mockResolvedValue({ ...mockUser, tokenVersion: 2 });
@@ -1121,6 +1178,53 @@ describe("AuthService", () => {
       ).resolves.toBeUndefined();
       expect(mockEventEmitter.emit).not.toHaveBeenCalled();
       expect(mockedBcrypt.compare).toHaveBeenCalled();
+    });
+
+    it("returns silently without sending a reset code to an unverified address", async () => {
+      mockOtpRepo.findOne = jest.fn().mockResolvedValue(null);
+      mockUserEmailRepo.findOne = jest.fn().mockResolvedValue(mockEmail);
+      mockUserRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockUser, status: UserStatus.PENDING });
+      mockedBcrypt.compare.mockResolvedValue(true as never);
+      mockDataSource.transaction.mockClear();
+
+      await expect(
+        service.resendOtp("test@example.com", OtpPurpose.RESET_PASSWORD),
+      ).resolves.toBeUndefined();
+      expect(mockDataSource.transaction).not.toHaveBeenCalled();
+      expect(mockEventEmitter.emit).not.toHaveBeenCalled();
+      expect(mockedBcrypt.compare).toHaveBeenCalled();
+    });
+
+    it("still resends a reset code to a verified address", async () => {
+      mockOtpRepo.findOne = jest.fn().mockResolvedValue(null);
+      mockUserEmailRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockEmail, is_verified: true });
+      mockUserRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...mockUser, status: UserStatus.ACTIVE });
+      mockedBcrypt.hash.mockResolvedValue("h" as never);
+      mockDataSource.transaction.mockImplementation(async (cb: any) =>
+        cb({
+          getRepository: () => ({
+            delete: jest.fn().mockResolvedValue({ affected: 1 }),
+            create: jest.fn().mockReturnValue(mockOtp),
+            save: jest.fn().mockResolvedValue(mockOtp),
+          }),
+        }),
+      );
+
+      await service.resendOtp("test@example.com", OtpPurpose.RESET_PASSWORD);
+      expect(mockDataSource.transaction).toHaveBeenCalled();
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        "auth.otp_generated",
+        expect.objectContaining({
+          email: "test@example.com",
+          purpose: OtpPurpose.RESET_PASSWORD,
+        }),
+      );
     });
 
     it("emits event when resend succeeds", async () => {

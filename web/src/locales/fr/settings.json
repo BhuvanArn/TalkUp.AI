@@ -38,9 +38,6 @@
       "title": "Présentation",
       "bioLabel": "Profil utilisateur :"
     },
-    "goal": {
-      "title": "Objectif"
-    },
     "notifications": {
       "training": {
         "label": "Rappels d’entraînement",

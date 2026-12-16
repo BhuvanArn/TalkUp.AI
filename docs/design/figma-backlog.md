@@ -48,9 +48,9 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 Not seminar decisions, but listed so they are not lost. The code wins until
 someone picks them up.
 
-- One-off radii in page-level components: `rounded-[10px]` (agenda, progression,
+- One-off radii in page-level components: `rounded-[10px]` (agenda,
   notes, note-card, editor-toolbar, next-event-card, unsaved-changes-cta,
-  AppearanceSettings), `rounded-[20px]` (agenda, progression),
+  AppearanceSettings), `rounded-[20px]` (agenda),
   `rounded-[5px]`/`[6px]` (calendar-list), `rounded-[15px]` (notes-editor).
   Map them to `rounded-button` / `rounded-card`.
 - Toaster is hard-coded white with `#24242d` text in every theme
@@ -70,6 +70,5 @@ someone picks them up.
   occurrences it found (badge, interview pill, "Read more") with
   `text-accent-hover`. Prefer `text-accent-hover` for accent text on tints.
 - Raw Tailwind palette in organisms (websocket-debug-panel, verbal-analysis-panel,
-  editor-toolbar, notes-editor, stats-card, simulation-queue-banner,
-  simulation-history-table, info-box, simulation-video-area `bg-gray-800/50`).
+  editor-toolbar, notes-editor, simulation-queue-banner, info-box, simulation-video-area `bg-gray-800/50`).
 - The spinning squares in `ConvincingBanner`.

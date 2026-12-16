@@ -516,7 +516,8 @@ export class AuthService {
     });
 
     // Enumeration defense: a resend for an address we can't (or won't) mail —
-    // unknown email, orphan email row, or an already-verified account — returns
+    // unknown email, orphan email row, an already-verified account asking for a
+    // signup code, or a never-verified address asking for a reset code — returns
     // the SAME silent success as a real resend. Throwing distinct errors here
     // (404/409) would let an attacker probe which addresses exist and which are
     // already verified. Mirrors passwordResetRequest. The dummy hash keeps the
@@ -545,9 +546,12 @@ export class AuthService {
       return;
     }
 
+    // An unverified address gets no reset code, here as in
+    // passwordResetRequest: the reset page's "resend" would otherwise mail one.
     if (
-      purpose === OtpPurpose.REGISTER &&
-      userEntity.status === UserStatus.ACTIVE
+      (purpose === OtpPurpose.REGISTER &&
+        userEntity.status === UserStatus.ACTIVE) ||
+      (purpose === OtpPurpose.RESET_PASSWORD && !emailEntity.is_verified)
     ) {
       await bcrypt.compare("000000", DUMMY_OTP_HASH);
       await this.applyMinimumResetRequestDuration(
@@ -619,8 +623,11 @@ export class AuthService {
       where: { email: passwordResetRequestDto.email },
     });
 
-    if (!emailEntity) {
-      // Keep timing consistent for unknown emails.
+    // Unknown address, or one never verified: no code. An unverified account
+    // is still PENDING (verifyEmail sets both together) and cannot log in, so a
+    // reset would lead nowhere; registering again is its way back. One branch,
+    // same cost and floor, so the response tells neither case apart.
+    if (!emailEntity || !emailEntity.is_verified) {
       await bcrypt.hash("dummy", 10);
       await this.applyMinimumResetRequestDuration(startedAt);
       return;
@@ -669,7 +676,9 @@ export class AuthService {
       where: { email: passwordResetVerifyDto.email },
     });
 
-    if (!emailEntity) {
+    // An unverified address is refused like an unknown one, so a reset code
+    // issued before it was blocked upstream cannot be used either.
+    if (!emailEntity || !emailEntity.is_verified) {
       await bcrypt.compare(passwordResetVerifyDto.code, DUMMY_OTP_HASH);
       throw new BadRequestException(GENERIC_RESET_VERIFY_ERROR);
     }
