@@ -49,6 +49,7 @@ import { CreateApplicationDto } from "./dto/createApplication.dto";
 import { UpdateApplicationStatusDto } from "./dto/updateApplicationStatus.dto";
 import { GetApplicationDto } from "./dto/getApplication.dto";
 import { GetRoadmapDto } from "./dto/getRoadmap.dto";
+import { UpdateTalkingPointDto } from "./dto/updateTalkingPoint.dto";
 
 /** Documents the header a new roadmap is written from. */
 const ROADMAP_LANGUAGE_HEADER = {
@@ -274,6 +275,33 @@ export class ApplicationsController {
       user.user_id,
       id,
       language,
+    );
+    return GetRoadmapDto.fromExtraction(roadmap);
+  }
+
+  @ApiOperation({
+    summary:
+      'Mark one talking point of the roadmap "Got it" and/or hidden (saved on the roadmap)',
+  })
+  @ApiOkResponse({ description: "The updated roadmap", type: GetRoadmapDto })
+  @ApiBadRequestResponse({
+    description: "Missing mission, or understood/hidden not a boolean",
+  })
+  @ApiNotFoundResponse({
+    description: "Application, roadmap or talking point not found",
+  })
+  @ApiUnauthorizedResponse()
+  @UsePipes(new PostValidationPipe())
+  @Patch(":id/roadmap/talking-points")
+  async updateTalkingPoint(
+    @CurrentUser() user: user,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateTalkingPointDto,
+  ): Promise<GetRoadmapDto> {
+    const roadmap = await this.applicationsService.updateTalkingPoint(
+      user.user_id,
+      id,
+      { mission: dto.mission, understood: dto.understood, hidden: dto.hidden },
     );
     return GetRoadmapDto.fromExtraction(roadmap);
   }
