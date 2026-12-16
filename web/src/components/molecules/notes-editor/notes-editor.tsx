@@ -7,17 +7,19 @@ import { useTranslation } from 'react-i18next';
 interface NotesEditorProps {
   /** The active interview id, or null/undefined when no simulation is running. */
   interviewID?: string | null;
+  /** Ties the text typed before the interview exists to this call. */
+  draftScope?: string;
 }
 
 /**
  * Notes taken during a simulation, in the room's side panel.
- * Persists one note per interview via useInterviewNotes.
+ * Persists one note per interview via useInterviewNotes. Text typed before
+ * the interview exists is kept and saved once it starts.
  */
-const NotesEditor = ({ interviewID }: NotesEditorProps) => {
+const NotesEditor = ({ interviewID, draftScope }: NotesEditorProps) => {
   const { t } = useTranslation('app');
-  const { content, setContent, saveStatus, saveNow } = useInterviewNotes(
-    interviewID ?? null,
-  );
+  const { content, setContent, saveStatus, saveNow, isLoaded } =
+    useInterviewNotes(interviewID ?? null, draftScope);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -29,7 +31,23 @@ const NotesEditor = ({ interviewID }: NotesEditorProps) => {
         onChange={(event) => setContent(event.target.value)}
       />
       <div className="border-border flex items-center justify-between gap-2 border-t p-3">
-        <SaveStatus status={saveStatus} />
+        {saveStatus === 'pending' ? (
+          <p className="text-text-weaker text-body-s flex items-center gap-2">
+            <Icon icon="clock" className="h-4 w-4" aria-hidden="true" />
+            <span>{t('notes.floating.pending')}</span>
+          </p>
+        ) : saveStatus === 'loadFailed' ? (
+          <p className="text-error text-body-s flex items-center gap-2">
+            <Icon
+              icon="error"
+              className="h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{t('notes.floating.loadFailed')}</span>
+          </p>
+        ) : (
+          <SaveStatus status={saveStatus} />
+        )}
         <div className="ml-auto flex gap-2">
           <Button
             variant="text"
@@ -46,6 +64,12 @@ const NotesEditor = ({ interviewID }: NotesEditorProps) => {
             variant="outlined"
             color="neutral"
             size="sm"
+            // Nothing can be saved before the interview's note is loaded;
+            // after a failed lookup, Save looks it up again.
+            disabled={
+              saveStatus === 'pending' ||
+              (!isLoaded && saveStatus !== 'loadFailed')
+            }
             onClick={() => void saveNow()}
           >
             <Icon icon="check" size="sm" aria-hidden="true" />

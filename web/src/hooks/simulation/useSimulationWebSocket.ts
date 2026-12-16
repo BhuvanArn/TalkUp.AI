@@ -1,3 +1,4 @@
+import { NORMAL_CLOSE_CODES } from '@/utils/simulation/simulation-errors';
 import { useCallback, useRef, useState } from 'react';
 import useWebSocket, { ReadyState } from 'react-use-websocket';
 
@@ -17,6 +18,8 @@ export interface UseSimulationWebSocketProps {
   onClose?: (event: CloseEvent) => void;
   onMessage?: (message: MessageEvent) => void;
   onError?: (event: Event) => void;
+  /** Every automatic reconnect failed: the socket stays closed. */
+  onReconnectStop?: (attempts: number) => void;
 }
 
 export interface UseSimulationWebSocketReturn {
@@ -103,6 +106,7 @@ export function useSimulationWebSocket(
     onClose,
     onMessage,
     onError,
+    onReconnectStop,
   } = props;
 
   const [socketUrl, setSocketUrl] = useState<string | null>(null);
@@ -122,7 +126,8 @@ export function useSimulationWebSocket(
     onMessage: (message: MessageEvent) => onMessage?.(message),
     onError: (event: Event) => onError?.(event),
     shouldReconnect: (closeEvent: CloseEvent) =>
-      closeEvent.code !== 1000 && closeEvent.code !== 1001,
+      !NORMAL_CLOSE_CODES.has(closeEvent.code),
+    onReconnectStop: (attempts: number) => onReconnectStop?.(attempts),
   });
 
   const connect = useCallback(

@@ -5,6 +5,11 @@ import {
   heartbeatInterview,
   updateInterview,
 } from '@/services/ai/http';
+import {
+  QUEUE_WAIT_TIMED_OUT,
+  SESSION_ENDED_BEFORE_START,
+  describeStartError,
+} from '@/utils/simulation/simulation-errors';
 import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import axios from 'axios';
 import i18next from 'i18next';
@@ -25,12 +30,12 @@ function clearInterviewStorage(): void {
 
 function isTerminalSessionRestoreError(error: unknown): boolean {
   if (error instanceof Error) {
-    if (error.message === 'Simulation session ended before start') {
+    if (error.message === SESSION_ENDED_BEFORE_START) {
       return true;
     }
     if (
       error.message === 'Queue wait aborted' ||
-      error.message === 'Queue wait timed out'
+      error.message === QUEUE_WAIT_TIMED_OUT
     ) {
       return false;
     }
@@ -110,7 +115,7 @@ async function waitForReadyEntrypoint(
         return session.entrypoint;
       }
       if (session.sessionStatus === 'ended') {
-        throw new Error('Simulation session ended before start');
+        throw new Error(SESSION_ENDED_BEFORE_START);
       }
 
       // Surface the fresh position/wait so the queue banner counts down instead
@@ -129,7 +134,7 @@ async function waitForReadyEntrypoint(
     await new Promise((resolve) => setTimeout(resolve, QUEUE_POLL_INTERVAL_MS));
   }
 
-  throw new Error('Queue wait timed out');
+  throw new Error(QUEUE_WAIT_TIMED_OUT);
 }
 
 /**
@@ -415,7 +420,7 @@ export function useInterviewSession({
           localStorage.removeItem(STORAGE_KEYS.INTERVIEW_ID);
           localStorage.removeItem(STORAGE_KEYS.INTERVIEW_URL);
           localStorage.removeItem(STORAGE_KEYS.IS_STREAMING);
-          toast.error(i18next.t('app:simulations.toasts.startFailed'));
+          toast.error(i18next.t(describeStartError(error)));
           onSessionUnavailableRef.current?.();
         } finally {
           processingRef.current = false;

@@ -34,6 +34,13 @@ import {
   clearCallContext,
   saveCallContext,
 } from '@/utils/simulation/callContext';
+import {
+  SIMULATION_ERROR_KEYS,
+  type SimulationErrorKey,
+  collectTexts,
+  describeSocketClose,
+  describeSocketPacket,
+} from '@/utils/simulation/simulation-errors';
 import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import { useBlocker } from '@tanstack/react-router';
 import i18next from 'i18next';
@@ -41,6 +48,8 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ReadyState } from 'react-use-websocket';
+
+const CONNECTION_TOAST_ID = 'sim-connection';
 
 export interface SimulationWorkspaceProps {
   /** The call to run, as picked on the briefing or restored after a reload. */
@@ -70,7 +79,11 @@ export function SimulationWorkspace({
   const [context, setContext] = useState(call);
   const { applicationId, personaId } = context;
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-  const [wsError, setWsError] = useState<string | null>(null);
+  const [wsError, setWsError] = useState<{
+    key: SimulationErrorKey;
+    code?: number;
+    reason?: string;
+  } | null>(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
   const [isAwaitingAiResponse, setIsAwaitingAiResponse] = useState(false);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
@@ -96,15 +109,34 @@ export function SimulationWorkspace({
   const interviewIDRef = useRef<string | null>(null);
   const greetingSentRef = useRef(false);
   const startedRef = useRef(false);
+  /** Set when the room unmounts: a late socket close says nothing. */
+  const unmountedRef = useRef(false);
   /** Set once the call is over: nothing is saved or blocked after that. */
   const endedRef = useRef(false);
   const persona = getRecruiterPersona(personaId);
   const avatar = getRecruiterAvatar(personaId);
   const firstName = persona.name.split(' ')[0];
 
+  // One toast for a lost connection, however many retries fail. It stays
+  // until the socket reopens or the room is left (no blinking every retry).
+  const showConnectionError = (
+    key: SimulationErrorKey,
+    close?: { code: number; reason: string },
+  ) => {
+    setWsError({ key, ...close });
+    // react-use-websocket closes the socket when the room unmounts: that
+    // late close must not raise a toast on the next page.
+    if (endedRef.current || unmountedRef.current) return;
+    toast.error(i18next.t(key), {
+      id: CONNECTION_TOAST_ID,
+      duration: Infinity,
+    });
+  };
+
   const abort = () => {
     if (endedRef.current) return;
     endedRef.current = true;
+    toast.dismiss(CONNECTION_TOAST_ID);
     clearCallContext();
     onAbort();
   };
@@ -161,21 +193,21 @@ export function SimulationWorkspace({
     onOpen: () => {
       setWsError(null);
       setConnectionAttempts(0);
+      toast.dismiss(CONNECTION_TOAST_ID);
     },
     onClose: (event) => {
       greetingSentRef.current = false;
-      if (event.code !== 1000 && event.code !== 1001) {
-        setWsError(
-          `Connection closed: ${event.code} - ${event.reason || 'Unknown reason'}`,
-        );
+      const key = describeSocketClose(event.code);
+      if (key) {
+        showConnectionError(key, { code: event.code, reason: event.reason });
       }
     },
     onError: () => {
       setConnectionAttempts((prev) => prev + 1);
-      setWsError(
-        'Failed to connect to WebSocket server. Check URL and server status.',
-      );
+      showConnectionError(SIMULATION_ERROR_KEYS.connectionLost);
     },
+    onReconnectStop: () =>
+      showConnectionError(SIMULATION_ERROR_KEYS.connectionFailed),
   });
 
   connectRef.current = connect;
@@ -308,8 +340,18 @@ export function SimulationWorkspace({
     }
   }, [transcript]);
 
+  // The room can unmount without ending the call (a redirect): no toast left.
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      toast.dismiss(CONNECTION_TOAST_ID);
+    };
+  }, []);
+
   const endCall = async () => {
     endedRef.current = true;
+    toast.dismiss(CONNECTION_TOAST_ID);
     clearCallContext();
     await handleStreamToggle(false);
   };
@@ -329,11 +371,17 @@ export function SimulationWorkspace({
     if (type !== 'error' && type !== 'warning') return;
 
     setIsAwaitingAiResponse(false);
-    const text =
-      typeof packet.text === 'string' && packet.text.trim()
-        ? packet.text
-        : i18next.t('app:simulations.toasts.transcriptionError');
-    toast.error(text);
+    // The packet's own text comes from the server, untranslated: show the key.
+    const key = describeSocketPacket(packet);
+    if (key === SIMULATION_ERROR_KEYS.unknown) {
+      // Only the packet's kind and error texts: no ids, keys or audio.
+      console.warn('Unknown simulation error packet', {
+        type,
+        code: packet.code,
+        texts: collectTexts(packet),
+      });
+    }
+    toast.error(i18next.t(key));
   }, [lastJsonMessage]);
 
   const {
@@ -504,7 +552,9 @@ export function SimulationWorkspace({
               recruiterName={persona.name}
             />
           ),
-          notes: <NotesEditor interviewID={interviewID} />,
+          notes: (
+            <NotesEditor interviewID={interviewID} draftScope={applicationId} />
+          ),
           analysis: (
             <>
               <VerbalAnalysisPanel analysis={analysis} />
@@ -524,7 +574,17 @@ export function SimulationWorkspace({
                   packetsSent={packetsSent}
                   supportedMimeType={supportedMimeType}
                   audioError={audioError}
-                  wsError={wsError}
+                  wsError={
+                    wsError &&
+                    `${i18next.t(wsError.key)}${
+                      wsError.code === undefined
+                        ? ''
+                        : ` ${t('wsDebug.closeCode', {
+                            code: wsError.code,
+                            reason: wsError.reason || '—',
+                          })}`
+                    }`
+                  }
                   connectionAttempts={connectionAttempts}
                 />
               )}

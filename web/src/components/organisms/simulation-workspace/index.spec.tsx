@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SimulationWorkspace } from './index';
 
 vi.mock('react-hot-toast', () => ({
-  default: { success: vi.fn(), error: vi.fn() },
+  default: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }));
 
 const mockHandleStreamToggle = vi.fn();
@@ -19,7 +19,15 @@ const transcript = {
   transcription: 'I led the migration.',
   response: 'What was the hardest part?',
 };
-const errorPacket = { type: 'error', text: 'Transcription failed' };
+// As the server relays it: the AI's French text, JSON-encoded in `data`.
+const errorPacket = {
+  type: 'error',
+  data: '{"type":"error","text":"Audio trop court. Parlez un peu plus longtemps."}',
+};
+const packetHolder = vi.hoisted(() => ({
+  packet: null as null | Record<string, unknown>,
+}));
+packetHolder.packet = errorPacket;
 const analysis = { latest: null, aggregate: null, history: [] };
 
 const blocker = vi.hoisted(() => ({
@@ -42,19 +50,31 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }));
 
+const socket = vi.hoisted(() => ({
+  props: null as null | {
+    onOpen?: () => void;
+    onClose?: (event: CloseEvent) => void;
+    onError?: (event: Event) => void;
+    onReconnectStop?: (attempts: number) => void;
+  },
+}));
+
 vi.mock('@/hooks/simulation', () => ({
   useTimeLeft: () => 900,
-  useSimulationWebSocket: () => ({
-    sendMessage: vi.fn(),
-    sendJsonMessage: vi.fn(),
-    sendPing: vi.fn(),
-    sendSessionStart: vi.fn(),
-    lastMessage: null,
-    lastJsonMessage: errorPacket,
-    readyState: 3,
-    connect: vi.fn(),
-    disconnect: vi.fn(),
-  }),
+  useSimulationWebSocket: (props: NonNullable<typeof socket.props>) => {
+    socket.props = props;
+    return {
+      sendMessage: vi.fn(),
+      sendJsonMessage: vi.fn(),
+      sendPing: vi.fn(),
+      sendSessionStart: vi.fn(),
+      lastMessage: null,
+      lastJsonMessage: packetHolder.packet,
+      readyState: 3,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
+  },
   useAudioPlayback: () => ({
     isAiSpeaking: false,
     simulationComplete: transcriptHolder.complete,
@@ -132,7 +152,9 @@ describe('SimulationWorkspace', () => {
       'Interview finished. Thank you for taking part!',
     );
     expect(toast.error).toHaveBeenCalledTimes(1);
-    expect(toast.error).toHaveBeenCalledWith('Transcription failed');
+    expect(toast.error).toHaveBeenCalledWith(
+      'Your answer was too short to be heard. Speak a little longer, then pause.',
+    );
     expect(mockHandleStreamToggle).toHaveBeenCalledTimes(1);
 
     await act(() => changeLanguage('fr'));
@@ -217,5 +239,102 @@ describe('SimulationWorkspace', () => {
 
     expect(mockHandleStreamToggle).toHaveBeenCalledWith(false);
     expect(onAbort).toHaveBeenCalledOnce();
+  });
+
+  describe('errors from the interview socket', () => {
+    it('shows a known server error in the active language, not its text', async () => {
+      await act(() => changeLanguage('fr'));
+      renderWorkspace();
+
+      expect(toast.error).toHaveBeenCalledWith(
+        i18next.t('app:simulations.errors.audioTooShort'),
+      );
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringMatching(/^Votre réponse était trop courte/),
+      );
+    });
+
+    it('shows one translated toast for a lost connection, gone once back', () => {
+      transcriptHolder.complete = false;
+      renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+
+      act(() => socket.props?.onError?.(new Event('error')));
+      act(() =>
+        socket.props?.onClose?.(new CloseEvent('close', { code: 1006 })),
+      );
+      expect(toast.error).toHaveBeenCalledTimes(2);
+      expect(toast.error).toHaveBeenLastCalledWith(
+        'The connection to the interview was lost. Reconnecting… Check your internet connection.',
+        { id: 'sim-connection', duration: Infinity },
+      );
+
+      act(() => socket.props?.onOpen?.());
+      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('keeps a final toast once every reconnect failed, gone when leaving', async () => {
+      transcriptHolder.complete = false;
+      blocker.status = 'idle';
+      renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+      vi.mocked(toast.dismiss).mockClear();
+
+      act(() => socket.props?.onReconnectStop?.(20));
+      expect(toast.error).toHaveBeenLastCalledWith(
+        'Connection lost. Leave and start the simulation again.',
+        { id: 'sim-connection', duration: Infinity },
+      );
+
+      // No interview yet: a failing microphone aborts the room.
+      await act(async () => videoArea.onMediaError());
+      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('says nothing for the socket closed by the room unmounting', () => {
+      transcriptHolder.complete = false;
+      const { unmount } = renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+
+      unmount();
+      // react-use-websocket closes without a code on cleanup: 1005 / 1006.
+      socket.props?.onClose?.(new CloseEvent('close', { code: 1006 }));
+      socket.props?.onError?.(new Event('error'));
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('logs an unknown error packet without its ids', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      packetHolder.packet = {
+        type: 'error',
+        stream_id: 'int-secret',
+        key: 'secret-key',
+        data: 'something odd',
+      };
+      renderWorkspace();
+      expect(toast.error).toHaveBeenCalledWith(
+        i18next.t('app:simulations.errors.unknown'),
+      );
+      expect(warn).toHaveBeenCalledWith('Unknown simulation error packet', {
+        type: 'error',
+        code: undefined,
+        texts: ['something odd'],
+      });
+      expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret/);
+      packetHolder.packet = errorPacket;
+      warn.mockRestore();
+    });
+
+    it('says nothing when the socket closes normally', () => {
+      transcriptHolder.complete = false;
+      renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+
+      act(() =>
+        socket.props?.onClose?.(new CloseEvent('close', { code: 1000 })),
+      );
+      expect(toast.error).not.toHaveBeenCalled();
+    });
   });
 });
