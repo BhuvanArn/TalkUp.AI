@@ -44,6 +44,38 @@ describe("orderForSources", () => {
   });
 });
 
+describe("orderForSources, interview days", () => {
+  it("keeps today's interview first all day, in the given time zone", () => {
+    // 14 Dec, picked in Paris: its midnight, already behind NOW (12:00 UTC).
+    const apps = [
+      {
+        application_id: "updated",
+        interview_at: null,
+        updated_at: day(0),
+      },
+      {
+        application_id: "today",
+        interview_at: new Date("2026-12-13T23:00:00.000Z"),
+        updated_at: day(-9),
+      },
+    ];
+
+    expect(
+      orderForSources(apps, NOW.getTime()).map((a) => a.application_id),
+    ).toEqual(["today", "updated"]);
+    // In Tokyo that instant is still the 14th, and NOW is too.
+    expect(
+      orderForSources(apps, NOW.getTime(), "Asia/Tokyo").map(
+        (a) => a.application_id,
+      ),
+    ).toEqual(["today", "updated"]);
+    // The next day, it has passed.
+    expect(
+      orderForSources(apps, day(1).getTime()).map((a) => a.application_id),
+    ).toEqual(["updated", "today"]);
+  });
+});
+
 describe("sources cursor", () => {
   it("is opaque and reads back as the offset it holds", () => {
     const cursor = encodeSourcesCursor(9);

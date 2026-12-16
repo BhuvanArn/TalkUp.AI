@@ -1610,6 +1610,28 @@ describe('ChatWidget', () => {
       mockedSources.mockResolvedValue(page1);
     });
 
+    it("heads today's interview by its day, without a made-up time", async () => {
+      // A day picked in the date field: its local midnight, already behind us.
+      const now = new Date();
+      const midnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+      ).toISOString();
+      mockedSources.mockResolvedValue({
+        items: ofApp('a1', { ...qontoGroup, interviewAt: midnight }, [
+          ['application'],
+        ]),
+        nextCursor: null,
+      });
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      const heading = group(/^Qonto, interview /).getAttribute('aria-label');
+      expect(heading).not.toMatch(/\d{1,2}:\d{2}/);
+    });
+
     it('opens above the field, grouped by application, nearest interview first', async () => {
       render(<ChatWidget />);
       openChat();

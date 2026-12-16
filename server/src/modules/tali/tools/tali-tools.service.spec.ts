@@ -76,10 +76,12 @@ describe("TaliToolsService", () => {
       call("get_application", { applicationId: APP }),
     );
 
-    expect(context.read).toHaveBeenCalledWith(USER, {
-      kind: TaliContextKind.APPLICATION,
-      id: APP,
-    });
+    // In the user's time zone: the interview day depends on it.
+    expect(context.read).toHaveBeenCalledWith(
+      USER,
+      { kind: TaliContextKind.APPLICATION, id: APP },
+      { timeZone: "Europe/Paris" },
+    );
     expect(outcome).toEqual({
       part: {
         tool: "get_application",

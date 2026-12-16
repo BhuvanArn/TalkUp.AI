@@ -322,7 +322,7 @@ Ordre de grandeur, sans fichiers : 6 éléments × 6 à 8 000 caractères, plus 
 | `get_profile_cv` | – | `UsersService.getProfileCv` | `tali.tool.readCv` |
 | `list_notes` | `applicationId?` | `NotesService.findAll` | `tali.tool.listNotes {company?}` |
 | `get_note` | `noteId` | `NotesService.findOne` | `tali.tool.readNote {title}` |
-| `list_agenda` | `days?` (1 à 60) | `AgendaService.listForRange` | `tali.tool.readAgenda` |
+| `list_agenda` | `days?` (1 à 60) | `AgendaService.listForRange`, plus les jours d'entretien des candidatures (`ApplicationsService.listSummariesForUser`, candidatures refusées exclues) | `tali.tool.readAgenda` |
 
 Les schémas JSON offerts au modèle ne portent que des types, chaque argument facultatif acceptant `null` : ni `format`, ni `enum`, ni bornes, ni `additionalProperties`. Groq valide les arguments contre le schéma et refuse l'appel entier sinon ; c'est le validateur du serveur qui juge et répond `invalid_arguments` au modèle (§16, lot 4).
 | `get_simulation_debrief` | `applicationId` ou `interviewId` | `InterviewReadService` | `tali.tool.readSimulation {company?}` |
@@ -529,7 +529,8 @@ Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et pa
 - **Événement final garanti** : si quelque chose d'imprévu échoue après le début du flux, le client reçoit quand même `error {code}`. Une réponse déjà enregistrée garde son statut, et le journal donne ce statut-là. Un débit du budget qui échoue ne change rien pour le client : la réponse est enregistrée, le flux finit par `message.end`.
 - **Conversation supprimée pendant la préparation** : entre l'admission et l'insertion des lignes, la clé étrangère échoue (Postgres `23503`) ; la route répond 404 `tali.not_found`, pas 500.
 - **`DELETE` entre la vérification du verrou et la suppression** : `DELETE /tali/conversations/:id` lit le verrou puis supprime, sans transaction commune avec Redis. Un flux peut donc prendre le verrou entre les deux : la conversation est supprimée sous lui et il finit en `tali.conversation_deleted`. C'est accepté.
-- **Ordre du bloc `application`** : la feuille de route passe avant l'offre et le CV, pour que la troncature à 8 000 caractères coupe le texte long et pas elle, comme le formateur `next-interview`.
+- **Ordre du bloc `application`** : un en-tête (`## Application`, `Status:`, `Interview:`) ouvre le bloc, puis la feuille de route passe avant l'offre et le CV, pour que la troncature à 8 000 caractères coupe le texte long et pas elle.
+- **Date d'entretien** : `interview_at` est un jour choisi sans heure (stocké à minuit local, ou à midi depuis l'analyse de CV). Tali l'écrit sans heure, dans le fuseau de l'utilisateur, marqué `(past)`, `(today)` ou `(upcoming)` (`formatTaliInterviewDay`) : l'entretien du jour reste à venir toute la journée.
 - **Les blocs de `/ai/chat`** sont réécrits à la troisième personne en même temps (formateurs partagés).
 - **`NotesService.findOne`** répond déjà 404 pour une note d'autrui (le §2 disait 403) : rien à convertir.
 - **Langue des blocs** : le bloc `application` réutilise le constructeur de la simulation (`buildSimulationContextFromApplication`), dont les titres sont en français, alors que le reste des blocs est en anglais. C'est accepté, et sans effet sur le modèle.

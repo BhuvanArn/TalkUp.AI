@@ -209,10 +209,12 @@ export class TaliToolsService {
         };
       }
       case TaliToolName.GET_APPLICATION:
-        return this.context.read(userId, {
-          kind: TaliContextKind.APPLICATION,
-          id: args.applicationId,
-        });
+        // The interview day is written in the user's time zone.
+        return this.context.read(
+          userId,
+          { kind: TaliContextKind.APPLICATION, id: args.applicationId },
+          { timeZone },
+        );
       case TaliToolName.GET_PROFILE_CV:
         return this.context.read(userId, { kind: TaliContextKind.CV });
       case TaliToolName.LIST_NOTES:

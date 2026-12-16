@@ -251,6 +251,25 @@ describe("TaliContextService", () => {
     );
   });
 
+  it("agenda: the interviews alone when there is no event", async () => {
+    agenda.listForRange.mockResolvedValue([]);
+    applications.listSummariesForUser.mockResolvedValue([
+      {
+        application_id: APP,
+        company_name: "Qiplim",
+        job_title: "Designer",
+        status: "interview",
+        interview_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        offer_details: null,
+      },
+    ]);
+
+    const block = await one({ kind: "agenda" });
+
+    expect(block.text).not.toContain("no upcoming events");
+    expect(block.text).toContain("Qiplim");
+  });
+
   it("agenda: adds the interview days set on applications", async () => {
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
     applications.listSummariesForUser.mockResolvedValue([

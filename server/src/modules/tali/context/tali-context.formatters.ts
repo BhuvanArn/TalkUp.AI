@@ -1,3 +1,4 @@
+import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 import { isCvExtractionEmpty } from "@common/utils/groqExtraction";
 import type { application } from "@entities/application.entity";
 import type { user_cv } from "@entities/userCV.entity";
@@ -53,9 +54,9 @@ export const applicationLabel = (app: ApplicationNames): string =>
 /**
  * The application's status and interview day, then the roadmap — only when it
  * already exists — then the job, the offer and the CV. The roadmap comes before
- * the offer so that the cap cuts the long text of an offer or a CV and not it,
- * as in the `next-interview` formatter. Without the interview day, Tali
- * grounded on an application told the user it had no interview.
+ * the offer so that the cap cuts the long text of an offer or a CV and not it.
+ * Without the interview day, Tali grounded on an application told the user it
+ * had no interview.
  */
 export const formatApplicationContext = (
   app: application,
@@ -92,12 +93,14 @@ export const formatApplicationContext = (
 
 /**
  * The interview days of the user's applications from `from`'s day to `to`'s,
- * soonest first, for the agenda block. Null when there is none: the agenda
- * then says only what it holds.
+ * soonest first, for the agenda block. A rejected application's interview is
+ * left out, as on the web's welcome. Null when there is none: the agenda then
+ * says only what it holds.
  */
 export const formatInterviewDaysContext = (
   apps: (ApplicationNames & {
     application_id: string;
+    status: string;
     interview_at: Date | string | null;
   })[],
   timeZone: string,
@@ -107,7 +110,9 @@ export const formatInterviewDaysContext = (
   const first = taliDayKey(from, timeZone);
   const last = taliDayKey(to, timeZone);
   const rows = apps
-    .filter((app) => app.interview_at)
+    .filter(
+      (app) => app.interview_at && app.status !== ApplicationStatus.REJECTED,
+    )
     .map((app) => ({ app, at: new Date(app.interview_at as Date | string) }))
     .filter(({ at }) => !Number.isNaN(at.getTime()))
     .map(({ app, at }) => ({ app, at, day: taliDayKey(at, timeZone) }))

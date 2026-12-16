@@ -190,10 +190,12 @@ describe("Tali context formatters", () => {
       id: string,
       interview_at: Date | null,
       company = "Qiplim",
+      status = "interview",
     ) => ({
       application_id: id,
       company_name: company,
       job_title: "Designer",
+      status,
       interview_at,
     });
 
@@ -219,6 +221,17 @@ describe("Tali context formatters", () => {
           "- Sun 20 Dec 2026 (upcoming): Designer — Late (application id: late)",
         ].join("\n"),
       );
+    });
+
+    it("leaves out a rejected application's interview", () => {
+      expect(
+        formatInterviewDaysContext(
+          [row("r", new Date("2026-12-17T23:00:00.000Z"), "Gone", "rejected")],
+          "Europe/Paris",
+          from,
+          to,
+        ),
+      ).toBeNull();
     });
 
     it("is null when no interview falls in the range", () => {

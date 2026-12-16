@@ -46,8 +46,8 @@ export const isoToDateInput = (iso: string | null): string =>
 /** An application's interview date is a day, stored at some hour of it
  * (midnight from the date field, noon from the CV analysis): it is still
  * ahead until that day is over, never past from its first minute. */
-export const isDayAhead = (iso: string, now: Date): boolean =>
-  new Date(iso) >= startOfDay(now);
+export const isDayAhead = (day: string | Date, now: Date): boolean =>
+  new Date(day) >= startOfDay(now);
 
 /** A `YYYY-MM-DD` day -> a local Date at noon (no DST edge can shift it). */
 export const dayToDate = (day: string): Date => {

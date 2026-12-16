@@ -244,9 +244,14 @@ export class TaliContextService {
         return {
           ...base,
           label: "",
-          text: [formatAgendaContext(events, timeZone), interviews]
-            .filter(Boolean)
-            .join("\n\n"),
+          // "No upcoming events" above a list of interviews read as "nothing
+          // coming up": with interviews and no event, the interviews alone.
+          text:
+            interviews && !events.length
+              ? interviews
+              : [formatAgendaContext(events, timeZone), interviews]
+                  .filter(Boolean)
+                  .join("\n\n"),
         };
       }
 
