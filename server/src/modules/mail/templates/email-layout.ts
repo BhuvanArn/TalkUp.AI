@@ -1,3 +1,5 @@
+import { DEFAULT_LANGUAGE, Language } from "@common/i18n/language";
+
 export const LOGO_CID = "talkup-logo";
 
 // Single source for the brand accent used on CTA buttons across mail
@@ -18,6 +20,29 @@ const COLORS = {
   border: "#d9dbeb",
   white: "#ffffff",
 } as const;
+
+/** The layout's own words, around the copy each email passes in. */
+const LAYOUT_STRINGS: Record<
+  Language,
+  {
+    expiry: (minutes: number) => string;
+    codeLabel: string;
+    footer: string;
+  }
+> = {
+  en: {
+    expiry: (minutes) => `This code expires in ${minutes} minutes.`,
+    codeLabel: "Code:",
+    footer:
+      "Sent by TalkUp. If you didn't request this, you can safely ignore this email.",
+  },
+  fr: {
+    expiry: (minutes) => `Ce code expire dans ${minutes}\u00a0minutes.`,
+    codeLabel: "Code\u00a0:",
+    footer:
+      "Envoyé par TalkUp. Si vous n’êtes pas à l’origine de cette demande, vous pouvez ignorer cet e-mail.",
+  },
+};
 
 // Longhand font helper — never emit the `font:` shorthand (Word engine drops it).
 function font(stack: string, size: string, weight: number, lineHeight: string) {
@@ -63,6 +88,8 @@ export interface OtpEmailInput {
   securityNote?: string;
   /** Sign-off line shown above the footer (e.g. "— The TalkUp Team"). */
   signoff?: string;
+  /** Language of the layout's own words (expiry line, footer); the copy above is the caller's. */
+  language?: Language;
 }
 
 const HTTP_SCHEME = /^https?:\/\//i;
@@ -143,11 +170,11 @@ export function renderOtpEmail(input: OtpEmailInput): {
     note,
     securityNote,
     signoff,
+    language = DEFAULT_LANGUAGE,
   } = input;
+  const strings = LAYOUT_STRINGS[language];
   const expiryLine =
-    expiryMinutes !== undefined
-      ? `This code expires in ${expiryMinutes} minutes.`
-      : undefined;
+    expiryMinutes !== undefined ? strings.expiry(expiryMinutes) : undefined;
   const expiryHtml = expiryLine
     ? `<p style="margin:0;${font(BODY_STACK, "13px", 400, "1.6")}color:${COLORS.textIdle};">${escapeHtml(
         expiryLine,
@@ -182,7 +209,7 @@ export function renderOtpEmail(input: OtpEmailInput): {
   // Outlook (Word engine) ignores max-width; give it a fixed-width MSO table +
   // the width="600" attribute. Everyone else gets width:100%;max-width:600px.
   const html = `<!doctype html>
-<html lang="en">
+<html lang="${language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -221,7 +248,7 @@ ${signoffHtml}
 </tr>
 <tr>
 <td style="padding:20px 32px;${font(BODY_STACK, "12px", 400, "1.6")}color:${COLORS.textIdle};text-align:center;">
-Sent by TalkUp. If you didn't request this, you can safely ignore this email.
+${escapeHtml(strings.footer)}
 </td>
 </tr>
 </table>
@@ -238,11 +265,11 @@ Sent by TalkUp. If you didn't request this, you can safely ignore this email.
     preHeading,
     intro,
     ctaContent.text,
-    `Code: ${code}`,
+    `${strings.codeLabel} ${code}`,
     expiryLine,
     securityContent.text,
     signoff,
-    "Sent by TalkUp. If you didn't request this, you can safely ignore this email.",
+    strings.footer,
   ]
     .filter(Boolean)
     .join("\n\n");

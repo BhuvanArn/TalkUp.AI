@@ -161,6 +161,26 @@ describe("ApplicationsService", () => {
       expect(applicationRepo.save).toHaveBeenCalled();
     });
 
+    it("builds the roadmap of a new application in the request's language", async () => {
+      mockScrapeAxios.mockResolvedValue("some job offer text");
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: validOfferResponse } }],
+      });
+
+      await service.create("u1", {
+        url: "https://example.com/job",
+        language: "fr",
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+
+      const prompts = mockGroqCreate.mock.calls.map(
+        (call) =>
+          (call[0] as { messages: { content: string }[] }).messages[0].content,
+      );
+      // The offer extraction, then the roadmap started in the background.
+      expect(prompts.some((p) => p.includes('"vous" and "votre"'))).toBe(true);
+    });
+
     it("snapshots the profile CV into cv_details when one exists", async () => {
       cvRepo.findOne = jest.fn().mockResolvedValue({
         desired_job: "SRE",
@@ -874,6 +894,20 @@ describe("ApplicationsService", () => {
       const row = pendingRow("a1");
       row.offer_details = null;
       expect(service.matchScoreStatus(row)).toBe("failed");
+    });
+
+    it("starts missing roadmaps from the list in the request's language", async () => {
+      applicationRepo.find = jest
+        .fn()
+        .mockResolvedValue([pendingRow("a1")] as unknown as application[]);
+      deferGroq();
+
+      await service.listForUser("u1", "fr");
+
+      const callArg = mockGroqCreate.mock.calls[0][0] as {
+        messages: { content: string }[];
+      };
+      expect(callArg.messages[0].content).toContain('"vous" and "votre"');
     });
 
     it("starts missing roadmaps from the list, most recently updated first, at most two at a time", async () => {
@@ -1601,6 +1635,47 @@ describe("ApplicationsService", () => {
       // User-facing copy must be "you"/"your", never "the candidate".
       expect(prompt).toContain("SECOND PERSON");
       expect(prompt).toContain('Never write "the candidate"');
+    });
+
+    it.each([
+      [undefined, "in English", "vous"],
+      ["en" as const, "in English", "vous"],
+      ["fr" as const, "in French", '"angle" in English'],
+    ])(
+      "writes the roadmap in the request's language (%p)",
+      async (language, expected, absent) => {
+        const row = ownedRow();
+        applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+        mockGroqCreate.mockResolvedValue({
+          choices: [{ message: { content: validRoadmapResponse } }],
+        });
+
+        await service.getRoadmap("u1", "a1", language);
+
+        const callArg = mockGroqCreate.mock.calls[0][0] as {
+          messages: { content: string }[];
+        };
+        const prompt = callArg.messages[0].content;
+        expect(prompt).toContain(
+          `"summary", "title", "rationale", "mission" and "angle" ${expected}`,
+        );
+        expect(prompt).not.toContain(absent);
+      },
+    );
+
+    it("regenerates in the request's language", async () => {
+      const row = ownedRow();
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: validRoadmapResponse } }],
+      });
+
+      await service.regenerateRoadmap("u1", "a1", "fr");
+
+      const callArg = mockGroqCreate.mock.calls[0][0] as {
+        messages: { content: string }[];
+      };
+      expect(callArg.messages[0].content).toContain('"vous" and "votre"');
     });
 
     it("instructs the LLM to build CV-grounded talking points from the offer missions", async () => {

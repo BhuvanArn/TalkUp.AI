@@ -1,3 +1,4 @@
+import { getLanguage } from '@/i18n';
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 import { API_BASE_URL } from '../config/env';
@@ -32,6 +33,13 @@ const axiosInstance = axios.create({
 // Set default headers
 axiosInstance.defaults.headers.common['Content-Type'] = 'application/json';
 axiosInstance.defaults.headers.common['Accept'] = 'application/json';
+
+// The interface language, read on every request so a switch applies at once:
+// the server writes the code emails and new roadmaps in it.
+axiosInstance.interceptors.request.use((config) => {
+  config.headers.set('Accept-Language', getLanguage());
+  return config;
+});
 
 /** Endpoints where 401 must not trigger POST /auth/refresh (refresh itself must not recurse). */
 const PUBLIC_AUTH_ENDPOINTS = [

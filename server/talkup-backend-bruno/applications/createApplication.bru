@@ -10,6 +10,10 @@ post {
   auth: inherit
 }
 
+headers {
+  Accept-Language: fr
+}
+
 body:json {
   {
     "url": "https://www.linkedin.com/jobs/view/1234567890",
@@ -26,6 +30,9 @@ body:multipart-form {
 }
 
 docs {
+  Accept-Language picks the language the roadmap is generated in: fr or en
+  (the web sends its interface language). Defaults to en.
+
   Offer: send `url` (JSON or multipart), or an `offer` PDF (multipart, not both).
   CV: an optional `cv` PDF (multipart); without it the CV saved on the profile is used.
   `saveCv=true` also saves the uploaded CV to the profile.
