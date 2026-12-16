@@ -181,6 +181,8 @@ async def _process_stream_and_reply(
 			}
 			if result.simulation_complete:
 				payload["simulation_complete"] = True
+			if result.phase:
+				payload["phase"] = result.phase
 			if request_id is not None:
 				payload["request_id"] = request_id
 
@@ -248,17 +250,16 @@ async def _process_session_start_and_reply(
 
 		if not result.ai_response:
 			if request_id is not None:
-				await _ws_send_json(
-					websocket,
-					send_lock,
-					{
-						"type": "sts_result",
-						"transcription": "",
-						"response": "",
-						"audio_chunks": [],
-						"request_id": request_id,
-					},
-				)
+				silent_payload: dict = {
+					"type": "sts_result",
+					"transcription": "",
+					"response": "",
+					"audio_chunks": [],
+					"request_id": request_id,
+				}
+				if result.phase:
+					silent_payload["phase"] = result.phase
+				await _ws_send_json(websocket, send_lock, silent_payload)
 			return
 
 		NOTIFIER.send_notification(
@@ -273,6 +274,8 @@ async def _process_session_start_and_reply(
 			"response": result.ai_response,
 			"audio_chunks": encoded_chunks,
 		}
+		if result.phase:
+			payload["phase"] = result.phase
 		if request_id is not None:
 			payload["request_id"] = request_id
 
