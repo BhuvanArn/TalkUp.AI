@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { IsNull, Not, Repository } from "typeorm";
+import { In, IsNull, Not, Repository } from "typeorm";
 
 import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
 
@@ -13,7 +13,10 @@ import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_transcript } from "@entities/aiTranscript.entity";
 import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
+import { ApplicationsService } from "../applications/applications.service";
 import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal-analysis.service";
+import { SimulationSummaryDto } from "./dto/simulationSummary.dto";
+import { toSimulationSummary } from "./simulation-summary.mapper";
 
 /**
  * Owner-guarded, read-only access to simulation interviews. Shared by the
@@ -30,7 +33,56 @@ export class InterviewReadService {
     @InjectRepository(ai_transcript)
     private readonly aiTranscriptRepository: Repository<ai_transcript>,
     private readonly verbalAnalysis: SimulationVerbalAnalysisService,
+    @InjectRepository(ai_verbal_analysis)
+    private readonly analysisRepository: Repository<ai_verbal_analysis>,
+    private readonly applicationsService: ApplicationsService,
   ) {}
+
+  /**
+   * The user's simulations, newest first, with their verbal analysis: all of
+   * them, or one application's (404 when it is missing or someone else's).
+   * Only simulations that took place: completed ones, and those cut short
+   * after at least one analyzed answer. A request left in the queue or
+   * cancelled before the first answer is not one.
+   */
+  async listSimulations(
+    userId: string,
+    { applicationId }: { applicationId?: string } = {},
+  ): Promise<SimulationSummaryDto[]> {
+    if (applicationId !== undefined) {
+      await this.applicationsService.findOwnedRaw(userId, applicationId);
+    }
+
+    const interviews = await this.aiInterviewRepository.find({
+      where: {
+        user_id: userId,
+        ...(applicationId !== undefined && { application_id: applicationId }),
+      },
+      order: { created_at: "DESC" },
+    });
+    if (interviews.length === 0) return [];
+
+    const analyses = await this.analysisRepository.find({
+      where: {
+        interview_id: In(interviews.map((item) => item.interview_id)),
+      },
+      // `interview_id` is a relation: without this it is not loaded.
+      loadRelationIds: true,
+    });
+    const byInterview = new Map(
+      analyses.map((record) => [record.interview_id, record]),
+    );
+
+    return interviews
+      .map((interview) =>
+        toSimulationSummary(interview, byInterview.get(interview.interview_id)),
+      )
+      .filter(
+        (simulation) =>
+          simulation.status === AiInterviewStatus.COMPLETED ||
+          simulation.analysis !== null,
+      );
+  }
 
   /** 404 when the interview is missing or belongs to someone else. */
   async getInterviewById(

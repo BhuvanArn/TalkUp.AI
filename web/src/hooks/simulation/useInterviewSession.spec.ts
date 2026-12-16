@@ -86,6 +86,7 @@ describe('useInterviewSession restore', () => {
 
     renderHook(() =>
       useInterviewSession({
+        applicationId: 'app-1',
         onConnect,
         onDisconnect,
       }),
@@ -111,6 +112,7 @@ describe('useInterviewSession restore', () => {
 
     renderHook(() =>
       useInterviewSession({
+        applicationId: 'app-1',
         onConnect,
         onDisconnect,
       }),
@@ -144,6 +146,7 @@ describe('useInterviewSession restore', () => {
 
     renderHook(() =>
       useInterviewSession({
+        applicationId: 'app-1',
         onConnect,
         onDisconnect,
       }),
@@ -174,6 +177,7 @@ describe('useInterviewSession restore', () => {
 
     const { result } = renderHook(() =>
       useInterviewSession({
+        applicationId: 'app-1',
         onConnect,
         onDisconnect,
         onSessionEnd,

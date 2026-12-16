@@ -75,7 +75,6 @@
     "title": "Agenda TalkUp"
   },
   "applications": {
-    "analyticsTitle": "Analytics",
     "board": {
       "emptyHints": {
         "accepted": "Drop a card here when it's a win 🎉",
@@ -915,6 +914,66 @@
       "results": "{{shown}} of {{total}}",
       "search": "Search an application"
     }
+  },
+  "simulationAnalytics": {
+    "title": "Simulation of {{date}} with {{name}}",
+    "duration": "{{minutes}} min",
+    "durationShort": "Less than 1 min",
+    "answerCount_one": "{{count}} answer",
+    "answerCount_other": "{{count}} answers",
+    "interrupted": "Interrupted",
+    "tabs": {
+      "label": "Simulation details",
+      "worked": "What worked",
+      "toWork": "To work on",
+      "transcript": "Full transcript"
+    },
+    "answer": "Answer {{number}}",
+    "answerScore": "{{score}}/100",
+    "workedIntro": "Your best answers, scoring {{score}}/100 or more. Spotting your strengths is coming soon.",
+    "workedEmpty": "No answer scores {{score}}/100 or more in this simulation. Spotting your strengths is coming soon.",
+    "toWorkEmpty": "No filler word or verbal tic found, and every answer scores {{score}} or more.",
+    "overallAdvice": "Over the whole simulation",
+    "fillers": "Filler words: {{words}}",
+    "tics": "Verbal tics: {{words}}",
+    "quoted": "“{{word}}”",
+    "score": {
+      "title": "Speaking score",
+      "outOf": "/100",
+      "clarity": "Clarity",
+      "politeness": "Politeness",
+      "vocabulary": "Vocabulary",
+      "sinceFirst": "{{delta}} since your 1st simulation",
+      "sinceFirstFor": "{{delta}} since your 1st simulation for {{name}}",
+      "sameAsFirst": "Same score as your 1st simulation",
+      "what": "What this score measures",
+      "whatBody": "The clarity, politeness and vocabulary of your answers, from a transcript of what you said. It does not judge what your answers say, or your chances of being hired."
+    },
+    "history": {
+      "title_one": "Your simulation",
+      "title_other": "Your {{count}} simulations",
+      "item": "{{date}} · {{name}}",
+      "noScore": "No score"
+    },
+    "noAnalysis": {
+      "title": "No analysis for this simulation",
+      "body": "No answer was analyzed: it ended before your first answer, or the analysis was not available."
+    },
+    "transcript": {
+      "title": "Full transcript",
+      "loading": "Loading the transcript…",
+      "error": "The transcript could not be loaded.",
+      "empty": "Nothing was transcribed during this simulation.",
+      "you": "You",
+      "onlyYou": "Only your answers were recorded."
+    },
+    "empty": {
+      "title": "No simulation yet",
+      "body": "Run a first simulation for this application and your answers will be annotated here.",
+      "action": "Start a simulation"
+    },
+    "loading": "Loading your simulations…",
+    "error": "Your simulations could not be loaded."
   },
   "simulations": {
     "applicationDescription": "Practice with the AI recruiter for this job offer.",
