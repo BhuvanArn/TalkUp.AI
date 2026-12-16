@@ -9,6 +9,7 @@ import {
   taliSourceKind,
 } from '@/services/tali/labels';
 import type { TaliContextItem, TaliContextSource } from '@/services/tali/types';
+import { isDayAhead } from '@/utils/date-input';
 import { normalizeText } from '@/utils/normalizeText';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -129,11 +130,10 @@ export const TaliAddMenu = ({
       sameItem(i, { kind: 'application', id: s.applicationId }),
     );
 
-  const dateOf = (iso: string, withTime = false) =>
+  // An interview date is a day: its weekday, never the hour it is stored at.
+  const dateOf = (iso: string, withWeekday = false) =>
     new Intl.DateTimeFormat(intlLocale, {
-      ...(withTime
-        ? { weekday: 'short', hour: 'numeric', minute: '2-digit' }
-        : {}),
+      ...(withWeekday ? { weekday: 'short' } : {}),
       day: 'numeric',
       month: 'short',
     }).format(new Date(iso));
@@ -167,7 +167,7 @@ export const TaliAddMenu = ({
     }
   };
   const upcoming = (iso?: string | null) =>
-    !!iso && new Date(iso).getTime() > Date.now();
+    !!iso && isDayAhead(iso, new Date());
 
   // The filter keeps a whole application when its company or job matches,
   // otherwise its rows whose name matches.

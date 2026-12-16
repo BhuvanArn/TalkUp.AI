@@ -84,6 +84,7 @@ describe("TaliContextService", () => {
     applications = {
       findOwnedForRead: jest.fn().mockResolvedValue(application),
       findOwnedRaw: jest.fn().mockResolvedValue(application),
+      listSummariesForUser: jest.fn().mockResolvedValue([]),
       // Reads with side effects, and writes: Tali must never call them.
       ensureCvSnapshot: jest.fn(),
       getRoadmap: jest.fn(),
@@ -247,6 +248,59 @@ describe("TaliContextService", () => {
     // In Paris time when no time zone is given.
     expect(block.text).toContain(
       "Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
+    );
+  });
+
+  it("agenda: still reads the events when the applications cannot be read", async () => {
+    applications.listSummariesForUser.mockRejectedValue(new Error("db down"));
+
+    const block = await one({ kind: "agenda" });
+
+    expect(block.text).toContain("Qonto interview");
+  });
+
+  it("agenda: the interviews alone when there is no event", async () => {
+    agenda.listForRange.mockResolvedValue([]);
+    applications.listSummariesForUser.mockResolvedValue([
+      {
+        application_id: APP,
+        company_name: "Qiplim",
+        job_title: "Designer",
+        status: "interview",
+        interview_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+        offer_details: null,
+      },
+    ]);
+
+    const block = await one({ kind: "agenda" });
+
+    expect(block.text).not.toContain("no upcoming events");
+    expect(block.text).toContain("Qiplim");
+  });
+
+  it("agenda: adds the interview days set on applications", async () => {
+    // Two days ahead: a day after could still be today on a 25-hour day.
+    const soon = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    applications.listSummariesForUser.mockResolvedValue([
+      {
+        application_id: APP,
+        company_name: "Qiplim",
+        job_title: "Designer",
+        status: "interview",
+        interview_at: soon,
+        offer_details: null,
+      },
+    ]);
+
+    const block = await one({ kind: "agenda" });
+
+    expect(applications.listSummariesForUser).toHaveBeenCalledWith(USER);
+    expect(block.text).toContain("Qonto interview");
+    expect(block.text).toContain(
+      "Interviews set on the user's applications (a day, no time):",
+    );
+    expect(block.text).toMatch(
+      /\(upcoming\): Designer — Qiplim \(application id: /,
     );
   });
 

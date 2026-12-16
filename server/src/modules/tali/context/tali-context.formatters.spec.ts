@@ -6,6 +6,7 @@ import {
   companyOf,
   formatApplicationContext,
   formatApplicationsListContext,
+  formatInterviewDaysContext,
   formatOfferContext,
   formatProfileCvContext,
   jobTitleOf,
@@ -52,14 +53,15 @@ describe("Tali context formatters", () => {
 
       expect(text).toContain("Applications (2");
       expect(text).toContain(
-        "- id: a1 | Product Manager — Qonto | status: interview | interview: Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1) (upcoming) | applied: Tue 1 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
+        "- id: a1 | Product Manager — Qonto | status: interview | interview: Sun 20 Dec 2026 (upcoming) | applied: Tue 1 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
       );
       expect(text).toContain("- id: a2 | untitled | status: sent");
       expect(text).not.toContain("not a date");
     });
 
-    it("says an interview is past once its time has gone by", () => {
-      const at = new Date("2026-12-03T09:00:00.000Z");
+    it("places the interview day against today, upcoming all day long", () => {
+      // A day picked in Paris: stored as its local midnight.
+      const at = new Date("2026-12-02T23:00:00.000Z");
       const list = (now: Date) =>
         formatApplicationsListContext(
           [app({ interview_at: at, applied_at: undefined })],
@@ -69,10 +71,14 @@ describe("Tali context formatters", () => {
         );
 
       expect(list(new Date("2026-12-14T09:00:00.000Z"))).toContain(
-        "interview: Thu 3 Dec 2026, 10:00 (Europe/Paris, GMT+1) (past)",
+        "interview: Thu 3 Dec 2026 (past)",
       );
-      expect(list(new Date("2026-12-03T08:59:00.000Z"))).toContain(
-        "(Europe/Paris, GMT+1) (upcoming)",
+      // The day itself, well past midnight: still to come, and no time made up.
+      const today = list(new Date("2026-12-03T15:00:00.000Z"));
+      expect(today).toContain("interview: Thu 3 Dec 2026 (today)");
+      expect(today).not.toContain("00:00");
+      expect(list(new Date("2026-12-02T09:00:00.000Z"))).toContain(
+        "interview: Thu 3 Dec 2026 (upcoming)",
       );
     });
 
@@ -177,9 +183,123 @@ describe("Tali context formatters", () => {
     });
   });
 
+  describe("formatInterviewDaysContext", () => {
+    const from = new Date("2026-12-16T09:00:00.000Z");
+    const to = new Date("2026-12-23T09:00:00.000Z");
+    const row = (
+      id: string,
+      interview_at: Date | null,
+      company = "Qiplim",
+      status = "interview",
+    ) => ({
+      application_id: id,
+      company_name: company,
+      job_title: "Designer",
+      status,
+      interview_at,
+    });
+
+    it("lists the interview days in the range, soonest first, today included", () => {
+      const text = formatInterviewDaysContext(
+        [
+          row("late", new Date("2026-12-19T23:00:00.000Z"), "Late"),
+          // Today, picked as a day: its midnight is already gone.
+          row("today", new Date("2026-12-15T23:00:00.000Z"), "Qiplim"),
+          row("past", new Date("2026-12-14T23:00:00.000Z"), "Past"),
+          row("far", new Date("2027-01-10T23:00:00.000Z"), "Far"),
+          row("none", null, "None"),
+        ],
+        "Europe/Paris",
+        from,
+        to,
+      );
+
+      expect(text).toBe(
+        [
+          "Interviews set on the user's applications (a day, no time):",
+          "- Wed 16 Dec 2026 (today): Designer — Qiplim (application id: today)",
+          "- Sun 20 Dec 2026 (upcoming): Designer — Late (application id: late)",
+        ].join("\n"),
+      );
+    });
+
+    it("includes the day of `to`, skips invalid dates, reads the given zone", () => {
+      const text = formatInterviewDaysContext(
+        [
+          // 23 Dec in Paris, `to`'s day, after `to`'s hour.
+          row("last", new Date("2026-12-23T15:00:00.000Z"), "Last"),
+          row("bad", "not a date" as unknown as Date, "Bad"),
+          // 24 Dec in Paris: out of range.
+          row("out", new Date("2026-12-23T23:30:00.000Z"), "Out"),
+        ],
+        "Europe/Paris",
+        from,
+        to,
+      );
+      expect(text).toContain("Wed 23 Dec 2026 (upcoming): Designer — Last");
+      expect(text).not.toContain("Bad");
+      expect(text).not.toContain("Out");
+
+      // In New York, 23:30 UTC on the 23rd is still the 23rd.
+      expect(
+        formatInterviewDaysContext(
+          [row("ny", new Date("2026-12-23T23:30:00.000Z"), "NY")],
+          "America/New_York",
+          from,
+          to,
+        ),
+      ).toContain("Wed 23 Dec 2026 (upcoming): Designer — NY");
+    });
+
+    it("leaves out a rejected application's interview", () => {
+      expect(
+        formatInterviewDaysContext(
+          [row("r", new Date("2026-12-17T23:00:00.000Z"), "Gone", "rejected")],
+          "Europe/Paris",
+          from,
+          to,
+        ),
+      ).toBeNull();
+    });
+
+    it("is null when no interview falls in the range", () => {
+      expect(
+        formatInterviewDaysContext(
+          [row("none", null)],
+          "Europe/Paris",
+          from,
+          to,
+        ),
+      ).toBeNull();
+    });
+  });
+
   describe("formatApplicationContext", () => {
+    const NOW = new Date("2026-12-16T09:00:00.000Z");
+    const context = (a: application) =>
+      formatApplicationContext(a, "Europe/Paris", NOW);
+
+    it("starts with the status and the interview day, without a time", () => {
+      const out = context(
+        app({
+          status: "interview" as any,
+          interview_at: new Date("2026-12-17T23:00:00.000Z"),
+        }),
+      );
+
+      expect(out.startsWith("## Application\nStatus: interview\n")).toBe(true);
+      expect(out).toContain("Interview: Fri 18 Dec 2026 (upcoming)");
+      expect(out).not.toContain("00:00");
+    });
+
+    it("says when no interview day is set", () => {
+      expect(context(app({ interview_at: null }))).toContain(
+        "Interview: no date set",
+      );
+    });
+
     it("holds the job, the offer and the CV", () => {
-      const out = formatApplicationContext(app());
+      const out = context(app());
 
       expect(out).toContain("Product Manager");
       expect(out).toContain("Qonto");
@@ -189,7 +309,7 @@ describe("Tali context formatters", () => {
     });
 
     it("adds the roadmap when the application already has one", () => {
-      const out = formatApplicationContext(
+      const out = context(
         app({
           roadmap: {
             match_score: 72,
@@ -208,7 +328,7 @@ describe("Tali context formatters", () => {
     });
 
     it("puts the roadmap first, so a long offer and CV are cut and not it", () => {
-      const out = formatApplicationContext(
+      const out = context(
         app({
           offer_details: {
             missions: ["m".repeat(5000)],
@@ -230,7 +350,10 @@ describe("Tali context formatters", () => {
       );
 
       expect(out).toContain("…(truncated)");
-      expect(out.startsWith("## Preparation roadmap")).toBe(true);
+      expect(out.startsWith("## Application\n")).toBe(true);
+      expect(out.indexOf("## Preparation roadmap")).toBeLessThan(
+        out.indexOf("## Poste visé"),
+      );
       // The whole roadmap is there, down to its last line.
       expect(out).toContain("Match score: 72/100.");
       expect(out).toContain("- HIGH [gap] — SQL: gap");
@@ -244,7 +367,7 @@ describe("Tali context formatters", () => {
 
     it("says so when the application holds nothing yet", () => {
       expect(
-        formatApplicationContext(
+        context(
           app({
             company_name: null as unknown as string,
             job_title: null as unknown as string,
@@ -256,7 +379,7 @@ describe("Tali context formatters", () => {
     });
 
     it("is capped at 8 000 characters", () => {
-      const out = formatApplicationContext(
+      const out = context(
         app({
           roadmap: {
             match_score: 1,

@@ -58,3 +58,42 @@ export const formatTaliDateTime = (
   const p = parts(date, timeZone, style);
   return `${p.weekday} ${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} (${timeZone}, ${p.timeZoneName})`;
 };
+
+/**
+ * The calendar day of an instant in the time zone: "2026-12-16", compared as
+ * a string. Built from the parts, not from a locale's pattern, which CLDR has
+ * changed before (`en-CA` once gave `M/d/yyyy`).
+ */
+export const taliDayKey = (date: Date, timeZone: string): string => {
+  const out: Record<string, string> = {};
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  for (const part of format.formatToParts(date)) out[part.type] = part.value;
+  return `${out.year}-${out.month}-${out.day}`;
+};
+
+/**
+ * An application's interview date, which is a calendar day: the user picks a
+ * day, never a time, and the instant stored for it (local midnight, or noon
+ * from the CV analysis) means nothing. Written as the day alone, and placed
+ * against today in the user's time zone, so it stays upcoming all day long:
+ * "Wed 16 Dec 2026 (today)". Null for a missing or invalid date.
+ */
+export const formatTaliInterviewDay = (
+  value: Date | string | null | undefined,
+  timeZone: string,
+  now: Date = new Date(),
+): string | null => {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const p = parts(date, timeZone, "short");
+  const day = taliDayKey(date, timeZone);
+  const today = taliDayKey(now, timeZone);
+  const when = day < today ? "past" : day === today ? "today" : "upcoming";
+  return `${p.weekday} ${p.day} ${p.month} ${p.year} (${when})`;
+};

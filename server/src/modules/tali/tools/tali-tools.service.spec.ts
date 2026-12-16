@@ -76,10 +76,12 @@ describe("TaliToolsService", () => {
       call("get_application", { applicationId: APP }),
     );
 
-    expect(context.read).toHaveBeenCalledWith(USER, {
-      kind: TaliContextKind.APPLICATION,
-      id: APP,
-    });
+    // In the user's time zone: the interview day depends on it.
+    expect(context.read).toHaveBeenCalledWith(
+      USER,
+      { kind: TaliContextKind.APPLICATION, id: APP },
+      { timeZone: "Europe/Paris" },
+    );
     expect(outcome).toEqual({
       part: {
         tool: "get_application",
@@ -115,31 +117,30 @@ describe("TaliToolsService", () => {
     expect(all.output).not.toContain("Filtered");
   });
 
-  it("list_applications: writes dates in the user's time zone", async () => {
+  it("list_applications: writes the interview day in the user's time zone", async () => {
     applications.listForUser.mockResolvedValue([
       {
         application_id: APP,
         company_name: "Qonto",
         job_title: "PM",
         status: "interview",
-        interview_at: new Date("2026-12-16T09:00:00.000Z"),
+        // 17 December, picked in Paris: its local midnight.
+        interview_at: new Date("2026-12-16T23:00:00.000Z"),
         applied_at: null,
       },
     ]);
 
     const paris = await service.execute(USER, call("list_applications"));
-    const tokyo = await service.execute(
+    const newYork = await service.execute(
       USER,
       call("list_applications"),
-      "Asia/Tokyo",
+      "America/New_York",
     );
 
-    expect(paris.output).toContain(
-      "interview: Wed 16 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
-    );
-    expect(tokyo.output).toContain(
-      "interview: Wed 16 Dec 2026, 18:00 (Asia/Tokyo, GMT+9)",
-    );
+    // The day alone: the stored midnight is not a time to give.
+    expect(paris.output).toContain("interview: Thu 17 Dec 2026 (");
+    expect(paris.output).not.toContain("00:00");
+    expect(newYork.output).toContain("interview: Wed 16 Dec 2026 (");
   });
 
   it("list_agenda: reads in the user's time zone", async () => {

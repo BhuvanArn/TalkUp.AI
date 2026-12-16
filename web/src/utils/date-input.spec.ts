@@ -5,6 +5,7 @@ import {
   dayOrderFor,
   dayPattern,
   formatDay,
+  isDayAhead,
   isoToDateInput,
   maskDay,
   parseDay,
@@ -16,6 +17,15 @@ describe('date input helpers', () => {
     const iso = dateInputToIso('2026-12-15');
     expect(iso).toBe(new Date(2026, 11, 15).toISOString());
     expect(isoToDateInput(iso)).toBe('2026-12-15');
+  });
+
+  it('keeps a day ahead until it is over, whatever hour it is stored at', () => {
+    const day = dateInputToIso('2026-12-16');
+    const noon = new Date(2026, 11, 16, 12).toISOString();
+    const evening = new Date(2026, 11, 16, 23, 30);
+    expect(isDayAhead(day, evening)).toBe(true);
+    expect(isDayAhead(noon, evening)).toBe(true);
+    expect(isDayAhead(day, new Date(2026, 11, 17, 0, 1))).toBe(false);
   });
 
   it('gives an empty value for no date', () => {

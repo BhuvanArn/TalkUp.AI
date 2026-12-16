@@ -5,7 +5,7 @@
  * i18n: a component that only needs these must not pull the translations in
  * (it slowed the agenda modal's tests past their timeout).
  */
-import { format } from 'date-fns';
+import { format, startOfDay } from 'date-fns';
 
 /** Years a date field accepts. A year typed digit by digit (2, 20, 202)
  * is never a date: only four digits inside these bounds count. */
@@ -42,6 +42,12 @@ export const dateInputToIso = (value: string): string => {
  * day (see above). Empty for no date. */
 export const isoToDateInput = (iso: string | null): string =>
   iso ? format(new Date(iso), 'yyyy-MM-dd') : '';
+
+/** An application's interview date is a day, stored at some hour of it
+ * (midnight from the date field, noon from the CV analysis): it is still
+ * ahead until that day is over, never past from its first minute. */
+export const isDayAhead = (day: string | Date, now: Date): boolean =>
+  new Date(day) >= startOfDay(now);
 
 /** A `YYYY-MM-DD` day -> a local Date at noon (no DST edge can shift it). */
 export const dayToDate = (day: string): Date => {

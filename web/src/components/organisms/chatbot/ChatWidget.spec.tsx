@@ -168,6 +168,8 @@ describe('ChatWidget', () => {
   });
 
   afterEach(() => {
+    // A test that pinned the clock gets it back even when it fails.
+    vi.useRealTimers();
     vi.clearAllMocks();
     // clearAllMocks resets call history but not implementations set via
     // mockReturnValue — restore the default so a context test doesn't leak.
@@ -534,6 +536,23 @@ describe('ChatWidget', () => {
       message: 'What should I prepare for my Qonto interview?',
       context: [{ kind: 'application', id: 'a1' }],
     });
+  });
+
+  it("announces today's interview by its day, without a made-up time", () => {
+    // A day picked in the date field is stored at its local midnight, which
+    // is already behind us at 15:00: the interview is still today's. A fixed
+    // clock, so the test cannot straddle midnight.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 16, 15));
+    const midnight = new Date(2026, 11, 16);
+    withApplications([{ ...qonto, interviewAt: midnight.toISOString() }]);
+    render(<ChatWidget />);
+    openChat();
+
+    const label = screen.getByText(/^For Qonto, /);
+    expect(label).not.toHaveTextContent(/\d{1,2}:\d{2}/);
+    expect(screen.getByText('Application · Qonto')).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('stops grounding on the application once its chip is removed', async () => {
@@ -1594,6 +1613,27 @@ describe('ChatWidget', () => {
 
     beforeEach(() => {
       mockedSources.mockResolvedValue(page1);
+    });
+
+    it("heads today's interview by its day, without a made-up time", async () => {
+      // A day picked in the date field: its local midnight, already behind us
+      // at 15:00. A fixed clock, so the test cannot straddle midnight.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 16, 15));
+      const midnight = new Date(2026, 11, 16).toISOString();
+      mockedSources.mockResolvedValue({
+        items: ofApp('a1', { ...qontoGroup, interviewAt: midnight }, [
+          ['application'],
+        ]),
+        nextCursor: null,
+      });
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      const heading = group(/^Qonto, interview /).getAttribute('aria-label');
+      expect(heading).not.toMatch(/\d{1,2}:\d{2}/);
+      vi.useRealTimers();
     });
 
     it('opens above the field, grouped by application, nearest interview first', async () => {

@@ -21,6 +21,7 @@ import { TALI_DEFAULT_TIME_ZONE } from "../tali-time";
 import {
   applicationLabel,
   formatApplicationContext,
+  formatInterviewDaysContext,
   formatOfferContext,
   formatProfileCvContext,
   labelCompanyOf,
@@ -165,7 +166,10 @@ export class TaliContextService {
         return {
           ...base,
           label: applicationLabel(app),
-          text: formatApplicationContext(app),
+          text: formatApplicationContext(
+            app,
+            options.timeZone ?? TALI_DEFAULT_TIME_ZONE,
+          ),
           meta: companyMeta(app),
         };
       }
@@ -229,14 +233,27 @@ export class TaliContextService {
         const from = new Date();
         const days = options.agendaDays ?? TALI_AGENDA_CONTEXT_DAYS;
         const to = new Date(from.getTime() + days * DAY_MS);
-        const events = await this.agenda.listForRange(userId, from, to);
+        const timeZone = options.timeZone ?? TALI_DEFAULT_TIME_ZONE;
+        // Interviews are set on applications, not as agenda events: without
+        // them, "do I have an interview?" read an empty agenda.
+        const [events, apps] = await Promise.all([
+          this.agenda.listForRange(userId, from, to),
+          // The agenda still reads when the applications cannot: without
+          // their interviews, not without the events.
+          this.applications.listSummariesForUser(userId).catch(() => []),
+        ]);
+        const interviews = formatInterviewDaysContext(apps, timeZone, from, to);
         return {
           ...base,
           label: "",
-          text: formatAgendaContext(
-            events,
-            options.timeZone ?? TALI_DEFAULT_TIME_ZONE,
-          ),
+          // "No upcoming events" above a list of interviews read as "nothing
+          // coming up": with interviews and no event, the interviews alone.
+          text:
+            interviews && !events.length
+              ? interviews
+              : [formatAgendaContext(events, timeZone), interviews]
+                  .filter(Boolean)
+                  .join("\n\n"),
         };
       }
 
