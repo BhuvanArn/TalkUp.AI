@@ -60,13 +60,15 @@ describe('useNoteAutoSave', () => {
   });
 
   it('keeps an opened note saved, even once the editor normalised it', async () => {
-    // TipTap rewrites the stored HTML: the baseline must be what it shows.
+    // TipTap rewrites the stored HTML: StarterKit's TrailingNode adds an empty
+    // paragraph after a note that ends on a heading or a list, in the same
+    // silent transaction. The baseline must be what the editor holds.
     mockEditor.getHTML.mockReturnValue('<p>Initial content</p><p></p>');
     const { result } = renderHook(() =>
       useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
-    // An `update` that changes nothing (a selection, a mark toggled back).
+    // The next `update` is compared with that, not with the stored string.
     const updateHandler = mockEditor.on.mock.calls[0][1];
     act(() => updateHandler());
     await act(async () => {
