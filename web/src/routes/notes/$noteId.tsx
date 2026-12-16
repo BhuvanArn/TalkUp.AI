@@ -40,6 +40,7 @@ function RouteComponent() {
 
   const {
     isEditing,
+    isSavingTitle,
     editedTitle,
     setEditedTitle,
     showDeleteModal,
@@ -48,6 +49,7 @@ function RouteComponent() {
     setShowColorPicker,
     handleTitleEdit,
     handleTitleSave,
+    handleTitleBlur,
     handleTitleCancel,
     handleColorChange,
     handleDelete,
@@ -57,7 +59,6 @@ function RouteComponent() {
     noteId,
     note,
     editorData.editor,
-    editedTitle,
   );
 
   useEffect(() => {
@@ -148,7 +149,11 @@ function RouteComponent() {
                 <input
                   type="text"
                   value={editedTitle}
+                  // The server's limit (UpdateNoteDto).
+                  maxLength={255}
+                  readOnly={isSavingTitle}
                   onChange={(e) => setEditedTitle(e.target.value)}
+                  onBlur={handleTitleBlur}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleTitleSave();
                     if (e.key === 'Escape') {

@@ -1,4 +1,10 @@
+import { useDateInputDraft } from '@/hooks/utils/useDateInputDraft';
 import { cn } from '@/utils/cn';
+import {
+  MAX_DATE_INPUT,
+  isCompleteDateInput,
+  isDateInputHalfTyped,
+} from '@/utils/date-input';
 import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../../atoms/icon/icon-map';
@@ -40,6 +46,10 @@ export const InterviewDateField = ({
 }: InterviewDateFieldProps) => {
   const { t } = useTranslation('app');
   const days = daysUntil(value);
+
+  const { draft, setDraft, revertIncomplete } = useDateInputDraft(
+    toInputValue(value),
+  );
 
   const urgency =
     days === null
@@ -86,13 +96,19 @@ export const InterviewDateField = ({
         <input
           id="cv-interview-date"
           type="date"
-          value={toInputValue(value)}
+          value={draft}
+          max={MAX_DATE_INPUT}
           aria-describedby="cv-interview-date-hint"
           onChange={(e) => {
-            if (!e.target.value) return onChange(null);
-            const [year, month, day] = e.target.value.split('-').map(Number);
+            const next = e.target.value;
+            setDraft(next);
+            if (isDateInputHalfTyped(e.target)) return;
+            if (!next) return onChange(null);
+            if (!isCompleteDateInput(next)) return;
+            const [year, month, day] = next.split('-').map(Number);
             onChange(new Date(year, month - 1, day));
           }}
+          onBlur={(e) => revertIncomplete(e.currentTarget)}
           className="text-body-m text-text bg-surface border-border-input focus-visible:border-accent focus-visible:ring-accent rounded-button h-12 flex-1 cursor-pointer border px-4 outline-none focus-visible:ring-2"
         />
         {value && (

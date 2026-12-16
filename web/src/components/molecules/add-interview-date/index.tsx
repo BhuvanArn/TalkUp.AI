@@ -1,6 +1,10 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { Tooltip } from '@/components/atoms/tooltip';
-import { dateInputToIso, isCompleteDateInput } from '@/utils/time';
+import {
+  MAX_DATE_INPUT,
+  dateInputToIso,
+  isCompleteDateInput,
+} from '@/utils/date-input';
 import { useRef } from 'react';
 
 interface AddInterviewDateProps {
@@ -52,6 +56,7 @@ export const AddInterviewDate = ({
           <input
             ref={inputRef}
             type="date"
+            max={MAX_DATE_INPUT}
             aria-label={label}
             {...trigger}
             className="absolute inset-0 cursor-pointer opacity-0"

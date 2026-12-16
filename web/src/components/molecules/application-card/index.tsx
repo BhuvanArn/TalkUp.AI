@@ -2,12 +2,19 @@ import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import { useDateInputDraft } from '@/hooks/utils/useDateInputDraft';
 import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
 import { applicationName, applicationSubtitle } from '@/utils/applicationName';
-import { dateInputToIso, isoToDateInput } from '@/utils/time';
+import {
+  MAX_DATE_INPUT,
+  dateInputToIso,
+  isCompleteDateInput,
+  isDateInputHalfTyped,
+  isoToDateInput,
+} from '@/utils/date-input';
 import { useDraggable } from '@dnd-kit/core';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
@@ -110,6 +117,43 @@ interface ApplicationCardProps {
   /** Search text, marked in the company and role. */
   highlight?: string;
 }
+
+/**
+ * The interview date in the card's menu. It is mounted each time the menu
+ * opens, so its draft starts from the saved date: a year left half typed
+ * when the menu closed is not shown again. Saves only complete days; see
+ * useDateInputDraft.
+ */
+const InterviewDateInput = ({
+  label,
+  interviewAt,
+  onChange,
+}: {
+  label: string;
+  interviewAt: string | null;
+  onChange: (iso: string | null) => void;
+}) => {
+  const { draft, setDraft, revertIncomplete } = useDateInputDraft(
+    isoToDateInput(interviewAt),
+  );
+  return (
+    <input
+      type="date"
+      aria-label={label}
+      max={MAX_DATE_INPUT}
+      value={draft}
+      onChange={(e) => {
+        const val = e.target.value;
+        setDraft(val);
+        if (isDateInputHalfTyped(e.target)) return;
+        if (!val) onChange(null);
+        else if (isCompleteDateInput(val)) onChange(dateInputToIso(val));
+      }}
+      onBlur={(e) => revertIncomplete(e.currentTarget)}
+      className="text-body-s text-text bg-surface border-border focus-visible:border-accent min-w-0 flex-1 cursor-pointer rounded border px-2 py-1 outline-none"
+    />
+  );
+};
 
 /**
  * Kanban card for one job application. A clearly bounded header (company + role)
@@ -312,18 +356,12 @@ export const ApplicationCard = ({
                   aria-hidden="true"
                   className="text-text-weak shrink-0"
                 />
-                <input
-                  type="date"
-                  aria-label={t('applications.card.interviewDate')}
-                  value={isoToDateInput(application.interviewAt)}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    onInterviewAtChange(
-                      application.applicationId,
-                      val ? dateInputToIso(val) : null,
-                    );
-                  }}
-                  className="text-body-s text-text bg-surface border-border focus-visible:border-accent min-w-0 flex-1 cursor-pointer rounded border px-2 py-1 outline-none"
+                <InterviewDateInput
+                  label={t('applications.card.interviewDate')}
+                  interviewAt={application.interviewAt}
+                  onChange={(iso) =>
+                    onInterviewAtChange(application.applicationId, iso)
+                  }
                 />
                 {application.interviewAt && (
                   <button

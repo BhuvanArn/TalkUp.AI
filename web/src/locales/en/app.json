@@ -708,7 +708,8 @@
       "loading": "Loading note...",
       "saveTitle": "Save title",
       "share": "Share note",
-      "shareLabel": "Share"
+      "shareLabel": "Share",
+      "titleSaveError": "The title wasn’t saved. Try again."
     },
     "empty": {
       "cta": "Create your first note",

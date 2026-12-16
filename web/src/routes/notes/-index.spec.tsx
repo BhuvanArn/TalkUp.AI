@@ -264,6 +264,9 @@ describe('Notes Route', () => {
 
       await user.click(screen.getByRole('button', { name: 'General' }));
       expect(screen.getByText(/no notes of this kind/i)).toBeInTheDocument();
+      // It only changes the view: no "+" as on a creation button.
+      const showAll = screen.getByRole('button', { name: 'Show all notes' });
+      expect(showAll.querySelector('svg')).toBeNull();
     });
   });
 

@@ -41,7 +41,7 @@ describe('useNoteAutoSave', () => {
 
   it('initializes with saved status', () => {
     const { result } = renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     expect(result.current.saveStatus).toBe('saved');
@@ -49,9 +49,7 @@ describe('useNoteAutoSave', () => {
   });
 
   it('sets editor content on initialization', () => {
-    renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
-    );
+    renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
 
     expect(mockEditor.commands.setContent).toHaveBeenCalledWith(
       mockNote.content,
@@ -60,7 +58,7 @@ describe('useNoteAutoSave', () => {
 
   it('updates status when editor content changes', () => {
     const { result } = renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     // Simulate editor update
@@ -77,9 +75,7 @@ describe('useNoteAutoSave', () => {
   it('auto-saves after interval', async () => {
     mockEditor.getHTML.mockReturnValue('<p>New content</p>');
 
-    renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
-    );
+    renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
 
     // Trigger update
     const updateHandler = mockEditor.on.mock.calls[0][1];
@@ -93,9 +89,48 @@ describe('useNoteAutoSave', () => {
     });
 
     expect(updateNote).toHaveBeenCalledWith('note-1', {
-      title: 'Test Note',
       content: '<p>New content</p>',
     });
+  });
+
+  it('sends what was typed while a save was out', async () => {
+    let resolveFirst: () => void = () => undefined;
+    (updateNote as any)
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((r) => {
+            resolveFirst = r;
+          }),
+      )
+      .mockResolvedValue(undefined);
+    mockEditor.getHTML.mockReturnValue('<p>Bonjour mor</p>');
+
+    const { result } = renderHook(() =>
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
+    );
+    const updateHandler = mockEditor.on.mock.calls[0][1];
+    act(() => updateHandler());
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    // The last keystroke lands while the first save is out.
+    mockEditor.getHTML.mockReturnValue('<p>Bonjour more</p>');
+    act(() => updateHandler());
+    await act(async () => {
+      vi.advanceTimersByTime(1000); // no second request while one is out
+      resolveFirst();
+    });
+    expect(updateNote).toHaveBeenCalledTimes(1);
+    expect(result.current.saveStatus).toBe('unsaved');
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(updateNote).toHaveBeenLastCalledWith('note-1', {
+      content: '<p>Bonjour more</p>',
+    });
+    expect(result.current.saveStatus).toBe('saved');
   });
 
   it('handles save errors', async () => {
@@ -104,7 +139,7 @@ describe('useNoteAutoSave', () => {
     mockEditor.getHTML.mockReturnValue('<p>New content</p>');
 
     const { result, unmount } = renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     // Trigger update
@@ -134,7 +169,7 @@ describe('useNoteAutoSave', () => {
     mockEditor.getHTML.mockReturnValue('<p>Immediate content</p>');
 
     const { result, unmount } = renderHook(() =>
-      useNoteAutoSave('note-1', mockNote, mockEditor as any, 'Test Note'),
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
 
     await act(async () => {
@@ -142,7 +177,6 @@ describe('useNoteAutoSave', () => {
     });
 
     expect(updateNote).toHaveBeenCalledWith('note-1', {
-      title: 'Test Note',
       content: '<p>Immediate content</p>',
     });
     expect(result.current.saveStatus).toBe('saved');

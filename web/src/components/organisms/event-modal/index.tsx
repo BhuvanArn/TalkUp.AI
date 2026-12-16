@@ -7,6 +7,7 @@ import { TextArea } from '@/components/atoms/text-area';
 import { TimeComboBox } from '@/components/atoms/time-combobox';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { useCalendarEventModal } from '@/hooks/calendar/useCalendarEventModal';
+import { MAX_DATE_INPUT } from '@/utils/date-input';
 import { EVENT_COLORS, EventColorName } from '@/utils/eventColors';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -123,6 +124,7 @@ const CalendarModal = () => {
                   <BaseInput
                     id="event-modal-start-date"
                     type="date"
+                    max={MAX_DATE_INPUT}
                     value={startDate}
                     onChange={(e) => handleChange('startDate', e.target.value)}
                   />
@@ -144,6 +146,7 @@ const CalendarModal = () => {
                   <BaseInput
                     id="event-modal-end-date"
                     type="date"
+                    max={MAX_DATE_INPUT}
                     value={endDate}
                     onChange={(e) => handleChange('endDate', e.target.value)}
                   />

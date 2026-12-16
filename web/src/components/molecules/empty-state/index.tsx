@@ -13,7 +13,8 @@ import { EmptyStateProps } from './types';
  *
  * @remarks
  * - Content is centered both vertically and horizontally and constrained for readable line length.
- * - When `actionLabel` and `onAction` are present, a contained accent Button with a "plus" icon is displayed.
+ * - When `actionLabel` and `onAction` are present, a contained accent Button is displayed, with a "plus" icon
+ *   unless `actionCreates` is false (an action that only changes the view must not look like a creation).
  *
  * @returns A React element representing the empty state.
  *
@@ -32,6 +33,7 @@ export const EmptyState = ({
   description,
   actionLabel,
   onAction,
+  actionCreates = true,
   action,
   headingLevel = 2,
 }: EmptyStateProps) => {
@@ -50,7 +52,7 @@ export const EmptyState = ({
       </p>
       {actionLabel && onAction && (
         <Button variant="contained" color="accent" onClick={onAction}>
-          <Icon icon="plus" />
+          {actionCreates && <Icon icon="plus" />}
           {actionLabel}
         </Button>
       )}

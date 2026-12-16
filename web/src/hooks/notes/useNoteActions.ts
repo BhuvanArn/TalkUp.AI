@@ -2,7 +2,11 @@ import type { BubbleProps } from '@/components/atoms/bubble/types';
 import { useNotesList } from '@/hooks/notes/useNotesList';
 import { deleteNote, updateNote } from '@/services/notes/http';
 import type { Note } from '@/services/notes/types';
-import { useState } from 'react';
+import i18next from 'i18next';
+import { useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+
+const TITLE_SAVE_ERROR_TOAST = 'note-title-save-error';
 
 /** Custom hook for managing note actions */
 export const useNoteActions = (
@@ -15,29 +19,67 @@ export const useNoteActions = (
   const [editedTitle, setEditedTitle] = useState(note?.title || '');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showColorPicker, setShowColorPicker] = useState(false);
+  // Escape cancels; the blur that may follow must not save what was cancelled.
+  const titleCancelled = useRef(false);
+  // Enter or ✓ then the field's blur (or blur then ✓) would save twice. The
+  // state makes the field read-only meanwhile, so nothing typed is dropped.
+  const titleSaving = useRef(false);
+  const [isSavingTitle, setIsSavingTitle] = useState(false);
 
   const handleTitleEdit = () => {
     if (note) {
+      titleCancelled.current = false;
       setEditedTitle(note.title);
       setIsEditing(true);
     }
   };
 
+  /** Saves the title (Enter, ✓, or leaving the field). Nothing is sent when it
+   * is unchanged; an empty title keeps the previous one. On failure a toast
+   * says so and the field stays open. */
   const handleTitleSave = async () => {
-    if (!note) return;
+    if (!note || titleSaving.current) return;
+    if (editedTitle.trim() === '' || editedTitle === note.title) {
+      setEditedTitle(note.title);
+      setIsEditing(false);
+      return;
+    }
 
+    titleSaving.current = true;
+    setIsSavingTitle(true);
     try {
       await updateNote(noteId, { title: editedTitle });
       updateNoteInList(noteId, { title: editedTitle });
       setNote({ ...note, title: editedTitle });
       setIsEditing(false);
     } catch (err) {
+      // The field stays open with what was typed, so the user can retry. The
+      // id keeps one toast on screen when several attempts fail in a row.
       console.error('Error updating title:', err);
+      toast.error(i18next.t('app:notes.editor.titleSaveError'), {
+        id: TITLE_SAVE_ERROR_TOAST,
+      });
+    } finally {
+      titleSaving.current = false;
+      setIsSavingTitle(false);
     }
   };
 
+  /** Leaving the title field keeps what was typed, unless Escape cancelled it. */
+  const handleTitleBlur = () => {
+    if (titleCancelled.current) {
+      titleCancelled.current = false;
+      return;
+    }
+    void handleTitleSave();
+  };
+
+  /** Escape is ignored while a save is in flight: the title it would restore
+   * may be replaced by the save, or the failure would ask to retry a closed
+   * field. */
   const handleTitleCancel = () => {
-    if (note) {
+    if (note && !titleSaving.current) {
+      titleCancelled.current = true;
       setEditedTitle(note.title);
       setIsEditing(false);
     }
@@ -69,6 +111,7 @@ export const useNoteActions = (
 
   return {
     isEditing,
+    isSavingTitle,
     editedTitle,
     setEditedTitle,
     showDeleteModal,
@@ -77,6 +120,7 @@ export const useNoteActions = (
     setShowColorPicker,
     handleTitleEdit,
     handleTitleSave,
+    handleTitleBlur,
     handleTitleCancel,
     handleColorChange,
     handleDelete,
