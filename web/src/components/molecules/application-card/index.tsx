@@ -16,10 +16,12 @@ import {
   isoToDateInput,
 } from '@/utils/date-input';
 import { useDraggable } from '@dnd-kit/core';
+import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** `app` translation keys of the status labels, in board order. */
@@ -60,6 +62,45 @@ const SentIcon = iconMap.send;
 const DragIcon = iconMap.applications;
 const ChevronIcon = iconMap['caret-down'];
 const TrashIcon = iconMap.delete;
+
+/** Parts of the card that keep their own press: the menu (its trigger, items
+ * and date field, and its calendar once PR 292 lands) and the training link. The
+ * delete modal is handled apart: the card does not drag while it is open. */
+const OWN_PRESS_SELECTOR =
+  'button, a, input, select, textarea, label, [role="menu"]';
+
+/**
+ * The whole card is the pointer drag surface (issue 284), so the sensors' press
+ * listeners sit on the card and skip presses that start on a part with its own
+ * press, or outside the card's DOM (a portal, whose events bubble through
+ * React). Keyboard listeners pass through: dnd-kit only starts a keyboard drag
+ * from the activator node (the focusable header).
+ */
+const pressFromCardBody = (
+  listeners: DraggableSyntheticListeners,
+): DraggableSyntheticListeners =>
+  listeners &&
+  Object.fromEntries(
+    Object.entries(listeners).map(([name, handler]) => [
+      name,
+      name === 'onKeyDown'
+        ? handler
+        : (event: SyntheticEvent<HTMLElement>) => {
+            // MouseSensor only refuses the right button: the middle and
+            // back/forward buttons must not drag the card either.
+            if (
+              event.nativeEvent instanceof MouseEvent &&
+              event.nativeEvent.button !== 0
+            )
+              return;
+            const card = event.currentTarget;
+            const target = event.target;
+            if (!(target instanceof Element) || !card.contains(target)) return;
+            if (target.closest(OWN_PRESS_SELECTOR)) return;
+            handler(event);
+          },
+    ]),
+  );
 
 interface ApplicationCardProps {
   application: Application;
@@ -116,7 +157,8 @@ const InterviewDateInput = ({
 
 /**
  * Kanban card for one job application. A clearly bounded header (company + role)
- * is the drag handle between status columns; below it sit the applied date, an
+ * is the keyboard drag handle; a pointer drags the whole card, past a small
+ * threshold so a click stays a click. Below it sit the applied date, an
  * interview-date row, the training link, and a ▾ menu (status fallback, set
  * interview date, delete with inline confirm).
  */
@@ -136,11 +178,17 @@ export const ApplicationCard = ({
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: application.applicationId,
-      disabled: isPending,
-    });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: application.applicationId,
+    disabled: isPending,
+  });
 
   const style = transform
     ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
@@ -191,17 +239,28 @@ export const ApplicationCard = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`bg-surface-card border-border rounded-card border p-3 ${
-        isDragging ? 'z-10 opacity-80 shadow-lg' : ''
-      } ${isPending ? 'opacity-60' : ''}`}
+      // The delete modal renders inside the card (no portal): while it is
+      // open, the card neither drags nor shows its grab cursor and hover.
+      {...(isDeleteModalOpen ? {} : pressFromCardBody(listeners))}
+      data-testid="application-card"
+      className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text [&_:is(input,textarea,[contenteditable])]:select-text ${
+        isPending
+          ? 'opacity-60'
+          : isDeleteModalOpen
+            ? ''
+            : isDragging
+              ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
+              : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
-        {/* Bounded, grab-cursor header = the drag handle. The raised surface and
-            border make it obvious this block is what you pick up and move. */}
+        {/* Bounded header: the keyboard handle (Space or Enter picks the card
+            up). The pointer drags the whole card; see pressFromCardBody. Its
+            cursor follows the card's, over the base role="button" pointer. */}
         <div
-          {...listeners}
+          ref={setActivatorNodeRef}
           {...attributes}
-          className="bg-surface-raised border-border hover:border-border-strong group flex min-w-6 flex-1 cursor-grab items-center gap-2.5 rounded-lg border p-2 transition-colors active:cursor-grabbing focus-ring"
+          className="bg-surface-raised border-border flex min-w-6 flex-1 cursor-[inherit] items-center gap-2.5 rounded-lg border p-2 focus-ring"
         >
           <span
             aria-hidden="true"

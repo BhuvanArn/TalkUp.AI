@@ -95,15 +95,19 @@ describe("ApplicationsController", () => {
   });
 
   it("creates an application from a url and maps to camelCase", async () => {
-    const dto = await controller.create(mockUser, {
-      url: "https://example.com/job",
-    });
+    const dto = await controller.create(
+      mockUser,
+      { url: "https://example.com/job" },
+      {},
+      "fr",
+    );
     expect(mockService.create).toHaveBeenCalledWith("u1", {
       url: "https://example.com/job",
       offerPdf: undefined,
       cvPdf: undefined,
       saveCv: false,
       interviewAt: undefined,
+      language: "fr",
     });
     expect(dto.applicationId).toBe("a1");
     expect(dto.companyName).toBe("Datadog");
@@ -112,6 +116,15 @@ describe("ApplicationsController", () => {
     expect(dto.matchScore).toBeNull();
     expect(dto.matchScoreStatus).toBe(MatchScoreStatus.PENDING);
     expect(mockService.matchScoreStatus).toHaveBeenCalledWith(row);
+  });
+
+  it("passes pasted offer text to the service", async () => {
+    const offerText = "Backend engineer at Qonto. ".repeat(5);
+    await controller.create(mockUser, { offerText });
+    expect(mockService.create).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ offerText, url: undefined }),
+    );
   });
 
   it("passes the uploaded offer and CV files and reads saveCv from a multipart string", async () => {
@@ -128,6 +141,7 @@ describe("ApplicationsController", () => {
       cvPdf: cv,
       saveCv: true,
       interviewAt: "2026-07-15T00:00:00.000Z",
+      language: "en",
     });
   });
 
@@ -143,8 +157,8 @@ describe("ApplicationsController", () => {
   });
 
   it("lists the current user's applications", async () => {
-    const list = await controller.list(mockUser);
-    expect(mockService.listForUser).toHaveBeenCalledWith("u1");
+    const list = await controller.list(mockUser, "en");
+    expect(mockService.listForUser).toHaveBeenCalledWith("u1", "en");
     expect(list).toHaveLength(1);
     expect(list[0].jobTitle).toBe("SRE");
     expect(list[0].matchScore).toBeNull();
@@ -155,7 +169,7 @@ describe("ApplicationsController", () => {
     (mockService.listForUser as jest.Mock).mockResolvedValueOnce([
       { ...row, roadmap: roadmapFixture },
     ]);
-    const list = await controller.list(mockUser);
+    const list = await controller.list(mockUser, "en");
     expect(list[0].matchScore).toBe(roadmapFixture.match_score);
     expect(list[0].matchScoreStatus).toBe(MatchScoreStatus.READY);
   });
@@ -201,16 +215,20 @@ describe("ApplicationsController", () => {
   });
 
   it("returns the roadmap for an owned application", async () => {
-    const dto = await controller.getRoadmap(mockUser, "a1");
-    expect(mockService.getRoadmap).toHaveBeenCalledWith("u1", "a1");
+    const dto = await controller.getRoadmap(mockUser, "a1", "fr");
+    expect(mockService.getRoadmap).toHaveBeenCalledWith("u1", "a1", "fr");
     expect(dto.match_score).toBe(62);
     expect(dto.topics[0].title).toBe("Kubernetes fundamentals");
     expect(dto.talking_points[0].mission).toBe("Own the deployment pipeline");
   });
 
   it("regenerates the roadmap", async () => {
-    const dto = await controller.regenerateRoadmap(mockUser, "a1");
-    expect(mockService.regenerateRoadmap).toHaveBeenCalledWith("u1", "a1");
+    const dto = await controller.regenerateRoadmap(mockUser, "a1", "en");
+    expect(mockService.regenerateRoadmap).toHaveBeenCalledWith(
+      "u1",
+      "a1",
+      "en",
+    );
     expect(dto.summary).toBe("Close the Kubernetes gap.");
   });
 

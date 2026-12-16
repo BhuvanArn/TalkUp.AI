@@ -11,7 +11,8 @@ import {
   DndContext,
   DragEndEvent,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useDroppable,
   useSensor,
   useSensors,
@@ -220,11 +221,11 @@ const KanbanColumn = ({
 
 /**
  * 4-column status kanban. Drag & drop moves a card between columns
- * (status PATCH). Pointer drag works on mouse and touch; keyboard drag
- * (Space to pick up, arrows to move, Space to drop, Esc to cancel) works
- * via the KeyboardSensor. The card ▾ menu remains as an explicit fallback.
- * Columns stack vertically on mobile; the PointerSensor still allows
- * touch-drag between the stacked columns.
+ * (status PATCH). A card drags from anywhere on it: with the mouse past 8px,
+ * with a finger after a 250ms press (a quick swipe still scrolls the stacked
+ * columns on mobile). Keyboard drag (Space or Enter on the card header to pick
+ * up, arrows to move, Space to drop, Esc to cancel) works via the
+ * KeyboardSensor. The card ▾ menu remains as an explicit fallback.
  */
 export const ApplicationsKanban = ({
   applications,
@@ -238,11 +239,16 @@ export const ApplicationsKanban = ({
   rejectedCollapsed,
   onRejectedCollapsedChange,
 }: ApplicationsKanbanProps) => {
-  // 8px activation distance so simple clicks (menu, training link) don't
-  // start a drag. KeyboardSensor makes the draggable handle (which dnd-kit
-  // already exposes as a focusable role="button") operable via the keyboard.
+  // Mouse: an 8px activation distance, so a click on the card stays a click.
+  // Touch: a 250ms press with 5px of tolerance, so a swipe that starts on a
+  // card scrolls the page instead of grabbing the card. KeyboardSensor makes
+  // the card header (a focusable role="button" from dnd-kit) operable via the
+  // keyboard.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
     useSensor(KeyboardSensor),
   );
 

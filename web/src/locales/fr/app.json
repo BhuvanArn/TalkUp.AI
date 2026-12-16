@@ -75,7 +75,6 @@
     "title": "Agenda TalkUp"
   },
   "applications": {
-    "analyticsTitle": "Statistiques",
     "board": {
       "emptyHints": {
         "accepted": "Déposez une carte ici quand c’est gagné 🎉",
@@ -121,7 +120,7 @@
       }
     },
     "empty": {
-      "cta": "Lancer une analyse CV + offre",
+      "cta": "Créer ma première candidature",
       "description": "Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.",
       "title": "Aucune candidature pour l’instant"
     },
@@ -303,7 +302,9 @@
       },
       "line": "Votre coach IA. Je vous aide à préparer vos entretiens, question par question.",
       "suggestions": "Questions suggérées",
-      "title": "Bonjour, je suis Tali"
+      "title": "Bonjour, je suis Tali",
+      "busy": "Tali finit une réponse dans une autre conversation.",
+      "send": "Envoyer : {{text}}"
     },
     "window": {
       "messages": "Messages du chat",
@@ -524,17 +525,28 @@
       "removeLabel": "Retirer {{name}}"
     },
     "offer": {
-      "disabledHint": "Retirez le PDF pour utiliser un lien.",
       "errors": {
         "kept": "Votre CV, la date d’entretien et votre consentement sont conservés.",
-        "link": "Nous n’avons pas pu lire cette page. Vérifiez le lien ou importez l’offre en PDF.",
-        "pdf": "Nous n’avons pas pu lire ce PDF. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, ou collez le lien de l’offre."
+        "link": "Nous n’avons pas pu lire cette page. Vérifiez le lien, importez l’offre en PDF ou collez son texte.",
+        "pdf": "Nous n’avons pas pu lire ce PDF. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, ou collez le lien ou le texte de l’offre.",
+        "text": "TalkUp n’a pas pu lire cette offre. Collez le texte complet de l’annonce, au moins {{min}} caractères."
       },
       "helper": "TalkUp extraira automatiquement les informations de l’annonce.",
       "invalid": "Saisissez le lien complet de l’offre, commençant par https://",
       "label": "Lien de l’offre d’emploi",
+      "mode": {
+        "legend": "Sous quelle forme avez-vous l’offre ?",
+        "link": "Lien",
+        "pdf": "PDF",
+        "text": "Texte"
+      },
       "pdfTitle": "Déposez le PDF de l’offre ici, ou <browse>parcourez vos fichiers</browse>",
-      "placeholder": "https://www.linkedin.com/jobs/view/…"
+      "placeholder": "https://www.linkedin.com/jobs/view/…",
+      "textCount": "{{length}} / {{max}} caractères",
+      "textHelper": "Collez l’offre en entier, au moins {{min}} caractères.",
+      "textLabel": "Texte de l’offre d’emploi",
+      "textPlaceholder": "Collez ici l’offre complète : intitulé, entreprise, missions, profil…",
+      "textTruncated": "Seuls les {{max}} premiers caractères seront analysés : gardez les missions et le profil recherché."
     },
     "or": "ou",
     "processing": {
@@ -555,6 +567,13 @@
       "replaces": "Il remplace le CV enregistré sur votre profil."
     },
     "start": "Lancer l’analyse TalkUp",
+    "startError": {
+      "network": "La connexion a été coupée pendant l’analyse. Vérifiez votre connexion Internet, puis relancez : tout ce que vous avez saisi est conservé.",
+      "server": "TalkUp n’a pas pu terminer l’analyse, à cause d’un problème de notre côté. Relancez-la dans une minute : tout ce que vous avez saisi est conservé.",
+      "throttled": "Vous avez lancé plusieurs analyses en peu de temps. Attendez une minute, puis relancez : tout ce que vous avez saisi est conservé.",
+      "tooLarge": "Les fichiers envoyés sont trop lourds. Importez des PDF plus légers, puis relancez.",
+      "unknown": "L’analyse n’a pas pu aboutir. Relancez-la ; si cela se reproduit, réessayez un peu plus tard. Tout ce que vous avez saisi est conservé."
+    },
     "steps": {
       "attention": "à revoir",
       "cv": "Votre CV",
@@ -563,12 +582,8 @@
       "label": "Étapes de l’analyse",
       "offer": "Offre d’emploi"
     },
-    "subtitle": "Ajoutez l’offre et votre CV : TalkUp les compare pour vous.",
-    "title": "Analyse de compatibilité",
-    "toasts": {
-      "failed": "L’analyse a échoué. Réessayez dans un instant.",
-      "throttled": "Trop de tentatives. Réessayez dans une minute."
-    }
+    "subtitle": "Ajoutez l’offre et votre CV : TalkUp les compare et prépare votre entraînement.",
+    "title": "Nouvelle candidature"
   },
   "diary": {
     "description": "Cette page présente le composant polyvalent `InputMolecule`, capable d’afficher différents types de champs avec libellés et textes d’aide.",
@@ -654,10 +669,10 @@
   "navigation": {
     "about": "À propos",
     "agenda": "Agenda",
-    "analytics": "Statistiques",
+    "analytics": "Analyses",
     "applications": "Candidatures",
     "billing": "Facturation",
-    "cvAnalysis": "Analyse de CV",
+    "cvAnalysis": "Nouvelle candidature",
     "home": "Accueil",
     "integrations": "Intégrations",
     "invites": "Invitations",
@@ -824,7 +839,7 @@
     "defaultHeading": "Parcours de préparation",
     "emptyNoOffer": "Pas encore de parcours de préparation. Analysez d’abord une offre.",
     "emptyWithOffer": "Impossible de créer un parcours à partir de cette offre pour l’instant : essayez « Régénérer ».",
-    "goToCvAnalysis": "Aller à l’analyse de CV",
+    "goToCvAnalysis": "Créer une candidature",
     "loadError": "Impossible de charger votre parcours de préparation.",
     "loading": "Création de votre parcours de préparation…",
     "loadingSteps": {
@@ -917,6 +932,66 @@
       "search": "Rechercher une candidature"
     }
   },
+  "simulationAnalytics": {
+    "title": "Simulation du {{date}} avec {{name}}",
+    "duration": "{{minutes}} min",
+    "durationShort": "Moins d’1 min",
+    "answerCount_one": "{{count}} réponse",
+    "answerCount_other": "{{count}} réponses",
+    "interrupted": "Interrompue",
+    "tabs": {
+      "label": "Détail de la simulation",
+      "worked": "Ce qui a marché",
+      "toWork": "À travailler",
+      "transcript": "Transcription complète"
+    },
+    "answer": "Réponse {{number}}",
+    "answerScore": "{{score}}/100",
+    "workedIntro": "Vos meilleures réponses, à partir de {{score}}/100. Le repérage de vos points forts arrive bientôt.",
+    "workedEmpty": "Aucune réponse de cette simulation n’atteint {{score}}/100. Le repérage de vos points forts arrive bientôt.",
+    "toWorkEmpty": "Aucun mot parasite ni tic de langage relevé, et toutes les réponses obtiennent {{score}} ou plus.",
+    "overallAdvice": "Sur l’ensemble de la simulation",
+    "fillers": "Mots parasites : {{words}}",
+    "tics": "Tics de langage : {{words}}",
+    "quoted": "« {{word}} »",
+    "score": {
+      "title": "Score oral",
+      "outOf": "/100",
+      "clarity": "Clarté",
+      "politeness": "Politesse",
+      "vocabulary": "Vocabulaire",
+      "sinceFirst": "{{delta}} depuis votre 1re simulation",
+      "sinceFirstFor": "{{delta}} depuis votre 1re simulation pour {{name}}",
+      "sameAsFirst": "Même score qu’à votre 1re simulation",
+      "what": "Ce que mesure ce score",
+      "whatBody": "La clarté, la politesse et le vocabulaire de vos réponses, à partir de la transcription de vos paroles. Il ne juge ni le fond de vos réponses ni vos chances d’être recruté."
+    },
+    "history": {
+      "title_one": "Votre simulation",
+      "title_other": "Vos {{count}} simulations",
+      "item": "{{date}} · {{name}}",
+      "noScore": "Sans score"
+    },
+    "noAnalysis": {
+      "title": "Pas d’analyse pour cette simulation",
+      "body": "Aucune réponse n’a été analysée : elle s’est terminée avant votre première réponse, ou l’analyse n’était pas disponible."
+    },
+    "transcript": {
+      "title": "Transcription complète",
+      "loading": "Chargement de la transcription…",
+      "error": "La transcription n’a pas pu être chargée.",
+      "empty": "Rien n’a été transcrit pendant cette simulation.",
+      "you": "Vous",
+      "onlyYou": "Seules vos réponses ont été enregistrées."
+    },
+    "empty": {
+      "title": "Aucune simulation pour l’instant",
+      "body": "Faites une première simulation pour cette candidature : vos réponses seront annotées ici.",
+      "action": "Démarrer une simulation"
+    },
+    "loading": "Chargement de vos simulations…",
+    "error": "Vos simulations n’ont pas pu être chargées."
+  },
   "simulations": {
     "applicationDescription": "Entraînez-vous avec le recruteur IA sur cette offre d’emploi.",
     "backToRoadmap": "Retour à la feuille de route",
@@ -987,7 +1062,15 @@
     },
     "noEmail": "Aucune adresse e-mail",
     "open": "Ouvrir le menu du compte, {{name}}",
-    "profile": "Profil"
+    "profile": "Profil",
+    "version": {
+      "copied": "Version copiée",
+      "copy": "Copier la version",
+      "copyFailed": "Copie impossible",
+      "label": "Version {{commit}}",
+      "labelWithDate": "Version {{commit}} · {{date}}",
+      "unknown": "inconnue"
+    }
   },
   "verbalAnalysis": {
     "adviceFallback": "Continuez à structurer vos réponses.",

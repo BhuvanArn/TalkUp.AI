@@ -1,4 +1,5 @@
 import { OtpPurpose } from "@common/enums/OtpPurpose";
+import type { Language } from "@common/i18n/language";
 
 export type RegistrationChannel = "self" | "organization";
 
@@ -18,4 +19,10 @@ export type OtpGeneratedEvent = {
   adminUsername?: string;
   /** Full URL to the web verify-email page (includes email query). */
   verifyUrl?: string;
+  /**
+   * Language of the request that asked for the code (its `Accept-Language`).
+   * The code emails are written in it; absent means English. The organization
+   * emails stay in English for now.
+   */
+  language?: Language;
 };

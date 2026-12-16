@@ -3,8 +3,9 @@ import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { FieldErrors } from '@/components/molecules/auth/field-errors';
 import { usePostResendOtp, usePostVerifyEmail } from '@/hooks/auth/useServices';
-import { extractErrorMessage } from '@/utils/error';
+import { httpErrorKind, isValidationError } from '@/utils/error';
 import {
+  type ValidationKey,
   emailSchema,
   otpCodeSchema,
   validateWithSchema,
@@ -15,6 +16,30 @@ import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 const RESEND_COOLDOWN_SEC = 60;
+
+/**
+ * Key of the verification error, from the status the server sends rather
+ * than its own (English) message: a wrong, used or expired code answers 400
+ * or 401. Translated at render.
+ */
+const verifyErrorKey = (error: unknown): ValidationKey => {
+  switch (httpErrorKind(error)) {
+    case 'badRequest':
+      return isValidationError(error)
+        ? 'auth:verifyEmailForm.errors.unknown'
+        : 'auth:verifyEmailForm.errors.invalidCode';
+    case 'unauthorized':
+      return 'auth:verifyEmailForm.errors.invalidCode';
+    case 'throttled':
+      return 'auth:verifyEmailForm.errors.throttled';
+    case 'network':
+      return 'common:errors.network';
+    case 'server':
+      return 'auth:verifyEmailForm.errors.failed';
+    default:
+      return 'auth:verifyEmailForm.errors.unknown';
+  }
+};
 
 type VerifyEmailFormProps = {
   initialEmail: string;
@@ -28,7 +53,7 @@ export const VerifyEmailForm = ({
   const { t } = useTranslation(['auth', 'common']);
   const verifyEmail = usePostVerifyEmail();
   const resendOtp = usePostResendOtp();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<ValidationKey | null>(null);
   const [resendSecondsLeft, setResendSecondsLeft] = useState(0);
 
   const emailTrimmed = initialEmail.trim();
@@ -54,7 +79,7 @@ export const VerifyEmailForm = ({
     onSubmit: ({ value }) => {
       setServerError(null);
       if (emailMissingOrInvalid) {
-        setServerError(t('verifyEmailForm.errors.missingEmail'));
+        setServerError('auth:verifyEmailForm.errors.missingEmail');
         return;
       }
       verifyEmail.mutate(
@@ -65,9 +90,7 @@ export const VerifyEmailForm = ({
         },
         {
           onError: (error: unknown) => {
-            setServerError(
-              extractErrorMessage(error, t('verifyEmailForm.errors.failed')),
-            );
+            setServerError(verifyErrorKey(error));
           },
         },
       );
@@ -155,7 +178,7 @@ export const VerifyEmailForm = ({
         </form.Field>
         {serverError && (
           <div className="text-label-m text-error text-center" role="alert">
-            {serverError}
+            {t(serverError)}
           </div>
         )}
         {/* Figma A1: 32px before the primary button (16px gap + 16px). */}
@@ -182,7 +205,7 @@ export const VerifyEmailForm = ({
           onClick={() => {
             setServerError(null);
             if (emailMissingOrInvalid) {
-              setServerError(t('verifyEmailForm.errors.missingEmail'));
+              setServerError('auth:verifyEmailForm.errors.missingEmail');
               return;
             }
             resendOtp.mutate(
@@ -192,21 +215,14 @@ export const VerifyEmailForm = ({
                   startCooldown();
                 },
                 onError: (error: unknown) => {
-                  const msg = extractErrorMessage(
-                    error,
-                    t('otpCode.errors.resendFailed'),
-                  );
-                  setServerError(msg);
-                  if (
-                    typeof error === 'object' &&
-                    error !== null &&
-                    'response' in error &&
-                    typeof (error as { response?: { status?: number } })
-                      .response?.status === 'number' &&
-                    (error as { response: { status: number } }).response
-                      .status === 429
-                  ) {
+                  const kind = httpErrorKind(error);
+                  if (kind === 'throttled') {
+                    setServerError('auth:otpCode.errors.resendThrottled');
                     startCooldown();
+                  } else if (kind === 'network') {
+                    setServerError('common:errors.network');
+                  } else {
+                    setServerError('auth:otpCode.errors.resendFailed');
                   }
                 },
               },

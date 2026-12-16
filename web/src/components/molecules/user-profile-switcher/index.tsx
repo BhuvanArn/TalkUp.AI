@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmModal } from '../confirm-modal';
+import { AppVersionItem } from './app-version-item';
 import { UserProfileSwitcherProps } from './types';
 
 const DOCUMENTATION_URL =
@@ -329,6 +330,10 @@ export const UserProfileSwitcher = ({
                 />
               </button>
             </div>
+
+            <hr className="my-1 border-border" />
+
+            <AppVersionItem />
           </div>
         </div>
       )}

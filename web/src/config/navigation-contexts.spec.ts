@@ -25,7 +25,7 @@ describe('navigation-contexts', () => {
         tApp(item.labelKey),
       );
       expect(labels).toContain('Applications');
-      expect(labels).toContain('CV Analysis');
+      expect(labels).toContain('New application');
       expect(labels).toContain('Agenda');
       expect(labels).toContain('Notes');
       // Tali opens from "Ask Tali" above the nav, not from a nav item.

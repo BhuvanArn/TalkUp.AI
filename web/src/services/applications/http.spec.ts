@@ -88,6 +88,29 @@ describe('applications http', () => {
     expect(form.get('saveCv')).toBe('false');
   });
 
+  it('sends pasted offer text as JSON, without a url', async () => {
+    mockedAxios.post.mockResolvedValue({ data: { applicationId: 'a1' } });
+    await createApplication({ offerText: 'Backend engineer at Qonto.' });
+    expect(mockedAxios.post).toHaveBeenCalledWith('/v1/api/applications', {
+      offerText: 'Backend engineer at Qonto.',
+    });
+  });
+
+  it('sends pasted offer text with a new CV as multipart', async () => {
+    mockedAxios.post.mockResolvedValue({ data: { applicationId: 'a1' } });
+    const cvFile = new File(['%PDF'], 'cv.pdf', { type: 'application/pdf' });
+
+    await createApplication({
+      offerText: 'Backend engineer at Qonto.',
+      cvFile,
+    });
+
+    const form = mockedAxios.post.mock.calls[0][1] as FormData;
+    expect(form.get('url')).toBeNull();
+    expect(form.get('offerText')).toBe('Backend engineer at Qonto.');
+    expect(form.get('cv')).toBe(cvFile);
+  });
+
   describe('createApplicationErrorField', () => {
     const axiosError = (status: number, data: unknown) =>
       Object.assign(new Error('Request failed'), {

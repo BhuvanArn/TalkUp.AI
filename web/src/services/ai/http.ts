@@ -4,6 +4,7 @@ import {
   AiInterviewResponse,
   CreateAiInterviewDto,
   InterviewSessionResponse,
+  InterviewWithTranscripts,
   UpdateAiInterviewDto,
   VerbalAnalysisResponse,
 } from './types';
@@ -90,6 +91,16 @@ export const getVerbalAnalysis = async (
 ): Promise<VerbalAnalysisResponse> => {
   const response = await axiosInstance.get<VerbalAnalysisResponse>(
     `${API_ROUTES.ai}/interviews/${interviewId}/verbal-analysis`,
+  );
+  return response.data;
+};
+
+/** One interview of the user, with its transcript lines in order. */
+export const getInterview = async (
+  interviewId: string,
+): Promise<InterviewWithTranscripts> => {
+  const response = await axiosInstance.get<InterviewWithTranscripts>(
+    `${API_ROUTES.ai}/interviews/${interviewId}`,
   );
   return response.data;
 };

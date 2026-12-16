@@ -20,9 +20,7 @@ export const Route = createFileRoute(
 
 /**
  * In-app return to this application's roadmap. Without it the only way back
- * from a simulation is the browser back arrow (#195). Kept in the route (not
- * the shared SimulationWorkspace, which the standalone /simulations page also
- * uses and has no roadmap to return to).
+ * from a simulation is the browser back arrow (#195).
  */
 function BackToRoadmap({ applicationId }: { applicationId: string }) {
   const { t } = useTranslation('app');

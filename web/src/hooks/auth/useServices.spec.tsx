@@ -2,6 +2,7 @@ import { APP_HOME } from '@/config/routes.config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
+import toast from 'react-hot-toast';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -11,11 +12,14 @@ import {
   usePostVerifyEmail,
 } from './useServices';
 
-const { trackEvent, heroVariantData, navigate } = vi.hoisted(() => ({
-  trackEvent: vi.fn(),
-  heroVariantData: vi.fn(() => ({})),
-  navigate: vi.fn(),
-}));
+const { trackEvent, heroVariantData, navigate, postLogin, postRegister } =
+  vi.hoisted(() => ({
+    trackEvent: vi.fn(),
+    heroVariantData: vi.fn(() => ({})),
+    navigate: vi.fn(),
+    postLogin: vi.fn().mockResolvedValue({}),
+    postRegister: vi.fn().mockResolvedValue({}),
+  }));
 
 vi.mock('@/utils/analytics', () => ({ trackEvent, heroVariantData }));
 
@@ -33,8 +37,8 @@ vi.mock('react-hot-toast', () => ({
 
 vi.mock('@/services/auth/http', () => ({
   default: vi.fn().mockImplementation(() => ({
-    postLogin: vi.fn().mockResolvedValue({}),
-    postRegister: vi.fn().mockResolvedValue({}),
+    postLogin,
+    postRegister,
     postRegisterOrganization: vi.fn().mockResolvedValue({}),
     postVerifyEmail: vi.fn().mockResolvedValue({}),
   })),
@@ -219,5 +223,39 @@ describe('auth mutations analytics', () => {
       }),
     );
     expect(JSON.stringify(trackEvent.mock.calls)).not.toMatch(/lea/);
+  });
+});
+
+/** The login and register forms say what failed and what to do (#282). */
+describe('auth mutations errors', () => {
+  beforeEach(() => {
+    vi.mocked(toast.error).mockClear();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('adds no toast on top of the login form message', async () => {
+    postLogin.mockRejectedValueOnce(new Error('Request failed'));
+    const { result } = renderHook(() => usePostLogin(), { wrapper });
+    await act(async () => {
+      await result.current
+        .mutateAsync({ email: 'lea@example.com', password: 'x' })
+        .catch(() => {});
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('adds no toast on top of the register form message', async () => {
+    postRegister.mockRejectedValueOnce(new Error('Request failed'));
+    const { result } = renderHook(() => usePostRegister(), { wrapper });
+    await act(async () => {
+      await result.current
+        .mutateAsync({
+          username: 'lea',
+          email: 'lea@example.com',
+          password: 'Secret123!',
+        })
+        .catch(() => {});
+    });
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
