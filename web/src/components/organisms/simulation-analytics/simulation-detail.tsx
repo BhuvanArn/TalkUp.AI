@@ -9,8 +9,9 @@ import { useState } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AnswerCard, type NumberedAnswer } from './answer-card';
+import { AnswerCard, type NumberedAnswer, foundStrengths } from './answer-card';
 import { shortDate } from './format';
+import { InterruptedBadge } from './interrupted-badge';
 import { Transcript } from './transcript';
 
 /** How many of the best answers « What worked » shows. */
@@ -50,9 +51,6 @@ export function SimulationDetail({
         : t('simulationAnalytics.duration', {
             minutes: Math.round(durationSeconds / 60),
           }),
-    simulation.status === 'completed'
-      ? null
-      : t('simulationAnalytics.interrupted'),
     analysis
       ? t('simulationAnalytics.answerCount', {
           count: analysis.answers.length,
@@ -72,7 +70,10 @@ export function SimulationDetail({
             name: getRecruiterPersona(personaId).name,
           })}
         </h1>
-        <p className="text-body-m text-text-weak mt-1">{facts.join(' · ')}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <InterruptedBadge status={simulation.status} />
+          <p className="text-body-m text-text-weak">{facts.join(' · ')}</p>
+        </div>
       </header>
 
       {analysis ? (
@@ -104,10 +105,25 @@ function AnalysisTabs({ simulation }: { simulation: SimulationSummary }) {
   const answers: NumberedAnswer[] = (simulation.analysis?.answers ?? []).map(
     (answer, index) => ({ ...answer, number: index + 1 }),
   );
-  const best = answers
-    .filter((answer) => answer.overallScore >= GOOD_SCORE)
+  // Every answer with a strength is shown, whatever its score (owner decision
+  // on #268: a strength is worth saying). Good answers without one fill in,
+  // capped as before.
+  const withStrengths = answers.filter(
+    (answer) => foundStrengths(answer).length > 0,
+  );
+  const goodOnly = answers
+    .filter(
+      (answer) =>
+        answer.overallScore >= GOOD_SCORE &&
+        foundStrengths(answer).length === 0,
+    )
     .sort((a, b) => b.overallScore - a.overallScore)
     .slice(0, BEST_ANSWERS);
+  const best = [...withStrengths, ...goodOnly].sort(
+    (a, b) => b.overallScore - a.overallScore,
+  );
+  const underlined = withStrengths.length > 0;
+  const hasGood = goodOnly.length > 0;
   const toWork = answers.filter(needsWork);
   const summary = simulation.analysis?.summaryAdvice ?? [];
 
@@ -125,12 +141,26 @@ function AnalysisTabs({ simulation }: { simulation: SimulationSummary }) {
         )
       ) : (
         <>
-          <p className="text-body-m text-text-weaker">
-            {t('simulationAnalytics.workedIntro', { score: GOOD_SCORE })}
-          </p>
+          {hasGood && (
+            <p className="text-body-m text-text-weaker">
+              {underlined
+                ? t('simulationAnalytics.workedIntroMixed', {
+                    score: GOOD_SCORE,
+                  })
+                : t('simulationAnalytics.workedIntro', { score: GOOD_SCORE })}
+            </p>
+          )}
+          {underlined && (
+            <p className="text-body-m text-text-weaker">
+              {t('simulationAnalytics.workedIntroStrengths')}
+            </p>
+          )}
           {best.map((answer) => (
             <AnswerCard key={answer.number} answer={answer} variant="worked" />
           ))}
+          <p className="border-border text-body-m text-text-weaker rounded-card border border-dashed px-5 py-3">
+            {t('simulationAnalytics.remarksSoon')}
+          </p>
         </>
       ),
     toWork: () => (

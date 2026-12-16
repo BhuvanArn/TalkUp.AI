@@ -5,6 +5,7 @@ import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
 import { listDates } from './format';
+import { InterruptedBadge } from './interrupted-badge';
 
 export function SimulationList({
   simulations,
@@ -40,7 +41,7 @@ export function SimulationList({
                     : 'text-text-weak hover:bg-surface-raised',
                 )}
               >
-                <span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1">
                   {t('simulationAnalytics.history.item', {
                     date: dates.get(item.interviewId),
                     // First name only: the column is narrow.
@@ -48,8 +49,9 @@ export function SimulationList({
                       ' ',
                     )[0],
                   })}
+                  <InterruptedBadge status={item.status} />
                 </span>
-                <span>
+                <span className="shrink-0">
                   {item.analysis ? (
                     item.analysis.overallScore
                   ) : (

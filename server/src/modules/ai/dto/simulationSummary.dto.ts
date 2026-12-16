@@ -66,6 +66,15 @@ export class SimulationAnswerDto {
   @IsArray()
   @IsString({ each: true })
   advice: string[];
+
+  @ApiProperty({
+    type: [String],
+    description:
+      "Words that count for the candidate (politeness, professional vocabulary, job keywords); empty when the analyzer reports none.",
+  })
+  @IsArray()
+  @IsString({ each: true })
+  strengths: string[];
 }
 
 @ApiSchema({ name: "SimulationAnalysis" })

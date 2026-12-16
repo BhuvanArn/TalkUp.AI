@@ -26,6 +26,24 @@ const asStrings = (value: unknown): string[] =>
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 
+/** Same key as the web's `foldTerm`: case, accents and ’/' ignored. */
+const foldWord = (word: string): string =>
+  word
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/’/g, "'")
+    .toLowerCase();
+
+/** Listed once each, whatever the analyzer list, case or accents: first spelling kept. */
+const unique = (words: string[]): string[] => {
+  const kept = new Map<string, string>();
+  for (const word of words.map((w) => w.trim()).filter(Boolean)) {
+    const key = foldWord(word);
+    if (!kept.has(key)) kept.set(key, word);
+  }
+  return [...kept.values()];
+};
+
 /** A turn without the candidate's words has nothing to show: dropped. */
 const toAnswer = (turn: unknown): SimulationAnswerDto | null => {
   const { transcription, analysis } = asRecord(turn);
@@ -40,6 +58,13 @@ const toAnswer = (turn: unknown): SimulationAnswerDto | null => {
     fillers: asStrings(scores.detected_fillers),
     tics: asStrings(scores.detected_tics),
     advice: asStrings(scores.advice),
+    // Positive terms per turn, sent by the verbal analyzer from #267 on;
+    // absent before, hence [].
+    strengths: unique([
+      ...asStrings(scores.detected_politeness),
+      ...asStrings(scores.detected_professional_words),
+      ...asStrings(scores.detected_job_keywords),
+    ]),
   };
 };
 

@@ -6,7 +6,8 @@ export interface TextPart {
 }
 
 /** Case, accents and typographic apostrophes do not count. */
-const fold = (text: string) => normalizeText(text).replace(/’/g, "'");
+export const foldTerm = (text: string) =>
+  normalizeText(text).replace(/’/g, "'");
 
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -23,7 +24,7 @@ export const splitMatches = (
 ): { parts: TextPart[]; found: string[] } => {
   // Longest first, so "du coup" wins over "coup".
   const needles = [
-    ...new Set(terms.map((term) => fold(term.trim())).filter(Boolean)),
+    ...new Set(terms.map((term) => foldTerm(term.trim())).filter(Boolean)),
   ].sort((a, b) => b.length - a.length);
   if (needles.length === 0) {
     return { parts: [{ text, match: false }], found: [] };
@@ -35,7 +36,7 @@ export const splitMatches = (
   let haystack = '';
   let offset = 0;
   for (const char of text) {
-    const folded = fold(char);
+    const folded = foldTerm(char);
     for (let i = 0; i < folded.length; i++) starts.push(offset);
     haystack += folded;
     offset += char.length;
@@ -67,6 +68,6 @@ export const splitMatches = (
 
   return {
     parts,
-    found: terms.filter((term) => matched.has(fold(term.trim()))),
+    found: terms.filter((term) => matched.has(foldTerm(term.trim()))),
   };
 };

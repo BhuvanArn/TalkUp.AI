@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { Inject } from "@nestjs/common";
 import Redis from "ioredis";
 
+import { AiTranscriptStated } from "@common/enums/AiTranscriptStated";
 import { REDIS_CLIENT } from "@common/redis/redis.constants";
 
 import { CreateAiInterviewDto } from "../ai/dto/createAiInterview.dto";
@@ -13,6 +14,7 @@ import {
 import { loadSimulationConfig } from "./simulation.config";
 import { SimRedisKeys } from "./simulation.redis-keys";
 import { SimulationCapacityService } from "./simulation-capacity.service";
+import { SimulationTurnService } from "./simulation-turn.service";
 
 export type SimulationChatTurn = {
   role: "user" | "assistant";
@@ -49,6 +51,7 @@ export class SimulationContextService {
   constructor(
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     private readonly capacity: SimulationCapacityService,
+    private readonly turns: SimulationTurnService,
   ) {}
 
   resolveSessionPersona(dto: SimulationPromptInput): SimulationPersonaMeta {
@@ -137,6 +140,11 @@ export class SimulationContextService {
     );
 
     await this.capacity.touchHeartbeat(interviewId, ctx.userId);
+    // Redis keeps the last exchanges for the model; all of them are stored.
+    await this.turns.record(interviewId, [
+      { role: AiTranscriptStated.User, content: userText },
+      { role: AiTranscriptStated.AI, content: assistantText },
+    ]);
   }
 
   async appendAssistantTurn(
@@ -160,6 +168,9 @@ export class SimulationContextService {
     );
 
     await this.capacity.touchHeartbeat(interviewId, ctx.userId);
+    await this.turns.record(interviewId, [
+      { role: AiTranscriptStated.AI, content: assistantText },
+    ]);
   }
 
   async deleteContext(interviewId: string): Promise<void> {

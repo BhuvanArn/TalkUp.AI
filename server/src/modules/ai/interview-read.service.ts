@@ -8,12 +8,14 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, IsNull, Not, Repository } from "typeorm";
 
 import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
+import { AiTranscriptStated } from "@common/enums/AiTranscriptStated";
 
 import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_transcript } from "@entities/aiTranscript.entity";
 import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
 import { ApplicationsService } from "../applications/applications.service";
+import { SimulationTurnService } from "../simulation/simulation-turn.service";
 import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal-analysis.service";
 import { SimulationSummaryDto } from "./dto/simulationSummary.dto";
 import { toSimulationSummary } from "./simulation-summary.mapper";
@@ -36,6 +38,7 @@ export class InterviewReadService {
     @InjectRepository(ai_verbal_analysis)
     private readonly analysisRepository: Repository<ai_verbal_analysis>,
     private readonly applicationsService: ApplicationsService,
+    private readonly simulationTurns: SimulationTurnService,
   ) {}
 
   /**
@@ -84,7 +87,11 @@ export class InterviewReadService {
       );
   }
 
-  /** 404 when the interview is missing or belongs to someone else. */
+  /**
+   * 404 when the interview is missing or belongs to someone else. Its
+   * transcripts are both voices in order when they were stored, else the
+   * candidate's lines alone.
+   */
   async getInterviewById(
     interviewId: string,
     userId: string,
@@ -103,10 +110,7 @@ export class InterviewReadService {
       }
 
       const transcripts = getTranscripts
-        ? await this.aiTranscriptRepository.find({
-            where: { interview_id: interviewId },
-            order: { inserted_at: "ASC" },
-          })
+        ? await this.readTranscript(interviewId)
         : [];
       return { ...interview, transcripts };
     } catch (error) {
@@ -122,8 +126,36 @@ export class InterviewReadService {
     }
   }
 
+  private async readTranscript(interviewId: string) {
+    const [turns, candidateLines] = await Promise.all([
+      this.simulationTurns.list(interviewId),
+      this.aiTranscriptRepository.find({
+        where: { interview_id: interviewId },
+        order: { inserted_at: "ASC" },
+      }),
+    ]);
+    const storedAnswers = turns.filter(
+      (turn) => turn.role === AiTranscriptStated.User,
+    ).length;
+    // The stored exchanges are shown only when they hold at least every
+    // candidate line the core kept. Otherwise (a simulation begun before they
+    // were stored, a lost /history write, one cut after the greeting) the
+    // candidate's own lines are worth more than the recruiter's.
+    if (turns.length > 0 && storedAnswers >= candidateLines.length) {
+      return turns.map((turn) => ({
+        transcript_id: turn.turn_id,
+        content: turn.content,
+        who_stated: turn.role,
+        inserted_at: turn.created_at,
+      }));
+    }
+    return candidateLines;
+  }
+
   /**
-   * An interview the user owns, with its transcripts in order, or null. Unlike
+   * An interview the user owns, with its candidate lines in order
+   * (`ai_transcript` only; whether Tali's debrief reads both voices is a
+   * separate issue), or null. Unlike
    * `getInterviewById` it neither throws nor logs when it finds nothing: for a
    * caller that tries an id which may not be an interview's.
    */

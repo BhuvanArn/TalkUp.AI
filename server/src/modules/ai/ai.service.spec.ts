@@ -18,6 +18,7 @@ import { InterviewReadService } from "./interview-read.service";
 import { SimulationCapacityService } from "../simulation/simulation-capacity.service";
 import { SimulationContextService } from "../simulation/simulation-context.service";
 import { SimulationPromotionService } from "../simulation/simulation-promotion.service";
+import { SimulationTurnService } from "../simulation/simulation-turn.service";
 import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal-analysis.service";
 import { ApplicationsService } from "../applications/applications.service";
 
@@ -102,6 +103,10 @@ describe("AiService", () => {
       providers: [
         AiService,
         InterviewReadService,
+        {
+          provide: SimulationTurnService,
+          useValue: { list: jest.fn().mockResolvedValue([]) },
+        },
         {
           provide: getRepositoryToken(ai_interview),
           useValue: mockAiInterviewRepo,

@@ -150,6 +150,9 @@ export interface SimulationAnswer {
   tics: string[];
   /** Written by the verbal analyzer, in French. */
   advice: string[];
+  /** Positive words (politeness, professional, job keywords); absent from a
+   * server that does not report them. */
+  strengths?: string[];
 }
 
 export interface SimulationAnalysis {
