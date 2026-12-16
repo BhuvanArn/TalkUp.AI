@@ -1,6 +1,6 @@
 import { applicationName } from '@/utils/applicationName';
 import { normalizeText } from '@/utils/normalizeText';
-import { isSameMonth, isSameWeek, isValid } from 'date-fns';
+import { isSameMonth, isSameWeek, isValid, startOfDay } from 'date-fns';
 
 import type { Application, ApplicationStatus } from './types';
 
@@ -114,22 +114,24 @@ export const matchesInterview = (
   now: Date,
 ) => {
   const date = interviewDate(app);
+  // The interview date is a day: it is past once that day is over.
+  const today = startOfDay(now);
   switch (filter) {
     case 'none':
       return date === null;
     case 'past':
-      return date !== null && date < now;
+      return date !== null && date < today;
     // This week and this month only hold interviews still ahead: those that
     // already took place are under "Past", so no interview is in both.
     case 'week':
       // Weeks start on Monday, as in both FR and the app's agenda.
       return (
         date !== null &&
-        date >= now &&
+        date >= today &&
         isSameWeek(date, now, { weekStartsOn: 1 })
       );
     case 'month':
-      return date !== null && date >= now && isSameMonth(date, now);
+      return date !== null && date >= today && isSameMonth(date, now);
   }
 };
 

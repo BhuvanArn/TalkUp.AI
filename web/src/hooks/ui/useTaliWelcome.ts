@@ -2,6 +2,7 @@ import { useLocale } from '@/hooks/i18n/useLocale';
 import type { ChatContext } from '@/services/ai/types';
 import { useApplications } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
+import { isDayAhead } from '@/utils/date-input';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -25,14 +26,15 @@ export interface TaliWelcome {
   loading?: boolean;
 }
 
-/** The next interview still to come, among applications not rejected. */
-const nextInterview = (apps: Application[], now: number) =>
+/** The next interview still to come, among applications not rejected. Its
+ * date is a day: today's interview is still to come. */
+const nextInterview = (apps: Application[], now: Date) =>
   apps
     .filter(
       (a) =>
         a.interviewAt &&
         a.status !== 'rejected' &&
-        new Date(a.interviewAt).getTime() > now,
+        isDayAhead(a.interviewAt, now),
     )
     .sort(
       (a, b) =>
@@ -76,7 +78,7 @@ export const useTaliWelcome = (
       ? list.find((a) => a.applicationId === pageContext.applicationId)
       : undefined;
     const app =
-      fromPage ?? (pageContext ? undefined : nextInterview(list, Date.now()));
+      fromPage ?? (pageContext ? undefined : nextInterview(list, new Date()));
     const company = app?.companyName?.trim();
 
     if (!app || !company) {
@@ -88,14 +90,13 @@ export const useTaliWelcome = (
       ? (pageContext as ChatContext)
       : { surface: 'next-interview', applicationId: app.applicationId };
 
+    // The day alone: the hour it is stored at was never chosen by the user.
     const when =
-      app.interviewAt && new Date(app.interviewAt).getTime() > Date.now()
+      app.interviewAt && isDayAhead(app.interviewAt, new Date())
         ? new Intl.DateTimeFormat(intlLocale, {
             weekday: 'long',
             day: 'numeric',
             month: 'short',
-            hour: 'numeric',
-            minute: '2-digit',
           }).format(new Date(app.interviewAt))
         : undefined;
 

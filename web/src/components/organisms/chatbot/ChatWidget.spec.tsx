@@ -536,6 +536,20 @@ describe('ChatWidget', () => {
     });
   });
 
+  it("announces today's interview by its day, without a made-up time", () => {
+    // A day picked in the date field is stored at its local midnight, which
+    // is already behind us: the interview is still today's.
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    withApplications([{ ...qonto, interviewAt: midnight.toISOString() }]);
+    render(<ChatWidget />);
+    openChat();
+
+    const label = screen.getByText(/^For Qonto, /);
+    expect(label).not.toHaveTextContent(/\d{1,2}:\d{2}/);
+    expect(screen.getByText('Application · Qonto')).toBeInTheDocument();
+  });
+
   it('stops grounding on the application once its chip is removed', async () => {
     withApplications([qonto]);
     replyWith(answer('Sure.'));

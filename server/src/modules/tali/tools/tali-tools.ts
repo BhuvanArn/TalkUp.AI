@@ -115,7 +115,7 @@ export const TALI_TOOLS: TaliToolDefinition[] = [
   }),
   tool(
     TaliToolName.LIST_AGENDA,
-    "List the user's agenda events from now on, soonest first.",
+    "List the user's agenda events from now on, soonest first, and the interview days set on their applications.",
     {
       days: {
         type: ["integer", "null"],

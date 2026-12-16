@@ -166,6 +166,26 @@ describe('filterApplications', () => {
     ).toEqual(['2', '4']);
   });
 
+  it('keeps an interview ahead all through its day, not past from midnight', () => {
+    // A day picked in the date field: stored at its local midnight.
+    const today = [
+      app({
+        applicationId: 't',
+        interviewAt: new Date(2026, 11, 7).toISOString(),
+      }),
+    ];
+    expect(ids(filterApplications(today, { interview: 'past' }, NOW))).toEqual(
+      [],
+    );
+    expect(ids(filterApplications(today, { interview: 'week' }, NOW))).toEqual([
+      't',
+    ]);
+    const nextDay = new Date('2026-12-08T00:30:00');
+    expect(
+      ids(filterApplications(today, { interview: 'past' }, nextDay)),
+    ).toEqual(['t']);
+  });
+
   it('reads this week and this month from the given date, not the clock', () => {
     const later = new Date('2027-01-05T12:00:00');
     expect(ids(filterApplications(apps, { interview: 'week' }, later))).toEqual(

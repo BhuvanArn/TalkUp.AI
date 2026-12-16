@@ -84,6 +84,7 @@ describe("TaliContextService", () => {
     applications = {
       findOwnedForRead: jest.fn().mockResolvedValue(application),
       findOwnedRaw: jest.fn().mockResolvedValue(application),
+      listSummariesForUser: jest.fn().mockResolvedValue([]),
       // Reads with side effects, and writes: Tali must never call them.
       ensureCvSnapshot: jest.fn(),
       getRoadmap: jest.fn(),
@@ -247,6 +248,30 @@ describe("TaliContextService", () => {
     // In Paris time when no time zone is given.
     expect(block.text).toContain(
       "Sun 20 Dec 2026, 10:00 (Europe/Paris, GMT+1)",
+    );
+  });
+
+  it("agenda: adds the interview days set on applications", async () => {
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    applications.listSummariesForUser.mockResolvedValue([
+      {
+        application_id: APP,
+        company_name: "Qiplim",
+        job_title: "Designer",
+        interview_at: tomorrow,
+        offer_details: null,
+      },
+    ]);
+
+    const block = await one({ kind: "agenda" });
+
+    expect(applications.listSummariesForUser).toHaveBeenCalledWith(USER);
+    expect(block.text).toContain("Qonto interview");
+    expect(block.text).toContain(
+      "Interviews set on the user's applications (a day, no time):",
+    );
+    expect(block.text).toMatch(
+      /\(upcoming\): Designer — Qiplim \(application id: /,
     );
   });
 
