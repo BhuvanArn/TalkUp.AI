@@ -10,7 +10,6 @@ import {
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
-import toast from 'react-hot-toast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CVAnalysisPage } from './cv-analysis';
@@ -27,8 +26,6 @@ vi.mock('@/services/users/hooks', () => ({
   MY_CV_STATUS_QUERY_KEY: ['users', 'me', 'cv'],
   useMyCvStatus: vi.fn(),
 }));
-
-vi.mock('react-hot-toast', () => ({ default: { error: vi.fn() } }));
 
 const URL = 'https://www.welcometothejungle.com/fr/jobs/backend-engineer-go';
 const mutateAsync = vi.fn();
@@ -134,7 +131,7 @@ describe('CV analysis page (C3, three steps)', () => {
   it('starts on the job offer step with Next disabled', async () => {
     await renderPage();
     expect(
-      screen.getByRole('heading', { name: 'Compatibility Analysis' }),
+      screen.getByRole('heading', { name: 'New application' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Job offer link')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
@@ -572,11 +569,65 @@ describe('CV analysis page (C3, three steps)', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows a toast for errors that are not about one input', async () => {
-    mutateAsync.mockRejectedValue(
-      Object.assign(new Error('Too Many Requests'), {
+  it('says what happened and what to do when no single input is at fault', async () => {
+    const httpError = (status?: number) =>
+      Object.assign(new Error('Request failed'), {
         isAxiosError: true,
-        response: { status: 429, data: {} },
+        response: status === undefined ? undefined : { status, data: {} },
+      });
+    const start = () =>
+      act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
+        );
+      });
+
+    mutateAsync.mockRejectedValue(httpError(429));
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'You started several analyses in a short time. Wait a minute',
+    );
+    // Focus goes back to the step, not to the page.
+    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+
+    const cases: [Error, string][] = [
+      [httpError(500), 'because of a problem on our side'],
+      [httpError(), 'Check your internet connection'],
+      [httpError(413), 'The files you sent are too large'],
+      [httpError(400), 'The analysis could not be completed'],
+      [new Error('boom'), 'The analysis could not be completed'],
+    ];
+    for (const [error, text] of cases) {
+      mutateAsync.mockRejectedValue(error);
+      await start();
+      expect(screen.getByRole('alert')).toHaveTextContent(text);
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /everything you entered is kept|Upload lighter PDFs/i,
+      );
+    }
+
+    // A new attempt clears it at once, and a success leaves nothing behind.
+    let succeed: (value: typeof application) => void = () => {};
+    mutateAsync.mockReturnValue(
+      new Promise<typeof application>((resolve) => {
+        succeed = resolve;
+      }),
+    );
+    await start();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await act(async () => succeed(application));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('clears the message when the user leaves the step', async () => {
+    mutateAsync.mockRejectedValue(
+      Object.assign(new Error('Request failed'), {
+        isAxiosError: true,
+        response: { status: 500, data: {} },
       }),
     );
     await renderPage();
@@ -584,21 +635,11 @@ describe('CV analysis page (C3, three steps)', () => {
     next();
     next();
     await consentAndStart();
-    expect(toast.error).toHaveBeenCalledWith(
-      'Too many attempts. Try again in a minute.',
-    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
 
-    mutateAsync.mockRejectedValue(new Error('boom'));
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Start TalkUp Analysis' }),
-      );
-    });
-    expect(toast.error).toHaveBeenLastCalledWith(
-      'The analysis failed. Try again in a moment.',
-    );
-    // Focus goes back to the step, not to the page.
-    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+    // Leaving the step clears the message: it was about the last attempt.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('sends the interview date as the start of that local day', async () => {
@@ -766,7 +807,7 @@ describe('CV analysis page (C3, three steps)', () => {
     await act(() => changeLanguage('fr'));
     await renderPage();
     expect(
-      screen.getByRole('heading', { name: 'Analyse de compatibilité' }),
+      screen.getByRole('heading', { name: 'Nouvelle candidature' }),
     ).toBeInTheDocument();
     const field = screen.getByLabelText('Lien de l’offre d’emploi');
     fireEvent.change(field, { target: { value: 'pas-un-lien' } });
