@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { Inject } from "@nestjs/common";
 import Redis from "ioredis";
 
+import { AiTranscriptStated } from "@common/enums/AiTranscriptStated";
 import { REDIS_CLIENT } from "@common/redis/redis.constants";
 
 import { CreateAiInterviewDto } from "../ai/dto/createAiInterview.dto";
@@ -13,11 +14,21 @@ import {
 import { loadSimulationConfig } from "./simulation.config";
 import { SimRedisKeys } from "./simulation.redis-keys";
 import { SimulationCapacityService } from "./simulation-capacity.service";
+import { SimulationTurnService } from "./simulation-turn.service";
 
 export type SimulationChatTurn = {
   role: "user" | "assistant";
   content: string;
 };
+
+/**
+ * What the recruiter prompt is built from. `jobContext` is the brief the server
+ * derives from the application; it never comes from the client.
+ */
+export type SimulationPromptInput = Pick<
+  CreateAiInterviewDto,
+  "type" | "language" | "personaId"
+> & { jobContext?: string };
 
 export type SimulationPersonaMeta = {
   personaId: string;
@@ -40,14 +51,15 @@ export class SimulationContextService {
   constructor(
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     private readonly capacity: SimulationCapacityService,
+    private readonly turns: SimulationTurnService,
   ) {}
 
-  resolveSessionPersona(dto: CreateAiInterviewDto): SimulationPersonaMeta {
+  resolveSessionPersona(dto: SimulationPromptInput): SimulationPersonaMeta {
     const persona = resolvePersona(dto.personaId);
     return { personaId: persona.id, voiceId: persona.voiceId };
   }
 
-  buildSystemPrompt(dto: CreateAiInterviewDto): string {
+  buildSystemPrompt(dto: SimulationPromptInput): string {
     const persona = resolvePersona(dto.personaId);
     const language = dto.language?.trim() || "French";
     const interviewType = dto.type?.trim() || "general";
@@ -128,6 +140,11 @@ export class SimulationContextService {
     );
 
     await this.capacity.touchHeartbeat(interviewId, ctx.userId);
+    // Redis keeps the last exchanges for the model; all of them are stored.
+    await this.turns.record(interviewId, [
+      { role: AiTranscriptStated.User, content: userText },
+      { role: AiTranscriptStated.AI, content: assistantText },
+    ]);
   }
 
   async appendAssistantTurn(
@@ -151,6 +168,9 @@ export class SimulationContextService {
     );
 
     await this.capacity.touchHeartbeat(interviewId, ctx.userId);
+    await this.turns.record(interviewId, [
+      { role: AiTranscriptStated.AI, content: assistantText },
+    ]);
   }
 
   async deleteContext(interviewId: string): Promise<void> {

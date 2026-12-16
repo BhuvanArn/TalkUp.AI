@@ -22,3 +22,15 @@ settings {
   encodeUrl: true
   timeout: 0
 }
+
+docs {
+  One of the caller's simulations with its transcripts. 404 when it is missing
+  or belongs to someone else.
+
+  Response: the interview and transcripts[], in order, each
+  { transcript_id, content, who_stated: "user" | "ai", inserted_at }.
+
+  When the server stored the exchanges of the simulation, both voices are
+  returned ("ai" is the recruiter). Older simulations only have the candidate's
+  lines.
+}

@@ -59,6 +59,9 @@ const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
 // Below it, the panel slides over the page instead.
 const PUSH_QUERY = '(min-width: 1024px)';
 
+// The interview takes the whole window: no nav, no Tali (issue 258).
+const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
+
 const MAIN_CLASS =
   'w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none'; // design-ok: bg-white is the signed-in page surface (the darkest navy in dark), unchanged by this PR
 
@@ -72,18 +75,21 @@ const MAIN_CLASS =
 const AppShell = ({
   children,
   withTali,
+  focus = false,
 }: {
   children: ReactNode;
   /** Mounts Tali's panel and offers "Ask Tali" in the nav */
   withTali: boolean;
+  /** The page alone, full screen. The nav keeps its state for afterwards. */
+  focus?: boolean;
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const taliOpen = useTaliStore((s) => s.isOpen);
   const pushes = useMediaQuery(PUSH_QUERY);
-  const taliPushes = taliOpen && pushes;
+  const taliPushes = !focus && taliOpen && pushes;
   // Below `lg` Tali lies over the page (full screen on a phone): the page and
   // the nav behind it are out of reach until it closes.
-  const taliCovers = taliOpen && !pushes;
+  const taliCovers = !focus && taliOpen && !pushes;
   // The nav folds into its icon rail while Tali takes a column (backlog G2),
   // and gets its own state back when Tali closes, unless the user unfolded or
   // folded it meanwhile: then their choice stays.
@@ -103,6 +109,17 @@ const AppShell = ({
     navBeforeTali.current = null;
     setIsCollapsed(collapsed);
   }, []);
+
+  if (focus) {
+    return (
+      <div className="h-dvh w-full">
+        <main className="bg-surface h-full w-full overflow-auto">
+          {children}
+        </main>
+        <TanStackRouterDevtools position="bottom-left" />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -235,7 +252,7 @@ const RootComponent = () => {
       {/* App-wide assistant, grounded in the current route's data (issue 197).
           Gated on auth: chatting signed out would 401 and bounce to /login.
           Same element as the signed-in 404, so the nav keeps its state. */}
-      <AppShell withTali={isAuthenticated}>
+      <AppShell withTali={isAuthenticated} focus={FOCUS_PATH.test(pathname)}>
         <Outlet />
       </AppShell>
     </NavigationProvider>

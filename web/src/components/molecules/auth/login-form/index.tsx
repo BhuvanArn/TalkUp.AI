@@ -4,8 +4,9 @@ import { FieldErrors } from '@/components/molecules/auth/field-errors';
 import { PasswordField } from '@/components/molecules/auth/password-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { usePostLogin } from '@/hooks/auth/useServices';
-import { extractErrorMessage } from '@/utils/error';
+import { httpErrorKind } from '@/utils/error';
 import {
+  type ValidationKey,
   emailSchema,
   loginPasswordSchema,
   validateWithSchema,
@@ -14,6 +15,26 @@ import { useForm } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+
+/**
+ * Key of the login error, from the status the server sends: never its own
+ * message, which is English and, on purpose, the same for an unknown email,
+ * a wrong password and an unverified account. Translated at render.
+ */
+const loginErrorKey = (error: unknown): ValidationKey => {
+  switch (httpErrorKind(error)) {
+    case 'unauthorized':
+      return 'auth:loginForm.errors.invalidCredentials';
+    case 'throttled':
+      return 'auth:loginForm.errors.throttled';
+    case 'network':
+      return 'common:errors.network';
+    case 'server':
+      return 'auth:loginForm.errors.failed';
+    default:
+      return 'auth:loginForm.errors.unknown';
+  }
+};
 
 /**
  * A component that renders a login form with username and password fields.
@@ -36,7 +57,7 @@ import { Trans, useTranslation } from 'react-i18next';
 export const LoginForm = () => {
   const { t } = useTranslation(['auth', 'common']);
   const postLogin = usePostLogin();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<ValidationKey | null>(null);
 
   const form = useForm({
     defaultValues: {
@@ -52,9 +73,7 @@ export const LoginForm = () => {
         },
         {
           onError: (error: unknown) => {
-            setServerError(
-              extractErrorMessage(error, t('loginForm.errors.failed')),
-            );
+            setServerError(loginErrorKey(error));
           },
           onSuccess: () => setServerError(null),
         },
@@ -127,7 +146,7 @@ export const LoginForm = () => {
         </form.Field>
         {serverError && (
           <div className="text-label-m text-error text-center" role="alert">
-            {serverError}
+            {t(serverError)}
           </div>
         )}
         <Link

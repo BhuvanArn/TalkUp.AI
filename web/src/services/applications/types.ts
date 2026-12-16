@@ -1,3 +1,5 @@
+import type { RecruiterPersonaId } from '@/config/recruiter-personas';
+
 export type ApplicationStatus = 'sent' | 'interview' | 'accepted' | 'rejected';
 
 export interface OfferDetails {
@@ -81,8 +83,10 @@ export interface Application {
 
 /** What the compatibility analysis sends to create an application. */
 export interface CreateApplicationInput {
-  /** Public link of the job offer. Exactly one of `url` / `offerFile`. */
+  /** Public link of the job offer. Exactly one of `url` / `offerText` / `offerFile`. */
   url?: string;
+  /** The job offer's text, pasted by the user. */
+  offerText?: string;
   /** The job offer as a PDF, when its page cannot be read. */
   offerFile?: File;
   /** A new CV (PDF). Without it the server uses the CV saved on the profile. */
@@ -124,4 +128,50 @@ export interface Roadmap {
   topics: RoadmapTopic[];
   /** Empty when the offer lists no missions, or for pre-existing cached roadmaps. */
   talking_points: RoadmapTalkingPoint[];
+}
+
+/** Mirror of the server AiInterviewStatus. */
+export type SimulationStatus =
+  | 'queued'
+  | 'asked'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled'
+  | 'expired';
+
+/** Mirror of the server SimulationAnswerDto: one analyzed answer. */
+export interface SimulationAnswer {
+  transcription: string;
+  overallScore: number;
+  clarityScore: number;
+  politenessScore: number;
+  vocabularyScore: number;
+  fillers: string[];
+  tics: string[];
+  /** Written by the verbal analyzer, in French. */
+  advice: string[];
+  /** Positive words (politeness, professional, job keywords); absent from a
+   * server that does not report them. */
+  strengths?: string[];
+}
+
+export interface SimulationAnalysis {
+  overallScore: number;
+  clarityScore: number;
+  politenessScore: number;
+  vocabularyScore: number;
+  /** Written by the verbal analyzer, in French. */
+  summaryAdvice: string[];
+  answers: SimulationAnswer[];
+}
+
+/** Mirror of the server SimulationSummaryDto. */
+export interface SimulationSummary {
+  interviewId: string;
+  createdAt: string;
+  personaId: RecruiterPersonaId;
+  status: SimulationStatus;
+  durationSeconds: number | null;
+  /** Null when no answer was analyzed. */
+  analysis: SimulationAnalysis | null;
 }

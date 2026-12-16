@@ -13,12 +13,10 @@ interface UseStreamControlsOptions {
  * Hook to manage microphone, speaker and camera toggles for a media stream.
  *
  * @param videoRef - Ref to the HTMLVideoElement containing the MediaStream
- * @param audioElementRef - Optional ref to an HTMLAudioElement used for playback (speaker mute)
  * @param options - Configuration options
  */
 export const useStreamControls = (
   videoRef: React.RefObject<HTMLVideoElement | null>,
-  audioElementRef?: React.RefObject<HTMLAudioElement | null>,
   options?: UseStreamControlsOptions,
 ) => {
   const {
@@ -54,9 +52,6 @@ export const useStreamControls = (
   const toggleSpeaker = () => {
     setIsSpeakerActive((prev) => {
       const newState = !prev;
-      if (audioElementRef?.current) {
-        audioElementRef.current.muted = !newState;
-      }
       if (onSpeakerChange) {
         onSpeakerChange(newState);
       }
@@ -113,6 +108,8 @@ export const useStreamControls = (
     isMicActive,
     isSpeakerActive,
     isCameraActive,
+    /** Reflects a camera that did not open with the stream. */
+    setIsCameraActive,
     toggleMic,
     toggleSpeaker,
     toggleCamera,

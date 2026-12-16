@@ -19,6 +19,7 @@ let mockOnClose: ((event: CloseEvent) => void) | undefined;
 let mockOnMessage: ((event: MessageEvent) => void) | undefined;
 let mockOnError: ((event: Event) => void) | undefined;
 let mockShouldReconnect: ((event: CloseEvent) => boolean) | undefined;
+let mockOnReconnectStop: ((attempts: number) => void) | undefined;
 
 vi.mock('react-use-websocket', () => ({
   default: vi.fn((_url: string | null, options?: any) => {
@@ -27,6 +28,7 @@ vi.mock('react-use-websocket', () => ({
     mockOnMessage = options?.onMessage;
     mockOnError = options?.onError;
     mockShouldReconnect = options?.shouldReconnect;
+    mockOnReconnectStop = options?.onReconnectStop;
 
     return {
       sendMessage: mockSendMessage,
@@ -228,6 +230,15 @@ describe('useSimulationWebSocket', () => {
       mockOnError?.(errorEvent);
 
       expect(onError).toHaveBeenCalledWith(errorEvent);
+    });
+
+    it('should call onReconnectStop once every reconnect failed', () => {
+      const onReconnectStop = vi.fn();
+      renderHook(() => useSimulationWebSocket({ onReconnectStop }));
+
+      mockOnReconnectStop?.(20);
+
+      expect(onReconnectStop).toHaveBeenCalledWith(20);
     });
   });
 

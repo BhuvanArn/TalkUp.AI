@@ -75,7 +75,6 @@
     "title": "Agenda TalkUp"
   },
   "applications": {
-    "analyticsTitle": "Analytics",
     "board": {
       "emptyHints": {
         "accepted": "Drop a card here when it's a win 🎉",
@@ -121,7 +120,7 @@
       }
     },
     "empty": {
-      "cta": "Start a CV + offer analysis",
+      "cta": "Create my first application",
       "description": "Import your CV and a job offer that interests you, and TalkUp creates your application with a tailored training path.",
       "title": "No applications yet"
     },
@@ -303,7 +302,9 @@
       },
       "line": "Your AI coach. I help you prepare your interviews, one question at a time.",
       "suggestions": "Suggested questions",
-      "title": "Hi, I’m Tali"
+      "title": "Hi, I’m Tali",
+      "busy": "Tali is finishing an answer in another conversation.",
+      "send": "Send: {{text}}"
     },
     "window": {
       "messages": "Chat messages",
@@ -524,17 +525,28 @@
       "removeLabel": "Remove {{name}}"
     },
     "offer": {
-      "disabledHint": "Remove the PDF to use a link instead.",
       "errors": {
         "kept": "Your CV, interview date and consent are kept.",
-        "link": "We couldn’t read this page. Check the link, or upload the offer as a PDF.",
-        "pdf": "We couldn’t read this PDF. If it’s a scan or a photo, try a sharper copy, or paste the offer link."
+        "link": "We couldn’t read this page. Check the link, upload the offer as a PDF, or paste its text.",
+        "pdf": "We couldn’t read this PDF. If it’s a scan or a photo, try a sharper copy, or paste the offer’s link or text.",
+        "text": "TalkUp couldn’t read this offer. Paste the full text of the posting, at least {{min}} characters."
       },
       "helper": "TalkUp will automatically extract details from the listing.",
       "invalid": "Enter the full link of the offer, starting with https://",
       "label": "Job offer link",
+      "mode": {
+        "legend": "How do you have the job offer?",
+        "link": "Link",
+        "pdf": "PDF",
+        "text": "Text"
+      },
       "pdfTitle": "Drop the offer PDF here, or <browse>browse your files</browse>",
-      "placeholder": "https://www.linkedin.com/jobs/view/…"
+      "placeholder": "https://www.linkedin.com/jobs/view/…",
+      "textCount": "{{length}} / {{max}} characters",
+      "textHelper": "Paste the whole offer, at least {{min}} characters.",
+      "textLabel": "Job offer text",
+      "textPlaceholder": "Paste the full offer here: title, company, missions, profile…",
+      "textTruncated": "Only the first {{max}} characters will be analyzed: keep the missions and the profile sought."
     },
     "or": "or",
     "processing": {
@@ -555,6 +567,13 @@
       "replaces": "It replaces the CV saved on your profile."
     },
     "start": "Start TalkUp Analysis",
+    "startError": {
+      "network": "The connection dropped during the analysis. Check your internet connection, then start again: everything you entered is kept.",
+      "server": "TalkUp could not finish the analysis because of a problem on our side. Start it again in a minute: everything you entered is kept.",
+      "throttled": "You started several analyses in a short time. Wait a minute, then start again: everything you entered is kept.",
+      "tooLarge": "The files you sent are too large. Upload lighter PDFs, then start again.",
+      "unknown": "The analysis could not be completed. Start it again; if it keeps happening, try again a little later. Everything you entered is kept."
+    },
     "steps": {
       "attention": "needs attention",
       "cv": "Your CV",
@@ -563,12 +582,8 @@
       "label": "Analysis steps",
       "offer": "Job offer"
     },
-    "subtitle": "Add the job offer and your CV: TalkUp compares them for you.",
-    "title": "Compatibility Analysis",
-    "toasts": {
-      "failed": "The analysis failed. Try again in a moment.",
-      "throttled": "Too many attempts. Try again in a minute."
-    }
+    "subtitle": "Add the job offer and your CV: TalkUp compares them and prepares your training.",
+    "title": "New application"
   },
   "diary": {
     "description": "This page demonstrates the versatile `InputMolecule` component, capable of rendering various input types with labels and helper text.",
@@ -657,7 +672,7 @@
     "analytics": "Analytics",
     "applications": "Applications",
     "billing": "Billing",
-    "cvAnalysis": "CV Analysis",
+    "cvAnalysis": "New application",
     "home": "Home",
     "integrations": "Integrations",
     "invites": "Invites",
@@ -726,7 +741,9 @@
       "clear": "Clear notes",
       "placeholder": "Type here...",
       "save": "Save",
-      "title": "Notes"
+      "title": "Notes",
+      "pending": "Saved once the interview starts",
+      "loadFailed": "The note could not be loaded. Save to try again."
     },
     "loading": "Loading notes...",
     "showingFor": "Showing notes for <application/>",
@@ -784,10 +801,8 @@
       "title": "Choose your recruiter",
       "hint": "You always get to finish your answer. The choice changes the tone, the questions and how demanding the interview is, not the pace.",
       "confirm": "Use this recruiter",
-      "dismiss": "Continue with Sophie Martin",
       "change": "Change recruiter",
-      "start": "Start the simulation",
-      "startHint": "Select a recruiter to start the simulation.",
+      "startHint": "Select a recruiter to continue.",
       "levels": {
         "supportive": "Supportive",
         "technical": "Highly technical",
@@ -813,10 +828,6 @@
       }
     },
     "speaking": "Speaking…",
-    "status": {
-      "interactive": "Interactive 3D avatar active.",
-      "static": "Static portrait displayed."
-    },
     "thinking": "Thinking…",
     "unavailable": "3D avatar unavailable"
   },
@@ -824,7 +835,7 @@
     "defaultHeading": "Preparation path",
     "emptyNoOffer": "No preparation path yet. Analyze an offer first.",
     "emptyWithOffer": "Couldn't build a path from this offer yet — try Regenerate.",
-    "goToCvAnalysis": "Go to CV analysis",
+    "goToCvAnalysis": "Create an application",
     "loadError": "Could not load your preparation path.",
     "loading": "Building your preparation path…",
     "loadingSteps": {
@@ -917,9 +928,71 @@
       "search": "Search an application"
     }
   },
+  "simulationAnalytics": {
+    "title": "Simulation of {{date}} with {{name}}",
+    "duration": "{{minutes}} min",
+    "durationShort": "Less than 1 min",
+    "answerCount_one": "{{count}} answer",
+    "answerCount_other": "{{count}} answers",
+    "interrupted": "Interrupted",
+    "tabs": {
+      "label": "Simulation details",
+      "worked": "What worked",
+      "toWork": "To work on",
+      "transcript": "Full transcript"
+    },
+    "answer": "Answer {{number}}",
+    "answerScore": "{{score}}/100",
+    "workedIntro": "Your best answers, from {{score}}/100.",
+    "workedIntroMixed": "Your answers from {{score}}/100, and those where a strength stands out.",
+    "workedIntroStrengths": "The words that work for you are underlined in green.",
+    "strengths": "Strengths: {{words}}",
+    "remarksSoon": "Written remarks on your strengths: coming soon.",
+    "workedEmpty": "No answer in this simulation reaches {{score}}/100 yet: keep practising.",
+    "toWorkEmpty": "No filler word or verbal tic found, and every answer scores {{score}} or more.",
+    "overallAdvice": "Over the whole simulation",
+    "fillers": "Filler words: {{words}}",
+    "tics": "Verbal tics: {{words}}",
+    "quoted": "“{{word}}”",
+    "score": {
+      "title": "Speaking score",
+      "outOf": "/100",
+      "clarity": "Clarity",
+      "politeness": "Politeness",
+      "vocabulary": "Vocabulary",
+      "sinceFirst": "{{delta}} since your 1st simulation",
+      "sinceFirstFor": "{{delta}} since your 1st simulation for {{name}}",
+      "sameAsFirst": "Same score as your 1st simulation",
+      "what": "What this score measures",
+      "whatBody": "The clarity, politeness and vocabulary of your answers, from a transcript of what you said. It does not judge what your answers say, or your chances of being hired."
+    },
+    "history": {
+      "title_one": "Your simulation",
+      "title_other": "Your {{count}} simulations",
+      "item": "{{date}} · {{name}}",
+      "noScore": "No score"
+    },
+    "noAnalysis": {
+      "title": "No analysis for this simulation",
+      "body": "No answer was analyzed: it ended before your first answer, or the analysis was not available."
+    },
+    "transcript": {
+      "title": "Full transcript",
+      "loading": "Loading the transcript…",
+      "error": "The transcript could not be loaded.",
+      "empty": "Nothing was transcribed during this simulation.",
+      "you": "You",
+      "onlyYou": "Only your answers were recorded."
+    },
+    "empty": {
+      "title": "No simulation yet",
+      "body": "Run a first simulation for this application and your answers will be annotated here.",
+      "action": "Start a simulation"
+    },
+    "loading": "Loading your simulations…",
+    "error": "Your simulations could not be loaded."
+  },
   "simulations": {
-    "applicationDescription": "Practice with the AI recruiter for this job offer.",
-    "backToRoadmap": "Back to roadmap",
     "description": "Practice interview scenarios in a safe environment.",
     "history": {
       "action": "Action",
@@ -937,8 +1010,6 @@
       "title": "Title",
       "viewAnalysis": "View Analysis"
     },
-    "interviewContext": "Interview context: {{label}}",
-    "loadingContext": "Loading application context…",
     "queue": {
       "position": "Position: <strong>{{position}}</strong>",
       "positionWithWait": "Position: <strong>{{position}}</strong> — estimated wait ~<strong>{{minutes}}</strong> min",
@@ -958,12 +1029,101 @@
       "resumeFailed": "Unable to resume the simulation right now. Reload the page to try again.",
       "sessionExpired": "The previous session has expired. You can start a new interview.",
       "startFailed": "Failed to start interview. Please try again.",
-      "transcriptionError": "An error occurred during transcription.",
-      "yourTurn": "It's your turn — starting the simulation"
+      "yourTurn": "It's your turn — starting the simulation",
+      "micUnavailable": "The microphone stopped working. Check it, then start again."
     },
     "transcriptions": {
-      "empty": "Transcriptions will appear here once the interview starts.",
-      "title": "Transcriptions"
+      "empty": "Transcriptions will appear here once the interview starts."
+    },
+    "backToApplication": "Back to the application",
+    "phases": {
+      "presentation": "Introduction",
+      "background": "Background",
+      "skills": "Skills",
+      "motivation": "Motivation",
+      "questions": "Your questions",
+      "closing": "Wrap-up"
+    },
+    "briefing": {
+      "title": "Your interview with {{name}}",
+      "subtitle": "{{job}} · about 15 min",
+      "duration": "About 15 min",
+      "smallScreen": "Use a computer for the interview if you can: the room is built for a large screen.",
+      "recruiter": "Your recruiter",
+      "start": "Start the interview",
+      "startHint": "Allow the microphone to start",
+      "mic": {
+        "title": "Your microphone",
+        "badgeGranted": "Allowed",
+        "badgeDenied": "Access blocked",
+        "badgeMissing": "No microphone",
+        "prompt": "{{name}} needs to hear you.",
+        "granted": "Say something: the meter should move.",
+        "denied": "{{name}} needs to hear you. Click the padlock left of the address, allow the microphone, then try again.",
+        "missing": "No usable microphone was found. Plug one in, close the apps that use it, then try again.",
+        "allow": "Allow the microphone",
+        "retry": "Try again",
+        "level": "Microphone level"
+      },
+      "camera": {
+        "title": "Your camera (optional)",
+        "text": "To see yourself during the interview. For now only your voice is analyzed: body language analysis is coming soon. Your video is neither sent nor recorded.",
+        "soon": "Soon",
+        "on": "Turn the camera on",
+        "off": "Turn the camera off",
+        "unavailable": "The camera could not be opened. You can do the interview without it.",
+        "preview": "Preview of your camera"
+      },
+      "how": {
+        "title": "How it goes",
+        "text": "{{name}} speaks, then waits for your answer. Answer in one go: a short silence tells them you are done. Six steps, about 15 min, and the time left stays on screen."
+      }
+    },
+    "room": {
+      "title": "Interview · {{job}}",
+      "titleNoJob": "Interview",
+      "steps": "Interview steps",
+      "stepDone": "(done)",
+      "timeLeft": "{{time}} left",
+      "timeWarning": "2 minutes left",
+      "timeUp": "Time's up, {{name}} is wrapping up",
+      "connecting": "Connecting to {{name}}…",
+      "selfView": "Your camera",
+      "panel": "Interview panel",
+      "closePanel": "Close the panel",
+      "tabs": {
+        "transcript": "Transcript",
+        "notes": "Notes",
+        "analysis": "Analysis"
+      },
+      "leave": "Leave"
+    },
+    "exit": {
+      "title": "Leave the interview?",
+      "timeLeft_one": "{{count}} min left. {{name}} won't have wrapped up.",
+      "timeLeft_other": "{{count}} min left. {{name}} won't have wrapped up.",
+      "timeUp": "Time is up, but {{name}} hasn't wrapped up yet.",
+      "noAnswers": "You haven't answered yet: the analysis will be empty.",
+      "answers_one": "The analysis will cover the answer you have given.",
+      "answers_other": "The analysis will cover your {{count}} answers.",
+      "stay": "Keep going",
+      "leaveWithAnalysis": "Leave and see the analysis",
+      "leave": "Leave the interview"
+    },
+    "errors": {
+      "audioTooShort": "Your answer was too short to be heard. Speak a little longer, then pause.",
+      "notHeard": "Your answer was not heard clearly. Say it again, a little closer to the microphone.",
+      "greetingFailed": "The recruiter's greeting could not be played. You can start speaking.",
+      "voiceFailed": "The recruiter's voice cut out. Give your answer again to hear the reply.",
+      "timeout": "The reply took too long. Give your answer again.",
+      "serviceUnavailable": "The interview service is not responding. Wait a moment, then give your answer again.",
+      "sessionInvalid": "This interview session is no longer valid. Leave the room and start a new interview.",
+      "unknown": "Something went wrong during the interview. Give your answer again.",
+      "connectionLost": "The connection to the interview was lost. Reconnecting… Check your internet connection.",
+      "connectionFailed": "Connection lost. Leave and start the simulation again.",
+      "queueTimedOut": "The wait in the queue was too long. Try again in a few minutes.",
+      "sessionEnded": "The interview closed before it started. Start a new one.",
+      "offline": "The interview could not start: you seem to be offline. Check your internet connection, then try again."
     }
   },
   "time": {
@@ -987,7 +1147,15 @@
     },
     "noEmail": "No email set",
     "open": "Open account menu, {{name}}",
-    "profile": "Profile"
+    "profile": "Profile",
+    "version": {
+      "copied": "Version copied",
+      "copy": "Copy version",
+      "copyFailed": "Could not copy",
+      "label": "Version {{commit}}",
+      "labelWithDate": "Version {{commit}} · {{date}}",
+      "unknown": "unknown"
+    }
   },
   "verbalAnalysis": {
     "adviceFallback": "Keep structuring your answers.",
@@ -1012,10 +1180,8 @@
   "videoControls": {
     "cameraOff": "Turn off camera",
     "cameraOn": "Turn on camera",
-    "endCall": "End call",
     "muteMic": "Mute microphone",
     "muteSpeaker": "Mute speaker",
-    "startCall": "Start new call",
     "unmuteMic": "Unmute microphone",
     "unmuteSpeaker": "Unmute speaker"
   },
@@ -1051,6 +1217,7 @@
       "uninstantiated": "Uninstantiated"
     },
     "status": "Status:",
-    "wsError": "WebSocket Error:"
+    "wsError": "WebSocket Error:",
+    "closeCode": "(code {{code}}: {{reason}})"
   }
 }

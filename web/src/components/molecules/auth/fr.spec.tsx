@@ -154,8 +154,64 @@ describe('auth flows in French', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'La connexion a échoué. Veuillez réessayer.',
+        'La connexion n’a pas abouti. Réessayez',
       );
+    });
+
+    it('translates the error shown when the language changes', async () => {
+      settleWith(services.usePostLogin, ({ onError }) =>
+        onError?.(
+          Object.assign(new Error('Request failed with status code 429'), {
+            isAxiosError: true,
+            response: { status: 429, data: {} },
+          }),
+        ),
+      );
+      render(<LoginForm />);
+      fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
+        target: { value: 'user@example.com' },
+      });
+      fireEvent.change(screen.getByLabelText('Mot de passe'), {
+        target: { value: 'secret' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Trop de tentatives de connexion.',
+      );
+
+      await act(() => i18next.changeLanguage('en'));
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Too many login attempts.',
+      );
+    });
+
+    it('explains refused credentials in French, not with the server text', async () => {
+      settleWith(services.usePostLogin, ({ onError }) =>
+        onError?.(
+          Object.assign(new Error('Request failed with status code 401'), {
+            isAxiosError: true,
+            response: {
+              status: 401,
+              data: { message: 'Invalid email or password' },
+            },
+          }),
+        ),
+      );
+      render(<LoginForm />);
+
+      fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
+        target: { value: 'user@example.com' },
+      });
+      fireEvent.change(screen.getByLabelText('Mot de passe'), {
+        target: { value: 'secret' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(
+        'Adresse e-mail ou mot de passe incorrect.',
+      );
+      expect(alert).not.toHaveTextContent('Invalid email or password');
     });
   });
 

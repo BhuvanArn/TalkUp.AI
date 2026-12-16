@@ -92,10 +92,15 @@ describe("AuthController", () => {
     it("should successfully register a new user", async () => {
       mockAuthService.register = jest.fn().mockResolvedValue(undefined);
 
-      const result = await controller.register(createUserDto);
+      const result = await controller.register(createUserDto, "fr");
 
       expect(result).toEqual({ message: "Verification email sent" });
-      expect(mockAuthService.register).toHaveBeenCalledWith(createUserDto);
+      expect(mockAuthService.register).toHaveBeenCalledWith(
+        createUserDto,
+        false,
+        undefined,
+        "fr",
+      );
       expect(mockAuthService.register).toHaveBeenCalledTimes(1);
     });
 
@@ -105,11 +110,16 @@ describe("AuthController", () => {
       );
       mockAuthService.register = jest.fn().mockRejectedValue(conflictError);
 
-      await expect(controller.register(createUserDto)).rejects.toThrow(
+      await expect(controller.register(createUserDto, "fr")).rejects.toThrow(
         conflictError,
       );
 
-      expect(mockAuthService.register).toHaveBeenCalledWith(createUserDto);
+      expect(mockAuthService.register).toHaveBeenCalledWith(
+        createUserDto,
+        false,
+        undefined,
+        "fr",
+      );
       expect(mockAuthService.register).toHaveBeenCalledTimes(1);
     });
 
@@ -117,11 +127,16 @@ describe("AuthController", () => {
       const serviceError = new Error("Database connection failed");
       mockAuthService.register = jest.fn().mockRejectedValue(serviceError);
 
-      await expect(controller.register(createUserDto)).rejects.toThrow(
+      await expect(controller.register(createUserDto, "fr")).rejects.toThrow(
         serviceError,
       );
 
-      expect(mockAuthService.register).toHaveBeenCalledWith(createUserDto);
+      expect(mockAuthService.register).toHaveBeenCalledWith(
+        createUserDto,
+        false,
+        undefined,
+        "fr",
+      );
     });
   });
 
@@ -191,15 +206,19 @@ describe("AuthController", () => {
     it("should resend OTP", async () => {
       mockAuthService.resendOtp = jest.fn().mockResolvedValue(undefined);
 
-      const result = await controller.resendOtp({
-        email: "testuser@example.com",
-        purpose: OtpPurpose.REGISTER,
-      });
+      const result = await controller.resendOtp(
+        {
+          email: "testuser@example.com",
+          purpose: OtpPurpose.REGISTER,
+        },
+        "fr",
+      );
 
       expect(result).toEqual({ message: "Verification email sent" });
       expect(mockAuthService.resendOtp).toHaveBeenCalledWith(
         "testuser@example.com",
         OtpPurpose.REGISTER,
+        "fr",
       );
     });
   });
@@ -443,9 +462,12 @@ describe("AuthController", () => {
         .mockResolvedValue(undefined);
       const dto: PasswordResetRequestDto = { email: "u@example.com" };
 
-      const result = await controller.passwordResetRequest(dto);
+      const result = await controller.passwordResetRequest(dto, "fr");
 
-      expect(mockAuthService.passwordResetRequest).toHaveBeenCalledWith(dto);
+      expect(mockAuthService.passwordResetRequest).toHaveBeenCalledWith(
+        dto,
+        "fr",
+      );
       expect(result).toEqual({
         message: "If the account exists, a password reset code will be sent",
       });

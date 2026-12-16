@@ -3,6 +3,7 @@ import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ApplicationTitle } from '@/components/molecules/application-title';
 import { InterviewDatePill } from '@/components/molecules/interview-date-pill';
 import { RoadmapScoreCard } from '@/components/molecules/roadmap-score-card';
+import { Tabs } from '@/components/molecules/tabs';
 import { RoadmapSourcesModal } from '@/components/organisms/roadmap-sources-modal';
 import { RoadmapTalkingPoints } from '@/components/organisms/roadmap-talking-points';
 import {
@@ -17,7 +18,7 @@ import {
 import { createAuthGuard } from '@/utils/auth.guards';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -368,12 +369,7 @@ const TABS = [
   labelKey: ParseKeys<'app'>;
 }[];
 
-/**
- * Two-view switcher implementing the full ARIA tabs pattern: a `tablist` of
- * `tab`s wired to their `tabpanel`s via `aria-controls`/`aria-labelledby`, with
- * roving tabindex + Left/Right/Home/End arrow-key navigation (only the active
- * tab is in the tab order; arrows move between them).
- */
+/** The two views of the roadmap, each in its own tab panel. */
 function RoadmapTabs({
   activeTab,
   onTabChange,
@@ -386,64 +382,17 @@ function RoadmapTabs({
   talkingPoints: ReactNode;
 }) {
   const { t } = useTranslation('app');
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const focusTab = (index: number) => {
-    const bounded = (index + TABS.length) % TABS.length;
-    onTabChange(TABS[bounded].key);
-    tabRefs.current[bounded]?.focus();
-  };
-
-  const onKeyDown = (event: React.KeyboardEvent, index: number) => {
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      focusTab(index + 1);
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      focusTab(index - 1);
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      focusTab(0);
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      focusTab(TABS.length - 1);
-    }
-  };
 
   return (
     <>
-      <div
-        role="tablist"
-        aria-label={t('roadmap.tabs.label')}
-        className="border-border flex shrink-0 gap-1 border-b"
-      >
-        {TABS.map((tab, index) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              ref={(node) => {
-                tabRefs.current[index] = node;
-              }}
-              type="button"
-              role="tab"
-              id={`roadmap-tab-${tab.key}`}
-              aria-selected={isActive}
-              aria-controls={`roadmap-panel-${tab.key}`}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => onTabChange(tab.key)}
-              onKeyDown={(event) => onKeyDown(event, index)}
-              className={`text-button-m cursor-pointer rounded-none border-b-[2.5px] px-5 py-3 transition-colors ${
-                isActive
-                  ? 'border-accent text-text'
-                  : 'text-text-weaker hover:text-text border-transparent'
-              }`}
-            >
-              {t(tab.labelKey)}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs
+        idPrefix="roadmap"
+        label={t('roadmap.tabs.label')}
+        tabs={TABS.map((tab) => ({ key: tab.key, label: t(tab.labelKey) }))}
+        activeKey={activeTab}
+        onChange={onTabChange}
+        className="shrink-0"
+      />
 
       <div
         role="tabpanel"
