@@ -18,7 +18,7 @@ import { formatPercent } from '@/utils/formatPercent';
 import { formatRelativeDate } from '@/utils/time';
 import { format, isSameYear, isValid } from 'date-fns';
 import type { ParseKeys } from 'i18next';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const COLUMNS: { key: SortKey; labelKey: ParseKeys<'app'> }[] = [
@@ -124,9 +124,33 @@ export const ApplicationsTable = ({
   // An empty value is an empty cell; screen readers still hear "None".
   const none = <span className="sr-only">{t('applications.table.none')}</span>;
 
+  // Once a date is set from the row's button, the button gives way to the
+  // date: the focus goes to the date in the same cell instead of the page.
+  const focusDateOf = useRef<string | null>(null);
+  useEffect(() => {
+    const id = focusDateOf.current;
+    if (!id) return;
+    const date = document.querySelector<HTMLElement>(
+      `[data-interview-date="${id}"]`,
+    );
+    if (!date) return;
+    focusDateOf.current = null;
+    date.focus();
+  });
+
   const interviewCell = (app: Application) => {
     const date = formatDate(app.interviewAt);
-    if (date) return date;
+    if (date)
+      return (
+        // Focusable by script only (no tab stop): the target above.
+        <span
+          tabIndex={-1}
+          data-interview-date={app.applicationId}
+          className="rounded-sm focus-ring"
+        >
+          {date}
+        </span>
+      );
     if (app.status === 'interview' || app.status === 'sent') {
       return (
         <AddInterviewDate
@@ -138,7 +162,10 @@ export const ApplicationsTable = ({
           // Only an Interview application really misses its date: always
           // shown there, revealed on hover for a sent one.
           revealOnHover={app.status === 'sent'}
-          onChange={(iso) => onInterviewAtChange(app.applicationId, iso)}
+          onChange={(iso) => {
+            focusDateOf.current = app.applicationId;
+            onInterviewAtChange(app.applicationId, iso);
+          }}
         />
       );
     }

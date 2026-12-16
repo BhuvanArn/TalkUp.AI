@@ -376,7 +376,7 @@ describe('CV analysis page (C3, three steps)', () => {
     fireEvent.change(
       screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
       {
-        target: { value: '2027-01-12' },
+        target: { value: '01/12/2027' },
       },
     );
     await consentAndStart();
@@ -394,7 +394,7 @@ describe('CV analysis page (C3, three steps)', () => {
     );
     expect(
       screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
-    ).toHaveValue('2027-01-12');
+    ).toHaveValue('01/12/2027');
     expect(screen.getByLabelText(/I consent to TalkUp/)).toBeChecked();
   });
 
@@ -642,6 +642,24 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('does not start while the interview date is refused, and focuses it', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    const date = screen.getByLabelText('Interview date (optional)', {
+      selector: 'input',
+    });
+    fireEvent.change(date, { target: { value: '02/31/2027' } });
+    await consentAndStart();
+    await act(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(date).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This date does not exist.',
+    );
+  });
+
   it('sends the interview date as the start of that local day', async () => {
     await renderPage();
     fillLink();
@@ -650,7 +668,7 @@ describe('CV analysis page (C3, three steps)', () => {
     fireEvent.change(
       screen.getByLabelText('Interview date (optional)', { selector: 'input' }),
       {
-        target: { value: '2027-01-12' },
+        target: { value: '01/12/2027' },
       },
     );
     await consentAndStart();

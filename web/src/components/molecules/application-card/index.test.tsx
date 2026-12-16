@@ -1,6 +1,6 @@
 import { changeLanguage } from '@/i18n';
 import type { Application } from '@/services/applications/types';
-import { isoToDateInput } from '@/utils/date-input';
+import { formatDay, isoToDateInput } from '@/utils/date-input';
 import { DndContext } from '@dnd-kit/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -145,44 +145,82 @@ describe('ApplicationCard', () => {
     await user.click(screen.getByLabelText('Application actions'));
     const input = screen.getByLabelText('Interview date');
 
-    for (const value of ['0002-08-01', '0020-08-01', '0202-08-01']) {
-      fireEvent.change(input, { target: { value } });
-      expect(input).toHaveValue(value);
-    }
+    // English order, one key at a time: 2, 20, 202 are never a year.
+    await user.clear(input);
+    await user.type(input, '0801202');
+    expect(input).toHaveValue('08/01/202');
     expect(onInterviewAtChange).not.toHaveBeenCalled();
 
-    fireEvent.change(input, { target: { value: '2027-08-01' } });
+    await user.type(input, '7');
     expect(onInterviewAtChange).toHaveBeenCalledOnce();
     expect(onInterviewAtChange).toHaveBeenCalledWith(
       'a1',
       new Date(2027, 7, 1).toISOString(),
     );
-    expect(input).toHaveAttribute('max', '9999-12-31');
   });
 
   it('shows the saved date again when the menu reopens after a half-typed year', async () => {
     const user = userEvent.setup();
+    const onInterviewAtChange = vi.fn();
     wrap(
       <ApplicationCard
         application={{ ...app, interviewAt: '2027-03-10T00:00:00.000Z' }}
         isPending={false}
         onStatusChange={noop}
         onDelete={noop}
-        onInterviewAtChange={noop}
+        onInterviewAtChange={onInterviewAtChange}
         onOpenTraining={noop}
       />,
     );
     const menuButton = screen.getByLabelText('Application actions');
     await user.click(menuButton);
-    fireEvent.change(screen.getByLabelText('Interview date'), {
-      target: { value: '0002-03-10' },
-    });
+    const input = screen.getByLabelText('Interview date');
+    await user.clear(input);
+    await user.type(input, '03/10/2');
     await user.click(menuButton);
     await user.click(menuButton);
 
     expect(screen.getByLabelText('Interview date')).toHaveValue(
-      isoToDateInput('2027-03-10T00:00:00.000Z'),
+      formatDay(isoToDateInput('2027-03-10T00:00:00.000Z'), 'mdy'),
     );
+    expect(onInterviewAtChange).not.toHaveBeenCalled();
+  });
+
+  it('picks the date in the calendar, and Escape closes the calendar but not the menu', async () => {
+    const user = userEvent.setup();
+    const onInterviewAtChange = vi.fn();
+    wrap(
+      <ApplicationCard
+        application={{ ...app, interviewAt: '2027-03-10T00:00:00.000Z' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={onInterviewAtChange}
+        onOpenTraining={noop}
+      />,
+    );
+    await user.click(screen.getByLabelText('Application actions'));
+    await user.click(
+      screen.getByRole('button', { name: /^Choose a date, currently/ }),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Calendar' }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /^Choose a date, currently/ }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Thursday, March 18th, 2027' }),
+    );
+    expect(onInterviewAtChange).toHaveBeenCalledWith(
+      'a1',
+      new Date(2027, 2, 18).toISOString(),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('requires a confirmation modal to delete', () => {

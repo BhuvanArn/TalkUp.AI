@@ -32,6 +32,8 @@ export interface UseCalendarEventModalReturn {
   formData: EventFormData;
   setFormData: React.Dispatch<React.SetStateAction<EventFormData>>;
   errorMessage: string | null;
+  /** Drops the form error, when a field error takes over. */
+  clearError: () => void;
   handleSubmit: () => Promise<void>;
   handleDelete: () => Promise<void>;
   handleInputChange: (
@@ -180,6 +182,7 @@ export const useCalendarEventModal = (): UseCalendarEventModalReturn => {
     formData,
     setFormData,
     errorMessage: errorKey ? t(errorKey) : null,
+    clearError: () => setErrorKey(null),
     handleSubmit,
     handleDelete,
     handleInputChange,

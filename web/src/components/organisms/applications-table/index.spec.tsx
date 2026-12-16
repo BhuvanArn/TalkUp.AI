@@ -115,19 +115,68 @@ describe('ApplicationsTable', () => {
     const row = (company: string) =>
       within(table().getByRole('row', { name: new RegExp(company) }));
     // Interview column: always shown. Sent: revealed on row hover or focus.
-    const interview = row('Alan').getByLabelText(
-      'Interview date not set: click to add it',
-    );
-    expect(interview.closest('label')).not.toHaveClass('opacity-0');
-    const sent = row('Qonto').getByLabelText('Add the interview date');
-    expect(sent.closest('label')).toHaveClass('opacity-0');
+    const interview = row('Alan').getByRole('button', {
+      name: 'Interview date not set: click to add it',
+    });
+    expect(interview).not.toHaveClass('opacity-0');
+    const sent = row('Qonto').getByRole('button', {
+      name: 'Add the interview date',
+    });
+    expect(sent).toHaveClass('opacity-0');
     expect(row('Mirakl').queryByLabelText(/interview date/i)).toBeNull();
 
-    fireEvent.change(interview, { target: { value: '2026-12-15' } });
+    // It opens the date panel, its typed field focused.
+    fireEvent.click(interview);
+    const field = screen.getByRole('textbox', {
+      name: 'Interview date not set: click to add it',
+    });
+    expect(field).toHaveFocus();
+    fireEvent.change(field, { target: { value: '12152026' } });
     expect(onInterviewAtChange).toHaveBeenCalledWith(
       '2',
       new Date(2026, 11, 15).toISOString(),
     );
+  });
+
+  it('moves the focus to the date that replaces the button once it is saved', () => {
+    const props = {
+      sortKey: 'company' as const,
+      sortDir: 'asc' as const,
+      onSortChange: vi.fn(),
+      onOpenTraining: vi.fn(),
+      onInterviewAtChange: vi.fn(),
+    };
+    const alan = app({
+      applicationId: '2',
+      companyName: 'Alan',
+      status: 'interview',
+    });
+    const { rerender } = render(
+      <ApplicationsTable applications={[alan]} {...props} />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Interview date not set: click to add it',
+      }),
+    );
+    fireEvent.change(
+      screen.getByRole('textbox', {
+        name: 'Interview date not set: click to add it',
+      }),
+      { target: { value: '01122027' } },
+    );
+    expect(props.onInterviewAtChange).toHaveBeenCalledOnce();
+
+    // The optimistic update lands: the row now shows the date.
+    rerender(
+      <ApplicationsTable
+        applications={[
+          { ...alan, interviewAt: new Date(2027, 0, 12).toISOString() },
+        ]}
+        {...props}
+      />,
+    );
+    expect(document.activeElement).toHaveTextContent('12 Jan 2027');
   });
 
   it('shows a custom name first and the company in the role cell', () => {

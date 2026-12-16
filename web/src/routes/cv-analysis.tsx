@@ -118,6 +118,10 @@ export function CVAnalysisPage() {
   const [cvError, setCvError] = useState(false);
   const [deadline, setDeadline] = useState<Date | null>(null);
   const [consent, setConsent] = useState(false);
+  // False while the interview date field holds a refused date (31/02): it
+  // is shown with its error, and the analysis must not start with the
+  // previous date.
+  const [dateValid, setDateValid] = useState(true);
   const [saveCv, setSaveCv] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [startError, setStartError] = useState<StartError | null>(null);
@@ -142,7 +146,7 @@ export function CVAnalysisPage() {
   const valid: Record<AnalysisStep, boolean> = {
     offer: offerValid && !offerError,
     cv: cvValid && !cvError,
-    date: consent,
+    date: consent && dateValid,
   };
   const done = new Set(
     ANALYSIS_STEPS.filter((s) => s !== step && visited.has(s) && valid[s]),
@@ -188,6 +192,14 @@ export function CVAnalysisPage() {
     : null;
 
   const handleStartAnalysis = async () => {
+    if (!dateValid) {
+      setStep('date');
+      // Wait for the date step to render if Start was pressed elsewhere.
+      requestAnimationFrame(() =>
+        document.getElementById('cv-interview-date')?.focus(),
+      );
+      return;
+    }
     if (!offerValid || !cvValid || !consent) return;
     const newCv = cvChoice === 'new' ? cvFile : null;
     setStartError(null);
@@ -574,7 +586,11 @@ export function CVAnalysisPage() {
 
           {step === 'date' && (
             <>
-              <InterviewDateField value={deadline} onChange={setDeadline} />
+              <InterviewDateField
+                value={deadline}
+                onChange={setDeadline}
+                onValidityChange={setDateValid}
+              />
 
               <div className="mt-6 flex flex-col gap-4">
                 {cvChoice === 'new' && cvFile && (

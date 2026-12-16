@@ -1,14 +1,10 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { DatePickerPanel } from '@/components/molecules/date-field';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useUpdateApplicationInterviewAt } from '@/services/applications/hooks';
-import {
-  MAX_DATE_INPUT,
-  dateInputToIso,
-  isCompleteDateInput,
-  isoToDateInput,
-} from '@/utils/date-input';
+import { dateInputToIso, isoToDateInput } from '@/utils/date-input';
 import { format } from 'date-fns';
-import { useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const PlusIcon = iconMap.plus;
@@ -28,10 +24,10 @@ const MS_PER_DAY = 86_400_000;
  * - unset: dashed "Add interview date" with a leading + icon.
  * - set: date + countdown + suggested pace (all computed client-side).
  *
- * Either way the whole pill is a `<label>` over a full-bleed, transparent date
- * input, so a click anywhere opens the native picker — to SET a date when unset
- * or to EDIT it when already set (the input is seeded with the current date).
- * Writes `interview_at` via the existing mutation.
+ * Either way the whole pill is a button that opens the date panel (a typed
+ * field above a calendar, see DateField) on the current date, to SET a date
+ * when unset or to EDIT it. Writes `interview_at` via the existing mutation,
+ * once per complete day: never per digit typed.
  */
 export const InterviewDatePill = ({
   applicationId,
@@ -40,20 +36,11 @@ export const InterviewDatePill = ({
 }: InterviewDatePillProps) => {
   const { t } = useTranslation('app');
   const { dateFnsLocale } = useLocale();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const nameId = useId();
+  const contentId = useId();
   const updateInterviewAt = useUpdateApplicationInterviewAt();
-
-  // `showPicker()` must run INSIDE the click gesture — never from a ref/effect,
-  // where the browser rejects it ("requires a user gesture"). Best-effort: on
-  // browsers without it, clicking the input still opens the picker, and we
-  // swallow a stale-gesture error defensively.
-  const openPicker = () => {
-    try {
-      inputRef.current?.showPicker?.();
-    } catch {
-      // Native input is focused anyway, so the user can still open the picker.
-    }
-  };
 
   const pillClass = interviewAt
     ? 'bg-accent-weak text-accent-hover border-transparent hover:border-accent'
@@ -100,30 +87,46 @@ export const InterviewDatePill = ({
   }
 
   return (
-    <label
-      onClick={openPicker}
-      className={`relative flex cursor-pointer flex-wrap items-center gap-2 rounded-full border px-4 py-2 transition-colors ${pillClass}`}
-    >
-      {content}
-      <input
-        ref={inputRef}
-        type="date"
-        max={MAX_DATE_INPUT}
-        aria-label={t('applications.card.interviewDate')}
-        // Seed with the current value so editing opens on the set date; keyed so
-        // a fresh value from a successful write re-seeds the input.
-        defaultValue={interviewAt ? isoToDateInput(interviewAt) : undefined}
-        key={interviewAt ?? 'unset'}
-        className="absolute inset-0 cursor-pointer opacity-0"
-        onChange={(event) => {
-          if (!isCompleteDateInput(event.target.value)) return;
-          updateInterviewAt.mutate({
-            applicationId,
-            interviewAt: dateInputToIso(event.target.value),
-          });
-        }}
-      />
-    </label>
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        // Set: named « Interview date » then what it shows, as the native
+        // input was; unset, « Add interview date » already says it.
+        aria-labelledby={interviewAt ? `${nameId} ${contentId}` : undefined}
+        onClick={() => setOpen((was) => !was)}
+        className={`relative flex cursor-pointer flex-wrap items-center gap-2 rounded-full border px-4 py-2 text-left transition-colors focus-ring ${pillClass}`}
+      >
+        {interviewAt && (
+          <span id={nameId} className="sr-only">
+            {t('applications.card.interviewDate')}
+          </span>
+        )}
+        <span id={contentId} className="contents">
+          {content}
+        </span>
+      </button>
+      {open && (
+        <DatePickerPanel
+          anchorRef={buttonRef}
+          label={t('applications.card.interviewDate')}
+          value={isoToDateInput(interviewAt)}
+          onChange={(day) => {
+            if (!day) return;
+            updateInterviewAt.mutate({
+              applicationId,
+              interviewAt: dateInputToIso(day),
+            });
+          }}
+          onClose={(returnFocus) => {
+            setOpen(false);
+            if (returnFocus) buttonRef.current?.focus();
+          }}
+        />
+      )}
+    </>
   );
 };
 

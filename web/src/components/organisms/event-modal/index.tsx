@@ -1,13 +1,12 @@
-import { BaseInput } from '@/components/atoms/base-input';
 import { Button } from '@/components/atoms/button';
 import ConfirmationModal from '@/components/atoms/confirmation-modal';
 import { Icon } from '@/components/atoms/icon';
 import IconAction from '@/components/atoms/icon-action';
 import { TextArea } from '@/components/atoms/text-area';
 import { TimeComboBox } from '@/components/atoms/time-combobox';
+import { DateField } from '@/components/molecules/date-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { useCalendarEventModal } from '@/hooks/calendar/useCalendarEventModal';
-import { MAX_DATE_INPUT } from '@/utils/date-input';
 import { EVENT_COLORS, EventColorName } from '@/utils/eventColors';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,10 +31,33 @@ const CalendarModal = () => {
     errorMessage,
     handleSubmit,
     handleDelete,
+    clearError,
   } = useCalendarEventModal();
 
   const { title, description, color, startDate, startTime, endDate, endTime } =
     formData;
+
+  // Date fields holding a refused date (31/02): shown with their error, never
+  // reported, so the form still has the previous day. Submit must not send it.
+  const [invalidDates, setInvalidDates] = useState({
+    start: false,
+    end: false,
+  });
+  // A refused date takes over from an older form error (« end before start »):
+  // only the field's own error stays, already before the submit.
+  const setDateValidity = (key: 'start' | 'end', valid: boolean) => {
+    setInvalidDates((prev) => ({ ...prev, [key]: !valid }));
+    if (!valid) clearError();
+  };
+  const submit = () => {
+    const invalid = (['start', 'end'] as const).find((k) => invalidDates[k]);
+    if (invalid) {
+      clearError();
+      document.getElementById(`event-modal-${invalid}-date`)?.focus();
+      return;
+    }
+    void handleSubmit();
+  };
 
   const handleChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -112,22 +134,24 @@ const CalendarModal = () => {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
+            {/* Rows shared by both columns (subgrid): an error under one date
+                does not push its time below the other one. */}
+            <div className="grid grid-cols-2 gap-x-4">
+              <div className="row-span-3 grid grid-rows-subgrid gap-y-0">
                 <label
                   className="text-label-m text-idle"
                   htmlFor="event-modal-start-date"
                 >
                   {t('agenda.eventModal.start')}
                 </label>
-                <div className="flex flex-col gap-2">
-                  <BaseInput
-                    id="event-modal-start-date"
-                    type="date"
-                    max={MAX_DATE_INPUT}
-                    value={startDate}
-                    onChange={(e) => handleChange('startDate', e.target.value)}
-                  />
+                <DateField
+                  id="event-modal-start-date"
+                  size="md"
+                  value={startDate}
+                  onChange={(day) => handleChange('startDate', day)}
+                  onValidityChange={(valid) => setDateValidity('start', valid)}
+                />
+                <div className="pt-2">
                   <TimeComboBox
                     value={startTime}
                     onChange={(e) => handleChange('startTime', e)}
@@ -135,21 +159,21 @@ const CalendarModal = () => {
                   />
                 </div>
               </div>
-              <div>
+              <div className="row-span-3 grid grid-rows-subgrid gap-y-0">
                 <label
                   className="text-label-m text-idle"
                   htmlFor="event-modal-end-date"
                 >
                   {t('agenda.eventModal.end')}
                 </label>
-                <div className="flex flex-col gap-2">
-                  <BaseInput
-                    id="event-modal-end-date"
-                    type="date"
-                    max={MAX_DATE_INPUT}
-                    value={endDate}
-                    onChange={(e) => handleChange('endDate', e.target.value)}
-                  />
+                <DateField
+                  id="event-modal-end-date"
+                  size="md"
+                  value={endDate}
+                  onChange={(day) => handleChange('endDate', day)}
+                  onValidityChange={(valid) => setDateValidity('end', valid)}
+                />
+                <div className="pt-2">
                   <TimeComboBox
                     value={endTime}
                     onChange={(e) => handleChange('endTime', e)}
@@ -202,11 +226,7 @@ const CalendarModal = () => {
             <Button color="sidebar" onClick={closeModal}>
               {t('common:actions.cancel')}
             </Button>
-            <Button
-              color="accent"
-              onClick={handleSubmit}
-              disabled={!title.trim()}
-            >
+            <Button color="accent" onClick={submit} disabled={!title.trim()}>
               {modalEventToEdit
                 ? t('agenda.eventModal.update')
                 : t('agenda.eventModal.create')}

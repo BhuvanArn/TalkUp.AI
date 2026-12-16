@@ -62,5 +62,22 @@
     "save": "Save changes",
     "saved": "Saved",
     "reset": "Reset"
+  },
+  "dateField": {
+    "parts": {
+      "day": "DD",
+      "month": "MM",
+      "year": "YYYY"
+    },
+    "format": "Format: {{format}}",
+    "openCalendar": "Choose a date in the calendar",
+    "openCalendarWithDate": "Choose a date, currently {{date}}",
+    "calendar": "Calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "errors": {
+      "year": "Enter a year between {{min}} and {{max}}.",
+      "invalid": "This date does not exist. Check the day and the month."
+    }
   }
 }
