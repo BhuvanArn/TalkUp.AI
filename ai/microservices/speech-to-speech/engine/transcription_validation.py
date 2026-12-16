@@ -49,11 +49,24 @@ _WHISPER_PROMPT_ECHO = (
 _PROMPT_ECHO_MIN_WORDS = 3
 
 
+def _fold_apostrophes(text: str) -> str:
+	return (
+		text.replace("\u2019", "'")
+		.replace("\u2018", "'")
+		.replace("\u02bc", "'")
+	)
+
+
 def normalize_for_match(text: str) -> str:
+	text = _fold_apostrophes(text)
 	decomposed = unicodedata.normalize("NFKD", text).lower().strip()
 	stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
 	cleaned = re.sub(r"[^a-z0-9'\- .]", "", stripped)
 	return cleaned.strip(" .")
+
+
+_PROMPT_ECHO_NORMALIZED = normalize_for_match(_WHISPER_PROMPT_ECHO)
+_PROMPT_ECHO_PREFIX = _PROMPT_ECHO_NORMALIZED.split()[:_PROMPT_ECHO_MIN_WORDS]
 
 
 def contains_hallucination_pattern(text: str) -> bool:
@@ -71,31 +84,14 @@ def contains_hallucination_pattern(text: str) -> bool:
 	return any(sub in cleaned for sub in _HALLUCINATION_SUBSTRINGS)
 
 
-def _fold_apostrophes(text: str) -> str:
-	return (
-		text.replace("\u2019", "'")
-		.replace("\u2018", "'")
-		.replace("\u02bc", "'")
-	)
-
-
 def is_prompt_echo(text: str) -> bool:
-	"""True when Whisper is echoing its old initial prompt.
-
-	The utterance must be that sentence, contain it, start with its opening,
-	or be a multi-word fragment of it. An answer that only mentions
-	« entretien » or « embauche » does not match.
-	"""
-	cleaned = normalize_for_match(_fold_apostrophes(text))
-	prompt = normalize_for_match(_WHISPER_PROMPT_ECHO)
-	if not cleaned or not prompt:
+	"""True quand Whisper recopie son ancien initial_prompt (phrase entière ou début)."""
+	cleaned = normalize_for_match(text)
+	if not cleaned:
 		return False
-	if prompt in cleaned:
+	if _PROMPT_ECHO_NORMALIZED in cleaned:
 		return True
-	prefix = " ".join(prompt.split()[:_PROMPT_ECHO_MIN_WORDS])
-	if cleaned.startswith(prefix):
-		return True
-	return cleaned in prompt and len(cleaned.split()) >= _PROMPT_ECHO_MIN_WORDS
+	return cleaned.split()[:_PROMPT_ECHO_MIN_WORDS] == _PROMPT_ECHO_PREFIX
 
 
 def is_obvious_hallucination(text: str) -> bool:

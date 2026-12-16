@@ -64,6 +64,11 @@ class TestValidateTranscription:
 		assert valid
 		assert reason == ""
 
+	def test_accepts_answer_that_is_a_mid_prompt_fragment(self) -> None:
+		valid, reason = validate_transcription("Un entretien d'embauche professionnel.")
+		assert valid
+		assert reason == ""
+
 
 class TestShouldDropSegment:
 	def test_drops_subtitle_segment_even_when_confident(self) -> None:
