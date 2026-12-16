@@ -305,23 +305,6 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     });
   });
 
-  it('reads the marks of a roadmap cached before they existed as false', async () => {
-    vi.mocked(useRoadmap).mockReturnValue({
-      data: {
-        ...roadmap,
-        talking_points: [{ mission: 'Old point', angle: 'Cached.' }],
-      },
-      isLoading: false,
-      isError: false,
-    } as unknown as ReturnType<typeof useRoadmap>);
-
-    renderWithProviders(<RouterProvider router={router} />);
-    expect(
-      await screen.findByRole('button', { name: /got it/i }),
-    ).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByText('Old point')).toBeInTheDocument();
-  });
-
   it('opens Tali with the question about the point written', async () => {
     vi.mocked(useRoadmap).mockReturnValue({
       data: withPoints,

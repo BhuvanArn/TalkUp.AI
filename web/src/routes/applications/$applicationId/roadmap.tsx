@@ -196,12 +196,8 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const isEmpty = roadmap.topics.length === 0 && !roadmap.summary;
   const hasOfferButEmpty = isEmpty && Boolean(application?.offerDetails);
   // `?? []` guards roadmaps cached before talking_points existed (field absent
-  // on the wire). The marks default to false for the same reason.
-  const talkingPoints = (roadmap.talking_points ?? []).map((point) => ({
-    ...point,
-    understood: point.understood ?? false,
-    hidden: point.hidden ?? false,
-  }));
+  // on the wire). The server gives the marks their default.
+  const talkingPoints = roadmap.talking_points ?? [];
 
   // "Prepare with Tali": opens Tali with the question written, ready to send.
   // Text already waiting in Tali's field is kept, above the question.

@@ -1,3 +1,4 @@
+import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
 import type {
@@ -23,14 +24,20 @@ interface RoadmapTalkingPointsProps {
   saveFailed?: boolean;
 }
 
-/** "Got it", "Hide" and "Show again": small outlined buttons, 32 px high. */
-const ACTION =
-  'focus-ring inline-flex h-8 cursor-pointer items-center gap-2 rounded-button border px-3 text-button-s transition-colors';
+/**
+ * "Got it", "Hide" and "Show again": the Button atom, 32 px, outlined with the
+ * 1 px border of the page's other quiet buttons (Sources).
+ */
 const ACTION_IDLE =
-  'border-border-strong bg-background text-text-weak hover:border-accent hover:text-accent';
-const ACTION_ON = 'border-success-weak bg-success-weaker text-success-active';
+  'border border-border-strong bg-background text-text-weak hover:border-accent hover:text-accent hover:bg-background';
+const ACTION_ON =
+  'border border-success-weak bg-success-weaker text-success-active hover:border-success-weak hover:bg-success-weaker hover:text-success-active';
 
-/** "See more", "Show hidden": text links in the accent, 24 px high at least. */
+/**
+ * "See more", "Show hidden", "Prepare with Tali": text links in the accent,
+ * 24 px high at least. Not the Button atom: its sizes pad the label, and these
+ * sit flush with the text like links.
+ */
 const LINK =
   'focus-ring inline-flex min-h-6 cursor-pointer items-center gap-2 rounded-button text-accent-hover dark:text-accent';
 
@@ -253,20 +260,24 @@ function TalkingPointCard({
 
       <div className="mt-2 flex flex-wrap gap-2">
         {point.hidden ? (
-          <button
-            type="button"
-            className={`${ACTION} ${ACTION_IDLE}`}
+          <Button
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            className={ACTION_IDLE}
             aria-describedby={titleId}
             onClick={() => onChange({ mission: point.mission, hidden: false })}
           >
             <ShowIcon size={16} aria-hidden="true" />
             {t('roadmap.talkingPoints.showAgain')}
-          </button>
+          </Button>
         ) : (
           <>
-            <button
-              type="button"
-              className={`${ACTION} ${point.understood ? ACTION_ON : ACTION_IDLE}`}
+            <Button
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              className={point.understood ? ACTION_ON : ACTION_IDLE}
               aria-pressed={point.understood}
               aria-describedby={titleId}
               onClick={() =>
@@ -278,16 +289,18 @@ function TalkingPointCard({
             >
               <UnderstoodIcon size={14} aria-hidden="true" />
               {t('roadmap.talkingPoints.understood')}
-            </button>
-            <button
-              type="button"
-              className={`${ACTION} ${ACTION_IDLE}`}
+            </Button>
+            <Button
+              size="sm"
+              variant="outlined"
+              color="neutral"
+              className={ACTION_IDLE}
               aria-describedby={titleId}
               onClick={() => onChange({ mission: point.mission, hidden: true })}
             >
               <HideIcon size={16} aria-hidden="true" />
               {t('roadmap.talkingPoints.hide')}
-            </button>
+            </Button>
           </>
         )}
       </div>
