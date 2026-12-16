@@ -32,13 +32,19 @@ export const EmptyState = ({
   description,
   actionLabel,
   onAction,
+  action,
+  headingLevel = 2,
 }: EmptyStateProps) => {
+  const Heading = `h${headingLevel}` as const;
+
   return (
     <div className="flex flex-col items-center justify-center h-full py-16 px-4">
       <div className="bg-neutral-weaker rounded-full p-6 mb-6">
         <Icon icon={icon} className="w-12 h-12 text-text-weaker" />
       </div>
-      <h2 className="text-h2 text-text-idle font-semibold mb-2">{title}</h2>
+      <Heading className="text-h2 text-text-idle font-semibold mb-2 text-center">
+        {title}
+      </Heading>
       <p className="text-body-m text-text-weaker mb-6 text-center max-w-md">
         {description}
       </p>
@@ -48,6 +54,7 @@ export const EmptyState = ({
           {actionLabel}
         </Button>
       )}
+      {action}
     </div>
   );
 };

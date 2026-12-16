@@ -1,4 +1,5 @@
-import { MatchGauge, STRONG_MATCH_SCORE } from '@/components/atoms/match-gauge';
+import { MatchGauge } from '@/components/atoms/match-gauge';
+import { GOOD_SCORE } from '@/config/score';
 import { useDismiss } from '@/hooks/ui/useDismiss';
 import type { ParseKeys } from 'i18next';
 import { useId, useRef, useState } from 'react';
@@ -17,7 +18,7 @@ type LabelKey = Band | 'loading';
  * 50 as weak. Only "strong" is tinted: green means success. */
 export const scoreBand = (score: number): Band => {
   const rounded = Math.round(score);
-  if (rounded >= STRONG_MATCH_SCORE) return 'strong';
+  if (rounded >= GOOD_SCORE) return 'strong';
   return rounded >= 50 ? 'partial' : 'weak';
 };
 

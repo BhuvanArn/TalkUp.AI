@@ -1,27 +1,18 @@
+import { SimulationAnalytics } from '@/components/organisms/simulation-analytics';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { createFileRoute } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/applications/$applicationId/analytics')({
   beforeLoad: createAuthGuard('/applications/$applicationId/analytics'),
   component: ApplicationAnalytics,
 });
 
-/**
- * Application-specific analytics page
- *
- * Shows analytics and performance metrics for this specific job application.
- */
+/** Analytics of one job application: its simulations and their analysis. */
 function ApplicationAnalytics() {
-  const { t } = useTranslation('app');
-
+  const { applicationId } = Route.useParams();
+  // The router keeps the component when only the id changes: the key resets
+  // the chosen simulation.
   return (
-    <div className="p-6">
-      <div className="mb-6">
-        <h2 className="text-h4 text-idle">
-          {t('applications.analyticsTitle')}
-        </h2>
-      </div>
-    </div>
+    <SimulationAnalytics key={applicationId} applicationId={applicationId} />
   );
 }

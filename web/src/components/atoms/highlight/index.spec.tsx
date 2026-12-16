@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { Highlight } from './index';
+import { splitMatches } from './split-matches';
 
 const marks = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('mark')).map((m) => m.textContent);
@@ -27,5 +28,42 @@ describe('Highlight', () => {
     );
     expect(marks(container)).toEqual(['Dével']);
     expect(container.textContent).toBe('Développeur backend');
+  });
+
+  it('marks several terms, preferring the longest expression', () => {
+    const { container } = render(
+      <Highlight
+        text="Du coup, j’avoue."
+        terms={['coup', 'du coup', "j'avoue"]}
+      />,
+    );
+    expect(marks(container)).toEqual(['Du coup', 'j’avoue']);
+    expect(container.textContent).toBe('Du coup, j’avoue.');
+  });
+
+  it('marks whole words only when asked', () => {
+    const text = 'Bonjour. Euh, bon, voilà.';
+    const { container } = render(
+      <Highlight text={text} terms={['bon', 'euh']} wholeWords />,
+    );
+    expect(marks(container)).toEqual(['Euh', 'bon']);
+    expect(container.textContent).toBe(text);
+  });
+
+  it('keeps its place after a letter whose lower case is longer', () => {
+    const { container } = render(
+      <Highlight text="İstanbul, euh, İzmir" terms={['euh']} wholeWords />,
+    );
+    expect(marks(container)).toEqual(['euh']);
+    expect(container.textContent).toBe('İstanbul, euh, İzmir');
+  });
+
+  it('reports only the terms that matched', () => {
+    expect(
+      splitMatches('Bonjour, Euh.', ['bon', 'euh'], { wholeWords: true }).found,
+    ).toEqual(['euh']);
+    expect(splitMatches('Oui.', []).parts).toEqual([
+      { text: 'Oui.', match: false },
+    ]);
   });
 });
