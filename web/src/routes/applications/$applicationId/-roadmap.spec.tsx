@@ -132,7 +132,7 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     } as unknown as ReturnType<typeof useRegenerateRoadmap>);
     vi.mocked(useUpdateTalkingPoint).mockReturnValue({
       mutate: mockUpdateTalkingPoint,
-      isError: false,
+      saveFailed: false,
     } as unknown as ReturnType<typeof useUpdateTalkingPoint>);
     useTaliStore.setState({ isOpen: false, draft: '' });
 
@@ -253,6 +253,21 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/analyze an offer first/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the roadmap on screen when a reload fails', async () => {
+    vi.mocked(useRoadmap).mockReturnValue({
+      data: withPoints,
+      isLoading: false,
+      isError: true,
+    } as unknown as ReturnType<typeof useRoadmap>);
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(
+      await screen.findByText('Own the deployment pipeline'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /retry/i }),
     ).not.toBeInTheDocument();
   });
 

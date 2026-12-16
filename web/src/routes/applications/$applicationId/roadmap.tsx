@@ -77,7 +77,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const application = applications?.find(
     (item) => item.applicationId === applicationId,
   );
-  const { data: roadmap, isLoading, isError } = useRoadmap(applicationId);
+  const { data: roadmap, isLoading } = useRoadmap(applicationId);
   // Only offered when the generation failed or came back empty: a roadmap
   // that worked is not rebuilt from the page (backlog R2).
   const regenerate = useRegenerateRoadmap(applicationId);
@@ -169,7 +169,9 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     );
   }
 
-  if (isError || !roadmap) {
+  // A roadmap already on screen stays when a reload fails (after a talking
+  // point could not be saved, say): its Retry would rebuild it with the LLM.
+  if (!roadmap) {
     return (
       <RoadmapShell header={title}>
         <div className="border-border flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
@@ -322,7 +324,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
               points={talkingPoints}
               onChange={(change) => updateTalkingPoint.mutate(change)}
               onAskTali={askTali}
-              saveFailed={updateTalkingPoint.isError}
+              saveFailed={updateTalkingPoint.saveFailed}
             />
           </div>
         )}

@@ -189,6 +189,46 @@ describe('roadmap hooks', () => {
       await waitFor(() => expect(mockedAxios.patch).toHaveBeenCalledTimes(2));
     });
 
+    it('waits for a queued change instead of reloading, and says it failed', async () => {
+      queryClient.setQueryData(['roadmap', 'app-1'], withPoints);
+      const calls: {
+        resolve: (value: unknown) => void;
+        reject: (error: unknown) => void;
+      }[] = [];
+      mockedAxios.patch.mockImplementation(
+        () => new Promise((resolve, reject) => calls.push({ resolve, reject })),
+      );
+      const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+      const { result } = renderHook(() => useUpdateTalkingPoint('app-1'), {
+        wrapper,
+      });
+
+      act(() => {
+        result.current.mutate({ mission: 'Pipeline', understood: true });
+        result.current.mutate({ mission: 'On-call', hidden: true });
+      });
+      await waitFor(() => expect(calls).toHaveLength(1));
+      await act(async () => calls[0].reject(new Error('down')));
+
+      // The second change still shows, and the failure is told.
+      expect(invalidate).not.toHaveBeenCalled();
+      expect(cached()?.[1].hidden).toBe(true);
+      await waitFor(() => expect(result.current.saveFailed).toBe(true));
+
+      await waitFor(() => expect(calls).toHaveLength(2));
+      const saved = {
+        ...withPoints,
+        talking_points: [
+          withPoints.talking_points[0],
+          { ...withPoints.talking_points[1], hidden: true },
+        ],
+      };
+      await act(async () => calls[1].resolve({ data: saved }));
+      await waitFor(() => expect(cached()).toEqual(saved.talking_points));
+      // The first change's failure stays told until the next change.
+      expect(result.current.saveFailed).toBe(true);
+    });
+
     it('reloads the roadmap when the change fails', async () => {
       queryClient.setQueryData(['roadmap', 'app-1'], withPoints);
       mockedAxios.patch.mockRejectedValue(new Error('down'));
@@ -199,7 +239,7 @@ describe('roadmap hooks', () => {
       });
 
       act(() => result.current.mutate({ mission: 'Pipeline', hidden: true }));
-      await waitFor(() => expect(result.current.isError).toBe(true));
+      await waitFor(() => expect(result.current.saveFailed).toBe(true));
       expect(invalidate).toHaveBeenCalledWith({
         queryKey: ['roadmap', 'app-1'],
       });

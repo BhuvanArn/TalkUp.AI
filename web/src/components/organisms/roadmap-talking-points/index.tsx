@@ -64,19 +64,23 @@ export const RoadmapTalkingPoints = ({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // "Hide" and "Show again" take the card, and the focus with it, out of its
-  // list: the focus then goes to "Show hidden", or to the heading when that
-  // link is gone (the last hidden point shown again).
-  const [refocus, setRefocus] = useState(0);
+  // list: once the list has changed (the page updates it a moment later), the
+  // focus goes to "Show hidden", wherever it now is, or to the heading when
+  // that link is gone (the last hidden point shown again).
+  const hiddenCount = points.filter((point) => point.hidden).length;
+  const refocusFrom = useRef<number | null>(null);
   useEffect(() => {
-    if (!refocus) return;
+    if (refocusFrom.current === null || refocusFrom.current === hiddenCount)
+      return;
+    refocusFrom.current = null;
     (toggleRef.current ?? headingRef.current)?.focus();
-  }, [refocus]);
+  }, [hiddenCount]);
 
   if (points.length === 0) return null;
 
   const change = (next: TalkingPointChange) => {
+    if (next.hidden !== undefined) refocusFrom.current = hiddenCount;
     onChange(next);
-    if (next.hidden !== undefined) setRefocus((n) => n + 1);
   };
 
   const visible = points.filter((point) => !point.hidden);

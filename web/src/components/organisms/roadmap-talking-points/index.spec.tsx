@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { RoadmapTalkingPoint } from '@/services/applications/types';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RoadmapTalkingPoints } from './index';
@@ -114,7 +116,7 @@ describe('RoadmapTalkingPoints', () => {
     });
   });
 
-  it('hides a point and moves the focus to "Show hidden"', () => {
+  it('hides a point', () => {
     const { onChange } = setup();
 
     fireEvent.click(
@@ -126,9 +128,79 @@ describe('RoadmapTalkingPoints', () => {
       mission: 'Mentor two junior engineers',
       hidden: true,
     });
-    expect(
-      screen.getByRole('button', { name: /show hidden \(1\)/i }),
-    ).toHaveFocus();
+  });
+
+  describe('focus after the list changes, as the page updates it later', () => {
+    // Like the page: the change lands a moment after the click.
+    const Page = ({ initial }: { initial: RoadmapTalkingPoint[] }) => {
+      const [list, setList] = useState(initial);
+      return (
+        <RoadmapTalkingPoints
+          points={list}
+          onAskTali={vi.fn()}
+          onChange={(change) =>
+            setTimeout(() =>
+              setList((current) =>
+                current.map((point) =>
+                  point.mission === change.mission
+                    ? { ...point, hidden: change.hidden ?? point.hidden }
+                    : point,
+                ),
+              ),
+            )
+          }
+        />
+      );
+    };
+    const settle = () =>
+      act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    it('goes to "Show hidden" after the first hide', async () => {
+      render(
+        <Page initial={points.map((point) => ({ ...point, hidden: false }))} />,
+      );
+      fireEvent.click(
+        within(card('Mentor two junior engineers')).getByRole('button', {
+          name: 'Hide',
+        }),
+      );
+      await settle();
+      expect(
+        screen.getByRole('button', { name: 'Show hidden (1)' }),
+      ).toHaveFocus();
+    });
+
+    it('goes to the heading when the last hidden point comes back', async () => {
+      render(<Page initial={points} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Show hidden (1)' }));
+      fireEvent.click(
+        within(card('Run the on-call rotation')).getByRole('button', {
+          name: 'Show again',
+        }),
+      );
+      await settle();
+      expect(
+        screen.getByRole('heading', { name: 'Talking points' }),
+      ).toHaveFocus();
+    });
+
+    it('goes to "Show hidden" when the last visible point is hidden', async () => {
+      render(
+        <Page
+          initial={points.map((point, i) => ({ ...point, hidden: i > 0 }))}
+        />,
+      );
+      fireEvent.click(
+        within(card('Own the component library')).getByRole('button', {
+          name: 'Hide',
+        }),
+      );
+      await settle();
+      expect(screen.getByText('You hid all 3 points.')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Show hidden (3)' }),
+      ).toHaveFocus();
+    });
   });
 
   it('lists the hidden points under "Show hidden", with "Show again"', () => {

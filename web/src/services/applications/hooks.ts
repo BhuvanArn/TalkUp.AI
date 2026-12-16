@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import {
   createApplication,
@@ -226,12 +227,16 @@ export const useUpdateTalkingPoint = (applicationId: string) => {
   const queryClient = useQueryClient();
   const queryKey = ['roadmap', applicationId];
   const mutationKey = ['talking-point', applicationId];
-  return useMutation({
+  // Set by any failed change, not only the last one (the mutation's own
+  // `isError` follows the last call only); cleared by the next change.
+  const [saveFailed, setSaveFailed] = useState(false);
+  const mutation = useMutation({
     mutationKey,
     scope: { id: `talking-points-${applicationId}` },
     mutationFn: (change: TalkingPointChange) =>
       updateTalkingPoint(applicationId, change),
     onMutate: async (change) => {
+      setSaveFailed(false);
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Roadmap>(queryKey);
       if (previous) {
@@ -250,7 +255,12 @@ export const useUpdateTalkingPoint = (applicationId: string) => {
       }
     },
     onError: () => {
-      queryClient.invalidateQueries({ queryKey });
+      setSaveFailed(true);
+      // A later change still queued answers with what the server saved; a
+      // reload now would only undo it on screen in the meantime.
+      if (queryClient.isMutating({ mutationKey }) === 1) {
+        queryClient.invalidateQueries({ queryKey });
+      }
     },
     onSuccess: (roadmap) => {
       // A later change still queued already shows on the cards: the answer to
@@ -260,6 +270,7 @@ export const useUpdateTalkingPoint = (applicationId: string) => {
       }
     },
   });
+  return { ...mutation, saveFailed };
 };
 
 /**
