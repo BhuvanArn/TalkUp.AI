@@ -35,6 +35,7 @@ import { organization_invite } from "@entities/organizationInvite.entity";
 import { OrganizationInviteStatus } from "@common/enums/OrganizationInviteStatus";
 
 import { OtpGeneratedEvent } from "./events/otp-generated.event";
+import type { Language } from "@common/i18n/language";
 import { hashPassword } from "@common/utils/passwordHasher";
 import { OrganizationUserRole } from "@common/enums/organizationUserRole";
 import { Organization } from "@entities/organization.entity";
@@ -101,11 +102,13 @@ export class AuthService {
    * name for the org email. Pass `adminUsername` only for the self-serve org
    * admin signup (F12) so the mail listener sends the org-admin welcome email
    * (org name + username + code) rather than the member-invite email.
+   * @param language - Language of the verification email (the request's).
    */
   async register(
     createUserDto: CreateUserDto,
     trusted = false,
     inviteEmailContext?: { organizationName: string; adminUsername?: string },
+    language?: Language,
   ): Promise<void> {
     let otpEvent: OtpGeneratedEvent | null = null;
 
@@ -295,10 +298,13 @@ export class AuthService {
     if (otpEvent) {
       this.eventEmitter.emit(
         "auth.otp_generated",
-        this.enrichRegisterOtpEvent(otpEvent, {
-          organizationId,
-          inviteEmailContext,
-        }),
+        this.enrichRegisterOtpEvent(
+          { ...otpEvent, language },
+          {
+            organizationId,
+            inviteEmailContext,
+          },
+        ),
       );
     }
   }
@@ -482,7 +488,11 @@ export class AuthService {
     return await this.createAuthTokens(userForTokens);
   }
 
-  async resendOtp(email: string, purpose: OtpPurpose): Promise<void> {
+  async resendOtp(
+    email: string,
+    purpose: OtpPurpose,
+    language?: Language,
+  ): Promise<void> {
     const startedAt = Date.now();
     const existingOtp = await this.otpRepository.findOne({
       where: { email, purpose },
@@ -572,6 +582,7 @@ export class AuthService {
       email,
       plainOtp,
       purpose,
+      language,
     };
 
     if (purpose === OtpPurpose.REGISTER) {
@@ -605,6 +616,7 @@ export class AuthService {
 
   async passwordResetRequest(
     passwordResetRequestDto: PasswordResetRequestDto,
+    language?: Language,
   ): Promise<void> {
     const startedAt = Date.now();
     const emailEntity = await this.userEmailRepository.findOne({
@@ -646,6 +658,7 @@ export class AuthService {
       email: passwordResetRequestDto.email,
       plainOtp,
       purpose: OtpPurpose.RESET_PASSWORD,
+      language,
     };
 
     this.eventEmitter.emit("auth.reset_password_requested", event);

@@ -87,6 +87,50 @@ describe("MailListener", () => {
     );
   });
 
+  describe("in French", () => {
+    const fr = (purpose: OtpPurpose): OtpGeneratedEvent => ({
+      ...payload(purpose),
+      language: "fr",
+    });
+
+    it.each([
+      [OtpPurpose.REGISTER, "123456 est votre code de vérification TalkUp"],
+      [
+        OtpPurpose.RESET_PASSWORD,
+        "123456 est votre code de réinitialisation du mot de passe TalkUp",
+      ],
+      [
+        OtpPurpose.NEW_DEVICE,
+        "123456 est votre code de vérification d’appareil TalkUp",
+      ],
+      ["OTHER" as OtpPurpose, "123456 est votre code de vérification TalkUp"],
+    ])("writes the %s mail in French", async (purpose, subject) => {
+      await listener.onOtpGenerated(fr(purpose));
+      expect(mailService.sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({ subject }),
+      );
+    });
+
+    it("writes the body and the layout in French", async () => {
+      await listener.onOtpGenerated(fr(OtpPurpose.REGISTER));
+      const { html, text } = mailService.sendMail.mock.calls[0][0];
+      expect(html).toContain('<html lang="fr">');
+      expect(html).toContain("Confirmez votre adresse e-mail");
+      expect(text).toContain("Ce code expire dans 15\u00a0minutes.");
+      expect(text).toContain("Ne communiquez ce code à personne.");
+      expect(text).toContain("— L’équipe TalkUp");
+      expect(text).toContain("Envoyé par TalkUp.");
+      expect(text).not.toMatch(/verification code|expires|Sent by/);
+    });
+
+    it("keeps English without a language", async () => {
+      await listener.onOtpGenerated(payload(OtpPurpose.REGISTER));
+      const { html, text } = mailService.sendMail.mock.calls[0][0];
+      expect(html).toContain('<html lang="en">');
+      expect(text).toContain("This code expires in 15 minutes.");
+    });
+  });
+
   it("logs error when sendMail fails", async () => {
     const err = new Error("smtp down");
     mailService.sendMail.mockRejectedValueOnce(err);

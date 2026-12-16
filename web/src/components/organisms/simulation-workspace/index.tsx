@@ -34,8 +34,8 @@ import { useTranslation } from 'react-i18next';
 import { ReadyState } from 'react-use-websocket';
 
 export interface SimulationWorkspaceProps {
-  /** When set, the backend loads CV + job offer from this owned application. */
-  applicationId?: string;
+  /** The backend loads CV + job offer from this owned application. */
+  applicationId: string;
   title?: string;
   description?: string;
   contextLabel?: string;

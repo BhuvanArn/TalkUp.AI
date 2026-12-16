@@ -19,6 +19,15 @@ export type SimulationChatTurn = {
   content: string;
 };
 
+/**
+ * What the recruiter prompt is built from. `jobContext` is the brief the server
+ * derives from the application; it never comes from the client.
+ */
+export type SimulationPromptInput = Pick<
+  CreateAiInterviewDto,
+  "type" | "language" | "personaId"
+> & { jobContext?: string };
+
 export type SimulationPersonaMeta = {
   personaId: string;
   voiceId: string;
@@ -42,12 +51,12 @@ export class SimulationContextService {
     private readonly capacity: SimulationCapacityService,
   ) {}
 
-  resolveSessionPersona(dto: CreateAiInterviewDto): SimulationPersonaMeta {
+  resolveSessionPersona(dto: SimulationPromptInput): SimulationPersonaMeta {
     const persona = resolvePersona(dto.personaId);
     return { personaId: persona.id, voiceId: persona.voiceId };
   }
 
-  buildSystemPrompt(dto: CreateAiInterviewDto): string {
+  buildSystemPrompt(dto: SimulationPromptInput): string {
     const persona = resolvePersona(dto.personaId);
     const language = dto.language?.trim() || "French";
     const interviewType = dto.type?.trim() || "general";

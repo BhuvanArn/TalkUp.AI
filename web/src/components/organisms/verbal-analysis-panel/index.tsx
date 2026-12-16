@@ -1,4 +1,5 @@
 import { Icon } from '@/components/atoms/icon';
+import { GOOD_SCORE } from '@/config/score';
 import type { VerbalAnalysisState } from '@/hooks/simulation/useVerbalAnalysis';
 import type { ParseKeys } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
@@ -14,7 +15,6 @@ export interface VerbalAnalysisPanelProps {
  * mirror widely used academic thresholds (e.g. a 70% "good" mark and a 50%
  * pass mark), so the colors map onto a recognizable real-world scale.
  */
-const SCORE_GOOD_THRESHOLD = 70;
 const SCORE_WARNING_THRESHOLD = 50;
 
 type ScoreTone = {
@@ -23,7 +23,7 @@ type ScoreTone = {
 };
 
 function getScoreTone(value: number): ScoreTone {
-  if (value >= SCORE_GOOD_THRESHOLD) {
+  if (value >= GOOD_SCORE) {
     return { bar: 'bg-emerald-500', text: 'text-emerald-600' };
   }
   if (value >= SCORE_WARNING_THRESHOLD) {

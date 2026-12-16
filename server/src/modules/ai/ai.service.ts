@@ -28,7 +28,10 @@ import { CreateAiInterviewResponseDto } from "./dto/createAiInterviewResponse.dt
 import { InterviewSessionDto } from "./dto/interviewSession.dto";
 
 import { SimulationCapacityService } from "../simulation/simulation-capacity.service";
-import { SimulationContextService } from "../simulation/simulation-context.service";
+import {
+  SimulationContextService,
+  SimulationPromptInput,
+} from "../simulation/simulation-context.service";
 import { SimulationPromotionService } from "../simulation/simulation-promotion.service";
 import { SimulationVerbalAnalysisService } from "../simulation/simulation-verbal-analysis.service";
 import { loadSimulationConfig } from "../simulation/simulation.config";
@@ -93,7 +96,7 @@ export class AiService {
         type: dto.type,
         language: dto.language,
         job_context: resolved.jobContext,
-        application_id: resolved.applicationId,
+        application_id: dto.applicationId,
         persona_id: resolved.sessionDto.personaId ?? null,
         status: AiInterviewStatus.QUEUED,
       });
@@ -446,54 +449,36 @@ export class AiService {
   }
 
   /**
-   * Resolves simulation context server-side from an owned application when
-   * applicationId is provided. Client-supplied jobContext is ignored in that case.
+   * Resolves simulation context server-side from the owned application.
    */
   private async resolveInterviewContext(
     dto: CreateAiInterviewDto,
     userId: string,
   ): Promise<{
     jobContext: string | null;
-    applicationId: string | null;
-    sessionDto: CreateAiInterviewDto;
+    sessionDto: SimulationPromptInput;
   }> {
-    if (dto.applicationId) {
-      const application = await this.applicationsService.ensureCvSnapshot(
-        userId,
-        dto.applicationId,
+    const application = await this.applicationsService.ensureCvSnapshot(
+      userId,
+      dto.applicationId,
+    );
+    const jobContext = buildSimulationContextFromApplication(application);
+
+    if (!jobContext) {
+      this.logger.warn(
+        `Application ${dto.applicationId} has no CV/offer context for user ${userId}`,
       );
-      const jobContext = buildSimulationContextFromApplication(application);
-
-      if (!jobContext) {
-        this.logger.warn(
-          `Application ${dto.applicationId} has no CV/offer context for user ${userId}`,
-        );
-      }
-
-      return {
-        jobContext: jobContext || null,
-        applicationId: dto.applicationId,
-        sessionDto: this.sessionDtoWithPersona(dto, jobContext || undefined),
-      };
     }
 
-    const legacyContext = dto.jobContext?.trim() || null;
     return {
-      jobContext: legacyContext,
-      applicationId: null,
-      sessionDto: this.sessionDtoWithPersona(dto, legacyContext ?? undefined),
-    };
-  }
-
-  /** Normalizes personaId so a queued interview and the live prompt share one id. */
-  private sessionDtoWithPersona(
-    dto: CreateAiInterviewDto,
-    jobContext: string | undefined,
-  ): CreateAiInterviewDto {
-    return {
-      ...dto,
-      personaId: resolvePersona(dto.personaId).id,
-      jobContext,
+      jobContext: jobContext || null,
+      sessionDto: {
+        type: dto.type,
+        language: dto.language,
+        // Normalized so a queued interview and the live prompt share one id.
+        personaId: resolvePersona(dto.personaId).id,
+        jobContext: jobContext || undefined,
+      },
     };
   }
 }

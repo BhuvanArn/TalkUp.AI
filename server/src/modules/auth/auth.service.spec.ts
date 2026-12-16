@@ -243,7 +243,7 @@ describe("AuthService", () => {
         }),
       );
 
-      await service.register(createUserDto);
+      await service.register(createUserDto, false, undefined, "fr");
 
       expect(txUserEmailRepo.findOne).toHaveBeenCalledWith({
         where: { email: createUserDto.email },
@@ -262,6 +262,7 @@ describe("AuthService", () => {
         expect.objectContaining({
           email: createUserDto.email,
           purpose: OtpPurpose.REGISTER,
+          language: "fr",
         }),
       );
     });
@@ -873,7 +874,7 @@ describe("AuthService", () => {
       );
 
       const dto: PasswordResetRequestDto = { email: "test@example.com" };
-      const promise = service.passwordResetRequest(dto);
+      const promise = service.passwordResetRequest(dto, "fr");
       await jest.runAllTimersAsync();
       await promise;
 
@@ -882,6 +883,7 @@ describe("AuthService", () => {
         expect.objectContaining({
           email: "test@example.com",
           purpose: OtpPurpose.RESET_PASSWORD,
+          language: "fr",
         }),
       );
     });
@@ -1243,10 +1245,10 @@ describe("AuthService", () => {
         }),
       );
 
-      await service.resendOtp("test@example.com", OtpPurpose.REGISTER);
+      await service.resendOtp("test@example.com", OtpPurpose.REGISTER, "fr");
       expect(mockEventEmitter.emit).toHaveBeenCalledWith(
         "auth.otp_generated",
-        expect.objectContaining({ email: "test@example.com" }),
+        expect.objectContaining({ email: "test@example.com", language: "fr" }),
       );
     });
 
