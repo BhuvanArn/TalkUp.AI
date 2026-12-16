@@ -1061,7 +1061,15 @@
     },
     "noEmail": "Aucune adresse e-mail",
     "open": "Ouvrir le menu du compte, {{name}}",
-    "profile": "Profil"
+    "profile": "Profil",
+    "version": {
+      "copied": "Version copiée",
+      "copy": "Copier la version",
+      "copyFailed": "Copie impossible",
+      "label": "Version {{commit}}",
+      "labelWithDate": "Version {{commit}} · {{date}}",
+      "unknown": "inconnue"
+    }
   },
   "verbalAnalysis": {
     "adviceFallback": "Continuez à structurer vos réponses.",

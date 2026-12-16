@@ -1061,7 +1061,15 @@
     },
     "noEmail": "No email set",
     "open": "Open account menu, {{name}}",
-    "profile": "Profile"
+    "profile": "Profile",
+    "version": {
+      "copied": "Version copied",
+      "copy": "Copy version",
+      "copyFailed": "Could not copy",
+      "label": "Version {{commit}}",
+      "labelWithDate": "Version {{commit}} · {{date}}",
+      "unknown": "unknown"
+    }
   },
   "verbalAnalysis": {
     "adviceFallback": "Keep structuring your answers.",
