@@ -144,7 +144,7 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
             );
           }}
         >
-          {t('recruiter.personas.start')}
+          {t('recruiter.personas.confirm')}
         </Button>
       </div>
     </div>

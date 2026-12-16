@@ -3,51 +3,45 @@ import { useEffect, useRef, useState } from 'react';
 interface UseVideoStreamOptions {
   shouldStartWithMic?: boolean;
   shouldStartWithCamera?: boolean;
-  /**
-   * Opens the camera and mic on mount. Skipped when an interview is already
-   * stored, so a refresh resumes that session instead of starting another.
-   */
+  /** Opens the mic, and the camera if wanted, on mount. */
   autoStart?: boolean;
+  /** The microphone could not be opened. */
+  onError?: () => void;
 }
 
-/** Same key as the interview session hook. A stored id means a call to resume. */
-const STORED_INTERVIEW_ID_KEY = 'currentInterviewID';
-
 /**
- * Custom hook to manage video stream and call timer.
- *
- * @param options - Configuration options for the video stream
- * @returns {{
- *   videoRef: React.RefObject<HTMLVideoElement>,
- *   isStreaming: boolean,
- *   elapsedTime: number,
- *   toggleStream: () => void
- * }}
+ * Opens the microphone, and the camera if wanted, into a `<video>` element and
+ * stops its tracks on unmount.
  */
 export const useVideoStream = (options?: UseVideoStreamOptions) => {
   const {
     shouldStartWithMic = true,
     shouldStartWithCamera = true,
     autoStart = false,
+    onError,
   } = options || {};
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [elapsedTime, setElapsedTime] = useState(0);
   const shouldStartWithMicRef = useRef(shouldStartWithMic);
   const shouldStartWithCameraRef = useRef(shouldStartWithCamera);
   shouldStartWithMicRef.current = shouldStartWithMic;
   shouldStartWithCameraRef.current = shouldStartWithCamera;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   const openStream = async (isCancelled: () => boolean) => {
+    const audio = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    };
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      // The camera is optional: a refused or absent one must not stop the call.
+      const stream = shouldStartWithCameraRef.current
+        ? await navigator.mediaDevices
+            .getUserMedia({ video: true, audio })
+            .catch(() => navigator.mediaDevices.getUserMedia({ audio }))
+        : await navigator.mediaDevices.getUserMedia({ audio });
 
       if (isCancelled()) {
         stream.getTracks().forEach((track) => track.stop());
@@ -57,13 +51,6 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
       stream.getAudioTracks().forEach((track) => {
         track.enabled = shouldStartWithMicRef.current;
       });
-
-      if (!shouldStartWithCameraRef.current) {
-        stream.getVideoTracks().forEach((track) => {
-          track.stop();
-          stream.removeTrack(track);
-        });
-      }
 
       const video = videoRef.current;
       if (video) {
@@ -79,31 +66,13 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
       }
       setIsStreaming(true);
     } catch (error) {
-      console.error('Error accessing the camera:', error);
-    }
-  };
-
-  const stopStream = () => {
-    if (videoRef.current?.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach((track) => track.stop());
-      videoRef.current.srcObject = null;
-    }
-    setIsStreaming(false);
-    setElapsedTime(0);
-  };
-
-  const toggleStream = async () => {
-    if (isStreaming) {
-      stopStream();
-    } else {
-      await openStream(() => false);
+      console.error('Error accessing the microphone:', error);
+      if (!isCancelled()) onErrorRef.current?.();
     }
   };
 
   useEffect(() => {
     if (!autoStart) return;
-    if (localStorage.getItem(STORED_INTERVIEW_ID_KEY)) return;
 
     let cancelled = false;
     void openStream(() => cancelled);
@@ -113,21 +82,6 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
     // One start per mount. StrictMode cancels the first request before it attaches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoStart]);
-
-  // Timer effect
-  useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-
-    if (isStreaming) {
-      interval = setInterval(() => {
-        setElapsedTime((prev) => prev + 1);
-      }, 1000);
-    }
-
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isStreaming]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -143,7 +97,5 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
   return {
     videoRef,
     isStreaming,
-    elapsedTime,
-    toggleStream,
   };
 };

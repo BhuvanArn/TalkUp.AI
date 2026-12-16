@@ -38,6 +38,17 @@ CLOSING_FROM_SECONDS = 13 * 60
 FAREWELL_FROM_TURN = 22
 FAREWELL_FROM_SECONDS = 14 * 60
 
+# An interview left without session_end (tab closed, connection lost) is evicted
+# from the in-memory stores after this long without activity. Twice the length of
+# an interview, so a candidate who is still there is never dropped.
+IDLE_TTL_SECONDS = 30 * 60
+
+# How long an ended interview is remembered, so that late audio is ignored. It
+# also covers a page reload after the update to "completed" failed: the browser
+# keeps the id, the interview stays in_progress in Nest and session_start is sent
+# again. As long as the verbal analyzer keeps its sessions.
+ENDED_TTL_SECONDS = 2 * 60 * 60
+
 # (phase, from turn, from seconds), in interview order.
 _PHASE_OPENINGS = (
 	("skills", SKILLS_FROM_TURN, SKILLS_FROM_SECONDS),
@@ -132,6 +143,8 @@ class InterviewFlowState:
 	# (re)played before the first answer sets it again.
 	started_at: float | None = None
 	phase: str = PHASES[0]
+	# Last time the store handed out this flow, on the InterviewFlowStore clock.
+	last_access: float = 0.0
 
 	def start_clock(self) -> None:
 		if self.started_at is None:
@@ -165,6 +178,12 @@ class InterviewFlowStore:
 	"""In-memory flow store, for one process: uvicorn without --workers and one
 	queue worker.
 
+	A flow idle for IDLE_TTL_SECONDS is evicted, on the next access to the store.
+	An interview closed with `end` is remembered for ENDED_TTL_SECONDS, and no
+	flow is stored for it meanwhile, not even after a new session_start (e.g. a
+	reload), which is answered as a completed simulation: a new call gets a new
+	interview id from the server.
+
 	Lost on restart. The clock restarts with the opening greeting, or with the
 	next answer when the interview is already under way, and the phase is
 	inferred again from the answer count. So is the farewell, except one
@@ -176,28 +195,77 @@ class InterviewFlowStore:
 
 	_lock = Lock()
 	_sessions: dict[str, InterviewFlowState] = {}
+	# Ended interviews, with the time they ended.
+	_ended: dict[str, float] = {}
 	# Monotonic so a wall-clock change cannot move the interview. Tests replace it.
 	clock = staticmethod(time.monotonic)
 
 	@classmethod
+	def _purge_expired(cls) -> None:
+		"""Call with the lock held."""
+		now = cls.clock()
+		expired = [
+			interview_id
+			for interview_id, state in cls._sessions.items()
+			if now - state.last_access > IDLE_TTL_SECONDS
+		]
+		for interview_id in expired:
+			cls._sessions.pop(interview_id, None)
+		over = [
+			interview_id
+			for interview_id, ended_at in cls._ended.items()
+			if now - ended_at > ENDED_TTL_SECONDS
+		]
+		for interview_id in over:
+			cls._ended.pop(interview_id, None)
+
+	@classmethod
 	def get(cls, interview_id: str) -> InterviewFlowState:
+		"""The interview's flow, created if needed.
+
+		An ended interview gets a throwaway one, in case it ended while a turn
+		was being processed.
+		"""
 		with cls._lock:
+			cls._purge_expired()
 			state = cls._sessions.get(interview_id)
 			if state is None:
 				state = InterviewFlowState()
-				cls._sessions[interview_id] = state
+				if interview_id not in cls._ended:
+					cls._sessions[interview_id] = state
+			state.last_access = cls.clock()
 			return state
 
 	@classmethod
 	def peek(cls, interview_id: str) -> InterviewFlowState | None:
 		"""Like get, but never creates a flow."""
 		with cls._lock:
-			return cls._sessions.get(interview_id)
+			cls._purge_expired()
+			state = cls._sessions.get(interview_id)
+			if state is not None:
+				state.last_access = cls.clock()
+			return state
+
+	@classmethod
+	def end(cls, interview_id: str) -> None:
+		"""The interview is over: drop its flow and ignore what comes after."""
+		with cls._lock:
+			cls._purge_expired()
+			cls._sessions.pop(interview_id, None)
+			cls._ended[interview_id] = cls.clock()
+
+	@classmethod
+	def is_ended(cls, interview_id: str) -> bool:
+		with cls._lock:
+			cls._purge_expired()
+			return interview_id in cls._ended
 
 	@classmethod
 	def clear(cls, interview_id: str) -> None:
+		"""Test helper: forget the interview entirely, its end included."""
 		with cls._lock:
 			cls._sessions.pop(interview_id, None)
+			cls._ended.pop(interview_id, None)
 
 
 def count_user_turns(history: list[dict[str, str]]) -> int:

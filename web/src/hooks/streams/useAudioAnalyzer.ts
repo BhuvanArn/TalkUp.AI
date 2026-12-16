@@ -75,6 +75,8 @@ export const useAudioAnalyzer = (stream: MediaStream | null) => {
     try {
       // Setup audio analysis
       const audioContext = new AudioContext();
+      // Created outside a click, it can start suspended and read silence.
+      void audioContext.resume?.();
       const analyser = audioContext.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.8;

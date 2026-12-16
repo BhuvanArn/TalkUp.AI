@@ -5,16 +5,11 @@ import {
   heartbeatInterview,
   updateInterview,
 } from '@/services/ai/http';
+import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import axios from 'axios';
 import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-
-const STORAGE_KEYS = {
-  INTERVIEW_ID: 'currentInterviewID',
-  INTERVIEW_URL: 'currentInterviewURL',
-  IS_STREAMING: 'isInterviewStreaming',
-} as const;
 
 const WEBSOCKET_CLOSE_CODE_NORMAL = 1000;
 const STREAM_RESUME_DELAY_MS = 100;
@@ -57,6 +52,10 @@ export interface UseInterviewSessionProps {
   personaId?: string;
   /** Called when the live interview stops, so the picker can ask again. */
   onSessionEnd?: () => void;
+  /** Resume the interview stored before a reload. Off for a new one. */
+  restore?: boolean;
+  /** The interview could not be started, or the stored one is gone. */
+  onSessionUnavailable?: () => void;
   /** Callback to connect to WebSocket with the given URL */
   onConnect: (url: string) => void;
   /** Callback to disconnect from WebSocket */
@@ -140,6 +139,8 @@ export function useInterviewSession({
   applicationId,
   personaId,
   onSessionEnd,
+  restore = true,
+  onSessionUnavailable,
   onConnect,
   onDisconnect,
   onBeforeDisconnect,
@@ -156,10 +157,19 @@ export function useInterviewSession({
   const processingRef = useRef(false);
   const hasResumedRef = useRef(false);
   const queueAbortRef = useRef<AbortController | null>(null);
+  /** The user left while the interview was still starting. */
+  const endRequestedRef = useRef(false);
+  /** The stored interview is being looked up: it may still be queued. */
+  const isLookingUpRef = useRef(false);
+  const isQueuedRef = useRef(false);
+  isQueuedRef.current = isQueued;
+  const onSessionUnavailableRef = useRef(onSessionUnavailable);
+  onSessionUnavailableRef.current = onSessionUnavailable;
 
   useEffect(() => {
     if (hasResumedRef.current) return;
     hasResumedRef.current = true;
+    if (!restore) return;
 
     const restoreSavedSession = async () => {
       const savedInterviewID = localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID);
@@ -172,10 +182,18 @@ export function useInterviewSession({
       if (!savedInterviewID) return;
 
       try {
-        const session = await getInterviewSession(savedInterviewID);
+        isLookingUpRef.current = true;
+        const session = await getInterviewSession(savedInterviewID).finally(
+          () => {
+            isLookingUpRef.current = false;
+          },
+        );
+        // Left during the lookup: the ending path has cleaned up.
+        if (endRequestedRef.current) return;
 
         if (session.sessionStatus === 'ended') {
           clearInterviewStorage();
+          onSessionUnavailableRef.current?.();
           return;
         }
 
@@ -190,15 +208,18 @@ export function useInterviewSession({
 
           queueAbortRef.current?.abort();
           queueAbortRef.current = new AbortController();
+          const { signal } = queueAbortRef.current;
 
           const entrypoint = await waitForReadyEntrypoint(
             savedInterviewID,
-            queueAbortRef.current.signal,
+            signal,
             ({ queuePosition, estimatedWaitSec }) => {
               setQueuePosition(queuePosition);
               setEstimatedWaitSec(estimatedWaitSec);
             },
           );
+          // The last poll can answer after the wait was abandoned.
+          if (signal.aborted) return;
 
           toast.dismiss('sim-queue');
           setIsQueued(false);
@@ -216,6 +237,7 @@ export function useInterviewSession({
         if (!entrypoint) {
           await cancelInterview(savedInterviewID);
           clearInterviewStorage();
+          onSessionUnavailableRef.current?.();
           return;
         }
 
@@ -233,6 +255,8 @@ export function useInterviewSession({
 
         toast.success(i18next.t('app:simulations.toasts.resumed'));
       } catch (error) {
+        // Leaving aborts the queue wait: the ending path has cleaned up.
+        if (endRequestedRef.current) return;
         console.warn('Failed to restore simulation session:', error);
 
         if (isTerminalSessionRestoreError(error)) {
@@ -243,6 +267,7 @@ export function useInterviewSession({
           }
           clearInterviewStorage();
           toast.error(i18next.t('app:simulations.toasts.sessionExpired'));
+          onSessionUnavailableRef.current?.();
           return;
         }
 
@@ -254,15 +279,17 @@ export function useInterviewSession({
         setEstimatedWaitSec(undefined);
         setInterviewID(null);
         setInputUrl('');
+        onSessionUnavailableRef.current?.();
       }
     };
 
     void restoreSavedSession();
-  }, [onConnect, onResumeStream]);
+  }, [onConnect, onResumeStream, restore]);
 
   useEffect(() => {
     return () => {
       queueAbortRef.current?.abort();
+      toast.dismiss('sim-queue');
     };
   }, []);
 
@@ -287,10 +314,12 @@ export function useInterviewSession({
 
   const handleStreamToggle = useCallback(
     async (streaming: boolean) => {
-      if (processingRef.current) return;
+      // Ending must work while a start is still waiting (queue, slow API).
+      if (streaming && processingRef.current) return;
       processingRef.current = true;
 
       if (streaming) {
+        endRequestedRef.current = false;
         try {
           const staleInterviewId = localStorage.getItem(
             STORAGE_KEYS.INTERVIEW_ID,
@@ -319,6 +348,11 @@ export function useInterviewSession({
             applicationId,
           });
 
+          if (endRequestedRef.current) {
+            await cancelInterview(created.interviewID);
+            return;
+          }
+
           setInterviewID(created.interviewID);
           localStorage.setItem(STORAGE_KEYS.INTERVIEW_ID, created.interviewID);
 
@@ -334,15 +368,18 @@ export function useInterviewSession({
 
             queueAbortRef.current?.abort();
             queueAbortRef.current = new AbortController();
+            const { signal } = queueAbortRef.current;
 
             entrypoint = await waitForReadyEntrypoint(
               created.interviewID,
-              queueAbortRef.current.signal,
+              signal,
               ({ queuePosition, estimatedWaitSec }) => {
                 setQueuePosition(queuePosition);
                 setEstimatedWaitSec(estimatedWaitSec);
               },
             );
+            // The last poll can answer after the wait was abandoned.
+            if (signal.aborted) return;
 
             toast.dismiss('sim-queue');
             setIsQueued(false);
@@ -362,6 +399,8 @@ export function useInterviewSession({
 
           await updateInterview(created.interviewID, { status: 'in_progress' });
         } catch (error) {
+          // Leaving aborts the queue wait: the ending path has cleaned up.
+          if (endRequestedRef.current) return;
           console.error('Failed to start interview:', error);
           toast.dismiss('sim-queue');
           setIsQueued(false);
@@ -377,12 +416,15 @@ export function useInterviewSession({
           localStorage.removeItem(STORAGE_KEYS.INTERVIEW_URL);
           localStorage.removeItem(STORAGE_KEYS.IS_STREAMING);
           toast.error(i18next.t('app:simulations.toasts.startFailed'));
+          onSessionUnavailableRef.current?.();
         } finally {
           processingRef.current = false;
         }
       } else {
         const interviewId = localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID);
+        endRequestedRef.current = true;
         queueAbortRef.current?.abort();
+        toast.dismiss('sim-queue');
 
         try {
           onBeforeDisconnect?.();
@@ -393,7 +435,11 @@ export function useInterviewSession({
 
         if (interviewId) {
           try {
-            await updateInterview(interviewId, { status: 'completed' });
+            // A queued interview never ran: release its place instead.
+            // Cancelling also covers one not looked up yet, maybe queued.
+            if (isQueuedRef.current || isLookingUpRef.current)
+              await cancelInterview(interviewId);
+            else await updateInterview(interviewId, { status: 'completed' });
             clearInterviewStorage();
           } catch (error) {
             console.error('Failed to update interview status:', error);
