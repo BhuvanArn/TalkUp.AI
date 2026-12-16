@@ -139,6 +139,48 @@ test.describe('applications kanban', () => {
     expect(current.status).not.toBe('sent');
   });
 
+  test('drags a card by its body into another column (#284)', async ({
+    page,
+  }) => {
+    let current = { ...app };
+    let patchBody: { status: string } | null = null;
+    await page.route('**/v1/api/applications', (route) =>
+      route.fulfill({ json: [current] }),
+    );
+    await page.route(`**/v1/api/applications/${app.applicationId}`, (route) => {
+      patchBody = route.request().postDataJSON() as { status: string };
+      current = { ...current, status: patchBody.status };
+      return route.fulfill({ json: current });
+    });
+
+    await page.goto('/applications');
+    const sentColumn = page.getByTestId('kanban-column-sent');
+    const interviewColumn = page.getByTestId('kanban-column-interview');
+    // Grab the card by its "Sent …" line, well away from the header.
+    const body = sentColumn.getByText(/^Sent /);
+    await expect(body).toBeVisible();
+
+    // The header (role="button" from dnd-kit) shows the card's grab cursor,
+    // not the base pointer of buttons.
+    const header = sentColumn.getByRole('button', { name: 'Datadog Paris' });
+    const cursor = () => header.evaluate((el) => getComputedStyle(el).cursor);
+    expect(await cursor()).toBe('grab');
+
+    const from = await body.boundingBox();
+    const to = await interviewColumn.boundingBox();
+    if (!from || !to) throw new Error('board not laid out');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 });
+    expect(await cursor()).toBe('grabbing');
+    await page.mouse.up();
+
+    await expect.poll(() => patchBody?.status).toBe('interview');
+    await expect(interviewColumn.getByText('Datadog Paris')).toBeVisible();
+    // The release did not open anything: still on the board.
+    await expect(page).toHaveURL(/\/applications$/);
+  });
+
   test('rolls the card back to its column when the status update fails', async ({
     page,
   }) => {
