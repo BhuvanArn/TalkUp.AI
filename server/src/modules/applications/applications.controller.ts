@@ -67,9 +67,9 @@ export class ApplicationsController {
 
   @ApiOperation({
     summary:
-      "Create an application from a job offer (link or PDF) and a CV (new PDF or the saved one)",
+      "Create an application from a job offer (link, pasted text or PDF) and a CV (new PDF or the saved one)",
     description:
-      "The offer is read first, then the CV; nothing is written unless both succeed. A new CV is saved to the profile only with saveCv=true. 400s raised while reading the inputs carry a `field` (offer | cv) naming the input at fault; the upload checks (declared file type, size) run before and answer without it. A PDF without a text layer (a scan, a photo) is read by OCR, on its first 3 pages, in French and English.",
+      "The offer is read first, then the CV; nothing is written unless both succeed. A new CV is saved to the profile only with saveCv=true. 400s raised while reading the inputs carry a `field` (offer | cv) naming the input at fault; the upload checks (declared file type, size) run before and answer without it. A PDF without a text layer (a scan, a photo) is read by OCR, on its first 3 pages, in French and English. Pasted offer text is cleaned (control and invisible characters removed, spaces normalized) and goes the same way as a PDF's text: read by the LLM, never stored, no dedup.",
   })
   @ApiConsumes("application/json", "multipart/form-data")
   @ApiBody({
@@ -82,7 +82,8 @@ export class ApplicationsController {
             offer: {
               type: "string",
               format: "binary",
-              description: "Job offer PDF (multipart only), instead of url",
+              description:
+                "Job offer PDF (multipart only), instead of url or offerText",
             },
             cv: {
               type: "string",
@@ -101,7 +102,7 @@ export class ApplicationsController {
   })
   @ApiBadRequestResponse({
     description:
-      "Offer missing, given twice, invalid, blocked or unreadable, even by OCR (field: offer); CV unreadable, even by OCR (field: cv); a file whose declared type is not PDF (no field); an empty or malformed field (no field: omit empty fields)",
+      "Offer missing, given more than one way, invalid, blocked, unreadable even by OCR, or its pasted text under 80 characters once cleaned (field: offer); offerText over 15000 characters (no field); CV unreadable, even by OCR (field: cv); a file whose declared type is not PDF (no field); an empty or malformed field (no field: omit empty fields)",
   })
   @ApiPayloadTooLargeResponse({ description: "A file is over 5 MB" })
   @ApiUnauthorizedResponse()
@@ -133,6 +134,7 @@ export class ApplicationsController {
   ): Promise<GetApplicationDto> {
     const row = await this.applicationsService.create(user.user_id, {
       url: dto.url,
+      offerText: dto.offerText,
       offerPdf: files?.offer?.[0],
       cvPdf: files?.cv?.[0],
       saveCv: dto.saveCv === true || dto.saveCv === "true",

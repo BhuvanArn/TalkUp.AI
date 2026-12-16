@@ -523,17 +523,28 @@
       "removeLabel": "Remove {{name}}"
     },
     "offer": {
-      "disabledHint": "Remove the PDF to use a link instead.",
       "errors": {
         "kept": "Your CV, interview date and consent are kept.",
-        "link": "We couldn’t read this page. Check the link, or upload the offer as a PDF.",
-        "pdf": "We couldn’t read this PDF. If it’s a scan or a photo, try a sharper copy, or paste the offer link."
+        "link": "We couldn’t read this page. Check the link, upload the offer as a PDF, or paste its text.",
+        "pdf": "We couldn’t read this PDF. If it’s a scan or a photo, try a sharper copy, or paste the offer’s link or text.",
+        "text": "TalkUp couldn’t read this offer. Paste the full text of the posting, at least {{min}} characters."
       },
       "helper": "TalkUp will automatically extract details from the listing.",
       "invalid": "Enter the full link of the offer, starting with https://",
       "label": "Job offer link",
+      "mode": {
+        "legend": "How do you have the job offer?",
+        "link": "Link",
+        "pdf": "PDF",
+        "text": "Text"
+      },
       "pdfTitle": "Drop the offer PDF here, or <browse>browse your files</browse>",
-      "placeholder": "https://www.linkedin.com/jobs/view/…"
+      "placeholder": "https://www.linkedin.com/jobs/view/…",
+      "textCount": "{{length}} / {{max}} characters",
+      "textHelper": "Paste the whole offer, at least {{min}} characters.",
+      "textLabel": "Job offer text",
+      "textPlaceholder": "Paste the full offer here: title, company, missions, profile…",
+      "textTruncated": "Only the first {{max}} characters will be analyzed: keep the missions and the profile sought."
     },
     "or": "or",
     "processing": {
