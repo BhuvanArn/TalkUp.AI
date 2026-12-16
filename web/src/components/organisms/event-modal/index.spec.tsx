@@ -322,6 +322,63 @@ describe('CalendarModal / event-modal', () => {
       screen.queryByText('End time must be after start time'),
     ).not.toBeInTheDocument();
   }, 20000);
+
+  it('moves the end with the start, keeping the duration', async () => {
+    vi.resetModules();
+    // The tests above use the real date field; this one types plain days.
+    vi.doMock('@/components/molecules/date-field', () => ({
+      DateField: (props: any) => (
+        <input
+          id={props.id}
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+        />
+      ),
+    }));
+    const { useState } = await import('react');
+    vi.doMock('@/hooks/calendar/useCalendarEventModal', () => ({
+      useCalendarEventModal: () => {
+        const [formData, setFormData] = useState({
+          title: 'Entretien Doctolib',
+          description: '',
+          color: 'blue',
+          startDate: '2027-01-12',
+          startTime: '09:00',
+          endDate: '2027-01-12',
+          endTime: '10:30',
+        });
+        return {
+          isModalOpen: true,
+          closeModal: vi.fn(),
+          modalEventToEdit: null,
+          formData,
+          setFormData,
+          errorMessage: '',
+          handleSubmit: vi.fn(),
+          handleDelete: vi.fn(),
+          clearError: vi.fn(),
+        };
+      },
+    }));
+    const CalendarModal = (await import('./index')).default;
+    render(<CalendarModal />);
+
+    fireEvent.change(screen.getByLabelText('Start'), {
+      target: { value: '2027-01-15' },
+    });
+    expect(screen.getByLabelText('End')).toHaveValue('2027-01-15');
+    expect(screen.getByRole('textbox', { name: 'End time' })).toHaveValue(
+      '10:30',
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Start time' }), {
+      target: { value: '14:00' },
+    });
+    expect(screen.getByLabelText('End')).toHaveValue('2027-01-15');
+    expect(screen.getByRole('textbox', { name: 'End time' })).toHaveValue(
+      '15:30',
+    );
+  }, 20000);
 });
 
 export {};

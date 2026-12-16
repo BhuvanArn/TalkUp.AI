@@ -16,7 +16,7 @@ import { useRichTextEditor } from '@/hooks/utils/useRichTextEditor';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { createFileRoute } from '@tanstack/react-router';
 import { EditorContent } from '@tiptap/react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/notes/$noteId')({
@@ -24,10 +24,10 @@ export const Route = createFileRoute('/notes/$noteId')({
   loader: async ({ params }) => {
     return { noteId: params.noteId };
   },
-  component: RouteComponent,
+  component: NotePage,
 });
 
-function RouteComponent() {
+export function NotePage() {
   const { noteId } = Route.useParams();
   const editorData = useRichTextEditor();
 
@@ -54,6 +54,25 @@ function RouteComponent() {
     handleColorChange,
     handleDelete,
   } = useNoteActions(noteId, note, setNote);
+
+  // The field opens focused, from the title or the pencil, so typing edits it
+  // and leaving it saves (#277). When it closes on Enter, ✓ or Escape, the
+  // focus would fall to the page: it goes back to the title instead. Leaving
+  // the field for another control keeps the focus there.
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleButtonRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (isEditing) {
+      titleInputRef.current?.focus();
+    } else if (
+      wasEditing.current &&
+      (!document.activeElement || document.activeElement === document.body)
+    ) {
+      titleButtonRef.current?.focus();
+    }
+    wasEditing.current = isEditing;
+  }, [isEditing]);
 
   const { saveStatus, hasUnsavedChanges, saveNow } = useNoteAutoSave(
     noteId,
@@ -147,7 +166,9 @@ function RouteComponent() {
             {isEditing ? (
               <div className="flex items-center gap-2">
                 <input
+                  ref={titleInputRef}
                   type="text"
+                  aria-label={t('notes.editor.titleLabel')}
                   value={editedTitle}
                   // The server's limit (UpdateNoteDto).
                   maxLength={255}
@@ -177,7 +198,17 @@ function RouteComponent() {
             ) : (
               <>
                 <h1 className="text-h1 text-text-idle border-b-2 border-white">
-                  {note.title}
+                  {/* The title opens its field, like the pencil. Its name stays
+                      the visible title; the title attribute describes it. */}
+                  <button
+                    ref={titleButtonRef}
+                    type="button"
+                    onClick={handleTitleEdit}
+                    title={t('notes.editor.editTitle')}
+                    className="cursor-text rounded-button text-left hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  >
+                    {note.title}
+                  </button>
                 </h1>
                 <Button
                   variant="text"

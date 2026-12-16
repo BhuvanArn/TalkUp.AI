@@ -709,6 +709,7 @@
       "saveTitle": "Enregistrer le titre",
       "share": "Partager la note",
       "shareLabel": "Partager",
+      "titleLabel": "Titre de la note",
       "titleSaveError": "Le titre n’a pas été enregistré. Réessayez."
     },
     "empty": {

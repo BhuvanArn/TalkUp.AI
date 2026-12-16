@@ -709,6 +709,7 @@
       "saveTitle": "Save title",
       "share": "Share note",
       "shareLabel": "Share",
+      "titleLabel": "Note title",
       "titleSaveError": "The title wasn’t saved. Try again."
     },
     "empty": {

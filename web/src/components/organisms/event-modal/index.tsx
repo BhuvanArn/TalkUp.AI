@@ -7,6 +7,7 @@ import { TimeComboBox } from '@/components/atoms/time-combobox';
 import { DateField } from '@/components/molecules/date-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { useCalendarEventModal } from '@/hooks/calendar/useCalendarEventModal';
+import { changeEventStart } from '@/utils/event-start';
 import { EVENT_COLORS, EventColorName } from '@/utils/eventColors';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -61,6 +62,13 @@ const CalendarModal = () => {
 
   const handleChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+  // The end follows the start, keeping the duration.
+  const handleStartChange = (
+    field: 'startDate' | 'startTime',
+    value: string,
+  ) => {
+    setFormData((prev) => changeEventStart(prev, field, value));
   };
 
   const handleDeleteClick = () => {
@@ -148,13 +156,13 @@ const CalendarModal = () => {
                   id="event-modal-start-date"
                   size="md"
                   value={startDate}
-                  onChange={(day) => handleChange('startDate', day)}
+                  onChange={(day) => handleStartChange('startDate', day)}
                   onValidityChange={(valid) => setDateValidity('start', valid)}
                 />
                 <div className="pt-2">
                   <TimeComboBox
                     value={startTime}
-                    onChange={(e) => handleChange('startTime', e)}
+                    onChange={(e) => handleStartChange('startTime', e)}
                     aria-label={t('agenda.eventModal.startTime')}
                   />
                 </div>
