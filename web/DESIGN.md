@@ -92,6 +92,20 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 
 `--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. The applications board uses it for the sent column too. Never signal status by colour alone (add an icon or a label). The collapsed sidebar rail is the exception decided on 2026-12-04: the 32×16 control is the status colour, and the status word lives in its accessible name, because the control has no room for the word. On the expanded row, the company name can truncate; its `title` is the name alone, so a hover does not glue the status word back onto it.
 
+### Interview room (stage)
+
+A dark stage in both themes: entering the interview reads as changing rooms. Used only by the simulation room and the briefing's camera preview.
+
+| Role | Token | Light | Dark | Notes |
+| --- | --- | --- | --- | --- |
+| Stage | `--color-stage` (`bg-stage`) | `#111c31` | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1 |
+| Tile and control on the stage | `--color-stage-raised` | `#1f2e4d` | `#18253f` | |
+| Hairlines, upcoming steps | `--color-stage-line` | `#2f3f63` | `#2f3f63` | Decorative |
+| Secondary text on the stage | `--color-stage-text-weak` | `#b4bdd0` | `#b4bdd0` | 8.9:1 on the light stage |
+| Muted device, leave | `--color-stage-danger` / `--color-stage-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light stage |
+
+Focusable controls on the stage take the **`focus-ring-stage`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `stage` offset, because the accent ring is too weak there. A device that is off is `stage-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
+
 ### Organization view
 
 `:root[data-view='organization']` (set by `NavigationProvider`) remaps **only** `accent`, `primary` and `text-link` to emerald. Light uses the deep `#0f6b4c` (6.51:1 with a white label) so it never reads as a success message; dark keeps `#2fc48f` (no Figma value yet, see the backlog). Surfaces are unchanged, and non-interactive org labels (the "Organization" eyebrow, the org name in the sidebar) use neutral text tokens.
@@ -189,6 +203,16 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
 
+### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
+
+- The simulation routes have no sidebar and no Tali: the briefing and the room take the whole window (`h-dvh`).
+- Briefing: three numbered cards (microphone, optional camera, how it goes) beside the recruiter card. The start button waits for the microphone.
+- Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `stage-danger`; "Leave" is labelled and alone on the right.
+- Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).
+- Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.
+- Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
+- `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.
+
 ### Tali's panel (`organisms/chatbot/ChatWidget`)
 
 - From `lg` (1024 px), Tali is a third column of the shell, `27rem` (432 px) wide, that **pushes** the page instead of covering it. While it is open the nav folds into its rail (and gets its own state back on close, unless the user changed it meanwhile), and the page sits in a bordered window: `my-2`, `rounded-card` (12 px), `border-border`, on the `surface-sidebar` shell.
@@ -203,6 +227,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - The field is a card: `rounded-card`, `p-3`, `border-border-input` on `background` (3:1 like any field), an accent ring while the field has focus. The textarea inside has no border of its own; a click anywhere in the card goes to it.
 - Two lines at rest, up to eight before it scrolls. Enter sends and Shift+Enter starts a new line; on a touch screen (`pointer: coarse`), Enter starts a new line and the button sends.
 - Send: `Button` `circled`, `accent`, 40 px on a phone and 32 px from `sm`, standard disabled colours while there is nothing to send. While Tali answers in the conversation on screen, it becomes Stop (`stop` icon, "Stop the answer"); in another conversation it stays disabled until the answer ends. The field stays enabled.
+- Welcome suggestions are whole questions, and a click sends one (`docs/design/pistes/tali-suggestion-envoie/`, piste A): 40 px rows, `border-border-strong` on `background`, the send button's `arrow-up` (16 px, `text-weaker`, `accent` on hover and focus) at their end, named "Send: …" / « Envoyer : … ». The suggestion goes alone with « Tali lit »: a draft and its files stay in the card for the user's own message. While sending waits (an answer being written, « Tali lit » past six) they are `aria-disabled`: text and arrow in `text-disabled` (6.2:1 light, 6.8:1 dark), no opacity fade, no hover, described by the reason; in another conversation, a 12 px line says Tali is finishing an answer there. Refused before Tali answers, the suggestion lands in the field if it is empty. After a click the focus goes to the field, or to the panel on a touch screen (`pointer: coarse`), where the field would open the keyboard over the answer.
 - « Tali lit » / "Tali reads": a labelled list above the card, of 28 px removable chips (32 px on a phone; `surface-raised`, `rounded-button`), one per element sent: what the page designates first ("Application · Qonto", "Simulation · Qonto", "Notes · Qonto", "My agenda", "All my notes", "This note"), then the documents added with « + », six elements at most (what one message sends; the count is the chips shown). Every chip removes its element ("Stop using…"); a page's chip removed comes back on another page. The welcome's suggestions about an application stay while a chip carries it (the application, its notes or its simulation), and turn generic otherwise. Hidden when Tali reads nothing; no "Add" chip at its end. The chips wrap; a name too long for the panel is cut with an ellipsis (full name in `title`), the remove button stays in view. Added documents stay for the next questions and go with a new conversation.
 - « + » ("Add a document"): a `text` `neutral` square button at the bottom left of the card, 32 px (40 px on a phone), `surface-raised` while its menu is open.
 - « Ajouter », the menu (`TaliAddMenu`): above the card, as wide as it (`inset-x-4`), 452 px high at most then it scrolls; `background`, `border-border-strong`, `rounded-card`, `shadow-lg`. Read from `GET /tali/context-sources` only when it opens, 20 rows a page. The CV under "Your profile", then one group per application, the nearest interview first, its heading in 12 px `text-weaker` (company in `text-weak`, then "interview Thu, Dec 17, 2:00 PM" when it is to come). Rows are `menuitemcheckbox`, 40 px (48 px on a phone): 18 px icon, the kind ("The whole application", "Offer", "Notes", "Simulation") and a 12 px meta line; a check in `text-link` once added.

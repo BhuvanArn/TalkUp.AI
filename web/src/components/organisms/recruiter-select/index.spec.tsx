@@ -10,7 +10,7 @@ describe('RecruiterSelectPage', () => {
     const onStart = vi.fn();
     render(<RecruiterSelectPage onStart={onStart} />);
 
-    const start = screen.getByRole('button', { name: /start the simulation/i });
+    const start = screen.getByRole('button', { name: /use this recruiter/i });
     expect(start).toBeDisabled();
     expect(
       screen.getByRole('radio', { name: /Sophie Martin/i }),
@@ -39,14 +39,14 @@ describe('RecruiterSelectPage', () => {
 
     await user.click(screen.getByRole('radio', { name: /random recruiter/i }));
     await user.click(
-      screen.getByRole('button', { name: /start the simulation/i }),
+      screen.getByRole('button', { name: /use this recruiter/i }),
     );
 
     expect(onStart).toHaveBeenCalledWith('sophie-martin');
 
     random.mockReturnValue(0.99);
     await user.click(
-      screen.getByRole('button', { name: /start the simulation/i }),
+      screen.getByRole('button', { name: /use this recruiter/i }),
     );
     expect(onStart).toHaveBeenCalledWith('marc-bernard');
     random.mockRestore();

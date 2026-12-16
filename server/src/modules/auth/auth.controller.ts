@@ -28,6 +28,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiUnauthorizedResponse,
+  ApiHeader,
 } from "@nestjs/swagger";
 
 import { CreateUserDto } from "./dto/createUser.dto";
@@ -41,6 +42,8 @@ import { RegisterOrganizationDto } from "./dto/registerOrganization.dto";
 
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { UserId } from "@common/decorators/userId.decorator";
+import { RequestLanguage } from "@common/decorators/requestLanguage.decorator";
+import { Language } from "@common/i18n/language";
 
 import {
   ACCESS_COOKIE_NAME,
@@ -51,6 +54,14 @@ import {
 } from "@common/constants/auth.constants";
 
 import { AuthService } from "./auth.service";
+
+/** Documents the header the code emails are written from. */
+const LANGUAGE_HEADER = {
+  name: "Accept-Language",
+  required: false,
+  description:
+    "Language of the email with the code: `fr` or `en` (the web sends its interface language). Defaults to `en`.",
+};
 
 @ApiTags("Auth")
 @Controller("auth")
@@ -71,11 +82,15 @@ export class AuthController {
   })
   @UsePipes(new PostValidationPipe())
   @Post("register")
+  @ApiHeader(LANGUAGE_HEADER)
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @HttpCode(HttpStatus.ACCEPTED)
-  async register(@Body() createUserDto: CreateUserDto) {
-    await this.authService.register(createUserDto);
+  async register(
+    @Body() createUserDto: CreateUserDto,
+    @RequestLanguage() language: Language,
+  ) {
+    await this.authService.register(createUserDto, false, undefined, language);
 
     return { message: "Verification email sent" };
   }
@@ -135,11 +150,19 @@ export class AuthController {
   })
   @UsePipes(new PostValidationPipe())
   @Post("resend-otp")
+  @ApiHeader(LANGUAGE_HEADER)
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } })
   @HttpCode(HttpStatus.ACCEPTED)
-  async resendOtp(@Body() resendOtpDto: ResendOtpDto) {
-    await this.authService.resendOtp(resendOtpDto.email, resendOtpDto.purpose);
+  async resendOtp(
+    @Body() resendOtpDto: ResendOtpDto,
+    @RequestLanguage() language: Language,
+  ) {
+    await this.authService.resendOtp(
+      resendOtpDto.email,
+      resendOtpDto.purpose,
+      language,
+    );
 
     return { message: "Verification email sent" };
   }
@@ -267,11 +290,16 @@ export class AuthController {
   @Throttle({ default: { limit: 3, ttl: 60000 } })
   @UsePipes(new PostValidationPipe())
   @Post("password-reset-request")
+  @ApiHeader(LANGUAGE_HEADER)
   @HttpCode(HttpStatus.ACCEPTED)
   async passwordResetRequest(
     @Body() passwordResetRequestDto: PasswordResetRequestDto,
+    @RequestLanguage() language: Language,
   ) {
-    await this.authService.passwordResetRequest(passwordResetRequestDto);
+    await this.authService.passwordResetRequest(
+      passwordResetRequestDto,
+      language,
+    );
 
     return {
       message: "If the account exists, a password reset code will be sent",

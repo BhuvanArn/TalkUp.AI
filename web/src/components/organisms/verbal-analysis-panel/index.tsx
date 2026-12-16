@@ -24,12 +24,12 @@ type ScoreTone = {
 
 function getScoreTone(value: number): ScoreTone {
   if (value >= GOOD_SCORE) {
-    return { bar: 'bg-emerald-500', text: 'text-emerald-600' };
+    return { bar: 'bg-success', text: 'text-success' };
   }
   if (value >= SCORE_WARNING_THRESHOLD) {
-    return { bar: 'bg-amber-500', text: 'text-amber-600' };
+    return { bar: 'bg-warning', text: 'text-warning' };
   }
-  return { bar: 'bg-red-500', text: 'text-red-600' };
+  return { bar: 'bg-error', text: 'text-error' };
 }
 
 function ScoreBar({ label, value }: { label: string; value: number }) {
@@ -38,12 +38,12 @@ function ScoreBar({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <div className="flex justify-between text-xs mb-1">
-        <span className="text-gray-600">{label}</span>
+        <span className="text-text-weak">{label}</span>
         <span className={`font-semibold ${tone.text}`}>
           {Math.round(clamped)}
         </span>
       </div>
-      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+      <div className="h-2 bg-surface-raised rounded-full overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-300 ${tone.bar}`}
           style={{ width: `${clamped}%` }}
@@ -69,14 +69,11 @@ export default function VerbalAnalysisPanel({
 
   if (!latest || !aggregate) {
     return (
-      <div className="p-6 bg-white rounded-lg shadow-md border border-gray-100">
-        <div className="flex items-center gap-2 mb-4">
-          <Icon icon="notifications" size="md" color="accent" />
-          <h3 className="text-lg font-bold text-gray-800">
-            {t('verbalAnalysis.title')}
-          </h3>
-        </div>
-        <p className="text-sm text-gray-600">{t('verbalAnalysis.empty')}</p>
+      <div className="p-4">
+        <h3 className="text-h6 text-text">{t('verbalAnalysis.title')}</h3>
+        <p className="text-body-m text-text-weaker mt-2">
+          {t('verbalAnalysis.empty')}
+        </p>
       </div>
     );
   }
@@ -86,14 +83,9 @@ export default function VerbalAnalysisPanel({
   const registerLabel = registerKey ? t(registerKey) : turn.speech_register;
 
   return (
-    <div className="space-y-4">
-      <div className="p-6 bg-white rounded-lg shadow-md border border-gray-100">
-        <div className="flex items-center gap-2 mb-4">
-          <Icon icon="notifications" size="md" color="accent" />
-          <h3 className="text-lg font-bold text-gray-800">
-            {t('verbalAnalysis.title')}
-          </h3>
-        </div>
+    <div className="space-y-4 p-4">
+      <div>
+        <h3 className="text-h6 text-text mb-3">{t('verbalAnalysis.title')}</h3>
 
         <div className="flex items-baseline gap-2 mb-4">
           <span
@@ -101,7 +93,7 @@ export default function VerbalAnalysisPanel({
           >
             {Math.round(aggregate.avg_overall_score)}
           </span>
-          <span className="text-sm text-gray-500">
+          <span className="text-body-m text-text-weaker">
             {t('verbalAnalysis.sessionScore')}
           </span>
         </div>
@@ -121,7 +113,7 @@ export default function VerbalAnalysisPanel({
           />
         </div>
 
-        <p className="text-sm text-gray-600">
+        <p className="text-body-m text-text-weak">
           <Trans
             ns="app"
             i18nKey="verbalAnalysis.register"
@@ -133,14 +125,14 @@ export default function VerbalAnalysisPanel({
       </div>
 
       {turn.warnings.length > 0 && (
-        <div className="p-4 bg-amber-50 rounded-lg border border-amber-100">
+        <div className="bg-warning-weak rounded-button p-3">
           <div className="flex items-center gap-2 mb-2">
-            <Icon icon="notifications" size="sm" color="accent" />
-            <h4 className="text-sm font-semibold text-amber-900">
+            <Icon icon="warning" size="sm" color="warning" />
+            <h4 className="text-body-s-strong text-text">
               {t('verbalAnalysis.warnings')}
             </h4>
           </div>
-          <ul className="text-sm text-amber-800 space-y-1 list-disc list-inside">
+          <ul className="text-body-m text-text space-y-1 list-disc list-inside">
             {turn.warnings.map((w) => (
               <li key={w}>{w}</li>
             ))}
@@ -148,18 +140,18 @@ export default function VerbalAnalysisPanel({
         </div>
       )}
 
-      <div className="p-4 bg-white rounded-lg shadow-md border border-gray-100">
+      <div className="border-border border-t pt-4">
         <div className="flex items-center gap-2 mb-2">
           <Icon icon="check" size="sm" color="accent" />
-          <h4 className="text-sm font-semibold text-gray-800">
+          <h4 className="text-body-s-strong text-text">
             {t('verbalAnalysis.liveAdvice')}
           </h4>
         </div>
-        <p className="text-sm text-gray-600">
+        <p className="text-body-m text-text-weak">
           {turn.advice[0] ?? t('verbalAnalysis.adviceFallback')}
         </p>
         {aggregate.top_tics.length > 0 && (
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-body-s text-text-weaker mt-2">
             {t('verbalAnalysis.topTics', {
               tics: aggregate.top_tics.join(', '),
             })}

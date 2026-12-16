@@ -1,0 +1,34 @@
+meta {
+  name: resend-otp
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}/auth/resend-otp
+  body: json
+  auth: inherit
+}
+
+headers {
+  Accept-Language: fr
+}
+
+body:json {
+  {
+    "email": "john.doe@example.com",
+    "purpose": "REGISTER"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Sends a new code (purpose REGISTER, RESET_PASSWORD or NEW_DEVICE).
+  Always answers 202, whether the email exists or not (3 requests / 60s).
+  Accept-Language picks the language of the email: fr or en (the web sends
+  its interface language). Defaults to en.
+}

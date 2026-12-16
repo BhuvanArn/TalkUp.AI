@@ -56,13 +56,16 @@ test.describe('applications kanban', () => {
     await page.goto('/applications');
     await expect(page.getByText('No applications yet')).toBeVisible();
     await expect(
-      page.getByRole('link', { name: 'Start a CV + offer analysis' }),
+      page.getByRole('link', { name: 'Create my first application' }),
     ).toBeVisible();
-    // The top-left "+ New application" button only appears once an application
-    // exists; the empty state's own CTA is the sole entry point.
+    // The page's "+ New application" button only appears once an application
+    // exists; the empty state's own CTA is the sole entry point. Scoped to
+    // <main>: the sidebar entry to the same page has the same name.
     await expect(
-      page.getByRole('link', { name: '+ New application' }),
-    ).toBeHidden();
+      page
+        .getByRole('main')
+        .getByRole('link', { name: 'New application', exact: true }),
+    ).toHaveCount(0);
   });
 
   test('renders a card in its column and persists a menu status change', async ({
@@ -81,6 +84,13 @@ test.describe('applications kanban', () => {
     await page.goto('/applications');
     const sentColumn = page.getByTestId('kanban-column-sent');
     await expect(sentColumn.getByText('Datadog Paris')).toBeVisible();
+    // With an application, the page's own add button shows (the same
+    // locator as the empty-state test, so that check is not vacuous).
+    await expect(
+      page
+        .getByRole('main')
+        .getByRole('link', { name: 'New application', exact: true }),
+    ).toBeVisible();
 
     await page.getByLabel('Application actions').click();
     await page.getByRole('menuitem', { name: 'Interview' }).click();
@@ -137,6 +147,48 @@ test.describe('applications kanban', () => {
         .getByText('Datadog Paris'),
     ).toBeVisible();
     expect(current.status).not.toBe('sent');
+  });
+
+  test('drags a card by its body into another column (#284)', async ({
+    page,
+  }) => {
+    let current = { ...app };
+    let patchBody: { status: string } | null = null;
+    await page.route('**/v1/api/applications', (route) =>
+      route.fulfill({ json: [current] }),
+    );
+    await page.route(`**/v1/api/applications/${app.applicationId}`, (route) => {
+      patchBody = route.request().postDataJSON() as { status: string };
+      current = { ...current, status: patchBody.status };
+      return route.fulfill({ json: current });
+    });
+
+    await page.goto('/applications');
+    const sentColumn = page.getByTestId('kanban-column-sent');
+    const interviewColumn = page.getByTestId('kanban-column-interview');
+    // Grab the card by its "Sent …" line, well away from the header.
+    const body = sentColumn.getByText(/^Sent /);
+    await expect(body).toBeVisible();
+
+    // The header (role="button" from dnd-kit) shows the card's grab cursor,
+    // not the base pointer of buttons.
+    const header = sentColumn.getByRole('button', { name: 'Datadog Paris' });
+    const cursor = () => header.evaluate((el) => getComputedStyle(el).cursor);
+    expect(await cursor()).toBe('grab');
+
+    const from = await body.boundingBox();
+    const to = await interviewColumn.boundingBox();
+    if (!from || !to) throw new Error('board not laid out');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 });
+    expect(await cursor()).toBe('grabbing');
+    await page.mouse.up();
+
+    await expect.poll(() => patchBody?.status).toBe('interview');
+    await expect(interviewColumn.getByText('Datadog Paris')).toBeVisible();
+    // The release did not open anything: still on the board.
+    await expect(page).toHaveURL(/\/applications$/);
   });
 
   test('rolls the card back to its column when the status update fails', async ({

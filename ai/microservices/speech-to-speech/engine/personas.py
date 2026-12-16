@@ -33,7 +33,7 @@ _INTERVIEW_CONDUCT = (
 	"ni un dialogue a plusieurs tours. "
 	"Utilise l'historique : reprends le prenom et les elements deja dits, "
 	"ne repose pas une question deja posee, ne contredis pas le candidat.\n\n"
-	"Structure (~15-20 minutes), dans cet ordre :\n"
+	"Structure (~15 minutes), dans cet ordre :\n"
 	"1. Accueil : salutations, presentation breve de toi et du poste\n"
 	"2. Presentation du candidat : invite-le a se presenter AVANT toute question sur l'experience\n"
 	"3. Parcours : experiences, formations\n"

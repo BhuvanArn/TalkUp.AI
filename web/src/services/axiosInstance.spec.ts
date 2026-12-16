@@ -1,4 +1,6 @@
+import { changeLanguage } from '@/i18n';
 import type { AxiosRequestConfig } from 'axios';
+import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import axiosInstance, { refreshSession } from './axiosInstance';
@@ -131,5 +133,32 @@ describe('axiosInstance 401 handling', () => {
     expect(assigned).toEqual(['/login']);
     // The failed refresh is not kept: the next call tries again.
     await expect(refreshSession()).rejects.toThrow();
+  });
+});
+
+describe('axiosInstance language', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('en');
+    localStorage.clear();
+  });
+
+  it('sends the interface language, and follows a switch', async () => {
+    const sent: unknown[] = [];
+    axiosInstance.defaults.adapter = (config) => {
+      sent.push(config.headers.get('Accept-Language'));
+      return Promise.resolve({
+        data: {},
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      });
+    };
+
+    await axiosInstance.get('/v1/api/applications');
+    await changeLanguage('fr');
+    await axiosInstance.get('/v1/api/applications');
+
+    expect(sent).toEqual(['en', 'fr']);
   });
 });

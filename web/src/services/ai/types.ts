@@ -12,9 +12,7 @@ export interface CreateAiInterviewDto {
    * Application to train on. The server loads CV + job offer from the owned
    * application row and injects them into the AI prompt.
    */
-  applicationId?: string;
-  /** Legacy free-text context (ignored when applicationId is set). */
-  jobContext?: string;
+  applicationId: string;
   /** Recruiter persona. Unknown ids fall back to Sophie Martin on the server. */
   personaId?: string;
 }
