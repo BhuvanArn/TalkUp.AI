@@ -11,7 +11,7 @@ import json
 import time
 import urllib.error
 import urllib.request
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -26,7 +26,9 @@ settings = load_settings()
 session_store = SessionStore(
 	ttl_sec=settings.session_ttl_sec,
 	history_max_turns=settings.history_max_turns,
+	idle_sec=settings.session_idle_sec,
 )
+SWEEP_INTERVAL_SEC = 60.0
 
 _analysis_queue: asyncio.Queue[AnalyzeTurnRequest | None] | None = None
 _metrics: dict[str, int] = {
@@ -85,12 +87,37 @@ async def _analysis_worker() -> None:
 			_analysis_queue.task_done()
 
 
+async def _sweep_idle_sessions() -> None:
+	"""Finalize and persist the sessions whose interview was abandoned."""
+	summaries = await asyncio.to_thread(session_store.finalize_idle)
+	results = await asyncio.gather(
+		*(asyncio.to_thread(_persist_summary_to_backend, summary) for summary in summaries),
+		return_exceptions=True,
+	)
+	for summary, result in zip(summaries, results):
+		if isinstance(result, Exception):
+			print(f"[VA] Idle persist failed for {summary.interview_id}: {result}")
+
+
+async def _idle_sweeper() -> None:
+	while True:
+		await asyncio.sleep(SWEEP_INTERVAL_SEC)
+		try:
+			await _sweep_idle_sessions()
+		except Exception as err:
+			print(f"[VA] Idle sweep failed: {err}")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 	global _analysis_queue
 	_analysis_queue = asyncio.Queue(maxsize=settings.queue_maxsize)
 	worker = asyncio.create_task(_analysis_worker())
+	sweeper = asyncio.create_task(_idle_sweeper())
 	yield
+	sweeper.cancel()
+	with suppress(asyncio.CancelledError):
+		await sweeper
 	await _analysis_queue.put(None)
 	await worker
 

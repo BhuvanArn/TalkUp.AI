@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
+from functools import lru_cache
 
 from .schemas import (
 	JobContext,
@@ -18,42 +19,70 @@ from .schemas import (
 )
 from .word_lists import (
 	FILLER_WORDS,
+	HESITATION_PATTERN,
 	IMPOLITE_WORDS,
 	INFORMAL_WORDS,
 	IT_JOB_KEYWORDS,
 	OVERLY_FORMAL_WORDS,
 	POLITENESS_MARKERS,
 	PROFESSIONAL_WORDS,
+	REQUIREMENT_STOPWORDS,
 	TIC_EXPRESSIONS,
 )
 
 _WORD_RE = re.compile(r"[a-zàâäéèêëïîôùûüçœæ0-9'-]+", re.IGNORECASE)
 _SENTENCE_SPLIT_RE = re.compile(r"[.!?…]+")
+_ELISION_RE = re.compile(r"^(?:qu|[cdjlmnst])'")
+_APOSTROPHES = str.maketrans("’‘ʼ", "'''")
 
 
-def _normalize(text: str) -> str:
+def _lower(text: str) -> str:
 	return unicodedata.normalize("NFKC", text).lower().strip()
 
 
+def _normalize(text: str) -> str:
+	"""Text as the phrase lists spell it, with a straight apostrophe."""
+	return _lower(text).translate(_APOSTROPHES)
+
+
 def _tokenize(text: str) -> list[str]:
-	return _WORD_RE.findall(_normalize(text))
+	# Typographic apostrophes stay word breaks: "l’équipe" still yields "équipe".
+	return _WORD_RE.findall(_lower(text))
 
 
-def _count_phrase_occurrences(text: str, phrases: frozenset[str]) -> tuple[int, list[str]]:
-	normalized = _normalize(text)
-	found: list[str] = []
-	count = 0
-	for phrase in sorted(phrases, key=len, reverse=True):
-		pattern = re.escape(phrase)
-		matches = re.findall(pattern, normalized)
-		if matches:
-			count += len(matches)
-			found.append(phrase)
-	return count, found
+@lru_cache(maxsize=None)
+def _phrase_regex(phrases: frozenset[str], extra: str = "") -> re.Pattern[str]:
+	# Longest first, so that a phrase wins over the shorter ones it contains.
+	alternatives = [re.escape(p) for p in sorted(phrases, key=lambda p: (-len(p), p))]
+	if extra:
+		alternatives.append(extra)
+	# Whole words only: "commercial" must not match "merci".
+	return re.compile(rf"(?<!\w)(?:{'|'.join(alternatives)})(?!\w)")
+
+
+def _match_phrases(text: str, phrases: frozenset[str], extra: str = "") -> list[str]:
+	"""Return every match of the list, scanning once from left to right.
+
+	A character belongs to one match only: "bon ben voilà" is "bon ben" then
+	"voilà", not also "ben voilà", "bon" and "ben".
+	"""
+	return [m.group() for m in _phrase_regex(phrases, extra).finditer(_normalize(text))]
+
+
+def _count_phrase_occurrences(
+	text: str, phrases: frozenset[str], extra: str = ""
+) -> tuple[int, list[str]]:
+	matches = _match_phrases(text, phrases, extra)
+	return len(matches), list(dict.fromkeys(matches))
 
 
 def _count_word_occurrences(tokens: list[str], words: frozenset[str]) -> int:
 	return sum(1 for token in tokens if token in words)
+
+
+def _find_phrases(text: str, phrases: frozenset[str]) -> list[str]:
+	"""Return the phrases present as whole words, in order of first appearance."""
+	return list(dict.fromkeys(_match_phrases(text, phrases)))
 
 
 def _detect_repeated_phrases(tokens: list[str], min_len: int = 3) -> int:
@@ -176,6 +205,14 @@ def _build_advice(
 	return warnings, advice
 
 
+def _is_listable_keyword(token: str, professional_terms: list[str]) -> bool:
+	"""Whether a matched job keyword is worth showing to the candidate."""
+	word = _ELISION_RE.sub("", token)
+	return not (
+		word.isdigit() or word in REQUIREMENT_STOPWORDS or word in professional_terms
+	)
+
+
 def analyze_turn(
 	transcription: str,
 	job_context: JobContext | None = None,
@@ -186,7 +223,9 @@ def analyze_turn(
 	sentence_count = _sentence_count(transcription)
 	lexical_richness = unique_words / word_count if word_count else 0.0
 
-	filler_count, detected_fillers = _count_phrase_occurrences(transcription, FILLER_WORDS)
+	filler_count, detected_fillers = _count_phrase_occurrences(
+		transcription, FILLER_WORDS, HESITATION_PATTERN
+	)
 	tic_count, detected_tics = _count_phrase_occurrences(transcription, TIC_EXPRESSIONS)
 	informal_count = _count_word_occurrences(tokens, INFORMAL_WORDS)
 	impolite_count = _count_word_occurrences(tokens, IMPOLITE_WORDS)
@@ -195,9 +234,23 @@ def analyze_turn(
 	professional_count = _count_word_occurrences(tokens, PROFESSIONAL_WORDS)
 	job_keyword_count = _count_word_occurrences(tokens, IT_JOB_KEYWORDS)
 
+	job_keywords = set(IT_JOB_KEYWORDS)
+
 	if job_context and job_context.requirements:
 		req_tokens = set(_tokenize(job_context.requirements))
 		job_keyword_count += sum(1 for t in tokens if t in req_tokens and len(t) > 3)
+		job_keywords.update(t for t in req_tokens if len(t) > 3)
+
+	# dict.fromkeys deduplicates while keeping the order of first appearance.
+	professional_terms = list(dict.fromkeys(t for t in tokens if t in PROFESSIONAL_WORDS))
+	# Only the list is filtered: the count and the scores keep every match.
+	job_keyword_terms = list(
+		dict.fromkeys(
+			t
+			for t in tokens
+			if t in job_keywords and _is_listable_keyword(t, professional_terms)
+		)
+	)
 
 	repeated_phrase_count = _detect_repeated_phrases(tokens)
 
@@ -247,6 +300,9 @@ def analyze_turn(
 		metrics=metrics,
 		detected_tics=detected_tics,
 		detected_fillers=detected_fillers,
+		detected_politeness=_find_phrases(transcription, POLITENESS_MARKERS),
+		detected_professional_words=professional_terms,
+		detected_job_keywords=job_keyword_terms,
 		warnings=warnings,
 		advice=advice,
 	)
