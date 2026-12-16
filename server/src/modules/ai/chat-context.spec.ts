@@ -1,39 +1,74 @@
 import type { RoadmapExtraction } from "@common/utils/groqExtraction";
 
 import {
-  formatRoadmapContext,
   formatSimulationContext,
   formatAgendaContext,
   formatNotesContext,
-  wrapContextForPrompt,
+  roadmapLines,
+  truncateContext,
   MAX_CHAT_CONTEXT_CHARS,
 } from "./chat-context";
 
 describe("chat-context formatters", () => {
-  describe("formatRoadmapContext", () => {
-    it("includes the score, summary, topics and talking points", () => {
-      const out = formatRoadmapContext(
-        { company_name: "Datadog", job_title: "SRE" },
-        {
-          match_score: 72,
-          summary: "Solid fit",
-          topics: [
-            {
-              title: "Kubernetes",
-              priority: "HIGH",
-              rationale: "core gap",
-              gap: true,
-            },
-          ],
-          talking_points: [{ mission: "on-call", angle: "ran pager duty" }],
-        },
-      );
-      expect(out).toContain("SRE at Datadog");
+  describe("neutral wording", () => {
+    it("describes the data, not a page someone is looking at", () => {
+      const blocks = [
+        formatSimulationContext({}, {}, []),
+        formatSimulationContext(null, {}, []),
+        formatSimulationContext({ job_title: "SRE" }, {}, []),
+        formatAgendaContext([], "Europe/Paris"),
+        formatAgendaContext(
+          [{ title: "E", start_at: null } as any],
+          "Europe/Paris",
+        ),
+        formatNotesContext([], "all"),
+        formatNotesContext([{ title: "N", content: "" }], "note"),
+        formatNotesContext([{ title: "N" }], "application"),
+        formatNotesContext([{ title: "N" }], "all"),
+      ];
+      for (const block of blocks) {
+        expect(block).not.toMatch(/the user|viewing|reviewing|reading/i);
+      }
+      expect(blocks[0]).toContain("untitled");
+      expect(blocks[2]).toContain("for the application: SRE");
+      expect(blocks[4]).toContain("unknown time");
+      expect(blocks[6]).toContain("It has no content yet.");
+    });
+  });
+
+  describe("roadmapLines", () => {
+    it("lists the score, summary, topics and talking points", () => {
+      const out = roadmapLines({
+        match_score: 72,
+        summary: "Solid fit",
+        topics: [
+          {
+            title: "Kubernetes",
+            priority: "HIGH",
+            rationale: "core gap",
+            gap: true,
+          },
+        ],
+        talking_points: [{ mission: "on-call", angle: "ran pager duty" }],
+      }).join("\n");
       expect(out).toContain("72/100");
       expect(out).toContain("Solid fit");
       expect(out).toContain("Kubernetes");
       expect(out).toContain("[gap]");
       expect(out).toContain("on-call");
+    });
+
+    it("tolerates a roadmap without topics or talking points", () => {
+      expect(
+        roadmapLines({ match_score: 40 } as unknown as RoadmapExtraction),
+      ).toEqual(["Match score: 40/100."]);
+    });
+  });
+
+  describe("truncateContext", () => {
+    it("cuts at the given length", () => {
+      expect(truncateContext("abcdef", 3)).toBe("abc\n…(truncated)");
+      expect(truncateContext("abc", 3)).toBe("abc");
     });
   });
 
@@ -57,19 +92,38 @@ describe("chat-context formatters", () => {
 
   describe("formatAgendaContext", () => {
     it("lists upcoming events", () => {
-      const out = formatAgendaContext([
-        {
-          title: "Datadog interview",
-          start_at: new Date("2026-08-01T09:00:00.000Z"),
-          location: "Zoom",
-        } as any,
-      ]);
+      const out = formatAgendaContext(
+        [
+          {
+            title: "Datadog interview",
+            start_at: new Date("2026-08-01T09:00:00.000Z"),
+            location: "Zoom",
+          } as any,
+        ],
+        "Europe/Paris",
+      );
       expect(out).toContain("Datadog interview");
       expect(out).toContain("Zoom");
     });
 
+    it("writes each time in the user's time zone, with the zone and offset", () => {
+      const event = {
+        title: "Qonto",
+        start_at: new Date("2026-12-16T09:00:00.000Z"),
+      } as any;
+
+      expect(formatAgendaContext([event], "Europe/Paris")).toContain(
+        "- Wed 16 Dec 2026, 10:00 (Europe/Paris, GMT+1): Qonto",
+      );
+      expect(formatAgendaContext([event], "America/New_York")).toContain(
+        "- Wed 16 Dec 2026, 04:00 (America/New_York, GMT-5): Qonto",
+      );
+    });
+
     it("states clearly when the agenda is empty", () => {
-      expect(formatAgendaContext([])).toMatch(/no upcoming events/i);
+      expect(formatAgendaContext([], "Europe/Paris")).toMatch(
+        /no upcoming events/i,
+      );
     });
   });
 
@@ -106,24 +160,9 @@ describe("chat-context formatters", () => {
     });
   });
 
-  describe("truncation + wrapping", () => {
-    it("caps a block that overruns the max length and marks it truncated", () => {
-      // The roadmap block is unbounded in topic count, so it is the surface
-      // that can actually overrun the cap — notes are pre-sliced to 20 short
-      // previews and never get near it.
-      const roadmap = {
-        match_score: 70,
-        summary: "s",
-        topics: Array.from({ length: 200 }, (_, i) => ({
-          priority: "high",
-          gap: false,
-          title: `Topic ${i}`,
-          rationale: "y".repeat(100),
-        })),
-        talking_points: [],
-      } as unknown as RoadmapExtraction;
-
-      const out = formatRoadmapContext({ job_title: "Dev" }, roadmap);
+  describe("truncation", () => {
+    it("caps a block that overruns the default max length and marks it truncated", () => {
+      const out = truncateContext("y".repeat(MAX_CHAT_CONTEXT_CHARS + 500));
 
       expect(out.length).toBeLessThanOrEqual(MAX_CHAT_CONTEXT_CHARS + 20);
       expect(out).toContain("…(truncated)");
@@ -133,11 +172,6 @@ describe("chat-context formatters", () => {
       const out = formatNotesContext([{ title: "N", content: "short" }], "all");
 
       expect(out).not.toContain("…(truncated)");
-    });
-
-    it("wraps a block under a context heading and returns '' for null", () => {
-      expect(wrapContextForPrompt("hello")).toContain("Current page context");
-      expect(wrapContextForPrompt(null)).toBe("");
     });
   });
 });

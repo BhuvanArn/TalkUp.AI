@@ -1,3 +1,5 @@
+import { isCronEnabled } from "@common/utils/cronEnabled";
+
 export type SimulationConfig = {
   maxConcurrent: number;
   queueMaxSize: number;
@@ -49,6 +51,15 @@ export function loadSimulationConfig(): SimulationConfig {
       60,
     ),
   };
+}
+
+/**
+ * Whether the stale-slot cron should run. `SIM_CRON_ENABLED` wins when set;
+ * otherwise it is off in Railway PR preview environments so idle previews
+ * emit no Redis traffic and App Sleeping can suspend them.
+ */
+export function isSimulationCronEnabled(): boolean {
+  return isCronEnabled("SIM_CRON_ENABLED");
 }
 
 /** Public WebSocket URL for browsers (VM/proxy). Falls back from AI_SERVER_URL for local dev. */

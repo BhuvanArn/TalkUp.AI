@@ -1,8 +1,11 @@
 import ToasterConfig from '@/components/atoms/toaster';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { initI18n } from '@/i18n';
+import { queryClient } from '@/services/query-client';
 import '@/styles/index';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { initAnalytics, trackPageview } from '@/utils/analytics';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { StrictMode } from 'react';
@@ -10,7 +13,9 @@ import ReactDOM from 'react-dom/client';
 
 import { routeTree } from './routeTree.gen';
 
-const queryClient = new QueryClient();
+initAnalytics();
+// Synchronous (bundled resources): the language is set before the first render.
+initI18n();
 
 const router = createRouter({
   routeTree,
@@ -21,6 +26,10 @@ const router = createRouter({
   // keeps the page from rendering a second time without its shell.
   defaultNotFoundComponent: () => null,
 });
+
+router.subscribe('onResolved', ({ toLocation }) =>
+  trackPageview(toLocation.pathname),
+);
 
 const rootElement = document.getElementById('root')!;
 if (!rootElement.innerHTML) {

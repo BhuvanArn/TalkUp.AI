@@ -1,6 +1,7 @@
 import {
   DEFAULT_RECRUITER_OFFICE_BACKGROUND_URL,
   RECRUITER_OFFICE_BACKGROUND_VERSION,
+  getRecruiterAvatar,
   resolveRecruiterAvatarUrl,
   resolveRecruiterOfficeBackgroundUrl,
 } from '@/config/recruiter-avatar';
@@ -25,6 +26,25 @@ describe('resolveRecruiterAvatarUrl', () => {
       '/avatars/recruiter-professional.glb?v=3',
     );
     vi.unstubAllEnvs();
+  });
+});
+
+describe('getRecruiterAvatar', () => {
+  it('gives each recruiter a distinct portrait and model', () => {
+    const sophie = getRecruiterAvatar('sophie-martin');
+    const louis = getRecruiterAvatar('louis-moreau');
+    const marc = getRecruiterAvatar('marc-bernard');
+
+    expect(sophie.tuning.body).toBe('F');
+    expect(louis.tuning.body).toBe('M');
+    expect(marc.tuning.body).toBe('M');
+    expect(louis.modelUrl).not.toBe(marc.modelUrl);
+    expect(louis.modelUrl).not.toBe(sophie.modelUrl);
+    expect(marc.modelUrl).toContain('marc-bernard');
+    expect(
+      new Set([sophie.portraitUrl, louis.portraitUrl, marc.portraitUrl]).size,
+    ).toBe(3);
+    expect(getRecruiterAvatar('nope').modelUrl).toBe(sophie.modelUrl);
   });
 });
 

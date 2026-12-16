@@ -3,12 +3,9 @@ import type { SelectorOption } from '@/components/atoms/selector-input';
 import { TextArea } from '@/components/atoms/text-area';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
-const JOB_OPTIONS: SelectorOption[] = [
-  { value: 'Product Manager Candidate', label: 'Product Manager Candidate' },
-  { value: 'Product Designer', label: 'Product Designer' },
-  { value: 'Software Engineer', label: 'Software Engineer' },
-];
+import { JOB_OPTIONS } from './constants';
 
 /**
  * @interface GeneralSettingsProps
@@ -60,29 +57,35 @@ export function GeneralSettings({
   onLinkedinUrlChange,
   onJobTitleChange,
 }: GeneralSettingsProps) {
+  const { t } = useTranslation('settings');
   const jobOptions = useMemo((): SelectorOption[] => {
-    if (JOB_OPTIONS.some((o) => o.value === jobTitle)) {
-      return JOB_OPTIONS;
+    const options = JOB_OPTIONS.map(({ value, labelKey }) => ({
+      value,
+      label: t(labelKey),
+    }));
+    // Always offer "no title": the selector never shows (and a save never
+    // stores) a title the user did not pick, and a picked title can be cleared.
+    const none = { value: '', label: t('generalSettings.jobTitleNone') };
+    if (!jobTitle || options.some((o) => o.value === jobTitle)) {
+      return [none, ...options];
     }
-    if (!jobTitle) {
-      return JOB_OPTIONS;
-    }
-    return [{ value: jobTitle, label: jobTitle }, ...JOB_OPTIONS];
-  }, [jobTitle]);
+    return [none, { value: jobTitle, label: jobTitle }, ...options];
+  }, [jobTitle, t]);
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-5">
         <h3 className="mb-1 border-b border-border pb-2 text-base font-bold text-text">
-          Identity
+          {t('generalSettings.identity')}
         </h3>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <InputMolecule
             inputType="base"
             id="firstName"
+            autoComplete="given-name"
             name="firstName"
-            label="First name"
+            label={t('generalSettings.firstName')}
             value={firstName}
             onChange={(e) => onFirstNameChange(e.target.value)}
             placeholder=""
@@ -90,8 +93,9 @@ export function GeneralSettings({
           <InputMolecule
             inputType="base"
             id="lastName"
+            autoComplete="family-name"
             name="lastName"
-            label="Last name"
+            label={t('generalSettings.lastName')}
             value={lastName}
             onChange={(e) => onLastNameChange(e.target.value)}
             placeholder=""
@@ -100,7 +104,7 @@ export function GeneralSettings({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="username" className="text-label-m text-idle">
-            Username
+            {t('generalSettings.username')}
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-weakest">
@@ -120,12 +124,12 @@ export function GeneralSettings({
 
       <div className="flex flex-col gap-5">
         <h3 className="mb-1 border-b border-border pb-2 text-base font-bold text-text">
-          About & Contact
+          {t('generalSettings.aboutContact')}
         </h3>
 
         <div className="flex flex-col gap-1">
           <label htmlFor="bio" className="text-label-m text-idle">
-            Bio
+            {t('generalSettings.bio')}
           </label>
           <TextArea
             id="bio"
@@ -143,8 +147,9 @@ export function GeneralSettings({
           <InputMolecule
             inputType="base"
             id="phone"
+            autoComplete="tel"
             name="phone"
-            label="Phone number"
+            label={t('generalSettings.phone')}
             type="tel"
             value={phoneNumber}
             onChange={(e) => onPhoneNumberChange(e.target.value)}
@@ -153,8 +158,9 @@ export function GeneralSettings({
           <InputMolecule
             inputType="base"
             id="linkedin"
+            autoComplete="url"
             name="linkedin"
-            label="LinkedIn URL"
+            label={t('generalSettings.linkedin')}
             value={linkedinUrl}
             onChange={(e) => onLinkedinUrlChange(e.target.value)}
             placeholder="https://linkedin.com/in/..."
@@ -165,7 +171,7 @@ export function GeneralSettings({
           inputType="selector"
           id="job-title"
           name="jobTitle"
-          label="Job title"
+          label={t('generalSettings.jobTitle')}
           value={jobTitle}
           onChange={(e) => onJobTitleChange(e.target.value)}
           options={jobOptions}

@@ -1,3 +1,5 @@
+import type { RecruiterPersonaId } from '@/config/recruiter-personas';
+
 export type ApplicationStatus = 'sent' | 'interview' | 'accepted' | 'rejected';
 
 export interface OfferDetails {
@@ -46,6 +48,10 @@ export interface CvDetails {
   languages: CvLanguage[];
 }
 
+/** `pending` while the server generates the roadmap, `failed` when no score
+ * is on its way (generation failed, or nothing to compare). */
+export type MatchScoreStatus = 'pending' | 'ready' | 'failed';
+
 /**
  * Mirror of the server GetApplicationDto: top-level fields are camelCase with
  * ISO date strings. The nested `offerDetails`/`cvDetails` payloads keep the
@@ -55,6 +61,11 @@ export interface Application {
   applicationId: string;
   companyName: string | null;
   jobTitle: string | null;
+  /**
+   * Name the user gave the application (Figma Ap1), null when none: the offer's
+   * job title and company then stand for it. See `applicationName`.
+   */
+  customName: string | null;
   status: ApplicationStatus;
   offerUrl: string | null;
   offerDetails: OfferDetails | null;
@@ -63,7 +74,31 @@ export interface Application {
   /** Optional interview date/time (ISO string), null until scheduled. */
   interviewAt: string | null;
   updatedAt: string;
+  /** Roadmap match score (0-100), null until the roadmap is generated. */
+  matchScore: number | null;
+  /** Whether the score is on its way: the server generates it in the
+   * background after creation, and the list polls while one is pending. */
+  matchScoreStatus: MatchScoreStatus;
 }
+
+/** What the compatibility analysis sends to create an application. */
+export interface CreateApplicationInput {
+  /** Public link of the job offer. Exactly one of `url` / `offerText` / `offerFile`. */
+  url?: string;
+  /** The job offer's text, pasted by the user. */
+  offerText?: string;
+  /** The job offer as a PDF, when its page cannot be read. */
+  offerFile?: File;
+  /** A new CV (PDF). Without it the server uses the CV saved on the profile. */
+  cvFile?: File;
+  /** Also save `cvFile` to the profile for later analyses. */
+  saveCv?: boolean;
+  /** Optional interview date (ISO string). */
+  interviewAt?: string | null;
+}
+
+/** Form input a failed creation points at (the server's 400 `field`). */
+export type CreateApplicationField = 'offer' | 'cv';
 
 export interface RoadmapTopic {
   title: string;
@@ -93,4 +128,50 @@ export interface Roadmap {
   topics: RoadmapTopic[];
   /** Empty when the offer lists no missions, or for pre-existing cached roadmaps. */
   talking_points: RoadmapTalkingPoint[];
+}
+
+/** Mirror of the server AiInterviewStatus. */
+export type SimulationStatus =
+  | 'queued'
+  | 'asked'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled'
+  | 'expired';
+
+/** Mirror of the server SimulationAnswerDto: one analyzed answer. */
+export interface SimulationAnswer {
+  transcription: string;
+  overallScore: number;
+  clarityScore: number;
+  politenessScore: number;
+  vocabularyScore: number;
+  fillers: string[];
+  tics: string[];
+  /** Written by the verbal analyzer, in French. */
+  advice: string[];
+  /** Positive words (politeness, professional, job keywords); absent from a
+   * server that does not report them. */
+  strengths?: string[];
+}
+
+export interface SimulationAnalysis {
+  overallScore: number;
+  clarityScore: number;
+  politenessScore: number;
+  vocabularyScore: number;
+  /** Written by the verbal analyzer, in French. */
+  summaryAdvice: string[];
+  answers: SimulationAnswer[];
+}
+
+/** Mirror of the server SimulationSummaryDto. */
+export interface SimulationSummary {
+  interviewId: string;
+  createdAt: string;
+  personaId: RecruiterPersonaId;
+  status: SimulationStatus;
+  durationSeconds: number | null;
+  /** Null when no answer was analyzed. */
+  analysis: SimulationAnalysis | null;
 }

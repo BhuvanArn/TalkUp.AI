@@ -11,8 +11,11 @@ key.pem
 # WebSocket test server tool recordings
 recordings/
 
-# Local design specs and implementation plans (not pushed)
-docs/
+# Local design specs and implementation plans (not pushed).
+# Exceptions: docs/design/ (the shared Figma backlog) and docs/architecture/ (architecture docs).
+docs/*
+!docs/design/
+!docs/architecture/
 
 # AI build artifacts and local dev files
 ai/core/server/build/
@@ -27,3 +30,7 @@ ai/microservices/**/llm/
 
 # superpowers brainstorm companion artifacts
 .superpowers/
+
+# Live session states from the design skill's login script (never commit)
+*storage-state*.json
+docs/design/pistes/**/state.json

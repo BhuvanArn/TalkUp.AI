@@ -74,7 +74,6 @@ describe('routes.config', () => {
     it('returns true for protected routes', () => {
       expect(isProtectedRoute('/diary')).toBe(true);
       expect(isProtectedRoute('/profile')).toBe(true);
-      expect(isProtectedRoute('/progression')).toBe(true);
       expect(isProtectedRoute('/simulations')).toBe(true);
     });
 
@@ -97,7 +96,6 @@ describe('routes.config', () => {
     it('returns false for protected routes', () => {
       expect(isPublicRoute('/diary')).toBe(false);
       expect(isPublicRoute('/profile')).toBe(false);
-      expect(isPublicRoute('/progression')).toBe(false);
       expect(isPublicRoute('/simulations')).toBe(false);
     });
 

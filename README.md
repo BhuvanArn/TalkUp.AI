@@ -17,22 +17,22 @@
 
 ## Project Overview
 
-TalkUp.AI is an innovative artificial intelligence-powered platform designed to enhance communication and conversation skills. The project combines advanced AI technologies including speech-to-text, text-to-speech, emotional analysis, and behavioral analysis to provide users with comprehensive conversational training and feedback.
+TalkUp.AI is an artificial intelligence-powered platform designed to enhance communication and conversation skills. The project combines speech-to-speech (transcription and spoken replies) and verbal analysis of voice simulations to provide users with feedback on clarity, politeness, vocabulary, register, and verbal tics.
 
 ## Team & Origin
 
 This project is developed as part of the **Epitech Innovative Project (EIP)** program, a two-year initiative spanning our **4th and 5th years** at Epitech. The EIP challenges students to **propose innovative solutions to real-world problems**, encouraging entrepreneurial thinking and technical excellence.
 
-Our team identified the critical need for effective communication training in professional environments and developed TalkUp.AI as a comprehensive AI-powered solution. The platform integrates multiple AI microservices to create a comprehensive solution for improving verbal and non-verbal communication skills.
+Our team identified the critical need for effective communication training in professional environments and developed TalkUp.AI as an AI-powered solution. The platform integrates speech and verbal-analysis services to help users improve their verbal communication in interviews.
 
 ## Project Idea
 
-TalkUp.AI addresses the growing need for effective communication training in both professional and personal contexts. By leveraging AI-powered analysis and feedback systems, the platform helps users:
+TalkUp.AI addresses the growing need for effective communication training in both professional and personal contexts. By leveraging AI-powered analysis and feedback, the platform helps users:
 
-- Improve their speaking confidence and clarity
-- Receive real-time feedback on emotional delivery
-- Analyze and enhance their communication patterns
-- Practice conversations in a safe, AI-guided environment
+- Prepare for a role from their CV and a job offer, with a match score, a roadmap, and talking points
+- Practice out loud in voice simulations, in a safe AI-guided environment, and receive verbal feedback
+- Keep an application board, notes, an agenda, and an AI assistant that knows the application they are working on
+- Use organizations so schools and career services can follow how members prepare
 
 ## B2B Business Focus
 
@@ -55,8 +55,8 @@ TalkUp.AI addresses the growing need for effective communication training in bot
 **For End Users:**
 - **Gain confidence**: Practice in a judgment-free AI environment
 - **Improve employability**: Enhanced communication skills increase job prospects
-- **Personalized learning**: AI adapts to individual needs and progress
-- **Measurable progress**: Track improvement with detailed analytics
+- **Personalized preparation**: Roadmaps and talking points start from the candidate's CV and a real job offer
+- **Verbal feedback**: Voice simulations score clarity, politeness and vocabulary
 
 **For Employment Success:**
 - **Higher placement rates**: Better-prepared candidates perform better in interviews
@@ -67,7 +67,7 @@ The platform features a full-stack architecture with:
 - **Frontend**: Modern React-based web application
 - **Backend**: NestJS server with comprehensive API
 - **AI Core**: C++ server managing multiple specialized microservices
-- **Microservices**: Python-based analyzers for speech, emotion, and behavior
+- **Microservices**: Python services for speech-to-speech (transcription and spoken replies) and verbal analysis
 
 ## Team Contributors
 
@@ -105,7 +105,7 @@ The project follows a microservices architecture with:
 - Web client for user interaction
 - API server for business logic
 - AI core server for orchestrating analysis services
-- Specialized microservices for different types of analysis
+- A speech-to-speech service (transcription and spoken replies), which calls a verbal-analysis service
 
 Each component is containerized and can be deployed independently, ensuring scalability and maintainability.
 

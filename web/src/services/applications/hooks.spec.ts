@@ -3,12 +3,23 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { APPLICATIONS_QUERY_KEY, useUpdateApplicationStatus } from './hooks';
-import { fetchApplications, updateApplicationStatus } from './http';
+import {
+  APPLICATIONS_QUERY_KEY,
+  PENDING_SCORE_POLL_MS,
+  pollWhilePending,
+  useRenameApplication,
+  useUpdateApplicationStatus,
+} from './hooks';
+import {
+  fetchApplications,
+  updateApplicationName,
+  updateApplicationStatus,
+} from './http';
 import type { Application } from './types';
 
 vi.mock('./http', () => ({
   updateApplicationStatus: vi.fn(),
+  updateApplicationName: vi.fn(),
   // onSettled invalidates the list; make that refetch deterministic so it
   // never clobbers the cache we assert on with a real network call.
   fetchApplications: vi.fn(),
@@ -18,6 +29,7 @@ const application: Application = {
   applicationId: 'a1',
   companyName: 'Datadog Paris',
   jobTitle: 'SRE Junior',
+  customName: null,
   status: 'sent',
   offerUrl: 'https://example.com/job',
   offerDetails: null,
@@ -25,6 +37,8 @@ const application: Application = {
   appliedAt: '2026-07-01T00:00:00.000Z',
   interviewAt: null,
   updatedAt: '2026-07-08T00:00:00.000Z',
+  matchScore: null,
+  matchScoreStatus: 'failed',
 };
 
 const renderWithClient = () => {
@@ -50,6 +64,23 @@ const cachedStatus = (queryClient: QueryClient, applicationId: string) =>
   queryClient
     .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
     ?.find((app) => app.applicationId === applicationId)?.status;
+
+describe('pollWhilePending', () => {
+  it('re-reads the list every 4 s while a score is pending, and stops after', () => {
+    const pending = { ...application, matchScoreStatus: 'pending' as const };
+    const ready = {
+      ...application,
+      matchScore: 70,
+      matchScoreStatus: 'ready' as const,
+    };
+    expect(pollWhilePending([ready, pending])).toBe(PENDING_SCORE_POLL_MS);
+    expect(PENDING_SCORE_POLL_MS).toBe(4000);
+    expect(pollWhilePending([ready])).toBe(false);
+    expect(pollWhilePending(undefined)).toBe(false);
+    // Paused while a change is being sent.
+    expect(pollWhilePending([pending], true)).toBe(false);
+  });
+});
 
 describe('useUpdateApplicationStatus', () => {
   beforeEach(() => {
@@ -98,5 +129,64 @@ describe('useUpdateApplicationStatus', () => {
     // since the server never applied the change).
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(cachedStatus(queryClient, 'a1')).toBe('sent');
+  });
+});
+
+describe('useRenameApplication', () => {
+  const renderRename = () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    });
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+    ]);
+    const wrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        children,
+      );
+    return {
+      queryClient,
+      ...renderHook(() => useRenameApplication(), { wrapper }),
+    };
+  };
+  const cachedName = (queryClient: QueryClient) =>
+    queryClient.getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)?.[0]
+      ?.customName;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchApplications).mockReturnValue(new Promise(() => {}));
+  });
+
+  it('shows the trimmed name at once and sends it', async () => {
+    vi.mocked(updateApplicationName).mockReturnValue(new Promise(() => {}));
+    const { queryClient, result } = renderRename();
+
+    result.current.mutate({ applicationId: 'a1', customName: '  SRE Paris ' });
+
+    await waitFor(() => expect(cachedName(queryClient)).toBe('SRE Paris'));
+    expect(updateApplicationName).toHaveBeenCalledWith('a1', 'SRE Paris');
+  });
+
+  it('sends null for a blank name', async () => {
+    vi.mocked(updateApplicationName).mockResolvedValue(application);
+    const { result } = renderRename();
+
+    result.current.mutate({ applicationId: 'a1', customName: '   ' });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(updateApplicationName).toHaveBeenCalledWith('a1', null);
+  });
+
+  it('puts the old name back when the request fails', async () => {
+    vi.mocked(updateApplicationName).mockRejectedValue(new Error('down'));
+    const { queryClient, result } = renderRename();
+
+    result.current.mutate({ applicationId: 'a1', customName: 'SRE Paris' });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(cachedName(queryClient)).toBeNull();
   });
 });

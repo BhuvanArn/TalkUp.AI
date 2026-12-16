@@ -1,0 +1,135 @@
+meta {
+  name: post message
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{host}}/tali/conversations/:id/messages
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-23819f37ab90
+}
+
+body:json {
+  {
+    "message": "What is missing from my CV for this offer?",
+    "context": [
+      {
+        "kind": "application",
+        "id": "019ac5a6-ada7-7a96-9a38-23819f37ab90"
+      },
+      {
+        "kind": "cv"
+      }
+    ],
+    "timeZone": "Europe/Paris",
+    "attachmentIds": ["019ac5a6-ada7-7a96-9a38-0000000000f1"]
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Sends a message to Tali. The reply is a stream of server-sent events
+  (`text/event-stream`), so Bruno shows it once it has ended. To watch it
+  arrive, use `curl -N` with the session cookie.
+
+  ## Body
+
+  - `message`: 1 to 4 000 characters.
+  - `context` (optional, 6 elements at most): what Tali reads to answer.
+    **Identifiers only** — the server reloads the data under the caller's
+    ownership. Send it again with every message: the server keeps no context
+    between messages.
+  - `timeZone` (optional): the user's IANA time zone, as the browser reports
+    it (`Intl.DateTimeFormat().resolvedOptions().timeZone`). Tali is told
+    today's date and time in it, and every date it reads (agenda,
+    applications) is written in it, with its offset. A name that is not one
+    answers 400; one the server does not know, or none, means `Europe/Paris`.
+
+  | kind | id | Tali reads |
+  |---|---|---|
+  | `application` | application id | the job, the offer, the CV and, if it exists, the roadmap |
+  | `offer` | application id | the job offer alone |
+  | `cv` | none | the profile CV |
+  | `notes` | application id, or none for all | titles and previews of the notes |
+  | `note` | note id | one note in full |
+  | `agenda` | none | the events of the next 30 days |
+  | `simulation` | interview id, or an application id for its latest simulation | score, feedback and the last turns |
+
+  - `attachmentIds` (optional, 3 at most, no duplicate): files uploaded with
+    `upload attachments` and not sent yet. They are joined to this message:
+    Tali reads them in full for it, and for its regenerate (24 000 characters
+    shared between them; the rest with `read_attachment`). Later messages
+    only get an entry for each (name, type, pages, first 300 characters), and
+    Tali reads one in full with `read_attachment` when the question needs it.
+
+  Reading never changes anything: no CV is saved on the application, no
+  roadmap is generated. Any other field answers 400.
+
+  ## Before the stream: plain HTTP errors
+
+  `{statusCode, code, message}`, checked in this order:
+
+  | status | code | case |
+  |---|---|---|
+  | 400 | none | badly formatted id or body, missing or unknown field |
+  | 404 | `tali.not_found` | conversation missing or someone else's |
+  | 404 | `tali.attachment_not_found` | a file of `attachmentIds` missing (deleted 24 h after its upload), someone else's or already sent; none is joined |
+  | 409 | `tali.busy` | a reply is already streaming in this conversation |
+  | 429 | `tali.quota_exceeded` | the day's token budget is spent |
+  | 503 | `tali.unavailable` | Redis is down, or the model is not configured |
+
+  429 `tali.rate_limited` above 20 messages per minute.
+
+  ## The stream
+
+  ```
+  event: message.start    data: {"userMessageId":"…","assistantMessageId":"…"}
+  event: context.skipped  data: {"kind":"note","id":"…"}
+  event: tool.start       data: {"callId":"…","tool":"get_application","labelKey":"tali.tool.readApplication","labelParams":{"company":"Qonto"}}
+  event: tool.end         data: {"callId":"…","ok":true}
+  event: text.delta       data: {"text":"Your CV covers "}
+  event: message.end      data: {"status":"complete","usage":{"in":3120,"out":410}}
+  event: error            data: {"code":"tali.upstream_error"}
+  ```
+
+  - `context.skipped`: an element that could not be read (missing, deleted,
+    someone else's). The message goes on without it.
+  - `tool.start` / `tool.end`: Tali read something with a tool. `labelKey` is
+    an i18n key (`tali.tool.*`); `labelParams` come from the database, never
+    from the model. `tool.start` is sent once the read is done (the label needs
+    it), `tool.end` right after; `ok` is false when the read failed (not
+    found, unavailable). Each read is stored as a `tool` message. A call the
+    model got wrong (invalid arguments, unknown tool) is neither sent nor
+    stored: only the model is told. Tools: `list_applications`,
+    `get_application`, `get_profile_cv`, `list_notes`, `get_note`,
+    `list_agenda`, `get_simulation_debrief`, `read_attachment` (a file of
+    this conversation, 12 000 characters at a time; `labelParams`:
+    `{"name"}`, the file's name). At most 4 rounds of tools, then
+    the model must answer.
+  - `text.delta`: the next piece of the reply; concatenate them. Text written
+    before a tool call stays; the text after it starts a new paragraph.
+  - `message.end` closes a reply that ran to its end. `usage` counts tokens of
+    every call to the model, tool rounds included: the provider's figures when
+    it sent them, an estimate otherwise.
+  - `error` closes a reply that failed; no `message.end` follows. Codes:
+    `tali.upstream_error`, `tali.truncated` (the answer reached its length
+    cap: the text received is kept, and stored), `tali.provider_busy` (the
+    model provider's own rate limit, shared by every user of the account, not
+    the 20 messages per minute above: try again in a moment; text already
+    received is kept),
+    `tali.timeout` (cut 90 s after the request was admitted),
+    `tali.conversation_deleted`, `tali.shutdown`, `tali.unavailable`.
+  - A `: ping` comment is sent every 15 s.
+
+  To stop the reply, abort the request. What was received is kept, with the
+  status `stopped`.
+}

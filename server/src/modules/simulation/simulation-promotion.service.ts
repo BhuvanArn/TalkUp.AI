@@ -12,20 +12,24 @@ import { Inject } from "@nestjs/common";
 import { REDIS_CLIENT } from "@common/redis/redis.constants";
 import { ai_interview } from "@entities/aiInterview.entity";
 import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
-import { CreateAiInterviewDto } from "../ai/dto/createAiInterview.dto";
 
 import { SimulationCapacityService } from "./simulation-capacity.service";
-import { SimulationContextService } from "./simulation-context.service";
+import {
+  SimulationContextService,
+  SimulationPromptInput,
+} from "./simulation-context.service";
 import { SimulationWsTokenService } from "./simulation-ws-token.service";
 import { SimRedisKeys } from "./simulation.redis-keys";
 import { loadSimulationConfig } from "./simulation.config";
 
-function createDtoFromInterview(interview: ai_interview): CreateAiInterviewDto {
+function promptInputFromInterview(
+  interview: ai_interview,
+): SimulationPromptInput {
   return {
     type: interview.type,
     language: interview.language,
     jobContext: interview.job_context ?? undefined,
-    status: AiInterviewStatus.ASKED,
+    personaId: interview.persona_id ?? undefined,
   };
 }
 
@@ -54,14 +58,16 @@ export class SimulationPromotionService {
 
   async prepareReadySession(
     interview: ai_interview,
-    dto: CreateAiInterviewDto,
+    dto: SimulationPromptInput,
   ): Promise<ReadySessionPayload> {
     const userId = interview.user_id as string;
     const systemPrompt = this.context.buildSystemPrompt(dto);
+    const persona = this.context.resolveSessionPersona(dto);
     await this.context.storeContext(
       interview.interview_id,
       userId,
       systemPrompt,
+      persona,
     );
 
     await this.callAiInitialization();
@@ -118,7 +124,7 @@ export class SimulationPromotionService {
         return null;
       }
 
-      const dto = createDtoFromInterview(interview);
+      const dto = promptInputFromInterview(interview);
 
       try {
         await this.prepareReadySession(interview, dto);

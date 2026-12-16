@@ -1,15 +1,26 @@
+import {
+  AUTH_STATUS_QUERY_KEY,
+  AUTH_STATUS_STALE_TIME,
+} from '@/config/auth-status';
+import { APP_HOME } from '@/config/routes.config';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthService from '@/services/auth/http';
+import { heroVariantData, trackEvent } from '@/utils/analytics';
 import { type AuthStatus, checkAuthStatus } from '@/utils/auth.guards';
 import { extractErrorMessage } from '@/utils/error';
+import { inAppPath } from '@/utils/in-app-path';
+import { clearSimulationStorage } from '@/utils/simulation/noteDraft';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import i18next from 'i18next';
 import toast from 'react-hot-toast';
 
 const authService = new AuthService();
 
 /**
- * Role/org for UI gating (B4). Guards fetch their own copy; this one is for rendering.
+ * Role/org for UI gating (B4); also drives the `/` redirect. The route guards read
+ * the same cache entry (`AUTH_STATUS_QUERY_KEY`), so a status fetched here spares
+ * them a request, and the other way round.
  *
  * Set `anonymousAllowed` when the caller renders for logged-out visitors, so a 401 resolves
  * to ANONYMOUS instead of bouncing the browser to /login. See `checkAuthStatus`.
@@ -22,10 +33,10 @@ export const useAuthStatus = ({
     // first decide the flag for every other caller (mount-order dependent), leaking
     // the anonymous no-refresh behaviour onto guarded pages.
     queryKey: anonymousAllowed
-      ? ['auth', 'status', 'anonymous']
-      : ['auth', 'status'],
+      ? [...AUTH_STATUS_QUERY_KEY, 'anonymous']
+      : AUTH_STATUS_QUERY_KEY,
     queryFn: () => checkAuthStatus({ anonymousAllowed }),
-    staleTime: 60 * 1000,
+    staleTime: AUTH_STATUS_STALE_TIME,
   });
 };
 
@@ -62,14 +73,19 @@ export const usePostRegister = () => {
       );
     },
     onSuccess: (_data, variables) => {
-      toast.success('Check your email for a verification code');
+      trackEvent('signup_completed', {
+        withOrganizationCode: Boolean(variables.organizationCode),
+        ...heroVariantData(),
+      });
+      toast.success(i18next.t('auth:toasts.verificationCodeSent'));
       router.navigate({
         to: '/verify-email',
-        search: { email: variables.email, redirect: '/' },
+        search: { email: variables.email, redirect: APP_HOME },
       });
     },
+    // No toast: the register form, the only caller, shows what happened
+    // and what to do next to its fields.
     onError: (error) => {
-      toast.error('Registration failed');
       console.error('Error during registration:', error);
     },
   });
@@ -100,7 +116,8 @@ export const usePostRegisterOrganization = () => {
       );
     },
     onSuccess: (_data, variables) => {
-      toast.success('Check your email for a verification code');
+      trackEvent('organization_created');
+      toast.success(i18next.t('auth:toasts.verificationCodeSent'));
       router.navigate({
         to: '/organization-created',
         search: {
@@ -113,7 +130,7 @@ export const usePostRegisterOrganization = () => {
       toast.error(
         extractErrorMessage(
           error,
-          'Organization signup failed. Please try again.',
+          i18next.t('auth:toasts.organizationSignupFailed'),
         ),
       );
       console.error('Error during organization signup:', error);
@@ -143,11 +160,17 @@ export const usePostVerifyEmail = () => {
       return { redirectTo };
     },
     onSuccess: (data) => {
+      // The org admin signup verifies through this same hook; `flow` keeps the
+      // candidate funnel (signup_completed -> email_verified) under 100%.
+      trackEvent('email_verified', {
+        flow:
+          data.redirectTo === '/organization' ? 'organization' : 'candidate',
+      });
       login();
       // Fresh session on this tab — drop any leftover cache (incl. role/org)
       // from a prior account so stale cross-account state can't render.
       queryClient.clear();
-      toast.success('Email verified');
+      toast.success(i18next.t('auth:toasts.emailVerified'));
       router.navigate({ to: data.redirectTo });
     },
   });
@@ -165,7 +188,7 @@ export const usePostResendOtp = () => {
       return await authService.postResendOtp(email, purpose);
     },
     onSuccess: () => {
-      toast.success('A new code has been sent');
+      toast.success(i18next.t('auth:toasts.codeResent'));
     },
   });
 };
@@ -201,7 +224,7 @@ export const usePasswordResetComplete = () => {
       await authService.patchPasswordUpdate(newPassword);
     },
     onSuccess: () => {
-      toast.success('Your password has been updated. You can sign in.');
+      toast.success(i18next.t('auth:toasts.passwordUpdated'));
       router.navigate({ to: '/login' });
     },
   });
@@ -237,14 +260,19 @@ export const usePostLogin = () => {
       // Discard any cache left over from a previous session on this tab (incl.
       // role/org) so the newly signed-in account fetches its own data fresh.
       queryClient.clear();
-      toast.success('Login successful');
+      toast.success(i18next.t('auth:toasts.loginSucceeded'));
 
       const search = new URLSearchParams(window.location.search);
-      const redirectTo = search.get('redirect') || '/';
+      // An explicit in-app `?redirect=` still wins, including a redirect back
+      // to the landing. A missing, external, protocol-relative (`//`) or
+      // backslash (`/\`) value goes to the signed-in home, so login does not
+      // paint the guest page while auth status is fetched again.
+      const redirectTo = inAppPath(search.get('redirect'));
       router.navigate({ to: redirectTo });
     },
+    // No toast: the login form, the only caller, shows what happened and
+    // what to do next under its fields.
     onError: (error) => {
-      toast.error('Login failed');
       console.error('Error during login:', error);
     },
   });
@@ -273,14 +301,16 @@ export const usePostLogout = () => {
       // Drop every cached query so the next account to sign in on this tab never
       // sees the previous user's data (profile, role/org, applications, etc.).
       queryClient.clear();
-      toast.success('Logout successful');
+      clearSimulationStorage();
+      toast.success(i18next.t('auth:toasts.logoutSucceeded'));
       router.navigate({ to: '/login' });
     },
     onError: (error) => {
       // Even if the server call fails we still log out locally — clear too.
       logout();
       queryClient.clear();
-      toast.error('Logout failed');
+      clearSimulationStorage();
+      toast.error(i18next.t('auth:toasts.logoutFailed'));
       console.error('Error during logout:', error);
       router.navigate({ to: '/login' });
     },

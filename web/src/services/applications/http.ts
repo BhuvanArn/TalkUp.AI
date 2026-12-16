@@ -1,6 +1,15 @@
+import axios from 'axios';
+
 import { API_ROUTES } from '../api';
 import axiosInstance from '../axiosInstance';
-import type { Application, ApplicationStatus, Roadmap } from './types';
+import type {
+  Application,
+  ApplicationStatus,
+  CreateApplicationField,
+  CreateApplicationInput,
+  Roadmap,
+  SimulationSummary,
+} from './types';
 
 export async function fetchApplications(): Promise<Application[]> {
   const { data } = await axiosInstance.get<Application[]>(
@@ -9,15 +18,64 @@ export async function fetchApplications(): Promise<Application[]> {
   return data;
 }
 
-export async function createApplication(
-  url: string,
-  interviewAt?: string | null,
-): Promise<Application> {
+/**
+ * Creates an application from a job offer (link, pasted text or PDF) and a CV (a new PDF,
+ * or the one saved on the profile when `cvFile` is absent). Files go as
+ * multipart; a request without files stays JSON.
+ */
+export async function createApplication({
+  url,
+  offerText,
+  offerFile,
+  cvFile,
+  saveCv,
+  interviewAt,
+}: CreateApplicationInput): Promise<Application> {
+  if (!offerFile && !cvFile) {
+    const { data } = await axiosInstance.post<Application>(
+      API_ROUTES.applications,
+      {
+        ...(url ? { url } : {}),
+        ...(offerText ? { offerText } : {}),
+        ...(interviewAt ? { interviewAt } : {}),
+      },
+    );
+    return data;
+  }
+
+  const formData = new FormData();
+  if (url) formData.append('url', url);
+  if (offerText) formData.append('offerText', offerText);
+  if (offerFile) formData.append('offer', offerFile);
+  if (cvFile) {
+    formData.append('cv', cvFile);
+    formData.append('saveCv', String(Boolean(saveCv)));
+  }
+  if (interviewAt) formData.append('interviewAt', interviewAt);
+  // The axios instance defaults to `Content-Type: application/json`, which
+  // makes axios serialize the FormData to JSON and drop the files. Asking for
+  // multipart keeps the FormData; the browser then sets the header with its
+  // boundary.
   const { data } = await axiosInstance.post<Application>(
     API_ROUTES.applications,
-    interviewAt ? { url, interviewAt } : { url },
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
   );
   return data;
+}
+
+/**
+ * The form input a failed creation is about: the server tags its 400s with
+ * `field` (offer | cv). Null for any other failure.
+ */
+export function createApplicationErrorField(
+  error: unknown,
+): CreateApplicationField | null {
+  if (!axios.isAxiosError(error) || error.response?.status !== 400) {
+    return null;
+  }
+  const field = (error.response.data as { field?: unknown } | undefined)?.field;
+  return field === 'offer' || field === 'cv' ? field : null;
 }
 
 export async function updateApplicationStatus(
@@ -42,6 +100,18 @@ export async function updateApplicationInterviewAt(
   return data;
 }
 
+/** Renames an application; `null` clears the name. */
+export async function updateApplicationName(
+  applicationId: string,
+  customName: string | null,
+): Promise<Application> {
+  const { data } = await axiosInstance.patch<Application>(
+    `${API_ROUTES.applications}/${applicationId}`,
+    { customName },
+  );
+  return data;
+}
+
 export async function deleteApplication(applicationId: string): Promise<void> {
   await axiosInstance.delete(`${API_ROUTES.applications}/${applicationId}`);
 }
@@ -49,6 +119,15 @@ export async function deleteApplication(applicationId: string): Promise<void> {
 export async function fetchRoadmap(applicationId: string): Promise<Roadmap> {
   const { data } = await axiosInstance.get<Roadmap>(
     `${API_ROUTES.applications}/${applicationId}/roadmap`,
+  );
+  return data;
+}
+
+export async function fetchSimulations(
+  applicationId: string,
+): Promise<SimulationSummary[]> {
+  const { data } = await axiosInstance.get<SimulationSummary[]>(
+    `${API_ROUTES.applications}/${applicationId}/simulations`,
   );
   return data;
 }

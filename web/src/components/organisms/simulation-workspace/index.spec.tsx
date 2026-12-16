@@ -1,0 +1,340 @@
+import { changeLanguage } from '@/i18n';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import i18next from 'i18next';
+import toast from 'react-hot-toast';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { SimulationWorkspace } from './index';
+
+vi.mock('react-hot-toast', () => ({
+  default: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
+}));
+
+const mockHandleStreamToggle = vi.fn();
+const transcriptHolder = vi.hoisted(() => ({ complete: true }));
+
+// Stable objects: the effects under test only re-run when these change
+// identity, so any extra run after a language switch would come from `t`.
+const transcript = {
+  transcription: 'I led the migration.',
+  response: 'What was the hardest part?',
+};
+// As the server relays it: the AI's French text, JSON-encoded in `data`.
+const errorPacket = {
+  type: 'error',
+  data: '{"type":"error","text":"Audio trop court. Parlez un peu plus longtemps."}',
+};
+const packetHolder = vi.hoisted(() => ({
+  packet: null as null | Record<string, unknown>,
+}));
+packetHolder.packet = errorPacket;
+const analysis = { latest: null, aggregate: null, history: [] };
+
+const blocker = vi.hoisted(() => ({
+  status: 'idle',
+  proceed: vi.fn(),
+  reset: vi.fn(),
+  options: null as null | {
+    shouldBlockFn: (args: {
+      current: { pathname: string };
+      next: { pathname: string };
+    }) => boolean;
+    enableBeforeUnload: () => boolean;
+  },
+}));
+
+vi.mock('@tanstack/react-router', () => ({
+  useBlocker: (options: NonNullable<typeof blocker.options>) => {
+    blocker.options = options;
+    return blocker;
+  },
+}));
+
+const socket = vi.hoisted(() => ({
+  props: null as null | {
+    onOpen?: () => void;
+    onClose?: (event: CloseEvent) => void;
+    onError?: (event: Event) => void;
+    onReconnectStop?: (attempts: number) => void;
+  },
+}));
+
+vi.mock('@/hooks/simulation', () => ({
+  useTimeLeft: () => 900,
+  useSimulationWebSocket: (props: NonNullable<typeof socket.props>) => {
+    socket.props = props;
+    return {
+      sendMessage: vi.fn(),
+      sendJsonMessage: vi.fn(),
+      sendPing: vi.fn(),
+      sendSessionStart: vi.fn(),
+      lastMessage: null,
+      lastJsonMessage: packetHolder.packet,
+      readyState: 3,
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
+  },
+  useAudioPlayback: () => ({
+    isAiSpeaking: false,
+    simulationComplete: transcriptHolder.complete,
+    transcript,
+    speechTurn: null,
+  }),
+  useRecruiterAvatarCapability: () => ({
+    mode: 'fallback',
+    avatarUrl: '',
+    fallbackReason: null,
+  }),
+  useAudioStreaming: () => ({
+    isListening: false,
+    isSpeaking: false,
+    isRecording: false,
+    packetsSent: 0,
+    supportedMimeType: 'audio/webm',
+    error: null,
+  }),
+  useInterviewSession: () => ({
+    isCallActive: false,
+    isQueued: false,
+    queuePosition: 0,
+    inputUrl: '',
+    interviewID: null,
+    handleStreamToggle: mockHandleStreamToggle,
+  }),
+  useVerbalAnalysis: () => ({ analysis }),
+}));
+
+const videoArea = vi.hoisted(() => ({ onMediaError: () => {} }));
+
+vi.mock('@/components/organisms/simulation-video-area', () => ({
+  default: (props: { onMediaError: () => void }) => {
+    videoArea.onMediaError = props.onMediaError;
+    return null;
+  },
+}));
+
+vi.mock('@/components/molecules/notes-editor/notes-editor', () => ({
+  default: () => null,
+}));
+
+const renderWorkspace = () =>
+  render(
+    <SimulationWorkspace
+      call={{
+        applicationId: 'a1',
+        personaId: 'sophie-martin',
+        cameraOn: false,
+        startedAt: null,
+        phase: 'presentation',
+        answers: 0,
+      }}
+      title="Interview"
+      onExit={vi.fn()}
+      onAbort={vi.fn()}
+    />,
+  );
+
+describe('SimulationWorkspace', () => {
+  afterEach(async () => {
+    await act(() => i18next.changeLanguage('en'));
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it('does not replay the last turn or the toasts on a language switch', async () => {
+    renderWorkspace();
+
+    expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
+    expect(screen.getByText('You')).toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledWith(
+      'Interview finished. Thank you for taking part!',
+    );
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(
+      'Your answer was too short to be heard. Speak a little longer, then pause.',
+    );
+    expect(mockHandleStreamToggle).toHaveBeenCalledTimes(1);
+
+    await act(() => changeLanguage('fr'));
+
+    // The UI follows the new language…
+    expect(screen.getByText('Vous')).toBeInTheDocument();
+    expect(screen.getByText('Sophie Martin')).toBeInTheDocument();
+    // …but the turn pair is not appended again and nothing fires twice.
+    expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
+    expect(screen.getAllByText('What was the hardest part?')).toHaveLength(1);
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(mockHandleStreamToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('translates the end-of-interview toast in the active language', async () => {
+    await act(() => changeLanguage('fr'));
+    renderWorkspace();
+
+    // The French value has a no-break space before "!", so compare with it.
+    expect(toast.success).toHaveBeenCalledWith(
+      i18next.t('app:simulations.toasts.interviewEnded'),
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      expect.stringMatching(/^Entretien terminé\./),
+    );
+  });
+
+  it('asks before a navigation leaves a live call, and ends it on leave', async () => {
+    transcriptHolder.complete = false;
+    blocker.status = 'blocked';
+    renderWorkspace();
+
+    const room = '/simulations';
+    const blocks = (pathname: string) =>
+      blocker.options?.shouldBlockFn({
+        current: { pathname: room },
+        next: { pathname },
+      });
+    expect(blocks('/applications')).toBe(true);
+    expect(blocks(room)).toBe(false);
+    expect(blocks('/login')).toBe(false);
+    expect(blocker.options?.enableBeforeUnload()).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep going' }));
+    expect(blocker.reset).toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Leave the interview' }),
+      );
+    });
+    expect(mockHandleStreamToggle).toHaveBeenCalledWith(false);
+    expect(blocker.proceed).toHaveBeenCalled();
+    expect(blocks('/applications')).toBe(false);
+  });
+
+  it('ends a resumed interview when the microphone fails', async () => {
+    transcriptHolder.complete = false;
+    blocker.status = 'idle';
+    localStorage.setItem('currentInterviewID', 'i1');
+    const onAbort = vi.fn();
+    render(
+      <SimulationWorkspace
+        call={{
+          applicationId: 'a1',
+          personaId: 'sophie-martin',
+          cameraOn: false,
+          startedAt: null,
+          phase: 'presentation',
+          answers: 0,
+          interviewId: 'i1',
+        }}
+        resume
+        title="Interview"
+        onExit={vi.fn()}
+        onAbort={onAbort}
+      />,
+    );
+
+    await act(async () => videoArea.onMediaError());
+
+    expect(mockHandleStreamToggle).toHaveBeenCalledWith(false);
+    expect(onAbort).toHaveBeenCalledOnce();
+  });
+
+  describe('errors from the interview socket', () => {
+    it('shows a known server error in the active language, not its text', async () => {
+      await act(() => changeLanguage('fr'));
+      renderWorkspace();
+
+      expect(toast.error).toHaveBeenCalledWith(
+        i18next.t('app:simulations.errors.audioTooShort'),
+      );
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringMatching(/^Votre réponse était trop courte/),
+      );
+    });
+
+    it('shows one translated toast for a lost connection, gone once back', () => {
+      transcriptHolder.complete = false;
+      renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+
+      act(() => socket.props?.onError?.(new Event('error')));
+      act(() =>
+        socket.props?.onClose?.(new CloseEvent('close', { code: 1006 })),
+      );
+      expect(toast.error).toHaveBeenCalledTimes(2);
+      expect(toast.error).toHaveBeenLastCalledWith(
+        'The connection to the interview was lost. Reconnecting… Check your internet connection.',
+        { id: 'sim-connection', duration: Infinity },
+      );
+
+      act(() => socket.props?.onOpen?.());
+      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('keeps a final toast once every reconnect failed, gone when leaving', async () => {
+      transcriptHolder.complete = false;
+      blocker.status = 'idle';
+      renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+      vi.mocked(toast.dismiss).mockClear();
+
+      act(() => socket.props?.onReconnectStop?.(20));
+      expect(toast.error).toHaveBeenLastCalledWith(
+        'Connection lost. Leave and start the simulation again.',
+        { id: 'sim-connection', duration: Infinity },
+      );
+
+      // No interview yet: a failing microphone aborts the room.
+      await act(async () => videoArea.onMediaError());
+      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('says nothing for the socket closed by the room unmounting', () => {
+      transcriptHolder.complete = false;
+      const { unmount } = renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+
+      unmount();
+      // react-use-websocket closes without a code on cleanup: 1005 / 1006.
+      socket.props?.onClose?.(new CloseEvent('close', { code: 1006 }));
+      socket.props?.onError?.(new Event('error'));
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('logs an unknown error packet without its ids', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      packetHolder.packet = {
+        type: 'error',
+        stream_id: 'int-secret',
+        key: 'secret-key',
+        data: 'something odd',
+      };
+      renderWorkspace();
+      expect(toast.error).toHaveBeenCalledWith(
+        i18next.t('app:simulations.errors.unknown'),
+      );
+      expect(warn).toHaveBeenCalledWith('Unknown simulation error packet', {
+        type: 'error',
+        code: undefined,
+        texts: ['something odd'],
+      });
+      expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret/);
+      packetHolder.packet = errorPacket;
+      warn.mockRestore();
+    });
+
+    it('says nothing when the socket closes normally', () => {
+      transcriptHolder.complete = false;
+      renderWorkspace();
+      vi.mocked(toast.error).mockClear();
+
+      act(() =>
+        socket.props?.onClose?.(new CloseEvent('close', { code: 1000 })),
+      );
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+  });
+});

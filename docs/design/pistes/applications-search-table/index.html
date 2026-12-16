@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ap3 + Ap4 : rechercher, filtrer et voir ses candidatures en tableau</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-07. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups (Ap3 + Ap4) ---- */
+      .app {
+        width: 1184px;
+        padding: 24px;
+        background: var(--color-white);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      .app.phone {
+        width: 390px;
+        padding: 16px;
+      }
+      .ahead {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .ahead h3 {
+        margin: 0;
+      }
+      .ahead p {
+        margin: 4px 0 0;
+        color: var(--color-text-weaker);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-button);
+        font: 500 14px/1 var(--font-display);
+        white-space: nowrap;
+      }
+      .btn.primary {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .btn.ghost {
+        border-color: var(--color-border-input);
+        color: var(--color-text);
+        background: var(--color-background);
+      }
+      .btn.ghost.on {
+        border-color: var(--color-accent);
+        color: var(--color-accent-hover);
+        background: var(--color-accent-weaker);
+      }
+      .dark .btn.ghost.on {
+        color: var(--color-accent);
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+      .seg {
+        display: inline-flex;
+        padding: 2px;
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+        background: var(--color-background);
+      }
+      .seg span {
+        display: inline-flex;
+        align-items: center;
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 6px;
+        color: var(--color-text-weak);
+        font: 500 14px/1 var(--font-display);
+      }
+      .seg span.on {
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 300px;
+        height: 40px;
+        padding: 0 12px;
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+        background: var(--color-background);
+        color: var(--color-text);
+      }
+      .search.focus {
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 1px var(--color-accent);
+      }
+      .search .ph {
+        color: var(--color-text-weakest);
+      }
+      .search .x {
+        margin-left: auto;
+        color: var(--color-text-weaker);
+      }
+      .search.wide {
+        width: auto;
+        flex: 1 1 360px;
+      }
+      .caret::after {
+        content: "▾";
+        margin-left: 4px;
+        font-size: 12px;
+        color: var(--color-text-weaker);
+      }
+      .count {
+        margin: 0 0 16px;
+        color: var(--color-text-weak);
+      }
+      .count button {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-accent-hover);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        font: inherit;
+      }
+      .dark .count button {
+        color: var(--color-accent);
+      }
+      /* Status chips (piste B) */
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .phone .chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+      .schip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-button);
+        background: var(--color-background);
+        color: var(--color-text-weak);
+        font: 500 14px/1 var(--font-display);
+        white-space: nowrap;
+      }
+      .schip.on {
+        border-color: var(--color-accent);
+        background: var(--color-accent-weaker);
+        color: var(--color-text);
+      }
+      .schip .n {
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+        font: 500 12px/1 var(--font-body);
+        font-variant-numeric: tabular-nums;
+      }
+      .schip.off {
+        color: var(--color-text-weaker);
+        border-style: dashed;
+      }
+      /* Query tokens + saved views (piste C) */
+      .views {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .views > span {
+        padding: 10px 16px;
+        border-bottom: 2.5px solid transparent;
+        color: var(--color-text-weaker);
+        font: 500 14px/1 var(--font-display);
+      }
+      .views > span.on {
+        border-color: var(--color-accent);
+        color: var(--color-text);
+      }
+      .views .n {
+        margin-left: 6px;
+        font: 500 12px/1 var(--font-body);
+        color: var(--color-text-weaker);
+      }
+      .views .add {
+        margin-left: auto;
+        color: var(--color-accent-hover);
+      }
+      .dark .views .add {
+        color: var(--color-accent);
+      }
+      .token {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 6px;
+        background: var(--color-accent-weaker);
+        color: var(--color-text);
+        white-space: nowrap;
+      }
+      .token b {
+        font-weight: 600;
+      }
+      .suggest {
+        width: 420px;
+        margin: 4px 0 16px;
+        padding: 8px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-background);
+      }
+      .suggest p {
+        margin: 0;
+        padding: 8px;
+        border-radius: 6px;
+        color: var(--color-text-weak);
+      }
+      .suggest p.on {
+        background: var(--color-surface-hover);
+        color: var(--color-text);
+      }
+      .suggest small {
+        display: block;
+        padding: 4px 8px;
+        color: var(--color-text-weaker);
+      }
+      /* Board */
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 160px;
+        gap: 12px;
+        align-items: start;
+      }
+      .board.four {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .colm {
+        display: grid;
+        gap: 10px;
+        min-height: 260px;
+        align-content: start;
+        padding: 12px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-raised);
+      }
+      .colm h4 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: var(--color-text-idle);
+        font: 700 12px/1.2 var(--font-body);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .colm h4 .n {
+        margin-left: auto;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--color-surface-card);
+      }
+      .sdot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+      }
+      .s-sent {
+        background: var(--color-status-sent);
+      }
+      .s-interview {
+        background: var(--color-warning);
+      }
+      .s-accepted {
+        background: var(--color-success);
+      }
+      .s-rejected {
+        background: var(--color-error);
+      }
+      .colm.collapsed p {
+        margin: 0;
+        color: var(--color-text-weak);
+      }
+      .colm.collapsed .show {
+        color: var(--color-accent-hover);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .dark .colm.collapsed .show {
+        color: var(--color-accent);
+      }
+      .acard {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .acard .who {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px;
+        border-radius: 8px;
+        background: var(--color-surface-raised);
+      }
+      .acard .ini {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: var(--color-surface-card);
+        font: 700 12px/1 var(--font-body);
+      }
+      .acard strong {
+        display: block;
+        font: 600 14px/1.3 var(--font-body);
+      }
+      .acard .role {
+        color: var(--color-text-weak);
+      }
+      .acard .meta {
+        color: var(--color-text-weaker);
+      }
+      .acard .foot {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 8px;
+        border-top: 1px solid var(--color-border);
+      }
+      .acard .foot .lnk {
+        color: var(--color-accent-hover);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .dark .acard .foot .lnk {
+        color: var(--color-accent);
+      }
+      .colm .empty {
+        margin: 0;
+        padding: 12px;
+        border: 2px dashed var(--color-border-strong);
+        border-radius: 8px;
+        color: var(--color-text-weakest);
+        text-align: center;
+      }
+      mark {
+        background: var(--color-warning-weak);
+        color: inherit;
+        border-radius: 2px;
+      }
+      /* Table */
+      .tbl {
+        width: 100%;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        font-size: 14px;
+      }
+      .tbl th {
+        height: 40px;
+        padding: 0 16px;
+        background: var(--color-surface-raised);
+        color: var(--color-text-weak);
+        font: 600 12px/1 var(--font-body);
+        text-align: left;
+        white-space: nowrap;
+      }
+      .tbl th .sort {
+        margin-left: 4px;
+        color: var(--color-text-weaker);
+      }
+      .tbl th[aria-sort] {
+        color: var(--color-text);
+      }
+      .tbl td {
+        height: 40px;
+        padding: 0 16px;
+        color: var(--color-text);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .tbl td.weak {
+        color: var(--color-text-weak);
+      }
+      .tbl tbody tr:nth-child(even) td {
+        background: var(--color-surface);
+      }
+      .tbl tbody tr:hover td {
+        background: var(--color-surface-hover);
+      }
+      .pillst {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+      .p-sent {
+        background: var(--color-accent-weaker);
+        color: var(--color-accent-hover);
+      }
+      .dark .p-sent {
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+      }
+      .p-interview {
+        background: var(--color-warning-weak);
+        color: var(--color-warning-active);
+      }
+      .p-accepted {
+        background: var(--color-success-weak);
+        color: var(--color-success-active);
+      }
+      .p-rejected {
+        background: var(--color-error-weak);
+        color: var(--color-error-active);
+      }
+      .dark .p-interview,
+      .dark .p-accepted,
+      .dark .p-rejected {
+        color: var(--color-text);
+      }
+      /* Phone list */
+      .plist {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        overflow: hidden;
+      }
+      .plist li {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 8px;
+        min-height: 56px;
+        padding: 10px 12px;
+        border-top: 1px solid var(--color-border);
+      }
+      .plist li:first-child {
+        border-top: 0;
+      }
+      .plist .role {
+        grid-column: 1;
+        color: var(--color-text-weak);
+        font-size: 12px;
+      }
+      .plist .when {
+        grid-column: 2;
+        text-align: right;
+        color: var(--color-text-weaker);
+        font-size: 12px;
+      }
+      .noresult {
+        display: grid;
+        justify-items: start;
+        gap: 8px;
+        max-width: 460px;
+        padding: 24px;
+        border: 2px dashed var(--color-border-strong);
+        border-radius: var(--radius-card);
+      }
+      .noresult p {
+        margin: 0;
+        color: var(--color-text-weak);
+      }
+      .label-row {
+        margin: 0;
+        padding: 12px 24px 0;
+        background: var(--color-white);
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      .rowflex {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+        padding: 0 24px 24px;
+        background: var(--color-white);
+      }
+      .rowflex .app.phone {
+        padding: 16px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Ap3 + Ap4 : rechercher, filtrer et voir ses candidatures en tableau</h1>
+        <p class="meta">Pistes de design du 2026-12-07</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+
+<section class="brief" aria-labelledby="brief-title">
+  <h2 id="brief-title">Cadrage</h2>
+  <p><strong>Mode :</strong> Operate. Page « Candidatures » (board).</p>
+  <p><strong>Utilisateur :</strong> une étudiante qui postule à des dizaines d’offres, dont trois chez Qonto, et doit retrouver la bonne vite.</p>
+  <p><strong>Tâche principale :</strong> retrouver une candidature, voir où en sont les autres, choisir la prochaine à préparer.</p>
+  <p><strong>Le concept, remis en question :</strong> faut-il des filtres ou des questions toutes prêtes ? Le kanban seul ne tient plus au-delà d’une quinzaine de cartes, mais trois menus de filtres sont aussi une charge.</p>
+  <p><strong>Registre Figma :</strong> Ap3 (179:1511, après 179:1823) et Ap4 (179:2232, après 179:2544). Ap1 (noms personnalisés) et Ap2 (menu de la sidebar) ne sont pas traités ici.</p>
+</section>
+<section class="avant" aria-label="Avant">
+  <figure><img src="avant-light-1440.png" alt="Candidatures aujourd’hui, clair, 1440 px" /><figcaption>Aujourd’hui, clair, 1440 px (API simulée, mêmes 12 candidatures que les pistes)</figcaption></figure>
+  <figure><img src="avant-dark-1440.png" alt="Candidatures aujourd’hui, sombre, 1440 px" /><figcaption>Aujourd’hui, sombre, 1440 px</figcaption></figure>
+  <figure><img src="avant-light-390.png" alt="Candidatures aujourd’hui, clair, 390 px" /><figcaption>Aujourd’hui, clair, 390 px (sidebar ouverte, M1)</figcaption></figure>
+</section>
+<div class="pistes">
+
+<section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+  <div class="piste-meta">
+    <h2 id="piste-A-title">Piste A : sûre, le Figma Ap3 et Ap4 tel quel</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Retrouver une candidature parmi des dizaines en tapant son nom, réduire la liste par statut, entreprise ou date, et tout voir d’un coup dans un tableau.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Une barre d’outils au-dessus des deux vues : bascule Colonnes / Tableau, recherche, trois filtres. Le nombre de résultats se met à jour sous le titre. La colonne Refusée est repliée par défaut.</dd></div>
+      <div><dt>Références</dt><dd><ul>
+        <li data-lang="fr">Airtable (citée par la designer) : bascule de vue Kanban / Grid au-dessus de la même base, filtres en menus. On prend la bascule et les menus. On laisse l’éditeur de filtres en conditions, trop lourd pour 12 à 50 lignes.</li>
+        <li data-lang="fr">Linear, vues de tickets : liste dense, lignes basses, tri en cliquant l’en-tête. On prend les lignes de 40 px et le tri à l’en-tête. On laisse le regroupement imbriqué.</li>
+        <li data-lang="fr">Non revérifiés en ligne cette fois (Mobbin et Refero payants).</li>
+      </ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Hick : trois filtres au plus, pas de constructeur. Jakob : recherche, menus et bascule comme dans les outils connus. Proximité : les outils collent à la liste qu’ils filtrent, le compteur colle au titre.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul>
+        <li>Champs et boutons de 40 px de haut, 8 px entre eux. Lignes du tableau de 40 px : 16 lignes tiennent dans 900 px. Une ligne sur deux en surface.</li>
+        <li>États montrés : recherche « qonto » (3 sur 12), aucun résultat, tableau trié, 390 px. Avec moins de 3 candidatures, la barre d’outils n’apparaît pas (Ap2, principe 23).</li>
+        <li>Pastilles de statut : envoyée 6,85:1, entretien 7,90:1, acceptée 7,87:1, refusée 7,20:1 en clair. En sombre, texte clair sur fond pastel. Texte d’aide de la recherche 4,5:1 au moins (text-weakest).</li>
+        <li>Recherche, filtres, vue et tri vont dans l’URL ( ?q=qonto&amp;view=table&amp;sort=updated), donc un retour arrière ou un lien partagé gardent l’état.</li>
+      </ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Trois menus de plus en haut de page, même quand on n’a que 4 candidatures (masqués sous 3). La colonne Compatibilité demande une donnée que la liste n’a pas aujourd’hui.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">Ap4 en clair : la bascule « Board / Table » devient « Colonnes / Tableau » en français, puisque « Tableau » veut dire table. Les noms personnalisés (« Qonto · Data Eng. ») viennent d’Ap1, pas encore fait : on montre entreprise + poste. Ajout de l’état « aucun résultat » et du surlignage du mot cherché, absents du Figma.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">Colonnes, recherche « qonto » en cours</span><span data-lang="en">Board, searching “qonto”</span></p>
+    <div class="app">
+      
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">3 candidatures sur 12 correspondent à « qonto »</span><span data-lang="en">3 of 12 applications match “qonto”</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class="on"><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class=""><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search  focus"><span aria-hidden="true">⌕</span><span>qonto</span><span class="x" aria-hidden="true">✕</span></span><span class="btn ghost caret "><span data-lang="fr">Statut</span><span data-lang="en">Status</span></span><span class="btn ghost caret "><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></span><span class="btn ghost caret "><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span></div>
+      <div class="board ">
+  <section class="colm" aria-label="sent">
+    <h4><span class="sdot s-sent"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span><span class="n">1</span></h4>
+    
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">Q</span><span><strong lang="fr"><mark>Qonto</mark></strong><span class="role text-body-s" lang="fr">Data engineer</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  </section>
+  <section class="colm" aria-label="interview">
+    <h4><span class="sdot s-interview"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span><span class="n">1</span></h4>
+    
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">Q</span><span><strong lang="fr"><mark>Qonto</mark></strong><span class="role text-body-s" lang="fr">Ingénieur logiciel backend (Go)</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Entretien le</span><span data-lang="en">Interview on</span> <span data-lang="fr">17 déc. 2026</span><span data-lang="en">17 Dec 2026</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  </section>
+  <section class="colm" aria-label="accepted">
+    <h4><span class="sdot s-accepted"></span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span><span class="n">0</span></h4>
+    <p class="empty text-body-s"><span data-lang="fr">Aucune ici</span><span data-lang="en">None here</span></p>
+  </section>
+  <section class="colm collapsed" aria-label="rejected">
+    <h4><span class="sdot s-rejected"></span><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span><span class="n">1</span></h4>
+    <p class="text-body-s"><span data-lang="fr">1 masquée : les refus restent à l’écart.</span><span data-lang="en">1 hidden: rejections stay out of the way.</span></p>
+    <span class="show text-body-s"><span data-lang="fr">Afficher</span><span data-lang="en">Show</span></span>
+  </section></div>
+    </div>
+    <p class="label-row"><span data-lang="fr">Tableau, trié par mise à jour</span><span data-lang="en">Table, sorted by last update</span></p>
+    <div class="app">
+      
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">12 candidatures · 3 entretiens à venir</span><span data-lang="en">12 applications · 3 interviews coming up</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class=""><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class="on"><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search  "><span aria-hidden="true">⌕</span><span class="ph"><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search applications</span></span></span><span class="btn ghost caret "><span data-lang="fr">Statut</span><span data-lang="en">Status</span></span><span class="btn ghost caret "><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span></span><span class="btn ghost caret "><span data-lang="fr">Date d’entretien</span><span data-lang="en">Interview date</span></span></div>
+      <table class="tbl">
+    <thead><tr><th scope="col" ><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Poste</span><span data-lang="en">Role</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Statut</span><span data-lang="en">Status</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Compatibilité</span><span data-lang="en">Match</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" aria-sort="ascending"><span data-lang="fr">Mise à jour</span><span data-lang="en">Last update</span><span class="sort" aria-hidden="true">↑</span></th></tr></thead>
+    <tbody><tr><td lang="fr">Qonto</td><td class="weak" lang="fr">Data engineer</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>68&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 1 j</span><span data-lang="en">1 d ago</span></td></tr><tr><td lang="fr">Capgemini</td><td class="weak" lang="fr">Consultant développeur</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>63&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 1 j</span><span data-lang="en">1 d ago</span></td></tr><tr><td lang="fr">Leboncoin</td><td class="weak" lang="fr">Développeur Go</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">à fixer</span><span data-lang="en">not set</span></td><td>76&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 j</span><span data-lang="en">2 d ago</span></td></tr><tr><td lang="fr">Mistral AI</td><td class="weak" lang="fr">ML engineer</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>58&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 3 j</span><span data-lang="en">3 d ago</span></td></tr><tr><td lang="fr">Datadog</td><td class="weak" lang="fr">Software engineer</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>66&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 5 j</span><span data-lang="en">5 d ago</span></td></tr><tr><td lang="fr">Back Market</td><td class="weak" lang="fr">Développeur backend</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>72&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 5 j</span><span data-lang="en">5 d ago</span></td></tr><tr><td lang="fr">Doctolib</td><td class="weak" lang="fr">Développeur full-stack</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>70&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 6 j</span><span data-lang="en">6 d ago</span></td></tr><tr><td lang="fr">Qonto</td><td class="weak" lang="fr">Product engineer</td><td><span class="pillst p-rejected"><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span></td><td class="weak">—</td><td>52&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 12 j</span><span data-lang="en">12 d ago</span></td></tr><tr><td lang="fr">Qonto</td><td class="weak" lang="fr">Ingénieur logiciel backend (Go)</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">17 déc. 2026</span><span data-lang="en">17 Dec 2026</span></td><td>74&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 14 j</span><span data-lang="en">14 d ago</span></td></tr><tr><td lang="fr">Alan</td><td class="weak" lang="fr">Product engineer</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">11 déc. 2026</span><span data-lang="en">11 Dec 2026</span></td><td>81&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 19 j</span><span data-lang="en">19 d ago</span></td></tr><tr><td lang="fr">OVHcloud</td><td class="weak" lang="fr">Ingénieur DevOps</td><td><span class="pillst p-rejected"><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span></td><td class="weak">—</td><td>49&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 mois</span><span data-lang="en">2 mo ago</span></td></tr><tr><td lang="fr">Ubisoft</td><td class="weak" lang="fr">Développeur gameplay</td><td><span class="pillst p-accepted"><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></span></td><td class="weak">—</td><td>77&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 mois</span><span data-lang="en">2 mo ago</span></td></tr></tbody></table>
+    </div>
+    <p class="label-row"><span data-lang="fr">Aucun résultat · 390 px sans la sidebar (dépend de M1)</span><span data-lang="en">No result · 390 px, sidebar left out (depends on M1)</span></p>
+    <div class="rowflex">
+      <div class="app" style="width: 640px; padding: 16px 0">
+        <p class="count text-body-m"><span data-lang="fr">Aucune candidature sur 12 ne correspond à « doctolib » avec le statut Entretien.</span><span data-lang="en">None of your 12 applications match “doctolib” with status Interview.</span></p>
+        <div class="noresult"><p class="text-body-m"><span data-lang="fr">Doctolib a une candidature, mais au statut Envoyée.</span><span data-lang="en">Doctolib has one application, with status Sent.</span></p><span class="btn ghost"><span data-lang="fr">Retirer le filtre Statut</span><span data-lang="en">Remove the Status filter</span></span></div>
+      </div>
+      <div class="app phone">
+        
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">12 candidatures · 3 entretiens à venir</span><span data-lang="en">12 applications · 3 interviews coming up</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+        <div class="tools"><span class="search wide "><span aria-hidden="true">⌕</span><span class="ph"><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search applications</span></span></span><span class="btn ghost"><span data-lang="fr">Filtres</span><span data-lang="en">Filters</span></span></div>
+        <ul class="plist"><li><strong lang="fr">Qonto</strong><span class="pillst p-interview" style="justify-self:end"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="role" lang="fr">Ingénieur logiciel backend (Go)</span><span class="when"><span data-lang="fr">17 déc. 2026</span><span data-lang="en">17 Dec 2026</span></span></li><li><strong lang="fr">Qonto</strong><span class="pillst p-sent" style="justify-self:end"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span><span class="role" lang="fr">Data engineer</span><span class="when"></span></li><li><strong lang="fr">Qonto</strong><span class="pillst p-rejected" style="justify-self:end"><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span><span class="role" lang="fr">Product engineer</span><span class="when"></span></li><li><strong lang="fr">Alan</strong><span class="pillst p-interview" style="justify-self:end"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="role" lang="fr">Product engineer</span><span class="when"><span data-lang="fr">11 déc. 2026</span><span data-lang="en">11 Dec 2026</span></span></li><li><strong lang="fr">Capgemini</strong><span class="pillst p-sent" style="justify-self:end"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span><span class="role" lang="fr">Consultant développeur</span><span class="when"></span></li><li><strong lang="fr">Doctolib</strong><span class="pillst p-sent" style="justify-self:end"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span><span class="role" lang="fr">Développeur full-stack</span><span class="when"></span></li><li><strong lang="fr">Ubisoft</strong><span class="pillst p-accepted" style="justify-self:end"><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></span><span class="role" lang="fr">Développeur gameplay</span><span class="when"></span></li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+  <div class="piste-meta">
+    <h2 id="piste-B-title">Piste B : TalkUp, les statuts sont le filtre</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Un seul contrôle sert de filtre sur ordinateur et d’onglets sur téléphone : les statuts, avec leur nombre. La recherche fait le reste.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Une rangée de statuts comptés (Toutes 12, Envoyées 6, Entretiens 3…) au-dessus des deux vues. Refusées est éteint par défaut : c’est le repli d’Ap3 sous une autre forme. Le tableau se trie d’abord par prochain entretien.</dd></div>
+      <div><dt>Références</dt><dd><ul>
+        <li data-lang="fr">Gmail, onglets de boîte et Welcome to the Jungle, suivi de candidatures : des catégories comptées au-dessus de la liste. On prend le nombre dans le filtre. On laisse les onglets qui cachent tout le reste.</li>
+        <li data-lang="fr">M1 du Figma : sur mobile, des onglets de statut remplacent les colonnes. La même rangée sert ici aux deux tailles.</li>
+        <li data-lang="fr">Non revérifiés en ligne cette fois.</li>
+      </ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Reconnaissance plutôt que rappel : les statuts et leurs nombres sont visibles, pas cachés dans un menu. Cohérence : un seul modèle de filtre de 390 à 1440 px. Fitts : des cibles de 36 px côte à côte.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul>
+        <li>Pastilles de statut de 36 px, 8 px d’écart. Sélection : bordure accent et fond accent-weaker, plus le texte qui passe en text (pas seulement la couleur). Refusées éteinte : bordure en pointillés.</li>
+        <li>Les statuts se cumulent (Envoyées + Entretiens). « Toutes » remet tout, sauf Refusées si elle est éteinte. Le compteur reste exact avec une recherche en cours.</li>
+        <li>Sur téléphone, la rangée défile à l’horizontale. Elle devient les onglets de M1 quand la barre du bas existera.</li>
+      </ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">Pas de filtre par date d’entretien : on le remplace par le tri « prochain entretien d’abord ». Pas de filtre Entreprise non plus : la recherche le fait. En vue Colonnes, filtrer un statut masque des colonnes, ce qui peut surprendre.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">S’écarte d’Ap3 : pas de menus Statut / Entreprise / Date, et Refusée s’éteint au lieu de se replier dans sa colonne. Il faut l’accord de la designer. Ap4 (tableau, lignes de 40 px) est gardé.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">Colonnes, Refusées éteinte par défaut</span><span data-lang="en">Board, Rejected off by default</span></p>
+    <div class="app">
+      
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">9 candidatures sur 12 · Refusées masquées</span><span data-lang="en">9 of 12 applications · Rejected hidden</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class="on"><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class=""><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search  "><span aria-hidden="true">⌕</span><span class="ph"><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search applications</span></span></span></div>
+      <div style="margin-bottom:16px">
+  <div class="chips" role="group" aria-label="Statut">
+    <span class="schip on"><span data-lang="fr">Toutes</span><span data-lang="en">All</span><span class="n">12</span></span>
+    <span class="schip "><span class="sdot s-sent"></span><span data-lang="fr">Envoyées</span><span data-lang="en">Sent</span><span class="n">6</span></span>
+    <span class="schip "><span class="sdot s-interview"></span><span data-lang="fr">Entretiens</span><span data-lang="en">Interviews</span><span class="n">3</span></span>
+    <span class="schip "><span class="sdot s-accepted"></span><span data-lang="fr">Acceptées</span><span data-lang="en">Accepted</span><span class="n">1</span></span>
+    <span class="schip off"><span class="sdot s-rejected"></span><span data-lang="fr">Refusées</span><span data-lang="en">Rejected</span><span class="n">2</span></span>
+  </div></div>
+      <div class="board four" style="grid-template-columns: repeat(3, minmax(0,1fr))">
+  <section class="colm" aria-label="sent">
+    <h4><span class="sdot s-sent"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span><span class="n">6</span></h4>
+    
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">Q</span><span><strong lang="fr">Qonto</strong><span class="role text-body-s" lang="fr">Data engineer</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">C</span><span><strong lang="fr">Capgemini</strong><span class="role text-body-s" lang="fr">Consultant développeur</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">D</span><span><strong lang="fr">Doctolib</strong><span class="role text-body-s" lang="fr">Développeur full-stack</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">D</span><span><strong lang="fr">Datadog</strong><span class="role text-body-s" lang="fr">Software engineer</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">B</span><span><strong lang="fr">Back Market</strong><span class="role text-body-s" lang="fr">Développeur backend</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">M</span><span><strong lang="fr">Mistral AI</strong><span class="role text-body-s" lang="fr">ML engineer</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  </section>
+  <section class="colm" aria-label="interview">
+    <h4><span class="sdot s-interview"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span><span class="n">3</span></h4>
+    
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">Q</span><span><strong lang="fr">Qonto</strong><span class="role text-body-s" lang="fr">Ingénieur logiciel backend (Go)</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Entretien le</span><span data-lang="en">Interview on</span> <span data-lang="fr">17 déc. 2026</span><span data-lang="en">17 Dec 2026</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">A</span><span><strong lang="fr">Alan</strong><span class="role text-body-s" lang="fr">Product engineer</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Entretien le</span><span data-lang="en">Interview on</span> <span data-lang="fr">11 déc. 2026</span><span data-lang="en">11 Dec 2026</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">L</span><span><strong lang="fr">Leboncoin</strong><span class="role text-body-s" lang="fr">Développeur Go</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Date d’entretien à fixer</span><span data-lang="en">Interview date not set</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  </section>
+  <section class="colm" aria-label="accepted">
+    <h4><span class="sdot s-accepted"></span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span><span class="n">1</span></h4>
+    
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">U</span><span><strong lang="fr">Ubisoft</strong><span class="role text-body-s" lang="fr">Développeur gameplay</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  </section></div>
+    </div>
+    <p class="label-row"><span data-lang="fr">Tableau, trié par prochain entretien</span><span data-lang="en">Table, sorted by next interview</span></p>
+    <div class="app">
+      
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">12 candidatures · 3 entretiens à venir</span><span data-lang="en">12 applications · 3 interviews coming up</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class=""><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class="on"><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search  "><span aria-hidden="true">⌕</span><span class="ph"><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search applications</span></span></span></div>
+      <div style="margin-bottom:16px">
+  <div class="chips" role="group" aria-label="Statut">
+    <span class="schip on"><span data-lang="fr">Toutes</span><span data-lang="en">All</span><span class="n">12</span></span>
+    <span class="schip "><span class="sdot s-sent"></span><span data-lang="fr">Envoyées</span><span data-lang="en">Sent</span><span class="n">6</span></span>
+    <span class="schip "><span class="sdot s-interview"></span><span data-lang="fr">Entretiens</span><span data-lang="en">Interviews</span><span class="n">3</span></span>
+    <span class="schip "><span class="sdot s-accepted"></span><span data-lang="fr">Acceptées</span><span data-lang="en">Accepted</span><span class="n">1</span></span>
+    <span class="schip "><span class="sdot s-rejected"></span><span data-lang="fr">Refusées</span><span data-lang="en">Rejected</span><span class="n">2</span></span>
+  </div></div>
+      <table class="tbl">
+    <thead><tr><th scope="col" ><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Poste</span><span data-lang="en">Role</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Statut</span><span data-lang="en">Status</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" aria-sort="ascending"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span><span class="sort" aria-hidden="true">↑</span></th><th scope="col" ><span data-lang="fr">Compatibilité</span><span data-lang="en">Match</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Mise à jour</span><span data-lang="en">Last update</span><span class="sort" aria-hidden="true">↕</span></th></tr></thead>
+    <tbody><tr><td lang="fr">Alan</td><td class="weak" lang="fr">Product engineer</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">11 déc. 2026</span><span data-lang="en">11 Dec 2026</span></td><td>81&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 19 j</span><span data-lang="en">19 d ago</span></td></tr><tr><td lang="fr">Qonto</td><td class="weak" lang="fr">Ingénieur logiciel backend (Go)</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">17 déc. 2026</span><span data-lang="en">17 Dec 2026</span></td><td>74&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 14 j</span><span data-lang="en">14 d ago</span></td></tr><tr><td lang="fr">Leboncoin</td><td class="weak" lang="fr">Développeur Go</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">à fixer</span><span data-lang="en">not set</span></td><td>76&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 j</span><span data-lang="en">2 d ago</span></td></tr><tr><td lang="fr">Qonto</td><td class="weak" lang="fr">Data engineer</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>68&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 1 j</span><span data-lang="en">1 d ago</span></td></tr><tr><td lang="fr">Qonto</td><td class="weak" lang="fr">Product engineer</td><td><span class="pillst p-rejected"><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span></td><td class="weak">—</td><td>52&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 12 j</span><span data-lang="en">12 d ago</span></td></tr><tr><td lang="fr">Capgemini</td><td class="weak" lang="fr">Consultant développeur</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>63&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 1 j</span><span data-lang="en">1 d ago</span></td></tr><tr><td lang="fr">Doctolib</td><td class="weak" lang="fr">Développeur full-stack</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>70&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 6 j</span><span data-lang="en">6 d ago</span></td></tr><tr><td lang="fr">Ubisoft</td><td class="weak" lang="fr">Développeur gameplay</td><td><span class="pillst p-accepted"><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></span></td><td class="weak">—</td><td>77&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 mois</span><span data-lang="en">2 mo ago</span></td></tr><tr><td lang="fr">OVHcloud</td><td class="weak" lang="fr">Ingénieur DevOps</td><td><span class="pillst p-rejected"><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span></td><td class="weak">—</td><td>49&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 mois</span><span data-lang="en">2 mo ago</span></td></tr><tr><td lang="fr">Datadog</td><td class="weak" lang="fr">Software engineer</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>66&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 5 j</span><span data-lang="en">5 d ago</span></td></tr><tr><td lang="fr">Back Market</td><td class="weak" lang="fr">Développeur backend</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>72&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 5 j</span><span data-lang="en">5 d ago</span></td></tr><tr><td lang="fr">Mistral AI</td><td class="weak" lang="fr">ML engineer</td><td><span class="pillst p-sent"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span></td><td class="weak">—</td><td>58&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 3 j</span><span data-lang="en">3 d ago</span></td></tr></tbody></table>
+    </div>
+    <p class="label-row"><span data-lang="fr">390 px : la même rangée sert d’onglets (dépend de M1)</span><span data-lang="en">390 px: the same row works as tabs (depends on M1)</span></p>
+    <div class="rowflex"><div class="app phone">
+      
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">12 candidatures · 3 entretiens à venir</span><span data-lang="en">12 applications · 3 interviews coming up</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="tools"><span class="search wide "><span aria-hidden="true">⌕</span><span class="ph"><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search applications</span></span></span></div>
+      <div style="margin-bottom:16px">
+  <div class="chips" role="group" aria-label="Statut">
+    <span class="schip "><span data-lang="fr">Toutes</span><span data-lang="en">All</span><span class="n">12</span></span>
+    <span class="schip "><span class="sdot s-sent"></span><span data-lang="fr">Envoyées</span><span data-lang="en">Sent</span><span class="n">6</span></span>
+    <span class="schip on"><span class="sdot s-interview"></span><span data-lang="fr">Entretiens</span><span data-lang="en">Interviews</span><span class="n">3</span></span>
+    <span class="schip "><span class="sdot s-accepted"></span><span data-lang="fr">Acceptées</span><span data-lang="en">Accepted</span><span class="n">1</span></span>
+    <span class="schip off"><span class="sdot s-rejected"></span><span data-lang="fr">Refusées</span><span data-lang="en">Rejected</span><span class="n">2</span></span>
+  </div></div>
+      <ul class="plist"><li><strong lang="fr">Qonto</strong><span class="pillst p-interview" style="justify-self:end"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="role" lang="fr">Ingénieur logiciel backend (Go)</span><span class="when"><span data-lang="fr">17 déc. 2026</span><span data-lang="en">17 Dec 2026</span></span></li><li><strong lang="fr">Alan</strong><span class="pillst p-interview" style="justify-self:end"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="role" lang="fr">Product engineer</span><span class="when"><span data-lang="fr">11 déc. 2026</span><span data-lang="en">11 Dec 2026</span></span></li><li><strong lang="fr">Leboncoin</strong><span class="pillst p-interview" style="justify-self:end"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="role" lang="fr">Développeur Go</span><span class="when"><span data-lang="fr">à fixer</span><span data-lang="en">not set</span></span></li></ul>
+    </div></div>
+  </div>
+</section>
+
+<section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+  <div class="piste-meta">
+    <h2 id="piste-C-title">Piste C : tournée vers l’avant, des vues prêtes et une recherche qui comprend</h2>
+    <dl>
+      <div><dt>Intention</dt><dd data-lang="fr">Le candidat ne règle pas de filtres. Il choisit une question toute prête (« Entretiens à venir », « À relancer ») ou tape « qonto entretien », et la recherche le traduit en filtres visibles qu’il peut retirer.</dd></div>
+      <div><dt>Idée forte</dt><dd data-lang="fr">Des vues enregistrées en onglets au-dessus de la page, chacune avec sa disposition (colonnes ou tableau). Une seule barre de recherche transforme les mots reconnus (une entreprise, un statut, « cette semaine ») en jetons.</dd></div>
+      <div><dt>Références</dt><dd><ul>
+        <li data-lang="fr">Linear et GitHub Issues : vues enregistrées et recherche à jetons (« is:open author:… »). On prend les vues et les jetons. On laisse la syntaxe à apprendre : ici, les mots en français suffisent.</li>
+        <li data-lang="fr">Notion, bases de données : chaque vue garde sa disposition. On le prend.</li>
+        <li data-lang="fr">Non revérifiés en ligne cette fois.</li>
+      </ul></dd></div>
+      <div><dt>Lois UX</dt><dd data-lang="fr">Charge cognitive : les questions fréquentes sont déjà posées. Visibilité de l’état : chaque mot compris devient un jeton qu’on voit et qu’on retire. Tesler : la complexité passe du candidat au produit.</dd></div>
+      <div><dt>États et mesures</dt><dd data-lang="fr"><ul>
+        <li>Onglets de vue de 40 px, compteur en text-weaker (6,19:1). Jetons de 28 px, fond accent-weaker, texte en text : 15:1 environ.</li>
+        <li>« À relancer » = envoyée depuis 7 jours ou plus, sans entretien : une règle de produit à valider. Avec ces données : Doctolib, Datadog et Back Market, donc 3.</li>
+        <li>Mots non reconnus : ils restent du texte libre, cherché dans l’entreprise et le poste. La suggestion montre ce qui sera compris avant Entrée.</li>
+      </ul></dd></div>
+      <div><dt>Compromis</dt><dd data-lang="fr">C’est le plus long à construire (analyse des mots en deux langues, vues persistées). Un candidat qui cherche un menu « Statut » ne le trouve pas. Créer ses propres vues demande de les stocker côté serveur.</dd></div>
+      <div><dt>Écarts Figma ↔ code</dt><dd data-lang="fr">S’écarte nettement d’Ap3 (pas de menus de filtre, des onglets de vue en plus). Garde Ap4 dans chaque vue. Prépare G2 : Tali pourrait créer une vue (« montre-moi mes relances »). Il faut l’accord de la designer.</dd></div>
+    </dl>
+  </div>
+  <div class="piste-canvas">
+    <p class="label-row"><span data-lang="fr">Vue « Toutes », recherche « qonto entretien » comprise en deux jetons</span><span data-lang="en">“All” view, “qonto interview” read as two tokens</span></p>
+    <div class="app">
+      
+  <div class="ahead">
+    <div><h3 class="text-h4"><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></h3><p class="text-body-s"><span data-lang="fr">1 candidature sur 12</span><span data-lang="en">1 of 12 applications</span></p></div>
+    <span class="btn primary">+ <span data-lang="fr">Nouvelle candidature</span><span data-lang="en">New application</span></span>
+  </div>
+      <div class="views"><span class="on"><span data-lang="fr">Toutes</span><span data-lang="en">All</span><span class="n">12</span></span><span><span data-lang="fr">Entretiens à venir</span><span data-lang="en">Upcoming interviews</span><span class="n">3</span></span><span><span data-lang="fr">À relancer</span><span data-lang="en">To follow up</span><span class="n">3</span></span><span class="add">+ <span data-lang="fr">Enregistrer cette vue</span><span data-lang="en">Save this view</span></span></div>
+      <div class="tools"><span class="seg" role="group" aria-label="Vue"><span class="on"><span data-lang="fr">Colonnes</span><span data-lang="en">Board</span></span><span class=""><span data-lang="fr">Tableau</span><span data-lang="en">Table</span></span></span><span class="search wide focus"><span aria-hidden="true">⌕</span><span class="token"><span data-lang="fr">Entreprise :</span><span data-lang="en">Company:</span> <b>Qonto</b> ✕</span><span class="token"><span data-lang="fr">Statut :</span><span data-lang="en">Status:</span> <b><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></b> ✕</span><span class="x" aria-hidden="true">✕</span></span></div>
+      <div class="board four" style="grid-template-columns: repeat(4, minmax(0,1fr))">
+  <section class="colm" aria-label="sent">
+    <h4><span class="sdot s-sent"></span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span><span class="n">0</span></h4>
+    <p class="empty text-body-s"><span data-lang="fr">Aucune ici</span><span data-lang="en">None here</span></p>
+  </section>
+  <section class="colm" aria-label="interview">
+    <h4><span class="sdot s-interview"></span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span><span class="n">1</span></h4>
+    
+  <div class="acard">
+    <div class="who"><span class="ini" aria-hidden="true">Q</span><span><strong lang="fr">Qonto</strong><span class="role text-body-s" lang="fr">Ingénieur logiciel backend (Go)</span></span></div>
+    <span class="meta text-body-s"><span data-lang="fr">Entretien le</span><span data-lang="en">Interview on</span> <span data-lang="fr">17 déc. 2026</span><span data-lang="en">17 Dec 2026</span></span>
+    <div class="foot text-body-s"><span class="lnk"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></span><span class="meta"></span></div>
+  </div>
+  </section>
+  <section class="colm" aria-label="accepted">
+    <h4><span class="sdot s-accepted"></span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span><span class="n">0</span></h4>
+    <p class="empty text-body-s"><span data-lang="fr">Aucune ici</span><span data-lang="en">None here</span></p>
+  </section>
+  <section class="colm" aria-label="rejected">
+    <h4><span class="sdot s-rejected"></span><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span><span class="n">0</span></h4>
+    <p class="empty text-body-s"><span data-lang="fr">Aucune ici</span><span data-lang="en">None here</span></p>
+  </section></div>
+    </div>
+    <p class="label-row"><span data-lang="fr">Pendant la frappe : ce qui sera compris</span><span data-lang="en">While typing: what will be understood</span></p>
+    <div class="app" style="padding-top: 8px">
+      <span class="search wide focus" style="width:420px"><span aria-hidden="true">⌕</span><span><span data-lang="fr">qonto entre</span><span data-lang="en">qonto interv</span></span></span>
+      <div class="suggest text-body-m">
+        <p class="on"><span data-lang="fr">Entreprise : Qonto · Statut : Entretien</span><span data-lang="en">Company: Qonto · Status: Interview</span></p>
+        <p><span data-lang="fr">Chercher « qonto entre » dans les noms et les postes</span><span data-lang="en">Search “qonto interv” in names and roles</span></p>
+        <small><span data-lang="fr">Entrée pour appliquer · Échap pour fermer</span><span data-lang="en">Enter to apply · Esc to close</span></small>
+      </div>
+    </div>
+    <p class="label-row"><span data-lang="fr">Vue « Entretiens à venir » : un tableau trié par date</span><span data-lang="en">“Upcoming interviews” view: a table sorted by date</span></p>
+    <div class="app">
+      <div class="views"><span><span data-lang="fr">Toutes</span><span data-lang="en">All</span><span class="n">12</span></span><span class="on"><span data-lang="fr">Entretiens à venir</span><span data-lang="en">Upcoming interviews</span><span class="n">3</span></span><span><span data-lang="fr">À relancer</span><span data-lang="en">To follow up</span><span class="n">3</span></span></div>
+      <table class="tbl">
+    <thead><tr><th scope="col" ><span data-lang="fr">Entreprise</span><span data-lang="en">Company</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Poste</span><span data-lang="en">Role</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Statut</span><span data-lang="en">Status</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" aria-sort="ascending"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span><span class="sort" aria-hidden="true">↑</span></th><th scope="col" ><span data-lang="fr">Compatibilité</span><span data-lang="en">Match</span><span class="sort" aria-hidden="true">↕</span></th><th scope="col" ><span data-lang="fr">Mise à jour</span><span data-lang="en">Last update</span><span class="sort" aria-hidden="true">↕</span></th></tr></thead>
+    <tbody><tr><td lang="fr">Alan</td><td class="weak" lang="fr">Product engineer</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">11 déc. 2026</span><span data-lang="en">11 Dec 2026</span></td><td>81&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 19 j</span><span data-lang="en">19 d ago</span></td></tr><tr><td lang="fr">Qonto</td><td class="weak" lang="fr">Ingénieur logiciel backend (Go)</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">17 déc. 2026</span><span data-lang="en">17 Dec 2026</span></td><td>74&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 14 j</span><span data-lang="en">14 d ago</span></td></tr><tr><td lang="fr">Leboncoin</td><td class="weak" lang="fr">Développeur Go</td><td><span class="pillst p-interview"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span></td><td class="weak"><span data-lang="fr">à fixer</span><span data-lang="en">not set</span></td><td>76&nbsp;%</td><td class="weak"><span data-lang="fr">il y a 2 j</span><span data-lang="en">2 d ago</span></td></tr></tbody></table>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="decision" id="decision" aria-labelledby="decision-title">
+  <h2 id="decision-title">Décision</h2>
+  <h3>Recommandation</h3>
+  <p data-lang="fr">Je recommande la piste A. C’est la décision validée au séminaire, elle se construit sans toucher au serveur (hors colonne Compatibilité), et chaque morceau se livre seul.</p>
+  <p data-lang="fr">B est la plus cohérente avec le futur mobile (M1). C est la plus forte pour la suite (vues que Tali pourrait créer), mais elle coûte nettement plus et s’écarte d’Ap3.</p>
+  <h3>Questions bloquantes</h3>
+  <ul>
+    <li data-lang="fr">Colonne Compatibilité (Ap4) : le score est dans la roadmap, pas dans la liste des candidatures. On ajoute match_score à GET /applications côté serveur (+ Bruno), ou on retire la colonne pour cette PR ?</li>
+    <li data-lang="fr">Filtre « Date d’entretien » : quelles options ? Je propose Cette semaine, Ce mois-ci, Sans date, Passé.</li>
+    <li data-lang="fr">Seuil d’affichage : la barre d’outils n’apparaît qu’à partir de 3 candidatures (Ap2). On garde ce chiffre ?</li>
+    <li data-lang="fr">La colonne Refusée repliée par défaut, et l’état ouvert ou fermé gardé dans l’URL ou le navigateur ?</li>
+  </ul>
+  <h3>Choix de l’équipe</h3>
+  <p data-lang="fr">Piste A, Bhuvan, 2026-12-07.</p>
+  <ul>
+    <li data-lang="fr">Compatibilité : on ajoute <code>matchScore</code> à GET /applications (lu dans la roadmap en cache, vide tant qu’elle n’a pas été générée), avec le Bruno.</li>
+    <li data-lang="fr">Date d’entretien : Cette semaine, Ce mois-ci, Sans date, Passé.</li>
+    <li data-lang="fr">La bascule Colonnes / Tableau est toujours visible ; la recherche et les filtres n’apparaissent qu’à partir de 3candidatures.</li>
+    <li data-lang="fr">Refusée repliée par défaut, l’état gardé dans le navigateur (localStorage) : trop petit pour le serveur. Filtrer sur le statut Refusée la déplie.</li>
+    <li data-lang="fr">Recherche, filtres, vue et tri vont dans l’URL.</li>
+  </ul>
+</section>
+</main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

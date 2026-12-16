@@ -1,5 +1,6 @@
 import {
   Entity,
+  Index,
   Column,
   PrimaryGeneratedColumn,
   ManyToOne,
@@ -17,6 +18,13 @@ import type {
   RoadmapExtraction,
 } from "../common/utils/groqExtraction";
 
+// createFromUrl() looks every new application up by (user_id, offer_url)
+// before scraping, which was a full scan. Index user_id only, not the pair:
+// offer_url is an unbounded varchar and a btree entry over a long URL can blow
+// past Postgres' index-row size limit. A user holds few applications, so
+// narrowing to their rows and filtering offer_url in memory is already the
+// whole win. Applied by TypeORM synchronize — no migration.
+@Index(["user_id"])
 @Entity()
 export class application {
   @PrimaryGeneratedColumn("uuid")
@@ -37,6 +45,13 @@ export class application {
   @Column({ nullable: true })
   job_title: string;
 
+  // Name the candidate gives the application (Figma Ap1), e.g. "Qonto ·
+  // Backend Go" to tell apart several offers at one company. Null shows the
+  // offer's job title and company, which stay as extracted. Column is applied
+  // by TypeORM synchronize — no migration.
+  @Column({ type: "varchar", length: 120, nullable: true, default: null })
+  custom_name: string | null;
+
   @Column({ type: "varchar", default: ApplicationStatus.SENT })
   status: ApplicationStatus;
 
@@ -51,8 +66,9 @@ export class application {
   @Column({ type: "json", nullable: true })
   cv_details: CvExtraction | null;
 
-  // LLM-generated preparation path (F6). Null until the roadmap is first
-  // requested; cached afterwards and only overwritten by an explicit
+  // LLM-generated preparation path (F6). Generated in the background right
+  // after creation (older rows: when the list is read, or when the roadmap is
+  // first requested); cached afterwards and only overwritten by an explicit
   // regenerate. Column is applied by TypeORM synchronize — no migration.
   @Column({ type: "json", nullable: true })
   roadmap: RoadmapExtraction | null;

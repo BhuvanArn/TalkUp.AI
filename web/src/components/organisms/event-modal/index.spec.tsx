@@ -3,11 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
 // Mock child components to keep tests focused on the modal logic
-vi.mock('@/components/atoms/base-input', () => ({
-  BaseInput: (props: any) => (
-    <input data-testid={`base-input-${props.type}`} {...props} />
-  ),
-}));
 
 vi.mock('@/components/atoms/button', () => ({
   Button: (props: any) => (
@@ -36,6 +31,22 @@ vi.mock('@/components/atoms/time-combobox', () => ({
   TimeComboBox: (props: any) => (
     <input
       data-testid="time-combobox"
+      id={props.id}
+      aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
+      value={props.value}
+      onChange={(e) => props.onChange(e.target.value)}
+    />
+  ),
+}));
+
+// The real field loads i18n and the calendar: too slow for this modal's
+// first test. Its own tests cover it.
+vi.mock('@/components/molecules/date-field', () => ({
+  DateField: (props: any) => (
+    <input
+      data-testid="date-field"
+      id={props.id}
       value={props.value}
       onChange={(e) => props.onChange(e.target.value)}
     />
@@ -117,6 +128,24 @@ describe('CalendarModal / event-modal', () => {
     // Heading for create
     expect(screen.getByText('Create Event')).toBeInTheDocument();
 
+    // Dates take their name from the visible Start / End labels.
+    expect(screen.getByLabelText('Start')).toHaveAttribute(
+      'id',
+      'event-modal-start-date',
+    );
+    expect(screen.getByLabelText('Start')).not.toHaveAttribute('aria-label');
+    expect(screen.getByLabelText('End')).toHaveAttribute(
+      'id',
+      'event-modal-end-date',
+    );
+    expect(screen.getByLabelText('End')).not.toHaveAttribute('aria-label');
+    expect(
+      screen.getByRole('textbox', { name: 'Start time' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'End time' }),
+    ).toBeInTheDocument();
+
     // Cancel button should be present and call closeModal
     const cancelBtn = screen.getByText('Cancel');
     fireEvent.click(cancelBtn);
@@ -192,6 +221,164 @@ describe('CalendarModal / event-modal', () => {
     expect(updateBtn).toBeInTheDocument();
     expect(updateBtn.closest('button')).not.toBeDisabled();
   });
+
+  it('keeps a refused date with its error and blocks the submit, with the real date field', async () => {
+    vi.resetModules();
+    vi.doUnmock('@/components/molecules/date-field');
+    const handleSubmit = vi.fn();
+    const clearError = vi.fn();
+    vi.doMock('@/hooks/calendar/useCalendarEventModal', () => ({
+      useCalendarEventModal: () => ({
+        isModalOpen: true,
+        closeModal: vi.fn(),
+        modalEventToEdit: null,
+        formData: {
+          title: 'Entretien Doctolib',
+          description: '',
+          color: 'blue',
+          startDate: '2027-01-12',
+          startTime: '09:00',
+          endDate: '2027-01-12',
+          endTime: '10:00',
+        },
+        setFormData: vi.fn(),
+        errorMessage: '',
+        handleSubmit,
+        handleDelete: vi.fn(),
+        clearError,
+      }),
+    }));
+    const CalendarModal = (await import('./index')).default;
+    render(<CalendarModal />);
+
+    const start = screen.getByLabelText('Start');
+    expect(start).toHaveValue('01/12/2027');
+    fireEvent.change(start, { target: { value: '02312027' } });
+    expect(start).toHaveAttribute('aria-invalid', 'true');
+    // A form error left by an earlier submit is cleared as soon as the date
+    // is refused, and again on submit.
+    expect(clearError).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('Create'));
+    expect(handleSubmit).not.toHaveBeenCalled();
+    expect(start).toHaveFocus();
+    expect(clearError).toHaveBeenCalledTimes(2);
+
+    // Fixed: the submit goes through again.
+    fireEvent.change(start, { target: { value: '02282027' } });
+    fireEvent.click(screen.getByText('Create'));
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+  }, 20000);
+
+  it('drops the « end before start » error once a date is refused', async () => {
+    vi.resetModules();
+    vi.doUnmock('@/components/molecules/date-field');
+    const { useState } = await import('react');
+    const handleSubmit = vi.fn();
+    // Hook with state: the submit sets the form error, clearError drops it.
+    vi.doMock('@/hooks/calendar/useCalendarEventModal', () => ({
+      useCalendarEventModal: () => {
+        const [errorMessage, setError] = useState<string | null>(null);
+        return {
+          isModalOpen: true,
+          closeModal: vi.fn(),
+          modalEventToEdit: null,
+          formData: {
+            title: 'Entretien Doctolib',
+            description: '',
+            color: 'blue',
+            startDate: '2027-01-12',
+            startTime: '10:00',
+            endDate: '2027-01-12',
+            endTime: '09:00',
+          },
+          setFormData: vi.fn(),
+          errorMessage,
+          handleSubmit: () => {
+            handleSubmit();
+            setError('End time must be after start time');
+          },
+          handleDelete: vi.fn(),
+          clearError: () => setError(null),
+        };
+      },
+    }));
+    const CalendarModal = (await import('./index')).default;
+    render(<CalendarModal />);
+
+    fireEvent.click(screen.getByText('Create'));
+    expect(
+      screen.getByText('End time must be after start time'),
+    ).toBeInTheDocument();
+
+    const end = screen.getByLabelText('End');
+    fireEvent.change(end, { target: { value: '02312027' } });
+    expect(
+      screen.queryByText('End time must be after start time'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Create'));
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+    expect(end).toHaveFocus();
+    expect(
+      screen.queryByText('End time must be after start time'),
+    ).not.toBeInTheDocument();
+  }, 20000);
+
+  it('moves the end with the start, keeping the duration', async () => {
+    vi.resetModules();
+    // The tests above use the real date field; this one types plain days.
+    vi.doMock('@/components/molecules/date-field', () => ({
+      DateField: (props: any) => (
+        <input
+          id={props.id}
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+        />
+      ),
+    }));
+    const { useState } = await import('react');
+    vi.doMock('@/hooks/calendar/useCalendarEventModal', () => ({
+      useCalendarEventModal: () => {
+        const [formData, setFormData] = useState({
+          title: 'Entretien Doctolib',
+          description: '',
+          color: 'blue',
+          startDate: '2027-01-12',
+          startTime: '09:00',
+          endDate: '2027-01-12',
+          endTime: '10:30',
+        });
+        return {
+          isModalOpen: true,
+          closeModal: vi.fn(),
+          modalEventToEdit: null,
+          formData,
+          setFormData,
+          errorMessage: '',
+          handleSubmit: vi.fn(),
+          handleDelete: vi.fn(),
+          clearError: vi.fn(),
+        };
+      },
+    }));
+    const CalendarModal = (await import('./index')).default;
+    render(<CalendarModal />);
+
+    fireEvent.change(screen.getByLabelText('Start'), {
+      target: { value: '2027-01-15' },
+    });
+    expect(screen.getByLabelText('End')).toHaveValue('2027-01-15');
+    expect(screen.getByRole('textbox', { name: 'End time' })).toHaveValue(
+      '10:30',
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Start time' }), {
+      target: { value: '14:00' },
+    });
+    expect(screen.getByLabelText('End')).toHaveValue('2027-01-15');
+    expect(screen.getByRole('textbox', { name: 'End time' })).toHaveValue(
+      '15:30',
+    );
+  }, 20000);
 });
 
 export {};

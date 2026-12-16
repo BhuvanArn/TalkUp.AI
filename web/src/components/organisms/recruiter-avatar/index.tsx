@@ -1,8 +1,12 @@
 import { Suspense, lazy, useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import RecruiterAvatarFallback from './recruiter-avatar-fallback';
 import RecruiterAvatarLoading from './recruiter-avatar-loading';
-import type { RecruiterAvatarPanelProps } from './types';
+import type {
+  RecruiterAvatarPanelProps,
+  RecruiterFallbackReasonKey,
+} from './types';
 
 const RecruiterAvatar3D = lazy(() =>
   import('./recruiter-avatar-3d').then((module) => ({
@@ -18,17 +22,23 @@ export function RecruiterAvatarPanel({
   isAiSpeaking,
   isAwaitingAiResponse,
   speechTurn,
+  recruiterName,
+  recruiterRole,
+  portraitUrl,
   avatarUrl,
+  avatarTuning,
   avatarMode,
   capabilityFallbackReason,
   onFallbackRequest,
 }: RecruiterAvatarPanelProps) {
-  const [runtimeFallback, setRuntimeFallback] = useState<string | null>(null);
+  const { t } = useTranslation('app');
+  const [runtimeFallback, setRuntimeFallback] =
+    useState<RecruiterFallbackReasonKey | null>(null);
 
   const handleRuntimeFallback = useCallback(
-    (reason: string) => {
-      setRuntimeFallback(reason);
-      onFallbackRequest(reason);
+    (reasonKey: RecruiterFallbackReasonKey) => {
+      setRuntimeFallback(reasonKey);
+      onFallbackRequest(reasonKey);
     },
     [onFallbackRequest],
   );
@@ -37,7 +47,12 @@ export function RecruiterAvatarPanel({
   const use3d = wants3d && !runtimeFallback;
 
   if (avatarMode === 'loading' && !runtimeFallback) {
-    return <RecruiterAvatarLoading />;
+    return (
+      <RecruiterAvatarLoading
+        recruiterName={recruiterName}
+        recruiterRole={recruiterRole}
+      />
+    );
   }
 
   if (!use3d) {
@@ -45,22 +60,37 @@ export function RecruiterAvatarPanel({
       <RecruiterAvatarFallback
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
-        fallbackReason={runtimeFallback ?? capabilityFallbackReason}
+        recruiterName={recruiterName}
+        recruiterRole={recruiterRole}
+        portraitUrl={portraitUrl}
+        fallbackReason={
+          runtimeFallback ? t(runtimeFallback) : capabilityFallbackReason
+        }
       />
     );
   }
 
   return (
-    <Suspense fallback={<RecruiterAvatarLoading />}>
+    <Suspense
+      fallback={
+        <RecruiterAvatarLoading
+          recruiterName={recruiterName}
+          recruiterRole={recruiterRole}
+        />
+      }
+    >
       <RecruiterAvatar3D
         active={active}
         avatarUrl={avatarUrl}
+        avatarTuning={avatarTuning}
+        recruiterName={recruiterName}
+        recruiterRole={recruiterRole}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
         speechTurn={speechTurn}
         onLoadError={handleRuntimeFallback}
         onContextLost={() =>
-          handleRuntimeFallback('WebGL context lost — using static avatar.')
+          handleRuntimeFallback('recruiter.fallback.contextLost')
         }
       />
     </Suspense>

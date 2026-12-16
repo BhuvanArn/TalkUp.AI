@@ -1,0 +1,31 @@
+meta {
+  name: tali
+  seq: 7
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Tali, the interview-coaching assistant.
+
+  Authentication is the session cookie set by `auth/login`: run that request
+  first, Bruno keeps the cookie. No `Authorization` header is read.
+
+  Errors raised by the module carry `{statusCode, code, message}`; `message` is
+  in English, for logs. `code` is one of:
+
+  - `tali.not_found`
+  - `tali.rate_limited`
+  - `tali.busy` (lot 2b)
+  - `tali.nothing_to_regenerate` (lot 2b)
+  - `tali.quota_exceeded` (lot 2b)
+  - `tali.unavailable` (lot 2b)
+
+  Validation errors (400: a malformed id, limit or cursor) and a missing
+  session (401) keep Nest's own body, without `code`: a client treats them as
+  a generic error.
+
+  Conversations are deleted 30 days after their last activity.
+}

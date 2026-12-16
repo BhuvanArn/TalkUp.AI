@@ -1,6 +1,8 @@
 import type { Application } from '@/services/applications/types';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApplicationsKanban } from './index';
 
@@ -10,6 +12,7 @@ const make = (id: string, status: Application['status']): Application => ({
   applicationId: id,
   companyName: `Co ${id}`,
   jobTitle: 'Role',
+  customName: null,
   status,
   offerUrl: null,
   offerDetails: null,
@@ -17,6 +20,8 @@ const make = (id: string, status: Application['status']): Application => ({
   appliedAt: '2026-07-01T00:00:00.000Z',
   interviewAt: null,
   updatedAt: '2026-07-08T00:00:00.000Z',
+  matchScore: null,
+  matchScoreStatus: 'failed',
 });
 
 describe('ApplicationsKanban', () => {
@@ -56,5 +61,235 @@ describe('ApplicationsKanban', () => {
     expect(screen.getByTestId('kanban-column-accepted')).toHaveTextContent(
       'Drop a card here',
     );
+  });
+
+  it('says "None here" in empty columns while filtering, and marks the search', () => {
+    render(
+      <ApplicationsKanban
+        applications={[make('a1', 'sent')]}
+        pendingIds={new Set()}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+        isFiltered
+        query="a1"
+      />,
+    );
+    expect(screen.getByTestId('kanban-column-accepted')).toHaveTextContent(
+      'None here',
+    );
+    expect(screen.getByText('a1').tagName).toBe('MARK');
+  });
+
+  it('folds the Rejected column to a summary and moves focus as it toggles', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const Board = () => {
+      const [collapsed, setCollapsed] = useState(true);
+      return (
+        <ApplicationsKanban
+          applications={[make('a1', 'rejected'), make('a2', 'rejected')]}
+          pendingIds={new Set()}
+          onStatusChange={noop}
+          onDelete={noop}
+          onInterviewAtChange={noop}
+          onOpenTraining={noop}
+          rejectedCollapsed={collapsed}
+          onRejectedCollapsedChange={(next) => {
+            setCollapsed(next);
+            onChange(next);
+          }}
+        />
+      );
+    };
+    render(<Board />);
+    const column = screen.getByTestId('kanban-column-rejected');
+    expect(column).toHaveTextContent(
+      '2 hidden: rejections stay out of the way.',
+    );
+    expect(column).not.toHaveTextContent('Co a1');
+
+    await user.click(screen.getByRole('button', { name: 'Show' }));
+    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(column).toHaveTextContent('Co a1');
+    expect(screen.getByRole('button', { name: 'Hide' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole('button', { name: 'Show' })).toHaveFocus();
+  });
+
+  it('never folds an empty Rejected column', () => {
+    render(
+      <ApplicationsKanban
+        applications={[make('a1', 'sent')]}
+        pendingIds={new Set()}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+        rejectedCollapsed
+        onRejectedCollapsedChange={noop}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
+    expect(screen.getByTestId('kanban-column-rejected')).toHaveTextContent(
+      'Rejections archive here',
+    );
+  });
+});
+
+// #284: the whole card drags, past a threshold, while its own controls and the
+// keyboard keep working. jsdom has no layout, so these check that a drag starts
+// (dnd-kit sets aria-pressed on the card header), not where it lands; the e2e
+// suite drops a card in another column.
+describe('ApplicationsKanban card drag', () => {
+  // After a drag, dnd-kit swallows clicks on the document for 50ms (so the
+  // release never clicks what lies under the card); let it lapse between tests.
+  afterEach(() => new Promise((resolve) => setTimeout(resolve, 60)));
+
+  // The keyboard sensor listens for its next keys from the next tick.
+  const tick = () => act(() => new Promise((resolve) => setTimeout(resolve)));
+
+  const renderBoard = (onOpenTraining = vi.fn()) => {
+    render(
+      <ApplicationsKanban
+        applications={[make('a1', 'sent')]}
+        pendingIds={new Set()}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={onOpenTraining}
+      />,
+    );
+    return {
+      card: screen.getByTestId('application-card'),
+      handle: screen.getByRole('button', { name: /Co a1/ }),
+      onOpenTraining,
+    };
+  };
+
+  const pressAndMove = (element: Element, dx: number) => {
+    fireEvent.mouseDown(element, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(document, { clientX: dx, clientY: 0 });
+  };
+
+  const release = () => fireEvent.mouseUp(document);
+
+  it('starts a drag from the body of the card, past the 8px threshold', () => {
+    const { handle } = renderBoard();
+    const body = screen.getByText(/^Sent /);
+    pressAndMove(body, 4);
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    fireEvent.mouseMove(document, { clientX: 24, clientY: 0 });
+    expect(handle).toHaveAttribute('aria-pressed', 'true');
+    act(release);
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('keeps a click with a slight move a click, and the training link opens', () => {
+    const { card, handle, onOpenTraining } = renderBoard();
+    pressAndMove(card, 4);
+    // Checked while the button is still down, under the 8px threshold.
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    act(release);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resume training' }));
+    expect(onOpenTraining).toHaveBeenCalledWith('a1');
+  });
+
+  it('never drags from the menu, its items or its date field', () => {
+    const { handle } = renderBoard();
+    const trigger = screen.getByLabelText('Application actions');
+    pressAndMove(trigger, 40);
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    act(release);
+
+    fireEvent.click(trigger);
+    for (const control of [
+      screen.getByLabelText('Interview date'),
+      screen.getByRole('menuitem', { name: 'Interview' }),
+      screen.getByRole('menu'),
+    ]) {
+      pressAndMove(control, 40);
+      expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+      act(release);
+    }
+  });
+
+  it('never drags from the delete confirmation', () => {
+    const { card, handle } = renderBoard();
+    fireEvent.click(screen.getByLabelText('Application actions'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    // The modal sits inside the card: no grab cursor or hover under it.
+    expect(card).not.toHaveClass('cursor-grab');
+    expect(card).not.toHaveClass('hover:border-border-strong');
+    pressAndMove(screen.getByRole('heading', { level: 2 }), 40);
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    act(release);
+  });
+
+  it('never drags with the middle or back button', () => {
+    const { handle } = renderBoard();
+    const body = screen.getByText(/^Sent /);
+    for (const button of [1, 3]) {
+      fireEvent.mouseDown(body, { button, clientX: 0, clientY: 0 });
+      fireEvent.mouseMove(document, { clientX: 40, clientY: 0 });
+      expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+      act(release);
+    }
+  });
+
+  it('never drags from the training link', () => {
+    const { handle } = renderBoard();
+    pressAndMove(screen.getByRole('button', { name: 'Resume training' }), 40);
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    act(release);
+  });
+
+  it('picks the card up from the keyboard on its header only', async () => {
+    const { handle } = renderBoard();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Resume training' }), {
+      code: 'Space',
+      key: ' ',
+    });
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+
+    handle.focus();
+    fireEvent.keyDown(handle, { code: 'Space', key: ' ' });
+    expect(handle).toHaveAttribute('aria-pressed', 'true');
+    await tick();
+    fireEvent.keyDown(handle, { code: 'Escape', key: 'Escape' });
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('lets a finger scroll, and drags after a long press', () => {
+    vi.useFakeTimers();
+    try {
+      const { handle } = renderBoard();
+      const body = screen.getByText(/^Sent /);
+      const touch = (y: number) => ({
+        touches: [{ clientX: 0, clientY: y }],
+      });
+
+      // A swipe: the finger moves before the delay, the drag never starts.
+      // Touch events stay on the element the finger first touched.
+      fireEvent.touchStart(body, touch(0));
+      fireEvent.touchMove(body, touch(30));
+      act(() => vi.advanceTimersByTime(300));
+      expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+      fireEvent.touchEnd(body);
+
+      // A long press: still for 250ms, then the card is picked up.
+      fireEvent.touchStart(body, touch(0));
+      act(() => vi.advanceTimersByTime(300));
+      expect(handle).toHaveAttribute('aria-pressed', 'true');
+      act(() => {
+        fireEvent.touchEnd(body);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

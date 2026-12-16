@@ -1,9 +1,12 @@
+import { changeLanguage } from '@/i18n';
 import type { Application } from '@/services/applications/types';
+import { formatDay, isoToDateInput } from '@/utils/date-input';
 import { DndContext } from '@dnd-kit/core';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
 import { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApplicationCard } from './index';
 
@@ -14,6 +17,7 @@ const app: Application = {
   applicationId: 'a1',
   companyName: 'Datadog Paris',
   jobTitle: 'SRE Junior',
+  customName: null,
   status: 'sent',
   offerUrl: null,
   offerDetails: null,
@@ -21,6 +25,8 @@ const app: Application = {
   appliedAt: '2026-07-01T00:00:00.000Z',
   interviewAt: null,
   updatedAt: '2026-07-08T00:00:00.000Z',
+  matchScore: null,
+  matchScoreStatus: 'failed',
 };
 
 const noop = () => undefined;
@@ -40,6 +46,21 @@ describe('ApplicationCard', () => {
     expect(screen.getByText('Datadog Paris')).toBeInTheDocument();
     expect(screen.getByText('SRE Junior')).toBeInTheDocument();
     expect(screen.getByText('Resume training')).toBeInTheDocument();
+  });
+
+  it('keeps the company in sight once the application is renamed', () => {
+    wrap(
+      <ApplicationCard
+        application={{ ...app, customName: 'SRE Paris' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    expect(screen.getByText('SRE Paris')).toBeInTheDocument();
+    expect(screen.getByText('Datadog Paris · SRE Junior')).toBeInTheDocument();
   });
 
   it('changes status through the menu', () => {
@@ -108,6 +129,100 @@ describe('ApplicationCard', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
+  it('saves the interview date only once its year is complete, keeping what is typed', async () => {
+    const onInterviewAtChange = vi.fn();
+    const user = userEvent.setup();
+    wrap(
+      <ApplicationCard
+        application={{ ...app, interviewAt: '2027-03-10T00:00:00.000Z' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={onInterviewAtChange}
+        onOpenTraining={noop}
+      />,
+    );
+    await user.click(screen.getByLabelText('Application actions'));
+    const input = screen.getByLabelText('Interview date');
+
+    // English order, one key at a time: 2, 20, 202 are never a year.
+    await user.clear(input);
+    await user.type(input, '0801202');
+    expect(input).toHaveValue('08/01/202');
+    expect(onInterviewAtChange).not.toHaveBeenCalled();
+
+    await user.type(input, '7');
+    expect(onInterviewAtChange).toHaveBeenCalledOnce();
+    expect(onInterviewAtChange).toHaveBeenCalledWith(
+      'a1',
+      new Date(2027, 7, 1).toISOString(),
+    );
+  });
+
+  it('shows the saved date again when the menu reopens after a half-typed year', async () => {
+    const user = userEvent.setup();
+    const onInterviewAtChange = vi.fn();
+    wrap(
+      <ApplicationCard
+        application={{ ...app, interviewAt: '2027-03-10T00:00:00.000Z' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={onInterviewAtChange}
+        onOpenTraining={noop}
+      />,
+    );
+    const menuButton = screen.getByLabelText('Application actions');
+    await user.click(menuButton);
+    const input = screen.getByLabelText('Interview date');
+    await user.clear(input);
+    await user.type(input, '03/10/2');
+    await user.click(menuButton);
+    await user.click(menuButton);
+
+    expect(screen.getByLabelText('Interview date')).toHaveValue(
+      formatDay(isoToDateInput('2027-03-10T00:00:00.000Z'), 'mdy'),
+    );
+    expect(onInterviewAtChange).not.toHaveBeenCalled();
+  });
+
+  it('picks the date in the calendar, and Escape closes the calendar but not the menu', async () => {
+    const user = userEvent.setup();
+    const onInterviewAtChange = vi.fn();
+    wrap(
+      <ApplicationCard
+        application={{ ...app, interviewAt: '2027-03-10T00:00:00.000Z' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={onInterviewAtChange}
+        onOpenTraining={noop}
+      />,
+    );
+    await user.click(screen.getByLabelText('Application actions'));
+    await user.click(
+      screen.getByRole('button', { name: /^Choose a date, currently/ }),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Calendar' }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /^Choose a date, currently/ }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Thursday, March 18th, 2027' }),
+    );
+    expect(onInterviewAtChange).toHaveBeenCalledWith(
+      'a1',
+      new Date(2027, 2, 18).toISOString(),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('requires a confirmation modal to delete', () => {
     const onDelete = vi.fn();
     wrap(
@@ -144,5 +259,29 @@ describe('ApplicationCard', () => {
       />,
     );
     expect(screen.getByLabelText('Application actions')).toBeDisabled();
+  });
+});
+
+describe('ApplicationCard in French', () => {
+  afterEach(async () => {
+    await act(() => i18next.changeLanguage('en'));
+    localStorage.clear();
+  });
+
+  it('formats the interview date and the sent time in French', async () => {
+    await act(() => changeLanguage('fr'));
+    wrap(
+      <ApplicationCard
+        application={{ ...app, interviewAt: '2026-07-26T10:00:00.000Z' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    expect(screen.getByText('Entretien le 26 juil. 2026')).toBeInTheDocument();
+    expect(screen.getByText(/^Envoyée il y a /)).toBeInTheDocument();
+    expect(screen.getByText('Reprendre l’entraînement')).toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { cn } from '@/utils/cn';
 import React, { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { BaseInputProps } from './types';
 
@@ -14,7 +15,7 @@ export type { BaseInputProps };
  * @param {string} [props.id] - The unique ID for the input element.
  * @param {string} [props.type='text'] - The type of the input (e.g., 'text', 'password').
  * @param {string} [props.placeholder='Enter text'] - The placeholder text.
- * @param {string} [props.name='input'] - The name of the input field. This also defaults the accessible name if no other label is provided.
+ * @param {string} [props.name='input'] - Form field name. Never the accessible name.
  * @param {string} [props.value=''] - The value of the input.
  * @param {function} [props.onChange] - Function called when input value changes.
  * @param {boolean} [props.disabled=false] - Whether the input is disabled.
@@ -30,14 +31,15 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
       name = 'input',
       value = '',
       type = 'text',
-      placeholder = 'Enter text',
+      placeholder,
       disabled = false,
       readOnly = false,
       required = false,
       onChange = () => {},
       className,
       ...rest
-    } = props as BaseInputProps;
+    } = props;
+    const { t } = useTranslation();
     const generatedId = useId();
     const inputId = id || generatedId;
 
@@ -47,20 +49,18 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
         ref={ref}
         id={inputId}
         name={name}
+        // No `role` and no aria-disabled/readonly/required: the native type
+        // gives the role (searchbox, spinbutton…; none for a password) and the
+        // native attributes are what assistive tech reads.
         type={type}
-        role="textbox"
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('input.placeholder')}
         value={value}
         onChange={onChange}
         disabled={disabled}
-        aria-disabled={disabled}
         readOnly={readOnly}
-        aria-readonly={readOnly}
         required={required}
-        aria-label={name}
-        aria-required={required}
         className={cn(
-          'p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-strong placeholder:text font-display focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:opacity-50 ',
+          'p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled ',
           className,
         )}
       />

@@ -1,0 +1,1186 @@
+{
+  "activity": {
+    "status": {
+      "away": "absent",
+      "busy": "occupé",
+      "offline": "hors ligne",
+      "online": "en ligne"
+    },
+    "title": "Statut : {{status}}"
+  },
+  "agenda": {
+    "addEvent": "Ajouter un événement",
+    "addEventTitle": "Ajouter un événement",
+    "backToWeek": "Revenir à la semaine",
+    "connections": {
+      "appleConnected": "iOS connecté",
+      "connectApple": "Connecter Apple",
+      "connectGoogle": "Connecter Google",
+      "googleConnected": "Google connecté",
+      "title": "Connexions"
+    },
+    "controlBar": {
+      "createEvent": "Créer un événement",
+      "day": "Jour",
+      "filters": "Filtres",
+      "list": "Liste",
+      "table": "Tableau",
+      "title": "Calendrier",
+      "week": "Semaine"
+    },
+    "errors": {
+      "create": "Impossible de créer l’événement",
+      "delete": "Impossible de supprimer l’événement",
+      "fetch": "Impossible de récupérer les événements",
+      "update": "Impossible de modifier l’événement"
+    },
+    "eventModal": {
+      "close": "Fermer la fenêtre de l’événement",
+      "color": "Couleur",
+      "create": "Créer",
+      "createTitle": "Créer un événement",
+      "deleteMessage": "Voulez-vous vraiment supprimer cet événement ? Cette action est irréversible.",
+      "deleteTitle": "Supprimer l’événement",
+      "description": "Description",
+      "descriptionPlaceholder": "Ajouter une description",
+      "editTitle": "Modifier l’événement",
+      "end": "Fin",
+      "endTime": "Heure de fin",
+      "errors": {
+        "endBeforeStart": "L’heure de fin doit être postérieure à l’heure de début.",
+        "invalidDate": "Date ou heure invalide.",
+        "multiDay": "Un événement ne peut pas s’étendre sur plusieurs jours.",
+        "titleRequired": "Veuillez saisir un titre pour votre événement."
+      },
+      "start": "Début",
+      "startTime": "Heure de début",
+      "titleLabel": "Titre de l’événement",
+      "titlePlaceholder": "Ajouter un titre",
+      "update": "Mettre à jour"
+    },
+    "loading": "Chargement des événements…",
+    "miniCalendar": {
+      "nextMonth": "Mois suivant",
+      "previousMonth": "Mois précédent"
+    },
+    "nextEvent": {
+      "empty": "Aucun événement à venir.",
+      "goToWeek": "Voir la semaine",
+      "title": "Prochain événement",
+      "unknownDate": "Date inconnue"
+    },
+    "share": "Partager mon agenda",
+    "subtitle": "Planifiez et organisez votre parcours",
+    "timeRange": "{{start}} – {{end}}",
+    "title": "Agenda TalkUp"
+  },
+  "applications": {
+    "board": {
+      "emptyHints": {
+        "accepted": "Déposez une carte ici quand c’est gagné 🎉",
+        "interview": "Déposez une carte ici quand un entretien est prévu",
+        "rejected": "Les refus sont archivés ici. L’entraînement, lui, vous reste acquis",
+        "sent": "Déposez une carte ici, ou lancez une nouvelle analyse"
+      },
+      "hide": "Masquer",
+      "noneHere": "Aucune ici",
+      "rejectedHidden_one": "{{count}} masquée : les refus restent à l’écart.",
+      "rejectedHidden_other": "{{count}} masquées : les refus restent à l’écart.",
+      "show": "Afficher"
+    },
+    "card": {
+      "actions": "Actions sur la candidature",
+      "clearInterviewDate": "Effacer la date d’entretien",
+      "interviewDate": "Date d’entretien",
+      "interviewOn": "Entretien le {{date}}",
+      "moveTo": "Déplacer vers",
+      "noInterview": "Aucun entretien prévu",
+      "resumeTraining": "Reprendre l’entraînement",
+      "sentAgo": "Envoyée {{distance}}",
+      "unknownCompany": "Entreprise inconnue",
+      "unknownRole": "Poste non précisé"
+    },
+    "count_one": "{{count}} candidature",
+    "count_other": "{{count}} candidatures",
+    "deleteModal": {
+      "message": "Cette action supprime {{company}} et votre progression d’entraînement. Elle est irréversible.",
+      "messageUnnamed": "Cette action supprime cette candidature et votre progression d’entraînement. Elle est irréversible.",
+      "title": "Supprimer cette candidature ?"
+    },
+    "detail": {
+      "back": "Toutes les candidatures",
+      "offer": "Offre : {{title}}",
+      "rename": "Renommer la candidature",
+      "renameForm": {
+        "error": "Le nom n'a pas pu être enregistré. Réessayez.",
+        "label": "Nom de la candidature",
+        "original": "Offre d'origine : {{title}}",
+        "reset": "Revenir au titre de l'offre",
+        "tooLong": "{{max}} caractères au maximum ({{length}} saisis)."
+      }
+    },
+    "empty": {
+      "cta": "Créer ma première candidature",
+      "description": "Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.",
+      "title": "Aucune candidature pour l’instant"
+    },
+    "interviewPill": {
+      "add": "Ajouter une date d’entretien",
+      "date": "Entretien le {{date}}",
+      "daysLeft_one": "{{count}} jour restant",
+      "daysLeft_other": "{{count}} jours restants",
+      "edit": "Modifier",
+      "pace_one": "≈{{count}} sujet/semaine",
+      "pace_other": "≈{{count}} sujets/semaine"
+    },
+    "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
+    "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
+    "new": "Nouvelle candidature",
+    "results": {
+      "bringsBack_one": "ramène 1 candidature : {{name}}",
+      "bringsBack_other": "ramène {{count}} candidatures",
+      "clearAll": "Tout effacer",
+      "empty": "Aucune candidature ne correspond",
+      "matchFilters_one": "{{count}} candidature sur {{total}} correspond à vos filtres",
+      "matchFilters_other": "{{count}} candidatures sur {{total}} correspondent à vos filtres",
+      "matchQuery_one": "{{count}} candidature sur {{total}} correspond à « {{query}} »",
+      "matchQuery_other": "{{count}} candidatures sur {{total}} correspondent à « {{query}} »",
+      "remove": {
+        "company": "Retirer le filtre Entreprise",
+        "interview": "Retirer le filtre Date d’entretien",
+        "q": "Effacer la recherche",
+        "status": "Retirer le filtre Statut"
+      },
+      "removeOne": "Retirez-en un :"
+    },
+    "status": {
+      "accepted": "Acceptée",
+      "interview": "Entretien",
+      "rejected": "Refusée",
+      "sent": "Envoyée"
+    },
+    "table": {
+      "company": "Entreprise",
+      "interview": "Entretien",
+      "interviewAdd": "Ajouter la date d’entretien",
+      "interviewToSet": "Date d’entretien à fixer : cliquez pour l’ajouter",
+      "match": "Compatibilité",
+      "matchFailedHint": "Score indisponible : le calcul n’a pas abouti. Ouvrez le parcours pour le relancer.",
+      "matchPending": "Calcul en cours",
+      "none": "Aucun",
+      "role": "Poste",
+      "status": "Statut",
+      "updated": "Mise à jour"
+    },
+    "title": "Candidatures",
+    "toolbar": {
+      "board": "Colonnes",
+      "clear": "Effacer",
+      "clearSearch": "Effacer la recherche",
+      "company": "Entreprise",
+      "filters": "Filtres",
+      "interview": "Date d’entretien",
+      "interviewOptions": {
+        "month": "Ce mois-ci",
+        "none": "Sans date",
+        "past": "Passé",
+        "week": "Cette semaine"
+      },
+      "search": "Rechercher une candidature",
+      "selected": "{{label}} · {{count}}",
+      "status": "Statut",
+      "table": "Tableau",
+      "view": "Affichage"
+    },
+    "upcomingInterviews_one": "{{count}} entretien à venir",
+    "upcomingInterviews_other": "{{count}} entretiens à venir"
+  },
+  "chat": {
+    "answer": {
+      "copied": "Réponse copiée",
+      "copy": "Copier la réponse",
+      "retry": "Réessayer",
+      "stopped": "Réponse arrêtée."
+    },
+    "ask": "Demander à Tali",
+    "close": "Masquer Tali",
+    "context": {
+      "chip": {
+        "agenda": "Mon agenda",
+        "note": "Cette note",
+        "notes": "Toutes mes notes"
+      },
+      "label": "Tali lit",
+      "over": "Tali lit au plus {{max}} éléments : retirez-en un pour envoyer.",
+      "remove": {
+        "agenda": "Ne plus utiliser mon agenda",
+        "note": "Ne plus utiliser cette note",
+        "notes": "Ne plus utiliser mes notes"
+      }
+    },
+    "error": "Désolé, impossible de joindre Tali pour le moment. Veuillez réessayer.",
+    "errors": {
+      "busy": "Tali répond déjà dans cette conversation. Attendez la fin de sa réponse.",
+      "deleted": "Cette conversation a été supprimée pendant la réponse de Tali.",
+      "gone": "Cette conversation n’existe plus.",
+      "notFound": "Cette conversation n’existe plus. Votre question est revenue dans le champ : envoyez-la pour en commencer une nouvelle.",
+      "nothingToRegenerate": "Il n’y a pas de question à laquelle répondre de nouveau dans cette conversation.",
+      "providerBusy": "Tali est très sollicité en ce moment. Réessayez dans un instant.",
+      "quota": "Vous avez atteint la limite d’échanges avec Tali pour aujourd’hui. Elle se renouvelle demain.",
+      "rateLimited": "Trop de messages d’un coup. Attendez une minute, puis réessayez.",
+      "shutdown": "Tali a redémarré pendant sa réponse. Réessayez.",
+      "timeout": "Tali a mis trop de temps à répondre. Réessayez, ou posez une question plus courte.",
+      "truncated": "La réponse a été coupée : demandez la suite, ou réessayez.",
+      "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
+      "upstream": "La réponse de Tali a été interrompue. Réessayez.",
+      "attachmentGone": "Un de vos fichiers n’est plus disponible. Votre question est de retour dans le champ : retirez les fichiers signalés, puis importez-les de nouveau."
+    },
+    "history": {
+      "answering": "Tali répond…",
+      "back": "Retour à la conversation",
+      "clear": {
+        "action": "Effacer l’historique",
+        "body": "Toutes vos conversations avec Tali seront supprimées, sans retour possible.",
+        "confirm": "Tout effacer",
+        "title": "Effacer tout l’historique ?",
+        "bodyBusy": "La réponse que Tali écrit ne sera pas gardée."
+      },
+      "delete": {
+        "body": "Elle ne pourra pas être récupérée.",
+        "busyBody": "Arrêtez la réponse pour pouvoir la supprimer.",
+        "busyTitle": "Tali répond encore dans cette conversation.",
+        "error": "La suppression a échoué. Réessayez.",
+        "label": "Supprimer « {{title}} »",
+        "title": "Supprimer « {{title}} » ?"
+      },
+      "empty": {
+        "action": "Poser une question à Tali",
+        "body": "Vos échanges avec Tali s’affichent ici. Il les garde 30 jours après votre dernier message.",
+        "title": "Pas encore de conversation"
+      },
+      "error": {
+        "body": "Vérifiez votre connexion, puis réessayez. Vos conversations ne sont pas perdues.",
+        "title": "L’historique n’a pas pu être chargé"
+      },
+      "groups": {
+        "month": "30 derniers jours",
+        "today": "Aujourd’hui",
+        "week": "7 derniers jours",
+        "yesterday": "Hier"
+      },
+      "loadError": "Cette conversation n’a pas pu être chargée.",
+      "more": "Afficher plus",
+      "newConversation": "Nouvelle conversation",
+      "resume": {
+        "all": "Tout l’historique",
+        "error": "Vos conversations n’ont pas pu être chargées.",
+        "label": "Reprendre une conversation"
+      },
+      "retention": "Tali garde une conversation 30 jours après votre dernier message.",
+      "stop": "Arrêter",
+      "title": "Historique"
+    },
+    "input": {
+      "label": "Saisie du message",
+      "placeholder": "Posez une question à Tali…",
+      "send": "Envoyer le message",
+      "stop": "Arrêter la réponse"
+    },
+    "typing": "Tali écrit…",
+    "welcome": {
+      "company": {
+        "askRecruiter": "Quelles questions poser au recruteur ?",
+        "prepare": "Que préparer pour mon entretien chez {{company}} ?",
+        "roadmap": "Résumer ma feuille de route en 3 points"
+      },
+      "forCompany": "Pour {{company}}",
+      "forInterview": "Pour {{company}}, {{date}}",
+      "generic": {
+        "intro": "M’entraîner à répondre à « Parlez-moi de vous »",
+        "next": "Préparer mon prochain entretien",
+        "star": "Expliquer la méthode STAR avec un exemple"
+      },
+      "line": "Votre coach IA. Je vous aide à préparer vos entretiens, question par question.",
+      "suggestions": "Questions suggérées",
+      "title": "Bonjour, je suis Tali",
+      "busy": "Tali finit une réponse dans une autre conversation.",
+      "send": "Envoyer : {{text}}"
+    },
+    "window": {
+      "messages": "Messages du chat",
+      "role": "Votre coach d’entretien"
+    },
+    "sources": {
+      "add": "Ajouter un document",
+      "menu": "Documents que Tali peut lire",
+      "filter": {
+        "label": "Filtrer les documents",
+        "placeholder": "Filtrer par entreprise ou document"
+      },
+      "noMatch": "Aucun document pour « {{query}} ».",
+      "noMatchLoaded": "Aucun document pour « {{query}} » dans ce qui est chargé.",
+      "profile": "Votre profil",
+      "untitled": "Candidature sans nom",
+      "interview": "entretien {{date}}",
+      "kind": {
+        "cv": "Mon CV",
+        "application": "Toute la candidature",
+        "offer": "Offre",
+        "notes": "Notes",
+        "simulation": "Simulation",
+        "other": "Document"
+      },
+      "chipKind": {
+        "application": "Candidature",
+        "offer": "Offre",
+        "notes": "Notes",
+        "simulation": "Simulation",
+        "other": "Document"
+      },
+      "chip": "{{kind}} · {{company}}",
+      "remove": {
+        "cv": "Ne plus utiliser mon CV",
+        "application": "Ne plus utiliser la candidature {{company}}",
+        "offer": "Ne plus utiliser l’offre {{company}}",
+        "notes": "Ne plus utiliser vos notes {{company}}",
+        "simulation": "Ne plus utiliser votre simulation {{company}}",
+        "other": "Ne plus utiliser ce document"
+      },
+      "removeUntitled": {
+        "application": "Ne plus utiliser la candidature sans nom",
+        "offer": "Ne plus utiliser l’offre de la candidature sans nom",
+        "notes": "Ne plus utiliser vos notes de la candidature sans nom",
+        "simulation": "Ne plus utiliser votre simulation de la candidature sans nom"
+      },
+      "meta": {
+        "cv": "Mis à jour le {{date}}",
+        "application": "Offre, CV de la candidature, feuille de route",
+        "notes_one": "{{count}} note",
+        "notes_other": "{{count}} notes",
+        "simulation": "Dernière simulation, {{date}}"
+      },
+      "inApplication": "Déjà dans la candidature",
+      "limit": "Tali lit {{max}} éléments au plus. Retirez-en un pour en ajouter un autre.",
+      "empty": {
+        "title": "Rien à ajouter pour l’instant",
+        "body": "Tali peut lire votre CV et vos candidatures dès qu’ils sont dans TalkUp.",
+        "cv": "Importer mon CV",
+        "application": "Ajouter une candidature"
+      },
+      "cvOnly": "Vos candidatures apparaîtront ici, avec leur offre, leurs notes et leur dernière simulation.",
+      "loading": "Chargement de vos documents",
+      "error": "Vos documents n’ont pas pu être chargés.",
+      "more": "Afficher plus",
+      "moreError": "La suite n’a pas pu être chargée."
+    },
+    "tools": {
+      "listApplications": {
+        "reading": "Lecture de vos candidatures…",
+        "noun": "vos candidatures"
+      },
+      "readApplication": {
+        "reading": "Lecture de la candidature {{company}}…",
+        "noun": "la candidature {{company}}"
+      },
+      "readApplicationAny": {
+        "reading": "Lecture d’une candidature…",
+        "noun": "une candidature"
+      },
+      "readCv": {
+        "reading": "Lecture de votre CV…",
+        "noun": "votre CV"
+      },
+      "listNotes": {
+        "reading": "Lecture de vos notes {{company}}…",
+        "noun": "vos notes {{company}}"
+      },
+      "listNotesAny": {
+        "reading": "Lecture de vos notes…",
+        "noun": "vos notes"
+      },
+      "readNote": {
+        "reading": "Lecture de votre note « {{title}} »…",
+        "noun": "votre note « {{title}} »"
+      },
+      "readNoteAny": {
+        "reading": "Lecture d’une de vos notes…",
+        "noun": "une de vos notes"
+      },
+      "readAgenda": {
+        "reading": "Lecture de votre agenda…",
+        "noun": "votre agenda"
+      },
+      "readSimulation": {
+        "reading": "Lecture de votre simulation {{company}}…",
+        "noun": "votre simulation {{company}}"
+      },
+      "readSimulationAny": {
+        "reading": "Lecture de votre simulation…",
+        "noun": "votre simulation"
+      },
+      "readAttachment": {
+        "reading": "Lecture du fichier « {{name}} »…",
+        "noun": "le fichier « {{name}} »"
+      },
+      "readAttachmentAny": {
+        "reading": "Lecture d’un fichier…",
+        "noun": "un fichier"
+      },
+      "other": {
+        "reading": "Lecture de vos documents…",
+        "noun": "vos documents"
+      },
+      "basedOn": "D’après {{list, list}}.",
+      "failed": "Tali n’a pas pu lire {{what}}.",
+      "others_one": "{{count}} autre",
+      "others_other": "{{count}} autres"
+    },
+    "attach": {
+      "import": "Importer un fichier",
+      "importMeta": "PDF, PNG, JPG ou WEBP, 10 Mo au plus",
+      "importFull": "3 fichiers par message au plus : retirez-en un.",
+      "drop": "Déposez vos fichiers ici",
+      "dropMeta": "PDF, PNG, JPG ou WEBP, 10 Mo au plus, 3 par message",
+      "list": "Fichiers de votre message",
+      "sentList": "Fichiers joints à cette question",
+      "kept": "Fichiers de cette conversation",
+      "keptNote": "Tali peut relire ces fichiers si votre question le demande.",
+      "remove": "Retirer {{name}}",
+      "uploading": "Envoi… {{percent}}",
+      "sending": "envoi en cours",
+      "reading": "Lecture…",
+      "describing": "Tali décrit l’image…",
+      "status": "{{name}} : {{state}}",
+      "waiting": "Tali lit encore un fichier",
+      "ignored_one": "Tali lit 3 fichiers par message au plus : {{count}} fichier n’a pas été ajouté.",
+      "ignored_other": "Tali lit 3 fichiers par message au plus : {{count}} fichiers n’ont pas été ajoutés.",
+      "meta": {
+        "pdf_one": "PDF, {{count}} page",
+        "pdf_other": "PDF, {{count}} pages",
+        "scan_one": "Scan : {{count}} page lue",
+        "scan_other": "Scan : {{count}} pages lues",
+        "scanPartial": "Scan : pages 1 à {{read}} lues sur {{count}}",
+        "imageVision": "Image décrite par Tali",
+        "imageOcr": "Image : seul son texte a été lu",
+        "partial": "{{what}}, lu en partie"
+      },
+      "error": {
+        "tooLarge": "{{size}} : Tali lit les fichiers de 10 Mo au plus.",
+        "tooMany": "Tali lit 3 fichiers par message au plus.",
+        "type": "Format non pris en charge : PDF, PNG, JPG ou WEBP.",
+        "pages": "Plus de 20 pages : Tali en lit 20 au plus.",
+        "unreadable": "Tali n’a trouvé aucun texte dans ce fichier.",
+        "image": "Tali n’a pas pu lire cette image.",
+        "imageSize": "Image trop grande : 50 mégapixels au plus. Réduisez-la, puis réessayez.",
+        "upload": "L’envoi a échoué : retirez le fichier, puis réessayez.",
+        "gone": "Fichier plus disponible : retirez-le, puis importez-le de nouveau.",
+        "rateLimited": "Trop de fichiers d’un coup : attendez une minute, puis réessayez."
+      }
+    }
+  },
+  "cv": {
+    "actions": {
+      "back": "Retour",
+      "next": "Suivant"
+    },
+    "consent": {
+      "helper": "Vos données sont stockées de façon sécurisée. Vous pouvez y accéder, les exporter ou les supprimer à tout moment.",
+      "label": "J’accepte que TalkUp traite mes données personnelles (y compris mon CV) pour réaliser cette analyse de compatibilité."
+    },
+    "cvStep": {
+      "currentDetail": "CV enregistré sur votre profil, mis à jour le {{date}}",
+      "currentDetailNoDate": "CV enregistré sur votre profil",
+      "dropTitle": "Glissez-déposez votre CV ici, ou <browse>parcourez vos fichiers</browse>",
+      "error": "Nous n’avons pas pu lire ce CV. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, droite et bien éclairée.",
+      "errorKept": "L’offre d’emploi, la date d’entretien et votre consentement sont conservés.",
+      "legend": "Quel CV TalkUp doit-il utiliser ?",
+      "loading": "Vérification de votre CV enregistré…",
+      "statusError": "Impossible de vérifier si un CV est enregistré. Importez votre CV en PDF pour continuer.",
+      "useCurrent": "Utiliser mon CV actuel",
+      "useNew": "Importer un nouveau CV"
+    },
+    "date": {
+      "clear": "Effacer la date",
+      "hint": "Laissez vide si vous ne la connaissez pas encore.",
+      "label": "Date de l’entretien (facultatif)",
+      "pastDate": "Cette date est déjà passée.",
+      "urgency": {
+        "daysLeft_one": "{{count}} jour restant",
+        "daysLeft_other": "{{count}} jours restants",
+        "overdue": "Dépassée",
+        "today": "Aujourd’hui !",
+        "tomorrow": "Demain !"
+      }
+    },
+    "dropZone": {
+      "errors": {
+        "format": "Fichier non pris en charge : importez un PDF.",
+        "size": "Fichier trop volumineux. Taille maximale : {{max}} Mo."
+      },
+      "formats": "PDF · {{max}} Mo max"
+    },
+    "file": {
+      "ready": "{{size}} Mo • Prêt",
+      "remove": "Retirer",
+      "removeLabel": "Retirer {{name}}"
+    },
+    "offer": {
+      "errors": {
+        "kept": "Votre CV, la date d’entretien et votre consentement sont conservés.",
+        "link": "Nous n’avons pas pu lire cette page. Vérifiez le lien, importez l’offre en PDF ou collez son texte.",
+        "pdf": "Nous n’avons pas pu lire ce PDF. S’il s’agit d’un scan ou d’une photo, essayez une copie plus nette, ou collez le lien ou le texte de l’offre.",
+        "text": "TalkUp n’a pas pu lire cette offre. Collez le texte complet de l’annonce, au moins {{min}} caractères."
+      },
+      "helper": "TalkUp extraira automatiquement les informations de l’annonce.",
+      "invalid": "Saisissez le lien complet de l’offre, commençant par https://",
+      "label": "Lien de l’offre d’emploi",
+      "mode": {
+        "legend": "Sous quelle forme avez-vous l’offre ?",
+        "link": "Lien",
+        "pdf": "PDF",
+        "text": "Texte"
+      },
+      "pdfTitle": "Déposez le PDF de l’offre ici, ou <browse>parcourez vos fichiers</browse>",
+      "placeholder": "https://www.linkedin.com/jobs/view/…",
+      "textCount": "{{length}} / {{max}} caractères",
+      "textHelper": "Collez l’offre en entier, au moins {{min}} caractères.",
+      "textLabel": "Texte de l’offre d’emploi",
+      "textPlaceholder": "Collez ici l’offre complète : intitulé, entreprise, missions, profil…",
+      "textTruncated": "Seuls les {{max}} premiers caractères seront analysés : gardez les missions et le profil recherché."
+    },
+    "or": "ou",
+    "processing": {
+      "message": "Lecture de l’offre et de votre CV…",
+      "title": "Analyse TalkUp.AI en cours"
+    },
+    "result": {
+      "description": "Votre profil a été entièrement analysé. TalkUp a préparé un plan d’action personnalisé à partir de vos points forts et des attentes des recruteurs.",
+      "ready": "Votre entraînement sur mesure est prêt.",
+      "retry": "Analyser un autre profil",
+      "start": "Commencer mon entraînement",
+      "targetRole": "Votre poste visé",
+      "title": "Analyse terminée !"
+    },
+    "saveCv": {
+      "helper": "La prochaine fois, vous n’aurez pas à le redéposer.",
+      "label": "Enregistrer ce CV dans mon profil pour mes prochaines analyses",
+      "replaces": "Il remplace le CV enregistré sur votre profil."
+    },
+    "start": "Lancer l’analyse TalkUp",
+    "startError": {
+      "network": "La connexion a été coupée pendant l’analyse. Vérifiez votre connexion Internet, puis relancez : tout ce que vous avez saisi est conservé.",
+      "server": "TalkUp n’a pas pu terminer l’analyse, à cause d’un problème de notre côté. Relancez-la dans une minute : tout ce que vous avez saisi est conservé.",
+      "throttled": "Vous avez lancé plusieurs analyses en peu de temps. Attendez une minute, puis relancez : tout ce que vous avez saisi est conservé.",
+      "tooLarge": "Les fichiers envoyés sont trop lourds. Importez des PDF plus légers, puis relancez.",
+      "unknown": "L’analyse n’a pas pu aboutir. Relancez-la ; si cela se reproduit, réessayez un peu plus tard. Tout ce que vous avez saisi est conservé."
+    },
+    "steps": {
+      "attention": "à revoir",
+      "cv": "Votre CV",
+      "date": "Date de l’entretien (facultatif)",
+      "done": "terminée",
+      "label": "Étapes de l’analyse",
+      "offer": "Offre d’emploi"
+    },
+    "subtitle": "Ajoutez l’offre et votre CV : TalkUp les compare et prépare votre entraînement.",
+    "title": "Nouvelle candidature"
+  },
+  "diary": {
+    "description": "Cette page présente le composant polyvalent `InputMolecule`, capable d’afficher différents types de champs avec libellés et textes d’aide.",
+    "disabled": {
+      "helper": "Ce champ est désactivé et ne peut pas être modifié.",
+      "label": "Champ désactivé",
+      "value": "Vous ne pouvez pas modifier ce texte"
+    },
+    "feedback": {
+      "label": "Votre avis",
+      "placeholder": "Partagez vos impressions…"
+    },
+    "fruit": {
+      "apple": "Pomme",
+      "banana": "Banane",
+      "cherry": "Cerise",
+      "helper": "Sélectionnez une option dans la liste déroulante.",
+      "label": "Choisissez votre fruit préféré"
+    },
+    "name": {
+      "helper": "Veuillez saisir votre nom complet.",
+      "label": "Votre nom",
+      "placeholder": "Jean Dupont"
+    },
+    "newsletter": {
+      "helper": "Cochez cette case pour recevoir nos actualités et nos offres par e-mail.",
+      "label": "S’abonner à notre newsletter"
+    },
+    "phone": {
+      "helper": "Votre numéro de téléphone, indicatif du pays compris (par exemple +33612345678).",
+      "label": "Numéro de téléphone",
+      "placeholder": "+33612345678"
+    },
+    "project": {
+      "helper": "Décrivez brièvement votre projet (200 caractères maximum).",
+      "label": "Description du projet",
+      "placeholder": "Commencez à écrire ici…"
+    },
+    "readOnly": {
+      "helper": "Ce champ peut être sélectionné mais pas modifié.",
+      "label": "Champ en lecture seule",
+      "value": "Ce texte est en lecture seule"
+    },
+    "title": "Démonstration d’InputMolecule"
+  },
+  "editor": {
+    "additionalOptions": "Autres options de mise en forme",
+    "alignCenter": "Centrer",
+    "alignLeft": "Aligner à gauche",
+    "alignRight": "Aligner à droite",
+    "bold": "Gras (Ctrl+B)",
+    "bulletedList": "Liste à puces",
+    "checklist": "Liste de tâches",
+    "decreaseFontSize": "Réduire la taille du texte",
+    "defaultFont": "Par défaut (Inter)",
+    "fontFamily": "Police",
+    "fontSize": "Taille du texte",
+    "groups": {
+      "alignment": "Alignement",
+      "font": "Police",
+      "formatting": "Mise en forme",
+      "lists": "Listes",
+      "size": "Taille",
+      "styling": "Style"
+    },
+    "highlightColor": "Couleur de surlignage",
+    "increaseFontSize": "Augmenter la taille du texte",
+    "italic": "Italique (Ctrl+I)",
+    "justify": "Justifier",
+    "mixed": "Mixte",
+    "moreOptions": "Plus d’options de mise en forme",
+    "numberedList": "Liste numérotée",
+    "placeholder": "Commencez à rédiger votre note…",
+    "redo": "Rétablir",
+    "removeFormat": "Effacer la mise en forme",
+    "strikethrough": "Barré",
+    "textColor": "Couleur du texte",
+    "toggleCase": "Changer la casse",
+    "toolbar": "Barre de mise en forme du texte",
+    "underline": "Souligné (Ctrl+U)",
+    "undo": "Annuler"
+  },
+  "navigation": {
+    "about": "À propos",
+    "agenda": "Agenda",
+    "analytics": "Analyses",
+    "applications": "Candidatures",
+    "billing": "Facturation",
+    "cvAnalysis": "Nouvelle candidature",
+    "home": "Accueil",
+    "integrations": "Intégrations",
+    "invites": "Invitations",
+    "login": "Connexion",
+    "members": "Membres",
+    "notes": "Notes",
+    "profile": "Profil",
+    "register": "Inscription",
+    "roadmap": "Feuille de route",
+    "security": "Sécurité",
+    "settings": "Paramètres",
+    "simulations": "Simulations"
+  },
+  "notes": {
+    "addNote": "Ajouter une note",
+    "backToAll": "Retour à toutes les notes",
+    "badges": {
+      "application": "Candidature",
+      "simulation": "Prise pendant une simulation"
+    },
+    "card": {
+      "updated": "Mise à jour : {{date}}"
+    },
+    "deleteModal": {
+      "message": "Voulez-vous vraiment supprimer cette note ? Cette action est irréversible.",
+      "title": "Supprimer la note"
+    },
+    "editor": {
+      "changeColor": "Changer la couleur de la note",
+      "delete": "Supprimer la note",
+      "editTitle": "Renommer la note",
+      "lastUpdated": "Dernière modification : {{date}}",
+      "loading": "Chargement de la note…",
+      "saveTitle": "Enregistrer le titre",
+      "share": "Partager la note",
+      "shareLabel": "Partager",
+      "titleLabel": "Titre de la note",
+      "titleSaveError": "Le titre n’a pas été enregistré. Réessayez."
+    },
+    "empty": {
+      "cta": "Créer votre première note",
+      "description": "Créez votre première note pour commencer. Les notes vous aident à organiser vos idées et à préparer vos sessions d’entraînement.",
+      "title": "Aucune note pour l’instant"
+    },
+    "emptyFilter": {
+      "cta": "Afficher toutes les notes",
+      "description": "Aucune note ne correspond à ce filtre. Choisissez un autre type ou créez une note.",
+      "title": "Aucune note de ce type"
+    },
+    "errors": {
+      "create": "Impossible de créer la note. Veuillez réessayer.",
+      "load": "Impossible de charger les notes. Veuillez réessayer."
+    },
+    "favorites": {
+      "add": "Ajouter aux favoris",
+      "favorite": "Favori",
+      "favorited": "Dans vos favoris",
+      "remove": "Retirer des favoris"
+    },
+    "filters": {
+      "all": "Toutes",
+      "application": "Candidatures",
+      "general": "Générales",
+      "simulation": "Simulations"
+    },
+    "floating": {
+      "clear": "Effacer les notes",
+      "placeholder": "Écrivez ici…",
+      "save": "Enregistrer",
+      "title": "Notes",
+      "pending": "Enregistrée au début de l’entretien",
+      "loadFailed": "La note n’a pas pu être chargée. Enregistrez pour réessayer."
+    },
+    "loading": "Chargement des notes…",
+    "showingFor": "Notes pour <application/>",
+    "simulationTitle": "Notes de simulation",
+    "subtitle": "Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.",
+    "thisApplication": "cette candidature",
+    "title": "Mes notes",
+    "untitled": "Note sans titre"
+  },
+  "profile": {
+    "avatarAlt": "Avatar de {{name}}"
+  },
+  "recruiter": {
+    "fallback": {
+      "contextLost": "Contexte WebGL perdu : passage à l’avatar statique.",
+      "downloadTimeout": "Le téléchargement du modèle d’avatar a expiré.",
+      "forced": "Avatar 3D désactivé pour cette session.",
+      "loadFailed": "Impossible de charger l’avatar 3D.",
+      "noWebgl": "WebGL n’est pas disponible dans ce navigateur.",
+      "parseTimeout": "L’analyse du modèle d’avatar a expiré.",
+      "unavailable": "Avatar 3D indisponible."
+    },
+    "loading3d": "Chargement de l’avatar 3D…",
+    "loadSteps": {
+      "downloading": "Téléchargement du modèle…",
+      "initializing": "Initialisation…",
+      "preparing": "Préparation de l’avatar…",
+      "starting": "Démarrage du moteur 3D…",
+      "viewport": "Préparation de l’affichage…"
+    },
+    "role": "Recruteuse",
+    "personas": {
+      "title": "Choisissez votre recruteur",
+      "hint": "Vous terminez toujours votre réponse. Le choix change le ton, les questions et le niveau d'exigence, pas le rythme.",
+      "confirm": "Choisir ce recruteur",
+      "change": "Changer de recruteur",
+      "startHint": "Sélectionnez un recruteur pour continuer.",
+      "levels": {
+        "supportive": "Bienveillant",
+        "technical": "Très technique",
+        "challenging": "Exigeant",
+        "random": "Aléatoire"
+      },
+      "random": {
+        "name": "Recruteur aléatoire",
+        "role": "L’un des trois",
+        "description": "Un recruteur est tiré au sort quand vous commencez."
+      },
+      "sophie": {
+        "role": "Recruteuse",
+        "description": "Questions chaleureuses sur le parcours, la motivation et le travail en équipe. Pas de grill technique."
+      },
+      "louis": {
+        "role": "Recruteur technique",
+        "description": "Creuse l'architecture et les arbitrages, et relance une réponse trop vague."
+      },
+      "marc": {
+        "role": "Recruteur exigeant",
+        "description": "Challenge les raisonnements faibles et demande de justifier les choix."
+      }
+    },
+    "speaking": "Parle…",
+    "thinking": "Réfléchit…",
+    "unavailable": "Avatar 3D indisponible"
+  },
+  "roadmap": {
+    "defaultHeading": "Parcours de préparation",
+    "emptyNoOffer": "Pas encore de parcours de préparation. Analysez d’abord une offre.",
+    "emptyWithOffer": "Impossible de créer un parcours à partir de cette offre pour l’instant : essayez « Régénérer ».",
+    "goToCvAnalysis": "Créer une candidature",
+    "loadError": "Impossible de charger votre parcours de préparation.",
+    "loading": "Création de votre parcours de préparation…",
+    "loadingSteps": {
+      "gaps": "Les écarts entre votre CV et l’offre",
+      "order": "Classés du plus urgent au moins urgent",
+      "prepare": "Avec ce qu’il faut préparer pour chacun"
+    },
+    "loadingSummary": "Nous construisons votre parcours de préparation à partir de votre CV et de l’offre de {{company}}.",
+    "myNotes": "Mes notes",
+    "priority": {
+      "high": "HAUTE",
+      "low": "BASSE",
+      "med": "MOYENNE"
+    },
+    "regenerate": "Régénérer",
+    "regenerateError": "Impossible de régénérer : réessayez dans une minute.",
+    "regenerating": "Régénération…",
+    "retrying": "Nouvelle tentative…",
+    "score": {
+      "explanation": "Une IA lit votre CV et l’offre, puis estime de 0 à 100 à quel point votre CV couvre ce que l’offre demande. C’est une estimation, pas une probabilité d’embauche.",
+      "how": "Comment est-il calculé ?",
+      "loading": "Calcul du score…",
+      "loadingHint": "L’IA compare votre CV à l’offre",
+      "partial": "Correspondance partielle",
+      "strong": "Bonne correspondance",
+      "value": "Score de compatibilité {{score}} %",
+      "weak": "Correspondance faible"
+    },
+    "sources": "Sources",
+    "sourcesModal": {
+      "close": "Fermer les sources",
+      "cvSnapshotNote": "Extrait de votre CV au moment de l’analyse : le fichier d’origine n’est pas conservé.",
+      "cvUsed": "CV utilisé",
+      "dismiss": "Masquer les sources",
+      "education_one": "Formation ({{count}})",
+      "education_other": "Formations ({{count}})",
+      "experiences_one": "Expérience ({{count}})",
+      "experiences_other": "Expériences ({{count}})",
+      "jobOffer": "Offre d’emploi",
+      "noCv": "Aucun instantané de CV enregistré pour cette candidature.",
+      "noUrl": "URL indisponible",
+      "openJobOffer": "Ouvrir l’offre d’emploi",
+      "title": "Sources utilisées"
+    },
+    "startSimulation": "Lancer la simulation",
+    "tabs": {
+      "label": "Vues de la feuille de route",
+      "path": "Parcours de préparation",
+      "talking": "Points à aborder en entretien"
+    },
+    "talkingPoints": {
+      "description": "Des points à aborder tirés des missions du poste et rapprochés de votre expérience.",
+      "title": "À aborder pendant votre entretien"
+    },
+    "timeline": {
+      "goalDate": "le {{date}}",
+      "goalNoDate": "Fixez la date d’entretien pour planifier vos semaines.",
+      "goalTitle": "Prêt pour l’entretien"
+    },
+    "topic": {
+      "details": "Détails : {{title}}",
+      "gap": "Lacune à combler",
+      "readMore": "Lire la suite",
+      "step": "Étape {{step}}"
+    }
+  },
+  "sidebar": {
+    "applicationFallback": "Candidature",
+    "applicationsCount_one": "{{count}} candidature",
+    "applicationsCount_other": "{{count}} candidatures",
+    "banner": {
+      "badge": "Nouveau",
+      "cta": "Essayer",
+      "description": "Découvrez les nouveaux contenus IA que nous vous avons préparés pour 2026",
+      "title": "Nouveaux contenus IA sur TalkUp"
+    },
+    "collapse": "Réduire la barre latérale",
+    "expand": "Développer la barre latérale",
+    "googleIntegration": "Intégration Google",
+    "linkIntegrations": "Connecter des comptes",
+    "linkedinIntegration": "Intégration LinkedIn",
+    "loading": "Chargement…",
+    "orgView": "Vue organisation",
+    "picker": {
+      "all": "Toutes les candidatures",
+      "label": "Changer de candidature",
+      "noResult": "Aucune candidature ne correspond à « {{query}} ».",
+      "placeholder": "Choisir une candidature",
+      "results": "{{shown}} sur {{total}}",
+      "search": "Rechercher une candidature"
+    }
+  },
+  "simulationAnalytics": {
+    "title": "Simulation du {{date}} avec {{name}}",
+    "duration": "{{minutes}} min",
+    "durationShort": "Moins d’1 min",
+    "answerCount_one": "{{count}} réponse",
+    "answerCount_other": "{{count}} réponses",
+    "interrupted": "Interrompue",
+    "tabs": {
+      "label": "Détail de la simulation",
+      "worked": "Ce qui a marché",
+      "toWork": "À travailler",
+      "transcript": "Transcription complète"
+    },
+    "answer": "Réponse {{number}}",
+    "answerScore": "{{score}}/100",
+    "workedIntro": "Vos meilleures réponses, à partir de {{score}}/100.",
+    "workedIntroMixed": "Vos réponses à partir de {{score}}/100, et celles où un point fort ressort.",
+    "workedIntroStrengths": "Les mots qui jouent pour vous sont soulignés en vert.",
+    "strengths": "Points forts : {{words}}",
+    "remarksSoon": "Remarques rédigées sur vos points forts : à venir.",
+    "workedEmpty": "Aucune réponse de cette simulation n’atteint encore {{score}}/100 : continuez à vous entraîner.",
+    "toWorkEmpty": "Aucun mot parasite ni tic de langage relevé, et toutes les réponses obtiennent {{score}} ou plus.",
+    "overallAdvice": "Sur l’ensemble de la simulation",
+    "fillers": "Mots parasites : {{words}}",
+    "tics": "Tics de langage : {{words}}",
+    "quoted": "« {{word}} »",
+    "score": {
+      "title": "Score oral",
+      "outOf": "/100",
+      "clarity": "Clarté",
+      "politeness": "Politesse",
+      "vocabulary": "Vocabulaire",
+      "sinceFirst": "{{delta}} depuis votre 1re simulation",
+      "sinceFirstFor": "{{delta}} depuis votre 1re simulation pour {{name}}",
+      "sameAsFirst": "Même score qu’à votre 1re simulation",
+      "what": "Ce que mesure ce score",
+      "whatBody": "La clarté, la politesse et le vocabulaire de vos réponses, à partir de la transcription de vos paroles. Il ne juge ni le fond de vos réponses ni vos chances d’être recruté."
+    },
+    "history": {
+      "title_one": "Votre simulation",
+      "title_other": "Vos {{count}} simulations",
+      "item": "{{date}} · {{name}}",
+      "noScore": "Sans score"
+    },
+    "noAnalysis": {
+      "title": "Pas d’analyse pour cette simulation",
+      "body": "Aucune réponse n’a été analysée : elle s’est terminée avant votre première réponse, ou l’analyse n’était pas disponible."
+    },
+    "transcript": {
+      "title": "Transcription complète",
+      "loading": "Chargement de la transcription…",
+      "error": "La transcription n’a pas pu être chargée.",
+      "empty": "Rien n’a été transcrit pendant cette simulation.",
+      "you": "Vous",
+      "onlyYou": "Seules vos réponses ont été enregistrées."
+    },
+    "empty": {
+      "title": "Aucune simulation pour l’instant",
+      "body": "Faites une première simulation pour cette candidature : vos réponses seront annotées ici.",
+      "action": "Démarrer une simulation"
+    },
+    "loading": "Chargement de vos simulations…",
+    "error": "Vos simulations n’ont pas pu être chargées."
+  },
+  "simulations": {
+    "description": "Entraînez-vous à des entretiens dans un cadre sans risque.",
+    "queue": {
+      "position": "Position : <strong>{{position}}</strong>",
+      "positionWithWait": "Position : <strong>{{position}}</strong> — attente estimée ~<strong>{{minutes}}</strong> min",
+      "slots": "{{active}}/{{max}} créneaux GPU utilisés. Votre session démarrera automatiquement.",
+      "title": "File d’attente de la simulation"
+    },
+    "speakers": {
+      "ai": "IA",
+      "you": "Vous"
+    },
+    "title": "Simulations",
+    "toasts": {
+      "interviewEnded": "Entretien terminé. Merci pour votre participation !",
+      "queued": "En file d’attente…",
+      "queueResuming": "Reprise de la file d’attente…",
+      "resumed": "Simulation reprise",
+      "resumeFailed": "Impossible de reprendre la simulation pour le moment. Rechargez la page pour réessayer.",
+      "sessionExpired": "La session précédente a expiré. Vous pouvez démarrer un nouvel entretien.",
+      "startFailed": "Impossible de démarrer l’entretien. Veuillez réessayer.",
+      "yourTurn": "C’est votre tour — démarrage de la simulation",
+      "micUnavailable": "Le micro ne répond plus. Vérifiez-le, puis recommencez."
+    },
+    "transcriptions": {
+      "empty": "Les transcriptions apparaîtront ici dès le début de l’entretien."
+    },
+    "backToApplication": "Retour à la candidature",
+    "phases": {
+      "presentation": "Présentation",
+      "background": "Parcours",
+      "skills": "Compétences",
+      "motivation": "Motivation",
+      "questions": "Vos questions",
+      "closing": "Conclusion"
+    },
+    "briefing": {
+      "title": "Votre entretien avec {{name}}",
+      "subtitle": "{{job}} · environ 15 min",
+      "duration": "Environ 15 min",
+      "smallScreen": "Pour l’entretien, passez plutôt sur un ordinateur : la salle est prévue pour un grand écran.",
+      "recruiter": "Votre recruteur",
+      "start": "Commencer l’entretien",
+      "startHint": "Autorisez le micro pour commencer",
+      "mic": {
+        "title": "Votre micro",
+        "badgeGranted": "Autorisé",
+        "badgeDenied": "Accès refusé",
+        "badgeMissing": "Aucun micro",
+        "prompt": "{{name}} a besoin de vous entendre.",
+        "granted": "Parlez : la jauge doit bouger.",
+        "denied": "{{name}} a besoin de vous entendre. Cliquez sur le cadenas à gauche de l’adresse, autorisez le micro, puis réessayez.",
+        "missing": "Aucun micro utilisable. Branchez-en un, fermez les applications qui l’utilisent, puis réessayez.",
+        "allow": "Autoriser le micro",
+        "retry": "Réessayer",
+        "level": "Niveau du micro"
+      },
+      "camera": {
+        "title": "Votre caméra (facultative)",
+        "text": "Pour vous voir pendant l’entretien. Pour l’instant, seule votre voix est analysée : l’analyse de votre gestuelle arrive bientôt. Votre image n’est ni envoyée ni enregistrée.",
+        "soon": "Bientôt",
+        "on": "Activer la caméra",
+        "off": "Couper la caméra",
+        "unavailable": "Impossible d’ouvrir la caméra. L’entretien peut se faire sans.",
+        "preview": "Aperçu de votre caméra"
+      },
+      "how": {
+        "title": "Comment ça se passe",
+        "text": "{{name}} parle, puis attend votre réponse. Répondez d’une traite : un court silence lui indique que vous avez fini. Six étapes, environ 15 min, le temps restant reste affiché."
+      }
+    },
+    "room": {
+      "title": "Entretien · {{job}}",
+      "titleNoJob": "Entretien",
+      "steps": "Étapes de l’entretien",
+      "stepDone": "(terminée)",
+      "timeLeft": "{{time}} restantes",
+      "timeWarning": "Plus que 2 minutes",
+      "timeUp": "Temps écoulé, {{name}} conclut",
+      "connecting": "Connexion avec {{name}}…",
+      "selfView": "Votre caméra",
+      "panel": "Panneau de l’entretien",
+      "closePanel": "Fermer le panneau",
+      "tabs": {
+        "transcript": "Transcription",
+        "notes": "Notes",
+        "analysis": "Analyse"
+      },
+      "leave": "Quitter"
+    },
+    "exit": {
+      "title": "Quitter l’entretien ?",
+      "timeLeft_one": "Il reste {{count}} min. {{name}} n’aura pas conclu.",
+      "timeLeft_other": "Il reste {{count}} min. {{name}} n’aura pas conclu.",
+      "timeUp": "Le temps est écoulé, {{name}} n’a pas encore conclu.",
+      "noAnswers": "Vous n’avez pas encore répondu : l’analyse sera vide.",
+      "answers_one": "L’analyse portera sur la réponse que vous avez donnée.",
+      "answers_other": "L’analyse portera sur vos {{count}} réponses.",
+      "stay": "Continuer l’entretien",
+      "leaveWithAnalysis": "Quitter et voir l’analyse",
+      "leave": "Quitter l’entretien"
+    },
+    "errors": {
+      "audioTooShort": "Votre réponse était trop courte pour être entendue. Parlez un peu plus longtemps, puis marquez une pause.",
+      "notHeard": "Votre réponse n’a pas été bien entendue. Redites-la, un peu plus près du micro.",
+      "greetingFailed": "L’accueil du recruteur n’a pas pu être lu. Vous pouvez commencer à parler.",
+      "voiceFailed": "La voix du recruteur a été coupée. Redonnez votre réponse pour entendre sa réplique.",
+      "timeout": "La réponse a pris trop de temps. Redonnez votre réponse.",
+      "serviceUnavailable": "Le service d’entretien ne répond pas. Patientez un instant, puis redonnez votre réponse.",
+      "sessionInvalid": "Cette session d’entretien n’est plus valide. Quittez la salle et démarrez un nouvel entretien.",
+      "unknown": "Un problème est survenu pendant l’entretien. Redonnez votre réponse.",
+      "connectionLost": "La connexion à l’entretien a été perdue. Reconnexion en cours… Vérifiez votre connexion internet.",
+      "connectionFailed": "Connexion perdue. Quittez et relancez la simulation.",
+      "queueTimedOut": "L’attente dans la file a été trop longue. Réessayez dans quelques minutes.",
+      "sessionEnded": "L’entretien s’est fermé avant de commencer. Démarrez-en un nouveau.",
+      "offline": "L’entretien n’a pas pu démarrer : vous semblez hors ligne. Vérifiez votre connexion internet, puis réessayez."
+    }
+  },
+  "time": {
+    "daysAgo": "il y a {{days}} j",
+    "hoursAgo": "il y a {{hours}} h",
+    "justNow": "À l’instant"
+  },
+  "userMenu": {
+    "avatarAlt": "Avatar de l’utilisateur",
+    "darkTheme": "Passer au thème sombre",
+    "defaultName": "Utilisateur",
+    "documentation": "Documentation",
+    "helpCenter": "Centre d’aide",
+    "label": "Compte",
+    "lightTheme": "Passer au thème clair",
+    "logout": "Se déconnecter",
+    "logoutModal": {
+      "confirm": "Se déconnecter",
+      "message": "Voulez-vous vraiment vous déconnecter ?",
+      "title": "Déconnexion"
+    },
+    "noEmail": "Aucune adresse e-mail",
+    "open": "Ouvrir le menu du compte, {{name}}",
+    "profile": "Profil",
+    "version": {
+      "copied": "Version copiée",
+      "copy": "Copier la version",
+      "copyFailed": "Copie impossible",
+      "label": "Version {{commit}}",
+      "labelWithDate": "Version {{commit}} · {{date}}",
+      "unknown": "inconnue"
+    }
+  },
+  "verbalAnalysis": {
+    "adviceFallback": "Continuez à structurer vos réponses.",
+    "clarity": "Clarté",
+    "empty": "L’analyse apparaîtra après votre première prise de parole.",
+    "liveAdvice": "Conseil en direct",
+    "politeness": "Politesse",
+    "register": "Registre : <register/> · Tour {{turn}}",
+    "registers": {
+      "inappropriate": "Inadapté",
+      "informal": "Familier",
+      "mixed": "Mixte",
+      "neutral": "Neutre",
+      "professional": "Professionnel"
+    },
+    "sessionScore": "/ 100 sur la session",
+    "title": "Analyse verbale",
+    "topTics": "Tics fréquents : {{tics}}",
+    "vocabulary": "Vocabulaire",
+    "warnings": "Alertes"
+  },
+  "videoControls": {
+    "cameraOff": "Désactiver la caméra",
+    "cameraOn": "Activer la caméra",
+    "muteMic": "Couper le micro",
+    "muteSpeaker": "Couper le son",
+    "unmuteMic": "Réactiver le micro",
+    "unmuteSpeaker": "Réactiver le son"
+  },
+  "wsDebug": {
+    "altServers": "Autres serveurs de test",
+    "attempts_one": "Tentative de connexion : {{count}}",
+    "attempts_other": "Tentatives de connexion : {{count}}",
+    "audio": "Audio :",
+    "audioError": "Erreur audio :",
+    "audioStates": {
+      "idle": "Inactif",
+      "listening": "À l’écoute",
+      "recording": "Enregistrement de la prise de parole",
+      "speaking": "Parole détectée"
+    },
+    "connection": "Connexion WebSocket",
+    "format": "Format : {{format}}",
+    "lastJson": "Dernier JSON :",
+    "lastMessage": "Dernier message :",
+    "messages": "Messages WebSocket",
+    "packetsSent_one": "Paquet envoyé : {{count}}",
+    "packetsSent_other": "Paquets envoyés : {{count}}",
+    "sendJson": "Envoyer un message JSON",
+    "sendMessage": "Envoyer un message",
+    "sendPing": "Envoyer un ping",
+    "socketUrl": "URL du socket",
+    "startsWithCall": "La connexion démarre avec l’appel",
+    "states": {
+      "closed": "Fermée",
+      "closing": "Fermeture",
+      "connecting": "Connexion…",
+      "open": "Connectée",
+      "uninstantiated": "Non initialisée"
+    },
+    "status": "Statut :",
+    "wsError": "Erreur WebSocket :",
+    "closeCode": "(code {{code}} : {{reason}})"
+  }
+}

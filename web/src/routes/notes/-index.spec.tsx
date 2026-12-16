@@ -2,9 +2,11 @@ import { useNoteCreation } from '@/hooks/notes/useNoteCreation';
 import { useNoteFavorite } from '@/hooks/notes/useNoteFavorite';
 import { useNoteNavigation } from '@/hooks/notes/useNoteNavigation';
 import { useNotesList } from '@/hooks/notes/useNotesList';
+import { changeLanguage } from '@/i18n';
 import { useApplications } from '@/services/applications/hooks';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import i18next from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Notes } from './index';
@@ -104,10 +106,12 @@ describe('Notes Route', () => {
     (useNotesList as any).mockReturnValue({
       notes: [],
       isLoading: false,
-      error: 'Failed to load',
+      error: 'notes.errors.load',
     });
     render(<Notes />);
-    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(
+      screen.getByText('Failed to load notes. Please try again.'),
+    ).toBeInTheDocument();
   });
 
   it('renders empty state', () => {
@@ -260,6 +264,9 @@ describe('Notes Route', () => {
 
       await user.click(screen.getByRole('button', { name: 'General' }));
       expect(screen.getByText(/no notes of this kind/i)).toBeInTheDocument();
+      // It only changes the view: no "+" as on a creation button.
+      const showAll = screen.getByRole('button', { name: 'Show all notes' });
+      expect(showAll.querySelector('svg')).toBeNull();
     });
   });
 
@@ -280,6 +287,51 @@ describe('Notes Route', () => {
       expect(
         screen.getByRole('link', { name: /back to all notes/i }),
       ).toHaveAttribute('href', '/notes');
+    });
+
+    it('names the application by its custom name when it has one', () => {
+      (useApplications as any).mockReturnValue({
+        data: [
+          {
+            applicationId: 'app-1',
+            companyName: 'Datadog',
+            jobTitle: 'SRE',
+            customName: 'Datadog · astreintes',
+          },
+        ],
+      });
+      render(<Notes />);
+      expect(screen.getByText('Datadog · astreintes')).toBeInTheDocument();
+    });
+
+    it('renders markup in the application label as text', () => {
+      (useApplications as any).mockReturnValue({
+        data: [
+          {
+            applicationId: 'app-1',
+            companyName: 'Acme',
+            jobTitle: '<strong>Dev</strong>',
+          },
+        ],
+      });
+      const { container } = render(<Notes />);
+      const label = screen.getByText('<strong>Dev</strong> at Acme');
+      expect(label).toHaveClass('font-semibold');
+      expect(label.querySelector('strong')).toBeNull();
+      expect(container.querySelector('strong')).toBeNull();
+    });
+
+    it('says "Notes pour" in French, without elision', async () => {
+      await changeLanguage('fr');
+      try {
+        render(<Notes />);
+        expect(screen.getByText(/^Notes pour/)).toHaveTextContent(
+          'Notes pour SRE chez Datadog',
+        );
+      } finally {
+        await i18next.changeLanguage('en');
+        localStorage.clear();
+      }
     });
 
     it('creates a note scoped to the application in scope', async () => {

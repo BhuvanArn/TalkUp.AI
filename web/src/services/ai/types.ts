@@ -12,9 +12,9 @@ export interface CreateAiInterviewDto {
    * Application to train on. The server loads CV + job offer from the owned
    * application row and injects them into the AI prompt.
    */
-  applicationId?: string;
-  /** Legacy free-text context (ignored when applicationId is set). */
-  jobContext?: string;
+  applicationId: string;
+  /** Recruiter persona. Unknown ids fall back to Sophie Martin on the server. */
+  personaId?: string;
 }
 
 export type SimulationSessionPhase = 'ready' | 'queued' | 'active';
@@ -81,22 +81,22 @@ export interface VerbalAnalysisResponse {
   updated_at: string;
 }
 
-/** Role of a chatbot conversation turn. */
-export type ChatRole = 'user' | 'assistant';
-
-/** A single prior turn in the chatbot conversation. */
-export interface ChatHistoryItem {
-  role: ChatRole;
-  content: string;
-}
-
-/** The page a chat was opened from. Drives server-side context grounding. */
-export type ChatSurface = 'roadmap' | 'simulation' | 'agenda' | 'notes' | 'cv';
+/**
+ * The page Tali is open on. `services/tali/context.ts` turns it into the
+ * « Tali lit » elements sent with a message.
+ */
+export type ChatSurface =
+  | 'roadmap'
+  | 'simulation'
+  | 'agenda'
+  | 'notes'
+  | 'cv'
+  | 'next-interview';
 
 /**
- * The current page's context — identifiers only. The server resolves the actual
- * data from these ids under the caller's ownership; the client never sends a
- * data blob.
+ * The current page's context — identifiers only. Never sent as is: Tali's
+ * request converts it with `toTaliContext` (`services/tali/context.ts`), and
+ * the server reloads the data from the ids under the caller's ownership.
  */
 export interface ChatContext {
   surface: ChatSurface;
@@ -105,18 +105,14 @@ export interface ChatContext {
   noteId?: string;
 }
 
-/** Payload sent to the chatbot endpoint. */
-export interface ChatRequest {
-  /** The user's message. */
-  message: string;
-  /** Prior conversation turns, oldest first, excluding the current message. */
-  history?: ChatHistoryItem[];
-  /** The current page's surface + owned id(s), for grounded answers. */
-  context?: ChatContext;
+export interface InterviewTranscriptLine {
+  transcript_id: string;
+  content: string;
+  who_stated: 'ai' | 'user';
 }
 
-/** Response returned by the chatbot endpoint. */
-export interface ChatResponse {
-  /** The assistant's generated reply. */
-  reply: string;
+/** The part of `GET /ai/interviews/:id` the transcript view reads. */
+export interface InterviewWithTranscripts {
+  interview_id: string;
+  transcripts: InterviewTranscriptLine[];
 }

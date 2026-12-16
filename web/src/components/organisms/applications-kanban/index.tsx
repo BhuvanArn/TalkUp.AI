@@ -1,6 +1,7 @@
 import {
   ApplicationCard,
-  STATUS_LABELS,
+  STATUS_DOT_CLASS,
+  STATUS_LABEL_KEYS,
 } from '@/components/molecules/application-card';
 import type {
   Application,
@@ -10,12 +11,17 @@ import {
   DndContext,
   DragEndEvent,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useDroppable,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
+import type { ParseKeys } from 'i18next';
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { Button } from '../../atoms/button';
 import { iconMap } from '../../atoms/icon/icon-map';
 
 type IconComponent = (typeof iconMap)[keyof typeof iconMap];
@@ -24,31 +30,31 @@ const COLUMNS: {
   status: ApplicationStatus;
   dotClass: string;
   Icon: IconComponent;
-  emptyHint: string;
+  emptyHintKey: ParseKeys<'app'>;
 }[] = [
   {
     status: 'sent',
-    dotClass: 'bg-accent',
+    dotClass: STATUS_DOT_CLASS.sent,
     Icon: iconMap.send,
-    emptyHint: 'Drop a card here, or start a new analysis',
+    emptyHintKey: 'applications.board.emptyHints.sent',
   },
   {
     status: 'interview',
-    dotClass: 'bg-warning',
+    dotClass: STATUS_DOT_CLASS.interview,
     Icon: iconMap.schedule,
-    emptyHint: 'Drop a card here when an interview is scheduled',
+    emptyHintKey: 'applications.board.emptyHints.interview',
   },
   {
     status: 'accepted',
-    dotClass: 'bg-success',
+    dotClass: STATUS_DOT_CLASS.accepted,
     Icon: iconMap['check-circle'],
-    emptyHint: "Drop a card here when it's a win 🎉",
+    emptyHintKey: 'applications.board.emptyHints.accepted',
   },
   {
     status: 'rejected',
-    dotClass: 'bg-error',
+    dotClass: STATUS_DOT_CLASS.rejected,
     Icon: iconMap.times,
-    emptyHint: 'Rejections archive here. The training stays yours',
+    emptyHintKey: 'applications.board.emptyHints.rejected',
   },
 ];
 
@@ -63,21 +69,39 @@ interface ApplicationsKanbanProps {
     interviewAt: string | null,
   ) => void;
   onOpenTraining: (applicationId: string) => void;
+  /** Search text, marked in the cards. */
+  query?: string;
+  /** A search or filter is on: empty columns say "None here" instead of a
+   * drop hint. */
+  isFiltered?: boolean;
+  /** Rejected column folded to a one-line summary (Figma Ap3). Omit to never
+   * fold it. */
+  rejectedCollapsed?: boolean;
+  onRejectedCollapsedChange?: (collapsed: boolean) => void;
 }
 
 const KanbanColumn = ({
   status,
   dotClass,
   Icon,
-  emptyHint,
+  emptyHintKey,
   applications,
+  query,
+  isFiltered,
+  collapsed,
+  onCollapsedChange,
   ...cardHandlers
 }: {
   status: ApplicationStatus;
   dotClass: string;
   Icon: IconComponent;
-  emptyHint: string;
+  emptyHintKey: ParseKeys<'app'>;
   applications: Application[];
+  query?: string;
+  isFiltered?: boolean;
+  /** Undefined: this column cannot fold. */
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
   pendingIds: Set<string>;
   onStatusChange: (applicationId: string, status: ApplicationStatus) => void;
   onDelete: (applicationId: string) => void;
@@ -87,48 +111,108 @@ const KanbanColumn = ({
   ) => void;
   onOpenTraining: (applicationId: string) => void;
 }) => {
+  const { t } = useTranslation('app');
   const { setNodeRef, isOver } = useDroppable({ id: status });
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const canFold = collapsed !== undefined && applications.length > 0;
+  const isFolded = canFold && collapsed;
+
+  // Show and Hide are two buttons in two places: after a toggle, focus moves
+  // to the one that replaced the button just pressed.
+  const toggledRef = useRef(false);
+  useEffect(() => {
+    if (!toggledRef.current) return;
+    toggledRef.current = false;
+    toggleRef.current?.focus();
+  }, [isFolded]);
+  const fold = (next: boolean) => {
+    toggledRef.current = true;
+    onCollapsedChange?.(next);
+  };
 
   return (
     <section
       ref={setNodeRef}
       data-testid={`kanban-column-${status}`}
-      aria-label={STATUS_LABELS[status]}
-      className={`bg-surface-raised flex h-full min-h-[180px] flex-col gap-2.5 rounded-xl p-3 ${
+      aria-label={t(STATUS_LABEL_KEYS[status])}
+      className={`bg-surface-raised flex h-full min-h-[180px] flex-col gap-2.5 rounded-card p-3 ${
         isOver ? 'ring-accent ring-2' : ''
       }`}
     >
-      <h3 className="text-label-s text-text-idle flex items-center gap-2 font-bold tracking-wide uppercase">
-        <span
-          aria-hidden="true"
-          className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
-        />
-        <Icon
-          size={15}
-          aria-hidden="true"
-          className="text-text-weak shrink-0"
-        />
-        {STATUS_LABELS[status]}
-        <span className="bg-background ml-auto rounded-full px-2">
-          {applications.length}
-        </span>
-      </h3>
+      <div className="flex items-center gap-2">
+        <h3
+          className="text-label-s text-text-idle flex min-w-0 flex-1 items-center gap-2 font-bold tracking-wide uppercase" // design-ok: existing Figma column header
+        >
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
+          />
+          <Icon
+            size={15}
+            aria-hidden="true"
+            className="text-text-weak shrink-0"
+          />
+          {t(STATUS_LABEL_KEYS[status])}
+          <span className="bg-surface-card ml-auto rounded-full px-2">
+            {applications.length}
+          </span>
+        </h3>
+        {canFold && !isFolded && (
+          <Button
+            ref={toggleRef}
+            type="button"
+            variant="text"
+            color="accent"
+            size="xs"
+            aria-expanded
+            onClick={() => fold(true)}
+            // accent-hover: plain accent is 4.2:1 on the column's grey.
+            className="text-accent-hover shrink-0"
+          >
+            {t('applications.board.hide')}
+          </Button>
+        )}
+      </div>
 
-      {applications.map((app) => (
-        <ApplicationCard
-          key={app.applicationId}
-          application={app}
-          isPending={cardHandlers.pendingIds.has(app.applicationId)}
-          onStatusChange={cardHandlers.onStatusChange}
-          onDelete={cardHandlers.onDelete}
-          onInterviewAtChange={cardHandlers.onInterviewAtChange}
-          onOpenTraining={cardHandlers.onOpenTraining}
-        />
-      ))}
+      {isFolded && (
+        <div className="flex flex-col items-start gap-1">
+          <p className="text-body-s text-text-weak">
+            {t('applications.board.rejectedHidden', {
+              count: applications.length,
+            })}
+          </p>
+          <Button
+            ref={toggleRef}
+            type="button"
+            variant="text"
+            color="accent"
+            size="xs"
+            aria-expanded={false}
+            onClick={() => fold(false)}
+            className="text-accent-hover"
+          >
+            {t('applications.board.show')}
+          </Button>
+        </div>
+      )}
+
+      {!isFolded &&
+        applications.map((app) => (
+          <ApplicationCard
+            key={app.applicationId}
+            application={app}
+            isPending={cardHandlers.pendingIds.has(app.applicationId)}
+            onStatusChange={cardHandlers.onStatusChange}
+            onDelete={cardHandlers.onDelete}
+            onInterviewAtChange={cardHandlers.onInterviewAtChange}
+            onOpenTraining={cardHandlers.onOpenTraining}
+            highlight={query}
+          />
+        ))}
 
       {applications.length === 0 && (
         <p className="border-border-strong text-body-s text-text-weakest rounded-lg border-2 border-dashed p-3.5 text-center">
-          {emptyHint}
+          {t(isFiltered ? 'applications.board.noneHere' : emptyHintKey)}
         </p>
       )}
     </section>
@@ -137,11 +221,11 @@ const KanbanColumn = ({
 
 /**
  * 4-column status kanban. Drag & drop moves a card between columns
- * (status PATCH). Pointer drag works on mouse and touch; keyboard drag
- * (Space to pick up, arrows to move, Space to drop, Esc to cancel) works
- * via the KeyboardSensor. The card ▾ menu remains as an explicit fallback.
- * Columns stack vertically on mobile; the PointerSensor still allows
- * touch-drag between the stacked columns.
+ * (status PATCH). A card drags from anywhere on it: with the mouse past 8px,
+ * with a finger after a 250ms press (a quick swipe still scrolls the stacked
+ * columns on mobile). Keyboard drag (Space or Enter on the card header to pick
+ * up, arrows to move, Space to drop, Esc to cancel) works via the
+ * KeyboardSensor. The card ▾ menu remains as an explicit fallback.
  */
 export const ApplicationsKanban = ({
   applications,
@@ -150,14 +234,27 @@ export const ApplicationsKanban = ({
   onDelete,
   onInterviewAtChange,
   onOpenTraining,
+  query,
+  isFiltered,
+  rejectedCollapsed,
+  onRejectedCollapsedChange,
 }: ApplicationsKanbanProps) => {
-  // 8px activation distance so simple clicks (menu, training link) don't
-  // start a drag. KeyboardSensor makes the draggable handle (which dnd-kit
-  // already exposes as a focusable role="button") operable via the keyboard.
+  // Mouse: an 8px activation distance, so a click on the card stays a click.
+  // Touch: a 250ms press with 5px of tolerance, so a swipe that starts on a
+  // card scrolls the page instead of grabbing the card. KeyboardSensor makes
+  // the card header (a focusable role="button" from dnd-kit) operable via the
+  // keyboard.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 5 },
+    }),
     useSensor(KeyboardSensor),
   );
+
+  const isRejectedFolded =
+    rejectedCollapsed === true &&
+    applications.some((app) => app.status === 'rejected');
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -174,15 +271,27 @@ export const ApplicationsKanban = ({
 
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-      <div className="grid min-h-full flex-1 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {COLUMNS.map(({ status, dotClass, Icon, emptyHint }) => (
+      {/* A folded Rejected column keeps a narrow strip on wide screens, so the
+          three active columns get the room. */}
+      <div
+        className={`grid min-h-full flex-1 grid-cols-1 gap-3 sm:grid-cols-2 ${
+          isRejectedFolded
+            ? 'xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,11rem)]'
+            : 'xl:grid-cols-4'
+        }`}
+      >
+        {COLUMNS.map(({ status, dotClass, Icon, emptyHintKey }) => (
           <KanbanColumn
             key={status}
             status={status}
             dotClass={dotClass}
             Icon={Icon}
-            emptyHint={emptyHint}
+            emptyHintKey={emptyHintKey}
             applications={applications.filter((app) => app.status === status)}
+            query={query}
+            isFiltered={isFiltered}
+            collapsed={status === 'rejected' ? rejectedCollapsed : undefined}
+            onCollapsedChange={onRejectedCollapsedChange}
             pendingIds={pendingIds}
             onStatusChange={onStatusChange}
             onDelete={onDelete}

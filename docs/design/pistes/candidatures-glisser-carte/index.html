@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Candidatures : glisser une carte par toute sa surface</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-15. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Mockup: one kanban column at its real width (264 px at 1440), three card states. */
+      .board {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        padding: 24px;
+        background: var(--color-white);
+      }
+      .state {
+        display: grid;
+        gap: 8px;
+        width: 264px;
+        align-content: start;
+      }
+      .state > h3 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text-weak);
+      }
+      .col {
+        padding: 12px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-raised);
+      }
+      .card {
+        position: relative;
+        padding: 12px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+        font-size: 14px;
+      }
+      .card.is-hover {
+        border-color: var(--color-border-strong);
+      }
+      .card.is-drag {
+        border-color: var(--color-border-strong);
+        transform: translate(16px, -6px);
+        box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--color-text) 14%, transparent);
+      }
+      .card .head {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .card .handle {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        align-items: center;
+        gap: 10px;
+        padding: 8px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        background: var(--color-surface-raised);
+      }
+      .card .logo {
+        display: flex;
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: var(--color-surface-card);
+        color: var(--color-primary);
+        font-family: var(--font-display);
+        font-weight: 600;
+      }
+      .card .name {
+        display: block;
+        font-family: var(--font-display);
+        font-weight: 700;
+        color: var(--color-text);
+      }
+      .card .role {
+        display: block;
+        font-size: 13px;
+        color: var(--color-text-idle);
+      }
+      .card .glyph {
+        flex-shrink: 0;
+        color: var(--color-text-weakest);
+        opacity: 0;
+      }
+      .card.is-hover .glyph,
+      .card.is-drag .glyph {
+        opacity: 1;
+      }
+      .card .menu {
+        display: flex;
+        width: 28px;
+        height: 28px;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-text-weakest);
+      }
+      .card .fact {
+        margin: 10px 0 0;
+        font-size: 13px;
+        color: var(--color-text-weakest);
+      }
+      .card .fact + .fact {
+        margin-top: 4px;
+      }
+      .card .train {
+        margin: 10px 0 0;
+        padding-top: 8px;
+        border-top: 1px solid var(--color-border);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-accent);
+      }
+      .card .cursor {
+        position: absolute;
+        right: 56px;
+        bottom: 44px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: var(--color-text);
+        color: var(--color-background);
+        font-size: 11px;
+        font-family: ui-monospace, monospace;
+      }
+      /* Piste B: a grip on the left edge, shown on hover (always on touch). */
+      .card .grip {
+        position: absolute;
+        top: 50%;
+        left: -1px;
+        display: flex;
+        width: 14px;
+        height: 32px;
+        align-items: center;
+        justify-content: center;
+        transform: translateY(-50%);
+        border: 1px solid var(--color-border-strong);
+        border-left: 0;
+        border-radius: 0 6px 6px 0;
+        background: var(--color-surface-raised);
+        color: var(--color-text-weak);
+        opacity: 0;
+      }
+      .card.is-hover .grip,
+      .card.is-drag .grip,
+      .card.is-touch .grip {
+        opacity: 1;
+      }
+      .note {
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Candidatures : glisser une carte par toute sa surface</h1>
+        <p class="meta">Pistes de design du 2026-12-15</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> produit, tableau des candidatures (Ap2/Ap3), bureau et téléphone.</p>
+        <p><strong>Utilisateur :</strong> une candidate qui suit une dizaine d’offres et range ses cartes d’une colonne à l’autre.</p>
+        <p><strong>Tâche principale :</strong> déplacer une candidature vers son nouveau statut d’un geste.</p>
+        <p><strong>Le concept, remis en question :</strong> l’en-tête encadré jouait la poignée, mais les bêta-testeurs attrapent la carte où ils la voient ; le menu ⋯ reste la voie explicite. Le clic sur la carte n’ouvre aujourd’hui rien (seul « Reprendre l’entraînement » ouvre la candidature).</p>
+        <p><strong>Registre Figma :</strong> aucun élément du backlog ; le code fait foi.</p>
+      </section>
+
+      <!-- Phase 0 captures (capture.mjs). Delete the block if the screen does not exist yet. -->
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-light-1440.png" alt="Écran actuel, clair, 1440 px" />
+          <figcaption>Aujourd'hui, clair, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-1440.png" alt="Écran actuel, sombre, 1440 px" />
+          <figcaption>Aujourd'hui, sombre, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-light-390.png" alt="Écran actuel, clair, 390 px" />
+          <figcaption>Aujourd'hui, clair, 390 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-390.png" alt="Écran actuel, sombre, 390 px" />
+          <figcaption>Aujourd'hui, sombre, 390 px : seul l’en-tête encadré se glisse</figcaption>
+        </figure>
+      </section>
+
+      <div class="pistes">
+        
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : <span data-lang="fr">toute la carte, avec un seuil</span><span data-lang="en">the whole card, with a threshold</span></h2>
+            <dl>
+              <div><dt>Intention</dt><dd>On attrape la carte là où on la voit ; un clic reste un clic.</dd></div>
+              <div><dt>Idée forte</dt><dd>Aucun nouvel élément : le curseur et le soulèvement suffisent à dire « ça se déplace ».</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://trello.com">Trello</a> : toute la carte se prend, sans poignée ; on garde le geste, on laisse l’inclinaison de la carte.</li><li><a href="https://linear.app">Linear</a> (tableau) : seuil de quelques pixels avant le glissement, clic net sinon ; on garde le seuil.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Fitts : la cible passe de l’en-tête (≈ 190 × 56 px) à toute la carte (≈ 240 × 175 px) ; Jakob : c’est le geste de Trello, Notion et Linear.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Seuil souris 8 px, appui tactile 250 ms avec 5 px de tolérance, sinon la colonne défile.</li><li>Bordure au survol : border-strong ; menu ⋯ 28 px, lien « Reprendre » et champ date gardent leur curseur main et ne lancent jamais de glissement.</li><li>Clavier inchangé : l’en-tête reste le bouton focalisable (Espace ou Entrée pour prendre, flèches, Espace pour poser, Échap pour annuler).</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Le texte de la carte ne se sélectionne plus à la souris (geste de glissement) ; rien n’annonce le geste tactile hors l’appui long.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun (le tableau Ap2/Ap3 est déjà livré ; pas d’élément du backlog).</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="board"><div class="state">
+  <h3><span data-lang="fr">Au repos</span><span data-lang="en">At rest</span></h3>
+  <div class="col"><div class="card ">
+  <div class="head">
+    <div class="handle"><span class="logo">D</span><span style="min-width:0;flex:1"><span class="name">Datadog Paris</span><span class="role" lang="en">SRE Junior</span></span><svg class="glyph" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+    <span class="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  </div>
+  <p class="fact"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></p>
+  <p class="fact"><span data-lang="fr">Envoyée il y a 14 jours</span><span data-lang="en">Sent 14 days ago</span></p>
+  <p class="train"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></p>
+  
+</div></div>
+  <p class="note"><span data-lang="fr">Rien ne change : pas de poignée, pas d’icône.</span><span data-lang="en">Nothing changes: no handle, no icon.</span></p>
+</div><div class="state">
+  <h3><span data-lang="fr">Survol, n’importe où</span><span data-lang="en">Hover, anywhere</span></h3>
+  <div class="col"><div class="card is-hover">
+  <div class="head">
+    <div class="handle"><span class="logo">D</span><span style="min-width:0;flex:1"><span class="name">Datadog Paris</span><span class="role" lang="en">SRE Junior</span></span><svg class="glyph" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+    <span class="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  </div>
+  <p class="fact"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></p>
+  <p class="fact"><span data-lang="fr">Envoyée il y a 14 jours</span><span data-lang="en">Sent 14 days ago</span></p>
+  <p class="train"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></p>
+  <span class="cursor">grab</span>
+</div></div>
+  <p class="note"><span data-lang="fr">Curseur main ouverte sur toute la carte, bordure un cran plus forte, l’icône existante apparaît.</span><span data-lang="en">Open-hand cursor over the whole card, border one step stronger, the existing icon shows.</span></p>
+</div><div class="state">
+  <h3><span data-lang="fr">Glissement</span><span data-lang="en">Dragging</span></h3>
+  <div class="col"><div class="card is-drag">
+  <div class="head">
+    <div class="handle"><span class="logo">D</span><span style="min-width:0;flex:1"><span class="name">Datadog Paris</span><span class="role" lang="en">SRE Junior</span></span><svg class="glyph" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+    <span class="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  </div>
+  <p class="fact"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></p>
+  <p class="fact"><span data-lang="fr">Envoyée il y a 14 jours</span><span data-lang="en">Sent 14 days ago</span></p>
+  <p class="train"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></p>
+  <span class="cursor">grabbing</span>
+</div></div>
+  <p class="note"><span data-lang="fr">Après 8 px (souris) ou un appui de 250 ms (doigt) : la carte se soulève et suit.</span><span data-lang="en">After 8 px (mouse) or a 250 ms press (finger): the card lifts and follows.</span></p>
+</div></div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : <span data-lang="fr">poignée au survol + carte entière</span><span data-lang="en">hover grip + whole card</span></h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Montrer explicitement où attraper, tout en acceptant la carte entière.</dd></div>
+              <div><dt>Idée forte</dt><dd>Une petite poignée à six points qui sort du bord gauche de la carte.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://www.notion.so">Notion</a> : poignée ⋮⋮ au survol des blocs ; on garde la poignée, on laisse le menu qui s’y accroche.</li><li><a href="https://www.atlassian.com/software/jira">Jira</a> (tableau) : carte entière saisissable ; on garde ce comportement en plus.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Signifiant (Norman) : la poignée dit « ça se déplace » ; Hick : un élément de plus à lire sur chaque carte au survol.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Poignée 14 × 32 px, texte weak sur surface-raised (≥ 4,5:1 en clair et en sombre).</li><li>Mêmes seuils que A (8 px, 250 ms).</li><li>Au doigt, la poignée seule glisse sans délai : elle doit être toujours visible, donc du bruit permanent sur mobile.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Ajoute une icône sur chaque carte et deux comportements tactiles à apprendre ; 14 px de large est sous la cible tactile de 44 px.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun ; nouvelle icône « grip » à ajouter à iconMap.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="board"><div class="state">
+  <h3><span data-lang="fr">Au repos</span><span data-lang="en">At rest</span></h3>
+  <div class="col"><div class="card "><span class="grip" aria-hidden="true"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>
+  <div class="head">
+    <div class="handle"><span class="logo">D</span><span style="min-width:0;flex:1"><span class="name">Datadog Paris</span><span class="role" lang="en">SRE Junior</span></span><svg class="glyph" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+    <span class="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  </div>
+  <p class="fact"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></p>
+  <p class="fact"><span data-lang="fr">Envoyée il y a 14 jours</span><span data-lang="en">Sent 14 days ago</span></p>
+  <p class="train"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></p>
+  
+</div></div>
+  <p class="note"><span data-lang="fr">Rien ne change à la souris.</span><span data-lang="en">Nothing changes with a mouse.</span></p>
+</div><div class="state">
+  <h3><span data-lang="fr">Survol, n’importe où</span><span data-lang="en">Hover, anywhere</span></h3>
+  <div class="col"><div class="card is-hover"><span class="grip" aria-hidden="true"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>
+  <div class="head">
+    <div class="handle"><span class="logo">D</span><span style="min-width:0;flex:1"><span class="name">Datadog Paris</span><span class="role" lang="en">SRE Junior</span></span><svg class="glyph" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+    <span class="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  </div>
+  <p class="fact"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></p>
+  <p class="fact"><span data-lang="fr">Envoyée il y a 14 jours</span><span data-lang="en">Sent 14 days ago</span></p>
+  <p class="train"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></p>
+  <span class="cursor">grab</span>
+</div></div>
+  <p class="note"><span data-lang="fr">Une poignée à six points sort du bord gauche ; toute la carte reste saisissable.</span><span data-lang="en">A six-dot grip shows on the left edge; the whole card stays grabbable.</span></p>
+</div><div class="state">
+  <h3><span data-lang="fr">Au doigt</span><span data-lang="en">Touch</span></h3>
+  <div class="col"><div class="card is-touch"><span class="grip" aria-hidden="true"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>
+  <div class="head">
+    <div class="handle"><span class="logo">D</span><span style="min-width:0;flex:1"><span class="name">Datadog Paris</span><span class="role" lang="en">SRE Junior</span></span><svg class="glyph" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+    <span class="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  </div>
+  <p class="fact"><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></p>
+  <p class="fact"><span data-lang="fr">Envoyée il y a 14 jours</span><span data-lang="en">Sent 14 days ago</span></p>
+  <p class="train"><span data-lang="fr">Reprendre l’entraînement</span><span data-lang="en">Resume training</span></p>
+  
+</div></div>
+  <p class="note"><span data-lang="fr">Poignée toujours visible : elle glisse tout de suite, le reste de la carte après un appui long.</span><span data-lang="en">Grip always shown: it drags at once, the rest of the card after a long press.</span></p>
+</div></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste A : le geste attendu (Trello, Linear) sans aucun élément ajouté, et le même comportement à la souris et au doigt. B ajoute une icône par carte et une cible de 14 px trop petite au doigt.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Aucune pour ce changement. Hors périmètre : un clic sur la carte doit-il ouvrir la candidature ? Aujourd’hui il n’ouvre rien ; la PR ne l’ajoute pas.</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <p>Choix délégué à l’agent par Bhuvan, 2026-12-15. Piste A, toute la carte avec un seuil : la plus facile à comprendre (on attrape la carte où on la voit), aucune nouvelle icône à apprendre, et le seuil (8 px à la souris, appui de 250 ms au doigt) garde les clics et le défilement intacts.</p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,14 +1,16 @@
-import { BaseInput } from '@/components/atoms/base-input';
 import { Button } from '@/components/atoms/button';
 import ConfirmationModal from '@/components/atoms/confirmation-modal';
 import { Icon } from '@/components/atoms/icon';
 import IconAction from '@/components/atoms/icon-action';
 import { TextArea } from '@/components/atoms/text-area';
 import { TimeComboBox } from '@/components/atoms/time-combobox';
+import { DateField } from '@/components/molecules/date-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { useCalendarEventModal } from '@/hooks/calendar/useCalendarEventModal';
+import { changeEventStart } from '@/utils/event-start';
 import { EVENT_COLORS, EventColorName } from '@/utils/eventColors';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 /**
  * CalendarModal component.
@@ -17,6 +19,7 @@ import { useState } from 'react';
  * @returns The CalendarModal component for creating and editing calendar events.
  */
 const CalendarModal = () => {
+  const { t } = useTranslation(['app', 'common']);
   const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] =
     useState(false);
 
@@ -29,13 +32,43 @@ const CalendarModal = () => {
     errorMessage,
     handleSubmit,
     handleDelete,
+    clearError,
   } = useCalendarEventModal();
 
   const { title, description, color, startDate, startTime, endDate, endTime } =
     formData;
 
+  // Date fields holding a refused date (31/02): shown with their error, never
+  // reported, so the form still has the previous day. Submit must not send it.
+  const [invalidDates, setInvalidDates] = useState({
+    start: false,
+    end: false,
+  });
+  // A refused date takes over from an older form error (« end before start »):
+  // only the field's own error stays, already before the submit.
+  const setDateValidity = (key: 'start' | 'end', valid: boolean) => {
+    setInvalidDates((prev) => ({ ...prev, [key]: !valid }));
+    if (!valid) clearError();
+  };
+  const submit = () => {
+    const invalid = (['start', 'end'] as const).find((k) => invalidDates[k]);
+    if (invalid) {
+      clearError();
+      document.getElementById(`event-modal-${invalid}-date`)?.focus();
+      return;
+    }
+    void handleSubmit();
+  };
+
   const handleChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+  // The end follows the start, keeping the duration.
+  const handleStartChange = (
+    field: 'startDate' | 'startTime',
+    value: string,
+  ) => {
+    setFormData((prev) => changeEventStart(prev, field, value));
   };
 
   const handleDeleteClick = () => {
@@ -60,15 +93,22 @@ const CalendarModal = () => {
           type="button"
           className="w-full h-full absolute bg-scrim/40"
           onClick={closeModal}
-          aria-label="Close event modal"
+          aria-label={t('agenda.eventModal.close')}
         />
         <div className="relative z-10 bg-white rounded-xl p-4 w-96 flex flex-col gap-3 animate-fadeIn">
           <div className="flex items-center justify-between">
             <h2 className="text-body-xl-strong text-active flex items-center gap-2">
               <Icon icon="schedule" size="lg" />
-              {modalEventToEdit ? 'Edit Event' : 'Create Event'}
+              {modalEventToEdit
+                ? t('agenda.eventModal.editTitle')
+                : t('agenda.eventModal.createTitle')}
             </h2>
-            <IconAction icon="times" size="md" onClick={closeModal} />
+            <IconAction
+              icon="times"
+              size="md"
+              onClick={closeModal}
+              ariaLabel={t('agenda.eventModal.close')}
+            />
           </div>
 
           {errorMessage && (
@@ -77,12 +117,12 @@ const CalendarModal = () => {
 
           <div className="flex flex-col gap-3 mb-3">
             <InputMolecule
-              label="Event Title"
+              label={t('agenda.eventModal.titleLabel')}
               inputType="base"
               name="title"
               value={title}
               onChange={(e) => handleChange('title', e.target.value)}
-              placeholder="Add title"
+              placeholder={t('agenda.eventModal.titlePlaceholder')}
             />
 
             <div>
@@ -90,60 +130,62 @@ const CalendarModal = () => {
                 className="text-label-m text-idle"
                 htmlFor="event-modal-description-text-area"
               >
-                Description
+                {t('agenda.eventModal.description')}
               </label>
               <TextArea
                 id="event-modal-description-text-area"
                 value={description}
                 onChange={(e) => handleChange('description', e.target.value)}
-                placeholder="Add description"
+                placeholder={t('agenda.eventModal.descriptionPlaceholder')}
                 rows={3}
                 className="w-full"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
+            {/* Rows shared by both columns (subgrid): an error under one date
+                does not push its time below the other one. */}
+            <div className="grid grid-cols-2 gap-x-4">
+              <div className="row-span-3 grid grid-rows-subgrid gap-y-0">
                 <label
                   className="text-label-m text-idle"
-                  htmlFor="event-modal-start-inputs"
+                  htmlFor="event-modal-start-date"
                 >
-                  Start
+                  {t('agenda.eventModal.start')}
                 </label>
-                <div
-                  className="flex flex-col gap-2"
-                  id="event-modal-start-inputs"
-                >
-                  <BaseInput
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => handleChange('startDate', e.target.value)}
-                  />
+                <DateField
+                  id="event-modal-start-date"
+                  size="md"
+                  value={startDate}
+                  onChange={(day) => handleStartChange('startDate', day)}
+                  onValidityChange={(valid) => setDateValidity('start', valid)}
+                />
+                <div className="pt-2">
                   <TimeComboBox
                     value={startTime}
-                    onChange={(e) => handleChange('startTime', e)}
+                    onChange={(e) => handleStartChange('startTime', e)}
+                    aria-label={t('agenda.eventModal.startTime')}
                   />
                 </div>
               </div>
-              <div>
+              <div className="row-span-3 grid grid-rows-subgrid gap-y-0">
                 <label
                   className="text-label-m text-idle"
-                  htmlFor="event-modal-start-inputs"
+                  htmlFor="event-modal-end-date"
                 >
-                  End
+                  {t('agenda.eventModal.end')}
                 </label>
-                <div
-                  className="flex flex-col gap-2"
-                  id="event-modal-end-inputs"
-                >
-                  <BaseInput
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => handleChange('endDate', e.target.value)}
-                  />
+                <DateField
+                  id="event-modal-end-date"
+                  size="md"
+                  value={endDate}
+                  onChange={(day) => handleChange('endDate', day)}
+                  onValidityChange={(valid) => setDateValidity('end', valid)}
+                />
+                <div className="pt-2">
                   <TimeComboBox
                     value={endTime}
                     onChange={(e) => handleChange('endTime', e)}
+                    aria-label={t('agenda.eventModal.endTime')}
                   />
                 </div>
               </div>
@@ -154,7 +196,7 @@ const CalendarModal = () => {
                 className="text-label-m text-idle"
                 htmlFor="event-modal-color-inputs"
               >
-                Color
+                {t('agenda.eventModal.color')}
               </label>
               <div
                 className="flex gap-1 flex-wrap"
@@ -186,19 +228,17 @@ const CalendarModal = () => {
                 onClick={handleDeleteClick}
                 className="mr-auto"
               >
-                Delete
+                {t('common:actions.delete')}
               </Button>
             )}
             <Button color="sidebar" onClick={closeModal}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
-            <Button
-              color="accent"
-              onClick={handleSubmit}
-              disabled={!title.trim()}
-            >
-              {modalEventToEdit ? 'Update' : 'Create'}
-              <Icon icon="save" size="sm" color="white" />
+            <Button color="accent" onClick={submit} disabled={!title.trim()}>
+              {modalEventToEdit
+                ? t('agenda.eventModal.update')
+                : t('agenda.eventModal.create')}
+              <Icon icon="save" size="sm" color="inherit" />
             </Button>
           </div>
         </div>
@@ -206,12 +246,12 @@ const CalendarModal = () => {
 
       <ConfirmationModal
         isOpen={isDeleteConfirmationOpen}
-        title="Delete Event"
-        message="Are you sure you want to delete this event? This action cannot be undone."
+        title={t('agenda.eventModal.deleteTitle')}
+        message={t('agenda.eventModal.deleteMessage')}
         onCancel={handleCancelDelete}
         onConfirm={handleConfirmDelete}
-        confirmText="Delete"
-        cancelText="Cancel"
+        confirmText={t('common:actions.delete')}
+        cancelText={t('common:actions.cancel')}
       />
     </>
   );

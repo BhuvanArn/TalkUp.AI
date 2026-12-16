@@ -1,20 +1,42 @@
+import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
+import { DateField } from '@/components/molecules/date-field';
+import { useLocale } from '@/hooks/i18n/useLocale';
 import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
+import { applicationName, applicationSubtitle } from '@/utils/applicationName';
+import { dateInputToIso, isoToDateInput } from '@/utils/date-input';
 import { useDraggable } from '@dnd-kit/core';
+import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
-import { enUS } from 'date-fns/locale';
+import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
+import type { SyntheticEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
-export const STATUS_LABELS: Record<ApplicationStatus, string> = {
-  sent: 'Sent',
-  interview: 'Interview',
-  accepted: 'Accepted',
-  rejected: 'Rejected',
+/** `app` translation keys of the status labels, in board order. */
+export const STATUS_LABEL_KEYS: Record<ApplicationStatus, ParseKeys<'app'>> = {
+  sent: 'applications.status.sent',
+  interview: 'applications.status.interview',
+  accepted: 'applications.status.accepted',
+  rejected: 'applications.status.rejected',
+};
+
+/**
+ * Status mark of an application: a small dot in the sidebar, the board
+ * columns, the table and the selector, while the word stays in the text
+ * colour. `sent` has its own token so the organization view, which remaps
+ * `accent` to emerald, does not paint it the same green as `accepted`.
+ */
+export const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
+  sent: 'bg-status-sent',
+  interview: 'bg-warning',
+  accepted: 'bg-success',
+  rejected: 'bg-error',
 };
 
 /** Same glyph vocabulary as the kanban column headers, so a status reads the
@@ -30,9 +52,49 @@ const STATUS_ICONS: Record<
 };
 
 const CalendarIcon = iconMap.schedule;
+const SentIcon = iconMap.send;
 const DragIcon = iconMap.applications;
 const ChevronIcon = iconMap['caret-down'];
 const TrashIcon = iconMap.delete;
+
+/** Parts of the card that keep their own press: the menu (its trigger, items
+ * and date field, and its calendar once PR 292 lands) and the training link. The
+ * delete modal is handled apart: the card does not drag while it is open. */
+const OWN_PRESS_SELECTOR =
+  'button, a, input, select, textarea, label, [role="menu"]';
+
+/**
+ * The whole card is the pointer drag surface (issue 284), so the sensors' press
+ * listeners sit on the card and skip presses that start on a part with its own
+ * press, or outside the card's DOM (a portal, whose events bubble through
+ * React). Keyboard listeners pass through: dnd-kit only starts a keyboard drag
+ * from the activator node (the focusable header).
+ */
+const pressFromCardBody = (
+  listeners: DraggableSyntheticListeners,
+): DraggableSyntheticListeners =>
+  listeners &&
+  Object.fromEntries(
+    Object.entries(listeners).map(([name, handler]) => [
+      name,
+      name === 'onKeyDown'
+        ? handler
+        : (event: SyntheticEvent<HTMLElement>) => {
+            // MouseSensor only refuses the right button: the middle and
+            // back/forward buttons must not drag the card either.
+            if (
+              event.nativeEvent instanceof MouseEvent &&
+              event.nativeEvent.button !== 0
+            )
+              return;
+            const card = event.currentTarget;
+            const target = event.target;
+            if (!(target instanceof Element) || !card.contains(target)) return;
+            if (target.closest(OWN_PRESS_SELECTOR)) return;
+            handler(event);
+          },
+    ]),
+  );
 
 interface ApplicationCardProps {
   application: Application;
@@ -46,26 +108,14 @@ interface ApplicationCardProps {
     interviewAt: string | null,
   ) => void;
   onOpenTraining: (applicationId: string) => void;
+  /** Search text, marked in the company and role. */
+  highlight?: string;
 }
-
-/** `<input type="date">` wants YYYY-MM-DD; derive it from the stored ISO. */
-const toDateInputValue = (iso: string | null): string =>
-  iso ? format(new Date(iso), 'yyyy-MM-dd') : '';
-
-/**
- * The date input yields a bare `YYYY-MM-DD`. `new Date(str)` would parse that as
- * UTC midnight, which then renders one day earlier for any viewer west of UTC.
- * Build a *local* date instead so the stored ISO round-trips to the same
- * calendar day the user picked (matching the uploader card's behavior).
- */
-const dateInputToIso = (value: string): string => {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toISOString();
-};
 
 /**
  * Kanban card for one job application. A clearly bounded header (company + role)
- * is the drag handle between status columns; below it sit the applied date, an
+ * is the keyboard drag handle; a pointer drags the whole card, past a small
+ * threshold so a click stays a click. Below it sit the applied date, an
  * interview-date row, the training link, and a ▾ menu (status fallback, set
  * interview date, delete with inline confirm).
  */
@@ -76,17 +126,26 @@ export const ApplicationCard = ({
   onDelete,
   onInterviewAtChange,
   onOpenTraining,
+  highlight,
 }: ApplicationCardProps) => {
+  const { t } = useTranslation(['app', 'common']);
+  const { dateFnsLocale } = useLocale();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: application.applicationId,
-      disabled: isPending,
-    });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: application.applicationId,
+    disabled: isPending,
+  });
 
   const style = transform
     ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
@@ -137,30 +196,53 @@ export const ApplicationCard = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`bg-background border-border rounded-xl border p-3 ${
-        isDragging ? 'z-10 opacity-80 shadow-lg' : ''
-      } ${isPending ? 'opacity-60' : ''}`}
+      // The delete modal renders inside the card (no portal): while it is
+      // open, the card neither drags nor shows its grab cursor and hover.
+      {...(isDeleteModalOpen ? {} : pressFromCardBody(listeners))}
+      data-testid="application-card"
+      className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text [&_:is(input,textarea,[contenteditable])]:select-text ${
+        isPending
+          ? 'opacity-60'
+          : isDeleteModalOpen
+            ? ''
+            : isDragging
+              ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
+              : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
-        {/* Bounded, grab-cursor header = the drag handle. The raised surface and
-            border make it obvious this block is what you pick up and move. */}
+        {/* Bounded header: the keyboard handle (Space or Enter picks the card
+            up). The pointer drags the whole card; see pressFromCardBody. Its
+            cursor follows the card's, over the base role="button" pointer. */}
         <div
-          {...listeners}
+          ref={setActivatorNodeRef}
           {...attributes}
-          className="bg-surface-raised border-border hover:border-border-strong group flex min-w-0 flex-1 cursor-grab items-center gap-2.5 rounded-lg border p-2 transition-colors active:cursor-grabbing"
+          className="bg-surface-raised border-border flex min-w-6 flex-1 cursor-[inherit] items-center gap-2.5 rounded-lg border p-2 focus-ring"
         >
           <span
             aria-hidden="true"
-            className="bg-background text-primary text-body-s-strong flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display"
+            className="bg-surface-card text-primary text-body-s-strong flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display"
           >
             {(application.companyName ?? '?').charAt(0).toUpperCase()}
           </span>
           <span className="min-w-0 flex-1">
             <span className="text-body-m text-text block truncate font-bold font-display">
-              {application.companyName ?? 'Unknown company'}
+              <Highlight
+                text={
+                  applicationName(application) ??
+                  t('applications.card.unknownCompany')
+                }
+                query={highlight}
+              />
             </span>
             <span className="text-body-s text-text-idle block truncate">
-              {application.jobTitle ?? 'Role not specified'}
+              <Highlight
+                text={applicationSubtitle(
+                  application,
+                  t('applications.card.unknownRole'),
+                )}
+                query={highlight}
+              />
             </span>
           </span>
           <DragIcon
@@ -174,12 +256,12 @@ export const ApplicationCard = ({
           <button
             ref={triggerRef}
             type="button"
-            aria-label="Application actions"
+            aria-label={t('applications.card.actions')}
             aria-haspopup="menu"
             aria-expanded={isMenuOpen}
             disabled={isPending}
             onClick={() => (isMenuOpen ? closeMenu() : setIsMenuOpen(true))}
-            className={`text-text-weakest hover:text-text hover:bg-surface flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed ${
+            className={`text-text-weakest hover:text-text hover:bg-surface flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed focus-ring ${
               isMenuOpen ? 'bg-surface text-text' : ''
             }`}
           >
@@ -197,9 +279,9 @@ export const ApplicationCard = ({
               className="bg-background border-border absolute right-0 z-20 mt-1.5 w-56 overflow-hidden rounded-xl border py-1.5 shadow-xl"
             >
               <p className="text-body-s text-text-weakest px-3 pt-1 pb-1.5 font-semibold tracking-wide uppercase">
-                Move to
+                {t('applications.card.moveTo')}
               </p>
-              {(Object.keys(STATUS_LABELS) as ApplicationStatus[])
+              {(Object.keys(STATUS_LABEL_KEYS) as ApplicationStatus[])
                 .filter((status) => status !== application.status)
                 .map((status) => {
                   const StatusIcon = STATUS_ICONS[status];
@@ -212,14 +294,14 @@ export const ApplicationCard = ({
                         onStatusChange(application.applicationId, status);
                         closeMenu();
                       }}
-                      className="text-body-s text-text hover:bg-surface flex w-full cursor-pointer items-center gap-2.5 px-3 py-1.5 text-left"
+                      className="text-body-s text-text hover:bg-surface focus-visible:bg-surface flex w-full cursor-pointer items-center gap-2.5 px-3 py-1.5 text-left outline-none"
                     >
                       <StatusIcon
                         size={15}
                         aria-hidden="true"
                         className="text-text-weak shrink-0"
                       />
-                      {STATUS_LABELS[status]}
+                      {t(STATUS_LABEL_KEYS[status])}
                     </button>
                   );
                 })}
@@ -231,28 +313,29 @@ export const ApplicationCard = ({
                   aria-hidden="true"
                   className="text-text-weak shrink-0"
                 />
-                <input
-                  type="date"
-                  aria-label="Interview date"
-                  value={toDateInputValue(application.interviewAt)}
-                  onChange={(e) => {
-                    const val = e.target.value;
+                {/* Mounted with the menu, so a date left half typed when
+                    the menu closed starts again from the saved one. */}
+                <DateField
+                  size="sm"
+                  aria-label={t('applications.card.interviewDate')}
+                  value={isoToDateInput(application.interviewAt)}
+                  onChange={(day) =>
                     onInterviewAtChange(
                       application.applicationId,
-                      val ? dateInputToIso(val) : null,
-                    );
-                  }}
-                  className="text-body-s text-text bg-surface border-border focus-visible:border-accent min-w-0 flex-1 cursor-pointer rounded border px-2 py-1 outline-none"
+                      day ? dateInputToIso(day) : null,
+                    )
+                  }
+                  className="min-w-0 flex-1"
                 />
                 {application.interviewAt && (
                   <button
                     type="button"
-                    aria-label="Clear interview date"
-                    title="Clear interview date"
+                    aria-label={t('applications.card.clearInterviewDate')}
+                    title={t('applications.card.clearInterviewDate')}
                     onClick={() =>
                       onInterviewAtChange(application.applicationId, null)
                     }
-                    className="text-text-weakest hover:text-text shrink-0 cursor-pointer rounded px-1"
+                    className="text-text-weakest hover:text-text shrink-0 cursor-pointer rounded px-1 focus-ring"
                   >
                     <iconMap.times size={14} aria-hidden="true" />
                   </button>
@@ -267,10 +350,10 @@ export const ApplicationCard = ({
                   closeMenu();
                   setIsDeleteModalOpen(true);
                 }}
-                className="text-body-s text-error hover:bg-error-weaker flex w-full cursor-pointer items-center gap-2.5 px-3 py-1.5 text-left"
+                className="text-body-s text-error hover:bg-error-weaker focus-visible:bg-error-weaker flex w-full cursor-pointer items-center gap-2.5 px-3 py-1.5 text-left outline-none"
               >
                 <TrashIcon size={15} aria-hidden="true" className="shrink-0" />
-                Delete
+                {t('common:actions.delete')}
               </button>
             </div>
           )}
@@ -279,12 +362,16 @@ export const ApplicationCard = ({
 
       <ConfirmModal
         isOpen={isDeleteModalOpen}
-        title="Delete this application?"
-        message={`This removes ${
-          application.companyName ?? 'this application'
-        } and its training progress. This action cannot be undone.`}
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
+        title={t('applications.deleteModal.title')}
+        message={
+          applicationName(application)
+            ? t('applications.deleteModal.message', {
+                company: applicationName(application),
+              })
+            : t('applications.deleteModal.messageUnnamed')
+        }
+        confirmLabel={t('common:actions.delete')}
+        cancelLabel={t('common:actions.cancel')}
         confirmColor="error"
         icon="trash"
         onConfirm={() => {
@@ -306,33 +393,45 @@ export const ApplicationCard = ({
         />
         {application.interviewAt ? (
           <span className="text-body-s text-text-weak">
-            Interview on{' '}
-            {format(new Date(application.interviewAt), 'd MMM yyyy', {
-              locale: enUS,
+            {t('applications.card.interviewOn', {
+              date: format(new Date(application.interviewAt), 'd MMM yyyy', {
+                locale: dateFnsLocale,
+              }),
             })}
           </span>
         ) : (
           <span className="text-body-s text-text-weakest">
-            No interview scheduled
+            {t('applications.card.noInterview')}
           </span>
         )}
       </div>
 
-      <div className="border-border mt-2.5 flex items-center justify-between border-t pt-2">
+      {/* Sent date: a fact like the interview line, so it sits with it. Beside
+          the action it wrapped to two lines in a column. */}
+      <div className="mt-1 flex items-center gap-1.5">
+        <SentIcon
+          size={14}
+          aria-hidden="true"
+          className="text-text-weakest shrink-0"
+        />
+        <span className="text-body-s text-text-weakest">
+          {t('applications.card.sentAgo', {
+            distance: formatDistanceToNow(new Date(application.appliedAt), {
+              addSuffix: true,
+              locale: dateFnsLocale,
+            }),
+          })}
+        </span>
+      </div>
+
+      <div className="border-border mt-2.5 border-t pt-2">
         <button
           type="button"
           onClick={() => onOpenTraining(application.applicationId)}
-          className="text-body-s-strong text-accent hover:text-accent-hover cursor-pointer"
+          className="text-body-s-strong text-accent hover:text-accent-hover cursor-pointer rounded-button focus-ring"
         >
-          Resume training
+          {t('applications.card.resumeTraining')}
         </button>
-        <span className="text-body-s text-text-weakest">
-          Sent{' '}
-          {formatDistanceToNow(new Date(application.appliedAt), {
-            addSuffix: true,
-            locale: enUS,
-          })}
-        </span>
       </div>
     </div>
   );

@@ -1,25 +1,21 @@
+import {
+  STATUS_DOT_CLASS,
+  STATUS_LABEL_KEYS,
+} from '@/components/molecules/application-card';
+import { ApplicationPicker } from '@/components/molecules/application-picker';
 import NavMenu from '@/components/molecules/nav-menu';
 import { NavSelector } from '@/components/molecules/nav-selector';
 import { navigationContexts } from '@/config/navigation-contexts';
 import { useNavigation } from '@/contexts/NavigationContext';
+import { MIN_APPLICATIONS_FOR_FILTERS } from '@/services/applications/filters';
 import { useApplications } from '@/services/applications/hooks';
-import type { ApplicationStatus } from '@/services/applications/types';
 import { NavItem } from '@/types/navigation';
+import { applicationName } from '@/utils/applicationName';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { NavigationProps } from './types';
-
-/**
- * Stable accent color per application status, derived because the real
- * Application entity carries no color field (hex tolerated here: NavSelector's
- * `color` prop expects a runtime CSS color value, not a design token).
- */
-const STATUS_COLORS: Record<ApplicationStatus, string> = {
-  sent: '#2b70c9',
-  interview: '#e0a82e',
-  accepted: '#1d9e75',
-  rejected: '#c0392b',
-};
 
 /**
  * Context-aware navigation section
@@ -30,6 +26,7 @@ const STATUS_COLORS: Record<ApplicationStatus, string> = {
  * - Other contexts: To be defined
  */
 export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
+  const { t } = useTranslation('app');
   const { contextType, contextData } = useNavigation();
   // Only the application context renders the applications list, so gate the
   // query on it — otherwise the sidebar fires GET /applications on every
@@ -42,6 +39,10 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
   );
   const userToggledRef = useRef(false);
   const previousAppIdRef = useRef<string | undefined>(undefined);
+  const navigate = useNavigate();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
 
   // Auto-expand the menu when navigating to an application page
   useEffect(() => {
@@ -88,6 +89,62 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
   if (contextType === 'application') {
     const applicationContext = navigationContexts['application'];
     const appNavTemplate = applicationContext ? applicationContext.items : [];
+    const navItemsOf = (applicationId: string): NavItem[] =>
+      appNavTemplate.map((item) => ({
+        ...item,
+        to: `/applications/${applicationId}${item.to}`,
+        group: 'application',
+      }));
+
+    // From 3 applications on (the threshold of the applications page's
+    // search), the list gives way to a counter and a searchable selector
+    // (Figma Ap2), so the sidebar no longer grows with every offer. The
+    // collapsed sidebar keeps its short status bars.
+    if (applications.length >= MIN_APPLICATIONS_FOR_FILTERS && !isCollapsed) {
+      const currentId = contextData?.applicationId as string | undefined;
+      const isCurrentListed = applications.some(
+        (app) => app.applicationId === currentId,
+      );
+      // Switching keeps the page you are on: simulations stay simulations.
+      const section = pathname.split('/')[3];
+      const open = (applicationId: string) => {
+        if (section === 'simulations') {
+          navigate({
+            to: '/applications/$applicationId/simulations',
+            params: { applicationId },
+          });
+        } else if (section === 'analytics') {
+          navigate({
+            to: '/applications/$applicationId/analytics',
+            params: { applicationId },
+          });
+        } else {
+          navigate({
+            to: '/applications/$applicationId/roadmap',
+            params: { applicationId },
+          });
+        }
+      };
+
+      return (
+        <div className="flex flex-col gap-2">
+          <hr className="border-border mb-2" />
+          <p className="text-label-s text-weaker px-3">
+            {t('sidebar.applicationsCount', { count: applications.length })}
+          </p>
+          <ApplicationPicker
+            applications={applications}
+            currentId={currentId}
+            onSelect={open}
+          />
+          {currentId && isCurrentListed && (
+            <div className="pl-4">
+              <NavMenu items={navItemsOf(currentId)} />
+            </div>
+          )}
+        </div>
+      );
+    }
 
     return (
       <div className="gap-4 flex flex-col">
@@ -96,11 +153,7 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
         {applications.map((application) => {
           const isExpanded = application.applicationId === expandedAppId;
 
-          const appNavItems: NavItem[] = appNavTemplate.map((item) => ({
-            ...item,
-            to: `/applications/${application.applicationId}${item.to}`,
-            group: 'application',
-          }));
+          const appNavItems = navItemsOf(application.applicationId);
 
           return (
             <div
@@ -108,8 +161,18 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
               className="flex flex-col gap-2"
             >
               <NavSelector
-                label={application.companyName ?? 'Application'}
-                color={STATUS_COLORS[application.status] ?? '#2b70c9'}
+                label={
+                  applicationName(application) ??
+                  t('sidebar.applicationFallback')
+                }
+                statusClassName={
+                  STATUS_DOT_CLASS[application.status] ?? 'bg-status-sent'
+                }
+                statusLabel={
+                  STATUS_LABEL_KEYS[application.status]
+                    ? t(STATUS_LABEL_KEYS[application.status])
+                    : undefined
+                }
                 isExpanded={isExpanded}
                 onToggle={() => {
                   userToggledRef.current = true;

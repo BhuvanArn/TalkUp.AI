@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  BadRequestException,
   UploadedFile,
   UseInterceptors,
   UseGuards,
@@ -31,8 +30,11 @@ import { CurrentUser } from "@common/decorators/currentUser.decorator";
 
 import { user } from "@entities/user.entity";
 
+import { UploadedPdf, pdfFileFilter } from "@common/utils/pdfExtraction";
+
+import { GetCvStatusDto } from "./dto/getCvStatus.dto";
 import { UpdateProfileDto } from "./dto/updateProfile.dto";
-import { UploadedPdf, UsersService } from "./users.service";
+import { UsersService } from "./users.service";
 
 @ApiTags("Users")
 @Controller("users")
@@ -70,7 +72,20 @@ export class UsersController {
   }
 
   @ApiOperation({
+    summary: "Tell whether a CV is saved on the profile, and since when",
+  })
+  @ApiOkResponse({ type: GetCvStatusDto })
+  @ApiUnauthorizedResponse()
+  @UseGuards(AccessTokenGuard)
+  @Get("me/cv")
+  async getMyCvStatus(@CurrentUser() user: user): Promise<GetCvStatusDto> {
+    return this.usersService.getCvStatus(user.user_id);
+  }
+
+  @ApiOperation({
     summary: "Upload a CV PDF and extract structured profile info",
+    description:
+      "A PDF without a text layer (a scan, a photo) is read by OCR, on its first 3 pages, in French and English.",
   })
   @ApiOkResponse({
     description: "The CV has successfully uploaded",
@@ -78,7 +93,7 @@ export class UsersController {
   })
   @ApiBadRequestResponse({
     description:
-      "Invalid request data in body (e.g., missing file or incorrect format)",
+      "Invalid request data in body (e.g., missing file or incorrect format), or a CV unreadable even by OCR",
   })
   @ApiUnauthorizedResponse()
   @UsePipes(new PostValidationPipe())
@@ -86,26 +101,7 @@ export class UsersController {
   @UseInterceptors(
     FileInterceptor("file", {
       limits: { fileSize: 10 * 1024 * 1024 },
-      fileFilter: (req, file, cb) => {
-        // Browsers don't always report `application/pdf` — drag-and-drop and
-        // some OSes send `application/octet-stream` or an empty type for a
-        // perfectly valid PDF. Accept those and any `.pdf` name; the actual
-        // PDF-ness is verified downstream when the service parses the buffer.
-        const acceptedMimetypes = [
-          "application/pdf",
-          "application/octet-stream",
-          "application/x-pdf",
-          "",
-        ];
-        const hasPdfExtension = file.originalname
-          ?.toLowerCase()
-          .endsWith(".pdf");
-        if (acceptedMimetypes.includes(file.mimetype) || hasPdfExtension) {
-          cb(null, true);
-        } else {
-          cb(new BadRequestException("Only PDF files are accepted"), false);
-        }
-      },
+      fileFilter: pdfFileFilter,
     }),
   )
   // AccessTokenGuard first (populates req.userId), then ThrottlerGuard so the

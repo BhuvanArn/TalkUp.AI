@@ -9,7 +9,7 @@ export interface BaseInputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
   /* The unique ID for the input element. */
   id?: string;
-  /* The name of the input field. This also defaults the accessible name if no other label is provided. */
+  /* Form field name. Never the accessible name: use aria-label, aria-labelledby, or a <label>. */
   name?: string;
   /* The value of the input. */
   value?: string;

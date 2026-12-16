@@ -84,5 +84,9 @@ describe('useCalendarEventModal', () => {
       'Events cannot span multiple days.',
     );
     expect(mockAddEvent).not.toHaveBeenCalled();
+
+    // A refused date field takes over: the stale form error goes.
+    act(() => result.current.clearError());
+    expect(result.current.errorMessage).toBeNull();
   });
 });

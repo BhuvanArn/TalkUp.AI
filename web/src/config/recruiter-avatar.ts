@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next';
+
 /**
  * Default bundled avatar: Avaturn character in blazer + dress shirt (`avaturn_look_0`).
  * TalkingHead demo asset (Avaturn, non-commercial — see TalkingHead README).
@@ -46,8 +48,95 @@ export const RECRUITER_AVATAR_SHOW_OPTIONS = {
   },
 };
 
+export interface RecruiterAvatarTuning {
+  body: 'F' | 'M';
+  retarget?: Record<string, unknown>;
+  baseline?: Record<string, number>;
+}
+
+export interface RecruiterAvatarPresentation {
+  modelUrl: string;
+  portraitUrl: string;
+  tuning: RecruiterAvatarTuning;
+}
+
+const SOPHIE_TUNING: RecruiterAvatarTuning = {
+  body: 'F',
+  retarget: RECRUITER_AVATAR_SHOW_OPTIONS.retarget,
+  baseline: {
+    headRotateX: -0.08,
+    eyesLookDown: 0.08,
+    eyeBlinkLeft: 0.15,
+    eyeBlinkRight: 0.15,
+  },
+};
+
+/** TalkingHead AvatarSDK preset (`body: 'M'`). */
+const LOUIS_TUNING: RecruiterAvatarTuning = {
+  body: 'M',
+  retarget: {
+    Neck: { z: -0.01, rx: -0.15 },
+    Neck1: { z: -0.01, rx: -0.15 },
+    Neck2: { z: -0.01, rx: -0.15 },
+    LeftShoulder: { rz: -0.3 },
+    RightShoulder: { rz: 0.3 },
+    scaleToEyesLevel: 1,
+    origin: { y: -0.1 },
+  },
+  baseline: {
+    headRotateX: -0.32,
+    eyesLookDown: 0.12,
+    eyeBlinkLeft: 0.05,
+    eyeBlinkRight: 0.05,
+  },
+};
+
+/** Ready Player Me male. Head yaw cancels the bind-pose glance. */
+const MARC_TUNING: RecruiterAvatarTuning = {
+  body: 'M',
+  baseline: {
+    headRotateX: 0.12,
+    headRotateY: 0.3,
+    eyeLookInLeft: 0.55,
+    eyeLookOutRight: 0.55,
+    eyeLookDownLeft: 0.1,
+    eyeLookDownRight: 0.1,
+    eyeBlinkLeft: 0.1,
+    eyeBlinkRight: 0.1,
+  },
+};
+
+const AVATAR_PRESENTATIONS: Record<string, RecruiterAvatarPresentation> = {
+  'sophie-martin': {
+    modelUrl: appendRecruiterAvatarAssetVersion(DEFAULT_RECRUITER_AVATAR_URL),
+    portraitUrl: '/recruiters/sophie-martin.jpg?v=3',
+    tuning: SOPHIE_TUNING,
+  },
+  'louis-moreau': {
+    modelUrl: '/avatars/louis-moreau.glb?v=1',
+    portraitUrl: '/recruiters/louis-moreau.jpg?v=5',
+    tuning: LOUIS_TUNING,
+  },
+  'marc-bernard': {
+    modelUrl: '/avatars/marc-bernard.glb?v=1',
+    portraitUrl: '/recruiters/marc-bernard.jpg?v=5',
+    tuning: MARC_TUNING,
+  },
+};
+
+export function getRecruiterAvatar(
+  id: string | null | undefined,
+): RecruiterAvatarPresentation {
+  if (id && AVATAR_PRESENTATIONS[id]) {
+    return AVATAR_PRESENTATIONS[id];
+  }
+  return AVATAR_PRESENTATIONS['sophie-martin'];
+}
+
 export const RECRUITER_DISPLAY_NAME = 'Sophie Martin';
-export const RECRUITER_DISPLAY_ROLE = 'Recruteuse IT';
+/** `app` translation key of the recruiter's job title. */
+export const RECRUITER_DISPLAY_ROLE_KEY =
+  'recruiter.role' as const satisfies ParseKeys<'app'>;
 
 const FORCE_FALLBACK_STORAGE_KEY = 'talkup.avatar.forceFallback';
 

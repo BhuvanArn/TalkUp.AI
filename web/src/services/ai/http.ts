@@ -2,10 +2,9 @@ import { API_ROUTES } from '../api';
 import axiosInstance from '../axiosInstance';
 import {
   AiInterviewResponse,
-  ChatRequest,
-  ChatResponse,
   CreateAiInterviewDto,
   InterviewSessionResponse,
+  InterviewWithTranscripts,
   UpdateAiInterviewDto,
   VerbalAnalysisResponse,
 } from './types';
@@ -75,28 +74,6 @@ export const heartbeatInterview = async (
   );
 };
 
-/**
- * Send a message to the TalkUp AI chatbot and return its reply.
- *
- * @param request - The message and optional prior conversation history.
- * @returns A Promise resolving to the assistant's reply.
- * @throws Rethrows any network or server error after logging it.
- */
-export const sendChatMessage = async (
-  request: ChatRequest,
-): Promise<ChatResponse> => {
-  try {
-    const response = await axiosInstance.post<ChatResponse>(
-      `${API_ROUTES.ai}/chat`,
-      request,
-    );
-    return response.data;
-  } catch (error) {
-    console.error('Error sending chat message:', error);
-    throw error;
-  }
-};
-
 export const updateInterview = async (
   interviewId: string,
   dto: UpdateAiInterviewDto,
@@ -114,6 +91,16 @@ export const getVerbalAnalysis = async (
 ): Promise<VerbalAnalysisResponse> => {
   const response = await axiosInstance.get<VerbalAnalysisResponse>(
     `${API_ROUTES.ai}/interviews/${interviewId}/verbal-analysis`,
+  );
+  return response.data;
+};
+
+/** One interview of the user, with its transcript lines in order. */
+export const getInterview = async (
+  interviewId: string,
+): Promise<InterviewWithTranscripts> => {
+  const response = await axiosInstance.get<InterviewWithTranscripts>(
+    `${API_ROUTES.ai}/interviews/${interviewId}`,
   );
   return response.data;
 };

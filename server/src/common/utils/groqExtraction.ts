@@ -19,14 +19,14 @@ export interface CvExtraction {
   languages?: unknown[];
 }
 
-/** Minimum extractable PDF text length before we reject low-quality scans. */
+/** Shortest CV text worth sending to the LLM, after OCR if it ran. */
 export const MIN_CV_EXTRACTABLE_TEXT_CHARS = 80;
 
 export const CV_UNREADABLE_PDF_MESSAGE =
-  "Could not extract text from your CV. Use a good-quality PDF with selectable text (not a blurry scan or a photo).";
+  "Could not read your CV. If it is a scan or a photo, use a sharper, straight and well-lit copy.";
 
 export const CV_LOW_QUALITY_MESSAGE =
-  "Could not analyze your CV. The document is unreadable or low quality. Use a digitally exported PDF (Word, LinkedIn, etc.) with selectable text.";
+  "Could not analyze your CV. Check that the file is your CV and that it is legible, or export it again as a PDF from your editor.";
 
 function hasNonEmptyString(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0;
@@ -105,11 +105,26 @@ export interface RoadmapExtraction {
 
 const logger = new Logger("GroqExtraction");
 
+// Groq retires model ids without notice (llama-3.3-70b-versatile 404'd in prod
+// once Meta's Llama line was pulled from the platform). Read the id from the
+// env at call time so a decommission is a config change, not a redeploy.
+const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+
+/** Chat-completion model id used by every Groq call in the server. */
+export function getGroqModel(): string {
+  return process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
+}
+
 // Lazily built so a missing GROQ_API_KEY does not crash app bootstrap — the
-// groq-sdk constructor throws on an empty key. Only the extraction callers
-// need it; they surface the failure as a 500 instead of taking the server down.
+// groq-sdk constructor throws on an empty key. Callers surface the failure
+// instead of taking the server down.
 let groqClient: Groq | undefined;
-function getGroq(): Groq {
+
+/**
+ * The server's shared Groq client. Its timeout and retries are defaults: a
+ * caller with other needs (Tali's stream) passes its own per request.
+ */
+export function getGroqClient(): Groq {
   if (!groqClient) {
     groqClient = new Groq({
       apiKey: process.env.GROQ_API_KEY,
@@ -120,12 +135,45 @@ function getGroq(): Groq {
 }
 
 /**
+ * Normalises a model reply into parseable JSON. Reasoning models (the default
+ * openai/gpt-oss-120b included) usually return their chain of thought in a
+ * separate `reasoning` field, but the format is model-dependent — a swap via
+ * GROQ_MODEL can put a <think> block or a sentence of prose in `content`. So
+ * strip the known wrappers, then fall back to the outermost {...} span.
+ */
+export function cleanJsonReply(responseText: string): string {
+  // Strip only a leading/trailing markdown code fence — a global strip would
+  // also delete backticks that appear inside JSON string values (e.g. a code
+  // snippet echoed into a description field), corrupting otherwise-valid JSON.
+  const cleaned = responseText
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+
+  // Last resort for prose around the object ("Here is the JSON: {...}"). Only
+  // used when the cleaned text is not already valid JSON, so a well-behaved
+  // reply is never reshaped.
+  try {
+    JSON.parse(cleaned);
+    return cleaned;
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    return start !== -1 && end > start
+      ? cleaned.slice(start, end + 1)
+      : cleaned;
+  }
+}
+
+/**
  * Sends a prompt to Groq, strips any markdown fences from the reply, and parses
  * it as JSON. Throws InternalServerErrorException on empty or unparsable output.
  */
 export async function extractWithGroq<T>(prompt: string): Promise<T> {
-  const completion = await getGroq().chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+  const completion = await getGroqClient().chat.completions.create({
+    model: getGroqModel(),
     messages: [{ role: "user", content: prompt }],
     temperature: 0,
   });
@@ -138,15 +186,7 @@ export async function extractWithGroq<T>(prompt: string): Promise<T> {
   }
 
   try {
-    // Strip only a leading/trailing markdown code fence — a global strip would
-    // also delete backticks that appear inside JSON string values (e.g. a code
-    // snippet echoed into a description field), corrupting otherwise-valid JSON.
-    const cleaned = responseText
-      .trim()
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, "")
-      .trim();
-    return JSON.parse(cleaned) as T;
+    return JSON.parse(cleanJsonReply(responseText)) as T;
   } catch (parseError) {
     logger.error(`JSON parse error: ${parseError}`);
     throw new InternalServerErrorException("Failed to parse extracted data.");

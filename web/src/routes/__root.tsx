@@ -1,21 +1,31 @@
 import { ChatWidget } from '@/components/organisms/chatbot/ChatWidget';
-import LandingNav from '@/components/organisms/landing-nav';
 import Sidebar from '@/components/organisms/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { NavigationProvider } from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
+import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import useTaliStore from '@/stores/useTaliStore';
+import { emit as emitAuth } from '@/utils/authEmitter';
 import {
   Outlet,
   createRootRoute,
   useRouterState,
 } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
-import { useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { useTranslation } from 'react-i18next';
 
 import NotFoundPage from './-not-found';
 
 const PUBLIC_SHELL_PATHS = new Set<string>([
   '/',
+  '/about',
   '/privacy',
   '/login',
   '/register',
@@ -26,10 +36,123 @@ const PUBLIC_SHELL_PATHS = new Set<string>([
   '/verify-email',
 ]);
 
-const PUBLIC_NAV_PATHS = new Set<string>(['/about']);
+/**
+ * Its own component so only it, not the root, re-renders on a language switch.
+ * `inShell`: it waits inside the app shell, which already paints the page.
+ */
+const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
+  const { t } = useTranslation('landing');
+  return (
+    <div
+      className={
+        inShell ? 'h-full w-full' : 'min-h-screen w-full bg-background'
+      }
+      role="status"
+      aria-busy="true"
+      aria-label={t('notFound.loading')}
+      data-testid="not-found-pending"
+    />
+  );
+};
+
+// Where Tali's panel becomes a column that pushes the page (Tailwind `lg`).
+// Below it, the panel slides over the page instead.
+const PUSH_QUERY = '(min-width: 1024px)';
+
+// The interview takes the whole window: no nav, no Tali (issue 258).
+const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
+
+const MAIN_CLASS =
+  'w-full overflow-auto border bg-white transition-[margin,border-radius,border-color] duration-240 ease-out motion-reduce:transition-none'; // design-ok: bg-white is the signed-in page surface (the darkest navy in dark), unchanged by this PR
+
+/**
+ * The signed-in shell, for app pages and the signed-in 404 alike: nav, page,
+ * Tali. Three columns; Tali's is 0 wide while it is closed and below `lg`,
+ * where the panel slides over the page. While it is open the page sits in a
+ * bordered window, 12 px radius, on the shell's surface (backlog G7). Columns
+ * and frame animate together.
+ */
+const AppShell = ({
+  children,
+  withTali,
+  focus = false,
+}: {
+  children: ReactNode;
+  /** Mounts Tali's panel and offers "Ask Tali" in the nav */
+  withTali: boolean;
+  /** The page alone, full screen. The nav keeps its state for afterwards. */
+  focus?: boolean;
+}) => {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const taliOpen = useTaliStore((s) => s.isOpen);
+  const pushes = useMediaQuery(PUSH_QUERY);
+  const taliPushes = !focus && taliOpen && pushes;
+  // Below `lg` Tali lies over the page (full screen on a phone): the page and
+  // the nav behind it are out of reach until it closes.
+  const taliCovers = !focus && taliOpen && !pushes;
+  // The nav folds into its icon rail while Tali takes a column (backlog G2),
+  // and gets its own state back when Tali closes, unless the user unfolded or
+  // folded it meanwhile: then their choice stays.
+  const navBeforeTali = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (taliPushes) {
+      setIsCollapsed((current) => {
+        navBeforeTali.current = current;
+        return true;
+      });
+    } else if (navBeforeTali.current !== null) {
+      setIsCollapsed(navBeforeTali.current);
+      navBeforeTali.current = null;
+    }
+  }, [taliPushes]);
+  const setNavCollapsed = useCallback((collapsed: boolean) => {
+    navBeforeTali.current = null;
+    setIsCollapsed(collapsed);
+  }, []);
+
+  if (focus) {
+    return (
+      <div className="h-dvh w-full">
+        <main className="bg-surface h-full w-full overflow-auto">
+          {children}
+        </main>
+        <TanStackRouterDevtools position="bottom-left" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-tali={taliPushes ? 'open' : undefined}
+      className={`grid h-screen w-full bg-surface-sidebar transition-[grid-template-columns] duration-240 ease-out motion-reduce:transition-none ${
+        isCollapsed ? '[--nav:64px]' : '[--nav:256px]'
+      } ${taliPushes ? '[--tali:27rem]' : '[--tali:0px]'} grid-cols-[var(--nav)_minmax(0,1fr)_var(--tali)]`}
+    >
+      <Sidebar
+        isCollapsed={isCollapsed}
+        setIsCollapsed={setNavCollapsed}
+        askTali={withTali}
+        framed={taliPushes}
+        inert={taliCovers}
+      />
+      <main
+        inert={taliCovers}
+        className={`${MAIN_CLASS} ${
+          taliPushes
+            ? 'my-2 rounded-card border-border'
+            : // Transparent, not absent: no shift when the frame shows.
+              'rounded-none border-transparent'
+        }`}
+      >
+        {children}
+      </main>
+      {withTali ? <ChatWidget /> : <div aria-hidden="true" />}
+      <TanStackRouterDevtools position="top-right" />
+    </div>
+  );
+};
 
 const RootComponent = () => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const pathname = useRouterState({
     select: (s) => s.resolvedLocation?.pathname ?? s.location.pathname,
   });
@@ -58,7 +181,15 @@ const RootComponent = () => {
   });
   const { isAuthenticated } = useAuth();
   const usePublicShell = PUBLIC_SHELL_PATHS.has(pathname);
-  const usePublicNav = PUBLIC_NAV_PATHS.has(pathname) && !isAuthenticated;
+
+  // Loaded straight on a 404, the app has run no guard, so AuthContext still
+  // says signed out: the sidebar would show the public nav (Login, Register)
+  // beside a working "Ask Tali". Tell it what the query found, as the guards do.
+  const authedNotFound =
+    isNotFoundMatch && authStatus?.isAuthenticated === true;
+  useEffect(() => {
+    if (authedNotFound && !isAuthenticated) emitAuth(true);
+  }, [authedNotFound, isAuthenticated]);
 
   if (isNotFoundMatch) {
     const isAuthed = authStatus?.isAuthenticated ?? false;
@@ -70,15 +201,19 @@ const RootComponent = () => {
     // Only a real in-flight fetch waits — an offline/paused query falls through and
     // renders the anonymous variant rather than hanging on a blank page.
     if (authLoading) {
-      return (
-        <div
-          className="min-h-screen w-full bg-background"
-          role="status"
-          aria-busy="true"
-          aria-label="Loading"
-          data-testid="not-found-pending"
-        />
-      );
+      // Already signed in within the app (a broken in-app link): wait inside
+      // the same shell, so the nav keeps its state and Tali stays open with
+      // its conversation.
+      if (isAuthenticated) {
+        return (
+          <NavigationProvider>
+            <AppShell withTali>
+              <NotFoundPending inShell />
+            </AppShell>
+          </NavigationProvider>
+        );
+      }
+      return <NotFoundPending />;
     }
 
     if (!isAuthed) {
@@ -94,15 +229,9 @@ const RootComponent = () => {
 
     return (
       <NavigationProvider>
-        <div
-          className={`grid h-screen w-full transition-all duration-300 ease-in-out ${isCollapsed ? 'grid-cols-[64px_1fr]' : 'grid-cols-[256px_1fr]'}`}
-        >
-          <Sidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
-          <main className="overflow-auto w-full bg-background">
-            <NotFoundPage isAuthenticated />
-          </main>
-          <TanStackRouterDevtools position="top-right" />
-        </div>
+        <AppShell withTali>
+          <NotFoundPage isAuthenticated />
+        </AppShell>
       </NavigationProvider>
     );
   }
@@ -118,36 +247,14 @@ const RootComponent = () => {
     );
   }
 
-  if (usePublicNav) {
-    return (
-      <NavigationProvider>
-        <div className="min-h-screen w-full bg-background text-text">
-          <LandingNav />
-          <main>
-            <Outlet />
-          </main>
-          <TanStackRouterDevtools position="top-right" />
-        </div>
-      </NavigationProvider>
-    );
-  }
-
   return (
     <NavigationProvider>
-      <div
-        className={`grid h-screen w-full transition-all duration-300 ease-in-out ${isCollapsed ? 'grid-cols-[64px_1fr]' : 'grid-cols-[256px_1fr]'}`}
-      >
-        <Sidebar isCollapsed={isCollapsed} setIsCollapsed={setIsCollapsed} />
-        <main className="overflow-auto w-full bg-white">
-          <Outlet />
-        </main>
-        {/* App-wide assistant: floats on every authenticated page and grounds
-            its answers in the current route's data (#197). Gated on auth — the
-            app shell also backs the not-found page, which an anonymous visitor
-            can reach; chatting there would 401 and bounce them to /login. */}
-        {isAuthenticated && <ChatWidget />}
-        <TanStackRouterDevtools position="top-right" />
-      </div>
+      {/* App-wide assistant, grounded in the current route's data (issue 197).
+          Gated on auth: chatting signed out would 401 and bounce to /login.
+          Same element as the signed-in 404, so the nav keeps its state. */}
+      <AppShell withTali={isAuthenticated} focus={FOCUS_PATH.test(pathname)}>
+        <Outlet />
+      </AppShell>
     </NavigationProvider>
   );
 };

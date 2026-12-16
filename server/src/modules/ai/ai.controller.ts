@@ -18,12 +18,9 @@ import {
   ApiOkResponse,
   ApiExtraModels,
   ApiNotFoundResponse,
-  ApiOperation,
-  ApiInternalServerErrorResponse,
 } from "@nestjs/swagger";
 
 import { UsePipes } from "@nestjs/common/decorators/core/use-pipes.decorator";
-import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
@@ -37,8 +34,6 @@ import { GetInterviewsQueryDto } from "./dto/getInterviewsQuery.dto";
 import { CreateAiTranscriptsDto } from "./dto/createAiTranscripts.dto";
 import { CreateAiInterviewResponseDto } from "./dto/createAiInterviewResponse.dto";
 import { InterviewSessionDto } from "./dto/interviewSession.dto";
-import { ChatDto } from "./dto/chat.dto";
-import { ChatResponseDto } from "./dto/chatResponse.dto";
 
 @ApiTags("AI")
 @Controller("ai")
@@ -52,35 +47,6 @@ export class AiController {
     return this.aiService.getCapacity();
   }
 
-  @ApiOperation({
-    summary: "Send a message to the TalkUp AI chatbot and get a reply.",
-  })
-  @ApiOkResponse({
-    description: "The assistant's reply to the message.",
-    type: ChatResponseDto,
-  })
-  @ApiBadRequestResponse({
-    description: "Badly formatted parameter.",
-  })
-  @ApiUnprocessableEntityResponse({
-    description: "Missing parameter in request.",
-  })
-  @ApiInternalServerErrorResponse({
-    description: "The assistant is unavailable.",
-  })
-  @UsePipes(new PostValidationPipe())
-  // Class-level AccessTokenGuard runs first (sets req.userId); ThrottlerGuard
-  // then enforces the per-user budget on this LLM-cost endpoint.
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
-  @Post("chat")
-  async chat(
-    @Body() chatDto: ChatDto,
-    @UserId() userId: string,
-  ): Promise<ChatResponseDto> {
-    return this.aiService.chat(chatDto, userId);
-  }
-
   @ApiCreatedResponse({
     description: "The AI interview has been successfully created or queued.",
     type: CreateAiInterviewResponseDto,
@@ -90,6 +56,9 @@ export class AiController {
   })
   @ApiConflictResponse({
     description: "AI interview already asked.",
+  })
+  @ApiNotFoundResponse({
+    description: "Application not found or not owned by the user.",
   })
   @ApiUnprocessableEntityResponse({
     description: "Missing parameter in request.",
@@ -119,7 +88,8 @@ export class AiController {
   }
 
   @ApiOkResponse({
-    description: "Retrieve a single AI interview by id.",
+    description:
+      "A single AI interview with its transcripts in order: both voices when they were stored, else the candidate's lines.",
   })
   @ApiBadRequestResponse({
     description: "Badly formatted parameter.",

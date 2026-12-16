@@ -10,7 +10,9 @@ import { useNavigation } from '@/contexts/NavigationContext';
 import { useGetMyOrganization } from '@/hooks/organization/useServices';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { AskTali } from './AskTali';
 import { ContextNavigation } from './ContextNavigation';
 import { OrgViewFlip } from './OrgViewFlip';
 import { PublicNavigation } from './PublicNavigation';
@@ -46,7 +48,14 @@ const orgInitials = (name: string) =>
  *
  * @component
  */
-const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
+const Sidebar = ({
+  isCollapsed,
+  setIsCollapsed,
+  askTali = false,
+  framed = false,
+  inert = false,
+}: SidebarProps) => {
+  const { t } = useTranslation('app');
   const { isLoading, contextType } = useNavigation();
   const { isAuthenticated } = useAuth();
   const [notificationVisible, setNotificationVisible] = useState(true);
@@ -62,7 +71,8 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
 
   return (
     <aside
-      className={`h-screen bg-surface-sidebar px-4 pt-4 pb-5 transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'}`}
+      inert={inert}
+      className={`h-screen border-r bg-surface-sidebar px-4 pt-4 pb-5 transition-[width,border-color] duration-240 ease-out motion-reduce:transition-none ${isCollapsed ? 'w-16' : 'w-64'} ${framed ? 'border-transparent' : 'border-border'}`}
     >
       <div className={`${isCollapsed && 'w-8'} flex flex-col gap-4 h-full`}>
         <div
@@ -71,13 +81,20 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
           <div
             className={`flex gap-3 items-center justify-between ${isCollapsed ? 'flex-col' : 'flex-row'}`}
           >
-            <Link className="flex items-center gap-2" to="/">
+            <Link
+              className="focus-ring flex items-center gap-2 rounded-button"
+              to="/"
+            >
               <Logo variant={isCollapsed ? 'no-text' : 'line'} color="accent" />
             </Link>
             <Button
               variant="text"
               color="sidebar"
               squared
+              aria-label={
+                isCollapsed ? t('sidebar.expand') : t('sidebar.collapse')
+              }
+              aria-expanded={!isCollapsed}
               onClick={() => setIsCollapsed(!isCollapsed)}
             >
               <Icon
@@ -86,12 +103,26 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
             </Button>
           </div>
 
+          {/* "Ask Tali" opens Tali's panel (backlog G1). */}
+          {askTali && <AskTali isCollapsed={isCollapsed} />}
+
           {!isCollapsed && (
             <div className="flex w-full justify-between items-center">
-              <p className="text-label-s text-idle">Link Integrations</p>
+              <p className="text-label-s text-idle">
+                {t('sidebar.linkIntegrations')}
+              </p>
               <div className="flex gap-1 p-1 bg-surface-sidebar-active rounded-md">
-                <IconAction icon="google" size="sm" />
-                <IconAction icon="linkedin" size="sm" color="accent" />
+                <IconAction
+                  icon="google"
+                  size="sm"
+                  ariaLabel={t('sidebar.googleIntegration')}
+                />
+                <IconAction
+                  icon="linkedin"
+                  size="sm"
+                  color="accent"
+                  ariaLabel={t('sidebar.linkedinIntegration')}
+                />
               </div>
             </div>
           )}
@@ -113,7 +144,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
               {/* Organization-view marker: shows the org name so the header is
                   useful (the flip switch below already signals the view). */}
               {isOrgView && !isCollapsed && org && (
-                <div className="flex shrink-0 items-center gap-2 rounded-md bg-surface-sidebar-active px-3 py-2 text-accent">
+                <div className="flex shrink-0 items-center gap-2 rounded-md bg-surface-sidebar-active px-3 py-2 text-text">
                   <Avatar
                     src={org.profile_picture ?? undefined}
                     alt=""
@@ -133,7 +164,9 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
 
               {isLoading ? (
                 <div className="flex items-center justify-center h-20">
-                  <span className="text-idle text-label-s">Loading...</span>
+                  <span className="text-idle text-label-s">
+                    {t('sidebar.loading')}
+                  </span>
                 </div>
               ) : (
                 /* Context navigation (Application label + app-specific items) */
@@ -144,10 +177,10 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }: SidebarProps) => {
                   away instead of pushing the profile off-screen. */}
               {!isCollapsed && notificationVisible && (
                 <NotificationBanner
-                  badge="New"
-                  title="TalkUp new AI content"
-                  description="Explore the new AI content we have prepared for you in 2026"
-                  ctaText="Try it out"
+                  badge={t('sidebar.banner.badge')}
+                  title={t('sidebar.banner.title')}
+                  description={t('sidebar.banner.description')}
+                  ctaText={t('sidebar.banner.cta')}
                   ctaIcon="arrow-right-up"
                   onCtaClick={() => console.log('CTA clicked')}
                   onDismiss={() => setNotificationVisible(false)}

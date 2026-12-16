@@ -1,39 +1,18 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { ProgressBar } from '../../atoms/cv-import-progress-bar';
 import { AnalysisStatus } from '../../molecules/cv-import-analysis-status';
-
-/**
- * @interface AIProcessingOverlayProps
- * @description Properties for the AIProcessingOverlay component.
- */
-interface AIProcessingOverlayProps {
-  /** Current real request step — drives the displayed message and progress. */
-  step: 'cv' | 'offer';
-}
-
-/** Message + progress shown for each real pipeline step. */
-const STEP_DISPLAY: Record<
-  AIProcessingOverlayProps['step'],
-  { message: string; progress: number }
-> = {
-  cv: { message: 'Analyzing your CV...', progress: 35 },
-  offer: { message: 'Extracting the job offer...', progress: 75 },
-};
 
 /**
  * AIProcessingOverlay Organism
  *
- * @description Renders the "Step 2: Analysis" UI, driven by the real
- * upload/creation request lifecycle (no simulated timer). The parent owns
- * the current `step` and advances it as each request resolves.
- *
- * @param {AIProcessingOverlayProps} props - Component props.
- * @returns {JSX.Element} A full-screen fixed overlay with a progress indicator.
+ * @description Covers the page while the single analysis request runs (offer
+ * then CV, server-side). There is no real progress to report, so it shows a
+ * spinner and one message instead of a made-up percentage.
  */
-export const AIProcessingOverlay = ({ step }: AIProcessingOverlayProps) => {
+export const AIProcessingOverlay = () => {
+  const { t } = useTranslation('app');
   const dialogRef = useRef<HTMLDivElement>(null);
-  const { message, progress } = STEP_DISPLAY[step];
 
   // Move focus into the dialog on mount so keyboard / screen-reader users are
   // anchored to the processing state rather than the now-inert page behind it.
@@ -52,18 +31,11 @@ export const AIProcessingOverlay = ({ step }: AIProcessingOverlayProps) => {
         className="bg-background w-full max-w-[500px] rounded-3xl p-10 text-center shadow-xl outline-none"
       >
         <h2 id="ai-processing-title" className="text-h5 text-text mb-6">
-          TalkUp.AI analysis in progress
+          {t('cv.processing.title')}
         </h2>
 
         <div aria-live="polite">
-          <AnalysisStatus message={message} />
-        </div>
-
-        <div className="mt-6">
-          <ProgressBar progress={progress} />
-          <p className="text-body-s text-text-weaker mt-2 text-right">
-            {progress}%
-          </p>
+          <AnalysisStatus message={t('cv.processing.message')} />
         </div>
       </div>
     </div>

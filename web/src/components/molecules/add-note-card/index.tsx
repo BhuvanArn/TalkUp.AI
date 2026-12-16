@@ -1,4 +1,5 @@
 import { Icon } from '@/components/atoms/icon';
+import { useTranslation } from 'react-i18next';
 
 export interface AddNoteCardProps {
   onClick: () => void;
@@ -11,6 +12,8 @@ export interface AddNoteCardProps {
  * @returns JSX.Element
  */
 export const AddNoteCard = ({ onClick }: AddNoteCardProps) => {
+  const { t } = useTranslation('app');
+
   return (
     <button
       onClick={onClick}
@@ -22,8 +25,8 @@ export const AddNoteCard = ({ onClick }: AddNoteCardProps) => {
           className="w-6 h-6 text-text-weaker group-hover:text-accent transition-colors"
         />
       </div>
-      <span className="text-body-md text-text-weaker group-hover:text-accent transition-colors font-medium">
-        Add new note
+      <span className="text-body-m text-text-weaker group-hover:text-accent transition-colors font-medium">
+        {t('notes.addNote')}
       </span>
     </button>
   );

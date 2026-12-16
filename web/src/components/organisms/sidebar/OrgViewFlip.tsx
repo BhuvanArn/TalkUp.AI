@@ -1,8 +1,10 @@
 import { Icon } from '@/components/atoms/icon';
+import { APP_HOME } from '@/config/routes.config';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
 import { useNavigate } from '@tanstack/react-router';
 import type { CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { NavigationProps } from './types';
 
@@ -27,6 +29,7 @@ const ORG_TOGGLE_ACCENT = 'var(--color-accent)';
  * navigation context); it does not alter any permission.
  */
 export const OrgViewFlip = ({ isCollapsed = false }: NavigationProps) => {
+  const { t } = useTranslation('app');
   const { data: auth } = useAuthStatus();
   const { contextType } = useNavigation();
   const navigate = useNavigate();
@@ -42,9 +45,9 @@ export const OrgViewFlip = ({ isCollapsed = false }: NavigationProps) => {
   }
 
   const isOrgView = contextType === 'organization';
-  const label = 'Organization view';
+  const label = t('sidebar.orgView');
   const flip = () =>
-    navigate({ to: isOrgView ? '/applications' : '/organization/members' });
+    navigate({ to: isOrgView ? APP_HOME : '/organization/members' });
 
   // Visual toggle pill (the surrounding button carries role="switch" +
   // aria-checked, so this is purely decorative — no nested interactive control).
@@ -66,9 +69,6 @@ export const OrgViewFlip = ({ isCollapsed = false }: NavigationProps) => {
     </span>
   );
 
-  const focusRing =
-    'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background';
-
   // Collapsed rail: show only the toggle pill, still fully clickable.
   if (isCollapsed) {
     return (
@@ -78,7 +78,7 @@ export const OrgViewFlip = ({ isCollapsed = false }: NavigationProps) => {
         aria-checked={isOrgView}
         aria-label={label}
         onClick={flip}
-        className={`mx-auto flex cursor-pointer items-center justify-center rounded-lg p-1 transition-colors hover:bg-surface-sidebar-hover ${focusRing}`}
+        className={`mx-auto flex cursor-pointer items-center justify-center rounded-lg p-1 transition-colors hover:bg-surface-sidebar-hover focus-ring`}
       >
         {togglePill}
       </button>
@@ -94,7 +94,7 @@ export const OrgViewFlip = ({ isCollapsed = false }: NavigationProps) => {
       aria-checked={isOrgView}
       aria-label={label}
       onClick={flip}
-      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-sidebar-hover ${focusRing}`}
+      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-surface-sidebar-hover focus-ring`}
     >
       <span className="flex min-w-0 items-center gap-2">
         <Icon

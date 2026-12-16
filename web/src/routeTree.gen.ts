@@ -14,7 +14,6 @@ import { Route as SimulationsRouteImport } from './routes/simulations'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RegisterOrganizationRouteImport } from './routes/register-organization'
 import { Route as RegisterRouteImport } from './routes/register'
-import { Route as ProgressionRouteImport } from './routes/progression'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as OrganizationCreatedRouteImport } from './routes/organization-created'
@@ -22,7 +21,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as DiaryRouteImport } from './routes/diary'
 import { Route as CvAnalysisRouteImport } from './routes/cv-analysis'
-import { Route as AiChatRouteImport } from './routes/ai-chat'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
@@ -68,11 +66,6 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProgressionRoute = ProgressionRouteImport.update({
-  id: '/progression',
-  path: '/progression',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -106,11 +99,6 @@ const DiaryRoute = DiaryRouteImport.update({
 const CvAnalysisRoute = CvAnalysisRouteImport.update({
   id: '/cv-analysis',
   path: '/cv-analysis',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AiChatRoute = AiChatRouteImport.update({
-  id: '/ai-chat',
-  path: '/ai-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgendaRoute = AgendaRouteImport.update({
@@ -217,7 +205,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/agenda': typeof AgendaRoute
-  '/ai-chat': typeof AiChatRoute
   '/cv-analysis': typeof CvAnalysisRoute
   '/diary': typeof DiaryRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -225,7 +212,6 @@ export interface FileRoutesByFullPath {
   '/organization-created': typeof OrganizationCreatedRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
-  '/progression': typeof ProgressionRoute
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -252,7 +238,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/agenda': typeof AgendaRoute
-  '/ai-chat': typeof AiChatRoute
   '/cv-analysis': typeof CvAnalysisRoute
   '/diary': typeof DiaryRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -260,7 +245,6 @@ export interface FileRoutesByTo {
   '/organization-created': typeof OrganizationCreatedRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
-  '/progression': typeof ProgressionRoute
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -288,7 +272,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/agenda': typeof AgendaRoute
-  '/ai-chat': typeof AiChatRoute
   '/cv-analysis': typeof CvAnalysisRoute
   '/diary': typeof DiaryRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -296,7 +279,6 @@ export interface FileRoutesById {
   '/organization-created': typeof OrganizationCreatedRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
-  '/progression': typeof ProgressionRoute
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -325,7 +307,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/agenda'
-    | '/ai-chat'
     | '/cv-analysis'
     | '/diary'
     | '/forgot-password'
@@ -333,7 +314,6 @@ export interface FileRouteTypes {
     | '/organization-created'
     | '/privacy'
     | '/profile'
-    | '/progression'
     | '/register'
     | '/register-organization'
     | '/reset-password'
@@ -360,7 +340,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/agenda'
-    | '/ai-chat'
     | '/cv-analysis'
     | '/diary'
     | '/forgot-password'
@@ -368,7 +347,6 @@ export interface FileRouteTypes {
     | '/organization-created'
     | '/privacy'
     | '/profile'
-    | '/progression'
     | '/register'
     | '/register-organization'
     | '/reset-password'
@@ -395,7 +373,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/agenda'
-    | '/ai-chat'
     | '/cv-analysis'
     | '/diary'
     | '/forgot-password'
@@ -403,7 +380,6 @@ export interface FileRouteTypes {
     | '/organization-created'
     | '/privacy'
     | '/profile'
-    | '/progression'
     | '/register'
     | '/register-organization'
     | '/reset-password'
@@ -431,7 +407,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AgendaRoute: typeof AgendaRoute
-  AiChatRoute: typeof AiChatRoute
   CvAnalysisRoute: typeof CvAnalysisRoute
   DiaryRoute: typeof DiaryRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -439,7 +414,6 @@ export interface RootRouteChildren {
   OrganizationCreatedRoute: typeof OrganizationCreatedRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
-  ProgressionRoute: typeof ProgressionRoute
   RegisterRoute: typeof RegisterRoute
   RegisterOrganizationRoute: typeof RegisterOrganizationRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -500,13 +474,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/progression': {
-      id: '/progression'
-      path: '/progression'
-      fullPath: '/progression'
-      preLoaderRoute: typeof ProgressionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -554,13 +521,6 @@ declare module '@tanstack/react-router' {
       path: '/cv-analysis'
       fullPath: '/cv-analysis'
       preLoaderRoute: typeof CvAnalysisRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ai-chat': {
-      id: '/ai-chat'
-      path: '/ai-chat'
-      fullPath: '/ai-chat'
-      preLoaderRoute: typeof AiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agenda': {
@@ -703,7 +663,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AgendaRoute: AgendaRoute,
-  AiChatRoute: AiChatRoute,
   CvAnalysisRoute: CvAnalysisRoute,
   DiaryRoute: DiaryRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -711,7 +670,6 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizationCreatedRoute: OrganizationCreatedRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
-  ProgressionRoute: ProgressionRoute,
   RegisterRoute: RegisterRoute,
   RegisterOrganizationRoute: RegisterOrganizationRoute,
   ResetPasswordRoute: ResetPasswordRoute,

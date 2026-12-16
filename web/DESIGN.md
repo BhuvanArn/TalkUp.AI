@@ -2,73 +2,117 @@
 
 This document describes how the **TalkUp** product should look and feel in the browser. It is aligned with the **implemented tokens** in `src/styles/tailwind.css` (Tailwind v4 `@theme`). When in doubt, **the CSS variables win** — update this file if tokens change.
 
-TalkUp is a career and interview preparation product (simulations, agenda, notes, profile). The UI should feel **clear, professional, and calm**: plenty of whitespace, readable type, and a **cool blue / indigo** accent — not a warm “marketing brochure” palette.
+The foundations follow the post-seminar Figma (UI/UX seminar of 2026-11-06), file **TalkUp — App & Design System** (`N0oUi7zzoaQHvkMVYh2wLM`), pages "Avant / Après", "Foundations" and "Audit". Decisions from that file that the code does not implement yet are listed in [`docs/design/figma-backlog.md`](../docs/design/figma-backlog.md): for those items the Figma is the reference, for everything else the code is.
+
+How to design a change (method, visual options, measurements): [`docs/design/METHODE.md`](../docs/design/METHODE.md), and the `talkup-design` agent skill in `.agents/skills/`.
+
+TalkUp is a career and interview preparation product (applications, CV analysis, roadmap, simulations, agenda, notes, organizations). The UI should feel **clear, professional, and calm**: plenty of whitespace, readable type, a **cool blue** accent in light and a **navy** theme with **pastel** accents in dark.
 
 ---
 
 ## 1. Visual theme and atmosphere
 
-- **Canvas**: White (`--color-background`) with **subtle cool-tinted surfaces** (`--color-surface` `#f8f9ff`, `--color-surface-raised` `#ecedf6`) so sections and sidebars feel layered without heavy chrome.
-- **Accent**: Interactive blue `--color-accent` `#2b70c9` (links, focus, primary actions). Deeper navy **`--color-primary` `#29457a`** supports brand-weight elements where used in the app.
-- **Contrast**: Body text is near-black violet-gray (`--color-text` `#24242d`), not pure black — slightly softer for long sessions (interviews, calendar, editors).
-- **Depth**: Prefer **borders** (`--color-border` `#d9dbeb`) and light surface steps over dramatic shadows. Elevation is modest; the product is tool-like, not a landing-page spectacle.
-- **Dark mode**: The `.dark` class on the document flips the full palette (see `tailwind.css`). New UI must remain usable in both schemes.
-
-**Key characteristics**
-
-- Cool lavender-gray surfaces, blue accent, high legibility.
-- Structured layouts (dashboards, tables, forms) over full-bleed gradient marketing blocks.
-- French copy is common in settings flows; layout should tolerate longer labels.
+- **Light canvas**: white page (`--color-background`) with cool-tinted surfaces (`--color-surface` `#f8f9ff`, `--color-surface-raised` `#ecedf6`).
+- **Dark canvas**: tinted brand navy, never neutral black. Elevation reads by lightness: inset cards `#111c31` < sidebar `#16223a` < page `#18253f` < raised columns `#1f2e4d` < selected `#24345a`.
+- **Accent**: interactive blue `#2b70c9` in light; pastel `#8fb8f4` with **dark labels** in dark ("pastel fill, dark text beats saturated fill, white text").
+- **Status colours** go pastel in dark (mint `#8fdba4`, butter `#f2d488`, salmon `#f4a093`).
+- **Depth**: borders and surface steps, not shadows. Chrome is separated with hairlines, not tint blocks (the light sidebar is the page surface plus a 1 px right border).
+- **Contrast is measured, not eyeballed**: every text tier ≥ 4.5:1 on the surfaces it sits on, disabled labels included; input borders ≥ 3:1. Ratios are written next to the adjusted tokens in `tailwind.css`.
+- **Colour carries meaning**: green means success only, accent means interactive only. Non-interactive labels (eyebrows, the org name in the nav) stay neutral.
 
 ---
 
 ## 2. Color palette and roles
 
-Use **semantic CSS variables** in components (Tailwind: `bg-background`, `text-text`, `border-border`, `bg-accent`, etc., per your class conventions). Hex values below are the **light theme** defaults from `@theme`.
+Use **semantic tokens** (`bg-background`, `text-text`, `border-border`, `bg-accent`, …), never hex. Values below: light / dark.
 
 ### Brand and interactive
 
-| Role                   | Variable                                        | Light default        | Usage                                               |
-| ---------------------- | ----------------------------------------------- | -------------------- | --------------------------------------------------- |
-| Accent                 | `--color-accent`                                | `#2b70c9`            | Links, primary buttons, focus rings, key highlights |
-| Accent hover / active  | `--color-accent-hover`, `--color-accent-active` | `#205497`, `#163865` | Pressed / hover states                              |
-| Primary (brand weight) | `--color-primary`                               | `#29457a`            | Strong brand moments (varies by screen)             |
-| Text link              | `--color-text-link`                             | `#2b70c9`            | Inline links                                        |
+| Role                  | Token                             | Light                | Dark                 | Notes                                                                                                    |
+| --------------------- | --------------------------------- | -------------------- | -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Accent                | `--color-accent`                  | `#2b70c9`            | `#8fb8f4`            | Links, primary actions, focus ring                                                                       |
+| Accent hover / active | `--color-accent-hover`, `-active` | `#205497`, `#163865` | `#a6c8f7`, `#bcd6fa` | Use `text-accent-hover` for accent **text on tinted backgrounds** (light accent is only 4.1–4.4:1 there) |
+| Accent tints          | `--color-accent-weak`, `-weaker`  | `#eff1f6`, `#f0f4fa` | `#24345a`, `#1b2a47` |                                                                                                          |
+| Primary               | `--color-primary`                 | `#29457a`            | `#8fb8f4`            | Default `Button` fill; same pastel as accent in dark                                                     |
+| Label on fills        | `--color-on-accent`               | `#ffffff`            | `#111c31`            | Text/icons on accent, primary and status fills (8.37:1 on dark accent)                                   |
+| Label on media        | `--color-on-media`                | `#ffffff`            | `#ffffff`            | Constant white over video, photos, user-picked avatar colours                                            |
+| Text link             | `--color-text-link`               | `#2b70c9`            | `#8fb8f4`            |                                                                                                          |
+
+> `text-white` / `bg-white` use the **theme-flipping** `--color-white` (`#fff` light, `#111c31` dark). Do not use `text-white` for a label on a coloured fill: use `text-on-accent`, or `text-on-media` when it must stay white.
 
 ### Surfaces
 
-| Role                     | Variable                                            | Light default |
-| ------------------------ | --------------------------------------------------- | ------------- |
-| Page background          | `--color-background`                                | `#fff`        |
-| Soft panels              | `--color-surface`                                   | `#f8f9ff`     |
-| Raised / cards / sidebar | `--color-surface-raised`, `--color-surface-sidebar` | `#ecedf6`     |
-| Note cards               | `--color-note-card`                                 | `#ecedf6`     |
+| Role                                  | Token                                                  | Light     | Dark      |
+| ------------------------------------- | ------------------------------------------------------ | --------- | --------- |
+| Page                                  | `--color-background`                                   | `#fff`    | `#18253f` |
+| Soft panel / inset well               | `--color-surface`                                      | `#f8f9ff` | `#111c31` |
+| Card that sits inside a raised column | `--color-surface-card`                                 | `#fff`    | `#111c31` |
+| Raised (kanban column, cards)         | `--color-surface-raised`                               | `#ecedf6` | `#1f2e4d` |
+| Sidebar                               | `--color-surface-sidebar` (+ `border-r border-border`) | `#f8f9ff` | `#16223a` |
+| Sidebar hover / selected              | `--color-surface-sidebar-hover`, `-active`             | `#e2e4f0` | `#24345a` |
+| Note card                             | `--color-note-card`                                    | `#ecedf6` | `#1f2e4d` |
+| Scrim                                 | `--color-scrim` (`bg-scrim/50`)                        | `#000`    | `#000`    |
 
 ### Text
 
-| Role      | Variable                                     | Light default         |
-| --------- | -------------------------------------------- | --------------------- |
-| Primary   | `--color-text`                               | `#24242d`             |
-| Secondary | `--color-text-weak` … `--color-text-weakest` | `#383850` → `#a4a4b2` |
-| Muted UI  | `--color-text-idle`                          | `#57585e`             |
+| Tier             | Token                                         | Light                  | Dark                   | Min. contrast                               |
+| ---------------- | --------------------------------------------- | ---------------------- | ---------------------- | ------------------------------------------- |
+| Primary          | `--color-text`                                | `#24242d`              | `#e8e8e8`              |                                             |
+| Secondary        | `--color-text-weak`                           | `#383850`              | `#c8d0e0`              |                                             |
+| Tertiary         | `--color-text-weaker`                         | `#5f5f77`              | `#b4bdd0`              | 5.31 / 6.49                                 |
+| Quaternary       | `--color-text-weakest`                        | `#6a6a7e`              | `#a3aec4`              | 4.53 on `surface-raised` / 5.49 on selected |
+| UI idle / active | `--color-text-idle`, `--color-text-active`    | `#57585e`, `#1e2229`   | `#b4bdd0`, `#f0f0f0`   |                                             |
+| Disabled label   | `--color-text-disabled` on `--color-disabled` | `#5f5f77` on `#e4e8f0` | `#a3aec4` on `#24345a` | 5.04 / 5.49                                 |
+
+`--color-idle`, `--color-active`, `--color-hover`, `--color-weak`, `--color-weaker`, `--color-weakest` are aliases of the text tiers (they reference them, so they cannot drift).
+
+Figma keeps light `text-weakest` at `#a4a4b2` (2.46:1); the code uses the closest passing value of the same hue, `#6a6a7e`.
 
 ### Borders and icons
 
-| Role           | Variable                | Light default |
-| -------------- | ----------------------- | ------------- |
-| Default border | `--color-border`        | `#d9dbeb`     |
-| Strong border  | `--color-border-strong` | `#c8c8d4`     |
-| Icons          | `--color-icon`          | `#5f5f77`     |
+| Role                                                                                 | Token                                | Light                | Dark                 |
+| ------------------------------------------------------------------------------------ | ------------------------------------ | -------------------- | -------------------- |
+| Hairline / card border                                                               | `--color-border`                     | `#d9dbeb`            | `#2f3f63`            |
+| Strong (decorative)                                                                  | `--color-border-strong`              | `#c8c8d4`            | `#3e5079`            |
+| **Input boundary** (inputs, selects, text areas, checkboxes, dashed file drop zones) | `--color-border-input`               | `#8f8fa7` (3.16:1)   | `#5e76ad` (3.4:1)    |
+| Hover                                                                                | `--color-border-hover`               | `#5f5f77`            | `#b4bdd0`            |
+| Icons                                                                                | `--color-icon`, `--color-icon-hover` | `#5f5f77`, `#24242d` | `#b4bdd0`, `#e8e8e8` |
 
-### Status (use full scale: base + weak/weaker + hover/active)
+### Status
 
-- **Success**: `--color-success` (e.g. confirmations, positive states)
-- **Warning**: `--color-warning`
-- **Error / danger**: `--color-error`, `--color-danger` (aliases)
+Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` aliases `error`.
 
-### User-chosen accents (profile / appearance)
+| Status                                 | Light              | Dark      | Dark tint (`-weak`) |
+| -------------------------------------- | ------------------ | --------- | ------------------- |
+| Success                                | `#0f7b16`          | `#8fdba4` | `#1d3b3a`           |
+| Warning                                | `#8a6a17` (5.05:1) | `#f2d488` | `#3b3a2e`           |
+| Error                                  | `#c8322a` (5.32:1) | `#f4a093` | `#3f2c3a`           |
+| Neutral                                | `#383850`          | `#c8d0e0` | `#2f3f63`           |
+| Sent (dot only, `--color-status-sent`) | `#2b70c9`          | `#8fb8f4` | —                   |
 
-Some flows (e.g. profile appearance) allow a **user accent** such as `#2B70C9`, `#1D9E75`, etc. Treat these as **overrides on top of** the system accent for that user’s preview only; core chrome should still respect theme tokens where possible.
+`--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. The applications board uses it for the sent column too. Never signal status by colour alone (add an icon or a label). The collapsed sidebar rail is the exception decided on 2026-12-04: the 32×16 control is the status colour, and the status word lives in its accessible name, because the control has no room for the word. On the expanded row, the company name can truncate; its `title` is the name alone, so a hover does not glue the status word back onto it.
+
+### Interview room (stage)
+
+A dark stage in both themes: entering the interview reads as changing rooms. Used only by the simulation room and the briefing's camera preview.
+
+| Role | Token | Light | Dark | Notes |
+| --- | --- | --- | --- | --- |
+| Stage | `--color-stage` (`bg-stage`) | `#111c31` | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1 |
+| Tile and control on the stage | `--color-stage-raised` | `#1f2e4d` | `#18253f` | |
+| Hairlines, upcoming steps | `--color-stage-line` | `#2f3f63` | `#2f3f63` | Decorative |
+| Secondary text on the stage | `--color-stage-text-weak` | `#b4bdd0` | `#b4bdd0` | 8.9:1 on the light stage |
+| Muted device, leave | `--color-stage-danger` / `--color-stage-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light stage |
+
+Focusable controls on the stage take the **`focus-ring-stage`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `stage` offset, because the accent ring is too weak there. A device that is off is `stage-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
+
+### Organization view
+
+`:root[data-view='organization']` (set by `NavigationProvider`) remaps **only** `accent`, `primary` and `text-link` to emerald. Light uses the deep `#0f6b4c` (6.51:1 with a white label) so it never reads as a success message; dark keeps `#2fc48f` (no Figma value yet, see the backlog). Surfaces are unchanged, and non-interactive org labels (the "Organization" eyebrow, the org name in the sidebar) use neutral text tokens.
+
+### User-chosen accents
+
+Profile appearance lets a user pick an avatar colour (`#2B70C9`, `#1D9E75`, …). These are literal hex in both themes: put `text-on-media` on them. The default avatar colour follows `var(--color-accent)` and therefore uses `text-on-accent`.
 
 ---
 
@@ -76,63 +120,156 @@ Some flows (e.g. profile appearance) allow a **user accent** such as `#2B70C9`, 
 
 ### Font families
 
-| Role      | Variable / stack                          | Usage                                                   |
-| --------- | ----------------------------------------- | ------------------------------------------------------- |
-| Display   | `--font-display`: **Saira**, `sans-serif` | Headings (`text-h1` … `text-h6`), button text utilities |
-| Body / UI | `--font-body`: **Inter**, `sans-serif`    | Body copy, labels, dense UI                             |
+| Role      | Token                       | Usage                                                                                                                 |
+| --------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Display   | `--font-display`: **Saira** | Headings (`text-h1` … `text-h6`), **every button size** (`text-button-*`), the logo                                   |
+| Body / UI | `--font-body`: **Inter**    | Everything else. `body` defaults to Inter, so text without a `text-*` utility no longer falls back to `ui-sans-serif` |
 
-Google Fonts are loaded from `index.html` (Inter + Saira, variable weights).
+Both families load **once**, from `index.html` (variable fonts, weights 100–900). Do not `@import` them again in CSS.
 
-### Scale (implemented utilities)
+### Scale
 
-Sizes are defined as `@theme` variables and applied via classes in `@layer utilities` in `tailwind.css`:
+| Utility                                             | Font  | Size                 | Default weight |
+| --------------------------------------------------- | ----- | -------------------- | -------------- |
+| `text-h1` … `text-h4`                               | Saira | 40 / 32 / 28 / 24 px | 700            |
+| `text-h5`                                           | Saira | 20 px                | 500            |
+| `text-h6`                                           | Saira | 18 px                | 400            |
+| `text-body-xl-strong`                               | Inter | 18 px                | 700            |
+| `text-body-l`, `text-body-l-strong`                 | Inter | 16 px                | 400 / 700      |
+| `text-body-m`, `text-label-m`                       | Inter | 14 px                | 400            |
+| `text-body-s`, `text-body-s-strong`, `text-label-s` | Inter | 12 px                | 400 / 700      |
+| `text-button-l` / `text-button-m` / `text-button-s` | Saira | 16 / 14 / 12 px      | 400            |
 
-| Utility                             | Font  | Size        | Weight (typical) |
-| ----------------------------------- | ----- | ----------- | ---------------- |
-| `text-h1` … `text-h4`               | Saira | 40px … 24px | 700              |
-| `text-h5`                           | Saira | 20px        | 500              |
-| `text-h6`                           | Saira | 18px        | 400              |
-| `text-body-xl-strong`               | Inter | 18px        | 700              |
-| `text-body-l`, `text-body-l-strong` | Inter | 16px        | 400 / 700        |
-| `text-body-m`, `text-label-*`       | Inter | 14px        | 400              |
-| `text-body-s`, `text-body-s-strong` | Inter | 12px        | 400 / 700        |
-| `text-button-m`, `text-button-s`    | Saira | 14px / 12px | 400              |
-
-### Principles
-
-- **Headings**: Saira, bold display treatment — confident and product-like (not ultra-light display cut).
-- **Body**: Inter, comfortable line-height (~1.5) for forms, notes, and interview UI.
-- **Buttons**: Saira via `text-button-*` utilities keeps actions visually consistent with the brand.
-- Do **not** introduce ad hoc font families for new screens unless there is a strong reason; extend the existing scale.
+- The default weight can be changed with `font-medium`, `font-semibold`, `font-bold` next to the utility (the utilities read `--tw-font-weight`). Prefer the `-strong` variants; Figma asks for few variants (Saira Bold + Regular, Inter Regular + Bold).
+- `cn()` (`src/utils/cn.ts`) knows every utility above as a font size, so `cn('text-h3', 'text-text')` keeps both.
+- Only these class names exist: there is no `text-body-sm` / `text-body-md`.
+- Long subtitles break into two short lines rather than one long one.
 
 ---
 
-## 4. Component styling (product conventions)
+## 4. Component styling
 
-### Buttons
+### Radius
 
-- **Primary**: Filled with accent / primary tokens, white or high-contrast label text, clear hover/active (see existing button atoms and Tailwind classes).
-- **Secondary / ghost**: Transparent or surface background, border from `--color-border`, text from secondary text tokens.
-- **Destructive**: Use `--color-danger` and its hover/active variants.
+| Token / class                        | Value | Use                                                             |
+| ------------------------------------ | ----- | --------------------------------------------------------------- |
+| `rounded-button` (`--radius-button`) | 8 px  | **Every button**, segmented controls, nav items, dropdown menus |
+| `rounded-card` (`--radius-card`)     | 12 px | Cards, panels, kanban columns                                   |
+| `rounded-full`                       | —     | Badges, dots, avatars only                                      |
 
-Avoid ElevenLabs-style **full pill (9999px) everywhere** unless a specific screen already uses that pattern; match existing app buttons.
+No pill buttons, no one-off `rounded-[Npx]` in shared components.
 
-### Cards and panels
+### Buttons (`atoms/button`)
 
-- Background: `--color-background` or `--color-surface` / `--color-surface-raised` depending on hierarchy.
-- Border: `1px` or token border with `--color-border`; radius typically **8px–12px** in newer profile-style UI, consistent with surrounding components.
-- Prefer spacing and alignment over heavy shadow stacks.
+- Sizes `xs` 24 px, `sm` 32 px, `md` 40 px, `lg` 48 px, all Saira (`text-button-*`), all `rounded-button`.
+- **Contained**: fill from the colour token, label `text-on-accent` (white in light, navy in dark on pastel fills).
+- **Outlined / text**: border and label in the colour token, tinted `-weaker` hover.
+- **Disabled**: `bg-disabled` + `text-text-disabled` (≥ 5:1), no opacity fade. These classes are scoped `disabled:` / `aria-disabled:`, so colours passed through `className` cannot override them. Icons inside a button use `color="inherit"` so they follow the label. **Loading** keeps the colour, dimmed, with a spinner.
+- **Focus**: the shared `focus-ring` utility, same for all variants.
+- Use the `Button` atom for every action, including links styled as buttons (`<Button asChild><Link …/></Button>`), instead of hand-rolled class strings.
+
+### Focus
+
+Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkButton, NavLink, NavSelector, SwitchButton, the account menu. Buttons, links and nav items use the **`focus-ring`** utility (`tailwind.css`): keyboard-only (`:focus-visible`) 2 px `accent` ring with a 2 px offset; inside tight segmented controls add `focus-visible:ring-offset-1`. Text fields keep their own `focus:` ring so it also shows on click. Ring contrast: 4.93:1 light, 8.37:1 dark.
+
+`NavLink` is a single `<a>` styled through `Button asChild`: never nest a `<button>` inside a link.
+
+### Icon-only controls
+
+- Every icon-only button has an accessible name (`ariaLabel` on `IconAction`, `aria-label` on `Button`) and a hit area of at least 24×24 px (`IconAction` enforces `min-h-6 min-w-6`; WCAG 2.5.8).
+- The logo mark (`LogoSvg`) is decorative next to the "TALKUP" wordmark and named "TalkUp" when it stands alone (`label` prop).
+- Looping decoration uses `motion-safe:` so it stops under `prefers-reduced-motion`; carousels do not auto-advance then.
 
 ### Inputs and forms
 
-- Borders and focus: use **accent-colored focus** (e.g. ring or border + soft glow) consistent with `--color-accent`.
-- Labels: secondary text color, small/medium body scale.
-- Always label controls for accessibility (`htmlFor` / `id`).
+- Boundary `border-border-input`, focus ring `ring-accent`, disabled `bg-disabled text-text-disabled`, placeholder `text-text-weakest`.
+- Labels stay visible above fields (`label` prop of `InputMolecule` / `PasswordField`: `text-label-m text-text-weak`, 8 px above the field); placeholders hold **examples** (`you@example.com`, `e.g. camille_dev`), never the label. An optional field says so in its label ("Organization code (optional)"); a rule goes in a hint under the field (`hint` prop of `PasswordField`: `text-label-s text-text-weaker`, linked with `aria-describedby`), never in the placeholder, which gets cut off and disappears on typing. Reference: login and register (Figma A1/A2).
+- Errors use `text-error` (`#c8322a` light, `#f4a093` dark): field errors via `FieldErrors` in TanStack forms and the `FieldError` atom elsewhere (icon + `text-body-s`), the form-level server error as `text-label-m text-error` with `role="alert"`. No `text-red-*`: it ignores the theme and drops to 3.2:1 on the dark page.
+- Rhythm: 16 px between fields, 32 px before the primary button (`gap-4` + `mt-4` on the button).
+- An input with a leading icon (e.g. the CV job link): the input keeps its own border and focus ring and makes room with left padding; the icon is positioned over it, `aria-hidden`.
+- Always label controls (`htmlFor` / `id`).
+- Dates (reference: `molecules/date-field`, #280): a text field in the order of the app's language (`JJ/MM/AAAA`, `MM/DD/YYYY`, the format as placeholder and as the field's description), a calendar button inside it, and a calendar panel (`atoms/date-calendar`) on the WAI-ARIA date picker dialog pattern, except that the panel is not modal: no `aria-modal`, no focus trap, it closes when Tab leaves it, since it opens inside a menu or a modal already. The calendar button's name holds the current date ("Choose a date, currently …"). Only a whole day with a four-digit year between 1900 and 2100 is saved; errors under the field (`FieldError`). A complete but refused date (31/02) stays on screen with its error and is reported through `onValidityChange`: the form blocks its submit and focuses the field. A pasted ISO date (`2027-08-01`) is read as such. Panel `bg-background` + `border-border-strong`, no shadow; days 36 px, selected day `bg-accent text-on-accent`, today an accent outline, never a fill. Compact triggers (a pill, an icon button) open the same panel with the typed field above the calendar (`DatePickerPanel`). No native `<input type="date">`: it follows the browser's language, not TalkUp's.
+- Pick lists attached to a field (reference: `TimeComboBox`, #227) follow the WAI-ARIA combobox pattern: focus stays in the input, the active option is `aria-activedescendant`. Popup `bg-background` with a `border-border-strong` edge (no shadow, it would vanish in dark); options 36 px (`h-9`, `text-body-m text-text`), five visible; active option `surface-raised` + a 3 px accent bar on the left; chosen option semibold with a 16 px accent check, never a tint alone. Times are 24 h in every language, like the agenda.
+
+### Cards and panels
+
+- Light: white or `surface` with a `border` hairline, `rounded-card`.
+- Dark: cards inside a raised column are inset wells (`bg-surface-card` → `#111c31`) with a `border` hairline.
+- Exception, step cards on a grey track (roadmap path, Figma R1): `bg-surface-card` on `bg-surface-raised`, no hairline; the surface step separates them, like the board columns.
 
 ### Navigation and shell
 
-- Sidebars often use `--color-surface-sidebar` and border separation.
-- Sticky top bars: light background, bottom border; actions right-aligned where the app already does so.
+- Sidebar: `bg-surface-sidebar border-r border-border`; selected item `bg-surface-sidebar-active`; hover is subtle.
+- The selected nav icon switching to its filled variant is a Figma decision not implemented yet (backlog).
+- "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
+- Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
+
+### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
+
+- The simulation routes have no sidebar and no Tali: the briefing and the room take the whole window (`h-dvh`).
+- Briefing: three numbered cards (microphone, optional camera, how it goes) beside the recruiter card. The start button waits for the microphone.
+- Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `stage-danger`; "Leave" is labelled and alone on the right.
+- Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).
+- Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.
+- Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
+- `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.
+
+### Tali's panel (`organisms/chatbot/ChatWidget`)
+
+- From `lg` (1024 px), Tali is a third column of the shell, `27rem` (432 px) wide, that **pushes** the page instead of covering it. While it is open the nav folds into its rail (and gets its own state back on close, unless the user changed it meanwhile), and the page sits in a bordered window: `my-2`, `rounded-card` (12 px), `border-border`, on the `surface-sidebar` shell.
+- Below `lg` it slides over the page from the right, 432 px wide, full width on a phone.
+- Open, close and push animate together in 240 ms `ease-out`; none under reduced motion.
+- The header hides Tali with a double chevron (`caret-double-right`, "Hide Tali" / "Masquer Tali"), not a cross: the panel moves aside, the conversation stays.
+- No floating button and no overlay on desktop. Escape closes Tali only from inside it; focus goes to the field on open and back to "Ask Tali" on close. The conversation is kept between two openings.
+- Pistes and decision: `docs/design/pistes/tali-panneau/`.
+
+### Tali's composer (`organisms/tali/TaliComposer`, `TaliContextRow`, `TaliAddMenu`)
+
+- The field is a card: `rounded-card`, `p-3`, `border-border-input` on `background` (3:1 like any field), an accent ring while the field has focus. The textarea inside has no border of its own; a click anywhere in the card goes to it.
+- Two lines at rest, up to eight before it scrolls. Enter sends and Shift+Enter starts a new line; on a touch screen (`pointer: coarse`), Enter starts a new line and the button sends.
+- Send: `Button` `circled`, `accent`, 40 px on a phone and 32 px from `sm`, standard disabled colours while there is nothing to send. While Tali answers in the conversation on screen, it becomes Stop (`stop` icon, "Stop the answer"); in another conversation it stays disabled until the answer ends. The field stays enabled.
+- Welcome suggestions are whole questions, and a click sends one (`docs/design/pistes/tali-suggestion-envoie/`, piste A): 40 px rows, `border-border-strong` on `background`, the send button's `arrow-up` (16 px, `text-weaker`, `accent` on hover and focus) at their end, named "Send: …" / « Envoyer : … ». The suggestion goes alone with « Tali lit »: a draft and its files stay in the card for the user's own message. While sending waits (an answer being written, « Tali lit » past six) they are `aria-disabled`: text and arrow in `text-disabled` (6.2:1 light, 6.8:1 dark), no opacity fade, no hover, described by the reason; in another conversation, a 12 px line says Tali is finishing an answer there. Refused before Tali answers, the suggestion lands in the field if it is empty. After a click the focus goes to the field, or to the panel on a touch screen (`pointer: coarse`), where the field would open the keyboard over the answer.
+- « Tali lit » / "Tali reads": a labelled list above the card, of 28 px removable chips (32 px on a phone; `surface-raised`, `rounded-button`), one per element sent: what the page designates first ("Application · Qonto", "Simulation · Qonto", "Notes · Qonto", "My agenda", "All my notes", "This note"), then the documents added with « + », six elements at most (what one message sends; the count is the chips shown). Every chip removes its element ("Stop using…"); a page's chip removed comes back on another page. The welcome's suggestions about an application stay while a chip carries it (the application, its notes or its simulation), and turn generic otherwise. Hidden when Tali reads nothing; no "Add" chip at its end. The chips wrap; a name too long for the panel is cut with an ellipsis (full name in `title`), the remove button stays in view. Added documents stay for the next questions and go with a new conversation.
+- « + » ("Add a document"): a `text` `neutral` square button at the bottom left of the card, 32 px (40 px on a phone), `surface-raised` while its menu is open.
+- « Ajouter », the menu (`TaliAddMenu`): above the card, as wide as it (`inset-x-4`), 452 px high at most then it scrolls; `background`, `border-border-strong`, `rounded-card`, `shadow-lg`. Read from `GET /tali/context-sources` only when it opens, 20 rows a page. The CV under "Your profile", then one group per application, the nearest interview first, its heading in 12 px `text-weaker` (company in `text-weak`, then "interview Thu, Dec 17, 2:00 PM" when it is to come). Rows are `menuitemcheckbox`, 40 px (48 px on a phone): 18 px icon, the kind ("The whole application", "Offer", "Notes", "Simulation") and a 12 px meta line; a check in `text-link` once added.
+- The menu stays open while rows are toggled. Arrows, Home, End move; Enter or Space toggles; Escape closes it and gives the focus back to « + » (Escape in a filled filter empties it first); Tab closes it and goes to the field; a click outside closes it. From 8 rows a 36 px filter (44 px and 16 px text on a phone) sits on top; a letter typed on a row goes into it.
+- More than one page: "Show more" at the bottom loads the next page and focuses its first row. At six elements, "Tali reads 6 items at most…" on top (`surface-raised`) and the other rows dim to `text-disabled` (`aria-disabled`). On an application already in « Tali lit », its offer says "Already in the application" and cannot be added. A row the page already sends is checked and unchecks like any other (a simulation the page names by its application too), its chip going with it.
+- States: placeholder rows while loading; an error row with Retry; nothing at all, a title, a line and links to the CV analysis and the applications; the CV alone, a note saying where the applications will appear. "Upload a file" closes the menu, after a rule: the formats and the limit as its meta line ("PDF, PNG, JPG or WEBP, 10 MB at most"); at three files it dims like a full row.
+
+### Tali's files (`organisms/tali/TaliAttachmentTile`, lot 5)
+
+- Three ways in: "Upload a file" in « + », a file dropped anywhere on the panel, a file pasted in the field. Three files a message; more are left out with a note under the tiles.
+- Tiles at the top of the composer card, one per file: 52 px high (56 px on a phone), `rounded-button`, `border-border`; a 36 px icon box (PDF or image, a spinner while busy, a warning in error), the name (cut with an ellipsis) and a 12 px line: the upload with a 3 px `accent` progress bar, "Reading…", "Tali is describing the image…", then what was read ("PDF, 4 pages", "Image: only its text was read", "…, partly read") or why it was refused, in `text-error` with an `error` border. × through `IconAction` (28 px, 40 px on a phone). Send waits while a file is read; a file in error is not sent and does not block.
+- A sent question shows its files as tiles above its bubble, right-aligned, 220 px wide, on `surface-sidebar`, without ×.
+- « Tali lit » also lists the conversation's files (the 10 most recent): `accent-weaker` chips ringed in `accent`, no ×, not counted in the six, followed by one 12 px line, "Tali can read these files again if your question needs it."
+- The drop zone covers the panel while a file is dragged over it: `surface-sidebar` at 95 %, 8 px inside its edges, a 2 px dashed `accent` border (not `border-input` as a form's drop zone: it has to read over the whole conversation), the upload icon, "Drop your files here" and the limits.
+- Pistes and decision: `docs/design/pistes/tali-fenetre/`, `docs/design/pistes/tali-ajouter/` (« Ajouter » of piste A, status of piste B).
+
+### Tali's answers (`organisms/tali/TaliAssistantMessage`)
+
+- No bubble: the 24 px avatar beside the text, the user's question alone in a bubble. Before the first word, the avatar talks and "Tali is writing…" stands in.
+- While Tali reads with its tools, one 12 px `text-weaker` line says what it reads ("Reading the Qonto application…") in place of "Tali is writing…", or below the text already written; it changes at each read and goes when the next text arrives.
+- Once the answer has ended, one sentence above Copy names what Tali read with its tools: "Based on the Qonto application, your Qonto notes and your applications." (12 px `text-weaker`, a check icon; four reads named, then "and 2 others"), and one line per failed read, "Tali couldn't read the Alan application." (warning icon in `text-error`). Built from the noun forms under `chat.tools.*` (`services/tali/labels.ts` maps the server's keys; an unknown key reads "your documents"), joined by i18next's `list` formatter, and rebuilt from the `tool` messages after a reload. The chips added by hand are not named: they stay in « Tali lit ».
+- Markdown, rendered by `utils/taliMarkdown.ts` and sanitised with DOMPurify (closed tag list, `href` only): headings drop to `h3`/`h4`, only app paths stay links (routed in place), an external link becomes its label and domain. Styles in `styles/tali-answer.css`, from the tokens.
+- While it streams, finished paragraphs are rendered and the one being written stays plain text, so half a list or a link never flashes.
+- Below an ended answer: Copy and Try again (28 px `text` icon buttons, Try again on the last answer only), then the time. "Answer stopped." in `text-weaker` after Stop; an error in `text-error`.
+- The conversation stays pinned to its bottom while it was there, as an answer streams and as the field grows; scrolled up, it stays put.
+
+### Tali's conversations (`organisms/tali/TaliResume`, `TaliConversationList`)
+
+- The welcome offers « Reprendre une conversation » / "Continue a conversation": the three most recent, as rows (not buttons like the suggestions), and "All history". No section without a conversation.
+- "New conversation" (`compose` icon) in the header, except on the welcome. The history replaces the conversation in the panel, with a way back in its header.
+- History: groups Today / Yesterday / Previous 7 days / Previous 30 days (nothing is kept longer), the open conversation in `accent-weaker`, titles on two lines, then the time (with the weekday or the date past yesterday).
+- Delete in each row, shown on hover or focus with a pointer and always on touch; confirmation inside the row (Cancel focused, Escape cancels). Clear history at the bottom, with how long Tali keeps a conversation. A conversation Tali is answering in shows "Tali is answering…" and Stop, and cannot be deleted until the answer ends.
+- Pistes and decision: `docs/design/pistes/tali-historique/`.
+
+### Tali's avatar (`atoms/tali-avatar`)
+
+- Three sizes, each drawn on its own: 56 (welcome), 32 (panel header), 24 (beside a message, "Ask Tali"). No other size; the cheeks are dropped at 24.
+- `accent` tile, `on-accent` face: it follows the theme and the organization view through the tokens, never a hex.
+- Decorative (`aria-hidden`): the text around it names Tali. Its name is `TALI_NAME`, not a locale key.
+- At most one avatar per screen moves on its own (`idle`); the others only react to a state change. Under reduced motion it changes face without moving.
+- Pistes and decision: `docs/design/pistes/tali-avatar-accueil/`.
 
 ### Atomic design
 
@@ -142,76 +279,75 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 
 ## 5. Layout and spacing
 
-- **Base unit**: 4px / 8px mental grid (Tailwind spacing scale is the practical reference).
-- **Density**: Interview and calendar views may be denser; marketing-style “huge vertical gaps” are not the default.
-- **Max width**: Centered content where it matches existing routes; dashboards are often full-width with internal max-width for readability.
+- **Base unit**: 4 px / 8 px grid (Tailwind spacing scale).
+- **Forms**: 16 px between fields, 32 px before the primary CTA.
+- **Dense lists / tables**: 40 px rows.
+- More air above page titles than between sections.
+- **Max width**: centred content where it matches existing routes; dashboards are full-width with an internal max-width for readability.
 
 ---
 
 ## 6. Depth and elevation
 
-TalkUp does **not** rely on a multi-layer, warm-tinted shadow language. Prefer:
-
-- **Flat** surfaces with borders.
-- **Optional** light shadow for modals / dropdowns only where already used in the codebase.
-
-Focus rings should meet accessibility contrast; use accent or browser defaults wired through Tailwind focus utilities.
+- **Light**: flat surfaces with borders; a light shadow only on menus, modals and dropdowns.
+- **Dark**: elevation by lightness steps (section 1); shadows do not read on navy.
+- **No offset shadows.** The landing glow / halo treatment (Figma L1/L2) is a proposal, see the backlog.
 
 ---
 
-## 7. Do’s and don’ts
+## 7. Do's and don'ts
 
 ### Do
 
-- Use **`tailwind.css` tokens** for colors, fonts, and semantic states (including dark mode).
-- Use **Saira + Inter** via the provided utilities.
-- Keep **accent blue** (`#2b70c9` light) as the default interactive color unless the screen is explicitly user-themed.
-- Test **dark mode** when adding persistent UI.
+- Use `tailwind.css` tokens for colours, fonts, radii and states, in both themes.
+- Measure contrast for any new text/background pair (≥ 4.5:1 text, ≥ 3:1 input boundaries and focus rings).
+- Use `text-on-accent` on coloured fills and `text-on-media` over media.
+- Check light, dark **and** organization view for persistent UI.
 
-### Don’t
+### Don't
 
-- Don’t replace the palette with **achromatic warm stone** or black-only CTAs from third-party reference docs.
-- Don’t add **Waldenburg / Geist** or other fonts not in the project without a deliberate design decision and `index.html` update.
-- Don’t hardcode hex colors when a **CSS variable or Tailwind semantic class** exists.
-- Don’t ship UI that only works in light mode.
+- Don't hardcode hex where a token exists, or use the raw Tailwind palette (`gray-400`, …).
+- Don't use `text-white` as "white on a fill" (it flips in dark).
+- Don't fade disabled controls with `opacity-50`: use the disabled tokens.
+- Don't use green for anything but success, or accent for non-interactive labels.
+- Don't add fonts other than Saira and Inter, or load them from CSS.
+- Don't use pill buttons or one-off radii.
 
 ---
 
 ## 8. Responsive behavior
 
-Follow patterns already used in the app (TanStack Router layouts, existing breakpoints in components). Typical expectations:
-
-- **Mobile**: stack sidebars / filters; preserve touch-friendly targets (min ~44px where possible).
-- **Desktop**: multi-column dashboards, calendar grids, split editors.
-
-There is no single “hamburger at 1024px” rule in this doc — match each route’s existing layout.
+Follow patterns already used in the app (TanStack Router layouts, existing breakpoints). Touch targets ≥ 44 px where possible. The mobile bottom nav and status tabs (Figma M1/M2) are not implemented yet (backlog).
 
 ---
 
-## 9. Agent prompt guide (TalkUp-aligned)
+## 9. Agent prompt guide
 
 ### Quick token reference
 
-- Page: `var(--color-background)`; soft sections: `var(--color-surface)`.
-- Text: `var(--color-text)` primary, `var(--color-text-weaker)` secondary.
-- Actions: `var(--color-accent)`; borders: `var(--color-border)`.
-- Headings: Saira; body: Inter; sizes from `text-h*` / `text-body-*`.
+- Page `bg-background`; soft section `bg-surface`; column `bg-surface-raised`; card in a column `bg-surface-card`.
+- Text `text-text`, secondary `text-text-weaker`, quiet `text-text-weakest`.
+- Action `bg-accent text-on-accent`; link `text-text-link`; accent text on a tint `text-accent-hover`.
+- Border `border-border`; input `border-border-input`.
+- Headings `text-h*` (Saira); body `text-body-*` (Inter); buttons `text-button-*` (Saira).
+- Radius `rounded-button` / `rounded-card`.
 
 ### Example prompts
 
-- _“Build a settings card: background `var(--color-surface-raised)`, 10px radius, border `var(--color-border)`. Section title Saira 13px semibold, body Inter 13px `var(--color-text-weaker)`. Primary button filled `var(--color-accent)` white text.”_
-- _“Create a form row: label Inter 12px `var(--color-text-idle)`, input border `var(--color-border)`, focus ring using `var(--color-accent)` at ~22% opacity.”_
-- _“Hero for TalkUp: headline Saira `text-h1`, subcopy Inter `text-body-l`, CTA primary accent — cool white/lavender surfaces, not warm beige.”_
+- _"Settings card: `bg-surface border border-border rounded-card`. Title `text-h5 text-text`, body `text-body-m text-text-weaker`. Primary `Button` (contained, accent)."_
+- _"Form row: label `text-label-m text-text-idle`, use `BaseInput` (`border-border-input`, `focus:ring-2 ring-accent`), 16 px between rows, 32 px before the submit button."_
+- _"Kanban column: `bg-surface-raised rounded-card p-3`; cards `bg-surface-card border border-border rounded-card`; status dot `bg-success` (pastel in dark)."_
 
 ### Iteration checklist
 
-1. Check `tailwind.css` for the latest variable values.
-2. Use semantic tokens, not one-off hex, unless user-specific accent.
-3. Verify **dark** class behavior for new surfaces and borders.
-4. Reuse **atoms/molecules/organisms** before inventing new folders.
+1. Read `tailwind.css` for current values; check `docs/design/figma-backlog.md` if the screen has a Figma decision pending.
+2. Semantic tokens only.
+3. Verify light, dark and org view; measure contrast.
+4. Keyboard-tab through new controls: focus ring visible.
+5. Reuse atoms/molecules/organisms.
 
 ---
 
 ## 10. Relation to external inspiration
 
-Earlier drafts referenced **ElevenLabs**-style marketing aesthetics (warm stone, Waldenburg, extreme pill buttons, layered shadows). **That is not the TalkUp baseline.** You may still borrow _ideas_ (clarity, whitespace, strong hierarchy) as long as **colors, fonts, and tokens** stay consistent with this file and `src/styles/tailwind.css`.
+Earlier drafts referenced ElevenLabs-style marketing aesthetics (warm stone, Waldenburg, extreme pill buttons, layered shadows). **That is not the TalkUp baseline.** Borrow ideas (clarity, whitespace, hierarchy) only as long as colours, fonts and tokens stay consistent with this file and `src/styles/tailwind.css`.

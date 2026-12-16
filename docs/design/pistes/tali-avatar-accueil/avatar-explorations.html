@@ -1,0 +1,1449 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Avatar Tali : trois directions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Saira:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START */
+      /* ── Tokens (valeurs de web/src/styles/tailwind.css) ── */
+      :root,
+      .t-light {
+        color-scheme: light;
+        --color-accent: #2b70c9;
+        --color-on-accent: #ffffff;
+        --color-surface: #f8f9ff;
+        --color-surface-card: #ffffff;
+        --color-surface-raised: #ecedf6;
+        --color-border: #d9dbeb;
+        --color-text: #24242d;
+        --color-text-weak: #383850;
+        --color-text-weaker: #5f5f77;
+        /* Proposition de nouveau jeton : le rose des joues relevé sur le Figma. */
+        --color-tali-blush: #fcbcbc;
+        /* Compensation optique : un trait sombre sur fond clair paraît plus maigre. */
+        --tali-ink-gain: 0;
+      }
+      html.dark,
+      .t-dark {
+        color-scheme: dark;
+        --color-accent: #8fb8f4;
+        --color-on-accent: #111c31;
+        --color-surface: #111c31;
+        --color-surface-card: #16223a;
+        --color-surface-raised: #1f2e4d;
+        --color-border: #2f3f63;
+        --color-text: #e8e8e8;
+        --color-text-weak: #c8d0e0;
+        --color-text-weaker: #b4bdd0;
+        --color-tali-blush: #d9507c;
+        --tali-ink-gain: 0.2;
+      }
+      html[data-view="organization"],
+      html[data-view="organization"] .t-light {
+        --color-accent: #0f6b4c;
+        /* Le rose vire au gris sur du vert : en vue organisation la joue dérive de on-accent. */
+        --color-tali-blush: var(--color-on-accent);
+      }
+      html[data-view="organization"].dark,
+      html[data-view="organization"] .t-dark {
+        --color-accent: #2fc48f;
+        --color-tali-blush: var(--color-on-accent);
+      }
+      /* TOKENS:END */
+
+      /* ── Avatar ── */
+      .tali {
+        display: block;
+        flex: none;
+        overflow: visible;
+      }
+      .tali .body {
+        fill: var(--color-accent);
+      }
+      .tali .ink {
+        fill: var(--color-on-accent);
+        stroke: var(--color-on-accent);
+        stroke-width: var(--tali-ink-gain, 0);
+        stroke-linejoin: round;
+      }
+      .tali .blush {
+        fill: var(--color-tali-blush);
+      }
+      .tali[data-dir="c"] .blush {
+        fill: var(--color-on-accent);
+      }
+
+      /* ── Page ── */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--color-surface);
+        color: var(--color-text);
+        font: 400 15px/1.55 Inter, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Saira, Inter, sans-serif;
+        font-weight: 700;
+        line-height: 1.2;
+        margin: 0;
+      }
+      h1 {
+        font-size: 30px;
+      }
+      h2 {
+        font-size: 22px;
+      }
+      h3 {
+        font-size: 15px;
+        font-family: Inter, sans-serif;
+        font-weight: 600;
+      }
+      p {
+        margin: 0;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 24px 96px;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 32px;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .top p {
+        max-width: 62ch;
+        color: var(--color-text-weak);
+        margin-top: 8px;
+      }
+      .switches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        font: 500 14px/1 Inter, sans-serif;
+        color: var(--color-text);
+        background: var(--color-surface-card);
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        min-height: 34px;
+        padding: 0 12px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--color-surface-raised);
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      button[aria-pressed="true"] {
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .card {
+        background: var(--color-surface-card);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+
+      /* Comparaison d’ouverture */
+      .compare {
+        margin-top: 32px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+      }
+      .compare figure {
+        margin: 0;
+        padding: 24px 16px 20px;
+        display: grid;
+        justify-items: center;
+        gap: 12px;
+        text-align: center;
+      }
+      .compare figure + figure {
+        border-left: 1px solid var(--color-border);
+      }
+      .compare figcaption strong {
+        display: block;
+        font-weight: 600;
+      }
+      .compare figcaption span {
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      .figma-crop {
+        width: 112px;
+        height: 112px;
+        background: url("ref-figma-b.png") -35.7px -318.9px / 635.8px auto no-repeat;
+      }
+      .figma-mat {
+        background: var(--color-surface);
+        border-radius: 8px;
+        padding: 8px;
+        margin: -8px;
+      }
+      .measures {
+        margin-top: 24px;
+        padding: 20px 24px;
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 8px 32px;
+      }
+      .measures ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--color-text-weak);
+        columns: 2;
+        column-gap: 40px;
+      }
+      .measures li {
+        break-inside: avoid;
+        margin-bottom: 4px;
+      }
+
+      /* Direction */
+      .dir {
+        margin-top: 72px;
+      }
+      .dir > header p {
+        max-width: 72ch;
+        margin-top: 8px;
+        color: var(--color-text-weak);
+      }
+      .stage {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: 300px 1fr;
+      }
+      .loupe {
+        padding: 28px 24px 20px;
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 14px;
+        border-right: 1px solid var(--color-border);
+      }
+      .loupe small,
+      .hint {
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      .state {
+        font: 600 15px Inter, sans-serif;
+        min-height: 22px;
+      }
+      .situ {
+        padding: 24px;
+        display: grid;
+        gap: 20px;
+        align-content: start;
+      }
+      .ctx {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 16px;
+        align-items: center;
+      }
+      .ctx > span {
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      .ctx-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 56px;
+      }
+      .ctx-row.msg {
+        align-items: flex-start;
+        gap: 8px;
+        min-height: 68px;
+      }
+      .ctx-row .title {
+        font: 600 16px Saira, sans-serif;
+      }
+      .ctx-row .hello {
+        font: 700 20px Saira, sans-serif;
+      }
+      .bubble {
+        padding-top: 2px;
+        max-width: 46ch;
+        color: var(--color-text);
+        min-height: 3.1em;
+      }
+      .bubble .rest {
+        visibility: hidden;
+      }
+      .controls {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 14px 24px;
+        border-top: 1px solid var(--color-border);
+      }
+      .controls label {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        margin-left: auto;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls .sep {
+        width: 1px;
+        height: 22px;
+        background: var(--color-border);
+        margin: 0 4px;
+      }
+
+      /* Planches */
+      .sheets {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .sheet {
+        background: var(--color-surface-card);
+        color: var(--color-text);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+        padding: 16px 20px 20px;
+      }
+      .sheet table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .sheet th {
+        font: 500 13px Inter, sans-serif;
+        color: var(--color-text-weaker);
+        text-align: left;
+        padding: 0 0 10px;
+      }
+      .sheet tbody th {
+        padding: 0;
+        width: 64px;
+        font-variant-numeric: tabular-nums;
+      }
+      .sheet td {
+        padding: 8px 0;
+        height: 72px;
+        vertical-align: middle;
+      }
+
+      /* Légendes */
+      .notes {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px 32px;
+      }
+      .notes p + p {
+        margin-top: 10px;
+      }
+      .notes p {
+        color: var(--color-text-weak);
+      }
+      .notes b {
+        color: var(--color-text);
+        font-weight: 600;
+      }
+      table.spec {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      table.spec th,
+      table.spec td {
+        text-align: left;
+        padding: 6px 12px 6px 0;
+        border-bottom: 1px solid var(--color-border);
+        vertical-align: top;
+      }
+      table.spec th {
+        font-weight: 500;
+        color: var(--color-text-weaker);
+      }
+      table.spec + table.spec {
+        margin-top: 16px;
+      }
+      code {
+        font: 500 12.5px ui-monospace, Consolas, monospace;
+      }
+      @media (max-width: 900px) {
+        .compare {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .stage,
+        .sheets,
+        .notes,
+        .measures,
+        .ctx {
+          grid-template-columns: 1fr;
+        }
+        .loupe {
+          border-right: 0;
+          border-bottom: 1px solid var(--color-border);
+        }
+        .measures ul {
+          columns: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top">
+        <div>
+          <h1>Avatar Tali : trois directions</h1>
+          <p>
+            Le premier dessin (rectangle arrondi, yeux en points, fondu entre quatre images) a été jugé pauvre. Ici le
+            visage est un petit rig : chaque trait est un ruban paramétré qui se déforme d’un état à l’autre, et chaque
+            taille a son propre dessin. Les couleurs viennent des jetons, changez de thème et de vue pour le vérifier.
+          </p>
+        </div>
+        <div class="switches" role="group" aria-label="Affichage">
+          <button type="button" id="sw-theme" aria-pressed="false">Thème sombre</button>
+          <button type="button" id="sw-org" aria-pressed="false">Vue organisation</button>
+          <button type="button" id="sw-rm" aria-pressed="false">Mouvement réduit</button>
+        </div>
+      </div>
+
+      <section class="compare card" aria-label="Comparaison au sourire, 56 px agrandi deux fois">
+        <figure>
+          <div class="figma-mat t-light"><div class="figma-crop" role="img" aria-label="Avatar du Figma"></div></div>
+          <figcaption><strong>Figma</strong><span>ref-figma-b.png</span></figcaption>
+        </figure>
+        <figure>
+          <svg width="112" height="112" viewBox="0 0 64 64" role="img" aria-label="Premier dessin">
+            <rect width="64" height="64" rx="15" fill="var(--color-accent)" />
+            <g fill="none" stroke="var(--color-on-accent)" stroke-width="4.5" stroke-linecap="round">
+              <path d="M18 29 Q23 22 28 29" />
+              <path d="M36 29 Q41 22 46 29" />
+              <path d="M20 38 Q32 49 44 38" />
+            </g>
+          </svg>
+          <figcaption><strong>Premier dessin</strong><span>à dépasser</span></figcaption>
+        </figure>
+        <figure>
+          <span data-static="a:56:sourire:2"></span>
+          <figcaption><strong>A. Trait</strong><span>le Figma, redessiné par taille</span></figcaption>
+        </figure>
+        <figure>
+          <span data-static="b:56:repos:2"></span>
+          <figcaption><strong>B. Galet</strong><span>formes pleines, corps élastique</span></figcaption>
+        </figure>
+        <figure>
+          <span data-static="c:56:sourire:2"></span>
+          <figcaption><strong>C. Regard</strong><span>le visage s’oriente</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="measures card">
+        <h3>Mesures prises sur le Figma</h3>
+        <ul>
+          <li>Contour : pas de bord droit. Rayon 32 % avec lissage 60 %, soit une superellipse d’exposant 3,5.</li>
+          <li>Trait : environ 1,7 px pour un avatar de 56 px, extrémités rondes.</li>
+          <li>Yeux : deux arcs de 9,4 px de large, centrés à ± 9 px de l’axe, sommet à 43 % de la hauteur.</li>
+          <li>Sourire : 33 px de large, 7,5 px de creux, plus large que les yeux.</li>
+          <li>Joues : disques de 7 px, rose à 30 % d’opacité, posés sur les extrémités du sourire.</li>
+          <li>Visage placé bas : son centre est à 60 % de la hauteur, le front reste vide.</li>
+        </ul>
+      </section>
+
+      <div id="dirs"></div>
+    </div>
+
+    <script>
+      (() => {
+        "use strict";
+        const NS = "http://www.w3.org/2000/svg";
+        const fx = (n) => (Math.round(n * 100) / 100).toString();
+        const rad = (d) => (d * Math.PI) / 180;
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const mq = matchMedia("(prefers-reduced-motion: reduce)");
+        let forceRM = false;
+        const RM = () => forceRM || mq.matches;
+
+        /* ───────── Corps ───────── */
+        // Rectangle arrondi lissé façon Figma (algorithme de figma-squircle, MIT).
+        function figmaSquircle(S, R, xi) {
+          const budget = S / 2;
+          const sm = Math.min(xi, budget / R - 1);
+          const p = Math.min((1 + sm) * R, budget);
+          const arcMeasure = 90 * (1 - sm);
+          const l = Math.sin(rad(arcMeasure / 2)) * R * Math.SQRT2;
+          const p3p4 = R * Math.tan(rad((90 - arcMeasure) / 4));
+          const beta = 45 * sm;
+          const c = p3p4 * Math.cos(rad(beta));
+          const d = c * Math.tan(rad(beta));
+          const b = (p - l - c - d) / 3;
+          const a = 2 * b;
+          const f = fx;
+          return [
+            `M${f(S - p)} 0`,
+            `c${f(a)} 0 ${f(a + b)} 0 ${f(a + b + c)} ${f(d)}`,
+            `a${R} ${R} 0 0 1 ${f(l)} ${f(l)}`,
+            `c${f(d)} ${f(c)} ${f(d)} ${f(b + c)} ${f(d)} ${f(a + b + c)}`,
+            `L${S} ${f(S - p)}`,
+            `c0 ${f(a)} 0 ${f(a + b)} ${f(-d)} ${f(a + b + c)}`,
+            `a${R} ${R} 0 0 1 ${f(-l)} ${f(l)}`,
+            `c${f(-c)} ${f(d)} ${f(-(b + c))} ${f(d)} ${f(-(a + b + c))} ${f(d)}`,
+            `L${f(p)} ${S}`,
+            `c${f(-a)} 0 ${f(-(a + b))} 0 ${f(-(a + b + c))} ${f(-d)}`,
+            `a${R} ${R} 0 0 1 ${f(-l)} ${f(-l)}`,
+            `c${f(-d)} ${f(-c)} ${f(-d)} ${f(-(b + c))} ${f(-d)} ${f(-(a + b + c))}`,
+            `L0 ${f(p)}`,
+            `c0 ${f(-a)} 0 ${f(-(a + b))} ${f(d)} ${f(-(a + b + c))}`,
+            `a${R} ${R} 0 0 1 ${f(l)} ${f(-l)}`,
+            `c${f(c)} ${f(-d)} ${f(b + c)} ${f(-d)} ${f(a + b + c)} ${f(-d)}`,
+            "Z",
+          ].join("");
+        }
+        // Superellipse de Lamé |x|^n + |y|^n = 1.
+        function lame(S, n, steps = 180) {
+          const a = S / 2;
+          let d = "";
+          for (let i = 0; i < steps; i++) {
+            const t = (2 * Math.PI * i) / steps;
+            const c = Math.cos(t);
+            const s = Math.sin(t);
+            const x = a + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
+            const y = a + a * Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
+            d += (i ? "L" : "M") + fx(x) + " " + fx(y);
+          }
+          return d + "Z";
+        }
+
+        /* ───────── Ruban : une courbe quadratique épaissie ─────────
+           x0,y0 → (cx,cy) → x1,y1 : ligne médiane. w0 : épaisseur aux extrémités (bouts ronds),
+           w1 : épaisseur au milieu, pw : forme du renflement (sin^pw, pente nulle aux bouts),
+           bias : part du renflement envoyée vers le bas (0,9 = la mâchoire descend, la lèvre du haut tient),
+           sy : étirement vertical (œil ouvert ovale). */
+        function ribbonPath(o) {
+          const N = 22;
+          const CAP = 7;
+          const top = [];
+          const bot = [];
+          const tan = (t) => {
+            let dx = 2 * ((1 - t) * (o.cx - o.x0) + t * (o.x1 - o.cx));
+            let dy = 2 * ((1 - t) * (o.cy - o.y0) + t * (o.y1 - o.cy));
+            let len = Math.hypot(dx, dy);
+            if (len < 1e-3) {
+              dx = o.x1 - o.x0;
+              dy = o.y1 - o.y0;
+              len = Math.hypot(dx, dy);
+            }
+            if (len < 1e-4) return [1, 0];
+            return [dx / len, dy / len];
+          };
+          for (let i = 0; i <= N; i++) {
+            const t = i / N;
+            const m = 1 - t;
+            const x = m * m * o.x0 + 2 * m * t * o.cx + t * t * o.x1;
+            const y = m * m * o.y0 + 2 * m * t * o.cy + t * t * o.y1;
+            const [tx, ty] = tan(t);
+            const nx = ty;
+            const ny = -tx;
+            const extra = (o.w1 - o.w0) * Math.pow(Math.sin(Math.PI * t), o.pw);
+            const hu = o.w0 / 2 + (extra * (1 - o.bias)) / 2;
+            const hd = o.w0 / 2 + (extra * (1 + o.bias)) / 2;
+            top.push([x + nx * hu, y + ny * hu]);
+            bot.push([x - nx * hd, y - ny * hd]);
+          }
+          const r = o.w0 / 2;
+          const pts = [];
+          const [ax, ay] = tan(0);
+          for (let k = 0; k <= CAP; k++) {
+            const ph = -Math.PI / 2 + (Math.PI * k) / CAP;
+            pts.push([o.x0 + r * (-ax * Math.cos(ph) + ay * Math.sin(ph)), o.y0 + r * (-ay * Math.cos(ph) - ax * Math.sin(ph))]);
+          }
+          for (let i = 1; i < N; i++) pts.push(top[i]);
+          const [bx, by] = tan(1);
+          for (let k = 0; k <= CAP; k++) {
+            const ph = Math.PI / 2 - (Math.PI * k) / CAP;
+            pts.push([o.x1 + r * (bx * Math.cos(ph) + by * Math.sin(ph)), o.y1 + r * (by * Math.cos(ph) - bx * Math.sin(ph))]);
+          }
+          for (let i = N - 1; i > 0; i--) pts.push(bot[i]);
+          const py = (o.y0 + o.y1) / 2;
+          let d = "";
+          for (let i = 0; i < pts.length; i++) d += (i ? "L" : "M") + fx(pts[i][0]) + " " + fx(py + (pts[i][1] - py) * o.sy);
+          return d + "Z";
+        }
+        const dot = (cx, y, D, sy, pw) => ({ x0: cx - 0.01, y0: y, cx, cy: y, x1: cx + 0.01, y1: y, w0: D, w1: D, pw, sy, bias: 0 });
+        const arc = (cx, hw, pk, end, w0, w1, pw) => ({ x0: cx - hw, y0: end, cx, cy: 2 * pk - end, x1: cx + hw, y1: end, w0, w1, pw, sy: 1, bias: 0 });
+        const smile = (C, hw, end, bot, w0, w1, bias, pw) => ({ x0: C - hw, y0: end, cx: C, cy: 2 * bot - end, x1: C + hw, y1: end, w0, w1, pw, sy: 1, bias });
+        const flat = (groups) => {
+          const out = {};
+          for (const g in groups) for (const k in groups[g]) out[g + "." + k] = groups[g][k];
+          return out;
+        };
+        const REST = { f: { tx: 0, ty: 0, rot: 0 }, b: { sx: 1, sy: 1, ty: 0, rot: 0 }, g: { x: 0, y: 0 } };
+        const mix = (A, B, t) => {
+          const o = {};
+          for (const k in A) o[k] = lerp(A[k], B[k], t);
+          return o;
+        };
+
+        /* ───────── Maîtres optiques : un dessin par taille, en pixels réels ─────────
+           sw trait · eDX demi-écart des yeux · eY/eD/eSy œil ouvert · aHW/aPk/aEnd arc (demi-largeur, sommet, extrémités)
+           sHW/sEnd/sBot grand sourire · rHW/rEnd/rBot sourire de repos · bDX/bY/bR/bO joue */
+        const MASTERS = {
+          a: {
+            56: { S: 56, sw: 2, eDX: 9, eY: 26, eD: 4.4, eSy: 1.18, aHW: 3.9, aPk: 24.2, aEnd: 27.3, sHW: 15.4, sEnd: 35.5, sBot: 43, rHW: 11.4, rEnd: 37, rBot: 40.6, bDX: 14.4, bY: 32.3, bR: 3.5, bO: 0.3 },
+            32: { S: 32, sw: 1.75, eDX: 5.4, eY: 15, eD: 2.9, eSy: 1.15, aHW: 2.5, aPk: 13.6, aEnd: 15.8, sHW: 9, sEnd: 20.2, sBot: 24.6, rHW: 6.7, rEnd: 21.1, rBot: 23.3, bDX: 8.5, bY: 18.4, bR: 2.1, bO: 0.32 },
+            24: { S: 24, sw: 1.5, eDX: 4.2, eY: 11.3, eD: 2.4, eSy: 1.12, aHW: 2.1, aPk: 10.1, aEnd: 12, sHW: 6.9, sEnd: 15.2, sBot: 18.6, rHW: 5.1, rEnd: 15.9, rBot: 17.7, bDX: 6.5, bY: 13.9, bR: 1.6, bO: 0.34 },
+          },
+          b: {
+            56: { S: 56, w0: 1.3, eW: 3.3, mW: 3.6, eDX: 9, eY: 25.8, eD: 4.8, eSy: 1.2, aHW: 4.3, aPk: 23.8, aEnd: 27.6, sHW: 14.2, sEnd: 35.2, sBot: 42.2, bDX: 14.6, bY: 32.6, bRx: 4.3, bRy: 3, bO: 0.34 },
+            32: { S: 32, w0: 1.2, eW: 2.3, mW: 2.5, eDX: 5.4, eY: 14.9, eD: 3.1, eSy: 1.16, aHW: 2.7, aPk: 13.5, aEnd: 15.9, sHW: 8.6, sEnd: 20.2, sBot: 24.4, bDX: 8.6, bY: 18.6, bRx: 2.6, bRy: 1.9, bO: 0.36 },
+            24: { S: 24, w0: 1.2, eW: 1.8, mW: 1.9, eDX: 4.2, eY: 11.2, eD: 2.5, eSy: 1.12, aHW: 2.2, aPk: 10, aEnd: 12, sHW: 6.6, sEnd: 15.2, sBot: 18.4, bDX: 6.6, bY: 14, bRx: 1.9, bRy: 1.5, bO: 0.36 },
+          },
+          c: {
+            56: { S: 56, sw: 2.75, eDX: 8.6, eY: 25.6, eD: 5.2, eSy: 1.12, aHW: 4, aPk: 23.6, aEnd: 27.2, sHW: 12.6, sEnd: 35.4, sBot: 41.8, rHW: 6.2, rEnd: 36.4, rBot: 39.4, bDX: 14.2, bY: 32, bR: 3.3, bO: 0.24 },
+            32: { S: 32, sw: 2, eDX: 5.1, eY: 14.8, eD: 3.3, eSy: 1.1, aHW: 2.5, aPk: 13.4, aEnd: 15.7, sHW: 7.4, sEnd: 20.4, sBot: 24.2, rHW: 3.8, rEnd: 21, rBot: 22.9, bDX: 8.4, bY: 18.4, bR: 2, bO: 0.24 },
+            24: { S: 24, sw: 1.75, eDX: 4, eY: 11.1, eD: 2.7, eSy: 1.08, aHW: 2, aPk: 10, aEnd: 11.9, sHW: 5.6, sEnd: 15.4, sBot: 18.3, rHW: 3, rEnd: 15.8, rBot: 17.3, bDX: 6.4, bY: 13.8, bR: 1.5, bO: 0 },
+          },
+        };
+        const BODY = {
+          a: (S) => figmaSquircle(S, +(S * 0.32).toFixed(2), 0.6),
+          b: (S) => lame(S, 3),
+          c: (S) => lame(S, 4.6),
+        };
+
+        // Formes de bouche pour la parole, dérivées du maître. w = trait de la bouche fermée.
+        function visemes(M, w, pw) {
+          const C = M.S / 2;
+          const k = M.S / 56;
+          const y = (M.rEnd !== undefined ? M.rEnd : M.sEnd + 1.2 * k) - 0.2 * k;
+          // Bouches ouvertes : la lèvre du haut suit la ligne médiane, le renflement part vers le bas (bias 0,9).
+          const v = (hw, dy, depth, open) => smile(C, hw * k, y + dy * k, y + (dy + depth) * k, w, w + open * k, 0.9, pw);
+          // Bouches rondes : une pastille, comme l’œil ouvert.
+          const o = (hw, dy, d, sy) => ({ x0: C - hw * k, y0: y + dy * k, cx: C, cy: y + dy * k, x1: C + hw * k, y1: y + dy * k, w0: d * k, w1: d * k, pw, sy, bias: 0.9 });
+          return {
+            A: v(6.6, 0, 0.9, 7.2),
+            E: v(9.4, -0.2, 1.6, 4.2),
+            O: o(1.3, 3, 6, 1.12),
+            U: o(0.7, 2.6, 4.4, 1.1),
+            M: v(6.2, 0.9, 1.3, 0),
+            S: v(7.8, 0.2, 2.2, 1.7),
+          };
+        }
+
+        function posesLine(M, withGaze) {
+          const C = M.S / 2;
+          const k = M.S / 56;
+          const sw = M.sw;
+          const eDot = (s, grow = 1, dy = 0) => dot(C + s * M.eDX, M.eY + dy, M.eD * grow, M.eSy, 2);
+          const eArc = (s, dy = 0) => arc(C + s * M.eDX, M.aHW, M.aPk + dy, M.aEnd + dy, sw, sw, 2);
+          const bl = (s, up, sc, o) => ({ x: C + s * M.bDX, y: M.bY + up * k, rx: M.bR * sc, ry: M.bR * sc, o: M.bO * o });
+          const soft = smile(C, M.rHW, M.rEnd, M.rBot, sw, sw, 0.9, 1);
+          const wide = smile(C, M.sHW, M.sEnd, M.sBot, sw, sw, 0.9, 1);
+          const V = visemes(M, sw, 0.8);
+          const repos = flat({ eL: eDot(-1), eR: eDot(1), m: soft, bL: bl(-1, 0.9, 0.86, 0.7), bR: bl(1, 0.9, 0.86, 0.7), ...REST });
+          const sourire = flat({ eL: eArc(-1), eR: eArc(1), m: wide, bL: bl(-1, 0, 1, 1), bR: bl(1, 0, 1, 1), ...REST });
+          const clin = flat({
+            eL: eDot(-1, 1.06, -0.3 * k),
+            eR: eArc(1, 0.5 * k),
+            m: { x0: C - M.sHW * 0.78, y0: M.sEnd + 1.1 * k, cx: C + 2 * k, cy: 2 * M.sBot - M.sEnd - 1.2 * k, x1: C + M.sHW * 0.97, y1: M.sEnd - 1 * k, w0: sw, w1: sw, pw: 1, sy: 1, bias: 0.9 },
+            bL: bl(-1, 0.7, 0.9, 0.75),
+            bR: bl(1, -0.9, 1.12, 1.1),
+            f: { tx: 0, ty: 0, rot: 5 },
+            b: REST.b,
+            g: withGaze ? { x: 0.8 * k, y: 0 } : REST.g,
+          });
+          const m08 = mix(V.M, V.A, 0.8);
+          return {
+            repos,
+            sourire,
+            clin,
+            parle: repos,
+            parleStill: { ...repos, ...flat({ m: m08 }) },
+            wide: flat({ eL: eDot(-1, 1.1), eR: eDot(1, 1.1) }),
+            blink: flat({
+              eL: { x0: C - M.eDX - M.eD * 0.62, y0: M.eY + M.eD * 0.1, cx: C - M.eDX, cy: M.eY + M.eD * 0.36, x1: C - M.eDX + M.eD * 0.62, y1: M.eY + M.eD * 0.1, w0: sw * 0.92, w1: sw * 0.92, pw: 2, sy: 1, bias: 0 },
+              eR: { x0: C + M.eDX - M.eD * 0.62, y0: M.eY + M.eD * 0.1, cx: C + M.eDX, cy: M.eY + M.eD * 0.36, x1: C + M.eDX + M.eD * 0.62, y1: M.eY + M.eD * 0.1, w0: sw * 0.92, w1: sw * 0.92, pw: 2, sy: 1, bias: 0 },
+            }),
+            V,
+            k,
+          };
+        }
+
+        function posesB(M) {
+          const C = M.S / 2;
+          const k = M.S / 56;
+          const PW = 1.6;
+          const eDot = (s, grow = 1) => dot(C + s * M.eDX, M.eY, M.eD * grow, M.eSy, PW);
+          const eArc = (s, lift = 0, tight = 1, fat = 0) => arc(C + s * M.eDX, M.aHW * tight, M.aPk - lift * k, M.aEnd - lift * 0.4 * k, M.w0, M.eW + fat * k, PW);
+          const bl = (s, up, sc, o) => ({ x: C + s * M.bDX, y: M.bY + up * k, rx: M.bRx * sc, ry: M.bRy * sc, o: M.bO * o });
+          const calm = smile(C, M.sHW, M.sEnd, M.sBot, M.w0, M.mW, 0, PW);
+          const grin = smile(C, M.sHW * 0.93, M.sEnd - 0.5 * k, M.sBot - 2.6 * k, M.w0 + 0.3 * k, M.mW + 4.8 * k, 0.9, 0.85);
+          const speakRest = smile(C, M.sHW * 0.62, M.sEnd + 1 * k, M.sBot - 2.4 * k, M.w0, M.mW * 0.8, 0.3, PW);
+          const V = visemes(M, M.w0 + 0.5 * k, 0.8);
+          const repos = flat({ eL: eArc(-1), eR: eArc(1), m: calm, bL: bl(-1, 0, 1, 1), bR: bl(1, 0, 1, 1), ...REST });
+          const sourire = flat({ eL: eArc(-1, 0.9, 1.04, 0.3), eR: eArc(1, 0.9, 1.04, 0.3), m: grin, bL: bl(-1, -1, 1.14, 1.1), bR: bl(1, -1, 1.14, 1.1), ...REST });
+          const clin = flat({
+            eL: eDot(-1, 1.04),
+            eR: eArc(1, -0.5, 0.86, 0.5),
+            m: { x0: C - M.sHW * 0.8, y0: M.sEnd + 1 * k, cx: C + 1.8 * k, cy: 2 * M.sBot - M.sEnd - 1 * k, x1: C + M.sHW * 0.98, y1: M.sEnd - 1 * k, w0: M.w0, w1: M.mW, pw: PW, sy: 1, bias: 0.3 },
+            bL: bl(-1, 0.4, 0.94, 0.8),
+            bR: bl(1, -1.1, 1.14, 1.1),
+            f: REST.f,
+            b: { sx: 1, sy: 1, ty: 0, rot: 4 },
+            g: REST.g,
+          });
+          const parle = flat({ eL: eDot(-1), eR: eDot(1), m: speakRest, bL: bl(-1, 0.6, 0.92, 0.8), bR: bl(1, 0.6, 0.92, 0.8), ...REST });
+          return { repos, sourire, clin, parle, parleStill: { ...parle, ...flat({ m: mix(V.M, V.A, 0.8) }) }, V, k };
+        }
+
+        const POSES = { a: (M) => posesLine(M, false), b: posesB, c: (M) => posesLine(M, true) };
+
+        /* ───────── Courbes ───────── */
+        const E = {
+          linear: (t) => t,
+          outCubic: (t) => 1 - Math.pow(1 - t, 3),
+          outQuart: (t) => 1 - Math.pow(1 - t, 4),
+          outQuint: (t) => 1 - Math.pow(1 - t, 5),
+          inQuad: (t) => t * t,
+          inOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+          spring: (t) => 1 - Math.exp(-8 * t) * Math.cos(9 * t),
+          springSoft: (t) => 1 - Math.exp(-7 * t) * Math.cos(6 * t),
+        };
+
+        /* ───────── Vue : un SVG à une taille donnée ───────── */
+        const active = new Set();
+        let raf = 0;
+        const tick = (now) => {
+          raf = 0;
+          for (const v of [...active]) if (!v.step(now)) active.delete(v);
+          if (active.size) raf = requestAnimationFrame(tick);
+        };
+        const wake = (v) => {
+          active.add(v);
+          if (!raf) raf = requestAnimationFrame(tick);
+        };
+        let uid = 0;
+
+        class View {
+          constructor(host, dir, size, scale = 1, pose = "repos") {
+            this.dir = dir;
+            this.S = size;
+            this.M = MASTERS[dir][size];
+            this.P = POSES[dir](this.M);
+            this.v = { ...this.P[pose] };
+            this.tw = {};
+            this.osc = null;
+            const el = (n, a = {}, parent) => {
+              const e = document.createElementNS(NS, n);
+              for (const k in a) e.setAttribute(k, a[k]);
+              if (parent) parent.appendChild(e);
+              return e;
+            };
+            const svg = el("svg", { class: "tali", width: size * scale, height: size * scale, viewBox: `0 0 ${size} ${size}`, "data-dir": dir, "aria-hidden": "true", focusable: "false" });
+            this.gB = el("g", {}, svg);
+            el("path", { class: "body", d: BODY[dir](size) }, this.gB);
+            this.gF = el("g", {}, this.gB);
+            this.gBl = el("g", {}, this.gF);
+            this.bL = el("ellipse", { class: "blush" }, this.gBl);
+            this.bR = el("ellipse", { class: "blush" }, this.gBl);
+            this.gM = el("g", {}, this.gF);
+            this.m = el("path", { class: "ink" }, this.gM);
+            this.gE = el("g", {}, this.gF);
+            this.eL = el("path", { class: "ink" }, this.gE);
+            this.eR = el("path", { class: "ink" }, this.gE);
+            host.appendChild(svg);
+            this.svg = svg;
+            this.uid = ++uid;
+            this.render(this.v);
+          }
+          sub(v, g) {
+            const o = {};
+            const p = g + ".";
+            for (const k in v) if (k.startsWith(p)) o[k.slice(p.length)] = v[k];
+            return o;
+          }
+          render(v) {
+            const S = this.S;
+            const b = this.sub(v, "b");
+            const f = this.sub(v, "f");
+            const g = this.sub(v, "g");
+            this.gB.setAttribute("transform", `translate(0 ${fx(b.ty)}) rotate(${fx(b.rot)} ${S / 2} ${S * 0.62}) translate(${S / 2} ${S}) scale(${b.sx.toFixed(4)} ${b.sy.toFixed(4)}) translate(${-S / 2} ${-S})`);
+            this.gF.setAttribute("transform", `translate(${fx(f.tx)} ${fx(f.ty)}) rotate(${fx(f.rot)} ${S / 2} ${S * 0.58})`);
+            // Parallaxe du regard : les yeux mènent, la bouche et les joues suivent moins.
+            this.gE.setAttribute("transform", `translate(${fx(g.x)} ${fx(g.y)})`);
+            this.gM.setAttribute("transform", `translate(${fx(g.x * 0.72)} ${fx(g.y * 0.8)})`);
+            this.gBl.setAttribute("transform", `translate(${fx(g.x * 0.5)} ${fx(g.y * 0.6)})`);
+            this.eL.setAttribute("d", ribbonPath(this.sub(v, "eL")));
+            this.eR.setAttribute("d", ribbonPath(this.sub(v, "eR")));
+            this.m.setAttribute("d", ribbonPath(this.sub(v, "m")));
+            for (const [n, e] of [["bL", this.bL], ["bR", this.bR]]) {
+              const o = this.sub(v, n);
+              e.setAttribute("cx", fx(o.x));
+              e.setAttribute("cy", fx(o.y));
+              e.setAttribute("rx", fx(o.rx));
+              e.setAttribute("ry", fx(o.ry));
+              e.setAttribute("opacity", fx(o.o));
+            }
+          }
+          tween(target, dur, ease, delay = 0) {
+            const now = performance.now();
+            if (RM()) {
+              dur = 0;
+              delay = 0;
+            }
+            for (const k in target) this.tw[k] = { to: target[k], t0: now + delay, dur, ease, from: null };
+            wake(this);
+          }
+          step(now) {
+            let busy = false;
+            for (const k in this.tw) {
+              const t = this.tw[k];
+              if (now < t.t0) {
+                busy = true;
+                continue;
+              }
+              if (t.from === null) t.from = this.v[k];
+              const p = t.dur <= 0 ? 1 : Math.min(1, (now - t.t0) / t.dur);
+              this.v[k] = lerp(t.from, t.to, t.ease(p));
+              if (p >= 1) {
+                this.v[k] = t.to;
+                delete this.tw[k];
+              } else busy = true;
+            }
+            if (this.osc && !RM()) {
+              const o = { ...this.v };
+              this.osc(now, o);
+              this.render(o);
+              return true;
+            }
+            this.render(this.v);
+            return busy;
+          }
+        }
+        const pick = (pose, groups) => {
+          const o = {};
+          for (const k in pose) if (groups.includes(k.split(".")[0])) o[k] = pose[k];
+          return o;
+        };
+        const ALL = ["eL", "eR", "m", "bL", "bR", "f", "b", "g"];
+        const EYES = ["eL", "eR"];
+        const CHEEKS = ["bL", "bR"];
+
+        /* ───────── Texte → bouche : la parole suit le texte qui s’écrit ───────── */
+        const SPEECH = "Bonjour Camille. Pour Qonto jeudi, je relis l’offre, puis on prépare trois questions.";
+        function buildSpeech(text, rnd) {
+          const CH = 54; // ms par caractère, rythme d’une réponse en streaming (environ six syllabes par seconde)
+          const low = text.toLowerCase();
+          const isV = (c) => "aàâeéèêëiîïoôuùûüyœ".includes(c);
+          const ev = [];
+          const chars = [];
+          let t = 0;
+          let last = -999;
+          let i = 0;
+          while (i < low.length) {
+            const c = low[i];
+            if (isV(c)) {
+              let j = i;
+              while (j < low.length && isV(low[j])) j++;
+              const g = low.slice(i, j);
+              let vis = "E";
+              if (/^(ou|u|ù|û)/.test(g)) vis = "U";
+              else if (/^(o|ô|au|eau)/.test(g)) vis = "O";
+              else if (/^(a|à|â|oi)/.test(g) && !/^ai/.test(g)) vis = "A";
+              if ("nm".includes(low[j] || "") && !isV(low[j + 1] || " ") && vis !== "U") vis = "O"; // nasales arrondies
+              if (t - last >= 96) {
+                ev.push({ t, kind: "open", vis, amp: 0.66 + rnd() * 0.34 });
+                last = t;
+              }
+              for (let q = i; q < j; q++) {
+                chars.push(t);
+                t += CH;
+              }
+              i = j;
+              continue;
+            }
+            chars.push(t);
+            if (c === " ") {
+              ev.push({ t, kind: "soft" });
+              t += CH * 1.2;
+            } else if (",;:".includes(c)) {
+              ev.push({ t, kind: "rest", stop: false });
+              t += CH + 200;
+            } else if (".!?".includes(c)) {
+              ev.push({ t, kind: "rest", stop: true });
+              t += CH + 380;
+            } else {
+              if ("mbp".includes(c)) ev.push({ t, kind: "shut" });
+              t += CH;
+            }
+            i++;
+          }
+          // Accent du français : la dernière syllabe avant une pause est la plus ouverte.
+          for (let n = 0; n < ev.length; n++) if (ev[n].kind === "rest") for (let q = n - 1; q >= 0; q--) if (ev[q].kind === "open") { ev[q].amp = 1; break; }
+          // Une occlusive ne tient pas : sans voyelle dans les 130 ms, la bouche se relâche.
+          const out = [];
+          ev.forEach((e, n) => {
+            out.push(e);
+            const next = ev[n + 1];
+            if (e.kind === "shut" && (!next || next.t - e.t > 130)) out.push({ t: e.t + 96, kind: "soft" });
+          });
+          return { ev: out, chars, total: t };
+        }
+        const mulberry = (a) => () => {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+
+        /* ───────── Acteur : un personnage, plusieurs vues synchronisées ───────── */
+        const NAMES = { repos: "Repos", sourire: "Sourire", clin: "Clin d’œil", parle: "Parle" };
+        class Actor {
+          constructor(dir, views, out, bubble) {
+            this.dir = dir;
+            this.views = views;
+            this.out = out;
+            this.bubble = bubble;
+            this.state = "repos";
+            this.token = 0;
+            this.busy = false;
+            this.idleOn = false;
+            this.idleTimer = 0;
+            this.rnd = mulberry(dir.charCodeAt(0) * 7919);
+          }
+          label(s) {
+            this.out.textContent = s;
+          }
+          tw(groups, pose, dur, ease, delay) {
+            for (const v of this.views) v.tween(pick(typeof pose === "string" ? v.P[pose] : pose(v), groups), dur, ease, delay);
+          }
+          begin() {
+            const tk = ++this.token;
+            this.busy = true;
+            return (ms) => new Promise((res) => setTimeout(() => tk === this.token && res(), ms));
+          }
+          end() {
+            this.busy = false;
+          }
+          snap(pose) {
+            this.tw(ALL, pose, 0, E.linear, 0);
+          }
+          clearText() {
+            if (this.bubble) {
+              this.bubble.firstChild.textContent = "";
+              this.bubble.lastChild.textContent = SPEECH;
+            }
+          }
+          async go(state) {
+            const w = this.begin();
+            this.clearText();
+            const from = this.state;
+            this.state = state;
+            this.label(NAMES[state]);
+            if (RM()) this.snap(state);
+            else await DIR[this.dir].go(this, state, from, w);
+            this.end();
+          }
+          async wink() {
+            const w = this.begin();
+            const back = this.state === "parle" ? "repos" : this.state;
+            this.clearText();
+            this.label(NAMES.clin);
+            if (RM()) {
+              this.snap("clin");
+              await w(900);
+              this.snap(back);
+            } else await DIR[this.dir].wink(this, back, w);
+            this.state = back;
+            this.label(NAMES[back]);
+            this.end();
+          }
+          async speak() {
+            const w = this.begin();
+            const D = DIR[this.dir];
+            this.state = "parle";
+            this.label(NAMES.parle);
+            const sp = buildSpeech(SPEECH, mulberry(42));
+            const reveal = (n) => {
+              if (!this.bubble) return;
+              this.bubble.firstChild.textContent = SPEECH.slice(0, n);
+              this.bubble.lastChild.textContent = SPEECH.slice(n);
+            };
+            reveal(0);
+            if (RM()) {
+              this.snap("parleStill");
+            } else {
+              await D.go(this, "parle", "repos", w);
+              D.speakStart && D.speakStart(this);
+            }
+            const t0 = performance.now();
+            let ci = 0;
+            let ei = 0;
+            while (ci < sp.chars.length || ei < sp.ev.length) {
+              const now = performance.now() - t0;
+              while (ci < sp.chars.length && sp.chars[ci] <= now) reveal(++ci);
+              while (ei < sp.ev.length && sp.ev[ei].t <= now) {
+                const e = sp.ev[ei++];
+                if (RM()) continue;
+                if (e.kind === "open") {
+                  this.tw(["m"], (v) => flat({ m: mix(v.P.V.M, v.P.V[e.vis], e.amp) }), 72, E.outCubic, 0);
+                  D.onOpen && D.onOpen(this, e.amp);
+                } else if (e.kind === "shut") this.tw(["m"], (v) => flat({ m: v.P.V.M }), 58, E.inOutCubic, 0);
+                else if (e.kind === "soft") this.tw(["m"], (v) => flat({ m: v.P.V.S }), 84, E.inOutCubic, 0);
+                else {
+                  this.tw(["m"], "parle", 170, E.inOutCubic, 0);
+                  D.onRest && D.onRest(this, e.stop);
+                }
+              }
+              await w(16);
+            }
+            reveal(SPEECH.length);
+            await w(260);
+            D.speakEnd && D.speakEnd(this);
+            this.state = "repos";
+            this.label(NAMES.repos);
+            if (RM()) this.snap("repos");
+            else await D.go(this, "repos", "parle", w);
+            this.end();
+          }
+          async sequence() {
+            const pause = (ms) => new Promise((res) => setTimeout(res, ms));
+            const my = (this.seq = (this.seq || 0) + 1);
+            const ok = () => my === this.seq;
+            await this.go("repos");
+            await pause(700);
+            if (!ok()) return;
+            await this.go("sourire");
+            await pause(1100);
+            if (!ok()) return;
+            await this.go("repos");
+            await pause(700);
+            if (!ok()) return;
+            await this.wink();
+            await pause(600);
+            if (!ok()) return;
+            await this.speak();
+            await pause(300);
+            if (!ok()) return;
+            await this.go("sourire");
+            await pause(1200);
+            if (!ok()) return;
+            await this.go("repos");
+          }
+          stopSeq() {
+            this.seq = (this.seq || 0) + 1;
+          }
+          blink() {
+            if (this.busy || this.state !== "repos" || RM()) return;
+            this.tw(EYES, "blink", 70, E.inQuad, 0);
+            setTimeout(() => {
+              if (!this.busy && this.state === "repos") this.tw(EYES, "repos", 140, E.outCubic, 0);
+            }, 100);
+          }
+          setIdle(on) {
+            this.idleOn = on;
+            clearTimeout(this.idleTimer);
+            const D = DIR[this.dir];
+            for (const v of this.views) {
+              v.osc = on && D.osc ? D.osc(v) : null;
+              wake(v);
+            }
+            const loop = () => {
+              this.idleTimer = setTimeout(() => {
+                if (this.idleOn && !this.busy && !RM()) D.idle(this);
+                loop();
+              }, 2400 + this.rnd() * 3200);
+            };
+            if (on) loop();
+          }
+        }
+
+        /* ───────── Les trois personnalités de mouvement ───────── */
+        const DIR = {
+          // A. Posé : rien ne rebondit, le corps ne bouge pas, les traits se déforment en léger décalé.
+          a: {
+            async go(a, state, from, w) {
+              if (state === "sourire") {
+                a.tw(EYES, state, 180, E.outQuart, 0);
+                a.tw(["m"], state, 260, E.outQuint, 40);
+                a.tw(CHEEKS, state, 300, E.outQuart, 70);
+                a.tw(["f", "b", "g"], state, 200, E.outCubic, 0);
+                await w(380);
+              } else {
+                a.tw(["m"], state, 220, E.inOutCubic, 0);
+                a.tw(EYES, state, 190, E.outCubic, 30);
+                a.tw(CHEEKS, state, 260, E.inOutCubic, 0);
+                a.tw(["f", "b", "g"], state, 220, E.inOutCubic, 0);
+                await w(270);
+              }
+            },
+            async wink(a, back, w) {
+              if (back === "repos") {
+                a.tw(EYES, "wide", 90, E.outCubic, 0); // anticipation
+                await w(90);
+              }
+              a.tw(["eR"], "clin", 100, E.inQuad, 0);
+              a.tw(["eL"], "clin", 140, E.outCubic, 0);
+              a.tw(["m"], "clin", 200, E.outQuart, 10);
+              a.tw(["f", "g"], "clin", 240, E.outQuart, 0);
+              a.tw(CHEEKS, "clin", 220, E.outQuart, 20);
+              await w(400);
+              a.tw(EYES, back, 240, E.outCubic, 0);
+              a.tw(["m"], back, 280, E.inOutCubic, 0);
+              a.tw(["f", "g"], back, 320, E.inOutCubic, 0);
+              a.tw(CHEEKS, back, 280, E.inOutCubic, 0);
+              await w(330);
+            },
+            onRest(a, stop) {
+              if (stop) {
+                a.tw(EYES, "blink", 70, E.inQuad, 60);
+                a.tw(EYES, "parle", 140, E.outCubic, 170);
+              }
+            },
+            idle(a) {
+              a.blink();
+              if (a.rnd() < 0.14) setTimeout(() => a.blink(), 300);
+            },
+          },
+          // B. Élastique : le corps est une pâte, il s’écrase puis s’étire, les traits dépassent un peu leur cible.
+          b: {
+            async go(a, state, from, w) {
+              if (state === "sourire") {
+                a.tw(["b"], () => flat({ b: { sx: 1.035, sy: 0.955, ty: 0, rot: 0 } }), 100, E.outCubic, 0); // anticipation
+                a.tw(EYES, state, 320, E.spring, 80);
+                a.tw(["m"], state, 360, E.spring, 100);
+                a.tw(CHEEKS, state, 380, E.spring, 120);
+                a.tw(["f", "g"], state, 200, E.outCubic, 0);
+                await w(100);
+                a.tw(["b"], (v) => flat({ b: { sx: 0.972, sy: 1.04, ty: -1.8 * v.P.k, rot: 0 } }), 130, E.outCubic, 0);
+                await w(130);
+                a.tw(["b"], state, 460, E.spring, 0);
+                await w(470);
+              } else if (state === "parle") {
+                a.tw(EYES, state, 300, E.spring, 0);
+                a.tw(["m"], state, 220, E.inOutCubic, 0);
+                a.tw(CHEEKS, state, 260, E.inOutCubic, 0);
+                a.tw(["f", "b", "g"], state, 300, E.springSoft, 0);
+                await w(300);
+              } else {
+                a.tw(["m"], state, 260, E.inOutCubic, 0);
+                a.tw(EYES, state, 240, E.outCubic, 20);
+                a.tw(CHEEKS, state, 280, E.inOutCubic, 0);
+                a.tw(["f", "g"], state, 240, E.inOutCubic, 0);
+                a.tw(["b"], state, 420, E.springSoft, 0);
+                await w(420);
+              }
+            },
+            async wink(a, back, w) {
+              a.tw(["b"], () => flat({ b: { sx: 1.025, sy: 0.968, ty: 0, rot: -1.5 } }), 80, E.outCubic, 0); // anticipation
+              await w(80);
+              a.tw(["b"], "clin", 420, E.spring, 0);
+              a.tw(["eR"], "clin", 110, E.inQuad, 0);
+              a.tw(["eL"], "clin", 300, E.spring, 0);
+              a.tw(["m"], "clin", 260, E.outQuart, 20);
+              a.tw(CHEEKS, "clin", 300, E.spring, 30);
+              a.tw(["f", "g"], "clin", 200, E.outCubic, 0);
+              await w(520);
+              a.tw(ALL, back, 300, E.inOutCubic, 0);
+              a.tw(["b"], back, 460, E.spring, 0);
+              await w(460);
+            },
+            onOpen(a, amp) {
+              a.tw(["b"], () => flat({ b: { sx: 1 - 0.006 * amp, sy: 1 + 0.016 * amp, ty: 0, rot: 0 } }), 80, E.outCubic, 0);
+              a.tw(["b"], "parle", 150, E.inOutCubic, 82);
+            },
+            // Respiration : inspiration courte, expiration longue. Additive, donc jamais interrompue par un état.
+            osc(v) {
+              const ph = v.uid * 0;
+              return (now, o) => {
+                const u = ((now + ph) % 3600) / 3600;
+                const br = u < 0.4 ? E.inOutCubic(u / 0.4) : 1 - E.inOutCubic((u - 0.4) / 0.6);
+                o["b.sy"] *= 1 + 0.014 * br;
+                o["b.sx"] *= 1 - 0.006 * br;
+              };
+            },
+            idle(a) {
+              const s = a.rnd() < 0.5 ? -1 : 1;
+              a.tw(["b"], () => flat({ b: { sx: 1, sy: 1, ty: 0, rot: 1.6 * s } }), 520, E.springSoft, 0);
+              setTimeout(() => {
+                if (!a.busy && a.state === "repos") a.tw(["b"], "repos", 620, E.inOutCubic, 0);
+              }, 1300);
+            },
+          },
+          // C. Attentif : le visage est un calque qui se tourne vers ce dont Tali s’occupe.
+          c: {
+            async go(a, state, from, w) {
+              if (state === "sourire") {
+                a.tw(EYES, state, 160, E.outQuart, 0);
+                a.tw(["m"], state, 220, E.outQuint, 30);
+                a.tw(CHEEKS, state, 240, E.outQuart, 50);
+                a.tw(["b", "g"], state, 180, E.outQuart, 0);
+                a.tw(["f"], (v) => flat({ f: { tx: 0, ty: 1.5 * v.P.k, rot: 0 } }), 120, E.outCubic, 0); // hochement
+                await w(120);
+                a.tw(["f"], state, 240, E.inOutCubic, 0);
+                await w(250);
+              } else {
+                a.tw(["m"], state, 200, E.inOutCubic, 0);
+                a.tw(EYES, state, 180, E.outCubic, 20);
+                a.tw(CHEEKS, state, 220, E.inOutCubic, 0);
+                a.tw(["f", "b"], state, 220, E.inOutCubic, 0);
+                a.tw(["g"], state, 170, E.outQuart, 0);
+                await w(240);
+              }
+            },
+            async wink(a, back, w) {
+              a.tw(["f", "g"], "clin", 220, E.outQuart, 0);
+              a.tw(["eL"], "clin", 140, E.outCubic, 40);
+              a.tw(["eR"], "clin", 90, E.inQuad, 60);
+              a.tw(["m"], "clin", 200, E.outQuart, 60);
+              a.tw(CHEEKS, "clin", 200, E.outQuart, 60);
+              await w(520);
+              a.tw(EYES, back, 220, E.outCubic, 0);
+              a.tw(["m"], back, 260, E.inOutCubic, 0);
+              a.tw(CHEEKS, back, 260, E.inOutCubic, 0);
+              a.tw(["f", "g"], back, 300, E.inOutCubic, 40);
+              await w(340);
+            },
+            look(a, gx, gy) {
+              // Une saccade s’accompagne d’un clignement, comme chez l’humain.
+              if (a.state === "repos" || a.state === "parle") {
+                a.tw(EYES, "blink", 60, E.inQuad, 0);
+                a.tw(EYES, "repos", 130, E.outCubic, 90);
+              }
+              a.tw(["g"], (v) => flat({ g: { x: gx * v.P.k, y: gy * v.P.k } }), 170, E.outQuart, 20);
+            },
+            speakStart(a) {
+              DIR.c.look(a, 2.6, 0.8); // vers le texte qui s’écrit, à droite de l’avatar
+            },
+            onRest(a, stop) {
+              if (!stop) return;
+              a.tw(["g"], () => flat({ g: { x: 0, y: 0 } }), 150, E.outQuart, 40); // revient vers la personne à chaque point
+              a.tw(["g"], (v) => flat({ g: { x: 2.6 * v.P.k, y: 0.8 * v.P.k } }), 150, E.outQuart, 330);
+            },
+            speakEnd(a) {
+              a.tw(["g"], () => flat({ g: { x: 0, y: 0 } }), 170, E.outQuart, 0);
+            },
+            idle(a) {
+              if (a.state !== "repos") return;
+              if (a.rnd() < 0.55) return a.blink();
+              const gx = (a.rnd() - 0.5) * 2.4;
+              const gy = (a.rnd() - 0.5) * 1;
+              a.tw(["g"], (v) => flat({ g: { x: gx * v.P.k, y: gy * v.P.k } }), 130, E.outQuart, 0);
+              setTimeout(() => {
+                if (!a.busy && a.state === "repos") a.tw(["g"], "repos", 150, E.outQuart, 0);
+              }, 700 + a.rnd() * 700);
+            },
+          },
+        };
+
+        /* ───────── Contenu des légendes ───────── */
+        const pct = (n) => n.toFixed(1).replace(".", ",") + " %";
+        const px = (n) => n.toString().replace(".", ",") + " px";
+        const INFO = {
+          a: {
+            title: "A. Trait",
+            thesis: "Le visage du Figma tel quel, en trait d’épaisseur constante, mais redessiné pour chaque taille. Le mouvement est posé : rien ne rebondit, le carré ne bouge pas, ce sont les traits qui se courbent.",
+            takes: "<b>Ce qu’elle prend.</b> Le contour et les proportions mesurés sur le Figma (rayon 32 %, lissage 60 %, visage placé bas, sourire qui finit dans les joues). De l’assistant de Notion animé par Buck : très peu d’éléments, et c’est le timing qui porte l’intention (« alert and engaged, but not distracting »). De Disney Research : un clignement asymétrique, qui se ferme plus vite qu’il ne s’ouvre. Des visèmes de Duolingo : la bouche est une couche à part qui passe d’une forme à l’autre au lieu de battre en boucle ; ici elle suit les voyelles du texte qui s’écrit.",
+            gives: "<b>Ce qu’elle sacrifie.</b> Aucun mouvement du corps, donc peu de présence vue de loin ou du coin de l’œil. À 24 px une joue ne fait que 3 px : elle se lit comme une nuance, pas comme une forme. Le repos a les yeux ouverts, ce n’est pas le visage affiché dans le Figma (qui devient l’état Sourire).",
+            strokes: (s) => [px(MASTERS.a[s].sw), pct((MASTERS.a[s].sw / s) * 100)],
+            strokeHead: ["Taille", "Trait", "Part de la taille"],
+            body: "Rectangle arrondi lissé façon Figma : rayon 32 % de la taille, lissage 60 %.",
+            blush: "<code>--color-tali-blush</code> à 30–34 % (nouveau jeton ; dérive de <code>--color-on-accent</code> en vue organisation).",
+            motion: [
+              ["Repos → Sourire", "yeux 180 ms, bouche 260 ms (+40), joues 300 ms (+70)", "ease-out quart / quint", "pose finale, sans transition"],
+              ["Sourire → Repos", "bouche 220 ms, yeux 190 ms (+30)", "ease-in-out cubique", "pose finale"],
+              ["Clin d’œil", "anticipation 90 · fermeture 100 · tenue 300 · retour 330 ms, tête penchée de 5°", "fermeture ease-in, retour ease-out", "pose tenue 900 ms"],
+              ["Parle", "une forme par syllabe (72 ms à l’ouverture), fermeture sur m, b, p, pause aux virgules (200 ms) et aux points (380 ms)", "ease-out cubique", "bouche entrouverte fixe"],
+              ["Vie au repos", "clignement 70 + 30 + 140 ms toutes les 2,4 à 5,6 s, parfois double", "ease-in puis ease-out", "aucune"],
+            ],
+          },
+          b: {
+            title: "B. Galet",
+            thesis: "Des formes pleines en pleins et déliés sur un galet plus rond que le Figma. Le corps est élastique : il s’écrase avant de sourire, respire au repos, et Tali ouvre les yeux quand il vous parle.",
+            takes: "<b>Ce qu’elle prend.</b> De Duolingo (langage de formes, visèmes) : des formes pleines, peu nombreuses, une bouche et un corps animés séparément, et des comportements de repos pour que rien ne tourne en boucle. De Lily (Duolingo, Rive) : un acteur fait de petits mouvements qui se combinent. Des principes classiques d’animation : anticipation, écrasement et étirement, dépassement léger. D’Ebb (Headspace) : au repos le visage est serein plutôt qu’enthousiaste.",
+            gives: "<b>Ce qu’elle sacrifie.</b> Le trait fin du Figma et son contour exact (exposant 3 au lieu de 3,5). Le rebond est le premier signe d’une interface générique s’il grossit : il est borné ici à 4,5 % d’amplitude et 460 ms. Les pleins et déliés disparaissent sous 32 px, le maître 24 px est presque un trait constant. Le corps qui bouge dans une liste de messages peut distraire.",
+            strokes: (s) => [px(MASTERS.b[s].w0) + " à " + px(MASTERS.b[s].mW), pct((MASTERS.b[s].mW / s) * 100)],
+            strokeHead: ["Taille", "Trait (délié à plein)", "Plein, part de la taille"],
+            body: "Superellipse de Lamé d’exposant 3, sans aucun segment droit.",
+            blush: "Ellipses, <code>--color-tali-blush</code> à 34–36 %.",
+            motion: [
+              ["Repos → Sourire", "écrasement 100 ms (4,5 %), étirement et saut 130 ms, retour 460 ms ; traits 320 à 380 ms", "ressort amorti (dépassement 6 %)", "pose finale"],
+              ["Sourire → Repos", "260 ms, corps 420 ms", "ease-in-out, ressort doux", "pose finale"],
+              ["Clin d’œil", "anticipation 80 · bascule du corps 4° en 420 · tenue · retour 460 ms ; un œil s’ouvre, l’autre se plisse", "ressort amorti", "pose tenue 900 ms"],
+              ["Parle", "les yeux s’ouvrent (300 ms), le corps s’étire de 1,6 % à chaque syllabe", "ease-out cubique", "bouche entrouverte fixe"],
+              ["Vie au repos", "respiration 3,6 s (inspiration 40 %, expiration 60 %), 1,4 % ; petit transfert de poids de 1,6°", "ease-in-out", "aucune"],
+            ],
+          },
+          c: {
+            title: "C. Regard",
+            thesis: "Le moins de dessin possible : deux points, un trait, sur une tuile plus carrée. Ce qui change, c’est que le visage est un calque qui se tourne vers ce dont Tali s’occupe : la page qu’il lit, le texte qu’il écrit, vous.",
+            takes: "<b>Ce qu’elle prend.</b> De Lily (Duolingo, Rive) : écouter se montre par l’orientation, et une attente se couvre par une pose plutôt que par un indicateur. De Shape of AI : l’avatar sert d’abord à dire l’état (écoute, génère, attend), une forme abstraite suffit. Du séminaire : « Tali agit visiblement », il regarde l’objet qu’il vient de modifier. De la physiologie : une saccade rapide (170 ms) accompagnée d’un clignement.",
+            gives: "<b>Ce qu’elle sacrifie.</b> Il faut que l’application dise où regarder (l’élément modifié, le champ), donc plus d’intégration. Au repos le visage s’écarte du Figma (points au lieu d’arcs, sourire court). Les joues, dérivées de on-accent, sont absentes à 24 px. Le trait plus gras est moins délicat que la référence.",
+            strokes: (s) => [px(MASTERS.c[s].sw), pct((MASTERS.c[s].sw / s) * 100)],
+            strokeHead: ["Taille", "Trait", "Part de la taille"],
+            body: "Superellipse de Lamé d’exposant 4,6, plus proche des cartes de l’interface.",
+            blush: "<code>--color-on-accent</code> à 24 %, supprimées à 24 px.",
+            motion: [
+              ["Repos → Sourire", "yeux 160 ms, bouche 220 ms (+30), hochement 1,5 px en 120 + 240 ms", "ease-out quart / quint", "pose finale"],
+              ["Regard", "saccade 170 ms, clignement 60 + 130 ms au départ ; yeux 100 %, bouche 72 %, joues 50 % du déplacement", "ease-out quart", "aucun déplacement"],
+              ["Clin d’œil", "tête penchée 5° en 220 · fermeture 90 · tenue · retour 340 ms", "ease-out quart", "pose tenue 900 ms"],
+              ["Parle", "regarde le texte, revient vers la personne à chaque point (150 ms)", "ease-out quart", "bouche entrouverte fixe"],
+              ["Vie au repos", "clignement ou coup d’œil de 1 px toutes les 2,4 à 5,6 s", "ease-out quart", "aucune"],
+            ],
+          },
+        };
+
+        /* ───────── Construction de la page ───────── */
+        const h = (tag, attrs = {}, html = "") => {
+          const e = document.createElement(tag);
+          for (const k in attrs) e.setAttribute(k, attrs[k]);
+          e.innerHTML = html;
+          return e;
+        };
+        document.querySelectorAll("[data-static]").forEach((el) => {
+          const [dir, size, pose, scale] = el.dataset.static.split(":");
+          new View(el, dir, +size, +scale, pose);
+        });
+        const actors = {};
+        const root = document.getElementById("dirs");
+        for (const dir of ["a", "b", "c"]) {
+          const I = INFO[dir];
+          const sec = h("section", { class: "dir", id: "dir-" + dir, "aria-labelledby": "t-" + dir });
+          sec.appendChild(h("header", {}, `<h2 id="t-${dir}">${I.title}</h2><p>${I.thesis}</p>`));
+          const stage = h("div", { class: "stage card" });
+          const loupe = h("div", { class: "loupe" }, `<span class="slot"></span><output class="state" aria-live="polite">Repos</output><small>Maître 56 px agrandi trois fois</small>`);
+          const situ = h(
+            "div",
+            { class: "situ" },
+            `<div class="ctx"><span>Écran d’accueil et bouton flottant, 56 px</span><div class="ctx-row"><span class="s56"></span><span class="hello">Bonjour, je suis Tali</span></div></div>
+             <div class="ctx"><span>En-tête du panneau, 32 px</span><div class="ctx-row"><span class="s32"></span><span class="title">Nouvelle conversation avec Tali</span></div></div>
+             <div class="ctx"><span>À côté d’un message, 24 px</span><div class="ctx-row msg"><span class="s24"></span><p class="bubble"><span></span><span class="rest"></span></p></div></div>`,
+          );
+          const controls = h("div", { class: "controls" });
+          stage.append(loupe, situ, controls);
+          sec.appendChild(stage);
+          const views = [
+            new View(loupe.querySelector(".slot"), dir, 56, 3),
+            new View(situ.querySelector(".s56"), dir, 56),
+            new View(situ.querySelector(".s32"), dir, 32),
+            new View(situ.querySelector(".s24"), dir, 24),
+          ];
+          const actor = new Actor(dir, views, loupe.querySelector("output"), situ.querySelector(".bubble"));
+          actor.clearText();
+          actors[dir] = actor;
+          const btn = (label, fn, id) => {
+            const b = h("button", { type: "button", "data-act": id }, label);
+            b.addEventListener("click", () => {
+              actor.stopSeq();
+              fn();
+            });
+            controls.appendChild(b);
+            return b;
+          };
+          btn("Repos", () => actor.go("repos"), "repos");
+          btn("Sourire", () => actor.go("sourire"), "sourire");
+          btn("Clin d’œil", () => actor.wink(), "clin");
+          btn("Parler", () => actor.speak(), "parle");
+          if (dir === "c") {
+            controls.appendChild(h("span", { class: "sep" }));
+            btn("Regarde la page", () => (actor.state === "repos" || actor.go("repos"), DIR.c.look(actor, -3.4, 0.6)), "page");
+            btn("Regarde le champ", () => (actor.state === "repos" || actor.go("repos"), DIR.c.look(actor, 0.8, 2.4)), "champ");
+          }
+          controls.appendChild(h("span", { class: "sep" }));
+          btn("Rejouer l’enchaînement", () => actor.sequence(), "seq");
+          const lab = h("label", {}, `<input type="checkbox" checked data-idle /> Vie au repos`);
+          lab.querySelector("input").addEventListener("change", (e) => actor.setIdle(e.target.checked));
+          controls.appendChild(lab);
+          actor.setIdle(true);
+
+          // Planches statiques, clair et sombre côte à côte quel que soit le thème de la page.
+          const sheets = h("div", { class: "sheets" });
+          for (const [cls, name] of [["t-light", "Clair"], ["t-dark", "Sombre"]]) {
+            const sh = h("div", { class: "sheet " + cls });
+            const tb = h("table", {}, `<thead><tr><th scope="col">${name}</th><th scope="col">Repos</th><th scope="col">Sourire</th><th scope="col">Clin d’œil</th><th scope="col">Parle</th></tr></thead><tbody></tbody>`);
+            for (const s of [56, 32, 24]) {
+              const tr = h("tr", {}, `<th scope="row">${s} px</th>`);
+              for (const p of ["repos", "sourire", "clin", "parleStill"]) {
+                const td = h("td");
+                new View(td, dir, s, 1, p);
+                tr.appendChild(td);
+              }
+              tb.tBodies[0].appendChild(tr);
+            }
+            sh.appendChild(tb);
+            sheets.appendChild(sh);
+          }
+          sec.appendChild(sheets);
+
+          const notes = h("div", { class: "notes" });
+          notes.appendChild(h("div", {}, `<p>${I.takes}</p><p>${I.gives}</p><p><b>Contour.</b> ${I.body}</p><p><b>Joues.</b> ${I.blush}</p>`));
+          const right = h("div");
+          right.appendChild(
+            h(
+              "table",
+              { class: "spec" },
+              `<thead><tr>${I.strokeHead.map((t) => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${[56, 32, 24]
+                .map((s) => `<tr><td>${s} px</td>${I.strokes(s).map((c) => `<td>${c}</td>`).join("")}</tr>`)
+                .join("")}</tbody>`,
+            ),
+          );
+          right.appendChild(
+            h(
+              "table",
+              { class: "spec" },
+              `<thead><tr><th scope="col">Mouvement</th><th scope="col">Durées</th><th scope="col">Courbe</th><th scope="col">Mouvement réduit</th></tr></thead><tbody>${I.motion
+                .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+                .join("")}</tbody>`,
+            ),
+          );
+          notes.appendChild(right);
+          sec.appendChild(notes);
+          root.appendChild(sec);
+        }
+
+        /* ───────── Bascules ───────── */
+        const toggle = (id, fn) => {
+          const b = document.getElementById(id);
+          b.addEventListener("click", () => {
+            const on = b.getAttribute("aria-pressed") !== "true";
+            b.setAttribute("aria-pressed", on);
+            fn(on);
+          });
+        };
+        toggle("sw-theme", (on) => document.documentElement.classList.toggle("dark", on));
+        toggle("sw-org", (on) => (on ? document.documentElement.setAttribute("data-view", "organization") : document.documentElement.removeAttribute("data-view")));
+        toggle("sw-rm", (on) => {
+          forceRM = on;
+          for (const d in actors) {
+            actors[d].stopSeq();
+            actors[d].go("repos");
+            actors[d].setIdle(actors[d].idleOn);
+          }
+        });
+        window.__tali = { actors, DIR, MASTERS, BODY };
+      })();
+    </script>
+  </body>
+</html>

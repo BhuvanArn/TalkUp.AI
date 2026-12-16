@@ -17,6 +17,13 @@ export interface UserProfile {
   notificationPrefs: Record<string, boolean> | null;
 }
 
+/** Whether a CV is saved on the profile (GET /users/me/cv). */
+export interface CvStatus {
+  hasCv: boolean;
+  /** Last change of the saved CV (ISO string), null without a CV. */
+  updatedAt: string | null;
+}
+
 export interface UpdateProfileBody {
   username?: string;
   profilePicture?: string | null;

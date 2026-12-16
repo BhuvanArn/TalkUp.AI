@@ -5,15 +5,16 @@ import {
   heartbeatInterview,
   updateInterview,
 } from '@/services/ai/http';
+import {
+  QUEUE_WAIT_TIMED_OUT,
+  SESSION_ENDED_BEFORE_START,
+  describeStartError,
+} from '@/utils/simulation/simulation-errors';
+import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
 import axios from 'axios';
+import i18next from 'i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-
-const STORAGE_KEYS = {
-  INTERVIEW_ID: 'currentInterviewID',
-  INTERVIEW_URL: 'currentInterviewURL',
-  IS_STREAMING: 'isInterviewStreaming',
-} as const;
 
 const WEBSOCKET_CLOSE_CODE_NORMAL = 1000;
 const STREAM_RESUME_DELAY_MS = 100;
@@ -29,12 +30,12 @@ function clearInterviewStorage(): void {
 
 function isTerminalSessionRestoreError(error: unknown): boolean {
   if (error instanceof Error) {
-    if (error.message === 'Simulation session ended before start') {
+    if (error.message === SESSION_ENDED_BEFORE_START) {
       return true;
     }
     if (
       error.message === 'Queue wait aborted' ||
-      error.message === 'Queue wait timed out'
+      error.message === QUEUE_WAIT_TIMED_OUT
     ) {
       return false;
     }
@@ -51,7 +52,15 @@ function isTerminalSessionRestoreError(error: unknown): boolean {
  */
 export interface UseInterviewSessionProps {
   /** Application whose CV and job offer are sent to the AI at session init. */
-  applicationId?: string;
+  applicationId: string;
+  /** Recruiter persona id. The server resolves an unknown id to Sophie Martin. */
+  personaId?: string;
+  /** Called when the live interview stops, so the picker can ask again. */
+  onSessionEnd?: () => void;
+  /** Resume the interview stored before a reload. Off for a new one. */
+  restore?: boolean;
+  /** The interview could not be started, or the stored one is gone. */
+  onSessionUnavailable?: () => void;
   /** Callback to connect to WebSocket with the given URL */
   onConnect: (url: string) => void;
   /** Callback to disconnect from WebSocket */
@@ -106,7 +115,7 @@ async function waitForReadyEntrypoint(
         return session.entrypoint;
       }
       if (session.sessionStatus === 'ended') {
-        throw new Error('Simulation session ended before start');
+        throw new Error(SESSION_ENDED_BEFORE_START);
       }
 
       // Surface the fresh position/wait so the queue banner counts down instead
@@ -125,7 +134,7 @@ async function waitForReadyEntrypoint(
     await new Promise((resolve) => setTimeout(resolve, QUEUE_POLL_INTERVAL_MS));
   }
 
-  throw new Error('Queue wait timed out');
+  throw new Error(QUEUE_WAIT_TIMED_OUT);
 }
 
 /**
@@ -133,6 +142,10 @@ async function waitForReadyEntrypoint(
  */
 export function useInterviewSession({
   applicationId,
+  personaId,
+  onSessionEnd,
+  restore = true,
+  onSessionUnavailable,
   onConnect,
   onDisconnect,
   onBeforeDisconnect,
@@ -149,10 +162,19 @@ export function useInterviewSession({
   const processingRef = useRef(false);
   const hasResumedRef = useRef(false);
   const queueAbortRef = useRef<AbortController | null>(null);
+  /** The user left while the interview was still starting. */
+  const endRequestedRef = useRef(false);
+  /** The stored interview is being looked up: it may still be queued. */
+  const isLookingUpRef = useRef(false);
+  const isQueuedRef = useRef(false);
+  isQueuedRef.current = isQueued;
+  const onSessionUnavailableRef = useRef(onSessionUnavailable);
+  onSessionUnavailableRef.current = onSessionUnavailable;
 
   useEffect(() => {
     if (hasResumedRef.current) return;
     hasResumedRef.current = true;
+    if (!restore) return;
 
     const restoreSavedSession = async () => {
       const savedInterviewID = localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID);
@@ -165,10 +187,18 @@ export function useInterviewSession({
       if (!savedInterviewID) return;
 
       try {
-        const session = await getInterviewSession(savedInterviewID);
+        isLookingUpRef.current = true;
+        const session = await getInterviewSession(savedInterviewID).finally(
+          () => {
+            isLookingUpRef.current = false;
+          },
+        );
+        // Left during the lookup: the ending path has cleaned up.
+        if (endRequestedRef.current) return;
 
         if (session.sessionStatus === 'ended') {
           clearInterviewStorage();
+          onSessionUnavailableRef.current?.();
           return;
         }
 
@@ -177,19 +207,24 @@ export function useInterviewSession({
           setIsQueued(true);
           setQueuePosition(session.queuePosition);
           setEstimatedWaitSec(session.estimatedWaitSec);
-          toast.loading("Reprise de la file d'attente…", { id: 'sim-queue' });
+          toast.loading(i18next.t('app:simulations.toasts.queueResuming'), {
+            id: 'sim-queue',
+          });
 
           queueAbortRef.current?.abort();
           queueAbortRef.current = new AbortController();
+          const { signal } = queueAbortRef.current;
 
           const entrypoint = await waitForReadyEntrypoint(
             savedInterviewID,
-            queueAbortRef.current.signal,
+            signal,
             ({ queuePosition, estimatedWaitSec }) => {
               setQueuePosition(queuePosition);
               setEstimatedWaitSec(estimatedWaitSec);
             },
           );
+          // The last poll can answer after the wait was abandoned.
+          if (signal.aborted) return;
 
           toast.dismiss('sim-queue');
           setIsQueued(false);
@@ -199,7 +234,7 @@ export function useInterviewSession({
           setInterviewID(savedInterviewID);
           onConnect(entrypoint);
           setIsCallActive(true);
-          toast.success('Simulation reprise');
+          toast.success(i18next.t('app:simulations.toasts.resumed'));
           return;
         }
 
@@ -207,6 +242,7 @@ export function useInterviewSession({
         if (!entrypoint) {
           await cancelInterview(savedInterviewID);
           clearInterviewStorage();
+          onSessionUnavailableRef.current?.();
           return;
         }
 
@@ -222,8 +258,10 @@ export function useInterviewSession({
           }, STREAM_RESUME_DELAY_MS);
         }
 
-        toast.success('Simulation reprise');
+        toast.success(i18next.t('app:simulations.toasts.resumed'));
       } catch (error) {
+        // Leaving aborts the queue wait: the ending path has cleaned up.
+        if (endRequestedRef.current) return;
         console.warn('Failed to restore simulation session:', error);
 
         if (isTerminalSessionRestoreError(error)) {
@@ -233,15 +271,12 @@ export function useInterviewSession({
             /* ignore cleanup errors */
           }
           clearInterviewStorage();
-          toast.error(
-            'La session précédente a expiré. Vous pouvez démarrer un nouvel entretien.',
-          );
+          toast.error(i18next.t('app:simulations.toasts.sessionExpired'));
+          onSessionUnavailableRef.current?.();
           return;
         }
 
-        toast.error(
-          'Impossible de reprendre la simulation pour le moment. Rechargez la page pour réessayer.',
-        );
+        toast.error(i18next.t('app:simulations.toasts.resumeFailed'));
         toast.dismiss('sim-queue');
         setIsCallActive(false);
         setIsQueued(false);
@@ -249,15 +284,17 @@ export function useInterviewSession({
         setEstimatedWaitSec(undefined);
         setInterviewID(null);
         setInputUrl('');
+        onSessionUnavailableRef.current?.();
       }
     };
 
     void restoreSavedSession();
-  }, [onConnect, onResumeStream]);
+  }, [onConnect, onResumeStream, restore]);
 
   useEffect(() => {
     return () => {
       queueAbortRef.current?.abort();
+      toast.dismiss('sim-queue');
     };
   }, []);
 
@@ -282,10 +319,12 @@ export function useInterviewSession({
 
   const handleStreamToggle = useCallback(
     async (streaming: boolean) => {
-      if (processingRef.current) return;
+      // Ending must work while a start is still waiting (queue, slow API).
+      if (streaming && processingRef.current) return;
       processingRef.current = true;
 
       if (streaming) {
+        endRequestedRef.current = false;
         try {
           const staleInterviewId = localStorage.getItem(
             STORAGE_KEYS.INTERVIEW_ID,
@@ -310,8 +349,14 @@ export function useInterviewSession({
           const created = await createInterview({
             type: 'technical',
             language: 'French',
-            ...(applicationId ? { applicationId } : {}),
+            ...(personaId ? { personaId } : {}),
+            applicationId,
           });
+
+          if (endRequestedRef.current) {
+            await cancelInterview(created.interviewID);
+            return;
+          }
 
           setInterviewID(created.interviewID);
           localStorage.setItem(STORAGE_KEYS.INTERVIEW_ID, created.interviewID);
@@ -322,24 +367,29 @@ export function useInterviewSession({
             setIsQueued(true);
             setQueuePosition(created.queuePosition);
             setEstimatedWaitSec(created.estimatedWaitSec);
-            toast.loading("En file d'attente…", { id: 'sim-queue' });
+            toast.loading(i18next.t('app:simulations.toasts.queued'), {
+              id: 'sim-queue',
+            });
 
             queueAbortRef.current?.abort();
             queueAbortRef.current = new AbortController();
+            const { signal } = queueAbortRef.current;
 
             entrypoint = await waitForReadyEntrypoint(
               created.interviewID,
-              queueAbortRef.current.signal,
+              signal,
               ({ queuePosition, estimatedWaitSec }) => {
                 setQueuePosition(queuePosition);
                 setEstimatedWaitSec(estimatedWaitSec);
               },
             );
+            // The last poll can answer after the wait was abandoned.
+            if (signal.aborted) return;
 
             toast.dismiss('sim-queue');
             setIsQueued(false);
             setQueuePosition(0);
-            toast.success("C'est votre tour — démarrage de la simulation");
+            toast.success(i18next.t('app:simulations.toasts.yourTurn'));
           }
 
           if (!entrypoint) {
@@ -354,6 +404,8 @@ export function useInterviewSession({
 
           await updateInterview(created.interviewID, { status: 'in_progress' });
         } catch (error) {
+          // Leaving aborts the queue wait: the ending path has cleaned up.
+          if (endRequestedRef.current) return;
           console.error('Failed to start interview:', error);
           toast.dismiss('sim-queue');
           setIsQueued(false);
@@ -368,13 +420,16 @@ export function useInterviewSession({
           localStorage.removeItem(STORAGE_KEYS.INTERVIEW_ID);
           localStorage.removeItem(STORAGE_KEYS.INTERVIEW_URL);
           localStorage.removeItem(STORAGE_KEYS.IS_STREAMING);
-          toast.error('Failed to start interview. Please try again.');
+          toast.error(i18next.t(describeStartError(error)));
+          onSessionUnavailableRef.current?.();
         } finally {
           processingRef.current = false;
         }
       } else {
         const interviewId = localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID);
+        endRequestedRef.current = true;
         queueAbortRef.current?.abort();
+        toast.dismiss('sim-queue');
 
         try {
           onBeforeDisconnect?.();
@@ -385,7 +440,11 @@ export function useInterviewSession({
 
         if (interviewId) {
           try {
-            await updateInterview(interviewId, { status: 'completed' });
+            // A queued interview never ran: release its place instead.
+            // Cancelling also covers one not looked up yet, maybe queued.
+            if (isQueuedRef.current || isLookingUpRef.current)
+              await cancelInterview(interviewId);
+            else await updateInterview(interviewId, { status: 'completed' });
             clearInterviewStorage();
           } catch (error) {
             console.error('Failed to update interview status:', error);
@@ -396,10 +455,18 @@ export function useInterviewSession({
         setIsQueued(false);
         setInputUrl('');
         setInterviewID(null);
+        onSessionEnd?.();
         processingRef.current = false;
       }
     },
-    [applicationId, onConnect, onDisconnect, onBeforeDisconnect],
+    [
+      applicationId,
+      personaId,
+      onConnect,
+      onDisconnect,
+      onBeforeDisconnect,
+      onSessionEnd,
+    ],
   );
 
   return {

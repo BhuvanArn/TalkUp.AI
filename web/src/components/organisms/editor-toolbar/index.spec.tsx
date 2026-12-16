@@ -128,6 +128,8 @@ describe('EditorToolbar', () => {
 
       const selector = screen.getByTitle('Font Family') as HTMLSelectElement;
       expect(selector.value).toBe('Times New Roman');
+      expect(selector).toHaveAttribute('aria-label', 'Font Family');
+      expect(selector).not.toHaveAccessibleName('select');
     });
 
     it('calls onFontFamilyChange when font family is changed', async () => {
@@ -163,6 +165,8 @@ describe('EditorToolbar', () => {
 
       const selector = screen.getByTitle('Font Size') as HTMLSelectElement;
       expect(selector.value).toBe('20');
+      expect(selector).toHaveAttribute('aria-label', 'Font Size');
+      expect(selector).not.toHaveAccessibleName('select');
     });
 
     it('calls onFontSizeChange when font size is changed', async () => {

@@ -4,7 +4,7 @@ import type {
   JobOfferExtraction,
 } from "@common/utils/groqExtraction";
 
-/** Must stay aligned with CreateAiInterviewDto.jobContext @MaxLength(8000). */
+/** Cap on the brief injected into the recruiter prompt. */
 export const MAX_SIMULATION_CONTEXT_CHARS = 8000;
 
 function appendLine(sections: string[], label: string, value: unknown): void {
@@ -92,12 +92,20 @@ function appendCvSection(sections: string[], cv: CvExtraction): void {
   appendLine(sections, "Langues", cv.languages);
 }
 
+/** What the brief reads of an application; a caller may hold only part of it. */
+export type SimulationContextSource = Partial<
+  Pick<
+    application,
+    "company_name" | "job_title" | "offer_url" | "offer_details" | "cv_details"
+  >
+>;
+
 /**
  * Builds a structured free-text brief from an owned application row.
- * Used server-side only — never trust client-supplied jobContext when applicationId is set.
+ * Used server-side only: the client never supplies the brief.
  */
 export function buildSimulationContextFromApplication(
-  app: application,
+  app: SimulationContextSource,
 ): string {
   const sections: string[] = [];
 

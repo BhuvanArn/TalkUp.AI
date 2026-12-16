@@ -43,6 +43,10 @@ describe("UsersController", () => {
       updateProfile: jest.fn().mockResolvedValue(profile),
       deleteAccount: jest.fn().mockResolvedValue(undefined),
       uploadCV: jest.fn().mockResolvedValue(undefined),
+      getCvStatus: jest.fn().mockResolvedValue({
+        hasCv: true,
+        updatedAt: "2026-12-03T10:15:00.000Z",
+      }),
     };
 
     const moduleBuilder = Test.createTestingModule({
@@ -82,6 +86,18 @@ describe("UsersController", () => {
     it("delegates to deleteAccount", async () => {
       await expect(controller.deleteMe(mockUser)).resolves.toBeUndefined();
       expect(mockUsersService.deleteAccount).toHaveBeenCalledWith(mockUser);
+    });
+  });
+
+  describe("getMyCvStatus", () => {
+    it("returns the saved CV status for the current user", async () => {
+      await expect(controller.getMyCvStatus(mockUser)).resolves.toEqual({
+        hasCv: true,
+        updatedAt: "2026-12-03T10:15:00.000Z",
+      });
+      expect(mockUsersService.getCvStatus).toHaveBeenCalledWith(
+        mockUser.user_id,
+      );
     });
   });
 

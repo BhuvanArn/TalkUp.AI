@@ -1,0 +1,20 @@
+meta {
+  name: get my cv status
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{host}}/users/me/cv
+  body: none
+  auth: inherit
+}
+
+docs {
+  Returns `{ hasCv, updatedAt }`: whether a CV is saved on the profile, and its last change.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

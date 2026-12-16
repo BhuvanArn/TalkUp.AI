@@ -1,9 +1,11 @@
 import { BaseInput } from '@/components/atoms/base-input';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import { FieldErrors } from '@/components/molecules/auth/field-errors';
 import { usePostResendOtp, usePostVerifyEmail } from '@/hooks/auth/useServices';
-import { extractErrorMessage } from '@/utils/error';
+import { httpErrorKind, isValidationError } from '@/utils/error';
 import {
+  type ValidationKey,
   emailSchema,
   otpCodeSchema,
   validateWithSchema,
@@ -11,8 +13,33 @@ import {
 import { useForm } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 const RESEND_COOLDOWN_SEC = 60;
+
+/**
+ * Key of the verification error, from the status the server sends rather
+ * than its own (English) message: a wrong, used or expired code answers 400
+ * or 401. Translated at render.
+ */
+const verifyErrorKey = (error: unknown): ValidationKey => {
+  switch (httpErrorKind(error)) {
+    case 'badRequest':
+      return isValidationError(error)
+        ? 'auth:verifyEmailForm.errors.unknown'
+        : 'auth:verifyEmailForm.errors.invalidCode';
+    case 'unauthorized':
+      return 'auth:verifyEmailForm.errors.invalidCode';
+    case 'throttled':
+      return 'auth:verifyEmailForm.errors.throttled';
+    case 'network':
+      return 'common:errors.network';
+    case 'server':
+      return 'auth:verifyEmailForm.errors.failed';
+    default:
+      return 'auth:verifyEmailForm.errors.unknown';
+  }
+};
 
 type VerifyEmailFormProps = {
   initialEmail: string;
@@ -23,9 +50,10 @@ export const VerifyEmailForm = ({
   initialEmail,
   redirectTo,
 }: VerifyEmailFormProps) => {
+  const { t } = useTranslation(['auth', 'common']);
   const verifyEmail = usePostVerifyEmail();
   const resendOtp = usePostResendOtp();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<ValidationKey | null>(null);
   const [resendSecondsLeft, setResendSecondsLeft] = useState(0);
 
   const emailTrimmed = initialEmail.trim();
@@ -34,10 +62,10 @@ export const VerifyEmailForm = ({
 
   useEffect(() => {
     if (resendSecondsLeft <= 0) return;
-    const t = window.setInterval(() => {
+    const timer = window.setInterval(() => {
       setResendSecondsLeft((s) => (s <= 1 ? 0 : s - 1));
     }, 1000);
-    return () => window.clearInterval(t);
+    return () => window.clearInterval(timer);
   }, [resendSecondsLeft]);
 
   const startCooldown = () => {
@@ -51,9 +79,7 @@ export const VerifyEmailForm = ({
     onSubmit: ({ value }) => {
       setServerError(null);
       if (emailMissingOrInvalid) {
-        setServerError(
-          'Missing email. Open this page from the link after registering.',
-        );
+        setServerError('auth:verifyEmailForm.errors.missingEmail');
         return;
       }
       verifyEmail.mutate(
@@ -64,12 +90,7 @@ export const VerifyEmailForm = ({
         },
         {
           onError: (error: unknown) => {
-            setServerError(
-              extractErrorMessage(
-                error,
-                'Verification failed. Please try again.',
-              ),
-            );
+            setServerError(verifyErrorKey(error));
           },
         },
       );
@@ -77,31 +98,42 @@ export const VerifyEmailForm = ({
   });
 
   return (
-    <div className="flex flex-col w-full gap-3 max-w-96">
+    <div className="flex flex-col w-full gap-6 max-w-96">
       <header className="flex flex-col gap-1 items-start">
-        <h2 className="text-h3 text-idle">Verify your email</h2>
+        <h2 className="text-h3 text-idle">{t('verifyEmailForm.title')}</h2>
         {emailTrimmed && !emailMissingOrInvalid ? (
           <p className="text-body-l text-idle">
-            Enter the 6-digit code we sent to{' '}
-            <span className="font-medium text-active">{emailTrimmed}</span>. If
-            you don&apos;t see it, check spam or request a new code.
+            <Trans
+              t={t}
+              i18nKey="verifyEmailForm.description"
+              components={{
+                email: (
+                  <span className="font-medium text-active">
+                    {emailTrimmed}
+                  </span>
+                ),
+              }}
+            />
           </p>
         ) : (
           <p className="text-body-l text-idle">
-            Enter the 6-digit code from your email. If you landed here without
-            registering first,{' '}
-            <Link
-              to="/register"
-              className="underline hover:text-active cursor-pointer"
-            >
-              create an account
-            </Link>
-            .
+            <Trans
+              t={t}
+              i18nKey="verifyEmailForm.missingEmailDescription"
+              components={{
+                signup: (
+                  <Link
+                    to="/register"
+                    className="underline hover:text-active cursor-pointer"
+                  />
+                ),
+              }}
+            />
           </p>
         )}
       </header>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -118,9 +150,9 @@ export const VerifyEmailForm = ({
             <div className="flex flex-col gap-2 items-stretch">
               <label
                 htmlFor="verify-otp"
-                className="text-label-m text-idle sr-only"
+                className="text-label-m text-text-weak"
               >
-                Verification code
+                {t('otpCode.label')}
               </label>
               <BaseInput
                 id="verify-otp"
@@ -138,36 +170,26 @@ export const VerifyEmailForm = ({
                 onBlur={field.handleBlur}
                 placeholder="000000"
                 aria-invalid={field.state.meta.errors.length > 0}
-                className="text-center font-mono text-h3 tabular-nums tracking-[0.35em] placeholder:tracking-[0.35em] py-3"
+                className="w-full text-center font-mono text-h3 tabular-nums tracking-[0.35em] placeholder:tracking-[0.35em] py-3"
               />
-              {field.state.meta.errors.length > 0 && (
-                <span className="text-label-m text-error font-medium ml-1">
-                  {field.state.meta.errors}
-                </span>
-              )}
+              <FieldErrors errors={field.state.meta.errors} />
             </div>
           )}
         </form.Field>
-        <form.Subscribe selector={(state) => state.errors}>
-          {(errors) =>
-            errors.length > 0 && (
-              <span className="text-sm text-red-500 text-center">{errors}</span>
-            )
-          }
-        </form.Subscribe>
-
         {serverError && (
-          <div className="text-sm text-red-600 text-center" role="alert">
-            {serverError}
+          <div className="text-label-m text-error text-center" role="alert">
+            {t(serverError)}
           </div>
         )}
+        {/* Figma A1: 32px before the primary button (16px gap + 16px). */}
         <Button
           color="accent"
           type="submit"
+          className="mt-4"
           disabled={verifyEmail.isPending || emailMissingOrInvalid}
         >
-          <Icon icon="register" color="white" />
-          Verify and continue
+          <Icon icon="register" color="inherit" />
+          {t('verifyEmailForm.submit')}
         </Button>
       </form>
 
@@ -183,9 +205,7 @@ export const VerifyEmailForm = ({
           onClick={() => {
             setServerError(null);
             if (emailMissingOrInvalid) {
-              setServerError(
-                'Missing email. Open this page from the link after registering.',
-              );
+              setServerError('auth:verifyEmailForm.errors.missingEmail');
               return;
             }
             resendOtp.mutate(
@@ -195,31 +215,24 @@ export const VerifyEmailForm = ({
                   startCooldown();
                 },
                 onError: (error: unknown) => {
-                  const msg = extractErrorMessage(
-                    error,
-                    'Could not resend code. Please try again.',
-                  );
-                  setServerError(msg);
-                  if (
-                    typeof error === 'object' &&
-                    error !== null &&
-                    'response' in error &&
-                    typeof (error as { response?: { status?: number } })
-                      .response?.status === 'number' &&
-                    (error as { response: { status: number } }).response
-                      .status === 429
-                  ) {
+                  const kind = httpErrorKind(error);
+                  if (kind === 'throttled') {
+                    setServerError('auth:otpCode.errors.resendThrottled');
                     startCooldown();
+                  } else if (kind === 'network') {
+                    setServerError('common:errors.network');
+                  } else {
+                    setServerError('auth:otpCode.errors.resendFailed');
                   }
                 },
               },
             );
           }}
         >
-          <Icon icon="arrow-right" color="white" />
+          <Icon icon="arrow-right" color="inherit" />
           {resendSecondsLeft > 0
-            ? `Resend code (${resendSecondsLeft}s)`
-            : 'Resend code'}
+            ? t('otpCode.resendCountdown', { seconds: resendSecondsLeft })
+            : t('otpCode.resend')}
         </Button>
       </div>
 
@@ -228,7 +241,7 @@ export const VerifyEmailForm = ({
           to="/login"
           className="underline hover:text-active cursor-pointer"
         >
-          Back to login
+          {t('verifyEmailForm.backToLogin')}
         </Link>
       </p>
     </div>

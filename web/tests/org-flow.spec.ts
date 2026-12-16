@@ -26,7 +26,7 @@ test.describe('organization flows', () => {
     // field to appear; if it never does (feature not merged), skip cleanly.
     await page.goto('/register-organization').catch(() => null);
     const orgFeaturePresent = await page
-      .getByPlaceholder(/organization name/i)
+      .getByLabel('Organization name')
       .waitFor({ state: 'visible', timeout: 10000 })
       .then(() => true)
       .catch(() => false);
@@ -35,13 +35,13 @@ test.describe('organization flows', () => {
 
   test('landing routes org CTAs correctly', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('tab', { name: 'For organizations' }).click();
+    const orgs = page.locator('#orgs');
     await expect(
-      page.getByRole('link', { name: 'Start a 30-day trial' }),
+      orgs.getByRole('link', { name: 'Create an organization' }),
     ).toHaveAttribute('href', /\/register-organization/);
-    await page.getByRole('link', { name: 'I have a code' }).click();
+    await orgs.getByRole('link', { name: 'I have an invite code' }).click();
     await expect(page).toHaveURL(/\/register\?code=/);
-    await expect(page.getByPlaceholder(/organization code/i)).toBeVisible();
+    await expect(page.getByLabel(/organization code/i)).toBeVisible();
   });
 
   test('org signup lands on the created page then hands off to verify-email', async ({
@@ -50,9 +50,9 @@ test.describe('organization flows', () => {
     const suffix = Date.now();
     const orgName = `PW Org ${suffix}`;
     await page.goto('/register-organization');
-    await page.getByPlaceholder(/organization name/i).fill(orgName);
-    await page.getByPlaceholder(/email/i).fill(`pw_${suffix}@example.com`);
-    await page.getByPlaceholder(/password/i).fill('Abcdefg1*');
+    await page.getByLabel('Organization name').fill(orgName);
+    await page.getByLabel('Admin email').fill(`pw_${suffix}@example.com`);
+    await page.getByLabel('Password', { exact: true }).fill('Abcdefg1*');
     await page.getByRole('button', { name: /create organization/i }).click();
 
     // Signup now routes to the acknowledgement page (not straight to
@@ -80,14 +80,14 @@ test.describe('organization flows', () => {
   }) => {
     const suffix = Date.now();
     await page.goto('/register?code=BOGUSBOGUS22');
-    await expect(page.getByPlaceholder(/organization code/i)).toHaveValue(
+    await expect(page.getByLabel(/organization code/i)).toHaveValue(
       'BOGUSBOGUS22',
     );
-    await page.getByPlaceholder('Choose a username').fill(`pw${suffix}`);
+    await page.getByLabel('Username', { exact: true }).fill(`pw${suffix}`);
     await page
-      .getByPlaceholder('Your email address')
+      .getByLabel('Email', { exact: true })
       .fill(`pwm_${suffix}@example.com`);
-    await page.getByPlaceholder('Create a secure password').fill('Abcdefg1*');
+    await page.getByLabel('Password', { exact: true }).fill('Abcdefg1*');
     await page.getByRole('button', { name: /register/i }).click();
     await expect(page.getByRole('alert')).toContainText(/organization code/i);
   });

@@ -46,7 +46,10 @@ describe('ResetPasswordForm', () => {
     expect(
       screen.getByRole('heading', { name: /Reset your password/i }),
     ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/000000/i)).toBeInTheDocument();
+    // The visible label is the accessible name (no aria-label={name} override).
+    expect(
+      screen.getByRole('textbox', { name: 'Verification code' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Update password/i }),
     ).toBeInTheDocument();
@@ -66,5 +69,19 @@ describe('ResetPasswordForm', () => {
     await waitFor(() => {
       expect(screen.getByText(/Code must be 6 digits/i)).toBeInTheDocument();
     });
+  });
+
+  // An unverified account gets no reset code, and the server answers it like
+  // an unknown address, so the way back has to be on the page for everyone.
+  it('points never-verified users to sign up again', () => {
+    render(<ResetPasswordForm initialEmail="user@example.com" />);
+
+    expect(
+      screen.getByText(/Never confirmed your email\?/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign up again' })).toHaveAttribute(
+      'href',
+      '/register',
+    );
   });
 });

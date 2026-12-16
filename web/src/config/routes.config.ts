@@ -1,3 +1,6 @@
+/** Signed-in home: where `/` sends authenticated users and "home" links point. */
+export const APP_HOME = '/applications' as const;
+
 export interface RouteConfig {
   path: string;
   requiresAuth: boolean;
@@ -20,9 +23,7 @@ export const routeConfigs: RouteConfig[] = [
   { path: '/profile', requiresAuth: true },
   { path: '/cv-analysis', requiresAuth: true },
   { path: '/simulations', requiresAuth: true },
-  { path: '/progression', requiresAuth: true },
   { path: '/diary', requiresAuth: true },
-  { path: '/ai-chat', requiresAuth: true },
 
   // Protected routes - Applications
   { path: '/applications', requiresAuth: true },

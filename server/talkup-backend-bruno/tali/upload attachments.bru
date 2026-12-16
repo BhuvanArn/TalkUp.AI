@@ -1,0 +1,88 @@
+meta {
+  name: upload attachments
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{host}}/tali/attachments
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  files: @file()
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Uploads 1 to 3 files for Tali to read, then sends their ids with a message
+  (`attachmentIds` of `post message`). The web sends one file per request,
+  three at once at most, to show each one's progress.
+
+  ## Body
+
+  Multipart, field `files`, no other field.
+
+  - PDF (20 pages at most), PNG, JPEG or WEBP, 10 MB each at most. The type is
+    read from the file's first bytes, never from its name.
+  - Each file is read now, in up to 30 s:
+    - a PDF: its text; a scan without text: its first 3 pages, by OCR;
+    - an image: described by the vision model (`GROQ_VISION_MODEL`), its
+      metadata dropped before; when the model is missing or fails, its text
+      only, by OCR. The vision model's usage counts in the day's token budget.
+  - Only the text is kept, 40 000 characters at most, never the file.
+  - A file never sent with a message is deleted 24 hours after its upload.
+
+  ## Answer: 201
+
+  One row per file, in the order sent. A refused file does not block the
+  others, and nothing is kept of it.
+
+  ```json
+  {
+    "items": [
+      {
+        "fileName": "Grille d'entretien.pdf",
+        "status": "ready",
+        "attachment": {
+          "attachmentId": "019ac5a6-ada7-7a96-9a38-0000000000f1",
+          "kind": "pdf",
+          "fileName": "Grille d'entretien.pdf",
+          "pages": 4,
+          "pagesRead": null,
+          "readBy": "text",
+          "truncated": false
+        }
+      },
+      {
+        "fileName": "Portfolio.pdf",
+        "status": "failed",
+        "errorCode": "pdf.too_many_pages"
+      }
+    ]
+  }
+  ```
+
+  - `readBy`: `text`, `ocr` or `vision`.
+  - `pagesRead`: set when only the first pages were read (a scan of more than
+    3 pages); `truncated`: the text was cut at 40 000 characters.
+  - `errorCode`: `file.too_large`, `file.type_unsupported`,
+    `pdf.too_many_pages`, `file.unreadable` (no text found, a protected or
+    damaged PDF, or 30 s passed), `image.unreadable` (neither the vision
+    model nor OCR read it), `image.too_large` (over 50 million pixels).
+
+  ## Errors of the whole request
+
+  | status | code | case |
+  |---|---|---|
+  | 400 | none | no file, or another field |
+  | 400 | `file.too_many` | more than 3 files |
+  | 413 | `file.too_large` | a file over 10 MB |
+
+  Limit: 10 per minute.
+}
