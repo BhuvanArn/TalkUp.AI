@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RouteComponent } from './$noteId';
+import { NotePage } from './$noteId';
 
 const mocks = vi.hoisted(() => ({
   updateNote: vi.fn(),
@@ -65,7 +65,7 @@ describe('note page title', () => {
 
   it('opens the field when the title is clicked, focused, and saves on Enter', async () => {
     const user = userEvent.setup();
-    render(<RouteComponent />);
+    render(<NotePage />);
 
     const title = screen.getByRole('button', { name: note.title });
     expect(title).toHaveAccessibleDescription('Edit note name');
@@ -87,7 +87,7 @@ describe('note page title', () => {
 
   it('opens from the keyboard, and Escape cancels without saving', async () => {
     const user = userEvent.setup();
-    render(<RouteComponent />);
+    render(<NotePage />);
 
     screen.getByRole('button', { name: note.title }).focus();
     await user.keyboard('{Enter}');
@@ -108,7 +108,7 @@ describe('note page title', () => {
 
   it('keeps the pencil, which opens the same field', async () => {
     const user = userEvent.setup();
-    render(<RouteComponent />);
+    render(<NotePage />);
 
     await user.click(screen.getByRole('button', { name: 'Edit note name' }));
     expect(screen.getByRole('textbox', { name: 'Note title' })).toHaveFocus();

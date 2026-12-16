@@ -146,7 +146,10 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
         </Button>
         {/* Visible, not only read: a greyed button alone does not say why. */}
         {selectedId === null ? (
-          <p id={startHintId} className="text-body-s text-text-weaker">
+          <p
+            id={startHintId}
+            className="text-body-s text-text-weaker text-center"
+          >
             {t('recruiter.personas.startHint')}
           </p>
         ) : null}

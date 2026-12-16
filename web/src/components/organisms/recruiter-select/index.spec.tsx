@@ -1,11 +1,15 @@
 import { changeLanguage } from '@/i18n';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RecruiterSelectPage } from './index';
 
 describe('RecruiterSelectPage', () => {
+  afterEach(async () => {
+    await changeLanguage('en');
+  });
+
   it('keeps the start button disabled until a recruiter is chosen', async () => {
     const user = userEvent.setup();
     const onStart = vi.fn();
@@ -75,7 +79,6 @@ describe('RecruiterSelectPage', () => {
       await user.click(screen.getByRole('radio', { name: /Sophie Martin/i }));
       expect(screen.queryByText(hint)).not.toBeInTheDocument();
       expect(start).not.toHaveAttribute('aria-describedby');
-      await changeLanguage('en');
     },
   );
 });

@@ -24,10 +24,10 @@ export const Route = createFileRoute('/notes/$noteId')({
   loader: async ({ params }) => {
     return { noteId: params.noteId };
   },
-  component: RouteComponent,
+  component: NotePage,
 });
 
-export function RouteComponent() {
+export function NotePage() {
   const { noteId } = Route.useParams();
   const editorData = useRichTextEditor();
 
