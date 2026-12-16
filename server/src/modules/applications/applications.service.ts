@@ -836,6 +836,12 @@ export class ApplicationsService {
             .map((tp) => this.normalizeTalkingPoint(tp))
             // Drop entries the LLM left blank so the section only shows real ones.
             .filter((tp) => tp.mission !== "" && tp.angle !== "")
+            // The mission names a point (its marks, the PATCH route): keep the
+            // first of two with the same mission.
+            .filter(
+              (tp, i, all) =>
+                all.findIndex((o) => o.mission === tp.mission) === i,
+            )
         : [],
     };
   }

@@ -28,6 +28,7 @@ import {
   ApiPayloadTooLargeResponse,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
   getSchemaPath,
   ApiHeader,
 } from "@nestjs/swagger";
@@ -285,8 +286,9 @@ export class ApplicationsController {
   })
   @ApiOkResponse({ description: "The updated roadmap", type: GetRoadmapDto })
   @ApiBadRequestResponse({
-    description: "Missing mission, or understood/hidden not a boolean",
+    description: "Empty mission, or understood/hidden not a boolean",
   })
+  @ApiUnprocessableEntityResponse({ description: "Missing mission" })
   @ApiNotFoundResponse({
     description: "Application, roadmap or talking point not found",
   })

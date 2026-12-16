@@ -1,7 +1,7 @@
 meta {
   name: updateTalkingPoint
   type: http
-  seq: 7
+  seq: 8
 }
 
 patch {
@@ -25,7 +25,7 @@ docs {
 
   The marks survive a regenerate for the points whose mission is unchanged. Tali leaves hidden points out of its context and sees the ready ones as such.
 
-  400 when "mission" is missing or empty, or a mark is not a boolean. 404 when the application, its roadmap or the point is not found.
+  422 when "mission" is missing. 400 when it is empty or a mark is not a boolean. 404 when the application, its roadmap or the point is not found.
 }
 
 settings {

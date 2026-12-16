@@ -1946,6 +1946,40 @@ describe("ApplicationsService", () => {
     });
   });
 
+  it("keeps the first of two talking points with the same mission", async () => {
+    const row = {
+      application_id: "a1",
+      user_id: "u1",
+      offer_details: { job_title: "SRE" },
+      cv_details: null,
+      roadmap: null,
+    } as unknown as application;
+    applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+    mockGroqCreate.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              match_score: 50,
+              summary: "s",
+              topics: [],
+              talking_points: [
+                { mission: "Pipeline", angle: "first" },
+                { mission: "Pipeline", angle: "second" },
+              ],
+            }),
+          },
+        },
+      ],
+    });
+
+    const result = await service.regenerateRoadmap("u1", "a1");
+
+    expect(result.talking_points).toEqual([
+      { mission: "Pipeline", angle: "first" },
+    ]);
+  });
+
   describe("updateTalkingPoint", () => {
     const rowWithPoints = () =>
       ({
