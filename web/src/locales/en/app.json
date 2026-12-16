@@ -799,10 +799,8 @@
       "title": "Choose your recruiter",
       "hint": "You always get to finish your answer. The choice changes the tone, the questions and how demanding the interview is, not the pace.",
       "confirm": "Use this recruiter",
-      "dismiss": "Continue with Sophie Martin",
       "change": "Change recruiter",
-      "start": "Start the simulation",
-      "startHint": "Select a recruiter to start the simulation.",
+      "startHint": "Select a recruiter to continue.",
       "levels": {
         "supportive": "Supportive",
         "technical": "Highly technical",
@@ -828,10 +826,6 @@
       }
     },
     "speaking": "Speaking…",
-    "status": {
-      "interactive": "Interactive 3D avatar active.",
-      "static": "Static portrait displayed."
-    },
     "thinking": "Thinking…",
     "unavailable": "3D avatar unavailable"
   },
@@ -993,8 +987,6 @@
     "error": "Your simulations could not be loaded."
   },
   "simulations": {
-    "applicationDescription": "Practice with the AI recruiter for this job offer.",
-    "backToRoadmap": "Back to roadmap",
     "description": "Practice interview scenarios in a safe environment.",
     "history": {
       "action": "Action",
@@ -1012,8 +1004,6 @@
       "title": "Title",
       "viewAnalysis": "View Analysis"
     },
-    "interviewContext": "Interview context: {{label}}",
-    "loadingContext": "Loading application context…",
     "queue": {
       "position": "Position: <strong>{{position}}</strong>",
       "positionWithWait": "Position: <strong>{{position}}</strong> — estimated wait ~<strong>{{minutes}}</strong> min",
@@ -1034,11 +1024,86 @@
       "sessionExpired": "The previous session has expired. You can start a new interview.",
       "startFailed": "Failed to start interview. Please try again.",
       "transcriptionError": "An error occurred during transcription.",
-      "yourTurn": "It's your turn — starting the simulation"
+      "yourTurn": "It's your turn — starting the simulation",
+      "micUnavailable": "The microphone stopped working. Check it, then start again."
     },
     "transcriptions": {
-      "empty": "Transcriptions will appear here once the interview starts.",
-      "title": "Transcriptions"
+      "empty": "Transcriptions will appear here once the interview starts."
+    },
+    "backToApplication": "Back to the application",
+    "phases": {
+      "presentation": "Introduction",
+      "background": "Background",
+      "skills": "Skills",
+      "motivation": "Motivation",
+      "questions": "Your questions",
+      "closing": "Wrap-up"
+    },
+    "briefing": {
+      "title": "Your interview with {{name}}",
+      "subtitle": "{{job}} · about 15 min",
+      "duration": "About 15 min",
+      "smallScreen": "Use a computer for the interview if you can: the room is built for a large screen.",
+      "recruiter": "Your recruiter",
+      "start": "Start the interview",
+      "startHint": "Allow the microphone to start",
+      "mic": {
+        "title": "Your microphone",
+        "badgeGranted": "Allowed",
+        "badgeDenied": "Access blocked",
+        "badgeMissing": "No microphone",
+        "prompt": "{{name}} needs to hear you.",
+        "granted": "Say something: the meter should move.",
+        "denied": "{{name}} needs to hear you. Click the padlock left of the address, allow the microphone, then try again.",
+        "missing": "No usable microphone was found. Plug one in, close the apps that use it, then try again.",
+        "allow": "Allow the microphone",
+        "retry": "Try again",
+        "level": "Microphone level"
+      },
+      "camera": {
+        "title": "Your camera (optional)",
+        "text": "To see yourself during the interview. For now only your voice is analyzed: body language analysis is coming soon. Your video is neither sent nor recorded.",
+        "soon": "Soon",
+        "on": "Turn the camera on",
+        "off": "Turn the camera off",
+        "unavailable": "The camera could not be opened. You can do the interview without it.",
+        "preview": "Preview of your camera"
+      },
+      "how": {
+        "title": "How it goes",
+        "text": "{{name}} speaks, then waits for your answer. Answer in one go: a short silence tells them you are done. Six steps, about 15 min, and the time left stays on screen."
+      }
+    },
+    "room": {
+      "title": "Interview · {{job}}",
+      "titleNoJob": "Interview",
+      "steps": "Interview steps",
+      "stepDone": "(done)",
+      "timeLeft": "{{time}} left",
+      "timeWarning": "2 minutes left",
+      "timeUp": "Time's up, {{name}} is wrapping up",
+      "connecting": "Connecting to {{name}}…",
+      "selfView": "Your camera",
+      "panel": "Interview panel",
+      "closePanel": "Close the panel",
+      "tabs": {
+        "transcript": "Transcript",
+        "notes": "Notes",
+        "analysis": "Analysis"
+      },
+      "leave": "Leave"
+    },
+    "exit": {
+      "title": "Leave the interview?",
+      "timeLeft_one": "{{count}} min left. {{name}} won't have wrapped up.",
+      "timeLeft_other": "{{count}} min left. {{name}} won't have wrapped up.",
+      "timeUp": "Time is up, but {{name}} hasn't wrapped up yet.",
+      "noAnswers": "You haven't answered yet: the analysis will be empty.",
+      "answers_one": "The analysis will cover the answer you have given.",
+      "answers_other": "The analysis will cover your {{count}} answers.",
+      "stay": "Keep going",
+      "leaveWithAnalysis": "Leave and see the analysis",
+      "leave": "Leave the interview"
     }
   },
   "time": {
@@ -1095,10 +1160,8 @@
   "videoControls": {
     "cameraOff": "Turn off camera",
     "cameraOn": "Turn on camera",
-    "endCall": "End call",
     "muteMic": "Mute microphone",
     "muteSpeaker": "Mute speaker",
-    "startCall": "Start new call",
     "unmuteMic": "Unmute microphone",
     "unmuteSpeaker": "Unmute speaker"
   },

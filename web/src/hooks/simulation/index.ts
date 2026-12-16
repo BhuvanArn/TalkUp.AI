@@ -33,6 +33,11 @@ export type {
   UseRecruiterAvatarCapabilityReturn,
 } from './useRecruiterAvatarCapability';
 
+export { useDeviceCheck } from './useDeviceCheck';
+export type { MicState } from './useDeviceCheck';
+
+export { useTimeLeft } from './useTimeLeft';
+
 export { useVerbalAnalysis } from './useVerbalAnalysis';
 export type {
   SessionAggregate,

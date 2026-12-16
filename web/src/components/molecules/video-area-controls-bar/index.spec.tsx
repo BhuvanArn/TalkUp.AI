@@ -4,77 +4,72 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import VideoAreaControlsBar from './index';
 
 describe('VideoAreaControlsBar', () => {
+  const props = {
+    isMicActive: true,
+    isSpeakerActive: true,
+    isCameraActive: true,
+    toggleMic: vi.fn(),
+    toggleSpeaker: vi.fn(),
+    toggleCamera: vi.fn(),
+    openTab: null,
+    panelId: 'panel',
+    onTogglePanel: vi.fn(),
+    onLeave: vi.fn(),
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('renders controls with correct aria-labels based on props', () => {
-    const noop = vi.fn();
+  it('names every control after what it does next', () => {
+    render(<VideoAreaControlsBar {...props} />);
 
-    render(
-      <VideoAreaControlsBar
-        toggleStream={noop}
-        isStreaming={false}
-        isMicActive={true}
-        isSpeakerActive={true}
-        isCameraActive={true}
-        toggleMic={noop}
-        toggleSpeaker={noop}
-        toggleCamera={noop}
-      />,
-    );
-
-    // Speaker button should show 'Mute speaker' when active
-    expect(
-      screen.getByRole('button', { name: /Mute speaker/i }),
-    ).toBeInTheDocument();
-
-    // Stream button should show 'Start new call' when not streaming
-    expect(
-      screen.getByRole('button', { name: /Start new call/i }),
-    ).toBeInTheDocument();
-
-    // Camera button should show 'Turn off camera' when active
-    expect(
-      screen.getByRole('button', { name: /Turn off camera/i }),
-    ).toBeInTheDocument();
-
-    // Mic button should show 'Mute microphone' when active
-    expect(
-      screen.getByRole('button', { name: /Mute microphone/i }),
-    ).toBeInTheDocument();
+    for (const name of [
+      'Mute microphone',
+      'Turn off camera',
+      'Mute speaker',
+      'Transcript',
+      'Notes',
+      'Leave',
+    ]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 
-  it('calls provided handlers when buttons are clicked', () => {
-    const toggleStream = vi.fn();
-    const toggleMic = vi.fn();
-    const toggleSpeaker = vi.fn();
-    const toggleCamera = vi.fn();
-
+  it('calls the handler of the control that is clicked', () => {
     render(
       <VideoAreaControlsBar
-        toggleStream={toggleStream}
-        isStreaming={true}
+        {...props}
         isMicActive={false}
         isSpeakerActive={false}
         isCameraActive={false}
-        toggleMic={toggleMic}
-        toggleSpeaker={toggleSpeaker}
-        toggleCamera={toggleCamera}
       />,
     );
+    const click = (name: string) =>
+      fireEvent.click(screen.getByRole('button', { name }));
 
-    // Buttons by aria-label
-    fireEvent.click(screen.getByRole('button', { name: /End call/i }));
-    expect(toggleStream).toHaveBeenCalled();
+    click('Unmute microphone');
+    expect(props.toggleMic).toHaveBeenCalled();
+    click('Turn on camera');
+    expect(props.toggleCamera).toHaveBeenCalled();
+    click('Unmute speaker');
+    expect(props.toggleSpeaker).toHaveBeenCalled();
+    click('Notes');
+    expect(props.onTogglePanel).toHaveBeenCalledWith('notes');
+    click('Leave');
+    expect(props.onLeave).toHaveBeenCalled();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /Unmute speaker/i }));
-    expect(toggleSpeaker).toHaveBeenCalled();
+  it('says which panel tab is open', () => {
+    render(<VideoAreaControlsBar {...props} openTab="transcript" />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Turn on camera/i }));
-    expect(toggleCamera).toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: /Unmute microphone/i }));
-    expect(toggleMic).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Transcript' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Notes' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 });

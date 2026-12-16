@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useVideoStream } from './useVideoStream';
@@ -8,63 +14,32 @@ describe('useVideoStream', () => {
     vi.clearAllMocks();
   });
 
-  it('starts and stops the stream using navigator.mediaDevices.getUserMedia', async () => {
-    const mockAudioTrack = { stop: vi.fn(), enabled: true } as any;
-    const mockVideoTrack = { stop: vi.fn(), enabled: true } as any;
-    const mockStream = {
-      getTracks: () => [mockAudioTrack, mockVideoTrack],
-      getAudioTracks: () => [mockAudioTrack],
-      getVideoTracks: () => [mockVideoTrack],
-      removeTrack: vi.fn(),
-    } as any;
-
-    // mock getUserMedia
-    // @ts-ignore
+  it('attaches the stream to the video and stops it on unmount', async () => {
+    const tracks = [{ stop: vi.fn() }, { stop: vi.fn() }];
+    const stream = {
+      getTracks: () => tracks,
+      getAudioTracks: () => [],
+      getVideoTracks: () => [],
+    };
     vi.stubGlobal('navigator', {
-      mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(mockStream) },
+      mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(stream) },
     });
 
     function TestComponent() {
-      const { videoRef, isStreaming, toggleStream } = useVideoStream();
-
-      return (
-        <div>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-          <video ref={videoRef} data-testid="video" />
-          <button onClick={() => toggleStream()}>
-            {isStreaming ? 'stop' : 'start'}
-          </button>
-        </div>
-      );
+      const { videoRef } = useVideoStream({ autoStart: true });
+      // eslint-disable-next-line jsx-a11y/media-has-caption
+      return <video ref={videoRef} data-testid="video" />;
     }
 
-    render(<TestComponent />);
-
-    const button = screen.getByRole('button');
-
-    // start stream
-    await act(async () => {
-      fireEvent.click(button);
-      // wait microtask resolution
-      await Promise.resolve();
-    });
-
-    expect(screen.getByTestId('video')).toBeDefined();
-    // video ref should have srcObject set to mockStream
-    // @ts-ignore
-    expect((screen.getByTestId('video') as HTMLVideoElement).srcObject).toBe(
-      mockStream,
+    const { unmount } = render(<TestComponent />);
+    await waitFor(() =>
+      expect((screen.getByTestId('video') as HTMLVideoElement).srcObject).toBe(
+        stream,
+      ),
     );
 
-    // stop stream
-    await act(async () => {
-      fireEvent.click(button);
-      await Promise.resolve();
-    });
-
-    // tracks.stop should have been called
-    expect(mockAudioTrack.stop).toHaveBeenCalled();
-    expect(mockVideoTrack.stop).toHaveBeenCalled();
+    unmount();
+    tracks.forEach((track) => expect(track.stop).toHaveBeenCalled());
   });
 
   it('opens the camera on mount when the simulation should start immediately', async () => {
@@ -94,22 +69,46 @@ describe('useVideoStream', () => {
     expect(getUserMedia).toHaveBeenCalledOnce();
   });
 
-  it('leaves a stored interview for the resume path', async () => {
-    localStorage.setItem('currentInterviewID', 'existing');
-    const getUserMedia = vi.fn().mockResolvedValue({});
+  it('keeps the microphone when the camera is refused', async () => {
+    const stream = {
+      getTracks: () => [],
+      getAudioTracks: () => [],
+      getVideoTracks: () => [],
+    };
+    const getUserMedia = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('NotAllowedError'))
+      .mockResolvedValue(stream);
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
 
-    function TestComponent() {
-      const { videoRef } = useVideoStream({ autoStart: true });
-      return (
-        // eslint-disable-next-line jsx-a11y/media-has-caption
-        <video ref={videoRef} />
-      );
-    }
+    const { result } = renderHook(() => useVideoStream({ autoStart: true }));
 
-    render(<TestComponent />);
+    await waitFor(() => expect(result.current.isStreaming).toBe(true));
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      audio: expect.any(Object),
+    });
+  });
 
-    expect(getUserMedia).not.toHaveBeenCalled();
-    localStorage.clear();
+  it('asks for the microphone alone when the camera is not wanted', async () => {
+    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [] });
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+
+    renderHook(() =>
+      useVideoStream({ autoStart: true, shouldStartWithCamera: false }),
+    );
+
+    await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: expect.any(Object) });
+  });
+
+  it('reports a microphone that cannot be opened', async () => {
+    const getUserMedia = vi.fn().mockRejectedValue(new Error('NotFoundError'));
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onError = vi.fn();
+
+    renderHook(() => useVideoStream({ autoStart: true, onError }));
+
+    await waitFor(() => expect(onError).toHaveBeenCalledOnce());
   });
 });

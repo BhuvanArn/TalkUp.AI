@@ -2,25 +2,13 @@ import { changeLanguage } from '@/i18n';
 import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { formatDurationISO, formatRelativeDate, formatTime } from './time';
+import { formatMinutesSeconds, formatRelativeDate } from './time';
 
-describe('formatTime', () => {
-  it('formats seconds to HH:MM:SS', () => {
-    expect(formatTime(0)).toBe('00:00:00');
-    expect(formatTime(5)).toBe('00:00:05');
-    expect(formatTime(65)).toBe('00:01:05');
-    expect(formatTime(600 + 9)).toBe('00:10:09');
-    expect(formatTime(3600 + 120 + 3)).toBe('01:02:03');
-  });
-});
-
-describe('formatDurationISO', () => {
-  it('builds ISO duration from seconds', () => {
-    expect(formatDurationISO(0)).toMatch(/^PT0S$/);
-    expect(formatDurationISO(45)).toBe('PT45S');
-    expect(formatDurationISO(90)).toBe('PT1M30S');
-    expect(formatDurationISO(3600)).toBe('PT1H0S');
-    expect(formatDurationISO(3661)).toBe('PT1H1M1S');
+describe('formatMinutesSeconds', () => {
+  it('pads minutes and seconds', () => {
+    expect(formatMinutesSeconds(0)).toBe('00:00');
+    expect(formatMinutesSeconds(65)).toBe('01:05');
+    expect(formatMinutesSeconds(15 * 60)).toBe('15:00');
   });
 });
 

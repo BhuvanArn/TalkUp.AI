@@ -25,8 +25,6 @@ vi.mock('../../../hooks/streams/useVideoStream', () => ({
   useVideoStream: vi.fn(() => ({
     videoRef: { current: null },
     isStreaming: true,
-    elapsedTime: 0,
-    toggleStream: vi.fn(),
   })),
 }));
 

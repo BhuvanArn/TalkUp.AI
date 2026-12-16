@@ -36,10 +36,12 @@ export function RecruiterAvatarFallback({
       <img
         src={portraitUrl}
         alt={`${recruiterName}, ${role}`}
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover object-[center_25%]"
       />
 
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-4 pt-10">
+      <div
+        className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/70 to-transparent px-4 pb-4 pt-10" // design-ok: scrim keeping text legible over the scene, pre-existing
+      >
         <p className="text-sm font-semibold text-on-media">{recruiterName}</p>
         <p className="text-xs text-on-media/80">{role}</p>
       </div>
@@ -71,7 +73,7 @@ function StatusBadge({
   return (
     <div
       className={cn(
-        'absolute bottom-4 left-4 flex items-center gap-2 rounded px-3 py-1 text-sm font-semibold',
+        'absolute top-3 left-3 flex items-center gap-2 rounded px-3 py-1 text-sm font-semibold',
         variant === 'speaking'
           ? 'bg-surface/70 text-text'
           : 'bg-surface/60 text-text-weak',
