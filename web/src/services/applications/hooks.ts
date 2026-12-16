@@ -10,11 +10,14 @@ import {
   updateApplicationInterviewAt,
   updateApplicationName,
   updateApplicationStatus,
+  updateTalkingPoint,
 } from './http';
 import type {
   Application,
   ApplicationStatus,
   CreateApplicationInput,
+  Roadmap,
+  TalkingPointChange,
 } from './types';
 
 export const APPLICATIONS_QUERY_KEY = ['applications'] as const;
@@ -208,6 +211,53 @@ export const useRegenerateRoadmap = (applicationId: string) => {
     mutationFn: () => regenerateRoadmap(applicationId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', applicationId] });
+    },
+  });
+};
+
+/**
+ * Marks a talking point "Got it" or hidden (backlog R2). The card changes at
+ * once; a failure reloads the roadmap, so the card shows what was saved. The
+ * server rewrites the whole roadmap for each change, so the changes of one
+ * application run one after another (`scope`): two quick clicks must not
+ * overwrite each other.
+ */
+export const useUpdateTalkingPoint = (applicationId: string) => {
+  const queryClient = useQueryClient();
+  const queryKey = ['roadmap', applicationId];
+  const mutationKey = ['talking-point', applicationId];
+  return useMutation({
+    mutationKey,
+    scope: { id: `talking-points-${applicationId}` },
+    mutationFn: (change: TalkingPointChange) =>
+      updateTalkingPoint(applicationId, change),
+    onMutate: async (change) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<Roadmap>(queryKey);
+      if (previous) {
+        queryClient.setQueryData<Roadmap>(queryKey, {
+          ...previous,
+          talking_points: previous.talking_points.map((point) =>
+            point.mission === change.mission
+              ? {
+                  ...point,
+                  understood: change.understood ?? point.understood,
+                  hidden: change.hidden ?? point.hidden,
+                }
+              : point,
+          ),
+        });
+      }
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey });
+    },
+    onSuccess: (roadmap) => {
+      // A later change still queued already shows on the cards: the answer to
+      // this one, which does not have it yet, must not undo it.
+      if (queryClient.isMutating({ mutationKey }) === 1) {
+        queryClient.setQueryData(queryKey, roadmap);
+      }
     },
   });
 };

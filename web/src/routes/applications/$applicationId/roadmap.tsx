@@ -3,7 +3,6 @@ import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ApplicationTitle } from '@/components/molecules/application-title';
 import { InterviewDatePill } from '@/components/molecules/interview-date-pill';
 import { RoadmapScoreCard } from '@/components/molecules/roadmap-score-card';
-import { Tabs } from '@/components/molecules/tabs';
 import { RoadmapSourcesModal } from '@/components/organisms/roadmap-sources-modal';
 import { RoadmapTalkingPoints } from '@/components/organisms/roadmap-talking-points';
 import {
@@ -14,15 +13,16 @@ import {
   useApplications,
   useRegenerateRoadmap,
   useRoadmap,
+  useUpdateTalkingPoint,
 } from '@/services/applications/hooks';
+import type { RoadmapTalkingPoint } from '@/services/applications/types';
+import useTaliStore from '@/stores/useTaliStore';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import type { ParseKeys } from 'i18next';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const RegenerateIcon = iconMap.redo;
 const SourcesIcon = iconMap.cv;
 const NotesIcon = iconMap.notes;
 const StartIcon = iconMap['arrow-right'];
@@ -78,10 +78,10 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     (item) => item.applicationId === applicationId,
   );
   const { data: roadmap, isLoading, isError } = useRoadmap(applicationId);
+  // Only offered when the generation failed or came back empty: a roadmap
+  // that worked is not rebuilt from the page (backlog R2).
   const regenerate = useRegenerateRoadmap(applicationId);
-  // Which view is showing. The "talking" tab only appears when there are points
-  // (see below), so this only ever reaches 'talking' while that tab exists.
-  const [activeTab, setActiveTab] = useState<'path' | 'talking'>('path');
+  const updateTalkingPoint = useUpdateTalkingPoint(applicationId);
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
   // Ghost-reopen guard: if the application drops out of the cache while the
@@ -160,15 +160,6 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
                     <SourcesIcon size={16} aria-hidden="true" />
                     {t('roadmap.sources')}
                   </Button>
-                  <Button
-                    variant="outlined"
-                    color="neutral"
-                    className="border-border text-text-weak px-5 border"
-                    disabled
-                  >
-                    <RegenerateIcon size={16} aria-hidden="true" />
-                    {t('roadmap.regenerate')}
-                  </Button>
                 </div>
               </div>
             }
@@ -205,8 +196,23 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const isEmpty = roadmap.topics.length === 0 && !roadmap.summary;
   const hasOfferButEmpty = isEmpty && Boolean(application?.offerDetails);
   // `?? []` guards roadmaps cached before talking_points existed (field absent
-  // on the wire). Drives whether the second tab shows at all.
-  const talkingPoints = roadmap.talking_points ?? [];
+  // on the wire). The marks default to false for the same reason.
+  const talkingPoints = (roadmap.talking_points ?? []).map((point) => ({
+    ...point,
+    understood: point.understood ?? false,
+    hidden: point.hidden ?? false,
+  }));
+
+  // "Prepare with Tali": opens Tali with the question written, ready to send.
+  // Text already waiting in Tali's field is kept, above the question.
+  const askTali = (point: RoadmapTalkingPoint) => {
+    const { draft, setDraft, open } = useTaliStore.getState();
+    const question = t('roadmap.talkingPoints.askTaliPrompt', {
+      mission: point.mission,
+    });
+    setDraft(draft.trim() ? `${draft.trimEnd()}\n\n${question}` : question);
+    open();
+  };
 
   // Action bar — shared by the ready state (pinned inside the timeline's scroll
   // frame) and the empty state (plain footer). Never scrolls horizontally.
@@ -228,42 +234,17 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
           {t('roadmap.myNotes')}
         </Link>
       </Button>
-      <div className="ml-auto flex flex-col items-end gap-1">
-        <div className="flex items-center gap-4">
-          {application && (
-            <Button
-              variant="outlined"
-              color="neutral"
-              className="border-border text-text-weak hover:border-accent hover:text-accent px-5 border"
-              onClick={() => setSourcesOpen(true)}
-            >
-              <SourcesIcon size={16} aria-hidden="true" />
-              {t('roadmap.sources')}
-            </Button>
-          )}
-          <Button
-            variant="outlined"
-            color="neutral"
-            className="border-border text-text-weak hover:border-accent hover:text-accent px-5 border"
-            onClick={() => regenerate.mutate()}
-            disabled={regenerate.isPending}
-          >
-            <RegenerateIcon
-              size={16}
-              aria-hidden="true"
-              className={regenerate.isPending ? 'animate-spin' : ''}
-            />
-            {regenerate.isPending
-              ? t('roadmap.regenerating')
-              : t('roadmap.regenerate')}
-          </Button>
-        </div>
-        {regenerate.isError && (
-          <p className="text-body-s text-error">
-            {t('roadmap.regenerateError')}
-          </p>
-        )}
-      </div>
+      {application && (
+        <Button
+          variant="outlined"
+          color="neutral"
+          className="border-border text-text-weak hover:border-accent hover:text-accent ml-auto px-5 border"
+          onClick={() => setSourcesOpen(true)}
+        >
+          <SourcesIcon size={16} aria-hidden="true" />
+          {t('roadmap.sources')}
+        </Button>
+      )}
     </div>
   );
 
@@ -312,6 +293,11 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
                       ? t('roadmap.regenerating')
                       : t('roadmap.regenerate')}
                   </Button>
+                  {regenerate.isError && (
+                    <p className="text-body-s text-error">
+                      {t('roadmap.regenerateError')}
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
@@ -328,25 +314,19 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
               {actions}
             </footer>
           </div>
-        ) : talkingPoints.length > 0 ? (
-          <RoadmapTabs
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            timeline={
-              <RoadmapTimeline
-                roadmap={roadmap}
-                interviewAt={application?.interviewAt ?? null}
-                actions={actions}
-              />
-            }
-            talkingPoints={<RoadmapTalkingPoints points={talkingPoints} />}
-          />
         ) : (
-          <div className="min-h-0 flex-1">
+          // Figma R2: the talking points sit under the path, 32 px below it.
+          <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-1 pb-1">
             <RoadmapTimeline
               roadmap={roadmap}
               interviewAt={application?.interviewAt ?? null}
               actions={actions}
+            />
+            <RoadmapTalkingPoints
+              points={talkingPoints}
+              onChange={(change) => updateTalkingPoint.mutate(change)}
+              onAskTali={askTali}
+              saveFailed={updateTalkingPoint.isError}
             />
           </div>
         )}
@@ -357,62 +337,6 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
           onClose={() => setSourcesOpen(false)}
         />
       )}
-    </>
-  );
-}
-
-const TABS = [
-  { key: 'path', labelKey: 'roadmap.tabs.path' },
-  { key: 'talking', labelKey: 'roadmap.tabs.talking' },
-] as const satisfies readonly {
-  key: 'path' | 'talking';
-  labelKey: ParseKeys<'app'>;
-}[];
-
-/** The two views of the roadmap, each in its own tab panel. */
-function RoadmapTabs({
-  activeTab,
-  onTabChange,
-  timeline,
-  talkingPoints,
-}: {
-  activeTab: 'path' | 'talking';
-  onTabChange: (tab: 'path' | 'talking') => void;
-  timeline: ReactNode;
-  talkingPoints: ReactNode;
-}) {
-  const { t } = useTranslation('app');
-
-  return (
-    <>
-      <Tabs
-        idPrefix="roadmap"
-        label={t('roadmap.tabs.label')}
-        tabs={TABS.map((tab) => ({ key: tab.key, label: t(tab.labelKey) }))}
-        activeKey={activeTab}
-        onChange={onTabChange}
-        className="shrink-0"
-      />
-
-      <div
-        role="tabpanel"
-        id="roadmap-panel-path"
-        aria-labelledby="roadmap-tab-path"
-        hidden={activeTab !== 'path'}
-        className="min-h-0 flex-1"
-      >
-        {activeTab === 'path' && timeline}
-      </div>
-      <div
-        role="tabpanel"
-        id="roadmap-panel-talking"
-        aria-labelledby="roadmap-tab-talking"
-        hidden={activeTab !== 'talking'}
-        tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto"
-      >
-        {activeTab === 'talking' && talkingPoints}
-      </div>
     </>
   );
 }
