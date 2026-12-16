@@ -302,7 +302,9 @@
       },
       "line": "Votre coach IA. Je vous aide à préparer vos entretiens, question par question.",
       "suggestions": "Questions suggérées",
-      "title": "Bonjour, je suis Tali"
+      "title": "Bonjour, je suis Tali",
+      "busy": "Tali finit une réponse dans une autre conversation.",
+      "send": "Envoyer : {{text}}"
     },
     "window": {
       "messages": "Messages du chat",

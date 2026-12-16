@@ -266,6 +266,33 @@ describe('ChatWidget: files', () => {
     ).toBeInTheDocument();
   });
 
+  it('leaves the files of the message in the card when a suggestion is sent', async () => {
+    const upload = pendingUpload();
+    render(<ChatWidget />);
+    openChat();
+    pick(pdf());
+    await upload.progress(1);
+
+    // A file still read does not hold the suggestion back: it is not sent.
+    mockedStream.mockImplementationOnce(streamOf(answer));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Send: Prepare for my next interview',
+      }),
+    );
+
+    await screen.findByText('Done.');
+    expect(mockedStream.mock.calls[0][0].body).toEqual({
+      message: 'Prepare for my next interview',
+    });
+    // The file waits for the user's own message.
+    await upload.resolve(ready(grid));
+    expect(within(tiles()).getByText('Grille.pdf')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Files sent with this question' }),
+    ).toBeNull();
+  });
+
   it('says an image is being described', async () => {
     const upload = pendingUpload();
     render(<ChatWidget />);
