@@ -16,7 +16,7 @@ import { useRichTextEditor } from '@/hooks/utils/useRichTextEditor';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { createFileRoute } from '@tanstack/react-router';
 import { EditorContent } from '@tiptap/react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/notes/$noteId')({
@@ -27,7 +27,7 @@ export const Route = createFileRoute('/notes/$noteId')({
   component: RouteComponent,
 });
 
-function RouteComponent() {
+export function RouteComponent() {
   const { noteId } = Route.useParams();
   const editorData = useRichTextEditor();
 
@@ -54,6 +54,13 @@ function RouteComponent() {
     handleColorChange,
     handleDelete,
   } = useNoteActions(noteId, note, setNote);
+
+  // The field opens focused, from the title or the pencil, so typing edits it
+  // and leaving it saves (#277).
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (isEditing) titleInputRef.current?.focus();
+  }, [isEditing]);
 
   const { saveStatus, hasUnsavedChanges, saveNow } = useNoteAutoSave(
     noteId,
@@ -147,7 +154,9 @@ function RouteComponent() {
             {isEditing ? (
               <div className="flex items-center gap-2">
                 <input
+                  ref={titleInputRef}
                   type="text"
+                  aria-label={t('notes.editor.titleLabel')}
                   value={editedTitle}
                   // The server's limit (UpdateNoteDto).
                   maxLength={255}
@@ -177,7 +186,16 @@ function RouteComponent() {
             ) : (
               <>
                 <h1 className="text-h1 text-text-idle border-b-2 border-white">
-                  {note.title}
+                  {/* The title opens its field, like the pencil. Its name stays
+                      the visible title; the title attribute describes it. */}
+                  <button
+                    type="button"
+                    onClick={handleTitleEdit}
+                    title={t('notes.editor.editTitle')}
+                    className="cursor-text rounded-button text-left hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  >
+                    {note.title}
+                  </button>
                 </h1>
                 <Button
                   variant="text"
