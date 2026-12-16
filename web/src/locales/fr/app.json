@@ -798,10 +798,8 @@
       "title": "Choisissez votre recruteur",
       "hint": "Vous terminez toujours votre réponse. Le choix change le ton, les questions et le niveau d'exigence, pas le rythme.",
       "confirm": "Choisir ce recruteur",
-      "dismiss": "Continuer avec Sophie Martin",
       "change": "Changer de recruteur",
-      "start": "Commencer la simulation",
-      "startHint": "Sélectionnez un recruteur pour commencer la simulation.",
+      "startHint": "Sélectionnez un recruteur pour continuer.",
       "levels": {
         "supportive": "Bienveillant",
         "technical": "Très technique",
@@ -827,10 +825,6 @@
       }
     },
     "speaking": "Parle…",
-    "status": {
-      "interactive": "Avatar 3D interactif activé.",
-      "static": "Portrait statique affiché."
-    },
     "thinking": "Réfléchit…",
     "unavailable": "Avatar 3D indisponible"
   },
@@ -992,8 +986,6 @@
     "error": "Vos simulations n’ont pas pu être chargées."
   },
   "simulations": {
-    "applicationDescription": "Entraînez-vous avec le recruteur IA sur cette offre d’emploi.",
-    "backToRoadmap": "Retour à la feuille de route",
     "description": "Entraînez-vous à des entretiens dans un cadre sans risque.",
     "history": {
       "action": "Action",
@@ -1011,8 +1003,6 @@
       "title": "Titre",
       "viewAnalysis": "Voir l’analyse"
     },
-    "interviewContext": "Contexte de l’entretien : {{label}}",
-    "loadingContext": "Chargement du contexte de la candidature…",
     "queue": {
       "position": "Position : <strong>{{position}}</strong>",
       "positionWithWait": "Position : <strong>{{position}}</strong> — attente estimée ~<strong>{{minutes}}</strong> min",
@@ -1033,11 +1023,86 @@
       "sessionExpired": "La session précédente a expiré. Vous pouvez démarrer un nouvel entretien.",
       "startFailed": "Impossible de démarrer l’entretien. Veuillez réessayer.",
       "transcriptionError": "Une erreur est survenue pendant la transcription.",
-      "yourTurn": "C’est votre tour — démarrage de la simulation"
+      "yourTurn": "C’est votre tour — démarrage de la simulation",
+      "micUnavailable": "Le micro ne répond plus. Vérifiez-le, puis recommencez."
     },
     "transcriptions": {
-      "empty": "Les transcriptions apparaîtront ici dès le début de l’entretien.",
-      "title": "Transcriptions"
+      "empty": "Les transcriptions apparaîtront ici dès le début de l’entretien."
+    },
+    "backToApplication": "Retour à la candidature",
+    "phases": {
+      "presentation": "Présentation",
+      "background": "Parcours",
+      "skills": "Compétences",
+      "motivation": "Motivation",
+      "questions": "Vos questions",
+      "closing": "Conclusion"
+    },
+    "briefing": {
+      "title": "Votre entretien avec {{name}}",
+      "subtitle": "{{job}} · environ 15 min",
+      "duration": "Environ 15 min",
+      "smallScreen": "Pour l’entretien, passez plutôt sur un ordinateur : la salle est prévue pour un grand écran.",
+      "recruiter": "Votre recruteur",
+      "start": "Commencer l’entretien",
+      "startHint": "Autorisez le micro pour commencer",
+      "mic": {
+        "title": "Votre micro",
+        "badgeGranted": "Autorisé",
+        "badgeDenied": "Accès refusé",
+        "badgeMissing": "Aucun micro",
+        "prompt": "{{name}} a besoin de vous entendre.",
+        "granted": "Parlez : la jauge doit bouger.",
+        "denied": "{{name}} a besoin de vous entendre. Cliquez sur le cadenas à gauche de l’adresse, autorisez le micro, puis réessayez.",
+        "missing": "Aucun micro utilisable. Branchez-en un, fermez les applications qui l’utilisent, puis réessayez.",
+        "allow": "Autoriser le micro",
+        "retry": "Réessayer",
+        "level": "Niveau du micro"
+      },
+      "camera": {
+        "title": "Votre caméra (facultative)",
+        "text": "Pour vous voir pendant l’entretien. Pour l’instant, seule votre voix est analysée : l’analyse de votre gestuelle arrive bientôt. Votre image n’est ni envoyée ni enregistrée.",
+        "soon": "Bientôt",
+        "on": "Activer la caméra",
+        "off": "Couper la caméra",
+        "unavailable": "Impossible d’ouvrir la caméra. L’entretien peut se faire sans.",
+        "preview": "Aperçu de votre caméra"
+      },
+      "how": {
+        "title": "Comment ça se passe",
+        "text": "{{name}} parle, puis attend votre réponse. Répondez d’une traite : un court silence lui indique que vous avez fini. Six étapes, environ 15 min, le temps restant reste affiché."
+      }
+    },
+    "room": {
+      "title": "Entretien · {{job}}",
+      "titleNoJob": "Entretien",
+      "steps": "Étapes de l’entretien",
+      "stepDone": "(terminée)",
+      "timeLeft": "{{time}} restantes",
+      "timeWarning": "Plus que 2 minutes",
+      "timeUp": "Temps écoulé, {{name}} conclut",
+      "connecting": "Connexion avec {{name}}…",
+      "selfView": "Votre caméra",
+      "panel": "Panneau de l’entretien",
+      "closePanel": "Fermer le panneau",
+      "tabs": {
+        "transcript": "Transcription",
+        "notes": "Notes",
+        "analysis": "Analyse"
+      },
+      "leave": "Quitter"
+    },
+    "exit": {
+      "title": "Quitter l’entretien ?",
+      "timeLeft_one": "Il reste {{count}} min. {{name}} n’aura pas conclu.",
+      "timeLeft_other": "Il reste {{count}} min. {{name}} n’aura pas conclu.",
+      "timeUp": "Le temps est écoulé, {{name}} n’a pas encore conclu.",
+      "noAnswers": "Vous n’avez pas encore répondu : l’analyse sera vide.",
+      "answers_one": "L’analyse portera sur la réponse que vous avez donnée.",
+      "answers_other": "L’analyse portera sur vos {{count}} réponses.",
+      "stay": "Continuer l’entretien",
+      "leaveWithAnalysis": "Quitter et voir l’analyse",
+      "leave": "Quitter l’entretien"
     }
   },
   "time": {
@@ -1094,10 +1159,8 @@
   "videoControls": {
     "cameraOff": "Désactiver la caméra",
     "cameraOn": "Activer la caméra",
-    "endCall": "Raccrocher",
     "muteMic": "Couper le micro",
     "muteSpeaker": "Couper le son",
-    "startCall": "Démarrer un nouvel appel",
     "unmuteMic": "Réactiver le micro",
     "unmuteSpeaker": "Réactiver le son"
   },

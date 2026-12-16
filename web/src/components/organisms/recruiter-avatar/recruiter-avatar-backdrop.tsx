@@ -28,8 +28,10 @@ export function RecruiterAvatarBackdrop({
         className="h-full w-full scale-105 object-cover object-[center_35%]"
         decoding="async"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/35" />
-      <div className="absolute inset-0 bg-black/5" />
+      <div
+        className="absolute inset-0 bg-gradient-to-b from-scrim/10 via-transparent to-scrim/35" // design-ok: scrim keeping text legible over the scene, pre-existing
+      />
+      <div className="absolute inset-0 bg-scrim/5" />
     </div>
   );
 }

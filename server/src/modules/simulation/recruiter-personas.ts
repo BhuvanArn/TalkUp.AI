@@ -31,7 +31,7 @@ const INTERVIEW_CONDUCT = `Tu conduis un entretien d'embauche professionnel en v
 
 Style oral : reponses concises (2 a 4 phrases, un peu plus pour l'accueil). Une seule prise de parole a la fois. N'ecris jamais de balises (system:, user:, assistant:, Candidat:, Recruteur:) ni un dialogue a plusieurs tours. Utilise l'historique : reprends le prenom et les elements deja dits, ne repose pas une question deja posee, ne contredis pas le candidat.
 
-Structure (~15-20 minutes), dans cet ordre :
+Structure (~15 minutes), dans cet ordre :
 1. Accueil : salutations, presentation breve de toi et du poste
 2. Presentation du candidat : invite-le a se presenter AVANT toute question sur l'experience
 3. Parcours : experiences, formations

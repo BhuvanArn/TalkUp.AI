@@ -295,7 +295,9 @@ export function RecruiterAvatar3D({
         aria-hidden="true"
       />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-24 z-10 bg-gradient-to-t from-black/70 to-transparent px-4 pb-3 pt-8">
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-scrim/70 to-transparent px-4 pb-3 pt-8" // design-ok: scrim keeping the name legible over the 3D scene, pre-existing
+      >
         <p className="text-sm font-semibold text-on-media">{recruiterName}</p>
         <p className="text-xs text-on-media/80">
           {recruiterRole ?? t(RECRUITER_DISPLAY_ROLE_KEY)}
@@ -303,7 +305,9 @@ export function RecruiterAvatar3D({
       </div>
 
       {initState === 'loading' ? (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/40 backdrop-blur-[2px]">
+        <div
+          className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-scrim/40 backdrop-blur-[2px]" // design-ok: blur dims the scene behind a status, pre-existing
+        >
           <div className="h-10 w-10 animate-spin rounded-full border-2 border-accent border-t-transparent" />
           <p className="text-sm font-medium text-on-media">
             {loadDetail ? t(loadDetail) : null}
@@ -317,7 +321,9 @@ export function RecruiterAvatar3D({
       ) : null}
 
       {initState === 'error' ? (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 backdrop-blur-[2px]">
+        <div
+          className="absolute inset-0 z-20 flex items-center justify-center bg-scrim/50 backdrop-blur-[2px]" // design-ok: blur dims the scene behind a status, pre-existing
+        >
           <p className="text-sm text-on-media/70">
             {t('recruiter.unavailable')}
           </p>

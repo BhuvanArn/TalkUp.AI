@@ -1,3 +1,5 @@
+import { isInterviewPhase } from '@/config/interview-phases';
+import type { InterviewPhase } from '@/config/interview-phases';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { WebSocketPacket } from './useSimulationWebSocket';
@@ -8,6 +10,8 @@ export interface AiAnswer {
   response?: string;
   audio_chunks?: string[];
   simulation_complete?: boolean;
+  /** Interview phase id; anything unknown is ignored. */
+  phase?: string;
 }
 
 export interface AiTranscript {
@@ -31,6 +35,8 @@ export interface UseAudioPlaybackProps {
   interviewID?: string | null;
   /** When `avatar`, audio is exposed via `speechTurn` for the 3D avatar to play. */
   playbackMode?: AudioPlaybackMode;
+  /** Silences the recruiter's voice without stopping it. */
+  muted?: boolean;
 }
 
 export interface UseAudioPlaybackReturn {
@@ -41,6 +47,8 @@ export interface UseAudioPlaybackReturn {
   transcript: AiTranscript | null;
   /** True when the AI has signaled the interview is complete. */
   simulationComplete: boolean;
+  /** Last interview phase the AI reported, null before the first. */
+  phase: InterviewPhase | null;
   /** Latest decoded AI speech turn for avatar playback (avatar mode only). */
   speechTurn: AiSpeechTurn | null;
   /** Called by the avatar when it starts or stops speaking (avatar mode only). */
@@ -71,14 +79,18 @@ export function useAudioPlayback({
   message,
   interviewID = null,
   playbackMode = 'direct',
+  muted = false,
 }: UseAudioPlaybackProps): UseAudioPlaybackReturn {
   const [isAiSpeaking, setIsAiSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<AiTranscript | null>(null);
   const [simulationComplete, setSimulationComplete] = useState(false);
   const [speechTurn, setSpeechTurn] = useState<AiSpeechTurn | null>(null);
+  const [phase, setPhase] = useState<InterviewPhase | null>(null);
 
   const audioContextRef = useRef<AudioContext | null>(null);
+  const gainRef = useRef<GainNode | null>(null);
+  const mutedRef = useRef(muted);
   const activeSourcesRef = useRef<AudioBufferSourceNode[]>([]);
   const lastHandledRef = useRef<unknown>(null);
   const playGenRef = useRef(0);
@@ -88,6 +100,11 @@ export function useAudioPlayback({
   useEffect(() => {
     playbackModeRef.current = playbackMode;
   }, [playbackMode]);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+    if (gainRef.current) gainRef.current.gain.value = muted ? 0 : 1;
+  }, [muted]);
 
   const setAvatarSpeaking = useCallback((speaking: boolean) => {
     if (playbackModeRef.current === 'avatar') {
@@ -103,6 +120,10 @@ export function useAudioPlayback({
           setIsAiSpeaking(false);
         }
       };
+      const gain = ctx.createGain();
+      gain.gain.value = mutedRef.current ? 0 : 1;
+      gain.connect(ctx.destination);
+      gainRef.current = gain;
       audioContextRef.current = ctx;
     }
     return audioContextRef.current;
@@ -166,7 +187,7 @@ export function useAudioPlayback({
       buffers.forEach((buffer, index) => {
         const source = audioContext.createBufferSource();
         source.buffer = buffer;
-        source.connect(audioContext.destination);
+        source.connect(gainRef.current ?? audioContext.destination);
         source.start(startTime);
         startTime += buffer.duration;
         if (index === buffers.length - 1) {
@@ -204,6 +225,7 @@ export function useAudioPlayback({
     setSimulationComplete(false);
     setTranscript(null);
     setSpeechTurn(null);
+    setPhase(null);
     lastHandledRef.current = null;
   }, [interviewID]);
 
@@ -222,6 +244,11 @@ export function useAudioPlayback({
     } catch {
       setError('Malformed AI answer payload');
       return;
+    }
+
+    const nextPhase = answer.phase;
+    if (isInterviewPhase(nextPhase)) {
+      setPhase(nextPhase);
     }
 
     if (answer.transcription || answer.response) {
@@ -293,6 +320,7 @@ export function useAudioPlayback({
       if (audioContextRef.current) {
         void audioContextRef.current.close();
         audioContextRef.current = null;
+        gainRef.current = null;
       }
     };
   }, []);
@@ -303,6 +331,7 @@ export function useAudioPlayback({
     error,
     transcript,
     simulationComplete,
+    phase,
     speechTurn,
     setAvatarSpeaking,
     replaySpeechTurnDirect,

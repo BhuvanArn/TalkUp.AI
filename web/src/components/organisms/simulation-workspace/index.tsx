@@ -1,22 +1,22 @@
-import { Button } from '@/components/atoms/button';
-import InfoBox from '@/components/molecules/info-box';
 import NotesEditor from '@/components/molecules/notes-editor/notes-editor';
 import SimulationQueueBanner from '@/components/molecules/simulation-queue-banner';
+import SimulationStepTrack from '@/components/molecules/simulation-step-track';
+import SimulationTimeLeft from '@/components/molecules/simulation-time-left';
 import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruiter-avatar/types';
+import SimulationExitDialog from '@/components/organisms/simulation-exit-dialog';
+import SimulationSidePanel from '@/components/organisms/simulation-side-panel';
 import SimulationTranscriptionArea from '@/components/organisms/simulation-transcription-area';
 import { TranscriptionProps } from '@/components/organisms/simulation-transcription-area/types';
 import SimulationVideoArea from '@/components/organisms/simulation-video-area';
 import VerbalAnalysisPanel from '@/components/organisms/verbal-analysis-panel';
 import { WebSocketDebugPanel } from '@/components/organisms/websocket-debug-panel';
+import { latestPhase } from '@/config/interview-phases';
+import type { PanelTab } from '@/config/panel-tabs';
 import {
   clearAvatarFallbackForced,
   getRecruiterAvatar,
 } from '@/config/recruiter-avatar';
-import {
-  DEFAULT_PERSONA_ID,
-  type RecruiterPersonaId,
-  getRecruiterPersona,
-} from '@/config/recruiter-personas';
+import { getRecruiterPersona } from '@/config/recruiter-personas';
 import {
   WebSocketPacket,
   useAudioPlayback,
@@ -24,46 +24,69 @@ import {
   useInterviewSession,
   useRecruiterAvatarCapability,
   useSimulationWebSocket,
+  useTimeLeft,
   useVerbalAnalysis,
 } from '@/hooks/simulation';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
+import { cn } from '@/utils/cn';
+import {
+  type CallContext,
+  clearCallContext,
+  saveCallContext,
+} from '@/utils/simulation/callContext';
+import { STORAGE_KEYS } from '@/utils/simulation/storage-keys';
+import { useBlocker } from '@tanstack/react-router';
 import i18next from 'i18next';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ReadyState } from 'react-use-websocket';
 
 export interface SimulationWorkspaceProps {
-  /** The backend loads CV + job offer from this owned application. */
-  applicationId: string;
-  title?: string;
-  description?: string;
-  contextLabel?: string;
-  /** Recruiter chosen on the selection page. */
-  personaId?: RecruiterPersonaId;
-  /** Returns to the selection page. Hidden while a call is running. */
-  onChangeRecruiter?: () => void;
+  /** The call to run, as picked on the briefing or restored after a reload. */
+  call: CallContext;
+  /** Rejoin the interview stored before a reload instead of creating one. */
+  resume?: boolean;
+  /** Heading of the room. */
+  title: string;
+  /** The interview is over, ended by the candidate or by the recruiter. */
+  onExit: () => void;
+  /** It could not start or be resumed: back to the briefing. */
+  onAbort: () => void;
 }
 
+/**
+ * The interview room: a dark stage with the recruiter, the step track and time
+ * left above, the controls under it, and a side panel that pushes the stage.
+ */
 export function SimulationWorkspace({
-  applicationId,
+  call,
+  resume = false,
   title,
-  description,
-  contextLabel,
-  personaId = DEFAULT_PERSONA_ID,
-  onChangeRecruiter,
+  onExit,
+  onAbort,
 }: SimulationWorkspaceProps) {
   const { t } = useTranslation('app');
+  const [context, setContext] = useState(call);
+  const { applicationId, personaId } = context;
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
   const [wsError, setWsError] = useState<string | null>(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
   const [isAwaitingAiResponse, setIsAwaitingAiResponse] = useState(false);
+  const [isSpeakerOn, setIsSpeakerOn] = useState(true);
+  const [openTab, setOpenTab] = useState<PanelTab | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
   const [avatarModeOverride, setAvatarModeOverride] =
     useState<RecruiterAvatarMode | null>(null);
   const [avatarRuntimeFallbackReason, setAvatarRuntimeFallbackReason] =
     useState<RecruiterFallbackReasonKey | null>(null);
+  const [transcriptions, setTranscriptions] = useState<TranscriptionProps[]>(
+    [],
+  );
+  const panelId = useId();
+  const panelOpenerRef = useRef<HTMLElement | null>(null);
   const packetsSentRef = useRef(0);
-  const videoStreamToggleRef = useRef<(() => void) | null>(null);
   const connectRef = useRef<(url?: string) => void>(() => {});
   const disconnectRef = useRef<(code?: number, reason?: string) => void>(
     () => {},
@@ -72,14 +95,19 @@ export function SimulationWorkspace({
   const readyStateRef = useRef(ReadyState.CONNECTING);
   const interviewIDRef = useRef<string | null>(null);
   const greetingSentRef = useRef(false);
+  const startedRef = useRef(false);
+  /** Set once the call is over: nothing is saved or blocked after that. */
+  const endedRef = useRef(false);
   const persona = getRecruiterPersona(personaId);
   const avatar = getRecruiterAvatar(personaId);
+  const firstName = persona.name.split(' ')[0];
 
-  const handleResumeStream = useCallback(() => {
-    if (videoStreamToggleRef.current) {
-      videoStreamToggleRef.current();
-    }
-  }, []);
+  const abort = () => {
+    if (endedRef.current) return;
+    endedRef.current = true;
+    clearCallContext();
+    onAbort();
+  };
 
   const handleBeforeDisconnect = useCallback(() => {
     if (
@@ -110,10 +138,11 @@ export function SimulationWorkspace({
   } = useInterviewSession({
     applicationId,
     personaId,
+    restore: resume,
     onConnect: (url) => connectRef.current(url),
     onDisconnect: (code, reason) => disconnectRef.current(code, reason),
     onBeforeDisconnect: handleBeforeDisconnect,
-    onResumeStream: handleResumeStream,
+    onSessionUnavailable: abort,
   });
 
   const {
@@ -162,6 +191,13 @@ export function SimulationWorkspace({
     greetingSentRef.current = false;
   }, [interviewID]);
 
+  // A new interview is created once the microphone is live, never before.
+  useEffect(() => {
+    if (resume || startedRef.current || !mediaStream) return;
+    startedRef.current = true;
+    void handleStreamToggle(true);
+  }, [resume, mediaStream, handleStreamToggle]);
+
   useEffect(() => {
     if (
       !isCallActive ||
@@ -176,6 +212,28 @@ export function SimulationWorkspace({
     sendSessionStart();
   }, [isCallActive, interviewID, readyState, sendPing, sendSessionStart]);
 
+  // The time left runs from the moment the call is first live.
+  useEffect(() => {
+    if (!isCallActive) return;
+    setContext((prev) =>
+      prev.startedAt === null ? { ...prev, startedAt: Date.now() } : prev,
+    );
+  }, [isCallActive]);
+
+  // A reload resumes the call only for the interview it was saved with.
+  useEffect(() => {
+    if (!interviewID) return;
+    setContext((prev) =>
+      prev.interviewId === interviewID
+        ? prev
+        : { ...prev, interviewId: interviewID },
+    );
+  }, [interviewID]);
+
+  useEffect(() => {
+    if (!endedRef.current) saveCallContext(context);
+  }, [context]);
+
   const handleAudioPacket = useCallback((packet: WebSocketPacket) => {
     if (readyStateRef.current === ReadyState.OPEN) {
       sendJsonMessageRef.current(packet);
@@ -187,11 +245,25 @@ export function SimulationWorkspace({
 
   const effectiveAvatarMode = avatarModeOverride ?? detectedAvatarMode;
 
-  const { isAiSpeaking, transcript, speechTurn, simulationComplete } =
-    useAudioPlayback({
-      message: lastJsonMessage,
-      interviewID,
+  const {
+    isAiSpeaking,
+    transcript,
+    speechTurn,
+    simulationComplete,
+    phase: reportedPhase,
+  } = useAudioPlayback({
+    message: lastJsonMessage,
+    interviewID,
+    muted: !isSpeakerOn,
+  });
+
+  useEffect(() => {
+    if (!reportedPhase) return;
+    setContext((prev) => {
+      const phase = latestPhase(prev.phase, reportedPhase);
+      return phase === prev.phase ? prev : { ...prev, phase };
     });
+  }, [reportedPhase]);
 
   const handleAvatarFallbackRequest = useCallback(
     (reasonKey: RecruiterFallbackReasonKey) => {
@@ -208,10 +280,6 @@ export function SimulationWorkspace({
     message: lastJsonMessage,
     interviewID,
   });
-
-  const [transcriptions, setTranscriptions] = useState<TranscriptionProps[]>(
-    [],
-  );
 
   useEffect(() => {
     if (!interviewID) return;
@@ -230,6 +298,7 @@ export function SimulationWorkspace({
     const turns: TranscriptionProps[] = [];
     if (transcript.transcription) {
       turns.push({ isIA: false, text: transcript.transcription });
+      setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
     }
     if (transcript.response) {
       turns.push({ isIA: true, text: transcript.response });
@@ -239,11 +308,19 @@ export function SimulationWorkspace({
     }
   }, [transcript]);
 
+  const endCall = async () => {
+    endedRef.current = true;
+    clearCallContext();
+    await handleStreamToggle(false);
+  };
+
+  // The recruiter said goodbye: end once the farewell has been heard.
   useEffect(() => {
-    if (!simulationComplete || isAiSpeaking) return;
+    if (!simulationComplete || isAiSpeaking || endedRef.current) return;
     toast.success(i18next.t('app:simulations.toasts.interviewEnded'));
-    void handleStreamToggle(false);
-  }, [simulationComplete, isAiSpeaking, handleStreamToggle]);
+    void endCall().then(onExit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [simulationComplete, isAiSpeaking]);
 
   useEffect(() => {
     if (!lastJsonMessage || typeof lastJsonMessage !== 'object') return;
@@ -292,110 +369,181 @@ export function SimulationWorkspace({
     }
   }, [isCallActive]);
 
-  const avatarStatusText =
-    effectiveAvatarMode === '3d'
-      ? t('recruiter.status.interactive')
-      : (runtimeFallbackReason ??
-        capabilityFallbackReason ??
-        t('recruiter.status.static'));
-  const heading = title ?? t('simulations.title');
+  const secondsLeft = useTimeLeft(context.startedAt);
+
+  // Leaving the page during the call asks first, like the "Leave" button.
+  const blocker = useBlocker({
+    // A change of search params stays on the room, and an expired session has
+    // to reach the login page.
+    shouldBlockFn: ({ current, next }) =>
+      !endedRef.current &&
+      next.pathname !== current.pathname &&
+      next.pathname !== '/login',
+    enableBeforeUnload: () => !endedRef.current,
+    withResolver: true,
+  });
+  const isNavigating = blocker.status === 'blocked';
+
+  // Without a microphone there is no call: a resumed interview is ended too.
+  const handleMediaError = async () => {
+    if (endedRef.current) return;
+    toast.error(i18next.t('app:simulations.toasts.micUnavailable'));
+    const hasInterview =
+      interviewIDRef.current ||
+      (resume && localStorage.getItem(STORAGE_KEYS.INTERVIEW_ID));
+    if (!hasInterview) {
+      abort();
+      return;
+    }
+    await endCall();
+    onAbort();
+  };
+
+  const stay = () => {
+    if (isLeaving) return;
+    setIsConfirming(false);
+    blocker.reset?.();
+  };
+
+  const leave = async () => {
+    setIsLeaving(true);
+    await endCall();
+    if (blocker.status === 'blocked') blocker.proceed();
+    else onExit();
+  };
+
+  const togglePanel = (tab: PanelTab) => {
+    if (!openTab) {
+      panelOpenerRef.current = document.activeElement as HTMLElement | null;
+    }
+    setOpenTab((current) => (current === tab ? null : tab));
+  };
+  const closePanel = () => {
+    setOpenTab(null);
+    panelOpenerRef.current?.focus();
+  };
+
+  let overlay = null;
+  if (isQueued) {
+    overlay = (
+      <SimulationQueueBanner
+        queuePosition={queuePosition}
+        estimatedWaitSec={estimatedWaitSec}
+      />
+    );
+  } else if (!isCallActive) {
+    overlay = (
+      <p
+        role="status"
+        className="text-body-l text-on-media flex items-center gap-3"
+      >
+        <span
+          aria-hidden="true"
+          className="border-on-media h-5 w-5 animate-spin rounded-full border-2 border-t-transparent motion-reduce:animate-none"
+        />
+        {t('simulations.room.connecting', { name: firstName })}
+      </p>
+    );
+  }
 
   return (
-    <div className="p-6 h-full">
-      <div className="flex justify-between items-start mb-6">
-        <div>
-          {heading ? (
-            <h1 className="text-2xl font-bold text-text">{heading}</h1>
-          ) : null}
-          <p className="text-text-weak">
-            {description ?? t('simulations.description')}
-          </p>
-          {contextLabel ? (
-            <p className="mt-2 text-sm text-idle">
-              {t('simulations.interviewContext', { label: contextLabel })}
-            </p>
-          ) : null}
-        </div>
-        {!isCallActive && !isQueued && onChangeRecruiter ? (
-          <Button
-            type="button"
-            variant="outlined"
-            color="neutral"
-            size="sm"
-            onClick={onChangeRecruiter}
-          >
-            {t('recruiter.personas.change')}
-          </Button>
-        ) : null}
-      </div>
-
-      {isQueued && (
-        <div className="mb-4">
-          <SimulationQueueBanner
-            queuePosition={queuePosition}
-            estimatedWaitSec={estimatedWaitSec}
-          />
-        </div>
+    <div
+      className={cn(
+        'bg-stage text-on-media relative grid h-full min-h-[32rem] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] text-left',
+        openTab && 'lg:grid-cols-[minmax(0,1fr)_22.5rem]',
       )}
-
-      <div className="grid grid-cols-[1fr_20rem] gap-6">
-        <div>
-          <SimulationVideoArea
-            autoStart
-            isAiSpeaking={isAiSpeaking}
-            isAwaitingAiResponse={isAwaitingAiResponse}
-            speechTurn={speechTurn}
-            recruiterName={persona.name}
-            recruiterRole={t(persona.roleKey)}
-            portraitUrl={avatar.portraitUrl}
-            avatarUrl={avatar.modelUrl}
-            avatarTuning={avatar.tuning}
-            avatarMode={effectiveAvatarMode}
-            avatarFallbackReason={
-              runtimeFallbackReason ?? capabilityFallbackReason
-            }
-            onAvatarFallbackRequest={handleAvatarFallbackRequest}
-            onStreamToggle={handleStreamToggle}
-            onStreamChange={setMediaStream}
-            onToggleRef={(toggleFn) => {
-              videoStreamToggleRef.current = toggleFn;
-            }}
-          />
-          <SimulationTranscriptionArea transcriptions={transcriptions} />
+    >
+      <header className="col-span-full row-start-1 flex min-h-18 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 lg:flex-nowrap lg:px-6">
+        <h1 className="text-button-m max-w-80 min-w-0 truncate xl:max-w-96">
+          {title}
+        </h1>
+        <div className="order-last flex w-full min-w-0 lg:order-none lg:w-auto lg:max-w-3xl lg:flex-1">
+          <SimulationStepTrack phase={context.phase} />
         </div>
+        <SimulationTimeLeft
+          secondsLeft={secondsLeft}
+          recruiterName={firstName}
+        />
+      </header>
 
-        <div className="space-y-6">
-          {import.meta.env.VITE_SHOW_WS_DEBUG === 'true' && (
-            <WebSocketDebugPanel
-              inputUrl={inputUrl}
-              readyState={readyState}
-              isCallActive={isCallActive}
-              sendMessage={sendMessage}
-              sendJsonMessage={sendJsonMessage}
-              sendPing={sendPing}
-              lastMessage={lastMessage}
-              lastJsonMessage={lastJsonMessage}
-              isListening={isListening}
-              isSpeaking={isSpeaking}
-              isRecording={isRecording}
-              packetsSent={packetsSent}
-              supportedMimeType={supportedMimeType}
-              audioError={audioError}
-              wsError={wsError}
-              connectionAttempts={connectionAttempts}
+      <SimulationVideoArea
+        startWithCamera={context.cameraOn}
+        isAiSpeaking={isAiSpeaking}
+        isAwaitingAiResponse={isAwaitingAiResponse}
+        speechTurn={speechTurn}
+        recruiterName={persona.name}
+        recruiterRole={t(persona.roleKey)}
+        portraitUrl={avatar.portraitUrl}
+        avatarUrl={avatar.modelUrl}
+        avatarTuning={avatar.tuning}
+        avatarMode={effectiveAvatarMode}
+        avatarFallbackReason={runtimeFallbackReason ?? capabilityFallbackReason}
+        onAvatarFallbackRequest={handleAvatarFallbackRequest}
+        onStreamChange={setMediaStream}
+        onMediaError={() => void handleMediaError()}
+        onSpeakerChange={setIsSpeakerOn}
+        onCameraChange={(cameraOn) =>
+          setContext((prev) => ({ ...prev, cameraOn }))
+        }
+        openTab={openTab}
+        panelId={panelId}
+        onTogglePanel={togglePanel}
+        onLeave={() => setIsConfirming(true)}
+        overlay={overlay}
+      />
+
+      <SimulationSidePanel
+        id={panelId}
+        tab={openTab}
+        onTabChange={setOpenTab}
+        onClose={closePanel}
+        content={{
+          transcript: (
+            <SimulationTranscriptionArea
+              transcriptions={transcriptions}
+              recruiterName={persona.name}
             />
-          )}
+          ),
+          notes: <NotesEditor interviewID={interviewID} />,
+          analysis: (
+            <>
+              <VerbalAnalysisPanel analysis={analysis} />
+              {import.meta.env.VITE_SHOW_WS_DEBUG === 'true' && (
+                <WebSocketDebugPanel
+                  inputUrl={inputUrl}
+                  readyState={readyState}
+                  isCallActive={isCallActive}
+                  sendMessage={sendMessage}
+                  sendJsonMessage={sendJsonMessage}
+                  sendPing={sendPing}
+                  lastMessage={lastMessage}
+                  lastJsonMessage={lastJsonMessage}
+                  isListening={isListening}
+                  isSpeaking={isSpeaking}
+                  isRecording={isRecording}
+                  packetsSent={packetsSent}
+                  supportedMimeType={supportedMimeType}
+                  audioError={audioError}
+                  wsError={wsError}
+                  connectionAttempts={connectionAttempts}
+                />
+              )}
+            </>
+          ),
+        }}
+      />
 
-          <InfoBox
-            title={persona.name}
-            text={`${t(persona.roleKey)}. ${avatarStatusText}`}
-            icon="members"
-          />
-
-          <VerbalAnalysisPanel analysis={analysis} />
-        </div>
-      </div>
-      <NotesEditor interviewID={interviewID} />
+      {isConfirming || isNavigating ? (
+        <SimulationExitDialog
+          recruiterName={firstName}
+          secondsLeft={secondsLeft}
+          answers={context.answers}
+          isNavigating={isNavigating}
+          isLeaving={isLeaving}
+          onStay={stay}
+          onLeave={() => void leave()}
+        />
+      ) : null}
     </div>
   );
 }

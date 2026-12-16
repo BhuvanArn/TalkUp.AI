@@ -1,0 +1,1350 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Simulation : salle d'entretien, briefing et analyses</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-14. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-video-off: #000;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-video-off: #0a0a15;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+      /* ---- Mockups (simulation-salle) ---- */
+      .screens {
+        display: grid;
+        gap: 32px;
+        padding: 24px;
+      }
+      .screen {
+        margin: 0;
+      }
+      .screen > figcaption {
+        margin: 0 0 8px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--color-text-weak);
+      }
+      .screen > figcaption span.note {
+        font-weight: 400;
+        color: var(--color-text-weaker);
+      }
+      .frame {
+        position: relative;
+        overflow: hidden;
+        font-family: var(--font-body);
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: 8px;
+      }
+      .f1280 { width: 1280px; height: 720px; }
+      .f390 { width: 390px; height: 844px; }
+      .fdlg { width: 720px; height: 420px; }
+      .ic { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .ic.s { width: 16px; height: 16px; }
+      .ic.l { width: 24px; height: 24px; }
+      .disp { font-family: var(--font-display); }
+      .h4 { font: 600 24px/1.25 var(--font-display); margin: 0; }
+      .h5 { font: 600 20px/1.3 var(--font-display); margin: 0; }
+      .h6 { font: 600 16px/1.35 var(--font-display); margin: 0; }
+      .weak { color: var(--color-text-weak); }
+      .weaker { color: var(--color-text-weaker); }
+      .small { font-size: 12px; }
+      .num { font-variant-numeric: tabular-nums; }
+      .row { display: flex; align-items: center; gap: 8px; }
+      .col { display: flex; flex-direction: column; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        height: 40px; padding: 0 16px;
+        font: 500 14px/1 var(--font-display);
+        border-radius: var(--radius-button); border: 1px solid transparent;
+        white-space: nowrap; cursor: default;
+      }
+      .btn.lg { height: 48px; padding: 0 24px; font-size: 16px; }
+      .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+      .btn.pri { background: var(--color-accent); color: var(--color-on-accent); }
+      .btn.out { background: var(--color-background); color: var(--color-text); border-color: var(--color-border-strong); }
+      .btn.ghost { background: transparent; color: var(--color-text-weak); }
+      .btn.danger { background: var(--color-error); color: var(--color-on-accent); }
+      .btn.danger-out { background: var(--color-background); color: var(--color-error); border-color: var(--color-error); }
+      .card { background: var(--color-surface-card); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+      .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--radius-button); background: var(--color-surface-raised); color: var(--color-text-weak); font-size: 13px; white-space: nowrap; }
+      .badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+      .badge.ok { background: var(--color-success-weak); color: var(--color-success); }
+      .badge.warn { background: var(--color-warning-weak); color: var(--color-warning); }
+      .badge.info { background: var(--color-accent-weak); color: var(--color-accent-hover); }
+      html[data-theme="dark"] .badge.info { color: var(--color-accent); }
+      .meter { display: flex; gap: 3px; align-items: flex-end; height: 16px; }
+      .meter i { display: block; width: 4px; border-radius: 2px; background: var(--color-border-strong); }
+      .meter i.on { background: var(--color-success); }
+      .portrait { background: center 20% / cover no-repeat url("sophie-martin.jpg"); }
+      .avatar { display: grid; place-items: center; border-radius: 999px; font: 600 14px/1 var(--font-display); }
+      .topbar { display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; border-bottom: 1px solid var(--color-border); }
+      .logo { display: flex; align-items: center; gap: 8px; font: 700 18px/1 var(--font-display); color: var(--color-primary); letter-spacing: 0.02em; }
+      .logo b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--color-primary); color: var(--color-background); font-size: 14px; }
+      .scrim { position: absolute; inset: 0; background: var(--color-scrim); opacity: 0.55; }
+      .tl { display: grid; gap: 12px; }
+      .q { font-size: 13px; }
+      .q .who { font: 600 12px/1.2 var(--font-display); color: var(--color-text-weaker); margin-bottom: 2px; }
+      .q p { margin: 0; }
+      .hl { background: var(--color-warning-weak); color: var(--color-text); border-radius: 3px; padding: 0 2px; box-shadow: inset 0 -2px 0 var(--color-warning); }
+      .hl-ok { background: var(--color-success-weak); border-radius: 3px; padding: 0 2px; box-shadow: inset 0 -2px 0 var(--color-success); }
+      .sidebar-mini { width: 232px; flex: none; border-right: 1px solid var(--color-border); background: var(--color-surface-sidebar); padding: 16px; display: grid; align-content: start; gap: 4px; }
+      .sidebar-mini .nav { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: var(--radius-button); color: var(--color-text-idle); font-size: 13px; }
+      .sidebar-mini .nav.on { background: var(--color-surface-sidebar-active); color: var(--color-text-active); font-weight: 600; }
+      .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border); }
+      .tabs span { padding: 10px 12px; font: 500 14px/1 var(--font-display); color: var(--color-text-weaker); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+      .tabs span.on { color: var(--color-text); border-color: var(--color-accent); }
+      .kpi { padding: 16px; }
+      .kpi .v { font: 600 28px/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+      .kpi .l { font-size: 13px; color: var(--color-text-weak); }
+      table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+      table.t th { text-align: left; font-weight: 600; color: var(--color-text-weaker); padding: 8px 12px; border-bottom: 1px solid var(--color-border); }
+      table.t td { padding: 10px 12px; border-bottom: 1px solid var(--color-border); }
+      table.t td.r, table.t th.r { text-align: right; }
+      .bar { height: 8px; border-radius: 4px; background: var(--color-surface-raised); overflow: hidden; }
+      .bar > i { display: block; height: 100%; background: var(--color-accent); border-radius: 4px; }
+      .ctrl { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-button); }
+      .ctrl-l { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; }
+
+      /* Piste A: the stage is a dark room in both themes (proposed token --color-stage). */
+      /* design-ok: proposed --color-stage token, scoped to piste A until approved */ .pA { --stage: #111c31; --stage-raised: #1f2e4d; --stage-line: #2f3f63; --stage-danger: #f4a093; --stage-on-danger: #111c31; }
+      /* design-ok: proposed --color-stage token (dark) */ html[data-theme="dark"] .pA { --stage: #0c1526; --stage-raised: #18253f; --stage-line: #2f3f63; }
+      .pA .stage { background: var(--stage); color: var(--color-on-media); }
+      .pA .stage .ctrl { background: var(--stage-raised); color: var(--color-on-media); }
+      .pA .stage .ctrl.off { background: var(--stage-danger); color: var(--stage-on-danger); }
+      .pA .stage .leave { background: var(--stage-danger); color: var(--stage-on-danger); }
+      .pA .panel { background: var(--color-background); color: var(--color-text); }
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+      <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+      <symbol id="i-cam-off" viewBox="0 0 24 24"><path d="M3 6h9m4 4 5-3v10l-5-3M16 13v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8M3 3l18 18"/></symbol>
+      <symbol id="i-spk" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></symbol>
+      <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></symbol>
+      <symbol id="i-leave" viewBox="0 0 24 24"><path d="M3 14c5-5 13-5 18 0l-2.5 3-3-1.5V13a9 9 0 0 0-7 0v2.5l-3 1.5z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="i-steps" viewBox="0 0 24 24"><path d="M4 6h3m4 0h9M4 12h9m4 0h3M4 18h5m4 0h7"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4m0 16h16"/><path d="m7 15 4-4 3 3 5-6"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+      <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 3M16 10.5a2 2 0 1 0 0 3"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></symbol>
+      <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><path d="M17 14v6M14 17h6"/></symbol>
+    </svg>
+    <header class="chrome">
+      <div>
+        <h1>Simulation : salle d'entretien, briefing et analyses</h1>
+        <p class="meta">Pistes de design du 2026-12-14</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> Operate, mais une séance : pendant 15 minutes l'utilisateur ne fait qu'une chose, répondre à Sophie.</p>
+        <p><strong>Utilisateur :</strong> Camille, jeune diplômée, entretien Product Designer chez Qonto jeudi ; stressée, sur un portable 13 pouces (1280 × 720 utiles).</p>
+        <p><strong>Tâche principale :</strong> savoir ce qui l'attend, vérifier son micro, puis tenir l'entretien sans chercher l'interface, et voir ensuite ce qui a progressé.</p>
+        <p><strong>Le concept, remis en question :</strong> aujourd'hui l'appel démarre dès le choix du recruteur, caméra comprise, sans rien expliquer, et la page fait défiler vidéo, transcription et notes. L'utilisateur n'a pas besoin d'un tableau de bord pendant l'entretien mais d'une salle : un briefing qui rassure, une pièce sans distraction, un repère de temps. La durée de 15 min est une cible, pas une coupure : l'IA conclut après ~22 réponses (« ~15-20 minutes » dans son accueil) et le serveur ne coupe rien.</p>
+        <p><strong>Registre Figma :</strong> M2 (simulations sur mobile) touché par la piste B ; rien d'autre. Analyses : la page existe mais est vide ; les données existent (analyse verbale par réponse, transcription, durée) mais aucune route ne les liste par candidature.</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-light-salle-1280.png" alt="Simulation actuelle, clair, 1280 × 720 : la transcription passe sous la ligne de flottaison" />
+          <figcaption>Aujourd'hui, clair, 1280 × 720 : la transcription et les notes passent sous la ligne de flottaison</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-salle-1440.png" alt="Simulation actuelle, sombre, 1440 px : titres presque invisibles" />
+          <figcaption>Aujourd'hui, sombre, 1440 px : « Sophie Martin », « Analyse verbale » et « Transcriptions » sont presque invisibles</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-light-salle-1440.png" alt="Simulation actuelle, clair, 1440 px" />
+          <figcaption>Aujourd'hui, clair, 1440 px : la barre latérale reste, l'appel a démarré sans briefing</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-light-choix-1440.png" alt="Choix du recruteur actuel, clair, 1440 px" />
+          <figcaption>Aujourd'hui, choix du recruteur : « Commencer la simulation » lance l'appel tout de suite</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-analyses-1440.png" alt="Page Analyses actuelle, sombre, 1440 px : un titre seul" />
+          <figcaption>Aujourd'hui, Analyses : un titre seul, page vide</figcaption>
+        </figure>
+      </section>
+
+      <section class="brief" aria-labelledby="commun-title">
+        <h2 id="commun-title">Commun aux trois pistes</h2>
+        <p>Plus de barre latérale dès le briefing, tout tient dans l'écran sans défilement de page, le temps restant est toujours affiché, quitter demande confirmation, et la page Analyses de la candidature se remplit avec les simulations déjà faites. Les pistes diffèrent sur trois décisions : où vit la transcription, quel repère de progression, et comment se lit l'analyse. Les titres invisibles en sombre disparaissent avec la refonte.</p>
+        <p>Données identiques partout : Camille Durand, Product Designer chez Qonto, Sophie Martin ; 4 simulations (58, 61, 66, 71). La transcription reste en français dans la vue anglaise : c'est la langue de l'entretien.</p>
+      </section>
+
+      <div class="pistes">
+        <section class="piste pA" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : la salle de visio</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Reprendre les codes de Meet et Teams que l'utilisateur connaît déjà : une salle d'attente pour tester micro et caméra, puis une salle sombre plein écran, une barre de contrôles en bas et un panneau latéral à la demande.</dd></div>
+              <div><dt>Idée forte</dt><dd>La salle sombre, la même en thème clair et sombre : on change de pièce en entrant dans l'entretien, et tout le reste disparaît.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li>Google Meet, écran « Prêt à participer ? » : l'aperçu caméra et les boutons micro/caméra avant d'entrer ; on laisse le choix des périphériques caché dans un menu.</li>
+                <li>Microsoft Teams : les panneaux (conversation, participants) poussent la scène au lieu de la couvrir ; on laisse la barre d'outils surchargée.</li>
+                <li>Zoom : « Quitter la réunion » demande confirmation ; on y ajoute ce qu'on perd en partant.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Loi de Jakob (les codes de visio sont acquis), Fitts (contrôles de 48 px groupés en bas, « Quitter » isolé à droite), Hick (5 contrôles, pas plus).</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Briefing : autorisation à demander, accordée (montrée), refusée (texte d'aide), micro muet ; le bouton reste actif sans caméra.</li>
+                <li>Contrastes : texte blanc sur la scène 17,0:1 (18,3:1 en sombre) ; chrono 16 px Saira chiffres tabulaires ; minuteur à 2 min passe en badge avertissement.</li>
+                <li>Contrôles 48 × 48 px, 8 px d'écart, « Quitter » 48 px de haut avec libellé ; panneau 360 px.</li>
+                <li>Tout tient dans 1280 × 720 sans défilement ; seul le panneau défile.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Familier mais générique : rien ne dit « entretien » plutôt que « réunion », et la transcription cachée par défaut laisse l'utilisateur sans repère sur l'avancée.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun élément du backlog ; propose le jeton <code>--color-stage</code> (clair #111c31, sombre #0c1526) et un rouge pastel de scène (#f4a093, 8,3:1 sur la scène) <!-- design-ok: token proposal values -->. La version mobile (M2) n'est pas traitée ici : voir piste B.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="screens">
+              <figure class="screen">
+                <figcaption><span data-lang="fr">1. Briefing avant l'entretien</span><span data-lang="en">1. Briefing before the interview</span> <span class="note">1280 × 720, sans barre latérale</span></figcaption>
+                <div class="frame f1280">
+                  <div class="topbar">
+                    <span class="logo"><b>t</b>TALKUP</span>
+                    <span class="btn ghost sm"><svg class="ic s"><use href="#i-back"/></svg><span data-lang="fr">Retour à la candidature</span><span data-lang="en">Back to the application</span></span>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 720px 1fr; gap: 48px; padding: 0 48px; height: calc(100% - 56px); align-content: center">
+                    <div class="col" style="gap: 16px">
+                      <div style="position: relative; height: 405px; border-radius: var(--radius-card); background: var(--stage); display: grid; place-items: center">
+                        <div class="avatar" style="width: 96px; height: 96px; font-size: 32px; background: var(--stage-raised); color: var(--color-on-media)">CD</div>
+                        <span class="small" style="position: absolute; left: 16px; bottom: 12px; color: var(--color-on-media)"><span data-lang="fr">Aperçu de votre caméra</span><span data-lang="en">Your camera preview</span></span>
+                      </div>
+                      <div class="row" style="justify-content: center; gap: 12px">
+                        <span class="btn out"><svg class="ic"><use href="#i-mic"/></svg><span data-lang="fr">Micro</span><span data-lang="en">Microphone</span><span class="meter" aria-hidden="true"><i class="on" style="height: 6px"></i><i class="on" style="height: 10px"></i><i class="on" style="height: 14px"></i><i style="height: 16px"></i></span></span>
+                        <span class="btn out"><svg class="ic"><use href="#i-cam"/></svg><span data-lang="fr">Caméra</span><span data-lang="en">Camera</span></span>
+                        <span class="btn out"><svg class="ic"><use href="#i-spk"/></svg><span data-lang="fr">Tester le son</span><span data-lang="en">Test sound</span></span>
+                      </div>
+                    </div>
+                    <div class="col" style="gap: 20px; padding-top: 8px">
+                      <div class="row" style="gap: 12px">
+                        <div class="portrait avatar" style="width: 56px; height: 56px"></div>
+                        <div><p class="h5">Sophie Martin</p><p class="weak" style="margin: 0"><span data-lang="fr">Recruteuse, bienveillante</span><span data-lang="en">Recruiter, supportive</span></p></div>
+                      </div>
+                      <p class="h4"><span data-lang="fr">Prêt pour votre entretien ?</span><span data-lang="en">Ready for your interview?</span></p>
+                      <p class="weak" style="margin: 0"><span data-lang="fr">Product Designer chez Qonto</span><span data-lang="en">Product Designer at Qonto</span></p>
+                      <ul class="col" style="gap: 12px; margin: 0; padding: 0; list-style: none">
+                        <li class="row"><svg class="ic weak"><use href="#i-clock"/></svg><span><span data-lang="fr">Environ 15 min, le temps restant reste affiché</span><span data-lang="en">About 15 min, with the time left always shown</span></span></li>
+                        <li class="row"><svg class="ic weak"><use href="#i-mic"/></svg><span><span data-lang="fr">Parlez quand Sophie a fini : elle attend la fin de votre réponse</span><span data-lang="en">Speak once Sophie is done: she waits until you finish</span></span></li>
+                        <li class="row"><svg class="ic weak"><use href="#i-lock"/></svg><span><span data-lang="fr">Seul votre micro est envoyé ; votre image reste sur votre appareil</span><span data-lang="en">Only your microphone is sent; your image stays on your device</span></span></li>
+                      </ul>
+                      <div class="row" style="gap: 12px; margin-top: 12px">
+                        <span class="btn pri lg"><span data-lang="fr">Rejoindre l'entretien</span><span data-lang="en">Join the interview</span></span>
+                        <span class="btn ghost"><span data-lang="fr">Changer de recruteur</span><span data-lang="en">Change recruiter</span></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="screen">
+                <figcaption><span data-lang="fr">2. Pendant l'entretien, panneau Transcription ouvert</span><span data-lang="en">2. During the interview, Transcript panel open</span> <span class="note">1280 × 720</span></figcaption>
+                <div class="frame f1280 stage" style="display: grid; grid-template-columns: 1fr 360px; grid-template-rows: 56px 1fr 88px">
+                  <div class="row" style="grid-column: 1 / 3; padding: 0 24px; justify-content: space-between">
+                    <span style="font: 500 14px/1 var(--font-display)"><span data-lang="fr">Entretien · Product Designer chez Qonto</span><span data-lang="en">Interview · Product Designer at Qonto</span></span>
+                    <span class="row num" style="font: 600 16px/1 var(--font-display)"><svg class="ic s"><use href="#i-clock"/></svg><span data-lang="fr">12:41 restantes</span><span data-lang="en">12:41 left</span></span>
+                  </div>
+                  <div style="grid-column: 1; grid-row: 2; position: relative; margin: 0 16px; border-radius: var(--radius-card); overflow: hidden; background: var(--stage-raised)">
+                    <div class="portrait" style="position: absolute; inset: 0; outline: 3px solid var(--color-on-media); outline-offset: -3px; border-radius: var(--radius-card)"></div>
+                    <span class="row" style="position: absolute; left: 16px; bottom: 16px; padding: 6px 10px; border-radius: var(--radius-button); background: var(--stage)"><span class="meter" aria-hidden="true"><i class="on" style="height: 8px"></i><i class="on" style="height: 14px"></i><i class="on" style="height: 10px"></i></span><span>Sophie Martin · <span data-lang="fr">parle</span><span data-lang="en">speaking</span></span></span>
+                    <div style="position: absolute; right: 16px; bottom: 16px; width: 208px; height: 117px; border-radius: var(--radius-button); background: var(--stage); display: grid; place-items: center; border: 1px solid var(--stage-line)"><div class="avatar" style="width: 48px; height: 48px; background: var(--stage-raised); color: var(--color-on-media)">CD</div><span class="small" style="position: absolute; left: 8px; bottom: 6px"><span data-lang="fr">Vous</span><span data-lang="en">You</span></span></div>
+                  </div>
+                  <aside class="panel col" style="grid-column: 2; grid-row: 2 / 4; margin: 0 16px 16px 0; border-radius: var(--radius-card); overflow: hidden">
+                    <div class="row" style="justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--color-border)"><span class="h6"><span data-lang="fr">Transcription</span><span data-lang="en">Transcript</span></span><svg class="ic weak" aria-label="Fermer"><use href="#i-close"/></svg></div>
+                    <div class="tl" style="padding: 16px; overflow: hidden" lang="fr">
+                      <div class="q"><div class="who">Sophie Martin</div><p>Vous avez mentionné la refonte de l'onboarding chez Lydia. Comment avez-vous mesuré son impact&#8239; ?</p></div>
+                      <div class="q"><div class="who"><span data-lang="fr">Vous</span><span data-lang="en">You</span></div><p>On a suivi le taux d'activation à sept jours. Euh, du coup il est passé de 41 à 53 % en deux mois, surtout grâce à l'étape d'identité qu'on a raccourcie.</p></div>
+                      <div class="q"><div class="who">Sophie Martin</div><p>Très clair. Si c'était à refaire, que changeriez-vous&#8239; ?</p></div>
+                    </div>
+                  </aside>
+                  <div class="row" style="grid-column: 1; grid-row: 3; justify-content: center; gap: 8px; position: relative">
+                    <span class="ctrl" aria-label="Micro"><svg class="ic"><use href="#i-mic"/></svg></span>
+                    <span class="ctrl off" aria-label="Caméra coupée"><svg class="ic"><use href="#i-cam-off"/></svg></span>
+                    <span class="ctrl" aria-label="Son"><svg class="ic"><use href="#i-spk"/></svg></span>
+                    <span style="width: 1px; height: 32px; background: var(--stage-line); margin: 0 8px"></span>
+                    <span class="ctrl" style="outline: 2px solid var(--color-on-media); outline-offset: -2px" aria-label="Transcription"><svg class="ic"><use href="#i-text"/></svg></span>
+                    <span class="ctrl" aria-label="Notes"><svg class="ic"><use href="#i-note"/></svg></span>
+                    <span class="btn leave" style="position: absolute; right: 24px; height: 48px"><svg class="ic"><use href="#i-leave"/></svg><span data-lang="fr">Quitter</span><span data-lang="en">Leave</span></span>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="screen">
+                <figcaption><span data-lang="fr">3. Confirmation avant de quitter (fenêtre modale)</span><span data-lang="en">3. Confirmation before leaving (modal dialog)</span> <span class="note">720 × 420, recadré</span></figcaption>
+                <div class="frame fdlg stage" style="background: var(--stage)">
+                  <div class="portrait" style="position: absolute; inset: 24px; border-radius: var(--radius-card)"></div>
+                  <div class="scrim"></div>
+                  <div role="dialog" class="card" style="position: absolute; left: 140px; top: 70px; width: 440px; padding: 24px; color: var(--color-text); background: var(--color-background)">
+                    <p class="h5"><span data-lang="fr">Quitter l'entretien ?</span><span data-lang="en">Leave the interview?</span></p>
+                    <p class="weak" style="margin: 8px 0 0"><span data-lang="fr">Il reste 8 min. Sophie n'aura pas conclu : l'analyse portera sur vos 7 réponses déjà données.</span><span data-lang="en">8 min left. Sophie won't have wrapped up: the analysis will cover the 7 answers you already gave.</span></p>
+                    <div class="row" style="justify-content: flex-end; gap: 12px; margin-top: 24px">
+                      <span class="btn out"><span data-lang="fr">Quitter et voir l'analyse</span><span data-lang="en">Leave and see the analysis</span></span>
+                      <span class="btn pri"><span data-lang="fr">Continuer l'entretien</span><span data-lang="en">Keep going</span></span>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="screen">
+                <figcaption><span data-lang="fr">4. Analyses de la candidature : tableau de bord</span><span data-lang="en">4. Application analytics: dashboard</span> <span class="note">1280 × 720, dans l'app</span></figcaption>
+                <div class="frame f1280" style="display: flex">
+                  <div class="sidebar-mini">
+                    <span class="logo" style="margin-bottom: 16px"><b>t</b>TALKUP</span>
+                    <span class="nav"><svg class="ic s"><use href="#i-back"/></svg><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></span>
+                    <span class="small weaker" style="padding: 12px 10px 4px">Qonto</span>
+                    <span class="nav"><svg class="ic s"><use href="#i-steps"/></svg><span data-lang="fr">Feuille de route</span><span data-lang="en">Roadmap</span></span>
+                    <span class="nav"><svg class="ic s"><use href="#i-mic"/></svg>Simulations</span>
+                    <span class="nav on"><svg class="ic s"><use href="#i-chart"/></svg><span data-lang="fr">Analyses</span><span data-lang="en">Analytics</span></span>
+                  </div>
+                  <div class="col" style="flex: 1; padding: 32px; gap: 24px; background: var(--color-surface)">
+                    <div class="row" style="justify-content: space-between">
+                      <div><p class="h4"><span data-lang="fr">Analyses</span><span data-lang="en">Analytics</span></p><p class="weak" style="margin: 4px 0 0"><span data-lang="fr">Product Designer chez Qonto · 4 simulations</span><span data-lang="en">Product Designer at Qonto · 4 simulations</span></p></div>
+                      <span class="btn pri"><svg class="ic s"><use href="#i-mic"/></svg><span data-lang="fr">Nouvelle simulation</span><span data-lang="en">New simulation</span></span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px">
+                      <div class="card kpi"><div class="v">71<span class="weaker" style="font-size: 16px">/100</span></div><div class="l"><span data-lang="fr">Dernier score oral · +13 depuis la 1re</span><span data-lang="en">Latest speaking score · +13 since the 1st</span></div></div>
+                      <div class="card kpi"><div class="v">4</div><div class="l"><span data-lang="fr">Simulations terminées</span><span data-lang="en">Simulations finished</span></div></div>
+                      <div class="card kpi"><div class="v">57<span class="weaker" style="font-size: 16px"> min</span></div><div class="l"><span data-lang="fr">Temps d'entraînement</span><span data-lang="en">Practice time</span></div></div>
+                      <div class="card kpi"><div class="v">12</div><div class="l"><span data-lang="fr">Mots parasites la dernière fois · 31 la 1re</span><span data-lang="en">Filler words last time · 31 the 1st</span></div></div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+                      <div class="card" style="padding: 16px">
+                        <div class="row" style="justify-content: space-between"><p class="h6"><span data-lang="fr">Score oral par simulation</span><span data-lang="en">Speaking score per simulation</span></p><span class="small" style="color: var(--color-text-link)"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></span></div>
+                        <svg viewBox="0 0 480 190" width="100%" height="190" role="img" aria-label="58, 61, 66, 71">
+                          <g stroke="var(--color-border)" stroke-width="1"><line x1="32" y1="20" x2="470" y2="20"/><line x1="32" y1="80" x2="470" y2="80"/><line x1="32" y1="140" x2="470" y2="140"/></g>
+                          <g fill="var(--color-text-weaker)" font-size="11" font-family="Inter"><text x="4" y="24">80</text><text x="4" y="84">60</text><text x="4" y="144">40</text><text x="50" y="172" data-lang="fr">2 déc.</text><text x="50" y="172" data-lang="en">Dec 2</text><text x="180" y="172" data-lang="fr">6 déc.</text><text x="180" y="172" data-lang="en">Dec 6</text><text x="310" y="172" data-lang="fr">10 déc.</text><text x="310" y="172" data-lang="en">Dec 10</text><text x="420" y="172" data-lang="fr">13 déc.</text><text x="420" y="172" data-lang="en">Dec 13</text></g>
+                          <polyline fill="none" stroke="var(--color-accent)" stroke-width="2.5" points="66,86 196,77 326,62 440,47"/>
+                          <g fill="var(--color-background)" stroke="var(--color-accent)" stroke-width="2.5"><circle cx="66" cy="86" r="4"/><circle cx="196" cy="77" r="4"/><circle cx="326" cy="62" r="4"/><circle cx="440" cy="47" r="5"/></g>
+                          <text x="432" y="36" fill="var(--color-text)" font-size="12" font-weight="600" font-family="Inter">71</text>
+                        </svg>
+                      </div>
+                      <div class="card" style="padding: 4px 0 0">
+                        <table class="t">
+                          <thead><tr><th><span data-lang="fr">Date</span><span data-lang="en">Date</span></th><th><span data-lang="fr">Recruteur</span><span data-lang="en">Recruiter</span></th><th class="r"><span data-lang="fr">Durée</span><span data-lang="en">Length</span></th><th class="r">Score</th><th></th></tr></thead>
+                          <tbody class="num">
+                            <tr><td><span data-lang="fr">13 déc.</span><span data-lang="en">Dec 13</span></td><td>Marc Bernard</td><td class="r">12 min</td><td class="r">71</td><td class="r" style="color: var(--color-text-link)"><span data-lang="fr">Détail</span><span data-lang="en">Details</span></td></tr>
+                            <tr><td><span data-lang="fr">10 déc.</span><span data-lang="en">Dec 10</span></td><td>Sophie Martin</td><td class="r">15 min</td><td class="r">66</td><td class="r" style="color: var(--color-text-link)"><span data-lang="fr">Détail</span><span data-lang="en">Details</span></td></tr>
+                            <tr><td><span data-lang="fr">6 déc.</span><span data-lang="en">Dec 6</span></td><td>Louis Moreau</td><td class="r">16 min</td><td class="r">61</td><td class="r" style="color: var(--color-text-link)"><span data-lang="fr">Détail</span><span data-lang="en">Details</span></td></tr>
+                            <tr><td><span data-lang="fr">2 déc.</span><span data-lang="en">Dec 2</span></td><td>Sophie Martin</td><td class="r">14 min</td><td class="r">58</td><td class="r" style="color: var(--color-text-link)"><span data-lang="fr">Détail</span><span data-lang="en">Details</span></td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <p class="small weaker" style="margin: 0"><span data-lang="fr">Le score oral mesure la clarté, la politesse et le vocabulaire de vos réponses. Il ne juge pas le fond ni vos chances d'être retenu.</span><span data-lang="en">The speaking score measures the clarity, politeness and vocabulary of your answers. It does not judge their substance or your chances of being hired.</span></p>
+                  </div>
+                </div>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste pB" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : le déroulé de l'entretien</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Montrer à chaque instant où l'on en est dans l'entretien : le briefing annonce les six étapes, la salle les suit en direct, l'analyse revient sur vos propres mots.</dd></div>
+              <div><dt>Idée forte</dt><dd>Le fil des étapes (Présentation → Conclusion) en haut de la salle, avec le temps restant au bout : un seul repère pour « où j'en suis » et « combien de temps il reste ».</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li>Apple Fitness+ et Peloton : l'aperçu de la séance (durée, segments) avant de commencer, puis la barre de segments pendant ; on laisse la mise en scène sportive.</li>
+                <li>Yoodli : le compte rendu qui surligne les mots parasites dans la transcription ; on laisse le score unique mis en avant.</li>
+                <li>Pramp / interviewing.io : la structure de l'entretien annoncée à l'avance ; on laisse le minuteur strict.</li>
+                <li>Feuille de route R1 de TalkUp : cartes blanches sur une piste grise, un seul chemin droit.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Gradient d'objectif (on accélère quand on voit la fin), effet Zeigarnik (l'étape en cours reste en tête), règle pic-fin (l'analyse cite votre meilleure réponse en premier).</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Briefing : micro à autoriser / autorisé / refusé (montré ci-dessous) ; caméra facultative ; le bouton « Commencer » attend le micro.</li>
+                <li>Fil des étapes 6 segments de 4 px, étape en cours en accent + libellé 14 px semi-gras ; temps restant 16 px tabulaire ; à 2 min, badge avertissement « 2 min ».</li>
+                <li>Carnet 340 px toujours visible, onglets Transcription / Notes ; la scène garde 16:9 dans 900 px de large.</li>
+                <li>Contrastes : accent sur fond blanc 4,9:1 (7,5:1 en sombre) ; texte faible sur surface 10,8:1 ; surlignage avertissement + soulignement 2 px (pas la couleur seule).</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Le fil des étapes demande que l'IA envoie l'étape en cours (ou que le front la déduise du nombre de réponses), et une salle claire paraît moins « visio » que la piste A.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Implémente M2 (simulation sur mobile : explication illustrée + « M'envoyer le lien » + « Revoir mes points à aborder »), écran 5 ; « M'envoyer le lien » demande une route d'e-mail qui n'existe pas encore.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="screens">
+              <figure class="screen">
+                <figcaption><span data-lang="fr">1. Briefing : vérifier, comprendre, commencer</span><span data-lang="en">1. Briefing: check, understand, start</span> <span class="note">1280 × 720, sans barre latérale, micro refusé montré</span></figcaption>
+                <div class="frame f1280" style="background: var(--color-surface)">
+                  <div class="topbar" style="background: var(--color-background)">
+                    <span class="logo"><b>t</b>TALKUP</span>
+                    <span class="btn ghost sm"><svg class="ic s"><use href="#i-back"/></svg><span data-lang="fr">Retour à la candidature</span><span data-lang="en">Back to the application</span></span>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 360px; gap: 32px; padding: 32px 48px">
+                    <div class="col" style="gap: 12px">
+                      <div><p class="h4"><span data-lang="fr">Votre entretien avec Sophie Martin</span><span data-lang="en">Your interview with Sophie Martin</span></p><p class="weak" style="margin: 4px 0 0"><span data-lang="fr">Product Designer chez Qonto · environ 15 min</span><span data-lang="en">Product Designer at Qonto · about 15 min</span></p></div>
+                      <div class="card" style="padding: 16px 20px; display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: start; border-color: var(--color-error)">
+                        <span class="avatar" style="width: 28px; height: 28px; background: var(--color-error-weak); color: var(--color-error-hover)">1</span>
+                        <div><p class="h6"><span data-lang="fr">Votre micro</span><span data-lang="en">Your microphone</span> <span class="badge" style="background: var(--color-error-weak); color: var(--color-error-hover); margin-left: 6px"><span data-lang="fr">Accès refusé</span><span data-lang="en">Access blocked</span></span></p><p class="weak" style="margin: 4px 0 0"><span data-lang="fr">Sophie a besoin de vous entendre. Cliquez sur le cadenas à gauche de l'adresse, autorisez le micro, puis réessayez.</span><span data-lang="en">Sophie needs to hear you. Click the lock left of the address bar, allow the microphone, then try again.</span></p></div>
+                        <span class="btn out sm"><span data-lang="fr">Réessayer</span><span data-lang="en">Try again</span></span>
+                      </div>
+                      <div class="card" style="padding: 16px 20px; display: grid; grid-template-columns: 32px 1fr 160px; gap: 12px; align-items: center">
+                        <span class="avatar" style="width: 28px; height: 28px; background: var(--color-surface-raised); color: var(--color-text-weak)">2</span>
+                        <div><p class="h6"><span data-lang="fr">Votre caméra (facultative)</span><span data-lang="en">Your camera (optional)</span></p><p class="weak" style="margin: 4px 0 0"><span data-lang="fr">Pour vous voir comme le recruteur vous verrait. Votre image n'est ni envoyée ni enregistrée.</span><span data-lang="en">To see yourself as the recruiter would. Your image is never sent or recorded.</span></p></div>
+                        <div style="height: 90px; border-radius: var(--radius-button); background: var(--color-surface-raised); display: grid; place-items: center"><div class="avatar" style="width: 36px; height: 36px; background: var(--color-background); color: var(--color-text-weak)">CD</div></div>
+                      </div>
+                      <div class="card" style="padding: 16px 20px; display: grid; grid-template-columns: 32px 1fr; gap: 12px">
+                        <span class="avatar" style="width: 28px; height: 28px; background: var(--color-surface-raised); color: var(--color-text-weak)">3</span>
+                        <div><p class="h6"><span data-lang="fr">Comment ça se passe</span><span data-lang="en">How it goes</span></p>
+                          <p class="weak" style="margin: 4px 0 10px"><span data-lang="fr">Sophie parle, puis attend votre réponse : prenez le temps, elle ne vous coupe pas. Six étapes, le temps restant reste affiché.</span><span data-lang="en">Sophie speaks, then waits for your answer: take your time, she won't cut you off. Six steps, with the time left always shown.</span></p>
+                          <div class="row" style="gap: 6px; flex-wrap: wrap">
+                            <span class="chip"><span data-lang="fr">Présentation</span><span data-lang="en">Introduction</span></span><svg class="ic s weaker"><use href="#i-chev"/></svg>
+                            <span class="chip"><span data-lang="fr">Parcours</span><span data-lang="en">Background</span></span><svg class="ic s weaker"><use href="#i-chev"/></svg>
+                            <span class="chip"><span data-lang="fr">Compétences</span><span data-lang="en">Skills</span></span><svg class="ic s weaker"><use href="#i-chev"/></svg>
+                            <span class="chip">Motivation</span><svg class="ic s weaker"><use href="#i-chev"/></svg>
+                            <span class="chip"><span data-lang="fr">Vos questions</span><span data-lang="en">Your questions</span></span><svg class="ic s weaker"><use href="#i-chev"/></svg>
+                            <span class="chip"><span data-lang="fr">Conclusion</span><span data-lang="en">Wrap-up</span></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card col" style="padding: 20px; gap: 14px; align-self: start">
+                      <div class="portrait" style="height: 200px; border-radius: var(--radius-button)"></div>
+                      <div><p class="h5">Sophie Martin</p><p class="weak" style="margin: 2px 0 0"><span data-lang="fr">Recruteuse · bienveillante</span><span data-lang="en">Recruiter · supportive</span></p></div>
+                      <p class="weak" style="margin: 0"><span data-lang="fr">Questions chaleureuses sur le parcours, la motivation et le travail en équipe.</span><span data-lang="en">Warm questions on your background, motivation and teamwork.</span></p>
+                      <span class="btn pri lg" style="opacity: 1; background: var(--color-disabled); color: var(--color-text-disabled)"><span data-lang="fr">Commencer l'entretien</span><span data-lang="en">Start the interview</span></span>
+                      <p class="small weaker" style="margin: -6px 0 0; text-align: center"><span data-lang="fr">Autorisez le micro pour commencer</span><span data-lang="en">Allow the microphone to start</span></p>
+                      <span class="btn ghost sm" style="align-self: center"><span data-lang="fr">Changer de recruteur</span><span data-lang="en">Change recruiter</span></span>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="screen">
+                <figcaption><span data-lang="fr">2. Pendant l'entretien : le fil des étapes et le carnet</span><span data-lang="en">2. During the interview: the step track and the notebook</span> <span class="note">1280 × 720, confirmation de sortie ouverte (popover)</span></figcaption>
+                <div class="frame f1280" style="display: grid; grid-template-rows: 72px 1fr; background: var(--color-surface)">
+                  <div style="display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; padding: 0 24px; background: var(--color-background); border-bottom: 1px solid var(--color-border)">
+                    <span class="logo"><b>t</b></span>
+                    <div class="col" style="gap: 8px">
+                      <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px">
+                        <i style="height: 4px; border-radius: 2px; background: var(--color-accent)"></i><i style="height: 4px; border-radius: 2px; background: var(--color-accent)"></i><i style="position: relative; height: 4px; border-radius: 2px; background: var(--color-surface-raised)"><b style="position: absolute; left: 0; top: 0; bottom: 0; width: 40%; border-radius: 2px; background: var(--color-accent)"></b></i><i style="height: 4px; border-radius: 2px; background: var(--color-surface-raised)"></i><i style="height: 4px; border-radius: 2px; background: var(--color-surface-raised)"></i><i style="height: 4px; border-radius: 2px; background: var(--color-surface-raised)"></i>
+                      </div>
+                      <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-size: 13px" class="weaker">
+                        <span><span data-lang="fr">Présentation</span><span data-lang="en">Introduction</span></span><span><span data-lang="fr">Parcours</span><span data-lang="en">Background</span></span><span style="color: var(--color-text); font-weight: 600"><span data-lang="fr">Compétences</span><span data-lang="en">Skills</span></span><span>Motivation</span><span><span data-lang="fr">Vos questions</span><span data-lang="en">Your questions</span></span><span><span data-lang="fr">Conclusion</span><span data-lang="en">Wrap-up</span></span>
+                      </div>
+                    </div>
+                    <span class="row num" style="font: 600 16px/1 var(--font-display)"><svg class="ic s weak"><use href="#i-clock"/></svg><span data-lang="fr">09:12 restantes</span><span data-lang="en">09:12 left</span></span>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; min-height: 0">
+                    <div class="col" style="gap: 12px; min-height: 0">
+                      <div style="position: relative; flex: 1; border-radius: var(--radius-card); overflow: hidden; background: var(--color-video-off)">
+                        <div class="portrait" style="position: absolute; inset: 0"></div>
+                        <span class="row" style="position: absolute; left: 16px; top: 16px; padding: 6px 10px; border-radius: var(--radius-button); background: var(--color-background); font-size: 13px"><span class="meter" aria-hidden="true"><i class="on" style="height: 6px"></i><i class="on" style="height: 12px"></i><i class="on" style="height: 9px"></i></span><span data-lang="fr">À vous : Sophie vous écoute</span><span data-lang="en">Your turn: Sophie is listening</span></span>
+                        <div style="position: absolute; right: 16px; bottom: 16px; width: 192px; height: 108px; border-radius: var(--radius-button); background: var(--color-surface-raised); display: grid; place-items: center; border: 2px solid var(--color-success)"><div class="avatar" style="width: 44px; height: 44px; background: var(--color-background); color: var(--color-text-weak)">CD</div></div>
+                      </div>
+                      <div class="row" style="grid-column: 1; grid-row: 3; justify-content: center; gap: 8px; position: relative">
+                        <span class="btn out" style="height: 48px; width: 48px; padding: 0" aria-label="Micro"><svg class="ic"><use href="#i-mic"/></svg></span>
+                        <span class="btn out" style="height: 48px; width: 48px; padding: 0" aria-label="Caméra"><svg class="ic"><use href="#i-cam"/></svg></span>
+                        <span class="btn out" style="height: 48px; width: 48px; padding: 0" aria-label="Son"><svg class="ic"><use href="#i-spk"/></svg></span>
+                        <span class="btn danger-out" style="position: absolute; right: 0; height: 48px"><span data-lang="fr">Terminer</span><span data-lang="en">End</span></span>
+                        <div class="card" role="dialog" style="position: absolute; right: 0; bottom: 60px; width: 340px; padding: 16px; background: var(--color-background); border-color: var(--color-border-strong); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12)">
+                          <p class="h6"><span data-lang="fr">Terminer maintenant ?</span><span data-lang="en">End now?</span></p>
+                          <p class="weak" style="margin: 6px 0 14px"><span data-lang="fr">Il reste Motivation, Vos questions et Conclusion. Votre analyse portera sur les 7 réponses données.</span><span data-lang="en">Motivation, Your questions and Wrap-up are left. Your analysis will cover the 7 answers you gave.</span></p>
+                          <div class="row" style="gap: 8px; justify-content: flex-end"><span class="btn danger sm"><span data-lang="fr">Terminer l'entretien</span><span data-lang="en">End the interview</span></span><span class="btn out sm"><span data-lang="fr">Continuer</span><span data-lang="en">Keep going</span></span></div>
+                        </div>
+                      </div>
+                    </div>
+                    <aside class="card col" style="min-height: 0; overflow: hidden">
+                      <div class="tabs" style="padding: 0 12px"><span class="on"><span data-lang="fr">Transcription</span><span data-lang="en">Transcript</span></span><span>Notes</span></div>
+                      <div class="tl" style="padding: 16px; overflow: hidden" lang="fr">
+                        <p class="small weaker" style="margin: 0"><span data-lang="fr">Parcours</span><span data-lang="en">Background</span></p>
+                        <div class="q"><div class="who">Sophie Martin</div><p>Vous avez mentionné la refonte de l'onboarding chez Lydia. Comment avez-vous mesuré son impact&#8239; ?</p></div>
+                        <div class="q"><div class="who"><span data-lang="fr">Vous</span><span data-lang="en">You</span></div><p>On a suivi le taux d'activation à sept jours. Euh, du coup il est passé de 41 à 53 % en deux mois.</p></div>
+                        <p class="small" style="margin: 4px 0 0; color: var(--color-text); font-weight: 600"><span data-lang="fr">Compétences</span><span data-lang="en">Skills</span></p>
+                        <div class="q"><div class="who">Sophie Martin</div><p>Comment présentez-vous un parcours utilisateur à une équipe technique qui doute&#8239; ?</p></div>
+                        <div class="q"><div class="who"><span data-lang="fr">Vous</span><span data-lang="en">You</span></div><p class="weaker">…</p></div>
+                      </div>
+                    </aside>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="screen">
+                <figcaption><span data-lang="fr">3. Analyses : vos mots annotés</span><span data-lang="en">3. Analytics: your words, annotated</span> <span class="note">1280 × 720, dans l'app</span></figcaption>
+                <div class="frame f1280" style="display: flex">
+                  <div class="sidebar-mini">
+                    <span class="logo" style="margin-bottom: 16px"><b>t</b>TALKUP</span>
+                    <span class="nav"><svg class="ic s"><use href="#i-back"/></svg><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></span>
+                    <span class="small weaker" style="padding: 12px 10px 4px">Qonto</span>
+                    <span class="nav"><svg class="ic s"><use href="#i-steps"/></svg><span data-lang="fr">Feuille de route</span><span data-lang="en">Roadmap</span></span>
+                    <span class="nav"><svg class="ic s"><use href="#i-mic"/></svg>Simulations</span>
+                    <span class="nav on"><svg class="ic s"><use href="#i-chart"/></svg><span data-lang="fr">Analyses</span><span data-lang="en">Analytics</span></span>
+                  </div>
+                  <div style="flex: 1; display: grid; grid-template-columns: 1fr 300px; gap: 24px; padding: 32px; background: var(--color-surface)">
+                    <div class="col" style="gap: 16px; min-width: 0">
+                      <div><p class="h4"><span data-lang="fr">Simulation du 13 déc. avec Marc Bernard</span><span data-lang="en">Simulation of Dec 13 with Marc Bernard</span></p><p class="weak" style="margin: 4px 0 0"><span data-lang="fr">12 min · terminée à l'étape Motivation · 7 réponses</span><span data-lang="en">12 min · ended at the Motivation step · 7 answers</span></p></div>
+                      <div class="tabs"><span class="on"><span data-lang="fr">Ce qui a marché</span><span data-lang="en">What worked</span></span><span><span data-lang="fr">À travailler</span><span data-lang="en">To work on</span></span><span><span data-lang="fr">Transcription complète</span><span data-lang="en">Full transcript</span></span></div>
+                      <div class="card" style="padding: 16px 20px">
+                        <p class="small weaker" style="margin: 0 0 6px"><span data-lang="fr">Parcours · réponse 2</span><span data-lang="en">Background · answer 2</span></p>
+                        <p style="margin: 0" lang="fr">« On a suivi le taux d'activation à sept jours. <span class="hl">Euh, du coup</span> il est passé <span class="hl-ok">de 41 à 53 % en deux mois</span>, surtout grâce à l'étape d'identité qu'on a raccourcie. »</p>
+                        <div class="row" style="gap: 16px; margin-top: 12px; font-size: 13px; align-items: flex-start">
+                          <span class="row weak" style="align-items: flex-start"><i style="width: 10px; height: 10px; margin-top: 4px; flex: none; border-radius: 2px; background: var(--color-success-weak); box-shadow: inset 0 -2px 0 var(--color-success)"></i><span data-lang="fr">Un chiffre et une durée : l'impact est concret.</span><span data-lang="en">A figure and a time frame: the impact is concrete.</span></span>
+                          <span class="row weak" style="align-items: flex-start"><i style="width: 10px; height: 10px; margin-top: 4px; flex: none; border-radius: 2px; background: var(--color-warning-weak); box-shadow: inset 0 -2px 0 var(--color-warning)"></i><span data-lang="fr">« Euh, du coup » : marquez une pause à la place.</span><span data-lang="en">"Euh, du coup": pause instead.</span></span>
+                        </div>
+                      </div>
+                      <div class="card" style="padding: 16px 20px">
+                        <p class="small weaker" style="margin: 0 0 6px"><span data-lang="fr">Compétences · réponse 5</span><span data-lang="en">Skills · answer 5</span></p>
+                        <p style="margin: 0" lang="fr">« Je leur montre d'abord le problème avec <span class="hl-ok">deux verbatims d'utilisateurs</span>, puis le parcours, écran par écran. »</p>
+                      </div>
+                    </div>
+                    <div class="col" style="gap: 16px">
+                      <div class="card" style="padding: 16px">
+                        <p class="h6"><span data-lang="fr">Score oral</span><span data-lang="en">Speaking score</span></p>
+                        <p style="margin: 6px 0 2px; font: 600 32px/1 var(--font-display)" class="num">71<span class="weaker" style="font-size: 16px">/100</span></p>
+                        <p class="small weak" style="margin: 0 0 12px"><span data-lang="fr">+13 depuis votre 1re simulation pour Qonto</span><span data-lang="en">+13 since your 1st Qonto simulation</span></p>
+                        <div class="col" style="gap: 10px; font-size: 13px">
+                          <div><div class="row" style="justify-content: space-between"><span><span data-lang="fr">Clarté</span><span data-lang="en">Clarity</span></span><span class="num">74</span></div><div class="bar"><i style="width: 74%"></i></div></div>
+                          <div><div class="row" style="justify-content: space-between"><span><span data-lang="fr">Politesse</span><span data-lang="en">Politeness</span></span><span class="num">88</span></div><div class="bar"><i style="width: 88%"></i></div></div>
+                          <div><div class="row" style="justify-content: space-between"><span><span data-lang="fr">Vocabulaire</span><span data-lang="en">Vocabulary</span></span><span class="num">63</span></div><div class="bar"><i style="width: 63%"></i></div></div>
+                        </div>
+                        <p class="small" style="margin: 12px 0 0; color: var(--color-text-link)"><span data-lang="fr">Ce que mesure ce score</span><span data-lang="en">What this score measures</span></p>
+                      </div>
+                      <div class="card" style="padding: 16px">
+                        <p class="h6"><span data-lang="fr">Vos 4 simulations</span><span data-lang="en">Your 4 simulations</span></p>
+                        <div class="col num" style="gap: 8px; margin-top: 10px; font-size: 13px">
+                          <span class="row" style="justify-content: space-between; font-weight: 600"><span><span data-lang="fr">13 déc. · Marc</span><span data-lang="en">Dec 13 · Marc</span></span><span>71</span></span>
+                          <span class="row weak" style="justify-content: space-between"><span><span data-lang="fr">10 déc. · Sophie</span><span data-lang="en">Dec 10 · Sophie</span></span><span>66</span></span>
+                          <span class="row weak" style="justify-content: space-between"><span><span data-lang="fr">6 déc. · Louis</span><span data-lang="en">Dec 6 · Louis</span></span><span>61</span></span>
+                          <span class="row weak" style="justify-content: space-between"><span><span data-lang="fr">2 déc. · Sophie</span><span data-lang="en">Dec 2 · Sophie</span></span><span>58</span></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="screen">
+                <figcaption><span data-lang="fr">4. Sur téléphone (M2) : la simulation se fait sur ordinateur</span><span data-lang="en">4. On a phone (M2): simulations need a computer</span> <span class="note">390 × 844</span></figcaption>
+                <div class="frame f390 col" style="background: var(--color-surface)">
+                  <div class="topbar" style="padding: 0 16px; background: var(--color-background)"><span class="btn ghost sm" style="padding: 0"><svg class="ic s"><use href="#i-back"/></svg>Qonto</span></div>
+                  <div class="col" style="gap: 16px; padding: 32px 16px; flex: 1">
+                    <div style="height: 180px; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-card); display: grid; place-items: center; text-align: center; padding: 16px" class="small weaker"><span data-lang="fr">Illustration v3 : un ordinateur portable et un casque (Figma M2, 188:239)</span><span data-lang="en">Illustration v3: a laptop and a headset (Figma M2, 188:239)</span></div>
+                    <p class="h5"><span data-lang="fr">Passez sur ordinateur pour votre entretien</span><span data-lang="en">Switch to a computer for your interview</span></p>
+                    <p class="weak" style="margin: 0"><span data-lang="fr">15 min avec Sophie Martin, au calme, micro branché : un grand écran vous laisse voir le recruteur et la transcription.</span><span data-lang="en">15 min with Sophie Martin, somewhere quiet, with a microphone: a large screen shows you both the recruiter and the transcript.</span></p>
+                    <span class="btn pri lg" style="margin-top: 8px"><svg class="ic"><use href="#i-mail"/></svg><span data-lang="fr">M'envoyer le lien</span><span data-lang="en">Email me the link</span></span>
+                    <span class="btn out lg"><span data-lang="fr">Revoir mes points à aborder</span><span data-lang="en">Review my talking points</span></span>
+                  </div>
+                </div>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <section class="piste pC" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : face à face, sous-titré</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Faire oublier l'interface : Sophie présente elle-même l'entretien, la salle n'est qu'elle et des sous-titres, et l'analyse se relit comme un enregistrement, question par question.</dd></div>
+              <div><dt>Idée forte</dt><dd>Les sous-titres en direct sous le visage de Sophie remplacent le panneau de transcription : on lit ce qu'elle dit et ce que l'IA a compris de vous, sans quitter son regard.</dd></div>
+              <div><dt>Références</dt><dd><ul>
+                <li>Sous-titres en direct de Meet et FaceTime : deux lignes, l'orateur nommé, en bas de la vidéo ; on laisse le défilement mot à mot, trop agité.</li>
+                <li>Zoom, mode immersif : les contrôles s'effacent après 3 s sans souris ; on garde le temps restant toujours visible.</li>
+                <li>Loom et Grain : relecture d'un enregistrement avec des repères sur une frise ; on n'enregistre pas la vidéo, on rejoue le texte.</li>
+              </ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Charge cognitive (un seul point de regard), Doherty (le sous-titre de votre réponse apparaît dès la transcription, sans attendre Sophie), règle pic-fin (la frise ouvre sur la meilleure réponse).</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Briefing : réglages vérifiés en ligne (micro au bon niveau, caméra coupée, son testé) ; un refus remplace la ligne par l'aide.</li>
+                <li>Sous-titres 18 px sur fond scène à 80 %, 2 lignes max, contraste ≥ 11:1 même sur une image blanche ; orateur en 13 px semi-gras.</li>
+                <li>Contrôles 48 px qui s'effacent après 3 s (focus clavier ou souris les ramène), temps restant fixe en haut à droite.</li>
+                <li>Quitter : appui long 1 s sur « Terminer » (ou Échap puis Entrée), anneau de progression ; aucune fenêtre modale.</li>
+              </ul></dd></div>
+              <div><dt>Compromis</dt><dd>Moins familier : l'appui long et les contrôles qui s'effacent s'apprennent, la transcription entière n'est qu'à la demande, et la frise de l'analyse demande l'horodatage de chaque réponse côté serveur.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun élément du backlog ; mobile non traité (M2 comme en piste B). Le message d'accueil de Sophie existe déjà côté IA (déroulé « ~15-20 minutes ») ; le briefing en reprend le contenu à l'écrit.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <div class="screens">
+              <figure class="screen">
+                <figcaption><span data-lang="fr">1. Briefing : Sophie vous présente l'entretien</span><span data-lang="en">1. Briefing: Sophie walks you through the interview</span> <span class="note">1280 × 720, sans barre latérale</span></figcaption>
+                <div class="frame f1280" style="display: grid; grid-template-columns: 560px 1fr">
+                  <div class="portrait" style="position: relative">
+                    <span class="row" style="position: absolute; left: 24px; top: 24px; padding: 6px 10px; border-radius: var(--radius-button); background: var(--color-background); font-size: 13px"><svg class="ic s"><use href="#i-back"/></svg><span data-lang="fr">Retour à la candidature</span><span data-lang="en">Back to the application</span></span>
+                  </div>
+                  <div class="col" style="padding: 48px 56px; gap: 20px">
+                    <div><p class="h6">Sophie Martin</p><p class="weak small" style="margin: 2px 0 0"><span data-lang="fr">Recruteuse · bienveillante · Product Designer chez Qonto</span><span data-lang="en">Recruiter · supportive · Product Designer at Qonto</span></p></div>
+                    <div class="card" style="padding: 20px 24px; background: var(--color-surface); font-size: 16px; line-height: 1.55">
+                      <p style="margin: 0 0 10px"><span data-lang="fr">« Bonjour Camille. On a environ 15 minutes ensemble : vous vous présentez, puis on parle de votre parcours, de vos compétences et de ce qui vous attire chez Qonto. Vous aurez le temps de me poser vos questions à la fin.</span><span data-lang="en">"Hello Camille. We have about 15 minutes: you introduce yourself, then we talk about your background, your skills and what draws you to Qonto. You'll have time to ask me your questions at the end.</span></p>
+                      <p style="margin: 0"><span data-lang="fr">Je vous laisse finir vos réponses : quand vous vous taisez une seconde, je comprends que c'est à moi. »</span><span data-lang="en">I'll let you finish your answers: when you pause for a second, I know it's my turn."</span></p>
+                    </div>
+                    <ul class="col" style="gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border)">
+                      <li class="row" style="height: 52px; border-bottom: 1px solid var(--color-border); gap: 12px"><svg class="ic"><use href="#i-mic"/></svg><span style="flex: 1"><span data-lang="fr">Micro du MacBook</span><span data-lang="en">MacBook microphone</span></span><span class="meter" aria-hidden="true"><i class="on" style="height: 6px"></i><i class="on" style="height: 10px"></i><i class="on" style="height: 14px"></i><i style="height: 16px"></i></span><span class="badge ok"><svg class="ic s"><use href="#i-check"/></svg><span data-lang="fr">Prêt</span><span data-lang="en">Ready</span></span></li>
+                      <li class="row" style="height: 52px; border-bottom: 1px solid var(--color-border); gap: 12px"><svg class="ic"><use href="#i-cam-off"/></svg><span style="flex: 1"><span data-lang="fr">Caméra coupée · facultative, jamais envoyée</span><span data-lang="en">Camera off · optional, never sent</span></span><span class="btn out sm"><span data-lang="fr">Activer</span><span data-lang="en">Turn on</span></span></li>
+                      <li class="row" style="height: 52px; border-bottom: 1px solid var(--color-border); gap: 12px"><svg class="ic"><use href="#i-spk"/></svg><span style="flex: 1"><span data-lang="fr">Son : vous avez entendu Sophie</span><span data-lang="en">Sound: you heard Sophie</span></span><span class="btn ghost sm"><svg class="ic s"><use href="#i-play"/></svg><span data-lang="fr">Réécouter</span><span data-lang="en">Play again</span></span></li>
+                    </ul>
+                    <div class="row" style="gap: 16px; margin-top: auto">
+                      <span class="btn pri lg"><span data-lang="fr">Commencer l'entretien</span><span data-lang="en">Start the interview</span></span>
+                      <span class="weak small"><span data-lang="fr">Environ 15 min · arrêt possible à tout moment</span><span data-lang="en">About 15 min · stop any time</span></span>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="screen">
+                <figcaption><span data-lang="fr">2. Pendant l'entretien : sous-titres, contrôles visibles (souris en mouvement)</span><span data-lang="en">2. During the interview: captions, controls shown (mouse moving)</span> <span class="note">1280 × 720, « Terminer » maintenu à 60 %</span></figcaption>
+                <div class="frame f1280" style="background: var(--color-video-off)">
+                  <div class="portrait" style="position: absolute; inset: 0"></div>
+                  <div style="position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--color-surface-raised)"><i style="display: block; width: 18%; height: 100%; background: var(--color-accent)"></i></div>
+                  <span class="row num" style="position: absolute; right: 24px; top: 20px; padding: 8px 12px; border-radius: var(--radius-button); background: var(--color-background); font: 600 16px/1 var(--font-display)"><svg class="ic s"><use href="#i-clock"/></svg><span data-lang="fr">12:16 restantes</span><span data-lang="en">12:16 left</span></span>
+                  <div style="position: absolute; right: 24px; top: 72px; width: 176px; height: 99px; border-radius: var(--radius-button); background: var(--color-surface-raised); display: grid; place-items: center"><div class="avatar" style="width: 40px; height: 40px; background: var(--color-background); color: var(--color-text-weak)">CD</div></div>
+                  <div style="position: absolute; left: 50%; transform: translateX(-50%); bottom: 112px; width: 760px; padding: 12px 18px; border-radius: var(--radius-card); background: color-mix(in srgb, var(--color-scrim) 78%, transparent); color: var(--color-on-media)" lang="fr">
+                    <p style="margin: 0; font: 600 13px/1.2 var(--font-display); opacity: 0.85">Sophie Martin</p>
+                    <p style="margin: 4px 0 0; font-size: 18px; line-height: 1.45">Très clair. Si c'était à refaire, que changeriez-vous dans votre manière de tester le parcours&#8239; ?</p>
+                  </div>
+                  <div class="row" style="position: absolute; left: 50%; transform: translateX(-50%); bottom: 32px; gap: 8px; padding: 8px; border-radius: var(--radius-card); background: var(--color-background); border: 1px solid var(--color-border)">
+                    <span class="btn out" style="width: 48px; height: 48px; padding: 0" aria-label="Micro"><svg class="ic"><use href="#i-mic"/></svg></span>
+                    <span class="btn out" style="width: 48px; height: 48px; padding: 0" aria-label="Caméra"><svg class="ic"><use href="#i-cam-off"/></svg></span>
+                    <span class="btn out" style="width: 48px; height: 48px; padding: 0" aria-label="Son"><svg class="ic"><use href="#i-spk"/></svg></span>
+                    <span class="btn out" style="height: 48px" aria-pressed="true"><svg class="ic"><use href="#i-cc"/></svg><span data-lang="fr">Sous-titres</span><span data-lang="en">Captions</span></span>
+                    <span class="btn out" style="height: 48px"><svg class="ic"><use href="#i-text"/></svg><span data-lang="fr">Transcription</span><span data-lang="en">Transcript</span></span>
+                    <span class="btn danger-out" style="height: 48px; position: relative; overflow: hidden"><i style="position: absolute; left: 0; top: 0; bottom: 0; width: 60%; background: var(--color-error-weak)"></i><span style="position: relative" class="row"><span data-lang="fr">Maintenir pour terminer</span><span data-lang="en">Hold to end</span></span></span>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="screen">
+                <figcaption><span data-lang="fr">3. Analyses : relire la simulation, question par question</span><span data-lang="en">3. Analytics: replay the simulation, question by question</span> <span class="note">1280 × 720, dans l'app</span></figcaption>
+                <div class="frame f1280" style="display: flex">
+                  <div class="sidebar-mini">
+                    <span class="logo" style="margin-bottom: 16px"><b>t</b>TALKUP</span>
+                    <span class="nav"><svg class="ic s"><use href="#i-back"/></svg><span data-lang="fr">Candidatures</span><span data-lang="en">Applications</span></span>
+                    <span class="small weaker" style="padding: 12px 10px 4px">Qonto</span>
+                    <span class="nav"><svg class="ic s"><use href="#i-steps"/></svg><span data-lang="fr">Feuille de route</span><span data-lang="en">Roadmap</span></span>
+                    <span class="nav"><svg class="ic s"><use href="#i-mic"/></svg>Simulations</span>
+                    <span class="nav on"><svg class="ic s"><use href="#i-chart"/></svg><span data-lang="fr">Analyses</span><span data-lang="en">Analytics</span></span>
+                  </div>
+                  <div class="col" style="flex: 1; padding: 32px; gap: 20px; background: var(--color-surface)">
+                    <div class="row" style="justify-content: space-between; align-items: flex-end">
+                      <div><p class="h4"><span data-lang="fr">Analyses</span><span data-lang="en">Analytics</span></p><p class="weak" style="margin: 4px 0 0"><span data-lang="fr">Score oral : 58 → 61 → 66 → 71 en 4 simulations pour Qonto</span><span data-lang="en">Speaking score: 58 → 61 → 66 → 71 over 4 Qonto simulations</span></p></div>
+                      <div class="row" style="gap: 8px"><span class="chip" style="background: var(--color-accent-weak); color: var(--color-text); font-weight: 600"><span data-lang="fr">13 déc. · Marc</span><span data-lang="en">Dec 13 · Marc</span></span><span class="chip"><span data-lang="fr">10 déc. · Sophie</span><span data-lang="en">Dec 10 · Sophie</span></span><span class="chip"><span data-lang="fr">6 déc. · Louis</span><span data-lang="en">Dec 6 · Louis</span></span><span class="chip"><span data-lang="fr">2 déc. · Sophie</span><span data-lang="en">Dec 2 · Sophie</span></span></div>
+                    </div>
+                    <div class="card" style="padding: 20px 24px 16px">
+                      <div class="row" style="justify-content: space-between; margin-bottom: 14px"><p class="h6"><span data-lang="fr">La simulation, réponse par réponse</span><span data-lang="en">The simulation, answer by answer</span></p><span class="small weaker num">0:00 — 12:04</span></div>
+                      <div style="position: relative; height: 72px">
+                        <div style="position: absolute; left: 0; right: 0; top: 34px; height: 2px; background: var(--color-border)"></div>
+                        <div style="position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; text-align: center; font-size: 12px">
+                          <div class="col" style="align-items: center; gap: 6px"><span class="num weak">64</span><i style="width: 14px; height: 14px; border-radius: 999px; background: var(--color-background); border: 2px solid var(--color-text-weaker)"></i><span class="weaker">R1</span></div>
+                          <div class="col" style="align-items: center; gap: 6px"><span class="num" style="font-weight: 700">82</span><i style="width: 20px; height: 20px; border-radius: 999px; background: var(--color-accent); box-shadow: 0 0 0 4px var(--color-accent-weak)"></i><span style="font-weight: 600">R2</span></div>
+                          <div class="col" style="align-items: center; gap: 6px"><span class="num weak">70</span><i style="width: 14px; height: 14px; border-radius: 999px; background: var(--color-background); border: 2px solid var(--color-text-weaker)"></i><span class="weaker">R3</span></div>
+                          <div class="col" style="align-items: center; gap: 6px"><span class="num weak">55</span><i style="width: 14px; height: 14px; border-radius: 999px; background: var(--color-background); border: 2px solid var(--color-warning)"></i><span class="weaker">R4</span></div>
+                          <div class="col" style="align-items: center; gap: 6px"><span class="num weak">76</span><i style="width: 14px; height: 14px; border-radius: 999px; background: var(--color-background); border: 2px solid var(--color-text-weaker)"></i><span class="weaker">R5</span></div>
+                          <div class="col" style="align-items: center; gap: 6px"><span class="num weak">69</span><i style="width: 14px; height: 14px; border-radius: 999px; background: var(--color-background); border: 2px solid var(--color-text-weaker)"></i><span class="weaker">R6</span></div>
+                          <div class="col" style="align-items: center; gap: 6px"><span class="num weak">78</span><i style="width: 14px; height: 14px; border-radius: 999px; background: var(--color-background); border: 2px solid var(--color-text-weaker)"></i><span class="weaker">R7</span></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 320px; gap: 16px">
+                      <div class="card col" style="padding: 20px 24px; gap: 12px" lang="fr">
+                        <div class="q"><div class="who">Marc Bernard · 1:48</div><p>Comment avez-vous mesuré l'impact de la refonte de l'onboarding&#8239; ?</p></div>
+                        <div class="q"><div class="who"><span data-lang="fr">Vous</span><span data-lang="en">You</span> · 2:05</div><p style="font-size: 14px">On a suivi le taux d'activation à sept jours. Euh, du coup il est passé de 41 à 53 % en deux mois, surtout grâce à l'étape d'identité qu'on a raccourcie.</p></div>
+                      </div>
+                      <div class="card col" style="padding: 20px; gap: 10px">
+                        <p class="h6"><span data-lang="fr">Réponse 2 : votre meilleure</span><span data-lang="en">Answer 2: your best</span></p>
+                        <p class="weak" style="margin: 0; font-size: 13px"><span data-lang="fr">Un chiffre, une durée et la cause : l'impact est concret. Reprenez cette structure pour la réponse 4.</span><span data-lang="en">A figure, a time frame and the cause: the impact is concrete. Use the same structure for answer 4.</span></p>
+                        <p class="small weaker" style="margin: 0"><span data-lang="fr">Clarté 86 · Politesse 90 · Vocabulaire 71 · 1 mot parasite</span><span data-lang="en">Clarity 86 · Politeness 90 · Vocabulary 71 · 1 filler word</span></p>
+                        <p class="small" style="margin: 0; color: var(--color-text-link)"><span data-lang="fr">Ce que mesure ce score</span><span data-lang="en">What this score measures</span></p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>La piste B, avec la salle sombre de la piste A pour la scène : le fil des étapes est le seul repère qui dit à la fois « où j'en suis » et « combien de temps il reste », et l'analyse sur ses propres mots est ce qu'un candidat relira. Les sous-titres de la piste C peuvent venir plus tard, en option, une fois la salle livrée.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>À 0:00, que se passe-t-il ? Proposition : rien ne coupe, le temps restant devient « Temps écoulé, Sophie conclut » ; ou bien l'IA doit recevoir l'ordre de conclure (changement dans <code>ai/</code>, hors de ce chantier).</li>
+          <li>Pistes B : l'étape en cours, l'IA peut-elle l'envoyer dans ses messages, ou le front la déduit-il du nombre de réponses (seuils 1 / 6 / 12 / 16 / 20, copiés de <code>interview_flow.py</code>) ?</li>
+          <li>Analyses : par candidature seulement (la page existante), ou aussi globales ? La page Progression affiche encore des chiffres factices et ferait doublon.</li>
+          <li>Simulations lancées depuis /simulations sans candidature : où vont leurs analyses ?</li>
+          <li>M2 « M'envoyer le lien » : on ajoute la route d'e-mail dans ce chantier, ou on livre d'abord l'écran sans ce bouton ?</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <p>2026-12-14, Bhuvan : un mélange. Le briefing de la piste B, la salle pendant l'entretien de la piste A, les analyses de la piste B.</p>
+        <ul>
+          <li>À 0:00, rien ne coupe : on affiche « Temps écoulé, Sophie conclut ».</li>
+          <li>Étape en cours : envoyée par l'IA avec chaque réponse, accueil compris (confirmé, PR #266, issue #265).</li>
+          <li>Étapes qui tiennent les 15 min : on avance au premier des deux seuils, réponses ou temps. Compétences à 5 min, Motivation à 9 min, Vos questions à 12 min. Conclusion à 13 min ou après 20 réponses ; au revoir à 14 min ou à la 22e réponse.</li>
+          <li>Mêmes étapes pour tous les recruteurs.</li>
+          <li>Horloge côté IA, démarrée à l'accueil, plutôt qu'une heure de début envoyée par le serveur : l'IA émet l'accueil et décide des étapes, donc rien à ajouter côté serveur ni dans le contexte de session, pas d'écart entre deux horloges, et l'attente en file n'est pas comptée. Limite acceptée : après un redémarrage du service IA, seuls les seuils de réponses s'appliquent.</li>
+          <li>Plus de simulation sans candidature : <code>/simulations</code> renvoie à la liste des candidatures (#262).</li>
+          <li>Les bugs trouvés en chemin restent corrigés dans la PR de la salle (#264).</li>
+          <li>La confirmation de sortie (<code>simulation-exit-dialog</code>) reste un composant à part et sert de modèle de modale accessible (<code>web/DESIGN.md</code>).</li>
+          <li>Mobile (M2) : hors de ce chantier, suivra la maquette Figma.</li>
+          <li>Analyses (#263) : écarts. Pas de surlignage vert (l'analyseur ne donne aucun signal positif), « Ce qui a marché » montre les meilleures réponses notées 70 ou plus ; pas encore d'étape par réponse ; les conseils de l'analyseur restent en français dans l'interface anglaise.</li>
+          <li>Ordre de fusion : la partie <code>ai/</code> (#266), puis #262, puis #263, puis le web de la salle (#264), rebasé ensuite.</li>
+          <li>Encore ouvert : entraînement sur une seule étape (#261).</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>
