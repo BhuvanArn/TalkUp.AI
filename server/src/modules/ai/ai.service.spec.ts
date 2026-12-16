@@ -94,7 +94,7 @@ describe("AiService", () => {
     };
 
     mockApplicationsService = {
-      ensureCvSnapshot: jest.fn(),
+      ensureCvSnapshot: jest.fn().mockResolvedValue({}),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -135,7 +135,11 @@ describe("AiService", () => {
       });
 
       const res = await service.createInterview(
-        { type: "Technical", language: "French" } as any,
+        {
+          type: "Technical",
+          language: "French",
+          applicationId: "app-1",
+        } as any,
         "user-1",
       );
 
@@ -163,7 +167,11 @@ describe("AiService", () => {
       });
 
       const res = await service.createInterview(
-        { type: "Technical", language: "French" } as any,
+        {
+          type: "Technical",
+          language: "French",
+          applicationId: "app-1",
+        } as any,
         "user-1",
       );
 
@@ -183,6 +191,7 @@ describe("AiService", () => {
         {
           type: "Technical",
           language: "French",
+          applicationId: "app-1",
           personaId: "louis-moreau",
         } as any,
         "user-1",
@@ -205,6 +214,7 @@ describe("AiService", () => {
         {
           type: "Technical",
           language: "French",
+          applicationId: "app-1",
           personaId: "someone-else",
         } as any,
         "user-1",
@@ -224,25 +234,30 @@ describe("AiService", () => {
       mockAiInterviewRepo.save.mockResolvedValueOnce({
         interview_id: "new-id",
       });
+      mockApplicationsService.ensureCvSnapshot.mockResolvedValueOnce({
+        job_title: "Backend role",
+      });
 
       await service.createInterview(
         {
           type: "Technical",
           language: "French",
-          jobContext: "Backend role at Acme",
+          applicationId: "app-1",
         } as any,
         "user-1",
       );
 
       expect(mockAiInterviewRepo.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          job_context: "Backend role at Acme",
-          application_id: null,
+          job_context: expect.stringContaining("Backend role"),
+          application_id: "app-1",
         }),
       );
     });
 
-    it("builds jobContext from an owned application and ignores client jobContext", async () => {
+    // Over HTTP, PostValidationPipe already rejects a client jobContext (see the
+    // DTO spec); this keeps the service ignoring it as defence in depth.
+    it("builds jobContext from the owned application, never from the client", async () => {
       mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
       mockAiInterviewRepo.save.mockResolvedValueOnce({
         interview_id: "new-id",
@@ -309,6 +324,9 @@ describe("AiService", () => {
 
       expect(mockAiInterviewRepo.create).not.toHaveBeenCalled();
       expect(mockAiInterviewRepo.save).not.toHaveBeenCalled();
+      // The ownership check runs before any slot or queue entry is taken.
+      expect(mockCapacity.tryAcquireSlot).not.toHaveBeenCalled();
+      expect(mockCapacity.enqueue).not.toHaveBeenCalled();
     });
 
     it("stores a null job_context when the application has no CV or offer context", async () => {
@@ -357,7 +375,11 @@ describe("AiService", () => {
 
       await expect(
         service.createInterview(
-          { type: "Technical", language: "French" } as any,
+          {
+            type: "Technical",
+            language: "French",
+            applicationId: "app-1",
+          } as any,
           "user-1",
         ),
       ).rejects.toThrow(InternalServerErrorException);
@@ -379,7 +401,10 @@ describe("AiService", () => {
       });
 
       await expect(
-        service.createInterview({ type: "x", language: "fr" } as any, "user-1"),
+        service.createInterview(
+          { type: "x", language: "fr", applicationId: "app-1" } as any,
+          "user-1",
+        ),
       ).rejects.toThrow(ConflictException);
     });
 
@@ -387,7 +412,10 @@ describe("AiService", () => {
       mockCapacity.getUserActiveInterviewId.mockResolvedValueOnce("active-id");
 
       await expect(
-        service.createInterview({ type: "x", language: "fr" } as any, "user-1"),
+        service.createInterview(
+          { type: "x", language: "fr", applicationId: "app-1" } as any,
+          "user-1",
+        ),
       ).rejects.toThrow(ConflictException);
 
       expect(mockAiInterviewRepo.findOne).not.toHaveBeenCalled();
@@ -405,7 +433,10 @@ describe("AiService", () => {
       });
 
       await expect(
-        service.createInterview({ type: "x", language: "fr" } as any, "user-1"),
+        service.createInterview(
+          { type: "x", language: "fr", applicationId: "app-1" } as any,
+          "user-1",
+        ),
       ).rejects.toThrow(ServiceUnavailableException);
     });
   });
