@@ -22,7 +22,8 @@ interface RecruiterSelectPageProps {
 
 /**
  * Full page where the candidate picks who will run the interview.
- * Nothing is selected until they click a card, so the start button stays disabled.
+ * Nothing is selected until they click a card, so the start button stays
+ * disabled, with a line under it that says why.
  */
 export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
   const { t } = useTranslation('app');
@@ -125,10 +126,7 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
         </div>
       </div>
 
-      <div className="mt-8 flex justify-center">
-        <p id={startHintId} className="sr-only">
-          {t('recruiter.personas.startHint')}
-        </p>
+      <div className="mt-8 flex flex-col items-center gap-2">
         <Button
           type="button"
           variant="contained"
@@ -146,6 +144,12 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
         >
           {t('recruiter.personas.confirm')}
         </Button>
+        {/* Visible, not only read: a greyed button alone does not say why. */}
+        {selectedId === null ? (
+          <p id={startHintId} className="text-body-s text-text-weaker">
+            {t('recruiter.personas.startHint')}
+          </p>
+        ) : null}
       </div>
     </div>
   );
