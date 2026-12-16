@@ -69,6 +69,114 @@ class TestAnalyzer:
 		result = analyze_turn(text, ctx)
 		assert result.metrics.job_keyword_count >= 2
 
+	def test_lists_positive_terms_once_in_order(self) -> None:
+		ctx = JobContext(requirements="Maîtrise de Figma avec une équipe")
+		text = (
+			"Bonjour ! Mon projet Python avec Figma : une équipe, un PROJET. "
+			"Merci, bonjour."
+		)
+		result = analyze_turn(text, ctx)
+		assert result.detected_politeness == ["bonjour", "merci"]
+		assert result.detected_professional_words == ["projet", "équipe"]
+		assert result.detected_job_keywords == ["python", "figma"]
+
+	def test_job_keyword_terms_skip_common_offer_words(self) -> None:
+		ctx = JobContext(
+			requirements=(
+				"trois années d'expérience minimum, maîtrise de Python, "
+				"travail en équipe, poste basé à Paris, depuis 2020"
+			)
+		)
+		result = analyze_turn(
+			"J'ai trois années d'expérience minimum, une expérience en équipe, "
+			"la maîtrise de Python, un travail et un poste basé à Paris depuis 2020.",
+			ctx,
+		)
+		assert result.detected_professional_words == ["expérience", "équipe"]
+		assert result.detected_job_keywords == ["maîtrise", "python", "paris"]
+		# The filtered words still count: the scores do not move.
+		assert result.metrics.job_keyword_count == 14
+
+	def test_politeness_terms_match_whole_words(self) -> None:
+		result = analyze_turn("Je suis commercial.")
+		assert result.detected_politeness == []
+
+	@pytest.mark.parametrize(
+		("text", "expected"),
+		[
+			("Je suis commercial.", 0),
+			("Un mot de remerciement.", 0),
+			("Merci.", 1),
+			("Merci beaucoup.", 1),
+			("Je vous remercie.", 1),
+			("Merci, vraiment merci.", 2),
+			("Je tiens à vous remercier.", 1),
+			("Pardonnez-moi, je reprends.", 1),
+		],
+	)
+	def test_politeness_count_matches_whole_words(self, text: str, expected: int) -> None:
+		assert analyze_turn(text).metrics.politeness_count == expected
+
+	@pytest.mark.parametrize(
+		("text", "metric"),
+		[
+			("s’il vous plaît", "politeness_count"),
+			("S'il vous plait.", "politeness_count"),
+			("c’est-à-dire", "tic_count"),
+			("j’avoue", "tic_count"),
+		],
+	)
+	def test_apostrophe_and_accent_variants(self, text: str, metric: str) -> None:
+		assert getattr(analyze_turn(text).metrics, metric) == 1
+
+	def test_typographic_elision_keeps_the_word(self) -> None:
+		assert analyze_turn("J’aime l’équipe.").detected_professional_words == ["équipe"]
+
+	def test_phrase_counts_ignore_substrings(self) -> None:
+		result = analyze_turn("Bonjour, l'auditeur a quelquefois des bénéfices.")
+		assert result.metrics.filler_word_count == 0
+		assert result.metrics.tic_count == 0
+		assert result.metrics.overly_formal_count == 0
+		# "surtout ça" contains the tic "tout ça".
+		assert analyze_turn("Surtout ça.").metrics.tic_count == 0
+
+	@pytest.mark.parametrize(
+		("text", "metric", "expected"),
+		[
+			# "bon ben" is consumed first, "voilà" is what remains.
+			("Bon ben voilà.", "filler_word_count", 2),
+			("Voilà voilà.", "tic_count", 1),
+			("Et tout ça.", "tic_count", 1),
+		],
+	)
+	def test_overlapping_phrases_count_once(
+		self, text: str, metric: str, expected: int
+	) -> None:
+		assert getattr(analyze_turn(text).metrics, metric) == expected
+
+	def test_detected_phrases_match_the_counts(self) -> None:
+		result = analyze_turn("Bon ben voilà.")
+		assert result.detected_fillers == ["bon ben", "voilà"]
+		assert result.detected_tics == ["voilà"]
+
+	@pytest.mark.parametrize(
+		"word", ["hmmm", "hummm", "heuuu", "euuuh", "euhhhh", "bahhh", "mmmh", "euh", "hum"]
+	)
+	def test_stretched_hesitation_still_counts(self, word: str) -> None:
+		result = analyze_turn(f"{word.capitalize()}, je ne sais pas.")
+		assert result.metrics.filler_word_count == 1
+		assert result.detected_fillers == [word]
+
+	@pytest.mark.parametrize("word", ["humble", "heureux", "bahamas", "eu", "m", "mm"])
+	def test_words_close_to_hesitations_do_not_count(self, word: str) -> None:
+		assert analyze_turn(f"J'ai {word}.").metrics.filler_word_count == 0
+
+	def test_positive_terms_default_to_empty(self) -> None:
+		result = analyze_turn("Le chat dort.")
+		assert result.detected_politeness == []
+		assert result.detected_professional_words == []
+		assert result.detected_job_keywords == []
+
 
 class TestSessionStore:
 	def test_session_isolation(self) -> None:

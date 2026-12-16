@@ -270,7 +270,9 @@ describe('ChatWidget', () => {
     const list = screen.getByRole('list', { name: 'Suggested questions' });
     expect(list.querySelectorAll('button')).toHaveLength(3);
     expect(
-      screen.getByRole('button', { name: 'Prepare for my next interview' }),
+      screen.getByRole('button', {
+        name: 'Send: Prepare for my next interview',
+      }),
     ).toBeInTheDocument();
     // No application to ground on: no chip.
     expect(
@@ -278,16 +280,165 @@ describe('ChatWidget', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('drops a suggestion into the field without sending it', () => {
-    render(<ChatWidget />);
-    openChat();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Prepare for my next interview' }),
-    );
-    const input = screen.getByLabelText('Chat message input');
-    expect(input).toHaveValue('Prepare for my next interview');
-    expect(input).toHaveFocus();
-    expect(mockedStream).not.toHaveBeenCalled();
+  describe('suggestions', () => {
+    const suggestion = () =>
+      screen.getByRole('button', {
+        name: 'Send: Prepare for my next interview',
+      });
+    const field = () => screen.getByLabelText('Chat message input');
+
+    it('sends a suggestion with one click, and says so to a screen reader', async () => {
+      replyWith(answer('Here is a plan.'));
+      render(<ChatWidget />);
+      openChat();
+
+      // The arrow is the send button's; the name says what the click does.
+      expect(suggestion()).toHaveTextContent('Prepare for my next interview');
+      fireEvent.click(suggestion());
+
+      await waitFor(() =>
+        expect(screen.getByText('Here is a plan.')).toBeInTheDocument(),
+      );
+      expect(sentBody()).toEqual({ message: 'Prepare for my next interview' });
+      expect(
+        within(screen.getByRole('log')).getByText(
+          'Prepare for my next interview',
+        ),
+      ).toBeInTheDocument();
+      // The field stays empty, and keeps the focus for the next question.
+      expect(field()).toHaveValue('');
+      expect(field()).toHaveFocus();
+    });
+
+    it('never touches a draft: the suggestion goes alone, the draft stays', async () => {
+      replyWith(answer('Sure.'));
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(field(), { target: { value: 'And about salary' } });
+
+      fireEvent.click(suggestion());
+
+      await waitFor(() =>
+        expect(screen.getByText('Sure.')).toBeInTheDocument(),
+      );
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+      expect(sentBody()).toEqual({ message: 'Prepare for my next interview' });
+      expect(field()).toHaveValue('And about salary');
+    });
+
+    it('on a touch screen, gives the focus to the panel, not the field', async () => {
+      // The field would open the phone keyboard over the answer.
+      const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query: string) =>
+          ({
+            matches: query === '(pointer: coarse)',
+            media: query,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+          }) as unknown as MediaQueryList,
+      );
+      try {
+        replyWith(answer('On the go.'));
+        render(<ChatWidget />);
+        openChat();
+
+        fireEvent.click(suggestion());
+
+        await waitFor(() =>
+          expect(screen.getByText('On the go.')).toBeInTheDocument(),
+        );
+        expect(panel()).toHaveFocus();
+        expect(field()).not.toHaveFocus();
+        // Escape still closes Tali from there.
+        fireEvent.keyDown(panel(), { key: 'Escape' });
+        expect(panel()).toHaveAttribute('inert');
+      } finally {
+        matchMedia.mockRestore();
+      }
+    });
+
+    it('sends once on a double click', async () => {
+      replyWith(answer('Once.'));
+      render(<ChatWidget />);
+      openChat();
+
+      const button = suggestion();
+      fireEvent.click(button);
+      fireEvent.click(button);
+
+      await waitFor(() =>
+        expect(screen.getByText('Once.')).toBeInTheDocument(),
+      );
+      expect(mockedCreate).toHaveBeenCalledTimes(1);
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+      // The second click is not a refusal: nothing lands in the field.
+      expect(field()).toHaveValue('');
+    });
+
+    it('waits while Tali answers in another conversation, and says why', async () => {
+      // An answer that goes on until it is stopped.
+      mockedStream.mockImplementationOnce(async function* ({ signal }) {
+        yield {
+          type: 'message.start',
+          data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+        } as TaliStreamEvent;
+        yield {
+          type: 'text.delta',
+          data: { text: 'Still' },
+        } as TaliStreamEvent;
+        await new Promise((_, reject) =>
+          signal.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError')),
+          ),
+        );
+      });
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(field(), { target: { value: 'hi' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      await waitFor(() =>
+        expect(screen.getByText('Still')).toBeInTheDocument(),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+      const button = suggestion();
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).toHaveAccessibleDescription(
+        'Tali is finishing an answer in another conversation.',
+      );
+      fireEvent.click(button);
+      expect(mockedStream).toHaveBeenCalledTimes(1);
+      expect(field()).toHaveValue('');
+    });
+
+    it('puts a refused suggestion in an empty field, to try again', async () => {
+      mockedStream.mockImplementationOnce(() => {
+        throw new TaliHttpError(0);
+      });
+      render(<ChatWidget />);
+      openChat();
+
+      fireEvent.click(suggestion());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /could not reach Tali/,
+      );
+      expect(field()).toHaveValue('Prepare for my next interview');
+    });
+
+    it('keeps the draft when a suggestion is refused', async () => {
+      mockedStream.mockImplementationOnce(() => {
+        throw new TaliHttpError(0);
+      });
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(field(), { target: { value: 'my own question' } });
+
+      fireEvent.click(suggestion());
+
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(field()).toHaveValue('my own question');
+    });
   });
 
   it('puts the question back when Tali cannot be reached at all', async () => {
@@ -351,11 +502,13 @@ describe('ChatWidget', () => {
     render(<ChatWidget />);
     openChat();
     expect(
-      screen.queryByRole('button', { name: 'Sum up my roadmap in 3 points' }),
+      screen.queryByRole('button', {
+        name: 'Send: Sum up my roadmap in 3 points',
+      }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', {
-        name: 'Practise answering “Tell me about yourself”',
+        name: 'Send: Practise answering “Tell me about yourself”',
       }),
     ).toBeInTheDocument();
   });
@@ -370,10 +523,9 @@ describe('ChatWidget', () => {
     expect(screen.getByText('Application · Qonto')).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'What should I prepare for my Qonto interview?',
+        name: 'Send: What should I prepare for my Qonto interview?',
       }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
     await waitFor(() =>
       expect(screen.getByText('Start with Go.')).toBeInTheDocument(),
@@ -397,7 +549,9 @@ describe('ChatWidget', () => {
     // The chip's button is gone: focus moves to the field, not the page.
     expect(screen.getByLabelText('Chat message input')).toHaveFocus();
     expect(
-      screen.getByRole('button', { name: 'Prepare for my next interview' }),
+      screen.getByRole('button', {
+        name: 'Send: Prepare for my next interview',
+      }),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Chat message input'), {
@@ -1855,7 +2009,9 @@ describe('ChatWidget', () => {
       );
       expect(screen.queryByText(forQonto)).not.toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Prepare for my next interview' }),
+        screen.getByRole('button', {
+          name: 'Send: Prepare for my next interview',
+        }),
       ).toBeInTheDocument();
     });
 
@@ -2024,7 +2180,15 @@ describe('ChatWidget', () => {
       expect(send).toBeDisabled();
       expect(send).toHaveAccessibleDescription(reason);
       fireEvent.keyDown(input, { key: 'Enter' });
+      // A suggestion waits too, for the same reason.
+      const suggestion = within(
+        screen.getByRole('list', { name: 'Suggested questions' }),
+      ).getAllByRole('button')[0];
+      expect(suggestion).toHaveAttribute('aria-disabled', 'true');
+      expect(suggestion).toHaveAccessibleDescription(reason);
+      fireEvent.click(suggestion);
       expect(mockedStream).not.toHaveBeenCalled();
+      expect(input).toHaveValue('hi');
 
       // One removed: still too many.
       fireEvent.click(screen.getByRole('button', { name: 'Stop using my CV' }));

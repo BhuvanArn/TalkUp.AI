@@ -61,6 +61,10 @@ class TurnAnalysis(BaseModel):
 	metrics: TurnMetrics
 	detected_tics: list[str] = Field(default_factory=list)
 	detected_fillers: list[str] = Field(default_factory=list)
+	# Positive terms: lowercased (NFKC), deduplicated, in order of first appearance.
+	detected_politeness: list[str] = Field(default_factory=list)
+	detected_professional_words: list[str] = Field(default_factory=list)
+	detected_job_keywords: list[str] = Field(default_factory=list)
 	warnings: list[str] = Field(default_factory=list)
 	advice: list[str] = Field(default_factory=list)
 

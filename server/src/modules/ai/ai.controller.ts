@@ -57,6 +57,9 @@ export class AiController {
   @ApiConflictResponse({
     description: "AI interview already asked.",
   })
+  @ApiNotFoundResponse({
+    description: "Application not found or not owned by the user.",
+  })
   @ApiUnprocessableEntityResponse({
     description: "Missing parameter in request.",
   })

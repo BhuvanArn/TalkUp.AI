@@ -1,3 +1,4 @@
+import { GOOD_SCORE } from '@/config/score';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { formatPercent } from '@/utils/formatPercent';
 import { useTranslation } from 'react-i18next';
@@ -13,9 +14,6 @@ interface MatchGaugeProps {
  * (Figma R1, ring 206:200 / 206:207). */
 const STARTER_STUB = 8;
 
-/** From this score the ring (and the roadmap score card) turns success green. */
-export const STRONG_MATCH_SCORE = 70;
-
 const SIZES = {
   // `viewBox` is fixed at 80; the stroke scales with the box.
   lg: { box: 'h-20 w-20', label: 'text-h6' },
@@ -23,7 +21,7 @@ const SIZES = {
 } as const;
 
 /**
- * Score ring: success ring at >= 70, accent below, quiet track. At 0 % a short
+ * Score ring: success ring from GOOD_SCORE, accent below, quiet track. At 0 % a short
  * starter stub in a neutral tone keeps the ring from looking empty. Token-only
  * colors, so it theme-flips. The percentage stays inside the ring in French
  * too ("74 %" with a no-break space).
@@ -39,7 +37,7 @@ export const MatchGauge = ({ score, size = 'lg' }: MatchGaugeProps) => {
   const strokeDashoffset = circumference - (drawn / 100) * circumference;
   const ringColor = isEmpty
     ? 'text-text-weakest'
-    : normalized >= STRONG_MATCH_SCORE
+    : normalized >= GOOD_SCORE
       ? 'text-success'
       : 'text-accent';
   const { box, label } = SIZES[size];

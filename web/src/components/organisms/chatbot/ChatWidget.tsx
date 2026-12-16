@@ -4,9 +4,13 @@ import {
   type TaliNavigation,
 } from '@/components/organisms/chatbot/ChatWindow';
 import type { TaliChip } from '@/components/organisms/tali/TaliContextRow';
-import { useTaliAttachments } from '@/hooks/tali/useTaliAttachments';
+import {
+  type TaliPendingFile,
+  useTaliAttachments,
+} from '@/hooks/tali/useTaliAttachments';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
+import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import { useTaliWelcome } from '@/hooks/ui/useTaliWelcome';
 import { useApplications } from '@/services/applications/hooks';
 import {
@@ -224,45 +228,44 @@ export const ChatWidget = () => {
     },
   };
 
-  const handleSend = useCallback(async () => {
-    const text = inputValue.trim();
-    // A conversation not loaded yet (or that failed to load) has nothing to
-    // write the question and its answer into: sending waits for it.
-    const unloaded = !!conversationId && !conversation.data;
-    if (
-      !text ||
-      stream.isStreaming ||
-      unloaded ||
-      overLimit ||
-      attachments.reading
-    )
-      return;
-    setInputValue('');
-    // Every tile leaves the card; only the files read go with the question.
-    const files = takeFiles();
-    const ready = files.flatMap((f) =>
-      f.state === 'ready' && f.attachment ? [f.attachment] : [],
-    ) satisfies TaliAttachment[];
-    const accepted = await sendToTali(text, selected, ready);
-    // Refused before Tali answered: the question comes back to the field,
-    // unless the user already started another one, and its files to the card.
-    if (!accepted) {
+  // A conversation not loaded yet (or that failed to load) has nothing to
+  // write the question and its answer into; past six elements, the server
+  // would refuse the message; one at a time. Sending waits, from the field
+  // and from a suggestion alike.
+  const unloaded = !!conversationId && !conversation.data;
+  const sendWaits = stream.isStreaming || unloaded || overLimit;
+
+  // Sends a question with « Tali lit » and the files given. Refused before
+  // Tali answered, the question comes back to the field, unless the user
+  // already started another one, and its files to the card.
+  const ask = useCallback(
+    async (text: string, files: TaliPendingFile[] = []) => {
+      // Only the files read go with the question.
+      const ready = files.flatMap((f) =>
+        f.state === 'ready' && f.attachment ? [f.attachment] : [],
+      ) satisfies TaliAttachment[];
+      const accepted = await sendToTali(text, selected, ready);
+      if (accepted) return;
       if (!useTaliStore.getState().draft) setInputValue(text);
-      restoreFiles(files, lastNotice()?.code === 'tali.attachment_not_found');
-    }
+      if (files.length)
+        restoreFiles(files, lastNotice()?.code === 'tali.attachment_not_found');
+    },
+    [lastNotice, restoreFiles, selected, sendToTali, setInputValue],
+  );
+
+  const handleSend = useCallback(() => {
+    const text = inputValue.trim();
+    if (!text || sendWaits || attachments.reading) return;
+    setInputValue('');
+    // Every tile leaves the card, with the question.
+    void ask(text, takeFiles());
   }, [
     attachments.reading,
-    conversationId,
-    conversation.data,
+    ask,
     inputValue,
-    overLimit,
-    stream.isStreaming,
-    sendToTali,
-    lastNotice,
+    sendWaits,
     setInputValue,
-    selected,
     takeFiles,
-    restoreFiles,
   ]);
 
   useEffect(() => {
@@ -275,13 +278,25 @@ export const ChatWidget = () => {
 
   const panelRef = useRef<HTMLElement>(null);
 
-  // A suggestion waits in the field: the user can edit it before sending.
-  const pickSuggestion = useCallback(
+  // A suggestion is a whole question: a click sends it (piste A of
+  // `tali-suggestion-envoie`). It goes alone, with « Tali lit »: a draft in
+  // the field and its files are the user's next message, and stay there.
+  // A double click sends once: the first click starts the answer, and the
+  // re-render before the second one marks the suggestions `blocked` in the
+  // welcome, which ignores it; `sendWaits` here and the stream's own busy
+  // guard stand behind.
+  const touch = useMediaQuery('(pointer: coarse)');
+  const sendSuggestion = useCallback(
     (text: string) => {
-      setInputValue(text);
-      inputRef.current?.focus();
+      // The welcome and its buttons go: with a keyboard or a mouse, the field
+      // takes the focus, ready for the next question. On a touch screen it
+      // would open the keyboard over the answer (the field's Enter follows
+      // the same rule): the panel takes it, so Escape still closes Tali.
+      if (touch) panelRef.current?.focus({ preventScroll: true });
+      else inputRef.current?.focus({ preventScroll: true });
+      if (!sendWaits) void ask(text);
     },
-    [setInputValue],
+    [ask, sendWaits, touch],
   );
 
   // Focus follows the panel. On open it goes to the field, so keyboard and
@@ -315,6 +330,8 @@ export const ChatWidget = () => {
       aria-label={TALI_NAME}
       // Closed: out of reach at once, while it still slides away.
       inert={!isOpen}
+      // Takes the focus after a suggestion on a touch screen.
+      tabIndex={-1}
       // Escape closes Tali only from inside it: on the page beside it, Escape
       // belongs to the page (a modal, a menu).
       onKeyDown={(e) => {
@@ -326,7 +343,7 @@ export const ChatWidget = () => {
       // Closed, it is also invisible once it has slid away. Only closing
       // transitions visibility, so it stays visible while it slides out;
       // opening shows it at once, so the field can take focus straight away.
-      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
+      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip outline-none bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
         isOpen
           ? 'visible translate-x-0 transition-[translate]'
           : 'invisible translate-x-full transition-[translate,visibility]'
@@ -344,7 +361,7 @@ export const ChatWidget = () => {
           onStop={stream.stop}
           onRetry={stream.regenerate}
           onClose={close}
-          onPickSuggestion={pickSuggestion}
+          onSendSuggestion={sendSuggestion}
           // The chip's button goes with it: focus moves to the field rather
           // than falling to the page, where Escape would no longer close Tali.
           chips={chips}

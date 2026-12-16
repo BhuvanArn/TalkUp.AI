@@ -329,6 +329,17 @@ describe('Simulation flow', () => {
     expect(screen.getByRole('list', { name: 'Interview steps' })).toBeVisible();
   });
 
+  it('starts the session for the application in the URL', async () => {
+    await enterRoom();
+
+    expect(useInterviewSession).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        applicationId: 'a1',
+        personaId: 'sophie-martin',
+      }),
+    );
+  });
+
   it('keeps the debug and analysis panels behind the Analysis tab', async () => {
     await enterRoom();
     await openTab('Analysis');

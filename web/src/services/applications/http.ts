@@ -8,6 +8,7 @@ import type {
   CreateApplicationField,
   CreateApplicationInput,
   Roadmap,
+  SimulationSummary,
 } from './types';
 
 export async function fetchApplications(): Promise<Application[]> {
@@ -18,12 +19,13 @@ export async function fetchApplications(): Promise<Application[]> {
 }
 
 /**
- * Creates an application from a job offer (link or PDF) and a CV (a new PDF,
+ * Creates an application from a job offer (link, pasted text or PDF) and a CV (a new PDF,
  * or the one saved on the profile when `cvFile` is absent). Files go as
- * multipart; a link-only request stays JSON.
+ * multipart; a request without files stays JSON.
  */
 export async function createApplication({
   url,
+  offerText,
   offerFile,
   cvFile,
   saveCv,
@@ -32,13 +34,18 @@ export async function createApplication({
   if (!offerFile && !cvFile) {
     const { data } = await axiosInstance.post<Application>(
       API_ROUTES.applications,
-      interviewAt ? { url, interviewAt } : { url },
+      {
+        ...(url ? { url } : {}),
+        ...(offerText ? { offerText } : {}),
+        ...(interviewAt ? { interviewAt } : {}),
+      },
     );
     return data;
   }
 
   const formData = new FormData();
   if (url) formData.append('url', url);
+  if (offerText) formData.append('offerText', offerText);
   if (offerFile) formData.append('offer', offerFile);
   if (cvFile) {
     formData.append('cv', cvFile);
@@ -112,6 +119,15 @@ export async function deleteApplication(applicationId: string): Promise<void> {
 export async function fetchRoadmap(applicationId: string): Promise<Roadmap> {
   const { data } = await axiosInstance.get<Roadmap>(
     `${API_ROUTES.applications}/${applicationId}/roadmap`,
+  );
+  return data;
+}
+
+export async function fetchSimulations(
+  applicationId: string,
+): Promise<SimulationSummary[]> {
+  const { data } = await axiosInstance.get<SimulationSummary[]>(
+    `${API_ROUTES.applications}/${applicationId}/simulations`,
   );
   return data;
 }

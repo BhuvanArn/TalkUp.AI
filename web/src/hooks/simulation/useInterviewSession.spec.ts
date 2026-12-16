@@ -86,6 +86,7 @@ describe('useInterviewSession restore', () => {
 
     renderHook(() =>
       useInterviewSession({
+        applicationId: 'app-1',
         onConnect,
         onDisconnect,
       }),
@@ -111,6 +112,7 @@ describe('useInterviewSession restore', () => {
 
     renderHook(() =>
       useInterviewSession({
+        applicationId: 'app-1',
         onConnect,
         onDisconnect,
       }),
@@ -144,6 +146,7 @@ describe('useInterviewSession restore', () => {
 
     renderHook(() =>
       useInterviewSession({
+        applicationId: 'app-1',
         onConnect,
         onDisconnect,
       }),
@@ -174,6 +177,7 @@ describe('useInterviewSession restore', () => {
 
     const { result } = renderHook(() =>
       useInterviewSession({
+        applicationId: 'app-1',
         onConnect,
         onDisconnect,
         onSessionEnd,
@@ -198,7 +202,11 @@ describe('useInterviewSession restore', () => {
 });
 
 describe('useInterviewSession for the interview room', () => {
-  const callbacks = { onConnect: vi.fn(), onDisconnect: vi.fn() };
+  const callbacks = {
+    applicationId: 'app-1',
+    onConnect: vi.fn(),
+    onDisconnect: vi.fn(),
+  };
 
   beforeEach(() => {
     localStorageMock.store.clear();
@@ -272,7 +280,11 @@ describe('useInterviewSession for the interview room', () => {
 });
 
 describe('useInterviewSession leaving the queue', () => {
-  const callbacks = { onConnect: vi.fn(), onDisconnect: vi.fn() };
+  const callbacks = {
+    applicationId: 'app-1',
+    onConnect: vi.fn(),
+    onDisconnect: vi.fn(),
+  };
   const queued = { sessionStatus: 'queued', queuePosition: 2 };
   const ready = { sessionStatus: 'ready', entrypoint: 'ws://x' };
   const wait = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));

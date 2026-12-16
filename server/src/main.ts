@@ -4,6 +4,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { AppModule } from "./app.module";
 
 import initSwagger from "@config/swagger.config";
+import { configureCors } from "@common/middleware/cors";
 
 // dotenv
 import * as dotenv from "dotenv";
@@ -34,60 +35,7 @@ async function bootstrap() {
     app.use(cookieParser());
     app.setGlobalPrefix("v1/api");
 
-    const corsOrigin = process.env.CORS_ORIGIN;
-    const allowedOrigins =
-      corsOrigin === "*"
-        ? null
-        : new Set(
-            (corsOrigin ?? "")
-              .split(",")
-              .map((origin) => origin.trim())
-              .filter(Boolean),
-          );
-    const localhostPattern = /^localhost$|^127\.0\.0\.1$|^\[::1\]$/;
-    const vercelPreviewPattern = /^[a-zA-Z0-9-]+\.talk-up-ai\.vercel\.app$/;
-    /** Prod SPA + API share registrable domain; still list explicit origins + CORS_ORIGIN for others. */
-    const productionPattern = /^(api\.)?talkupai\.online$/;
-
-    app.enableCors({
-      origin: (
-        origin: string,
-        callback: (arg0: Error | null, arg1: boolean | undefined) => void,
-      ) => {
-        if (!origin) return callback(null, true);
-
-        if (corsOrigin === "*") return callback(null, true);
-
-        if (allowedOrigins?.has(origin)) return callback(null, true);
-
-        try {
-          const parsedOrigin = new URL(origin);
-          const hostname = parsedOrigin.hostname.toLowerCase();
-
-          if (localhostPattern.test(hostname)) {
-            return callback(null, true);
-          }
-
-          if (vercelPreviewPattern.test(hostname)) {
-            return callback(null, true);
-          }
-
-          if (productionPattern.test(hostname)) {
-            return callback(null, true);
-          }
-        } catch {
-          return callback(new Error("Invalid origin format"), false);
-        }
-
-        callback(new Error("Not allowed by CORS"), false);
-      },
-      methods: process.env.CORS_METHODS ?? "GET,PUT,PATCH,POST,DELETE",
-      allowedHeaders:
-        process.env.CORS_ALLOWED_HEADERS ?? "Content-Type,Accept,Authorization",
-      exposedHeaders:
-        process.env.CORS_EXPOSED_HEADERS ?? "Content-Type,Accept,Authorization",
-      credentials: true,
-    });
+    configureCors(app, process.env);
 
     initSwagger(app);
 
