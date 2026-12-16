@@ -54,8 +54,10 @@ export const decodeSourcesCursor = (cursor: string | undefined): number => {
  * A total order: applications with an interview still to come first, the
  * soonest first; then the others, most recently updated first. Ties go by
  * application id. An interview date is a day: today's is still to come, in
- * the given time zone (Paris by default: this endpoint is not sent the
- * user's).
+ * the given time zone. Paris by default, since this endpoint is not sent the
+ * user's: far from Paris, the day can differ for part of the day (in Tokyo
+ * an interview stored at local midnight reads as the day before in Paris),
+ * and today's interview can then fall back among the others.
  *
  * Pages are cut from it by position (the offset cursor), so they line up only
  * while nothing changes between two requests: an application added or

@@ -93,7 +93,9 @@ export const formatApplicationContext = (
 
 /**
  * The interview days of the user's applications from `from`'s day to `to`'s,
- * soonest first, for the agenda block. A rejected application's interview is
+ * both included, soonest first, for the agenda block. An interview is a whole
+ * day: one on `to`'s day counts even past `to`'s hour, where events stop at
+ * `to` itself. A rejected application's interview is
  * left out, as on the web's welcome. Null when there is none: the agenda then
  * says only what it holds.
  */

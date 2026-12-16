@@ -59,14 +59,22 @@ export const formatTaliDateTime = (
   return `${p.weekday} ${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} (${timeZone}, ${p.timeZoneName})`;
 };
 
-/** The calendar day of an instant in the time zone: "2026-12-16". */
-export const taliDayKey = (date: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat("en-CA", {
+/**
+ * The calendar day of an instant in the time zone: "2026-12-16", compared as
+ * a string. Built from the parts, not from a locale's pattern, which CLDR has
+ * changed before (`en-CA` once gave `M/d/yyyy`).
+ */
+export const taliDayKey = (date: Date, timeZone: string): string => {
+  const out: Record<string, string> = {};
+  const format = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(date);
+  });
+  for (const part of format.formatToParts(date)) out[part.type] = part.value;
+  return `${out.year}-${out.month}-${out.day}`;
+};
 
 /**
  * An application's interview date, which is a calendar day: the user picks a

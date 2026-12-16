@@ -238,7 +238,9 @@ export class TaliContextService {
         // them, "do I have an interview?" read an empty agenda.
         const [events, apps] = await Promise.all([
           this.agenda.listForRange(userId, from, to),
-          this.applications.listSummariesForUser(userId),
+          // The agenda still reads when the applications cannot: without
+          // their interviews, not without the events.
+          this.applications.listSummariesForUser(userId).catch(() => []),
         ]);
         const interviews = formatInterviewDaysContext(apps, timeZone, from, to);
         return {

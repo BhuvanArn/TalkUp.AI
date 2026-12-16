@@ -63,7 +63,9 @@ describe("orderForSources, interview days", () => {
     expect(
       orderForSources(apps, NOW.getTime()).map((a) => a.application_id),
     ).toEqual(["today", "updated"]);
-    // In Tokyo that instant is still the 14th, and NOW is too.
+    // The same instant read in Tokyo: still the 14th there, and NOW too.
+    // (A day picked in Tokyo and read in Paris is not covered: see the
+    // function's doc.)
     expect(
       orderForSources(apps, NOW.getTime(), "Asia/Tokyo").map(
         (a) => a.application_id,

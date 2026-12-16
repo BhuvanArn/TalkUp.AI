@@ -223,6 +223,34 @@ describe("Tali context formatters", () => {
       );
     });
 
+    it("includes the day of `to`, skips invalid dates, reads the given zone", () => {
+      const text = formatInterviewDaysContext(
+        [
+          // 23 Dec in Paris, `to`'s day, after `to`'s hour.
+          row("last", new Date("2026-12-23T15:00:00.000Z"), "Last"),
+          row("bad", "not a date" as unknown as Date, "Bad"),
+          // 24 Dec in Paris: out of range.
+          row("out", new Date("2026-12-23T23:30:00.000Z"), "Out"),
+        ],
+        "Europe/Paris",
+        from,
+        to,
+      );
+      expect(text).toContain("Wed 23 Dec 2026 (upcoming): Designer — Last");
+      expect(text).not.toContain("Bad");
+      expect(text).not.toContain("Out");
+
+      // In New York, 23:30 UTC on the 23rd is still the 23rd.
+      expect(
+        formatInterviewDaysContext(
+          [row("ny", new Date("2026-12-23T23:30:00.000Z"), "NY")],
+          "America/New_York",
+          from,
+          to,
+        ),
+      ).toContain("Wed 23 Dec 2026 (upcoming): Designer — NY");
+    });
+
     it("leaves out a rejected application's interview", () => {
       expect(
         formatInterviewDaysContext(

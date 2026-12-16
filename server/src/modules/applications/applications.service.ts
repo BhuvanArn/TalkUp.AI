@@ -479,8 +479,8 @@ export class ApplicationsService {
   }
 
   /**
-   * A light list of the user's applications: their names and dates, and of
-   * the offer only its names, null when the application has none. The offer
+   * A light list of the user's applications: their names, status and dates,
+   * and of the offer only its names, null when the application has none. The offer
    * text, the CV snapshot and the roadmap are not read.
    */
   async listSummariesForUser(userId: string): Promise<ApplicationSummary[]> {

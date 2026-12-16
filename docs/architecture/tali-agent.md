@@ -144,7 +144,7 @@ Le fichier brut n'est jamais écrit (ni disque, ni base, ni stockage objet) : il
 | `cv` | – | `UsersService.getProfileCv` (nouveau, lecture de `user_cv`) | nouveau `formatProfileCvContext` | 6 000 car. |
 | `notes` | applicationId ou absent | `NotesService.findAll` ; avec un applicationId, `findOwnedRaw` vérifie d'abord la propriété | `formatNotesContext` existant | 6 000 car. |
 | `note` | noteId | `NotesService.findOne` | `formatNotesContext(…, "note")` | 6 000 car. |
-| `agenda` | – | `AgendaService.listForRange` (30 jours) | `formatAgendaContext` | 6 000 car. |
+| `agenda` | – | `AgendaService.listForRange` (30 jours), plus les jours d'entretien des candidatures non refusées (`ApplicationsService.listSummariesForUser` ; si leur lecture échoue, l'agenda seul) | `formatAgendaContext`, `formatInterviewDaysContext` | 6 000 car. chacun |
 | `simulation` | interviewId, ou applicationId (dernier entretien) | `InterviewReadService` (nouveau, extrait d'`AiService` : `getInterviewById`, `latestInterviewIdForApplication`, `findVerbalAnalysis`), exporté par `AiModule` | `formatSimulationContext` | 6 000 car. |
 
 - Les formateurs sont **réécrits à la troisième personne neutre** (« Candidature : Product Manager chez Qonto… ») : les phrases actuelles (« The user is viewing… ») supposent une page.
