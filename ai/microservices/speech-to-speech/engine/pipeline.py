@@ -43,10 +43,6 @@ from .transcription_validation import (
 # was no speech and the decoding confidence is poor.
 _NO_SPEECH_PROB_MAX = 0.6
 _AVG_LOGPROB_MIN = -1.0
-# Whisper is biased toward an interview context to reduce off-domain guesses.
-_INITIAL_PROMPT = (
-	"Transcription d'un entretien d'embauche professionnel en francais."
-)
 
 
 def _segment_no_speech_prob(segment) -> float:
@@ -177,10 +173,10 @@ def process_sts_request(
 		compression_ratio_threshold=2.4,
 		log_prob_threshold=-1.0,
 		no_speech_threshold=0.6,
-		# Each utterance is independent, so we never carry previous text as a
-		# prompt; this prevents runaway hallucination loops across chunks.
+		# Each utterance is independent. No previous-text conditioning and no
+		# initial_prompt: on noise Whisper echoes that text verbatim (the old
+		# prompt was "Transcription d'un entretien d'embauche...").
 		condition_on_previous_text=False,
-		initial_prompt=_INITIAL_PROMPT,
 		word_timestamps=False,
 	)
 
