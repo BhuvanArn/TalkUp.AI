@@ -37,6 +37,27 @@ describe('changeEventStart', () => {
     });
   });
 
+  it('keeps the wall-clock duration across a daylight saving change', () => {
+    const previousTz = process.env.TZ;
+    // Paris moves to summer time on 2027-03-28 at 02:00.
+    process.env.TZ = 'Europe/Paris';
+    try {
+      const night = {
+        ...form,
+        startDate: '2027-03-27',
+        startTime: '01:00',
+        endDate: '2027-03-27',
+        endTime: '03:00',
+      };
+      expect(changeEventStart(night, 'startDate', '2027-03-28')).toMatchObject({
+        endDate: '2027-03-28',
+        endTime: '03:00',
+      });
+    } finally {
+      process.env.TZ = previousTz;
+    }
+  });
+
   it('leaves the end alone when the previous end was before the start', () => {
     const broken = { ...form, endTime: '08:00' };
     expect(changeEventStart(broken, 'startDate', '2027-01-15')).toMatchObject({

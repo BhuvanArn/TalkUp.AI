@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +7,7 @@ import { NotePage } from './$noteId';
 const mocks = vi.hoisted(() => ({
   updateNote: vi.fn(),
   setNote: vi.fn(),
+  navigateToNotesList: vi.fn(),
 }));
 
 const note = {
@@ -44,7 +45,9 @@ vi.mock('@/hooks/notes/useNoteFavorite', () => ({
   useNoteFavorite: () => ({ toggleFavorite: vi.fn() }),
 }));
 vi.mock('@/hooks/notes/useNoteNavigation', () => ({
-  useNoteNavigation: () => ({ navigateToNotesList: vi.fn() }),
+  useNoteNavigation: () => ({
+    navigateToNotesList: mocks.navigateToNotesList,
+  }),
 }));
 vi.mock('@/hooks/notes/useNotesList', () => ({
   useNotesList: () => ({
@@ -83,6 +86,11 @@ describe('note page title', () => {
       }),
     );
     expect(mocks.updateNote).toHaveBeenCalledTimes(1);
+    // The field closes and the focus goes back to the title, not the page.
+    // (`setNote` is mocked: the page still shows the loaded title.)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: note.title })).toHaveFocus(),
+    );
   });
 
   it('opens from the keyboard, and Escape cancels without saving', async () => {
@@ -95,15 +103,37 @@ describe('note page title', () => {
     const field = screen.getByRole('textbox', { name: 'Note title' });
     expect(field).toHaveFocus();
     await user.type(field, ' annulé');
-    fireEvent.keyDown(field, { key: 'Escape' });
+    await user.keyboard('{Escape}');
 
     expect(
       screen.queryByRole('textbox', { name: 'Note title' }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: note.title }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: note.title })).toHaveFocus();
     expect(mocks.updateNote).not.toHaveBeenCalled();
+    // Escape closed the field only: the page stays open.
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+  });
+
+  it('saves once when the field is left for another control', async () => {
+    const user = userEvent.setup();
+    render(<NotePage />);
+
+    await user.click(screen.getByRole('button', { name: note.title }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note title' }),
+      ' 2027',
+    );
+    const share = screen.getByRole('button', { name: 'Share' });
+    await user.click(share);
+
+    await waitFor(() =>
+      expect(mocks.updateNote).toHaveBeenCalledWith('n1', {
+        title: 'Questions pour Datadog 2027',
+      }),
+    );
+    expect(mocks.updateNote).toHaveBeenCalledTimes(1);
+    // The focus stays where the user put it.
+    expect(share).toHaveFocus();
   });
 
   it('keeps the pencil, which opens the same field', async () => {

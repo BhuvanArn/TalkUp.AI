@@ -56,10 +56,22 @@ export function NotePage() {
   } = useNoteActions(noteId, note, setNote);
 
   // The field opens focused, from the title or the pencil, so typing edits it
-  // and leaving it saves (#277).
+  // and leaving it saves (#277). When it closes on Enter, ✓ or Escape, the
+  // focus would fall to the page: it goes back to the title instead. Leaving
+  // the field for another control keeps the focus there.
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleButtonRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
   useEffect(() => {
-    if (isEditing) titleInputRef.current?.focus();
+    if (isEditing) {
+      titleInputRef.current?.focus();
+    } else if (
+      wasEditing.current &&
+      (!document.activeElement || document.activeElement === document.body)
+    ) {
+      titleButtonRef.current?.focus();
+    }
+    wasEditing.current = isEditing;
   }, [isEditing]);
 
   const { saveStatus, hasUnsavedChanges, saveNow } = useNoteAutoSave(
@@ -189,6 +201,7 @@ export function NotePage() {
                   {/* The title opens its field, like the pencil. Its name stays
                       the visible title; the title attribute describes it. */}
                   <button
+                    ref={titleButtonRef}
                     type="button"
                     onClick={handleTitleEdit}
                     title={t('notes.editor.editTitle')}

@@ -1,7 +1,9 @@
 import type { EventFormData } from '@/hooks/calendar/useCalendarEventModal';
-import { format } from 'date-fns';
 
-const toDateTime = (day: string, time: string) => new Date(`${day}T${time}`);
+// Wall-clock arithmetic, read as UTC: a duration across a daylight saving
+// change stays the one the form shows (01:00 to 03:00 stays two hours).
+const toWallClock = (day: string, time: string) =>
+  Date.parse(`${day}T${time}Z`);
 
 /**
  * Sets the start date or time and moves the end with it, keeping the
@@ -15,17 +17,17 @@ export const changeEventStart = (
   value: string,
 ): EventFormData => {
   const next = { ...prev, [field]: value };
-  const oldStart = toDateTime(prev.startDate, prev.startTime);
-  const oldEnd = toDateTime(prev.endDate, prev.endTime);
-  const newStart = toDateTime(next.startDate, next.startTime);
-  const duration = oldEnd.getTime() - oldStart.getTime();
-  if (isNaN(duration) || duration < 0 || isNaN(newStart.getTime())) {
+  const duration =
+    toWallClock(prev.endDate, prev.endTime) -
+    toWallClock(prev.startDate, prev.startTime);
+  const newStart = toWallClock(next.startDate, next.startTime);
+  if (isNaN(duration) || duration < 0 || isNaN(newStart)) {
     return next;
   }
-  const newEnd = new Date(newStart.getTime() + duration);
+  const newEnd = new Date(newStart + duration).toISOString();
   return {
     ...next,
-    endDate: format(newEnd, 'yyyy-MM-dd'),
-    endTime: format(newEnd, 'HH:mm'),
+    endDate: newEnd.slice(0, 10),
+    endTime: newEnd.slice(11, 16),
   };
 };
