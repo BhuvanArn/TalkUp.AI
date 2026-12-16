@@ -1,0 +1,34 @@
+meta {
+  name: getSimulations
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{host}}/applications/{{applicationId}}/simulations
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  The caller's simulations for one application, newest first. 404 when the
+  application is missing or belongs to someone else.
+
+  Only simulations that took place are listed: completed ones, and those cut
+  short after at least one analyzed answer.
+
+  Response (SimulationSummary[]):
+  - interviewId, createdAt, status.
+  - personaId: the recruiter (sophie-martin when none was stored).
+  - durationSeconds: end minus creation, null while there is no end date.
+  - analysis: null when no answer was analyzed, else { overallScore,
+    clarityScore, politenessScore, vocabularyScore, summaryAdvice, answers }.
+    Each answer is { transcription, the four scores, fillers, tics, advice }.
+
+  The full transcript of one simulation is read with GET /ai/interviews/:id.
+}

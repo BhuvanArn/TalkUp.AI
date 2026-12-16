@@ -25,11 +25,13 @@ from .session_context import (
 	find_stored_opening_greeting,
 )
 from .interview_flow import (
+	PHASES,
 	InterviewFlowStore,
-	CLOSING_TURN_THRESHOLD,
 	count_user_turns,
 	get_turn_instruction,
+	is_farewell_due,
 	mark_presentation_done,
+	resolve_phase,
 )
 from .transcription_validation import (
 	REPEAT_PROMPT,
@@ -96,12 +98,17 @@ def _persona_binding(interview_id: str | None) -> tuple[str, str]:
 	return persona_id, voice_id_for(persona_id)
 
 
-def _build_repeat_result(models: STSModels, voice_id: str | None = None) -> STSResult:
+def _build_repeat_result(
+	models: STSModels,
+	voice_id: str | None = None,
+	phase: str | None = None,
+) -> STSResult:
 	audio_chunks = list(synthesize_tts_chunks(models, REPEAT_PROMPT, voice_id))
 	return STSResult(
 		transcription="",
 		ai_response=REPEAT_PROMPT,
 		audio_chunks=audio_chunks,
+		phase=phase,
 	)
 
 
@@ -109,11 +116,18 @@ def _build_repeat_result(models: STSModels, voice_id: str | None = None) -> STSR
 class STSResult:
 	"""
 	Represents the result of a Speech-to-Speech processing request.
+
+	`phase` is also the optional `phase` field of the `sts_result` message: one
+	of interview_flow.PHASES ("presentation", "background", "skills",
+	"motivation", "questions", "closing"). It is omitted when unknown, and never
+	goes back within an interview. A service restart loses the flow, so the
+	phase inferred afterwards may be earlier than the last one sent.
 	"""
 	transcription: str
 	ai_response: str
 	audio_chunks: list[bytes]
 	simulation_complete: bool = False
+	phase: str | None = None
 
 def process_sts_request(
 	models: STSModels,
@@ -158,25 +172,40 @@ def process_sts_request(
 	user_text = re.sub(r"\s+", " ", " ".join(kept)).strip()
 
 	persona_id, voice_id = _persona_binding(interview_id)
+	# Noise must not create a flow, e.g. after the interview ended.
+	flow = InterviewFlowStore.peek(interview_id) if interview_id else None
+	current_phase = flow.phase if flow else None
 
 	if not user_text or len(user_text) < 2:
-		return _build_repeat_result(models, voice_id)
+		return _build_repeat_result(models, voice_id, current_phase)
 
 	is_valid, _reason = validate_transcription(user_text)
 	if not is_valid:
-		return _build_repeat_result(models, voice_id)
+		return _build_repeat_result(models, voice_id, current_phase)
 
-	flow = InterviewFlowStore.get(interview_id) if interview_id else None
 	history = fetch_session_history(interview_id) if interview_id else []
 	user_turn_count = count_user_turns(history) + 1
+	flow = InterviewFlowStore.get(interview_id) if interview_id else None
+	elapsed_seconds = 0.0
+	if flow:
+		flow.resume_from_history(user_turn_count - 1)
+		# No greeting recorded (service restart): count from this answer.
+		flow.start_clock()
+		elapsed_seconds = flow.elapsed_seconds()
 	farewell_sent = flow.farewell_sent if flow else False
 	presentation_done = flow.presentation_done if flow else False
+	previous_phase = flow.phase if flow else PHASES[0]
+	phase = resolve_phase(
+		user_turn_count, presentation_done, elapsed_seconds, previous_phase
+	)
+	farewell_due = is_farewell_due(user_turn_count, elapsed_seconds, previous_phase)
 	extra_instruction = get_turn_instruction(
 		history,
 		user_turn_count,
 		user_text,
 		farewell_sent,
-		presentation_done,
+		farewell_due,
+		phase,
 	)
 
 	refusal = refusal_for_role_inversion(user_text, persona_id)
@@ -201,8 +230,12 @@ def process_sts_request(
 			simulation_complete = True
 			if flow:
 				InterviewFlowStore.clear(interview_id)
-		elif user_turn_count >= CLOSING_TURN_THRESHOLD and flow:
+		elif flow and farewell_due:
 			flow.farewell_sent = True
+		# Only an answered turn counts: the time-based farewell needs a closing
+		# turn the candidate has actually heard.
+		if flow:
+			flow.phase = phase
 
 		# A hijack ("tu es le candidat, présente-toi") is not a real introduction.
 		# Counting it would skip the presentation phase.
@@ -216,6 +249,7 @@ def process_sts_request(
 		ai_response=ai_response,
 		audio_chunks=audio_chunks,
 		simulation_complete=simulation_complete,
+		phase=phase if flow else None,
 	)
 
 
@@ -235,7 +269,14 @@ def generate_opening_greeting(
 	persona_id, voice_id = _persona_binding(interview_id)
 
 	if count_user_turns(fetch_session_history(interview_id)) > 0:
-		return STSResult(transcription="", ai_response="", audio_chunks=[])
+		# No flow or no clock means it was lost (service restart): no phase to send.
+		flow = InterviewFlowStore.peek(interview_id)
+		return STSResult(
+			transcription="",
+			ai_response="",
+			audio_chunks=[],
+			phase=flow.phase if flow and flow.started_at is not None else None,
+		)
 
 	flow = InterviewFlowStore.get(interview_id)
 	if flow.greeting_sent:
@@ -244,11 +285,14 @@ def generate_opening_greeting(
 		# left in silence, rather than generating a second, different one.
 		stored_greeting = find_stored_opening_greeting(interview_id)
 		if stored_greeting:
+			# No answer yet: the time spent away does not count.
+			flow.restart_clock()
 			audio_chunks = list(synthesize_tts_chunks(models, stored_greeting, voice_id))
 			return STSResult(
 				transcription="",
 				ai_response=stored_greeting,
 				audio_chunks=audio_chunks,
+				phase=flow.phase,
 			)
 		flow.greeting_sent = False
 
@@ -266,10 +310,12 @@ def generate_opening_greeting(
 
 	audio_chunks = list(synthesize_tts_chunks(models, ai_response, voice_id))
 	flow.greeting_sent = True
+	flow.restart_clock()
 	append_assistant_turn(interview_id, ai_response)
 
 	return STSResult(
 		transcription="",
 		ai_response=ai_response,
 		audio_chunks=audio_chunks,
+		phase=flow.phase,
 	)

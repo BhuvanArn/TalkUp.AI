@@ -8,6 +8,7 @@ import type {
   CreateApplicationField,
   CreateApplicationInput,
   Roadmap,
+  SimulationSummary,
 } from './types';
 
 export async function fetchApplications(): Promise<Application[]> {
@@ -112,6 +113,15 @@ export async function deleteApplication(applicationId: string): Promise<void> {
 export async function fetchRoadmap(applicationId: string): Promise<Roadmap> {
   const { data } = await axiosInstance.get<Roadmap>(
     `${API_ROUTES.applications}/${applicationId}/roadmap`,
+  );
+  return data;
+}
+
+export async function fetchSimulations(
+  applicationId: string,
+): Promise<SimulationSummary[]> {
+  const { data } = await axiosInstance.get<SimulationSummary[]>(
+    `${API_ROUTES.applications}/${applicationId}/simulations`,
   );
   return data;
 }

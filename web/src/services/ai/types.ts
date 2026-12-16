@@ -12,9 +12,7 @@ export interface CreateAiInterviewDto {
    * Application to train on. The server loads CV + job offer from the owned
    * application row and injects them into the AI prompt.
    */
-  applicationId?: string;
-  /** Legacy free-text context (ignored when applicationId is set). */
-  jobContext?: string;
+  applicationId: string;
   /** Recruiter persona. Unknown ids fall back to Sophie Martin on the server. */
   personaId?: string;
 }
@@ -105,4 +103,16 @@ export interface ChatContext {
   applicationId?: string;
   interviewId?: string;
   noteId?: string;
+}
+
+export interface InterviewTranscriptLine {
+  transcript_id: string;
+  content: string;
+  who_stated: 'ai' | 'user';
+}
+
+/** The part of `GET /ai/interviews/:id` the transcript view reads. */
+export interface InterviewWithTranscripts {
+  interview_id: string;
+  transcripts: InterviewTranscriptLine[];
 }
