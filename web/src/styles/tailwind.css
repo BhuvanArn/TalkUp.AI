@@ -568,6 +568,15 @@
   }
 }
 
+/* Simulation transcript: a word the recruiter says comes out of its
+   placeholder bar. Used only behind `motion-safe:`. */
+@keyframes word-in {
+  from {
+    background-color: var(--color-border);
+    color: transparent;
+  }
+}
+
 /* Respect users who ask for less motion: hold the chevron still. */
 @media (prefers-reduced-motion: reduce) {
   .animate-\[scroll-nudge_1\.2s_ease-in-out_infinite\] {

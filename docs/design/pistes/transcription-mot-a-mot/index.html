@@ -600,7 +600,12 @@
       @keyframes w-in { from { opacity: 0; } to { opacity: 1; } }
       /* Piste B: the whole line is laid out; words not yet spoken are dimmed. */
       .say .w-ahead { color: var(--color-text-weakest); }
-      @media (prefers-reduced-motion: reduce) { .say .w-new { animation: none; } }
+      /* Retenue (A + barres) : un mot à venir est une barre de sa propre largeur ; il en sort quand il est dit. */
+      .say .w-bar { background: var(--color-border); color: transparent; border-radius: 4px; }
+      .say .w-out { border-radius: 4px; animation: w-out 160ms ease-out; }
+      @keyframes w-out { from { background-color: var(--color-border); color: transparent; } }
+      .decision .frames { padding: 16px 0 0; }
+      @media (prefers-reduced-motion: reduce) { .say .w-new, .say .w-out { animation: none; } }
       .replay {
         justify-self: start; min-height: 32px; padding: 0 12px; cursor: pointer;
         font: 500 14px/1 var(--font-display); color: var(--color-text);
@@ -693,11 +698,12 @@
         <p>Piste A : c'est ce que demande l'issue (« le texte s'écrit au rythme de la voix ») et c'est la seule qui ne laisse pas lire la question avant de l'entendre, comme dans un vrai entretien. Elle se prolonge naturellement vers le streaming de l’issue 312 (les mots arrivent par morceaux).</p>
         <h3>Questions bloquantes</h3>
         <ul>
-          <li>Quand l'audio ne se lit pas (son coupé par le navigateur, aucun morceau décodable), on affiche le texte complet tout de suite : d'accord ?</li>
-          <li>Le bouton « son coupé » de la salle (muet) ne change rien : le texte s'écrit quand même au rythme de l'audio silencieux. D'accord, ou texte complet quand le son est coupé ?</li>
+          <li>Quand l'audio ne se lit pas (son coupé par le navigateur, aucun morceau décodable), on affiche le texte complet tout de suite : d’accord ? <em>Réponse : oui.</em></li>
+          <li>Le bouton « son coupé » de la salle (muet) ne change rien : le texte s'écrit quand même au rythme de l'audio silencieux. D'accord, ou texte complet quand le son est coupé ? <em>Réponse : mot à mot.</em></li>
         </ul>
         <h3>Choix de l'équipe</h3>
-        <p>À décider.</p>
+        <p>Piste A, avec un ajout de l’équipe : chaque mot à venir est une barre de la largeur du mot, comme un squelette de chargement, et le mot « sort » de sa barre quand Sophie le dit (fondu de 160 ms, opacité et couleur seules). Le tour a donc sa hauteur finale dès le début : plus de saut de mise en page, et la question reste illisible avant d’être entendue. Audio qui ne démarre pas : texte complet (au bout de 3 s au plus). Son coupé : l’écriture continue au rythme de l’audio muet. Barres <code>border</code> : 1,4:1 en clair, 1,5:1 en sombre, décoratives (masquées aux lecteurs d’écran, qui lisent la phrase entière une fois). Décidé le 2026-12-17 par Bhuvan.</p>
+        <div class="frames" data-mode="A2"></div>
       </section>
     </main>
 
@@ -790,6 +796,7 @@
         const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
         const who = (k) => k === "ai" ? "Sophie Martin" : '<span data-lang="fr">Vous</span><span data-lang="en">You</span>';
         const line = (mode, n) => {
+          if (mode === "A2") return words.map((w, i) => i < n ? (i === n - 1 && n < words.length ? `<span class="w-out">${esc(w)}</span>` : esc(w)) : `<span class="w-bar">${esc(w)}</span>`).join(" ");
           if (mode === "A") return words.slice(0, n).map((w, i) => i === n - 1 && n < words.length ? `<span class="w-new">${esc(w)}</span>` : esc(w)).join(" ");
           return words.map((w, i) => i < n ? esc(w) : `<span class="w-ahead">${esc(w)}</span>`).join(" ");
         };

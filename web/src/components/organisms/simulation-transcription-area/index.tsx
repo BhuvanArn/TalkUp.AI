@@ -1,18 +1,26 @@
 import { Icon } from '@/components/atoms/icon';
+import type { WordReveal } from '@/hooks/simulation/useWordReveal';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import RevealingText from './revealing-text';
 import { TranscriptionProps } from './types';
+
+/** Within this distance of the bottom, the panel keeps following the voice. */
+const FOLLOW_THRESHOLD_PX = 48;
 
 interface TranscriptionAreaProps {
   transcriptions: TranscriptionProps[];
   /** Name shown on the recruiter's turns. */
   recruiterName?: string;
+  /** The recruiter's last turn while she speaks it, word by word. */
+  reveal?: WordReveal | null;
 }
 
 const SimulationTranscriptionArea = ({
   transcriptions,
   recruiterName,
+  reveal = null,
 }: TranscriptionAreaProps) => {
   const { t } = useTranslation('app');
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -22,6 +30,20 @@ const SimulationTranscriptionArea = ({
     const scroller = scrollerRef.current;
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }, [transcriptions.length]);
+
+  const shown = reveal?.shown ?? 0;
+  useEffect(() => {
+    // Keep the spoken words in view, unless the user scrolled up to reread.
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const fromBottom =
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+    if (fromBottom <= FOLLOW_THRESHOLD_PX) {
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+  }, [shown]);
+
+  const lastIndex = transcriptions.length - 1;
 
   if (transcriptions.length === 0) {
     return (
@@ -48,7 +70,13 @@ const SimulationTranscriptionArea = ({
             </p>
             {/* The interview is held in French whatever the UI language. */}
             <p lang="fr" className="text-body-m text-text mt-1">
-              {turn.text}
+              {index === lastIndex &&
+              turn.isIA &&
+              reveal?.text === turn.text ? (
+                <RevealingText reveal={reveal} />
+              ) : (
+                turn.text
+              )}
             </p>
           </li>
         ))}

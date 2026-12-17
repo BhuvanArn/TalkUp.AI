@@ -339,3 +339,92 @@ describe('useAudioPlayback', () => {
     expect(gain.gain.value).toBe(1);
   });
 });
+
+describe('useAudioPlayback word reveal', () => {
+  let ctx: MockAudioContext;
+  let sources: MockAudioBufferSourceNode[];
+
+  beforeEach(() => {
+    sources = [];
+    ctx = new MockAudioContext();
+    ctx.currentTime = 2;
+    ctx.createBufferSource = vi.fn(() => {
+      const s = new MockAudioBufferSourceNode();
+      sources.push(s);
+      return s;
+    });
+    global.AudioContext = vi.fn(() => ctx) as unknown as typeof AudioContext;
+    global.atob = (b64: string) =>
+      Buffer.from(b64, 'base64').toString('binary');
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const play = async () => {
+    const hook = renderHook(({ message }) => useAudioPlayback({ message }), {
+      initialProps: { message: null as unknown },
+    });
+    await act(async () => {
+      hook.rerender({ message: buildPacket(['QUFB', 'QkJC']) as unknown });
+    });
+    return hook;
+  };
+
+  it('starts the reveal on the audio clock once the voice is scheduled', async () => {
+    const { result } = await play();
+
+    await waitFor(() => expect(result.current.isAiSpeaking).toBe(true));
+    expect(result.current.speechReveal).toMatchObject({
+      text: 'hello there',
+      startTime: 2,
+      duration: 2,
+    });
+    expect(result.current.getAudioTime()).toBe(2);
+  });
+
+  it('subtracts the output latency from the audio clock', async () => {
+    const { result } = await play();
+    await waitFor(() => expect(result.current.isAiSpeaking).toBe(true));
+    (ctx as unknown as { outputLatency: number }).outputLatency = 0.5;
+    expect(result.current.getAudioTime()).toBe(1.5);
+  });
+
+  it('holds the words back while the audio decodes', async () => {
+    ctx.decodeAudioData = vi.fn(() => new Promise(() => {}));
+    const { result } = await play();
+    expect(result.current.speechReveal).toMatchObject({
+      text: 'hello there',
+      startTime: null,
+    });
+  });
+
+  it('shows the full text when the voice ends', async () => {
+    const { result } = await play();
+    await waitFor(() => expect(result.current.speechReveal).not.toBeNull());
+    await act(async () => {
+      sources[sources.length - 1].onended?.();
+    });
+    expect(result.current.speechReveal).toBeNull();
+  });
+
+  it('shows the full text when playback is interrupted', async () => {
+    const { result } = await play();
+    await waitFor(() => expect(result.current.speechReveal).not.toBeNull());
+    act(() => result.current.stopPlayback());
+    expect(result.current.speechReveal).toBeNull();
+  });
+
+  it('shows the full text when no chunk can be decoded', async () => {
+    ctx.decodeAudioData = vi.fn().mockRejectedValue(new Error('bad'));
+    const { result } = await play();
+    await waitFor(() => expect(result.current.speechReveal).toBeNull());
+  });
+
+  it('has no audio clock before any playback', () => {
+    const { result } = renderHook(() => useAudioPlayback({ message: null }));
+    expect(result.current.getAudioTime()).toBeNull();
+    expect(result.current.speechReveal).toBeNull();
+  });
+});

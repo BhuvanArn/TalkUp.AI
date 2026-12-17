@@ -28,6 +28,7 @@ import {
   useVerbalAnalysis,
 } from '@/hooks/simulation';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
+import { useWordReveal } from '@/hooks/simulation/useWordReveal';
 import { cn } from '@/utils/cn';
 import {
   type CallContext,
@@ -283,11 +284,19 @@ export function SimulationWorkspace({
     speechTurn,
     simulationComplete,
     phase: reportedPhase,
+    speechReveal,
+    getAudioTime,
   } = useAudioPlayback({
     message: lastJsonMessage,
     interviewID,
     muted: !isSpeakerOn,
   });
+
+  // Once the call is over, every turn shows in full.
+  const reveal = useWordReveal(
+    isCallActive ? speechReveal : null,
+    getAudioTime,
+  );
 
   useEffect(() => {
     if (!reportedPhase) return;
@@ -550,6 +559,7 @@ export function SimulationWorkspace({
             <SimulationTranscriptionArea
               transcriptions={transcriptions}
               recruiterName={persona.name}
+              reveal={reveal}
             />
           ),
           notes: (
