@@ -11,12 +11,15 @@ uvicorn==0.24.0
 websockets==15.0.1
 python-multipart==0.0.21
 faster-whisper==1.1.1
-# vLLM 0.6.2 pins torch==2.4. Pocket TTS mis-generates audio on torch 2.4
-# (needs >=2.5). The vLLM code path still starts if the package is installed.
+# Pocket TTS mis-generates audio on torch 2.4 (needs >=2.5). vLLM is not installed.
 transformers==4.49.0
 accelerate==0.34.2
 bitsandbytes==0.45.5
 pocket-tts==4.0.1
+# pocket-tts==4.0.1 declares tokenizers>=0.21 with no upper bound and fails on
+# newer tokenizers (AttributeError: 'tokenizers.Tokenizer' object has no attribute
+# 'get_vocab_size'). Pin the version transformers 4.49.0 already resolves.
+tokenizers==0.21.4
 numpy>=2.1,<2.3
 soundfile==0.12.1
 pydub==0.25.1
