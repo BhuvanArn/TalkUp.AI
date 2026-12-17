@@ -32,11 +32,17 @@ _UNITS = (
 	"seize",
 )
 
-_TIME = re.compile(r"(?<!\d)(\d{1,2})\s*h(?:\s*(\d{1,2}))?(?!\d)", re.IGNORECASE)
-_PERCENT = re.compile(r"(?<!\d)(\d+(?:[.,]\d+)?)\s*%")
-_EURO = re.compile(r"(?<!\d)(\d+(?:[.,]\d+)?)\s*€")
-_ORDINAL = re.compile(r"(?<!\d)(\d+)\s*(er|ère|ere|re|ème|eme|e)\b", re.IGNORECASE)
-_DECIMAL = re.compile(r"(?<!\d)(\d+)\s*[.,]\s*(\d+)(?!\d)")
+# "15h", "15h30", "15 h 30", but not "5 heures" or "3 hommes".
+_TIME = re.compile(r"(?<!\d)(\d{1,2})\s*h(?:\s*(\d{1,2})(?!\d)|(?![^\W\d_]))", re.IGNORECASE)
+# Amounts may use a space thousands separator: "2 500 €", "1 200 %".
+_AMOUNT = r"\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?"
+_PERCENT = re.compile(rf"(?<!\d)({_AMOUNT})\s*%")
+_EURO = re.compile(rf"(?<!\d)({_AMOUNT})\s*€")
+# Suffix glued to the digits ("1er", "2e"), not "1 e-mail".
+_ORDINAL = re.compile(r"(?<!\d)(\d+)(er|ère|ere|re|ème|eme|e)(?![\w-])", re.IGNORECASE)
+# No spaces around the separator: "2022. 3 projets" and "1, 2 et 3" are not decimals.
+_DECIMAL = re.compile(r"(?<!\d)(\d+)[.,](\d+)(?!\d)")
+_MAX_SPELLED_DIGITS = 15
 _GROUPED = re.compile(r"(?<!\d)\d{1,3}(?: \d{3})+(?!\d)")
 _INTEGER = re.compile(r"(?<!\d)\d+(?!\d)")
 _NUMERO = re.compile(r"\bn\s*°\s*", re.IGNORECASE)
@@ -87,7 +93,10 @@ def spell_integer(value: int) -> str:
 		return _under_thousand(value)
 	if value < 1_000_000:
 		thousands, rest = divmod(value, 1000)
-		head = "mille" if thousands == 1 else f"{_under_thousand(thousands)} mille"
+		# "deux cent mille", "quatre-vingt mille": no plural s before mille.
+		head = "mille" if thousands == 1 else re.sub(
+			r"(cent|vingt)s$", r"\1", _under_thousand(thousands)
+		) + " mille"
 		if rest == 0:
 			return head
 		return f"{head} {_under_thousand(rest)}"
@@ -99,7 +108,7 @@ def spell_integer(value: int) -> str:
 
 
 def _spell_token(token: str) -> str:
-	if len(token) > 1 and token.startswith("0"):
+	if (len(token) > 1 and token.startswith("0")) or len(token) > _MAX_SPELLED_DIGITS:
 		return " ".join(_UNITS[int(digit)] for digit in token)
 	return spell_integer(int(token))
 
@@ -155,6 +164,7 @@ def spell_for_speech(text: str) -> str:
 		return clock
 
 	def amount_of(raw: str) -> str:
+		raw = raw.replace(" ", "")
 		if re.search(r"[.,]", raw):
 			whole, fraction = raw.replace(".", ",").split(",", 1)
 			return _spell_decimal(whole, fraction)
