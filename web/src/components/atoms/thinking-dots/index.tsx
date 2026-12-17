@@ -14,7 +14,7 @@ export function ThinkingDots({ className }: { className?: string }) {
         <span
           key={delay || 'first'}
           className={cn(
-            'size-1.5 animate-pulse rounded-full bg-current motion-reduce:animate-none',
+            'size-1.5 rounded-full bg-current motion-safe:animate-pulse',
             delay,
           )}
         />

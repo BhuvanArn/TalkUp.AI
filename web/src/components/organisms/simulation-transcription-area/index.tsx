@@ -65,7 +65,7 @@ const SimulationTranscriptionArea = ({
             </p>
             <p className="text-body-m text-text-weaker mt-1 flex items-center gap-2">
               <ThinkingDots />
-              {t('simulations.transcriptions.thinking')}
+              {t('simulations.room.preparingReply')}
             </p>
           </li>
         ) : null}

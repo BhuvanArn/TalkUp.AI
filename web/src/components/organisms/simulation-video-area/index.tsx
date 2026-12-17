@@ -155,7 +155,7 @@ const SimulationVideoArea = ({
             className="bg-stage text-on-media text-body-s rounded-button absolute top-4 left-4 z-20 flex items-center gap-2 px-2 py-1"
           >
             <ThinkingDots />
-            {t('simulations.transcriptions.thinking')}
+            {t('simulations.room.preparingReply')}
           </p>
         ) : null}
 

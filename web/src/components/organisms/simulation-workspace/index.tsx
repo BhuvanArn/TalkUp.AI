@@ -291,6 +291,9 @@ export function SimulationWorkspace({
     muted: !isSpeakerOn,
   });
 
+  // A wait left over from a call that ended is not shown.
+  const isRecruiterWaiting = isRecruiterThinking && isCallActive;
+
   useEffect(() => {
     if (!reportedPhase) return;
     setContext((prev) => {
@@ -530,7 +533,7 @@ export function SimulationWorkspace({
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
-        isRecruiterThinking={isRecruiterThinking && isCallActive}
+        isRecruiterThinking={isRecruiterWaiting}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}
@@ -563,7 +566,7 @@ export function SimulationWorkspace({
             <SimulationTranscriptionArea
               transcriptions={transcriptions}
               recruiterName={persona.name}
-              isRecruiterThinking={isRecruiterThinking && isCallActive}
+              isRecruiterThinking={isRecruiterWaiting}
             />
           ),
           notes: (

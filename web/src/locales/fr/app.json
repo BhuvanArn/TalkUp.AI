@@ -995,8 +995,7 @@
       "micUnavailable": "Le micro ne répond plus. Vérifiez-le, puis recommencez."
     },
     "transcriptions": {
-      "empty": "Les transcriptions apparaîtront ici dès le début de l’entretien.",
-      "thinking": "Prépare sa réponse…"
+      "empty": "Les transcriptions apparaîtront ici dès le début de l’entretien."
     },
     "backToApplication": "Retour à la candidature",
     "phases": {
@@ -1052,6 +1051,7 @@
       "timeUp": "Temps écoulé, {{name}} conclut",
       "connecting": "Connexion avec {{name}}…",
       "selfView": "Votre caméra",
+      "preparingReply": "Prépare sa réponse…",
       "recruiterThinking": "{{name}} prépare sa réponse",
       "panel": "Panneau de l’entretien",
       "closePanel": "Fermer le panneau",
