@@ -8,6 +8,7 @@
 #include "MicroservicesManager.hpp"
 
 #include "WsClientSession.hpp"
+#include "WsTimedRead.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -326,23 +327,13 @@ bool talkup_network::MicroservicesManager::reconnect_service_connection(
 }
 
 static bool read_sts_json_message(
-    boost::beast::websocket::stream<boost::beast::tcp_stream> &ws,
+    const std::shared_ptr<talkup_network::MicroserviceWs> &ws,
     nlohmann::json &out,
     int timeout_ms)
 {
-    int fd = boost::beast::get_lowest_layer(ws).socket().native_handle();
-    struct pollfd pfd;
-    pfd.fd = fd;
-    pfd.events = POLLIN;
-    pfd.revents = 0;
-
-    int poll_ret = ::poll(&pfd, 1, timeout_ms);
-    if (poll_ret <= 0)
+    std::string msg;
+    if (!talkup_network::read_ws_message_for(ws, msg, timeout_ms))
         return false;
-
-    boost::beast::flat_buffer buffer;
-    ws.read(buffer);
-    std::string msg = boost::beast::buffers_to_string(buffer.data());
     try {
         out = nlohmann::json::parse(msg);
     } catch (const std::exception &) {
@@ -406,7 +397,7 @@ bool talkup_network::MicroservicesManager::ping_service(
                     break;
 
                 nlohmann::json msg_json;
-                if (!read_sts_json_message(*ws, msg_json, remaining_ms))
+                if (!read_sts_json_message(ws, msg_json, remaining_ms))
                     continue;
 
                 const std::string msg_type = msg_json.value("type", "");
@@ -430,25 +421,12 @@ bool talkup_network::MicroservicesManager::ping_service(
             return false;
         }
 
-        boost::beast::flat_buffer buffer;
-        int fd = boost::beast::get_lowest_layer(*ws).socket().native_handle();
-        struct pollfd pfd;
-        pfd.fd = fd;
-        pfd.events = POLLIN;
-        pfd.revents = 0;
-
-        int poll_ret = ::poll(&pfd, 1, timeout_ms);
-        if (poll_ret <= 0) {
-            if (poll_ret == 0) {
-                std::cerr << "[MicroservicesManager] Ping timeout for service " << service_name << std::endl;
-            } else {
-                std::cerr << "[MicroservicesManager] Poll error while pinging " << service_name << ": " << std::strerror(errno) << std::endl;
-            }
+        std::string pong_msg;
+        if (!talkup_network::read_ws_message_for(ws, pong_msg, timeout_ms)) {
+            std::cerr << "[MicroservicesManager] Ping timeout for service " << service_name << std::endl;
             return false;
         }
 
-        ws->read(buffer);
-        std::string pong_msg = boost::beast::buffers_to_string(buffer.data());
         nlohmann::json pong_json = nlohmann::json::parse(pong_msg);
 
         if (pong_json["type"] != "pong") {
@@ -696,7 +674,7 @@ void talkup_network::MicroservicesManager::process_simulation_context_job(
                 break;
 
             nlohmann::json msg_json;
-            if (!read_sts_json_message(*ws, msg_json, std::min(remaining_ms, 5000)))
+            if (!read_sts_json_message(ws, msg_json, std::min(remaining_ms, 5000)))
                 continue;
 
             const std::string msg_type = msg_json.value("type", "");
@@ -802,7 +780,7 @@ void talkup_network::MicroservicesManager::process_sts_job(
                 break;
 
             nlohmann::json msg_json;
-            if (!read_sts_json_message(*ws, msg_json, std::min(remaining_ms, 30000)))
+            if (!read_sts_json_message(ws, msg_json, std::min(remaining_ms, 30000)))
                 continue;
 
             const std::string msg_type = msg_json.value("type", "");
@@ -848,7 +826,7 @@ void talkup_network::MicroservicesManager::process_sts_job(
 
                     nlohmann::json followup_json;
                     if (!read_sts_json_message(
-                            *ws, followup_json, std::min(va_remaining_ms, 1000)))
+                            ws, followup_json, std::min(va_remaining_ms, 1000)))
                         continue;
 
                     const std::string followup_type = followup_json.value("type", "");
@@ -973,7 +951,7 @@ void talkup_network::MicroservicesManager::process_session_start_job(
                 break;
 
             nlohmann::json msg_json;
-            if (!read_sts_json_message(*ws, msg_json, std::min(remaining_ms, 30000)))
+            if (!read_sts_json_message(ws, msg_json, std::min(remaining_ms, 30000)))
                 continue;
 
             const std::string msg_type = msg_json.value("type", "");
