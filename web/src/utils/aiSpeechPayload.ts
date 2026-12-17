@@ -14,12 +14,17 @@ export function base64ToArrayBuffer(base64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
+/** The words of a spoken text, as the timings and the transcript count them. */
+export function splitWords(text: string): string[] {
+  return text.trim().split(/\s+/).filter(Boolean);
+}
+
 /**
  * Split response text into words and distribute timing proportionally by
  * character weight across the actual audio duration (Piper has no phonemes).
  */
 export function buildWordTimings(text: string, durationMs: number): WordTiming {
-  const words = text.trim().split(/\s+/).filter(Boolean);
+  const words = splitWords(text);
   if (words.length === 0 || durationMs <= 0) {
     return { words: [], wtimes: [], wdurations: [] };
   }

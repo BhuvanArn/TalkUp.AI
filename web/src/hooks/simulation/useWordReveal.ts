@@ -1,4 +1,5 @@
-import { buildWordTimings } from '@/utils/aiSpeechPayload';
+import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import { buildWordTimings, splitWords } from '@/utils/aiSpeechPayload';
 import { useEffect, useMemo, useState } from 'react';
 
 /** The recruiter's turn being spoken, on the AudioContext's clock. */
@@ -22,11 +23,6 @@ export interface WordReveal {
 /** Audio that never starts (blocked, stuck decoding) shows its text in full. */
 export const REVEAL_START_TIMEOUT_MS = 3000;
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /**
  * Reveals the recruiter's turn word by word as the voice speaks it, with the
  * timings the avatar's lip-sync uses. Returns null when the text must show in
@@ -38,7 +34,7 @@ export function useWordReveal(
 ): WordReveal | null {
   const [progress, setProgress] = useState({ id: -1, shown: 0 });
   const [timedOutId, setTimedOutId] = useState(-1);
-  const reducedMotion = prefersReducedMotion();
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   // Primitives, so a new object for the same turn does not restart the loop.
   const id = reveal?.id ?? -1;
@@ -46,7 +42,7 @@ export function useWordReveal(
   const startTime = reveal?.startTime ?? null;
   const duration = reveal?.duration ?? 0;
 
-  const words = useMemo(() => text.trim().split(/\s+/).filter(Boolean), [text]);
+  const words = useMemo(() => splitWords(text), [text]);
 
   useEffect(() => {
     if (id < 0 || reducedMotion) return;

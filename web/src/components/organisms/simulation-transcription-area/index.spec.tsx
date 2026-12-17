@@ -81,31 +81,4 @@ describe('SimulationTranscriptionArea word reveal', () => {
     expect(screen.queryByTestId('revealing-text')).not.toBeInTheDocument();
     expect(screen.getByText(text)).not.toHaveClass('sr-only');
   });
-
-  it('follows the voice unless the user scrolled up', () => {
-    const { container, rerender } = render(
-      <SimulationTranscriptionArea transcriptions={turns} reveal={reveal(1)} />,
-    );
-    const scroller = container.firstElementChild as HTMLElement;
-    Object.defineProperty(scroller, 'scrollHeight', {
-      configurable: true,
-      value: 600,
-    });
-    Object.defineProperty(scroller, 'clientHeight', {
-      configurable: true,
-      value: 300,
-    });
-
-    scroller.scrollTop = 280;
-    rerender(
-      <SimulationTranscriptionArea transcriptions={turns} reveal={reveal(2)} />,
-    );
-    expect(scroller.scrollTop).toBe(600);
-
-    scroller.scrollTop = 0;
-    rerender(
-      <SimulationTranscriptionArea transcriptions={turns} reveal={reveal(3)} />,
-    );
-    expect(scroller.scrollTop).toBe(0);
-  });
 });

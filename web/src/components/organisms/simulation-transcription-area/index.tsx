@@ -6,9 +6,6 @@ import { useTranslation } from 'react-i18next';
 import RevealingText from './revealing-text';
 import { TranscriptionProps } from './types';
 
-/** Within this distance of the bottom, the panel keeps following the voice. */
-const FOLLOW_THRESHOLD_PX = 48;
-
 interface TranscriptionAreaProps {
   transcriptions: TranscriptionProps[];
   /** Name shown on the recruiter's turns. */
@@ -26,22 +23,11 @@ const SimulationTranscriptionArea = ({
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Follow the conversation; only the panel scrolls.
+    // Follow the conversation; only the panel scrolls. A turn being revealed
+    // already has its final height (placeholder bars), so this is enough.
     const scroller = scrollerRef.current;
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }, [transcriptions.length]);
-
-  const shown = reveal?.shown ?? 0;
-  useEffect(() => {
-    // Keep the spoken words in view, unless the user scrolled up to reread.
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const fromBottom =
-      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-    if (fromBottom <= FOLLOW_THRESHOLD_PX) {
-      scroller.scrollTop = scroller.scrollHeight;
-    }
-  }, [shown]);
 
   const lastIndex = transcriptions.length - 1;
 
