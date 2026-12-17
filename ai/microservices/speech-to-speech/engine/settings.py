@@ -80,9 +80,9 @@ DEFAULT_SETTINGS = STSSettings(
 )
 
 def _normalize_llm_backend(raw: str) -> str:
-	"""local = on-pod HF/vLLM; openrouter = remote API."""
+	"""openrouter = remote API. auto/hf = on-pod Transformers. vLLM is not shipped."""
 	value = (raw or "auto").strip().lower()
-	if value == "local":
+	if value in {"local", "vllm"}:
 		return "auto"
 	return value
 

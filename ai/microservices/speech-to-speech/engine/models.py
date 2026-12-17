@@ -9,11 +9,8 @@
 from __future__ import annotations
 
 import gc
-import io
-import json
 import threading
 import traceback
-import wave
 import torch
 
 from dataclasses import dataclass
@@ -21,12 +18,6 @@ from pathlib import Path
 import re
 from faster_whisper import WhisperModel
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-
-try:
-	from vllm import LLM, SamplingParams
-except Exception:
-	LLM = None
-	SamplingParams = None
 
 from .enumMcs import EnumMcs
 from .notifications import Notifications
@@ -42,6 +33,7 @@ from .personas import (
 )
 from .spoken_text import spell_for_speech
 from .settings import STSSettings
+from .tts_audio import _resolve_voice_prompt, _samples_to_wav, _warm_up_tts
 
 NOTIFIER = Notifications()
 _TTS_LOCK = threading.Lock()
@@ -57,8 +49,6 @@ class STSModels:
 	tts_voice: object
 	tts_voices: dict[str, object]
 	llm_backend: str
-	vllm_engine: object | None
-	vllm_sampling_params: object | None
 	hf_model: object | None
 	hf_tokenizer: object | None
 
@@ -100,10 +90,8 @@ def _sanitize_llm_response(text: str) -> str:
 	return _strip_bracket_placeholders(cleaned)
 
 
-def _is_valid_vllm_model_dir(model_path: str) -> tuple[bool, str]:
-	"""
-	Checks if the given path is a valid vLLM model directory.
-	"""
+def _is_valid_llm_model_dir(model_path: str) -> tuple[bool, str]:
+	"""Checks that a local Transformers model directory is a full checkpoint."""
 	path = Path(model_path)
 
 	if not path.is_dir():
@@ -115,36 +103,10 @@ def _is_valid_vllm_model_dir(model_path: str) -> tuple[bool, str]:
 	if (path / "adapter_config.json").is_file():
 		return False, (
 			f"LLM path {model_path} looks like a LoRA adapter only (adapter_config.json found, "
-			"config.json missing). Mount a full base model directory for vLLM."
+			"config.json missing). Mount a full base model directory."
 		)
 
 	return False, f"Invalid LLM directory at {model_path}: missing config.json"
-
-def _normalize_vllm_model_config(model_path: str) -> None:
-	"""
-	Ensures that the vLLM model's config.json has the necessary fields for compatibility with vLLM, adding defaults if needed.
-	"""
-	config_path = Path(model_path) / "config.json"
-
-	try:
-		config = json.loads(config_path.read_text(encoding="utf-8"))
-	except Exception as err:
-		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, f"Could not read LLM config for normalization: {err}")
-		return
-
-	changed = False
-	rope_scaling = config.get("rope_scaling")
-	if rope_scaling is None:
-		config["rope_scaling"] = {"type": "linear", "factor": 1.0}
-		changed = True
-	elif isinstance(rope_scaling, dict) and "factor" not in rope_scaling:
-		rope_scaling["factor"] = 1.0
-		config["rope_scaling"] = rope_scaling
-		changed = True
-
-	if changed:
-		config_path.write_text(json.dumps(config, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
-		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Normalized LLM config.json for vLLM compatibility")
 
 def _free_gpu_memory() -> None:
 	"""
@@ -186,67 +148,8 @@ def _load_whisper_model(model_path: str) -> WhisperModel:
 			)
 	raise RuntimeError(f"Unable to load Whisper model from {model_path}: {last_error}")
 
-def _init_vllm(settings: STSSettings):
-	"""
-	Initializes the vLLM engine with the specified settings.
-	"""
-	if LLM is None or SamplingParams is None:
-		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, "vLLM import unavailable, skipping vLLM backend")
-		return None, None, "none"
-
-	is_valid_llm_dir, llm_reason = _is_valid_vllm_model_dir(settings.llm_path)
-	if not is_valid_llm_dir:
-		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, f"vLLM initialization skipped: {llm_reason}")
-		return None, None, "none"
-
-	_normalize_vllm_model_config(settings.llm_path)
-
-	llm_attempts = [
-		{"gpu_memory_utilization": 0.85, "max_model_len": 4096},
-		{"gpu_memory_utilization": 0.70, "max_model_len": 2048},
-		{"gpu_memory_utilization": 0.50, "max_model_len": 1024},
-		{"gpu_memory_utilization": 0.30, "max_model_len": 512},
-		{"gpu_memory_utilization": 0.20, "max_model_len": 256},
-	]
-
-	for i, cfg in enumerate(llm_attempts, 1):
-		try:
-			NOTIFIER.send_notification(
-				EnumMcs.MicroservicesNames.STS,
-				0,
-				(
-					f"[{i}/{len(llm_attempts)}] Trying vLLM with "
-					f"gpu_memory_utilization={cfg['gpu_memory_utilization']} "
-					f"max_model_len={cfg['max_model_len']}..."
-				),
-			)
-			vllm_engine = LLM(
-				model=settings.llm_path,
-				tensor_parallel_size=1,
-				gpu_memory_utilization=cfg["gpu_memory_utilization"],
-				max_model_len=cfg["max_model_len"],
-				dtype="float16",
-				trust_remote_code=True,
-			)
-			max_gen_tokens = min(settings.llm_max_new_tokens, max(cfg["max_model_len"] // 4, 64))
-			vllm_sampling_params = SamplingParams(
-				temperature=0.75,
-				top_p=0.92,
-				max_tokens=max_gen_tokens,
-				stop=["\nsystem:", "\nuser:", "\nassistant:", "\tsystem:", "\tuser:", "\tassistant:"],
-			)
-			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "vLLM initialized successfully")
-			return vllm_engine, vllm_sampling_params, "vllm"
-		except Exception as err:
-			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, f"vLLM init failed ({type(err).__name__}): {err}")
-			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, traceback.format_exc().strip())
-			_free_gpu_memory()
-
-	return None, None, "none"
-
-
 def _init_hf_offload(settings: STSSettings):
-	is_valid_llm_dir, llm_reason = _is_valid_vllm_model_dir(settings.llm_path)
+	is_valid_llm_dir, llm_reason = _is_valid_llm_model_dir(settings.llm_path)
 	if not is_valid_llm_dir:
 		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, f"Transformers initialization skipped: {llm_reason}")
 		return None, None, "none"
@@ -304,8 +207,6 @@ def load_models(settings: STSSettings) -> STSModels:
 	"""
 	whisper_model = _load_whisper_model(settings.whisper_model_path)
 
-	llm_engine = None
-	llm_sampling_params = None
 	hf_model = None
 	hf_tokenizer = None
 	llm_backend = "none"
@@ -324,9 +225,6 @@ def load_models(settings: STSSettings) -> STSModels:
 				1,
 				"LLM_BACKEND=openrouter but OPENROUTER_API_KEY is missing",
 			)
-
-	if llm_backend == "none" and settings.llm_backend in {"auto", "vllm"}:
-		llm_engine, llm_sampling_params, llm_backend = _init_vllm(settings)
 
 	if llm_backend == "none" and settings.llm_backend in {"auto", "hf"}:
 		hf_model, hf_tokenizer, llm_backend = _init_hf_offload(settings)
@@ -370,13 +268,12 @@ def load_models(settings: STSSettings) -> STSModels:
 		},
 	)
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Kyutai Pocket TTS loaded")
+	_warm_up_tts(tts_model, sophie_voice)
 
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "============================================================")
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "All models loaded successfully!")
 	if llm_backend == "openrouter":
 		pass  # already logged
-	elif llm_backend == "vllm":
-		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "LLM: ACTIVE (vLLM)")
 	elif llm_backend == "hf":
 		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "LLM: ACTIVE (Transformers offload)")
 	elif llm_backend == "none":
@@ -392,8 +289,6 @@ def load_models(settings: STSSettings) -> STSModels:
 		tts_voice=sophie_voice,
 		tts_voices=tts_voices,
 		llm_backend=llm_backend,
-		vllm_engine=llm_engine,
-		vllm_sampling_params=llm_sampling_params,
 		hf_model=hf_model,
 		hf_tokenizer=hf_tokenizer,
 	)
@@ -414,10 +309,6 @@ def generate_ai_response(models: STSModels, messages: list[dict[str, str]]) -> s
 			return _sanitize_llm_response(text)
 		except Exception:
 			return "Je rencontre une indisponibilite temporaire du modele de reponse. Peux-tu reformuler ta phrase ?"
-
-	if models.llm_backend == "vllm" and models.vllm_engine is not None and models.vllm_sampling_params is not None:
-		response = models.vllm_engine.chat(messages=messages, sampling_params=models.vllm_sampling_params)
-		return _sanitize_llm_response(response.outputs[0].text)
 
 	if models.llm_backend == "hf" and models.hf_model is not None and models.hf_tokenizer is not None:
 		try:
@@ -480,25 +371,6 @@ def _load_pocket_model(settings: STSSettings):
 	return TTSModel.load_model(**kwargs)
 
 
-def _resolve_voice_prompt(prompt: str, fallback: str, label: str) -> str:
-	text = (prompt or "").strip()
-	if not text:
-		return fallback
-	if text.startswith(("hf://", "http://", "https://")):
-		return text
-	# Built-in name (estelle). A filename always has a dot or a slash.
-	if "/" not in text and "\\" not in text and "." not in Path(text).name:
-		return text
-	if Path(text).is_file():
-		return text
-	NOTIFIER.send_notification(
-		EnumMcs.MicroservicesNames.STS,
-		1,
-		f"Pocket {label} voice missing at {text}, using {fallback}",
-	)
-	return fallback
-
-
 def _load_pocket_voice(model, prompt: str, fallback: str, label: str):
 	resolved = _resolve_voice_prompt(prompt, fallback, label)
 	try:
@@ -534,28 +406,6 @@ def _load_pocket_voice(model, prompt: str, fallback: str, label: str):
 	return state
 
 
-def _samples_to_wav(samples, sample_rate: int) -> bytes:
-	"""
-	Wrap a Pocket TTS float waveform in a self-contained WAV.
-
-	The web client decodes each chunk via AudioContext.decodeAudioData, which
-	only accepts self-contained encoded files (WAV/Ogg/...), not raw PCM frames.
-	Pocket TTS streams 24 kHz mono float audio in [-1, 1].
-	"""
-	if not isinstance(samples, torch.Tensor):
-		samples = torch.as_tensor(samples)
-	audio = samples.detach().to(device="cpu", dtype=torch.float32).reshape(-1)
-	if audio.numel() == 0:
-		return b""
-	pcm = (audio.clamp(-1.0, 1.0) * 32767.0).round().to(torch.int16).numpy().tobytes()
-	wav_buffer = io.BytesIO()
-	with wave.open(wav_buffer, "wb") as wav_file:
-		wav_file.setnchannels(1)
-		wav_file.setsampwidth(2)
-		wav_file.setframerate(sample_rate)
-		wav_file.writeframes(pcm)
-	return wav_buffer.getvalue()
-
 def synthesize_tts_chunks(models: STSModels, text: str, voice_id: str | None = None):
 	"""
 	Synthesizes TTS chunks from the given text using Kyutai Pocket TTS.
@@ -563,7 +413,7 @@ def synthesize_tts_chunks(models: STSModels, text: str, voice_id: str | None = N
 	Every yielded chunk is a self-contained WAV so the web client can decode it
 	directly with AudioContext.decodeAudioData.
 
-	voice_id selects Sophie (estelle), Louis (charles) or Marc (jean). An unknown
+	voice_id selects Sophie (estelle), Louis (charles) or Marc (javert). An unknown
 	id, or a prompt that failed to load, falls back to Sophie.
 	"""
 	cleaned = spell_for_speech(text or "")

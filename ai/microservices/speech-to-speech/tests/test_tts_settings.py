@@ -54,3 +54,12 @@ def test_config_can_override_generation_knobs(tmp_path) -> None:
 	assert settings.tts_quantize is True
 	assert settings.tts_frames_after_eos == 2
 	assert settings.tts_copy_state is False
+
+
+def test_retired_vllm_backend_uses_transformers(tmp_path) -> None:
+	config = tmp_path / "config.json"
+	config.write_text('{"LLM_BACKEND": "vllm"}\n', encoding="utf-8")
+
+	settings = load_settings(config)
+
+	assert settings.llm_backend == "auto"
