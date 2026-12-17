@@ -14,12 +14,27 @@ from __future__ import annotations
 import re
 import unicodedata
 
-VOICE_FEMALE = "fr_FR-siwis-medium"
-VOICE_MALE = "fr_FR-tom-medium"
-# Gilles is the other French male Piper voice (finetuned from Ryan). Lower
-# quality than Tom, but distinct. upmc is female; keep its id for old sessions.
-VOICE_MARC = "fr_FR-gilles-low"
+# Pocket TTS catalog voices. No voice-cloning weights: that model is gated.
+# Sophie is the built-in French female voice. Charles and Jean are two distinct
+# male catalog voices (enhanced recordings). Marius glitched and is not used.
+VOICE_FEMALE = "estelle"
+VOICE_MALE = "charles"
+VOICE_MARC = "jean"
+# Sessions started on Piper. upmc was a female voice briefly used for Marc.
 VOICE_UPMC_FEMALE = "fr_FR-upmc-medium"
+_LEGACY_PIPER_VOICES = {
+	"fr_FR-siwis-medium": VOICE_FEMALE,
+	"fr_FR-tom-medium": VOICE_MALE,
+	"fr_FR-gilles-low": VOICE_MARC,
+	VOICE_UPMC_FEMALE: VOICE_MARC,
+	"erick": VOICE_MALE,
+	"l-roy": VOICE_MARC,
+	"marius": VOICE_MARC,
+}
+# Catalog names. Keep these aligned with scripts/export_pocket_voices.py.
+VOICE_PROMPT_SOPHIE = "estelle"
+VOICE_PROMPT_LOUIS = "charles"
+VOICE_PROMPT_MARC = "jean"
 DEFAULT_PERSONA_ID = "sophie-martin"
 
 _INTERVIEW_CONDUCT = (
@@ -141,13 +156,13 @@ def refusal_line(persona_id: str | None) -> str:
 	return _REFUSALS[resolve_persona_id(persona_id)]
 
 
-def index_piper_voices(
+def index_tts_voices(
 	female: object,
 	loaded: dict[str, object | None],
 ) -> dict[str, object]:
-	"""Map voice ids to loaded Piper voices.
+	"""Map voice ids to loaded Pocket TTS voice states.
 
-	A missing file reuses the female voice.
+	A missing prompt reuses the female voice.
 	"""
 	voices: dict[str, object] = {VOICE_FEMALE: female}
 	for voice_id, voice in loaded.items():
@@ -156,9 +171,8 @@ def index_piper_voices(
 
 
 def select_voice(voices: dict[str, object], voice_id: str | None, default: object) -> object:
-	# Sessions started while Marc still used the female upmc voice.
-	if voice_id == VOICE_UPMC_FEMALE:
-		voice_id = VOICE_MARC
+	if isinstance(voice_id, str):
+		voice_id = _LEGACY_PIPER_VOICES.get(voice_id, voice_id)
 	if isinstance(voice_id, str) and voice_id in voices:
 		return voices[voice_id]
 	return default

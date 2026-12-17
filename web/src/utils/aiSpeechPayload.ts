@@ -16,7 +16,7 @@ export function base64ToArrayBuffer(base64: string): ArrayBuffer {
 
 /**
  * Split response text into words and distribute timing proportionally by
- * character weight across the actual audio duration (Piper has no phonemes).
+ * character weight across the actual audio duration (the TTS stream has no phonemes).
  */
 export function buildWordTimings(text: string, durationMs: number): WordTiming {
   const words = text.trim().split(/\s+/).filter(Boolean);

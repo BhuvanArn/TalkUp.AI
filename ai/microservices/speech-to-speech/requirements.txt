@@ -9,16 +9,17 @@ simpleaudio==1.0.4
 fastapi==0.115.0
 uvicorn==0.24.0
 websockets==15.0.1
-python-multipart==0.0.12
-faster-whisper==1.0.3
-vllm==0.6.2
-transformers==4.45.2
+python-multipart==0.0.21
+faster-whisper==1.1.1
+# vLLM 0.6.2 pins torch==2.4. Pocket TTS mis-generates audio on torch 2.4
+# (needs >=2.5). The vLLM code path still starts if the package is installed.
+transformers==4.49.0
 accelerate==0.34.2
-bitsandbytes==0.43.3
-piper-tts==1.2.0
-numpy==1.25.2
+bitsandbytes==0.45.5
+pocket-tts==4.0.1
+numpy>=2.1,<2.3
 soundfile==0.12.1
 pydub==0.25.1
 pydantic==2.10.0
 PyJWT==2.9.0
-torch==2.4.0 --index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124

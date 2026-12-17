@@ -9,7 +9,7 @@ from engine.personas import (
 	VOICE_UPMC_FEMALE,
 	build_persona_prompt,
 	fallback_system_prompt,
-	index_piper_voices,
+	index_tts_voices,
 	select_voice,
 )
 from engine.role_guard import enforce_recruiter_role, refusal_for_role_inversion
@@ -52,7 +52,7 @@ class TestPersonaPrompts:
 class TestVoices:
 	def test_missing_male_voice_reuses_the_female_one(self) -> None:
 		female = object()
-		voices = index_piper_voices(female, {VOICE_MALE: None})
+		voices = index_tts_voices(female, {VOICE_MALE: None})
 		assert select_voice(voices, VOICE_MALE, female) is female
 		assert select_voice(voices, VOICE_FEMALE, female) is female
 
@@ -60,10 +60,13 @@ class TestVoices:
 		female = object()
 		louis = object()
 		marc = object()
-		voices = index_piper_voices(female, {VOICE_MALE: louis, VOICE_MARC: marc})
+		voices = index_tts_voices(female, {VOICE_MALE: louis, VOICE_MARC: marc})
 		assert select_voice(voices, VOICE_MALE, female) is louis
 		assert select_voice(voices, VOICE_MARC, female) is marc
 		assert select_voice(voices, VOICE_UPMC_FEMALE, female) is marc
+		assert select_voice(voices, "fr_FR-siwis-medium", female) is female
+		assert select_voice(voices, "fr_FR-tom-medium", female) is louis
+		assert select_voice(voices, "fr_FR-gilles-low", female) is marc
 		assert louis is not marc
 		assert select_voice(voices, "unknown", female) is female
 

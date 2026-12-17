@@ -11,6 +11,7 @@ from __future__ import annotations
 import gc
 import io
 import json
+import threading
 import traceback
 import wave
 import torch
@@ -19,7 +20,6 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 from faster_whisper import WhisperModel
-from piper import PiperVoice
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 try:
@@ -31,10 +31,20 @@ except Exception:
 from .enumMcs import EnumMcs
 from .notifications import Notifications
 from .openrouter import generate_openrouter_response
-from .personas import VOICE_MALE, VOICE_MARC, index_piper_voices, select_voice
+from .personas import (
+	VOICE_MALE,
+	VOICE_MARC,
+	VOICE_PROMPT_LOUIS,
+	VOICE_PROMPT_MARC,
+	VOICE_PROMPT_SOPHIE,
+	index_tts_voices,
+	select_voice,
+)
+from .spoken_text import spell_for_speech
 from .settings import STSSettings
 
 NOTIFIER = Notifications()
+_TTS_LOCK = threading.Lock()
 
 @dataclass
 class STSModels:
@@ -43,8 +53,9 @@ class STSModels:
 	"""
 	settings: STSSettings
 	whisper_model: WhisperModel
-	piper_voice: PiperVoice
-	piper_voices: dict[str, PiperVoice]
+	tts_model: object
+	tts_voice: object
+	tts_voices: dict[str, object]
 	llm_backend: str
 	vllm_engine: object | None
 	vllm_sampling_params: object | None
@@ -327,33 +338,38 @@ def load_models(settings: STSSettings) -> STSModels:
 			"LLM initialization failed for all backends, STS will use fallback text responses",
 		)
 
-	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Loading Piper TTS model...")
-	piper_voice = PiperVoice.load(settings.piper_voice_path)
-
-	def _load_optional_piper(path: str, label: str):
-		if Path(path).is_file():
-			voice = PiperVoice.load(path)
-			NOTIFIER.send_notification(
-				EnumMcs.MicroservicesNames.STS,
-				0,
-				f"Piper {label} voice loaded ({path})",
-			)
-			return voice
-		NOTIFIER.send_notification(
-			EnumMcs.MicroservicesNames.STS,
-			1,
-			f"Piper {label} voice missing at {path}",
-		)
-		return None
-
-	piper_voices = index_piper_voices(
-		piper_voice,
+	NOTIFIER.send_notification(
+		EnumMcs.MicroservicesNames.STS,
+		0,
+		f"Loading Kyutai Pocket TTS ({settings.tts_language})...",
+	)
+	tts_model = _load_pocket_model(settings)
+	sophie_voice = _load_pocket_voice(
+		tts_model,
+		settings.tts_voice_sophie,
+		VOICE_PROMPT_SOPHIE,
+		"Sophie",
+	)
+	if sophie_voice is None:
+		raise RuntimeError("Unable to load the Sophie Pocket TTS voice")
+	tts_voices = index_tts_voices(
+		sophie_voice,
 		{
-			VOICE_MALE: _load_optional_piper(settings.piper_voice_male_path, "Louis"),
-			VOICE_MARC: _load_optional_piper(settings.piper_voice_marc_path, "Marc"),
+			VOICE_MALE: _load_pocket_voice(
+				tts_model,
+				settings.tts_voice_louis,
+				VOICE_PROMPT_LOUIS,
+				"Louis",
+			),
+			VOICE_MARC: _load_pocket_voice(
+				tts_model,
+				settings.tts_voice_marc,
+				VOICE_PROMPT_MARC,
+				"Marc",
+			),
 		},
 	)
-	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Piper TTS model loaded")
+	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Kyutai Pocket TTS loaded")
 
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "============================================================")
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "All models loaded successfully!")
@@ -372,8 +388,9 @@ def load_models(settings: STSSettings) -> STSModels:
 	return STSModels(
 		settings=settings,
 		whisper_model=whisper_model,
-		piper_voice=piper_voice,
-		piper_voices=piper_voices,
+		tts_model=tts_model,
+		tts_voice=sophie_voice,
+		tts_voices=tts_voices,
 		llm_backend=llm_backend,
 		vllm_engine=llm_engine,
 		vllm_sampling_params=llm_sampling_params,
@@ -440,52 +457,137 @@ def generate_ai_response(models: STSModels, messages: list[dict[str, str]]) -> s
 
 	return "Je rencontre une indisponibilite temporaire du modele de reponse. Peux-tu reformuler ta phrase ?"
 
-def _pcm_chunk_to_wav(chunk) -> bytes:
+def _load_pocket_model(settings: STSSettings):
+	"""Load the French Pocket TTS weights. Generation knobs stay on the model."""
+	try:
+		from pocket_tts import TTSModel
+	except ImportError as err:
+		raise RuntimeError(
+			"pocket-tts is not installed. Install speech-to-speech/requirements.txt"
+		) from err
+
+	kwargs: dict[str, object] = {
+		"language": settings.tts_language,
+		"sampler_decode_steps": settings.tts_sampler_decode_steps,
+		"quantize": settings.tts_quantize,
+	}
+	if settings.tts_temperature is not None:
+		kwargs["temp"] = settings.tts_temperature
+	if settings.tts_noise_clamp is not None:
+		kwargs["noise_clamp"] = settings.tts_noise_clamp
+	if settings.tts_eos_threshold is not None:
+		kwargs["eos_threshold"] = settings.tts_eos_threshold
+	return TTSModel.load_model(**kwargs)
+
+
+def _resolve_voice_prompt(prompt: str, fallback: str, label: str) -> str:
+	text = (prompt or "").strip()
+	if not text:
+		return fallback
+	if text.startswith(("hf://", "http://", "https://")):
+		return text
+	# Built-in name (estelle). A filename always has a dot or a slash.
+	if "/" not in text and "\\" not in text and "." not in Path(text).name:
+		return text
+	if Path(text).is_file():
+		return text
+	NOTIFIER.send_notification(
+		EnumMcs.MicroservicesNames.STS,
+		1,
+		f"Pocket {label} voice missing at {text}, using {fallback}",
+	)
+	return fallback
+
+
+def _load_pocket_voice(model, prompt: str, fallback: str, label: str):
+	resolved = _resolve_voice_prompt(prompt, fallback, label)
+	try:
+		state = model.get_state_for_audio_prompt(resolved)
+	except Exception as err:
+		if resolved == fallback:
+			NOTIFIER.send_notification(
+				EnumMcs.MicroservicesNames.STS,
+				1,
+				f"Pocket {label} voice failed ({resolved}): {err}",
+			)
+			return None
+		NOTIFIER.send_notification(
+			EnumMcs.MicroservicesNames.STS,
+			1,
+			f"Pocket {label} voice failed ({resolved}): {err}. Retrying {fallback}",
+		)
+		try:
+			state = model.get_state_for_audio_prompt(fallback)
+		except Exception as fallback_err:
+			NOTIFIER.send_notification(
+				EnumMcs.MicroservicesNames.STS,
+				1,
+				f"Pocket {label} fallback failed ({fallback}): {fallback_err}",
+			)
+			return None
+		resolved = fallback
+	NOTIFIER.send_notification(
+		EnumMcs.MicroservicesNames.STS,
+		0,
+		f"Pocket {label} voice loaded ({resolved})",
+	)
+	return state
+
+
+def _samples_to_wav(samples, sample_rate: int) -> bytes:
 	"""
-	Wraps a streamed Piper PCM chunk in a self-contained WAV container.
+	Wrap a Pocket TTS float waveform in a self-contained WAV.
 
 	The web client decodes each chunk via AudioContext.decodeAudioData, which
 	only accepts self-contained encoded files (WAV/Ogg/...), not raw PCM frames.
+	Pocket TTS streams 24 kHz mono float audio in [-1, 1].
 	"""
-	pcm_bytes = getattr(chunk, "audio_int16_bytes", None)
-	if pcm_bytes is None:
-		pcm_bytes = bytes(chunk)
+	if not isinstance(samples, torch.Tensor):
+		samples = torch.as_tensor(samples)
+	audio = samples.detach().to(device="cpu", dtype=torch.float32).reshape(-1)
+	if audio.numel() == 0:
+		return b""
+	pcm = (audio.clamp(-1.0, 1.0) * 32767.0).round().to(torch.int16).numpy().tobytes()
 	wav_buffer = io.BytesIO()
 	with wave.open(wav_buffer, "wb") as wav_file:
-		wav_file.setnchannels(getattr(chunk, "sample_channels", 1))
-		wav_file.setsampwidth(getattr(chunk, "sample_width", 2))
-		wav_file.setframerate(getattr(chunk, "sample_rate", 22050))
-		wav_file.writeframes(pcm_bytes)
+		wav_file.setnchannels(1)
+		wav_file.setsampwidth(2)
+		wav_file.setframerate(sample_rate)
+		wav_file.writeframes(pcm)
 	return wav_buffer.getvalue()
 
 def synthesize_tts_chunks(models: STSModels, text: str, voice_id: str | None = None):
 	"""
-	Synthesizes TTS chunks from the given text using the specified models.
+	Synthesizes TTS chunks from the given text using Kyutai Pocket TTS.
 
 	Every yielded chunk is a self-contained WAV so the web client can decode it
 	directly with AudioContext.decodeAudioData.
 
-	voice_id selects Sophie (Siwis), Louis (Tom) or Marc (Gilles). An unknown
-	id, or a file that failed to load, falls back to the default voice.
+	voice_id selects Sophie (estelle), Louis (charles) or Marc (jean). An unknown
+	id, or a prompt that failed to load, falls back to Sophie.
 	"""
-	voice = select_voice(models.piper_voices, voice_id, models.piper_voice)
-	if hasattr(voice, "synthesize_stream"):
-		for chunk in voice.synthesize_stream(text):
-			wav_bytes = _pcm_chunk_to_wav(chunk)
-			if wav_bytes:
-				yield wav_bytes
+	cleaned = spell_for_speech(text or "")
+	if not cleaned:
 		return
 
-	if hasattr(voice, "synthesize"):
-		wav_buffer = io.BytesIO()
-		with wave.open(wav_buffer, "wb") as wav_file:
-			try:
-				voice.synthesize(text, wav_file)
-			except TypeError:
-				voice.synthesize(text=text, wav_file=wav_file)
-		wav_bytes = wav_buffer.getvalue()
+	voice = select_voice(models.tts_voices, voice_id, models.tts_voice)
+	model = models.tts_model
+	sample_rate = int(model.sample_rate)
+	kwargs: dict[str, object] = {"copy_state": models.settings.tts_copy_state}
+	if models.settings.tts_frames_after_eos is not None:
+		kwargs["frames_after_eos"] = models.settings.tts_frames_after_eos
+
+	# One generation at a time: Pocket TTS mutates model state and is not thread-safe.
+	with _TTS_LOCK:
+		stream = getattr(model, "generate_audio_stream", None)
+		if stream is not None:
+			for chunk in stream(voice, cleaned, **kwargs):
+				wav_bytes = _samples_to_wav(chunk, sample_rate)
+				if wav_bytes:
+					yield wav_bytes
+			return
+
+		audio = model.generate_audio(voice, cleaned, **kwargs)
+		wav_bytes = _samples_to_wav(audio, sample_rate)
 		if wav_bytes:
 			yield wav_bytes
-		return
-
-	raise RuntimeError("No compatible Piper synthesis method found")

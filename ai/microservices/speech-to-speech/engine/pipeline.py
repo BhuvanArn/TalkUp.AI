@@ -64,7 +64,7 @@ def _should_drop_segment(segment) -> bool:
 
 
 def _persona_binding(interview_id: str | None) -> tuple[str, str]:
-	"""Persona and Piper voice for this turn. Brief wins, then the Nest session."""
+	"""Persona and Pocket TTS voice for this turn. Brief wins, then the Nest session."""
 	from .session_context import fetch_session_context
 
 	if not interview_id:
@@ -79,8 +79,8 @@ def _persona_binding(interview_id: str | None) -> tuple[str, str]:
 	session = fetch_session_context(interview_id)
 	if isinstance(session, dict):
 		raw_id = session.get("personaId")
-		# The persona picks the voice. A stored voiceId can be stale (Marc used
-		# to share Tom, and before that a female model).
+		# The persona picks the voice. A stored voiceId can be stale (Piper ids,
+		# or Marc when he still shared a voice with Louis).
 		if isinstance(raw_id, str) and raw_id.strip():
 			persona_id = resolve_persona_id(raw_id)
 			return persona_id, voice_id_for(persona_id)
