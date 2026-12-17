@@ -38,7 +38,7 @@ def _stub_module(monkeypatch: pytest.MonkeyPatch, name: str, **attributes) -> No
 
 @pytest.fixture
 def pipeline(monkeypatch: pytest.MonkeyPatch):
-	"""engine.pipeline without torch, whisper, piper or pydub."""
+	"""engine.pipeline without torch, whisper, pocket-tts or pydub."""
 	_stub_module(
 		monkeypatch,
 		"engine.models",

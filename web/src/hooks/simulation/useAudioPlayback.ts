@@ -325,7 +325,7 @@ export function useAudioPlayback({
     // Hold the words back while the audio decodes: they appear with the voice.
     const revealId = startReveal(answer.response ?? '', null);
 
-    // Always play Piper audio directly — the 3D avatar handles visuals only.
+    // Always play the recruiter audio directly — the 3D avatar handles visuals only.
     // When this is the closing turn, defer the completion signal until the
     // farewell audio finishes so the workspace doesn't cut it off mid-speech.
     void playAnswer(

@@ -13,13 +13,12 @@ export const PERSONA_IDS = [
 
 export type RecruiterPersonaId = (typeof PERSONA_IDS)[number];
 
-export const VOICE_FEMALE = "fr_FR-siwis-medium";
-export const VOICE_MALE = "fr_FR-tom-medium";
-/**
- * Second French male Piper voice, so Marc does not share Tom with Louis.
- * `fr_FR-upmc-medium` is female and is not used.
- */
-export const VOICE_MARC = "fr_FR-gilles-low";
+/** Built-in Pocket TTS French female voice (Estelle, CC0). */
+export const VOICE_FEMALE = "estelle";
+/** Catalog male voice (Charles, VCTK, CC-BY 4.0). */
+export const VOICE_MALE = "charles";
+/** Catalog male voice (Javert, CC0). Jean (EARS, CC-BY-NC) is not used. */
+export const VOICE_MARC = "javert";
 
 export const DEFAULT_PERSONA_ID: RecruiterPersonaId = "sophie-martin";
 

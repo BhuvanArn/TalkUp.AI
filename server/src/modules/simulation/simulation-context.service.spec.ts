@@ -128,7 +128,7 @@ describe("SimulationContextService", () => {
     it("stores an empty-history payload with a TTL", async () => {
       await service.storeContext("int-1", "user-1", "SYSTEM", {
         personaId: "louis-moreau",
-        voiceId: "fr_FR-tom-medium",
+        voiceId: "charles",
       });
 
       expect(redis.set).toHaveBeenCalledWith(
@@ -144,7 +144,7 @@ describe("SimulationContextService", () => {
         userId: "user-1",
         systemPrompt: "SYSTEM",
         personaId: "louis-moreau",
-        voiceId: "fr_FR-tom-medium",
+        voiceId: "charles",
         history: [],
       });
     });

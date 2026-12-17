@@ -60,7 +60,7 @@ describe("SimulationPromotionService", () => {
       buildSystemPrompt: jest.fn().mockReturnValue("SYSTEM"),
       resolveSessionPersona: jest.fn().mockReturnValue({
         personaId: "sophie-martin",
-        voiceId: "fr_FR-siwis-medium",
+        voiceId: "estelle",
       }),
       storeContext: jest.fn(),
     };
@@ -114,7 +114,7 @@ describe("SimulationPromotionService", () => {
         "SYSTEM",
         {
           personaId: "sophie-martin",
-          voiceId: "fr_FR-siwis-medium",
+          voiceId: "estelle",
         },
       );
       expect(mockHttp.axiosRef.post).toHaveBeenCalledWith(
