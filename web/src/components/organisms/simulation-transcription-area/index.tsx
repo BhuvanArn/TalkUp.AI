@@ -1,4 +1,5 @@
 import { Icon } from '@/components/atoms/icon';
+import { ThinkingDots } from '@/components/atoms/thinking-dots';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,11 +9,14 @@ interface TranscriptionAreaProps {
   transcriptions: TranscriptionProps[];
   /** Name shown on the recruiter's turns. */
   recruiterName?: string;
+  /** The candidate's answer is in and the recruiter's reply is not. */
+  isRecruiterThinking?: boolean;
 }
 
 const SimulationTranscriptionArea = ({
   transcriptions,
   recruiterName,
+  isRecruiterThinking = false,
 }: TranscriptionAreaProps) => {
   const { t } = useTranslation('app');
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -21,7 +25,7 @@ const SimulationTranscriptionArea = ({
     // Follow the conversation; only the panel scrolls.
     const scroller = scrollerRef.current;
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
-  }, [transcriptions.length]);
+  }, [transcriptions.length, isRecruiterThinking]);
 
   if (transcriptions.length === 0) {
     return (
@@ -52,6 +56,19 @@ const SimulationTranscriptionArea = ({
             </p>
           </li>
         ))}
+        {/* The reply takes this place when it arrives. Announced by the room's
+            live region, which also works with this panel closed. */}
+        {isRecruiterThinking ? (
+          <li>
+            <p className="text-label-s text-text-weaker">
+              {recruiterName ?? t('simulations.speakers.ai')}
+            </p>
+            <p className="text-body-m text-text-weaker mt-1 flex items-center gap-2">
+              <ThinkingDots />
+              {t('simulations.transcriptions.thinking')}
+            </p>
+          </li>
+        ) : null}
       </ol>
     </div>
   );

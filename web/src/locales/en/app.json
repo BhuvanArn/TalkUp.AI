@@ -807,7 +807,6 @@
       }
     },
     "speaking": "Speaking…",
-    "thinking": "Thinking…",
     "unavailable": "3D avatar unavailable"
   },
   "roadmap": {
@@ -996,7 +995,8 @@
       "micUnavailable": "The microphone stopped working. Check it, then start again."
     },
     "transcriptions": {
-      "empty": "Transcriptions will appear here once the interview starts."
+      "empty": "Transcriptions will appear here once the interview starts.",
+      "thinking": "Preparing a reply…"
     },
     "backToApplication": "Back to the application",
     "phases": {
@@ -1052,6 +1052,7 @@
       "timeUp": "Time's up, {{name}} is wrapping up",
       "connecting": "Connecting to {{name}}…",
       "selfView": "Your camera",
+      "recruiterThinking": "{{name}} is preparing a reply",
       "panel": "Interview panel",
       "closePanel": "Close the panel",
       "tabs": {

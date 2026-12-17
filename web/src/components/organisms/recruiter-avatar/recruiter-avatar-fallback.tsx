@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 
 interface RecruiterAvatarFallbackProps {
   isAiSpeaking: boolean;
-  isAwaitingAiResponse: boolean;
   recruiterName?: string;
   recruiterRole?: string;
   portraitUrl?: string;
@@ -21,7 +20,6 @@ interface RecruiterAvatarFallbackProps {
  */
 export function RecruiterAvatarFallback({
   isAiSpeaking,
-  isAwaitingAiResponse,
   recruiterName = RECRUITER_DISPLAY_NAME,
   recruiterRole,
   portraitUrl = '/recruiters/sophie-martin.jpg',
@@ -46,13 +44,7 @@ export function RecruiterAvatarFallback({
         <p className="text-xs text-on-media/80">{role}</p>
       </div>
 
-      {isAiSpeaking ? (
-        <StatusBadge label={t('recruiter.speaking')} variant="speaking" />
-      ) : null}
-
-      {isAwaitingAiResponse && !isAiSpeaking ? (
-        <StatusBadge label={t('recruiter.thinking')} variant="thinking" />
-      ) : null}
+      {isAiSpeaking ? <SpeakingBadge label={t('recruiter.speaking')} /> : null}
 
       {fallbackReason ? (
         <p className="absolute top-3 right-3 max-w-[12rem] rounded bg-surface/90 px-2 py-1 text-[10px] text-text-weak">
@@ -63,41 +55,13 @@ export function RecruiterAvatarFallback({
   );
 }
 
-function StatusBadge({
-  label,
-  variant,
-}: {
-  label: string;
-  variant: 'speaking' | 'thinking';
-}) {
+function SpeakingBadge({ label }: { label: string }) {
   return (
-    <div
-      className={cn(
-        'absolute top-3 left-3 flex items-center gap-2 rounded px-3 py-1 text-sm font-semibold',
-        variant === 'speaking'
-          ? 'bg-surface/70 text-text'
-          : 'bg-surface/60 text-text-weak',
-      )}
-    >
+    <div className="absolute top-3 left-3 flex items-center gap-2 rounded px-3 py-1 text-sm font-semibold bg-surface/70 text-text">
       <span className="flex gap-0.5" aria-hidden="true">
-        <span
-          className={cn(
-            'h-3 w-1 animate-pulse rounded-full',
-            variant === 'speaking' ? 'bg-accent' : 'bg-idle',
-          )}
-        />
-        <span
-          className={cn(
-            'h-3 w-1 animate-pulse rounded-full [animation-delay:150ms]',
-            variant === 'speaking' ? 'bg-accent' : 'bg-idle',
-          )}
-        />
-        <span
-          className={cn(
-            'h-3 w-1 animate-pulse rounded-full [animation-delay:300ms]',
-            variant === 'speaking' ? 'bg-accent' : 'bg-idle',
-          )}
-        />
+        <span className="h-3 w-1 animate-pulse rounded-full bg-accent" />
+        <span className="h-3 w-1 animate-pulse rounded-full bg-accent [animation-delay:150ms]" />
+        <span className="h-3 w-1 animate-pulse rounded-full bg-accent [animation-delay:300ms]" />
       </span>
       {label}
     </div>

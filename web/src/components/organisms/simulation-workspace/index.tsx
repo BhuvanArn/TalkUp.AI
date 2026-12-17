@@ -281,6 +281,7 @@ export function SimulationWorkspace({
     isAiSpeaking,
     transcript,
     candidateTurn,
+    isRecruiterThinking,
     speechTurn,
     simulationComplete,
     phase: reportedPhase,
@@ -529,6 +530,7 @@ export function SimulationWorkspace({
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
+        isRecruiterThinking={isRecruiterThinking && isCallActive}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}
@@ -561,6 +563,7 @@ export function SimulationWorkspace({
             <SimulationTranscriptionArea
               transcriptions={transcriptions}
               recruiterName={persona.name}
+              isRecruiterThinking={isRecruiterThinking && isCallActive}
             />
           ),
           notes: (
