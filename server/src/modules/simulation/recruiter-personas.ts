@@ -13,12 +13,12 @@ export const PERSONA_IDS = [
 
 export type RecruiterPersonaId = (typeof PERSONA_IDS)[number];
 
-/** Built-in Pocket TTS French female voice (Estelle). */
+/** Built-in Pocket TTS French female voice (Estelle, CC0). */
 export const VOICE_FEMALE = "estelle";
-/** Catalog male voice (Charles). Distinct from Jean. */
+/** Catalog male voice (Charles, VCTK, CC-BY 4.0). */
 export const VOICE_MALE = "charles";
-/** Catalog male voice (Jean), previously Louis. Marius glitched. */
-export const VOICE_MARC = "jean";
+/** Catalog male voice (Javert, CC0). Jean (EARS, CC-BY-NC) is not used. */
+export const VOICE_MARC = "javert";
 
 export const DEFAULT_PERSONA_ID: RecruiterPersonaId = "sophie-martin";
 

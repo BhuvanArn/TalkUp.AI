@@ -24,6 +24,7 @@ ENV HF_HOME=/app/models/huggingface \
     TOKENIZERS_PARALLELISM=false \
     WHISPER_MODEL_PATH=/app/models/whisper/faster-whisper-large-v3
 
+# Bakes estelle (CC0), charles (VCTK, CC-BY 4.0) and javert (CC0). See NOTICE.
 COPY scripts/export_pocket_voices.py /tmp/export_pocket_voices.py
 RUN python3 /tmp/export_pocket_voices.py
 

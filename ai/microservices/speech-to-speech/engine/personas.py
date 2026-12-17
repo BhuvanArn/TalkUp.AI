@@ -15,11 +15,12 @@ import re
 import unicodedata
 
 # Pocket TTS catalog voices. No voice-cloning weights: that model is gated.
-# Sophie is the built-in French female voice. Charles and Jean are two distinct
-# male catalog voices (enhanced recordings). Marius glitched and is not used.
+# Sophie: estelle, a Kyutai recording (CC0). Louis: charles, VCTK (CC-BY 4.0,
+# see NOTICE). Marc: javert, a Kyutai CC0 catalog voice. Jean (EARS, CC-BY-NC)
+# is not used. Marius glitched.
 VOICE_FEMALE = "estelle"
 VOICE_MALE = "charles"
-VOICE_MARC = "jean"
+VOICE_MARC = "javert"
 # Sessions started on Piper. upmc was a female voice briefly used for Marc.
 VOICE_UPMC_FEMALE = "fr_FR-upmc-medium"
 _LEGACY_PIPER_VOICES = {
@@ -30,11 +31,13 @@ _LEGACY_PIPER_VOICES = {
 	"erick": VOICE_MALE,
 	"l-roy": VOICE_MARC,
 	"marius": VOICE_MARC,
+	# Catalog id from before javert. Non-commercial; keep the recruiter mapping.
+	"jean": VOICE_MARC,
 }
 # Catalog names. Keep these aligned with scripts/export_pocket_voices.py.
 VOICE_PROMPT_SOPHIE = "estelle"
 VOICE_PROMPT_LOUIS = "charles"
-VOICE_PROMPT_MARC = "jean"
+VOICE_PROMPT_MARC = "javert"
 DEFAULT_PERSONA_ID = "sophie-martin"
 
 _INTERVIEW_CONDUCT = (

@@ -4,9 +4,10 @@
 ## Bake the three recruiter voice states for the French Pocket TTS model.
 ##
 ## Keep the prompts aligned with engine/personas.py VOICE_PROMPT_*.
-## Sophie: built-in French female voice (estelle).
-## Louis: catalog male voice charles.
-## Marc: catalog male voice jean (Louis's previous voice). Marius glitched.
+## Sophie: built-in French female voice (estelle, CC0).
+## Louis: catalog male voice charles (VCTK, CC-BY 4.0, see NOTICE).
+## Marc: catalog male voice javert (CC0). Jean (EARS, CC-BY-NC) is not used.
+## Marius glitched.
 ## Audio prompts need the gated voice-cloning weights, so the build stays
 ## on the public catalog.
 ##
@@ -19,7 +20,7 @@ OUT = Path("/app/models/pocket")
 VOICES = {
 	"sophie.safetensors": "estelle",
 	"louis.safetensors": "charles",
-	"marc.safetensors": "jean",
+	"marc.safetensors": "javert",
 }
 
 

@@ -67,6 +67,10 @@ class TestVoices:
 		assert select_voice(voices, "fr_FR-siwis-medium", female) is female
 		assert select_voice(voices, "fr_FR-tom-medium", female) is louis
 		assert select_voice(voices, "fr_FR-gilles-low", female) is marc
+		assert select_voice(voices, "marius", female) is marc
+		assert select_voice(voices, "l-roy", female) is marc
+		assert select_voice(voices, "jean", female) is marc
+		assert VOICE_MARC == "javert"
 		assert louis is not marc
 		assert select_voice(voices, "unknown", female) is female
 
