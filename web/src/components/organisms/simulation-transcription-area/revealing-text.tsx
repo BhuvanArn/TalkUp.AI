@@ -12,7 +12,7 @@ interface RevealingTextProps {
  */
 const RevealingText = ({ reveal }: RevealingTextProps) => (
   <>
-    <span className="sr-only">{reveal.text}</span>
+    <span className="sr-only select-none">{reveal.text}</span>
     <span aria-hidden="true" data-testid="revealing-text">
       {reveal.words.map((word, index) => (
         <Fragment key={index}>

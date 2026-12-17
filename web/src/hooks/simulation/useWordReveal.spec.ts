@@ -116,6 +116,17 @@ describe('useWordReveal', () => {
     expect(result.current).toBeNull();
   });
 
+  it('keeps the full text when the audio starts after the timeout', () => {
+    vi.useFakeTimers();
+    const { result, rerender } = renderHook(
+      ({ reveal }) => useWordReveal(reveal, getAudioTime),
+      { initialProps: { reveal: started({ startTime: null, duration: 0 }) } },
+    );
+    act(() => vi.advanceTimersByTime(REVEAL_START_TIMEOUT_MS));
+    rerender({ reveal: started() });
+    expect(result.current).toBeNull();
+  });
+
   it('restarts from the first word on the next turn', () => {
     clock = 11.2;
     const { result, rerender } = renderHook(
@@ -134,7 +145,7 @@ describe('useWordReveal', () => {
     });
   });
 
-  it('stops following a closed audio clock', () => {
+  it('stops when there is no audio clock any more', () => {
     const { result } = renderHook(() => useWordReveal(started(), getAudioTime));
     clock = null;
     flushFrame();

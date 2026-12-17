@@ -77,7 +77,8 @@ export function useWordReveal(
   }, [id, text, startTime, duration, reducedMotion, getAudioTime]);
 
   if (!reveal || reducedMotion || words.length === 0) return null;
-  if (reveal.startTime === null && timedOutId === reveal.id) return null;
+  // Gave up waiting for this turn's audio: it stays in full even if it starts.
+  if (timedOutId === reveal.id) return null;
   if (reveal.startTime !== null && reveal.duration <= 0) return null;
 
   return {

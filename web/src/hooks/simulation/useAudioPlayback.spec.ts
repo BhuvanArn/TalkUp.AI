@@ -422,6 +422,68 @@ describe('useAudioPlayback word reveal', () => {
     await waitFor(() => expect(result.current.speechReveal).toBeNull());
   });
 
+  it('shows the full text when the audio context stops', async () => {
+    const { result } = await play();
+    await waitFor(() => expect(result.current.speechReveal).not.toBeNull());
+    ctx.state = 'suspended';
+    act(() =>
+      (ctx as unknown as { onstatechange: () => void }).onstatechange(),
+    );
+    expect(result.current.speechReveal).toBeNull();
+  });
+
+  it('keeps the turn id from decoding to playback', async () => {
+    let decoded: (buffer: { duration: number }) => void = () => {};
+    ctx.decodeAudioData = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          decoded = resolve;
+        }),
+    );
+    const { result, rerender } = renderHook(
+      ({ message }) => useAudioPlayback({ message }),
+      { initialProps: { message: null as unknown } },
+    );
+    await act(async () => {
+      rerender({ message: buildPacket(['QUFB']) as unknown });
+    });
+    const pending = result.current.speechReveal;
+    expect(pending).toMatchObject({ startTime: null });
+
+    await act(async () => decoded({ duration: 1 }));
+    expect(result.current.speechReveal).toMatchObject({
+      id: pending?.id,
+      startTime: 2,
+      duration: 1,
+    });
+  });
+
+  it('does not clear the next turn when the previous voice ends', async () => {
+    const { result, rerender } = await play();
+    await waitFor(() => expect(result.current.speechReveal).not.toBeNull());
+    const endOfFirst = sources[sources.length - 1];
+
+    ctx.decodeAudioData = vi.fn(() => new Promise(() => {}));
+    await act(async () => {
+      rerender({
+        message: {
+          type: 'sts_result',
+          data: JSON.stringify({
+            type: 'sts_result',
+            response: 'et ensuite ?',
+            audio_chunks: ['QUFB'],
+          }),
+        } as unknown,
+      });
+    });
+    await act(async () => endOfFirst.onended?.());
+
+    expect(result.current.speechReveal).toMatchObject({
+      text: 'et ensuite ?',
+      startTime: null,
+    });
+  });
+
   it('has no audio clock before any playback', () => {
     const { result } = renderHook(() => useAudioPlayback({ message: null }));
     expect(result.current.getAudioTime()).toBeNull();
