@@ -10,8 +10,10 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import concurrent.futures
 import json
 import traceback
+from collections.abc import Callable
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from websockets.exceptions import ConnectionClosed
@@ -39,6 +41,34 @@ MIN_AUDIO_BYTES = 2048
 async def _ws_send_json(websocket: WebSocket, send_lock: asyncio.Lock, payload: dict) -> None:
 	async with send_lock:
 		await websocket.send_text(json.dumps(payload))
+
+
+def _early_transcription_sender(
+	websocket: WebSocket,
+	send_lock: asyncio.Lock,
+	request_id: int | None,
+) -> tuple[Callable[[str], None], list[concurrent.futures.Future]]:
+	"""Callback that sends the candidate's text before the reply is ready.
+
+	The pipeline calls it from its worker thread, so the send is scheduled on
+	the event loop. The returned futures are awaited before the turn's final
+	message, which keeps the transcription first.
+	"""
+	loop = asyncio.get_running_loop()
+	sends: list[concurrent.futures.Future] = []
+
+	def on_transcription(text: str) -> None:
+		payload: dict = {"type": "transcription", "text": text}
+		if request_id is not None:
+			payload["request_id"] = request_id
+		sends.append(
+			asyncio.run_coroutine_threadsafe(
+				_ws_send_json(websocket, send_lock, payload),
+				loop,
+			),
+		)
+
+	return on_transcription, sends
 
 
 async def _send_silent_result(
@@ -185,7 +215,22 @@ async def _process_stream_and_reply(
 				)
 			return
 
-		result = await queue_service.submit(audio_bytes, interview_id=interview_id)
+		on_transcription, transcription_sends = _early_transcription_sender(
+			websocket, send_lock, request_id,
+		)
+		try:
+			result = await queue_service.submit(
+				audio_bytes,
+				interview_id=interview_id,
+				on_transcription=on_transcription,
+			)
+		finally:
+			# The transcription goes out before the reply, the silent result or
+			# the warning. A failed send surfaces again on the next one.
+			await asyncio.gather(
+				*(asyncio.wrap_future(sent) for sent in transcription_sends),
+				return_exceptions=True,
+			)
 		if result.ignored:
 			await _send_silent_result(websocket, send_lock, request_id)
 			# An answer cut off by the end still counts in the verbal analysis.
