@@ -225,8 +225,10 @@ async def _process_stream_and_reply(
 				on_transcription=on_transcription,
 			)
 		finally:
-			# The transcription goes out before the reply, the silent result or
-			# the warning. A failed send surfaces again on the next one.
+			# Safeguard: the scheduled send already holds its place on the
+			# send_lock queue, but waiting for it makes the transcription
+			# certainly go out before the reply, the silent result or the
+			# warning. A failed send surfaces again on the next one.
 			await asyncio.gather(
 				*(asyncio.wrap_future(sent) for sent in transcription_sends),
 				return_exceptions=True,
@@ -312,15 +314,16 @@ async def _process_stream_and_reply(
 	except Exception as tts_err:
 		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 2, f"STS response error: {tts_err}")
 		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 2, traceback.format_exc().strip())
+		warning: dict = {
+			"type": "warning",
+			"text": "Erreur temporaire de synthese vocale. Reessayez.",
+		}
+		# The core waits for a message with this request_id: without it, the
+		# turn (and the web's "preparing a reply") would last until its timeout.
+		if request_id is not None:
+			warning["request_id"] = request_id
 		try:
-			await _ws_send_json(
-				websocket,
-				send_lock,
-				{
-					"type": "warning",
-					"text": "Erreur temporaire de synthese vocale. Reessayez.",
-				},
-			)
+			await _ws_send_json(websocket, send_lock, warning)
 		except (WebSocketDisconnect, ConnectionClosed):
 			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, "Client disconnected while sending STS warning")
 

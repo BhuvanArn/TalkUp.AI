@@ -654,3 +654,5 @@ def test_transcription_is_sent_before_the_warning_of_a_failed_reply(
 	)
 
 	assert [message["type"] for message in sent] == ["transcription", "warning"]
+	# The core matches it to the turn, which ends the wait on the web.
+	assert sent[1]["request_id"] == 7
