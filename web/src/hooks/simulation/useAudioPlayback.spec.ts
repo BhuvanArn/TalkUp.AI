@@ -212,6 +212,121 @@ describe('useAudioPlayback', () => {
     expect(result.current.transcript).toEqual({
       transcription: 'hi',
       response: 'hello there',
+      transcriptionShownEarly: false,
+    });
+  });
+
+  describe('early transcription', () => {
+    const early = (text: string) => ({
+      type: 'transcription',
+      key: 'k',
+      stream_id: 's',
+      format: 'text',
+      timestamp: 1,
+      data: JSON.stringify({ type: 'transcription', request_id: 7, text }),
+    });
+
+    const renderPlayback = () =>
+      renderHook(({ message }) => useAudioPlayback({ message }), {
+        initialProps: { message: null as unknown },
+      });
+
+    it('shows the candidate text and waits for the recruiter', () => {
+      const { result, rerender } = renderPlayback();
+
+      rerender({ message: early('hi') });
+
+      expect(result.current.candidateTurn).toEqual({ id: 1, text: 'hi' });
+      expect(result.current.isRecruiterThinking).toBe(true);
+      expect(result.current.transcript).toBeNull();
+    });
+
+    it('marks the reply transcription as already shown', () => {
+      const { result, rerender } = renderPlayback();
+
+      rerender({ message: early('hi') });
+      rerender({ message: buildPacket([]) });
+
+      expect(result.current.isRecruiterThinking).toBe(false);
+      expect(result.current.transcript).toEqual({
+        transcription: 'hi',
+        response: 'hello there',
+        transcriptionShownEarly: true,
+      });
+    });
+
+    it('keeps a different reply transcription to show', () => {
+      const { result, rerender } = renderPlayback();
+
+      rerender({ message: early('something else') });
+      rerender({ message: buildPacket([]) });
+
+      expect(result.current.transcript?.transcriptionShownEarly).toBe(false);
+    });
+
+    it('gives the same turn said twice a new transcript', () => {
+      const { result, rerender } = renderPlayback();
+
+      rerender({ message: buildPacket([]) });
+      const first = result.current.transcript;
+      rerender({ message: early('hi') });
+      rerender({ message: buildPacket([]) });
+
+      expect(result.current.transcript).not.toBe(first);
+      expect(result.current.transcript?.transcriptionShownEarly).toBe(true);
+      expect(result.current.candidateTurn?.id).toBe(1);
+    });
+
+    it.each([
+      ['an error', { type: 'error', data: '{"type":"warning"}' }],
+      [
+        'a silent reply',
+        {
+          type: 'sts_result',
+          data: JSON.stringify({
+            type: 'sts_result',
+            transcription: '',
+            response: '',
+            audio_chunks: [],
+          }),
+        },
+      ],
+    ])('stops waiting on %s', (_name, packet) => {
+      const { result, rerender } = renderPlayback();
+
+      rerender({ message: early('hi') });
+      rerender({ message: packet });
+
+      expect(result.current.isRecruiterThinking).toBe(false);
+      expect(result.current.transcript).toBeNull();
+    });
+
+    it.each([
+      ['empty text', early('  ')],
+      ['malformed data', { type: 'transcription', data: 'not-json' }],
+    ])('ignores a transcription with %s', (_name, packet) => {
+      const { result, rerender } = renderPlayback();
+
+      rerender({ message: packet });
+
+      expect(result.current.candidateTurn).toBeNull();
+      expect(result.current.isRecruiterThinking).toBe(false);
+      expect(result.current.error).toBeNull();
+    });
+
+    it('forgets the wait when the interview changes', () => {
+      const { result, rerender } = renderHook(
+        ({ message, interviewID }) =>
+          useAudioPlayback({ message, interviewID }),
+        { initialProps: { message: null as unknown, interviewID: 'a' } },
+      );
+
+      const message = early('hi');
+      rerender({ message, interviewID: 'a' });
+      rerender({ message, interviewID: 'b' });
+
+      expect(result.current.isRecruiterThinking).toBe(false);
+      expect(result.current.candidateTurn).toBeNull();
     });
   });
 
