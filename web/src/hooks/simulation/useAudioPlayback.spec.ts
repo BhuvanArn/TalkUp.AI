@@ -314,6 +314,19 @@ describe('useAudioPlayback', () => {
       expect(result.current.error).toBeNull();
     });
 
+    it('forgets the wait when the socket drops', () => {
+      const { result, rerender } = renderHook(
+        ({ message, connected }) => useAudioPlayback({ message, connected }),
+        { initialProps: { message: null as unknown, connected: true } },
+      );
+
+      const message = early('hi');
+      rerender({ message, connected: true });
+      rerender({ message, connected: false });
+
+      expect(result.current.isRecruiterThinking).toBe(false);
+    });
+
     it('forgets the wait when the interview changes', () => {
       const { result, rerender } = renderHook(
         ({ message, interviewID }) =>

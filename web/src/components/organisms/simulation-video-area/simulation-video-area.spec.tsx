@@ -96,6 +96,18 @@ describe('SimulationVideoArea', () => {
       );
     });
 
+    it('leaves the corner to a reply still playing', () => {
+      render(
+        <SimulationVideoArea
+          isAiSpeaking
+          isRecruiterThinking
+          recruiterName="Sophie Martin"
+        />,
+      );
+
+      expect(screen.queryByText('Preparing a reply…')).not.toBeInTheDocument();
+    });
+
     it('shows and announces nothing once the reply is in', () => {
       render(<SimulationVideoArea recruiterName="Sophie Martin" />);
 

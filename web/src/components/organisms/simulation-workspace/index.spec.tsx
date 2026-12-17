@@ -176,6 +176,24 @@ describe('SimulationWorkspace', () => {
     expect(screen.getAllByText('What was the hardest part?')).toHaveLength(1);
   });
 
+  it('counts an answer shown early once', () => {
+    transcriptHolder.complete = false;
+    playbackHolder.transcript = null;
+    playbackHolder.candidateTurn = { id: 1, text: 'I led the migration.' };
+    const { rerender } = render(workspace());
+    playbackHolder.transcript = {
+      ...transcript,
+      transcriptionShownEarly: true,
+    };
+    rerender(workspace());
+
+    const saved = JSON.parse(
+      localStorage.getItem('talkup.simulation.call') ?? '{}',
+    ) as { answers?: number };
+    expect(saved.answers).toBe(1);
+    transcriptHolder.complete = true;
+  });
+
   it('does not replay the last turn or the toasts on a language switch', async () => {
     renderWorkspace();
 

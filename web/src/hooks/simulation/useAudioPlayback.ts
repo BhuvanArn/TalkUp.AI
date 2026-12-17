@@ -45,6 +45,8 @@ export interface UseAudioPlaybackProps {
   playbackMode?: AudioPlaybackMode;
   /** Silences the recruiter's voice without stopping it. */
   muted?: boolean;
+  /** False while the socket is down: a reply in progress is lost with it. */
+  connected?: boolean;
 }
 
 export interface UseAudioPlaybackReturn {
@@ -108,6 +110,7 @@ export function useAudioPlayback({
   interviewID = null,
   playbackMode = 'direct',
   muted = false,
+  connected = true,
 }: UseAudioPlaybackProps): UseAudioPlaybackReturn {
   const [isAiSpeaking, setIsAiSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -266,6 +269,13 @@ export function useAudioPlayback({
     lastHandledRef.current = null;
     earlyTranscriptionRef.current = null;
   }, [interviewID]);
+
+  // The core drops the reply of a closed socket: nothing will end this wait.
+  useEffect(() => {
+    if (connected) return;
+    setIsRecruiterThinking(false);
+    earlyTranscriptionRef.current = null;
+  }, [connected]);
 
   useEffect(() => {
     if (!message || message === lastHandledRef.current) return;

@@ -121,8 +121,10 @@ const SimulationVideoArea = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStreaming]);
 
-  // The open transcript already shows the wait where the reply will be.
-  const showThinkingBadge = isRecruiterThinking && openTab !== 'transcript';
+  // The open transcript already shows the wait where the reply will be, and
+  // a reply still playing (the candidate spoke again) keeps the corner.
+  const showThinkingBadge =
+    isRecruiterThinking && !isAiSpeaking && openTab !== 'transcript';
 
   return (
     <>

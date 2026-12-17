@@ -289,6 +289,7 @@ export function SimulationWorkspace({
     message: lastJsonMessage,
     interviewID,
     muted: !isSpeakerOn,
+    connected: readyState === ReadyState.OPEN,
   });
 
   // A wait left over from a call that ended is not shown.
