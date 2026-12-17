@@ -86,3 +86,28 @@ def test_plural_s_drops_before_mille() -> None:
 def test_very_long_digit_string_does_not_raise() -> None:
 	spoken = spell_for_speech("9" * 5000)
 	assert spoken == " ".join(["neuf"] * 5000)
+
+
+def test_identifiers_keep_their_digits() -> None:
+	for token in ("ES6", "K8s", "CO2", "v2.0"):
+		assert spell_for_speech(token) == token
+	assert spell_for_speech("version v2.0 du poste ES6") == "version v2.0 du poste ES6"
+
+
+def test_durations_and_hour_agreement() -> None:
+	assert spell_for_speech("les 35h") == "les trente-cinq heures"
+	assert spell_for_speech("24h/24") == "vingt-quatre heures sur vingt-quatre"
+	assert "vingt-quatreh" not in spell_for_speech("24h/24")
+	assert spell_for_speech("1h") == "une heure"
+	assert spell_for_speech("1h30") == "une heure trente"
+	assert spell_for_speech("21h") == "vingt et une heures"
+	assert spell_for_speech("21h30") == "vingt et une heures trente"
+	assert spell_for_speech("15h") == "quinze heures"
+
+
+def test_millions_of_euros_and_dot_thousands() -> None:
+	assert spell_for_speech("1 000 000 €") == "un million d'euros"
+	assert spell_for_speech("2 000 000 €") == "deux millions d'euros"
+	assert spell_for_speech("10.000") == "dix mille"
+	assert spell_for_speech("2.5") == "deux virgule cinq"
+	assert "virgule" not in spell_for_speech("10.000")
