@@ -55,13 +55,14 @@ export function RecruiterAvatarFallback({
   );
 }
 
+// Same chip as "Preparing a reply…" on the video: the corner keeps one look.
 function SpeakingBadge({ label }: { label: string }) {
   return (
-    <div className="absolute top-3 left-3 flex items-center gap-2 rounded px-3 py-1 text-sm font-semibold bg-surface/70 text-text">
+    <div className="bg-stage text-on-media text-body-s rounded-button absolute top-4 left-4 flex items-center gap-2 px-2 py-1">
       <span className="flex gap-0.5" aria-hidden="true">
-        <span className="h-3 w-1 animate-pulse rounded-full bg-accent" />
-        <span className="h-3 w-1 animate-pulse rounded-full bg-accent [animation-delay:150ms]" />
-        <span className="h-3 w-1 animate-pulse rounded-full bg-accent [animation-delay:300ms]" />
+        <span className="h-3 w-1 rounded-full bg-accent motion-safe:animate-pulse" />
+        <span className="h-3 w-1 rounded-full bg-accent motion-safe:animate-pulse [animation-delay:150ms]" />
+        <span className="h-3 w-1 rounded-full bg-accent motion-safe:animate-pulse [animation-delay:300ms]" />
       </span>
       {label}
     </div>
