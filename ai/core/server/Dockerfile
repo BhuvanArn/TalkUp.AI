@@ -1,11 +1,18 @@
 FROM debian:bullseye-slim AS builder
 
-# Reduce apt failures on slow/unstable networks (mirrors, large metapackages).
+# Bullseye left LTS on 2026-08-31. deb.debian.org still indexes
+# bullseye-security, but the pool files 404. archive.debian.org keeps them.
+# The archived Release file is past Valid-Until, so that check is disabled.
 RUN printf '%s\n' \
     'Acquire::Retries "5";' \
     'Acquire::http::Timeout "120";' \
     'Acquire::https::Timeout "120";' \
-    > /etc/apt/apt.conf.d/80-retries
+    'Acquire::Check-Valid-Until "false";' \
+    > /etc/apt/apt.conf.d/80-retries \
+ && sed -i \
+    -e 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' \
+    -e 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+    /etc/apt/sources.list
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     g++ \
@@ -36,7 +43,12 @@ RUN printf '%s\n' \
     'Acquire::Retries "5";' \
     'Acquire::http::Timeout "120";' \
     'Acquire::https::Timeout "120";' \
-    > /etc/apt/apt.conf.d/80-retries
+    'Acquire::Check-Valid-Until "false";' \
+    > /etc/apt/apt.conf.d/80-retries \
+ && sed -i \
+    -e 's|http://deb.debian.org/debian|http://archive.debian.org/debian|g' \
+    -e 's|http://security.debian.org/debian-security|http://archive.debian.org/debian-security|g' \
+    /etc/apt/sources.list
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libcurl4 \
