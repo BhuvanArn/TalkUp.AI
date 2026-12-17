@@ -53,6 +53,7 @@ set(SOURCES
     src/network/WebsocketManager.cpp
     src/network/MicroservicesManager.cpp
     src/network/WsClientSession.cpp
+    src/network/WsTimedRead.cpp
     main.cpp
 )
 
@@ -64,6 +65,7 @@ set(SOURCES_TESTS
     src/network/WebsocketManager.cpp
     src/network/MicroservicesManager.cpp
     src/network/WsClientSession.cpp
+    src/network/WsTimedRead.cpp
 )
 
 include_directories(${CMAKE_SOURCE_DIR}/inc)

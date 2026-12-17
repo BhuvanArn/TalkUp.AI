@@ -8,7 +8,6 @@
 #include "MicroservicesManager.hpp"
 
 #include "WsClientSession.hpp"
-#include "WsTimedRead.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -171,6 +170,7 @@ bool talkup_network::MicroservicesManager::connect_to_service(
     auto& conn = __ws_connections[service_name];
     conn.io_context = std::make_shared<boost::asio::io_context>();
     conn.ws = std::make_shared<boost::beast::websocket::stream<boost::beast::tcp_stream>>(*conn.io_context);
+    conn.pending_read = std::make_shared<PendingWsRead>();
 
     boost::asio::ip::tcp::resolver resolver{*conn.io_context};
     auto const results = resolver.resolve(service_info.at("Ip"), service_info.at("Port"));
@@ -316,6 +316,7 @@ bool talkup_network::MicroservicesManager::reconnect_service_connection(
             if (conn.io_thread.joinable())
                 conn.io_thread.join();
             conn.ws.reset();
+            conn.pending_read.reset();
             conn.io_context.reset();
             conn.is_connected = false;
         }
@@ -327,12 +328,13 @@ bool talkup_network::MicroservicesManager::reconnect_service_connection(
 }
 
 static bool read_sts_json_message(
-    const std::shared_ptr<talkup_network::MicroserviceWs> &ws,
+    talkup_network::MicroserviceWs &ws,
+    const std::shared_ptr<talkup_network::PendingWsRead> &pending_read,
     nlohmann::json &out,
     int timeout_ms)
 {
     std::string msg;
-    if (!talkup_network::read_ws_message_for(ws, msg, timeout_ms))
+    if (!talkup_network::read_ws_message_for(ws, pending_read, msg, timeout_ms))
         return false;
     try {
         out = nlohmann::json::parse(msg);
@@ -350,6 +352,7 @@ bool talkup_network::MicroservicesManager::ping_service(
     std::transform(service_id.begin(), service_id.end(), service_id.begin(), ::toupper);
     std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
     std::mutex *io_mutex = nullptr;
+    std::shared_ptr<PendingWsRead> pending_read;
     {
         std::lock_guard<std::mutex> lock(__ws_mutex);
         auto it = __ws_connections.find(service_name);
@@ -365,6 +368,7 @@ bool talkup_network::MicroservicesManager::ping_service(
         }
         ws = it->second.ws;
         io_mutex = &it->second.io_mutex;
+        pending_read = it->second.pending_read;
     }
 
     if (io_mutex == nullptr) {
@@ -397,7 +401,7 @@ bool talkup_network::MicroservicesManager::ping_service(
                     break;
 
                 nlohmann::json msg_json;
-                if (!read_sts_json_message(ws, msg_json, remaining_ms))
+                if (!read_sts_json_message(*ws, pending_read, msg_json, remaining_ms))
                     continue;
 
                 const std::string msg_type = msg_json.value("type", "");
@@ -422,7 +426,7 @@ bool talkup_network::MicroservicesManager::ping_service(
         }
 
         std::string pong_msg;
-        if (!talkup_network::read_ws_message_for(ws, pong_msg, timeout_ms)) {
+        if (!talkup_network::read_ws_message_for(*ws, pending_read, pong_msg, timeout_ms)) {
             std::cerr << "[MicroservicesManager] Ping timeout for service " << service_name << std::endl;
             return false;
         }
@@ -629,6 +633,7 @@ void talkup_network::MicroservicesManager::process_simulation_context_job(
     try {
         std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
         std::mutex *io_mutex = nullptr;
+        std::shared_ptr<PendingWsRead> pending_read;
 
         {
             std::lock_guard<std::mutex> lock(__ws_mutex);
@@ -648,6 +653,7 @@ void talkup_network::MicroservicesManager::process_simulation_context_job(
             }
             ws = it->second.ws;
             io_mutex = &it->second.io_mutex;
+            pending_read = it->second.pending_read;
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
@@ -674,7 +680,7 @@ void talkup_network::MicroservicesManager::process_simulation_context_job(
                 break;
 
             nlohmann::json msg_json;
-            if (!read_sts_json_message(ws, msg_json, std::min(remaining_ms, 5000)))
+            if (!read_sts_json_message(*ws, pending_read, msg_json, std::min(remaining_ms, 5000)))
                 continue;
 
             const std::string msg_type = msg_json.value("type", "");
@@ -726,6 +732,7 @@ void talkup_network::MicroservicesManager::process_sts_job(
         nlohmann::json chunk_val = get_chunks_val_from_data(data);
         std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
         std::mutex *io_mutex = nullptr;
+        std::shared_ptr<PendingWsRead> pending_read;
 
         {
             std::lock_guard<std::mutex> lock(__ws_mutex);
@@ -737,6 +744,7 @@ void talkup_network::MicroservicesManager::process_sts_job(
             } else {
                 ws = it->second.ws;
                 io_mutex = &it->second.io_mutex;
+                pending_read = it->second.pending_read;
             }
         }
 
@@ -756,6 +764,7 @@ void talkup_network::MicroservicesManager::process_sts_job(
             }
             ws = it->second.ws;
             io_mutex = &it->second.io_mutex;
+            pending_read = it->second.pending_read;
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
@@ -780,7 +789,7 @@ void talkup_network::MicroservicesManager::process_sts_job(
                 break;
 
             nlohmann::json msg_json;
-            if (!read_sts_json_message(ws, msg_json, std::min(remaining_ms, 30000)))
+            if (!read_sts_json_message(*ws, pending_read, msg_json, std::min(remaining_ms, 30000)))
                 continue;
 
             const std::string msg_type = msg_json.value("type", "");
@@ -826,7 +835,7 @@ void talkup_network::MicroservicesManager::process_sts_job(
 
                     nlohmann::json followup_json;
                     if (!read_sts_json_message(
-                            ws, followup_json, std::min(va_remaining_ms, 1000)))
+                            *ws, pending_read, followup_json, std::min(va_remaining_ms, 1000)))
                         continue;
 
                     const std::string followup_type = followup_json.value("type", "");
@@ -888,6 +897,7 @@ void talkup_network::MicroservicesManager::process_session_start_job(
     try {
         std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
         std::mutex *io_mutex = nullptr;
+        std::shared_ptr<PendingWsRead> pending_read;
 
         {
             std::lock_guard<std::mutex> lock(__ws_mutex);
@@ -899,6 +909,7 @@ void talkup_network::MicroservicesManager::process_session_start_job(
             } else {
                 ws = it->second.ws;
                 io_mutex = &it->second.io_mutex;
+                pending_read = it->second.pending_read;
             }
         }
 
@@ -917,6 +928,7 @@ void talkup_network::MicroservicesManager::process_session_start_job(
             }
             ws = it->second.ws;
             io_mutex = &it->second.io_mutex;
+            pending_read = it->second.pending_read;
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
@@ -951,7 +963,7 @@ void talkup_network::MicroservicesManager::process_session_start_job(
                 break;
 
             nlohmann::json msg_json;
-            if (!read_sts_json_message(ws, msg_json, std::min(remaining_ms, 30000)))
+            if (!read_sts_json_message(*ws, pending_read, msg_json, std::min(remaining_ms, 30000)))
                 continue;
 
             const std::string msg_type = msg_json.value("type", "");

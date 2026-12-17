@@ -31,6 +31,8 @@ protected:
 
     net::io_context client_io;
     std::shared_ptr<ClientWs> client;
+    std::shared_ptr<talkup_network::PendingWsRead> pending =
+        std::make_shared<talkup_network::PendingWsRead>();
 
     void start(std::function<void(ServerWs &)> script)
     {
@@ -60,7 +62,7 @@ protected:
     bool read_within(int timeout_ms, std::string &out, std::chrono::milliseconds limit)
     {
         auto result = std::async(std::launch::async, [&] {
-            return talkup_network::read_ws_message_for(client, out, timeout_ms);
+            return talkup_network::read_ws_message_for(*client, pending, out, timeout_ms);
         });
         if (result.wait_for(limit) != std::future_status::ready) {
             ADD_FAILURE() << "read_ws_message_for did not return within " << limit.count() << " ms";
@@ -147,5 +149,5 @@ TEST_F(WsTimedReadTest, ThrowsWhenServerCloses)
     start([](ServerWs &ws) { ws.close(beast::websocket::close_code::normal); });
 
     std::string msg;
-    EXPECT_THROW(talkup_network::read_ws_message_for(client, msg, 2000), boost::system::system_error);
+    EXPECT_THROW(read_within(2000, msg, 5s), boost::system::system_error);
 }
