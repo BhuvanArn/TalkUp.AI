@@ -188,8 +188,8 @@ TEST_F(WsTimedReadTest, ReadsMessageSplitAcrossDeadline)
 
 TEST_F(WsTimedReadTest, ClosesWithReadPending)
 {
-    // reconnect_service_connection and shutdown close the stream with a sync
-    // close while a timed-out read may still be pending.
+    // MicroservicesManager::shutdown closes the stream this way (async close,
+    // run for at most 1 s) while a timed-out read may still be pending.
     auto server_ec = std::make_shared<std::promise<beast::error_code>>();
     start([server_ec](ServerWs &ws) {
         beast::flat_buffer buffer;
@@ -201,8 +201,15 @@ TEST_F(WsTimedReadTest, ClosesWithReadPending)
     std::string msg;
     EXPECT_FALSE(read_within(100, msg, 3s));
 
+    bool closed = false;
     beast::error_code ec;
-    client->close(beast::websocket::close_code::normal, ec);
+    client->async_close(beast::websocket::close_code::normal, [&](beast::error_code e) {
+        ec = e;
+        closed = true;
+    });
+    client_io.restart();
+    client_io.run_for(1s);
+    EXPECT_TRUE(closed);
     EXPECT_FALSE(ec) << ec.message();
 
     auto got = server_ec->get_future();
