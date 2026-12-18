@@ -177,7 +177,7 @@ Le Serveur IA relaie un `sts_chunk` comme une `transcription`, avec `format: "au
 
 Le tour du candidat se termine après un silence (1,1 s). Une pause plus longue, pour respirer ou réfléchir, envoie seul le début de la réponse. Si le candidat reparle avant que la réponse soit entendue, le Frontend reprend ce tour et le STS répond aux deux parties comme à un seul tour.
 
-- Chaque `stream_chunk` audio porte un `turn_id` (un identifiant aléatoire que le Frontend donne à chaque réponse). Le Serveur IA le transmet au STS, qui le répète dans chaque message de ce tour : `transcription`, `sts_chunk`, `sts_result`.
+- Chaque `stream_chunk` audio porte un `turn_id` (un identifiant aléatoire que le Frontend donne à chaque réponse). Le Serveur IA le transmet au STS, qui le répète dans chaque message de ce tour : `transcription`, `sts_chunk`, `sts_result`, et l'`error` qui le termine.
 - Tant qu'aucun `sts_chunk` du tour n'est arrivé, le candidat qui reparle (200 ms de voix) fait envoyer au Frontend :
 
 ```json

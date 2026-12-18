@@ -83,6 +83,9 @@ class TurnCancels:
 		"""
 		if len(interview_id) > _MAX_ID_LENGTH or len(turn_id) > _MAX_ID_LENGTH:
 			return False
+		# Ended by its farewell, the interview may still have an entry here.
+		if InterviewFlowStore.is_ended(interview_id):
+			return False
 		with cls._lock:
 			known = interview_id in cls._interviews
 		if not known and InterviewFlowStore.peek(interview_id) is None:

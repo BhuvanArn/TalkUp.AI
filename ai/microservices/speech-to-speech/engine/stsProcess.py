@@ -271,6 +271,7 @@ async def _process_stream_and_reply(
 						"type": "error",
 						"text": "Audio trop court. Parlez un peu plus longtemps.",
 						"request_id": request_id,
+						**({"turn_id": turn_id} if turn_id else {}),
 					},
 				)
 			return
@@ -367,6 +368,8 @@ async def _process_stream_and_reply(
 			payload["simulation_complete"] = True
 		if request_id is not None:
 			payload["request_id"] = request_id
+		if turn_id:
+			payload["turn_id"] = turn_id
 		await _ws_send_json(websocket, send_lock, payload)
 		return
 
@@ -383,6 +386,8 @@ async def _process_stream_and_reply(
 		# turn (and the web's "preparing a reply") would last until its timeout.
 		if request_id is not None:
 			warning["request_id"] = request_id
+		if turn_id:
+			warning["turn_id"] = turn_id
 		try:
 			await _ws_send_json(websocket, send_lock, warning)
 		except (WebSocketDisconnect, ConnectionClosed):

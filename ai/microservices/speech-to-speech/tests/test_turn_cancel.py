@@ -110,6 +110,17 @@ def test_a_cancel_after_the_interview_ended_is_refused() -> None:
 		InterviewFlowStore.clear(INTERVIEW)
 
 
+def test_a_cancel_after_the_farewell_is_refused() -> None:
+	# The interview had turns, so it has an entry, then ended by itself.
+	TurnCancels.keep_text(INTERVIEW, "")
+	InterviewFlowStore.end(INTERVIEW)
+	try:
+		assert TurnCancels.cancel(INTERVIEW, "a") is False
+		assert TurnCancels.is_cancelled(INTERVIEW, "a") is False
+	finally:
+		InterviewFlowStore.clear(INTERVIEW)
+
+
 def test_an_overlong_id_is_refused() -> None:
 	assert TurnCancels.cancel(INTERVIEW, "a" * 129) is False
 	assert TurnCancels.cancel("i" * 129, "a") is False

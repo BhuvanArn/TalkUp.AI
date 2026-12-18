@@ -1224,6 +1224,37 @@ def test_short_audio_already_cancelled_ends_silently(
 	assert sent == [{**SILENT_REPLY, "turn_id": TURN_B, "cancelled": True}]
 
 
+def test_errors_name_their_turn(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	# The web ends the turn an error names, not the oldest one.
+	short, _ = _reply_to_turn(
+		monkeypatch, sts_process, None, b"tiny", 7, INTERVIEW_ID, turn_id=TURN_A
+	)
+	unheard, _ = _reply_to_turn(
+		monkeypatch,
+		sts_process,
+		pipeline.STSResult(transcription="", ai_response="", audio_chunks=[]),
+		request_id=8,
+		interview_id=INTERVIEW_ID,
+		turn_id=TURN_A,
+	)
+	failed, _ = _reply_to_turn(
+		monkeypatch,
+		sts_process,
+		RuntimeError("tts down"),
+		request_id=9,
+		interview_id=INTERVIEW_ID,
+		turn_id=TURN_A,
+	)
+
+	assert [(m["type"], m.get("turn_id")) for m in short + unheard + failed] == [
+		("error", TURN_A),
+		("error", TURN_A),
+		("warning", TURN_A),
+	]
+
+
 def _send_messages(
 	monkeypatch: pytest.MonkeyPatch, sts_process, messages: list[dict], claims=None
 ) -> list[dict]:
