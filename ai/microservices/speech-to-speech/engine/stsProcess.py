@@ -249,6 +249,14 @@ async def _process_stream_and_reply(
 			# The end of an answer cut by a pause: too short to hear, but the
 			# start of the answer still needs its reply.
 			audio_bytes = b""
+		elif len(audio_bytes) < MIN_AUDIO_BYTES and TurnCancels.is_cancelled(
+			interview_id, turn_id
+		):
+			# Taken back already: nothing to answer, nothing to warn about.
+			await _send_silent_result(
+				websocket, send_lock, request_id, turn_id=turn_id, cancelled=True
+			)
+			return
 		elif len(audio_bytes) < MIN_AUDIO_BYTES:
 			NOTIFIER.send_notification(
 				EnumMcs.MicroservicesNames.STS,

@@ -1192,6 +1192,19 @@ def test_short_audio_after_a_pause_still_answers(
 	assert sent[-1]["type"] == "sts_result"
 
 
+def test_short_audio_already_cancelled_ends_silently(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	TurnCancels.cancel(INTERVIEW_ID, TURN_B)
+
+	sent, submitted = _reply_to_turn(
+		monkeypatch, sts_process, None, b"tiny", 7, INTERVIEW_ID, turn_id=TURN_B
+	)
+
+	assert submitted == []
+	assert sent == [{**SILENT_REPLY, "turn_id": TURN_B, "cancelled": True}]
+
+
 def _send_messages(
 	monkeypatch: pytest.MonkeyPatch, sts_process, messages: list[dict], claims=None
 ) -> list[dict]:
