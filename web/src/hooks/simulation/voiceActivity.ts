@@ -9,11 +9,17 @@ export const VAD_TICK_MS = 50;
  */
 export const SILENCE_END_MS = 1100;
 
-/**
- * Voice needed before an utterance counts (ms): its silence does not end it
- * before, and the candidate speaking again after a pause is told from a click.
- */
+/** Ignore bursts shorter than this (ms): their silence does not end them. */
 export const MIN_SPEECH_MS = 300;
+
+/**
+ * Voice that tells the candidate went on after a pause (ms), and cancels the
+ * reply not heard yet (#321). Shorter than MIN_SPEECH_MS: the cancel has to
+ * reach the STS before the reply's first sentence leaves. A breath or a cough
+ * that passes it only delays the reply; the recruiter then answers the start
+ * of the answer alone.
+ */
+export const RESUME_SPEECH_MS = 200;
 
 /** Safety cap for a single utterance (ms), even while the candidate speaks. */
 export const MAX_UTTERANCE_MS = 30_000;
@@ -53,7 +59,7 @@ export interface UtteranceState {
 }
 
 /**
- * What a tick changes: `confirmed` once the utterance has MIN_SPEECH_MS of
+ * What a tick changes: `confirmed` once the utterance has RESUME_SPEECH_MS of
  * voice, `end` when it is over (its silence, or MAX_UTTERANCE_MS).
  */
 export type UtteranceEvent = 'none' | 'confirmed' | 'end';
@@ -73,7 +79,7 @@ export function stepUtterance(
   if (speaking) {
     const voicedMs = state.voicedMs + VAD_TICK_MS;
     const confirmed =
-      state.voicedMs < MIN_SPEECH_MS && voicedMs >= MIN_SPEECH_MS;
+      state.voicedMs < RESUME_SPEECH_MS && voicedMs >= RESUME_SPEECH_MS;
     return {
       state: { ...state, silenceStartedAt: null, voicedMs },
       event: confirmed ? 'confirmed' : 'none',

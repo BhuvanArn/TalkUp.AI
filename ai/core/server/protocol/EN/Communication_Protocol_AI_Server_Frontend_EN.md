@@ -141,7 +141,7 @@ The AI Server relays an `sts_chunk` like a `transcription`, with `format: "audio
 The candidate's turn ends after a silence (1.1 s). A longer pause, to breathe or think, sends the start of the answer alone. If the candidate speaks again before the reply is heard, the Frontend takes that turn back and the STS answers both parts as one turn.
 
 - Each audio `stream_chunk` carries a `turn_id` (a random id the Frontend gives each answer). The AI Server passes it to the STS, which repeats it in every message of that turn: `transcription`, `sts_chunk`, `sts_result`.
-- While no `sts_chunk` of a turn has arrived, the candidate speaking again (300 ms of voice) makes the Frontend send:
+- While no `sts_chunk` of a turn has arrived, the candidate speaking again (200 ms of voice) makes the Frontend send:
 
 ```json
 {

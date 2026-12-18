@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_UTTERANCE_MS,
   MIN_SPEECH_MS,
+  RESUME_SPEECH_MS,
   SILENCE_END_MS,
   type UtteranceEvent,
   type UtteranceState,
@@ -63,13 +64,14 @@ describe('utterance thresholds (#321)', () => {
   it('waits a little longer than a voice assistant before ending a turn', () => {
     expect(SILENCE_END_MS).toBe(1100);
     expect(MIN_SPEECH_MS).toBe(300);
+    expect(RESUME_SPEECH_MS).toBe(200);
     expect(MAX_UTTERANCE_MS).toBe(30_000);
   });
 
-  it('confirms speech once it has MIN_SPEECH_MS of voice', () => {
+  it('confirms speech once it has RESUME_SPEECH_MS of voice', () => {
     // The tick that starts the utterance counts as its first VAD_TICK_MS.
     expect(run(speaksFor(2000))[0]).toEqual([
-      MIN_SPEECH_MS - VAD_TICK_MS,
+      RESUME_SPEECH_MS - VAD_TICK_MS,
       'confirmed',
     ]);
   });
@@ -81,7 +83,7 @@ describe('utterance thresholds (#321)', () => {
   it('counts voice across short gaps to confirm', () => {
     // 100 ms of voice, 100 ms of silence, and so on.
     const events = run((at) => Math.floor(at / 100) % 2 === 0, 2000);
-    expect(events[0]).toEqual([450, 'confirmed']);
+    expect(events[0]).toEqual([250, 'confirmed']);
   });
 
   it('ends the turn SILENCE_END_MS after the voice stops', () => {
