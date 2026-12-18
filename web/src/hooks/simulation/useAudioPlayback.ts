@@ -3,6 +3,7 @@ import type { InterviewPhase } from '@/config/interview-phases';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { WebSocketPacket } from './useSimulationWebSocket';
+import type { SpeechReveal } from './useWordReveal';
 
 export interface AiAnswer {
   type: string;
@@ -69,6 +70,10 @@ export interface UseAudioPlaybackReturn {
   setAvatarSpeaking: (speaking: boolean) => void;
   /** Replays a speech turn through direct Web Audio (fallback recovery). */
   replaySpeechTurnDirect: (turn: AiSpeechTurn) => void;
+  /** The recruiter's turn being spoken, for the transcript's word reveal. */
+  speechReveal: SpeechReveal | null;
+  /** When the voice is heard, on the AudioContext's clock (seconds). */
+  getAudioTime: () => number | null;
 }
 
 const HANDLED_TYPES = new Set(['sts_result', 'transcription', 'error']);
@@ -122,6 +127,7 @@ export function useAudioPlayback({
   const [simulationComplete, setSimulationComplete] = useState(false);
   const [speechTurn, setSpeechTurn] = useState<AiSpeechTurn | null>(null);
   const [phase, setPhase] = useState<InterviewPhase | null>(null);
+  const [speechReveal, setSpeechReveal] = useState<SpeechReveal | null>(null);
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const gainRef = useRef<GainNode | null>(null);
@@ -134,6 +140,26 @@ export function useAudioPlayback({
   /** Text shown early for the turn in progress, until its sts_result. */
   const earlyTranscriptionRef = useRef<string | null>(null);
   const playbackModeRef = useRef(playbackMode);
+  const revealIdRef = useRef(0);
+
+  /**
+   * Sets the turn the transcript reveals and returns its id. A turn keeps its
+   * id from decoding to playback, so a reveal that gave up waiting for the
+   * audio (full text shown) does not go back to placeholder bars.
+   */
+  const startReveal = useCallback(
+    (
+      text: string,
+      startTime: number | null,
+      duration = 0,
+      id = revealIdRef.current + 1,
+    ): number => {
+      revealIdRef.current = Math.max(revealIdRef.current, id);
+      setSpeechReveal(text ? { id, text, startTime, duration } : null);
+      return id;
+    },
+    [],
+  );
 
   useEffect(() => {
     playbackModeRef.current = playbackMode;
@@ -156,6 +182,8 @@ export function useAudioPlayback({
       ctx.onstatechange = () => {
         if (playbackModeRef.current === 'direct' && ctx.state !== 'running') {
           setIsAiSpeaking(false);
+          // The clock stops and onended may never fire: show the whole turn.
+          setSpeechReveal(null);
         }
       };
       const gain = ctx.createGain();
@@ -177,6 +205,8 @@ export function useAudioPlayback({
       }
     }
     activeSourcesRef.current = [];
+    // Interrupted or failed: the transcript shows the whole turn.
+    setSpeechReveal(null);
 
     if (playbackModeRef.current === 'avatar') {
       setAvatarSpeaking(false);
@@ -186,7 +216,12 @@ export function useAudioPlayback({
   }, [setAvatarSpeaking]);
 
   const playAnswer = useCallback(
-    async (chunks: string[], completeAfterPlayback = false) => {
+    async (
+      chunks: string[],
+      completeAfterPlayback = false,
+      response = '',
+      revealId?: number,
+    ) => {
       const generation = ++playGenRef.current;
       const audioContext = getAudioContext();
       if (audioContext.state === 'suspended') {
@@ -221,6 +256,12 @@ export function useAudioPlayback({
       setIsAiSpeaking(true);
 
       let startTime = audioContext.currentTime;
+      const startedRevealId = startReveal(
+        response,
+        startTime,
+        buffers.reduce((sum, buffer) => sum + buffer.duration, 0),
+        revealId,
+      );
       const scheduled: AudioBufferSourceNode[] = [];
       buffers.forEach((buffer, index) => {
         const source = audioContext.createBufferSource();
@@ -232,6 +273,10 @@ export function useAudioPlayback({
           source.onended = () => {
             activeSourcesRef.current = [];
             setIsAiSpeaking(false);
+            // Only this turn: a next turn may already be decoding.
+            setSpeechReveal((prev) =>
+              prev?.id === startedRevealId ? null : prev,
+            );
             // Only signal completion once the farewell audio has finished
             // playing, so the workspace doesn't tear down the socket mid-speech.
             if (completeAfterPlayback) {
@@ -243,7 +288,7 @@ export function useAudioPlayback({
       });
       activeSourcesRef.current = scheduled;
     },
-    [getAudioContext, stopPlayback],
+    [getAudioContext, stopPlayback, startReveal],
   );
 
   const publishSpeechTurn = useCallback(
@@ -266,6 +311,7 @@ export function useAudioPlayback({
     setIsRecruiterThinking(false);
     setSpeechTurn(null);
     setPhase(null);
+    setSpeechReveal(null);
     lastHandledRef.current = null;
     earlyTranscriptionRef.current = null;
   }, [interviewID]);
@@ -346,17 +392,24 @@ export function useAudioPlayback({
     }
 
     publishSpeechTurn(answer.response ?? '', chunks);
+    // Hold the words back while the audio decodes: they appear with the voice.
+    const revealId = startReveal(answer.response ?? '', null);
 
     // Always play the recruiter audio directly — the 3D avatar handles visuals only.
     // When this is the closing turn, defer the completion signal until the
     // farewell audio finishes so the workspace doesn't cut it off mid-speech.
-    void playAnswer(chunks, answer.simulation_complete === true);
-  }, [message, playAnswer, publishSpeechTurn]);
+    void playAnswer(
+      chunks,
+      answer.simulation_complete === true,
+      answer.response ?? '',
+      revealId,
+    );
+  }, [message, playAnswer, publishSpeechTurn, startReveal]);
 
   const replaySpeechTurnDirect = useCallback(
     (turn: AiSpeechTurn) => {
       if (turn.audioChunks.length === 0) return;
-      void playAnswer(turn.audioChunks);
+      void playAnswer(turn.audioChunks, false, turn.response);
     },
     [playAnswer],
   );
@@ -373,8 +426,16 @@ export function useAudioPlayback({
         }
       }
       activeSourcesRef.current = [];
+      setSpeechReveal(null);
     }
   }, [playbackMode]);
+
+  const getAudioTime = useCallback((): number | null => {
+    const ctx = audioContextRef.current;
+    if (!ctx) return null;
+    // The voice reaches the speakers `outputLatency` after it is scheduled.
+    return ctx.currentTime - (ctx.outputLatency || 0);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -407,5 +468,7 @@ export function useAudioPlayback({
     speechTurn,
     setAvatarSpeaking,
     replaySpeechTurnDirect,
+    speechReveal,
+    getAudioTime,
   };
 }
