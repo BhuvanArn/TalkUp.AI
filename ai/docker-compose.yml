@@ -12,32 +12,10 @@ services:
       - default
       - talkup-ai
     depends_on:
-      behavior_analyzer:
-        condition: service_started
-      emotional_analyzer:
-        condition: service_started
       verbal_analyzer:
         condition: service_started
       sts-service:
         condition: service_healthy
-
-  behavior_analyzer:
-    build:
-      context: ./microservices/behavior-analyzer
-    container_name: behavior_analyzer_services
-    environment:
-      - PYTHONUNBUFFERED=1
-    ports:
-      - "5051:5000"
-
-  emotional_analyzer:
-    build:
-      context: ./microservices/emotional-analyzer
-    container_name: emotional_analyzer_services
-    environment:
-      - PYTHONUNBUFFERED=1
-    ports:
-      - "5052:5000"
 
   sts-service:
     build: ./microservices/speech-to-speech
