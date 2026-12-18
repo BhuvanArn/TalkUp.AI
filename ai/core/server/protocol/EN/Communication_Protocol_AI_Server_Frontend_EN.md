@@ -156,7 +156,7 @@ The candidate's turn ends after a silence (1.1 s). A longer pause, to breathe or
 }
 ```
 
-- `turn_cancel` gets no reply. The AI Server sends it to the STS at once, even during the reply in progress. The STS accepts it only while no sentence of that reply has left: a reply is heard whole or not at all.
+- `turn_cancel` gets no reply. The AI Server sends it to the STS within about 250 ms, even during the reply in progress. Ids over 128 characters are ignored. The STS accepts it only while no sentence of that reply has left: a reply is heard whole or not at all.
 - A cancelled turn ends with an empty `sts_result` carrying `"cancelled": true` and its `turn_id`. Its `transcription` may have been sent before; nothing is saved on the backend and the turn is not analysed.
 - The next turn begins with the cancelled text: its `transcription` carries the whole answer and `"merged": true`, and the Frontend replaces the candidate's last text with it. When that next turn is only noise or too short to hear, the STS answers the kept text alone.
 - When a reply starts anyway (the cancel came too late) while a later answer has already been sent, the Frontend cancels that later answer too: the recruiter never answers twice, and its text opens the candidate's next answer.

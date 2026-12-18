@@ -213,6 +213,9 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
     // Ending a session while the STS is down used to re-lock __ws_mutex.
     returns_within("send_session_end_to_sts while down",
         [] { talkup_network::MicroservicesManager::send_session_end_to_sts("interview-down"); }, 3s);
+    // #321: a cancel while the STS is down is dropped, never sent late.
+    returns_within("send_turn_cancel_to_sts while down",
+        [] { talkup_network::MicroservicesManager::send_turn_cancel_to_sts("interview-down", "turn-down"); }, 3s);
     // Let that job fail before the STS is up: it is dropped, not delivered late.
     std::this_thread::sleep_for(1s);
 
@@ -224,6 +227,13 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
     returns_within("send_session_end_to_sts",
         [] { talkup_network::MicroservicesManager::send_session_end_to_sts("interview-1"); }, 3s);
     ASSERT_TRUE(eventually([&] { return sts.count("session_end") >= 1; }, 5s));
+
+    // #321: an idle worker wakes for a turn_cancel instead of waiting for its
+    // 5 s tick.
+    returns_within("send_turn_cancel_to_sts",
+        [] { talkup_network::MicroservicesManager::send_turn_cancel_to_sts("interview-1", "turn-1"); }, 3s);
+    ASSERT_TRUE(eventually([&] { return sts.count("turn_cancel") >= 1; }, 500ms))
+        << "the idle worker did not send the turn_cancel";
 
     // The STS restarts: the core notices and reconnects.
     sts.stop();
@@ -244,6 +254,7 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
     // ended during an outage are dropped, never delivered late.
     std::this_thread::sleep_for(1s);
     EXPECT_EQ(sts.ended_interviews(), (std::vector<std::string>{"interview-1", "interview-2"}));
+    EXPECT_EQ(sts.count("turn_cancel"), 1);
 
     returns_within("shutdown", [] { talkup_network::MicroservicesManager::shutdown(); }, 10s);
 }

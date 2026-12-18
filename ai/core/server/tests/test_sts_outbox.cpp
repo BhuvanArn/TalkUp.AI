@@ -123,3 +123,30 @@ TEST_F(StsOutboxTest, GoesOutWhileTheJobWaitsForItsReply)
     EXPECT_TRUE(talkup_network::read_ws_message_for(*client, pending, msg, 2000));
     EXPECT_EQ(msg, "reply");
 }
+
+TEST_F(StsOutboxTest, DropsTheOldestPastTheCap)
+{
+    // A client can send turn_cancel at will: the outbox stays bounded.
+    const std::size_t cap = talkup_network::StsOutbox::kMaxMessages;
+    start(cap);
+    for (std::size_t i = 0; i <= cap; ++i)
+        outbox.push(std::to_string(i));
+
+    EXPECT_EQ(outbox.flush(*client), cap);
+    const auto got = server_got();
+    ASSERT_EQ(got.size(), cap);
+    EXPECT_EQ(got.front(), "1");
+    EXPECT_EQ(got.back(), std::to_string(cap));
+}
+
+TEST_F(StsOutboxTest, ClearDropsWaitingMessages)
+{
+    start(1);
+    outbox.push("stale");
+    outbox.clear();
+
+    EXPECT_TRUE(outbox.empty());
+    EXPECT_EQ(outbox.flush(*client), 0u);
+    client->write(net::buffer(std::string("job")));
+    EXPECT_EQ(server_got(), (std::vector<std::string>{"job"}));
+}

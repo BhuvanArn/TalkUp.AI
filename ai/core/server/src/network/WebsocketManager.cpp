@@ -457,6 +457,10 @@ void talkup_network::WsManager::handle_turn_cancel(const nlohmann::json& json,
     if (json.contains("turn_id") && json["turn_id"].is_string())
         turn_id = json["turn_id"].get<std::string>();
 
+    // Turn ids are UUIDs: anything this long is not one of ours (#321).
+    constexpr std::size_t kMaxIdLength = 128;
+    if (interview_id.size() > kMaxIdLength || turn_id.size() > kMaxIdLength)
+        return;
     if (microservices_manager && !interview_id.empty() && !turn_id.empty())
         microservices_manager->send_turn_cancel_to_sts(interview_id, turn_id);
 }

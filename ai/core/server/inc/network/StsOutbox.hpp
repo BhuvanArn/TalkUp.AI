@@ -18,11 +18,15 @@ namespace talkup_network {
 
 // A job holds the connection's io_mutex until its reply has come, which can
 // take as long as the reply (#321). A message that must reach the service
-// during that wait (a turn_cancel) waits here instead, and whoever owns the
-// stream writes it: the job between two reads, or the sender itself when the
-// stream is free.
+// during that wait (a turn_cancel) waits here instead, and the worker, the
+// only thread that uses the stream (#317), writes it: between two reads of
+// the job in progress, or as soon as it wakes when idle.
 class StsOutbox {
 public:
+    // Past this many waiting messages, the oldest is dropped: a client can
+    // send turn_cancel at will, and an old cancel is useless anyway.
+    static constexpr std::size_t kMaxMessages = 64;
+
     // Thread-safe.
     void push(std::string message);
 
@@ -32,6 +36,9 @@ public:
     std::size_t flush(MicroserviceWs &ws);
 
     bool empty();
+
+    // Drops every waiting message (the service is not connected).
+    void clear();
 
 private:
     std::mutex _mutex;

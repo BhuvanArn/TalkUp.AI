@@ -193,7 +193,7 @@ Le tour du candidat se termine après un silence (1,1 s). Une pause plus longue,
 }
 ```
 
-- `turn_cancel` ne reçoit pas de réponse. Le Serveur IA l'envoie aussitôt au STS, même pendant la réponse en cours. Le STS ne l'accepte que tant qu'aucune phrase de cette réponse n'est partie : une réponse est entendue en entier ou pas du tout.
+- `turn_cancel` ne reçoit pas de réponse. Le Serveur IA l'envoie au STS en 250 ms environ, même pendant la réponse en cours. Un identifiant de plus de 128 caractères est ignoré. Le STS ne l'accepte que tant qu'aucune phrase de cette réponse n'est partie : une réponse est entendue en entier ou pas du tout.
 - Un tour annulé se clôt par un `sts_result` vide qui porte `"cancelled": true` et son `turn_id`. Sa `transcription` a pu être envoyée avant ; rien n'est enregistré côté backend et le tour n'est pas analysé.
 - Le tour suivant commence par le texte annulé : sa `transcription` porte la réponse entière et `"merged": true`, et le Frontend remplace par elle le dernier texte du candidat. Quand ce tour suivant n'est que du bruit ou trop court pour être entendu, le STS répond au texte gardé seul.
 - Quand une réponse part malgré tout (l'annulation est arrivée trop tard) alors qu'une réponse suivante est déjà envoyée, le Frontend annule aussi celle-ci : le recruteur ne répond jamais deux fois, et son texte ouvre la réponse suivante du candidat.

@@ -13,6 +13,8 @@
 void talkup_network::StsOutbox::push(std::string message)
 {
     std::lock_guard<std::mutex> lock(_mutex);
+    if (_messages.size() >= kMaxMessages)
+        _messages.erase(_messages.begin());
     _messages.push_back(std::move(message));
 }
 
@@ -32,4 +34,10 @@ bool talkup_network::StsOutbox::empty()
 {
     std::lock_guard<std::mutex> lock(_mutex);
     return _messages.empty();
+}
+
+void talkup_network::StsOutbox::clear()
+{
+    std::lock_guard<std::mutex> lock(_mutex);
+    _messages.clear();
 }
