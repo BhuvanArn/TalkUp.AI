@@ -28,6 +28,7 @@ import {
   useVerbalAnalysis,
 } from '@/hooks/simulation';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
+import { useWordReveal } from '@/hooks/simulation/useWordReveal';
 import { cn } from '@/utils/cn';
 import {
   type CallContext,
@@ -285,6 +286,8 @@ export function SimulationWorkspace({
     speechTurn,
     simulationComplete,
     phase: reportedPhase,
+    speechReveal,
+    getAudioTime,
   } = useAudioPlayback({
     message: lastJsonMessage,
     interviewID,
@@ -294,6 +297,12 @@ export function SimulationWorkspace({
 
   // A wait left over from a call that ended is not shown.
   const isRecruiterWaiting = isRecruiterThinking && isCallActive;
+
+  // Once the call is over, every turn shows in full.
+  const reveal = useWordReveal(
+    isCallActive ? speechReveal : null,
+    getAudioTime,
+  );
 
   useEffect(() => {
     if (!reportedPhase) return;
@@ -568,6 +577,7 @@ export function SimulationWorkspace({
               transcriptions={transcriptions}
               recruiterName={persona.name}
               isRecruiterThinking={isRecruiterWaiting}
+              reveal={reveal}
             />
           ),
           notes: (

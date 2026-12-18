@@ -1,8 +1,10 @@
 import { Icon } from '@/components/atoms/icon';
 import { ThinkingDots } from '@/components/atoms/thinking-dots';
+import type { WordReveal } from '@/hooks/simulation/useWordReveal';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import RevealingText from './revealing-text';
 import { TranscriptionProps } from './types';
 
 interface TranscriptionAreaProps {
@@ -11,21 +13,27 @@ interface TranscriptionAreaProps {
   recruiterName?: string;
   /** The candidate's answer is in and the recruiter's reply is not. */
   isRecruiterThinking?: boolean;
+  /** The recruiter's last turn while she speaks it, word by word. */
+  reveal?: WordReveal | null;
 }
 
 const SimulationTranscriptionArea = ({
   transcriptions,
   recruiterName,
   isRecruiterThinking = false,
+  reveal = null,
 }: TranscriptionAreaProps) => {
   const { t } = useTranslation('app');
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Follow the conversation; only the panel scrolls.
+    // Follow the conversation; only the panel scrolls. A turn being revealed
+    // already has its final height (placeholder bars), so this is enough.
     const scroller = scrollerRef.current;
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }, [transcriptions.length, isRecruiterThinking]);
+
+  const lastIndex = transcriptions.length - 1;
 
   if (transcriptions.length === 0) {
     return (
@@ -52,7 +60,13 @@ const SimulationTranscriptionArea = ({
             </p>
             {/* The interview is held in French whatever the UI language. */}
             <p lang="fr" className="text-body-m text-text mt-1">
-              {turn.text}
+              {index === lastIndex &&
+              turn.isIA &&
+              reveal?.text === turn.text ? (
+                <RevealingText reveal={reveal} />
+              ) : (
+                turn.text
+              )}
             </p>
           </li>
         ))}

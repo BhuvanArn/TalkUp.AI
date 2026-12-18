@@ -467,3 +467,154 @@ describe('useAudioPlayback', () => {
     expect(gain.gain.value).toBe(1);
   });
 });
+
+describe('useAudioPlayback word reveal', () => {
+  let ctx: MockAudioContext;
+  let sources: MockAudioBufferSourceNode[];
+
+  beforeEach(() => {
+    sources = [];
+    ctx = new MockAudioContext();
+    ctx.currentTime = 2;
+    ctx.createBufferSource = vi.fn(() => {
+      const s = new MockAudioBufferSourceNode();
+      sources.push(s);
+      return s;
+    });
+    global.AudioContext = vi.fn(() => ctx) as unknown as typeof AudioContext;
+    global.atob = (b64: string) =>
+      Buffer.from(b64, 'base64').toString('binary');
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const play = async () => {
+    const hook = renderHook(({ message }) => useAudioPlayback({ message }), {
+      initialProps: { message: null as unknown },
+    });
+    await act(async () => {
+      hook.rerender({ message: buildPacket(['QUFB', 'QkJC']) as unknown });
+    });
+    return hook;
+  };
+
+  it('starts the reveal on the audio clock once the voice is scheduled', async () => {
+    const { result } = await play();
+
+    await waitFor(() => expect(result.current.isAiSpeaking).toBe(true));
+    expect(result.current.speechReveal).toMatchObject({
+      text: 'hello there',
+      startTime: 2,
+      duration: 2,
+    });
+    expect(result.current.getAudioTime()).toBe(2);
+  });
+
+  it('subtracts the output latency from the audio clock', async () => {
+    const { result } = await play();
+    await waitFor(() => expect(result.current.isAiSpeaking).toBe(true));
+    (ctx as unknown as { outputLatency: number }).outputLatency = 0.5;
+    expect(result.current.getAudioTime()).toBe(1.5);
+  });
+
+  it('holds the words back while the audio decodes', async () => {
+    ctx.decodeAudioData = vi.fn(() => new Promise(() => {}));
+    const { result } = await play();
+    expect(result.current.speechReveal).toMatchObject({
+      text: 'hello there',
+      startTime: null,
+    });
+  });
+
+  it('shows the full text when the voice ends', async () => {
+    const { result } = await play();
+    await waitFor(() => expect(result.current.speechReveal).not.toBeNull());
+    await act(async () => {
+      sources[sources.length - 1].onended?.();
+    });
+    expect(result.current.speechReveal).toBeNull();
+  });
+
+  it('shows the full text when playback is interrupted', async () => {
+    const { result } = await play();
+    await waitFor(() => expect(result.current.speechReveal).not.toBeNull());
+    act(() => result.current.stopPlayback());
+    expect(result.current.speechReveal).toBeNull();
+  });
+
+  it('shows the full text when no chunk can be decoded', async () => {
+    ctx.decodeAudioData = vi.fn().mockRejectedValue(new Error('bad'));
+    const { result } = await play();
+    await waitFor(() => expect(result.current.speechReveal).toBeNull());
+  });
+
+  it('shows the full text when the audio context stops', async () => {
+    const { result } = await play();
+    await waitFor(() => expect(result.current.speechReveal).not.toBeNull());
+    ctx.state = 'suspended';
+    act(() =>
+      (ctx as unknown as { onstatechange: () => void }).onstatechange(),
+    );
+    expect(result.current.speechReveal).toBeNull();
+  });
+
+  it('keeps the turn id from decoding to playback', async () => {
+    let decoded: (buffer: { duration: number }) => void = () => {};
+    ctx.decodeAudioData = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          decoded = resolve;
+        }),
+    );
+    const { result, rerender } = renderHook(
+      ({ message }) => useAudioPlayback({ message }),
+      { initialProps: { message: null as unknown } },
+    );
+    await act(async () => {
+      rerender({ message: buildPacket(['QUFB']) as unknown });
+    });
+    const pending = result.current.speechReveal;
+    expect(pending).toMatchObject({ startTime: null });
+
+    await act(async () => decoded({ duration: 1 }));
+    expect(result.current.speechReveal).toMatchObject({
+      id: pending?.id,
+      startTime: 2,
+      duration: 1,
+    });
+  });
+
+  it('does not clear the next turn when the previous voice ends', async () => {
+    const { result, rerender } = await play();
+    await waitFor(() => expect(result.current.speechReveal).not.toBeNull());
+    const endOfFirst = sources[sources.length - 1];
+
+    ctx.decodeAudioData = vi.fn(() => new Promise(() => {}));
+    await act(async () => {
+      rerender({
+        message: {
+          type: 'sts_result',
+          data: JSON.stringify({
+            type: 'sts_result',
+            response: 'et ensuite ?',
+            audio_chunks: ['QUFB'],
+          }),
+        } as unknown,
+      });
+    });
+    await act(async () => endOfFirst.onended?.());
+
+    expect(result.current.speechReveal).toMatchObject({
+      text: 'et ensuite ?',
+      startTime: null,
+    });
+  });
+
+  it('has no audio clock before any playback', () => {
+    const { result } = renderHook(() => useAudioPlayback({ message: null }));
+    expect(result.current.getAudioTime()).toBeNull();
+    expect(result.current.speechReveal).toBeNull();
+  });
+});

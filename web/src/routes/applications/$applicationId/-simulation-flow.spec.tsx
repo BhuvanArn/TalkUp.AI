@@ -98,6 +98,8 @@ const defaultAudioPlaybackReturn = {
   phase: null,
   setAvatarSpeaking: vi.fn(),
   replaySpeechTurnDirect: vi.fn(),
+  speechReveal: null,
+  getAudioTime: () => null,
 };
 
 vi.mock('@/hooks/simulation', () => ({

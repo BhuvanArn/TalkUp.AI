@@ -56,3 +56,54 @@ describe('SimulationTranscriptionArea', () => {
     expect(screen.getByText('Hi, welcome')).toBeInTheDocument();
   });
 });
+
+describe('SimulationTranscriptionArea word reveal', () => {
+  const text = 'Quelle compétence avez-vous développée ?';
+  const turns = [
+    { isIA: false, text: 'Hello there' },
+    { isIA: true, text },
+  ];
+  const reveal = (shown: number) => ({
+    text,
+    words: text.split(' '),
+    shown,
+  });
+
+  it('writes the words said and keeps a placeholder bar for the rest', () => {
+    render(
+      <SimulationTranscriptionArea transcriptions={turns} reveal={reveal(2)} />,
+    );
+
+    const words = screen
+      .getByTestId('revealing-text')
+      .querySelectorAll('[data-revealed]');
+    expect(words).toHaveLength(5);
+    expect(words[1]).toHaveAttribute('data-revealed', 'true');
+    expect(words[2]).toHaveAttribute('data-revealed', 'false');
+    expect(words[2]).toHaveClass('text-transparent');
+  });
+
+  it('gives screen readers the full text once', () => {
+    render(
+      <SimulationTranscriptionArea transcriptions={turns} reveal={reveal(1)} />,
+    );
+
+    expect(screen.getByTestId('revealing-text')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(screen.getByText(text)).toHaveClass('sr-only');
+  });
+
+  it('shows plain text when the reveal is for another turn', () => {
+    render(
+      <SimulationTranscriptionArea
+        transcriptions={turns}
+        reveal={{ ...reveal(1), text: 'Autre chose' }}
+      />,
+    );
+
+    expect(screen.queryByTestId('revealing-text')).not.toBeInTheDocument();
+    expect(screen.getByText(text)).not.toHaveClass('sr-only');
+  });
+});

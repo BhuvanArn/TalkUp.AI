@@ -65,7 +65,6 @@
   --color-note-card: #ecedf6;
   --color-note-card-hover: #dfe0e9;
 
-
   /* The interview room: a dark stage in both themes, so entering the call
      reads as changing rooms. Text on it is `on-media` (17:1) or
      `stage-text-weak` (8.9:1); `stage-danger` (8.3:1, with `stage-on-danger`)
@@ -232,7 +231,6 @@
 
   --color-note-card: #1f2e4d;
   --color-note-card-hover: #24345a;
-
 
   --color-stage: #0c1526;
   --color-stage-raised: #18253f;
@@ -565,6 +563,15 @@
   20% {
     background-color: var(--color-accent);
     color: var(--color-on-accent);
+  }
+}
+
+/* Simulation transcript: a word the recruiter says comes out of its
+   placeholder bar. Used only behind `motion-safe:`. */
+@keyframes word-in {
+  from {
+    background-color: var(--color-border);
+    color: transparent;
   }
 }
 
