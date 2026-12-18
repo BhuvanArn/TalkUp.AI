@@ -282,6 +282,7 @@ export function SimulationWorkspace({
     isAiSpeaking,
     transcript,
     candidateTurn,
+    liveReply,
     isRecruiterThinking,
     speechTurn,
     simulationComplete,
@@ -349,6 +350,25 @@ export function SimulationWorkspace({
     ]);
     setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
   }, [candidateTurn]);
+
+  // The recruiter's reply shows from its first sentence and grows with the
+  // next ones, in place.
+  useEffect(() => {
+    if (!liveReply) return;
+    setTranscriptions((prev) => {
+      const index = prev.findIndex((turn) => turn.liveId === liveReply.id);
+      const turn: TranscriptionProps = {
+        isIA: true,
+        text: liveReply.text,
+        liveId: liveReply.id,
+      };
+      if (index < 0) return [...prev, turn];
+      if (prev[index].text === liveReply.text) return prev;
+      const next = [...prev];
+      next[index] = turn;
+      return next;
+    });
+  }, [liveReply]);
 
   useEffect(() => {
     if (!transcript) return;

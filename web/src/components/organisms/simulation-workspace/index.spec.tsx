@@ -27,6 +27,7 @@ const playbackHolder = vi.hoisted(() => ({
     transcriptionShownEarly: boolean;
   },
   candidateTurn: null as null | { id: number; text: string },
+  liveReply: null as null | { id: number; text: string },
 }));
 playbackHolder.transcript = transcript;
 // As the server relays it: the AI's French text, JSON-encoded in `data`.
@@ -90,6 +91,7 @@ vi.mock('@/hooks/simulation', () => ({
     simulationComplete: transcriptHolder.complete,
     transcript: playbackHolder.transcript,
     candidateTurn: playbackHolder.candidateTurn,
+    liveReply: playbackHolder.liveReply,
     speechTurn: null,
   }),
   useRecruiterAvatarCapability: () => ({
@@ -154,6 +156,43 @@ describe('SimulationWorkspace', () => {
     vi.clearAllMocks();
     playbackHolder.transcript = transcript;
     playbackHolder.candidateTurn = null;
+    playbackHolder.liveReply = null;
+  });
+
+  it('grows the reply in one turn as its sentences arrive', () => {
+    playbackHolder.transcript = null;
+    playbackHolder.candidateTurn = { id: 1, text: 'I led the migration.' };
+    playbackHolder.liveReply = { id: 1, text: 'Thank you.' };
+    const { rerender } = render(workspace());
+
+    expect(screen.getByText('Thank you.')).toBeInTheDocument();
+
+    playbackHolder.liveReply = {
+      id: 1,
+      text: 'Thank you. What was the hardest part?',
+    };
+    rerender(workspace());
+    // The sts_result that ends it adds nothing.
+    playbackHolder.transcript = {
+      ...transcript,
+      response: '',
+      transcriptionShownEarly: true,
+    };
+    rerender(workspace());
+
+    expect(screen.queryByText('Thank you.')).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText('Thank you. What was the hardest part?'),
+    ).toHaveLength(1);
+    expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
+
+    // The next reply is a new turn.
+    playbackHolder.liveReply = { id: 2, text: 'Next question.' };
+    rerender(workspace());
+    expect(
+      screen.getAllByText('Thank you. What was the hardest part?'),
+    ).toHaveLength(1);
+    expect(screen.getByText('Next question.')).toBeInTheDocument();
   });
 
   it('shows the candidate text before the reply, then the reply without repeating it', () => {

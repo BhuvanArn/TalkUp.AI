@@ -21,12 +21,22 @@ const flushFrame = () =>
     pending.forEach((cb) => cb(0));
   });
 
-const started = (overrides: Partial<SpeechReveal> = {}): SpeechReveal => ({
-  id: 1,
-  text: TEXT,
-  startTime: 10,
-  duration: 1.7,
-  ...overrides,
+interface Turn {
+  id?: number;
+  text?: string;
+  startTime?: number | null;
+  duration?: number;
+}
+
+/** A turn of one sentence. */
+const started = ({
+  id = 1,
+  text = TEXT,
+  startTime = 10,
+  duration = 1.7,
+}: Turn = {}): SpeechReveal => ({
+  id,
+  segments: [{ text, startTime, duration }],
 });
 
 const mockReducedMotion = (reduce: boolean) => {
@@ -151,6 +161,42 @@ describe('useWordReveal', () => {
     flushFrame();
     expect(result.current?.shown).toBe(1);
     expect(frames).toHaveLength(0);
+  });
+
+  it('reveals a reply sentence by sentence, each on its own audio', () => {
+    // "un deux" over 1 s from 10 s; "trois" still decoding.
+    const reveal: SpeechReveal = {
+      id: 1,
+      segments: [
+        { text: 'un deux', startTime: 10, duration: 1 },
+        { text: 'trois', startTime: null, duration: 0 },
+      ],
+    };
+    clock = 12;
+    const { result, rerender } = renderHook(
+      ({ reveal: turn }) => useWordReveal(turn, getAudioTime),
+      { initialProps: { reveal } },
+    );
+    expect(result.current).toMatchObject({
+      text: 'un deux trois',
+      shown: 2,
+    });
+    // The voice of the next sentence is not there yet: no frame to wait on.
+    expect(frames).toHaveLength(0);
+
+    rerender({
+      reveal: {
+        id: 1,
+        segments: [
+          reveal.segments[0],
+          { text: 'trois', startTime: 12.5, duration: 0.5 },
+        ],
+      },
+    });
+    expect(result.current?.shown).toBe(2);
+    clock = 12.5;
+    flushFrame();
+    expect(result.current?.shown).toBe(3);
   });
 
   it('shows the full text under reduced motion', () => {

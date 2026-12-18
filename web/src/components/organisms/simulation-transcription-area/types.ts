@@ -12,4 +12,9 @@ export interface TranscriptionProps {
    * The text content of the spoken message.
    */
   text: string;
+  /**
+   * Set on the recruiter's reply that arrives sentence by sentence: the
+   * `LiveReply` id whose next sentences grow this turn.
+   */
+  liveId?: number;
 }

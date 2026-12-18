@@ -26,14 +26,16 @@ const SimulationTranscriptionArea = ({
   const { t } = useTranslation('app');
   const scrollerRef = useRef<HTMLDivElement>(null);
 
+  const lastIndex = transcriptions.length - 1;
+  // A reply arriving sentence by sentence grows its turn: follow it too.
+  const lastText = transcriptions[lastIndex]?.text;
+
   useEffect(() => {
     // Follow the conversation; only the panel scrolls. A turn being revealed
-    // already has its final height (placeholder bars), so this is enough.
+    // holds its words' place (placeholder bars) until the next sentence comes.
     const scroller = scrollerRef.current;
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
-  }, [transcriptions.length, isRecruiterThinking]);
-
-  const lastIndex = transcriptions.length - 1;
+  }, [transcriptions.length, lastText, isRecruiterThinking]);
 
   if (transcriptions.length === 0) {
     return (

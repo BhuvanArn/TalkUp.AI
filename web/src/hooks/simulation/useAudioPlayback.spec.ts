@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useAudioPlayback } from './useAudioPlayback';
+import { STREAM_STALL_MS, useAudioPlayback } from './useAudioPlayback';
 
 // Shared mocks (re-used by later tests in this file).
 class MockAudioBufferSourceNode {
@@ -505,9 +505,7 @@ describe('useAudioPlayback word reveal', () => {
 
     await waitFor(() => expect(result.current.isAiSpeaking).toBe(true));
     expect(result.current.speechReveal).toMatchObject({
-      text: 'hello there',
-      startTime: 2,
-      duration: 2,
+      segments: [{ text: 'hello there', startTime: 2, duration: 2 }],
     });
     expect(result.current.getAudioTime()).toBe(2);
   });
@@ -523,8 +521,7 @@ describe('useAudioPlayback word reveal', () => {
     ctx.decodeAudioData = vi.fn(() => new Promise(() => {}));
     const { result } = await play();
     expect(result.current.speechReveal).toMatchObject({
-      text: 'hello there',
-      startTime: null,
+      segments: [{ text: 'hello there', startTime: null }],
     });
   });
 
@@ -576,13 +573,12 @@ describe('useAudioPlayback word reveal', () => {
       rerender({ message: buildPacket(['QUFB']) as unknown });
     });
     const pending = result.current.speechReveal;
-    expect(pending).toMatchObject({ startTime: null });
+    expect(pending).toMatchObject({ segments: [{ startTime: null }] });
 
     await act(async () => decoded({ duration: 1 }));
     expect(result.current.speechReveal).toMatchObject({
       id: pending?.id,
-      startTime: 2,
-      duration: 1,
+      segments: [{ startTime: 2, duration: 1 }],
     });
   });
 
@@ -607,8 +603,7 @@ describe('useAudioPlayback word reveal', () => {
     await act(async () => endOfFirst.onended?.());
 
     expect(result.current.speechReveal).toMatchObject({
-      text: 'et ensuite ?',
-      startTime: null,
+      segments: [{ text: 'et ensuite ?', startTime: null }],
     });
   });
 
@@ -616,5 +611,210 @@ describe('useAudioPlayback word reveal', () => {
     const { result } = renderHook(() => useAudioPlayback({ message: null }));
     expect(result.current.getAudioTime()).toBeNull();
     expect(result.current.speechReveal).toBeNull();
+  });
+});
+
+describe('useAudioPlayback reply sentence by sentence', () => {
+  let ctx: MockAudioContext;
+  let sources: MockAudioBufferSourceNode[];
+
+  beforeEach(() => {
+    sources = [];
+    ctx = new MockAudioContext();
+    ctx.createBufferSource = vi.fn(() => {
+      const s = new MockAudioBufferSourceNode();
+      sources.push(s);
+      return s;
+    });
+    global.AudioContext = vi.fn(() => ctx) as unknown as typeof AudioContext;
+    global.atob = (b64: string) =>
+      Buffer.from(b64, 'base64').toString('binary');
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  const sentence = (text: string, audio = ['QUFB']) => ({
+    type: 'sts_chunk',
+    data: JSON.stringify({
+      type: 'sts_chunk',
+      text,
+      audio_chunks: audio,
+      request_id: 7,
+    }),
+  });
+
+  const end = (fields: Record<string, unknown> = {}) => ({
+    type: 'sts_result',
+    data: JSON.stringify({
+      type: 'sts_result',
+      transcription: 'I led the migration.',
+      response: 'Thank you. What was hard?',
+      audio_chunks: [],
+      ...fields,
+    }),
+  });
+
+  const transcription = {
+    type: 'transcription',
+    data: JSON.stringify({
+      type: 'transcription',
+      text: 'I led the migration.',
+    }),
+  };
+
+  const mount = () =>
+    renderHook(({ message }) => useAudioPlayback({ message }), {
+      initialProps: { message: null as unknown },
+    });
+
+  const send = async (
+    rerender: (props: { message: unknown }) => void,
+    message: unknown,
+  ) => {
+    await act(async () => rerender({ message }));
+  };
+
+  it('plays the sentences one after the other as they arrive', async () => {
+    const { result, rerender } = mount();
+    await send(rerender, transcription);
+    expect(result.current.isRecruiterThinking).toBe(true);
+
+    await send(rerender, sentence('Thank you.'));
+    expect(result.current.isRecruiterThinking).toBe(false);
+    expect(result.current.isAiSpeaking).toBe(true);
+    expect(result.current.liveReply).toEqual({ id: 1, text: 'Thank you.' });
+    await waitFor(() => expect(sources).toHaveLength(1));
+    expect(sources[0].start).toHaveBeenCalledWith(0);
+
+    await send(rerender, sentence('What was hard?'));
+    expect(result.current.liveReply).toEqual({
+      id: 1,
+      text: 'Thank you. What was hard?',
+    });
+    await waitFor(() => expect(sources).toHaveLength(2));
+    // Right after the first sentence, which lasts 1 s.
+    expect(sources[1].start).toHaveBeenCalledWith(1);
+    expect(result.current.speechTurn).toMatchObject({
+      response: 'What was hard?',
+      continues: true,
+    });
+    expect(result.current.speechReveal).toMatchObject({
+      segments: [
+        { text: 'Thank you.', startTime: 0, duration: 1 },
+        { text: 'What was hard?', startTime: 1, duration: 1 },
+      ],
+    });
+  });
+
+  it('keeps the microphone closed between two sentences', async () => {
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+    await waitFor(() => expect(sources).toHaveLength(1));
+
+    // The first sentence is over and the next one is still being written.
+    await act(async () => sources[0].onended?.());
+    expect(result.current.isAiSpeaking).toBe(true);
+
+    await send(rerender, sentence('What was hard?'));
+    await waitFor(() => expect(sources).toHaveLength(2));
+    await send(rerender, end());
+    expect(result.current.isAiSpeaking).toBe(true);
+
+    await act(async () => sources[1].onended?.());
+    expect(result.current.isAiSpeaking).toBe(false);
+    expect(result.current.speechReveal).toBeNull();
+  });
+
+  it('ends a reply fully heard when its sts_result comes', async () => {
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+    await waitFor(() => expect(sources).toHaveLength(1));
+    await act(async () => sources[0].onended?.());
+
+    await send(rerender, end({ response: 'Thank you.' }));
+
+    expect(result.current.isAiSpeaking).toBe(false);
+  });
+
+  it('does not add the reply again when its sts_result comes', async () => {
+    const { result, rerender } = mount();
+    await send(rerender, transcription);
+    await send(rerender, sentence('Thank you.'));
+    await send(rerender, end({ response: 'Thank you.' }));
+
+    expect(result.current.transcript).toBeNull();
+    expect(result.current.liveReply).toEqual({ id: 1, text: 'Thank you.' });
+    // Nothing more to play than the sentence already scheduled.
+    await waitFor(() => expect(sources).toHaveLength(1));
+  });
+
+  it('ends the interview once the farewell has been heard', async () => {
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Goodbye and thank you.'));
+    await send(rerender, end({ simulation_complete: true }));
+    await waitFor(() => expect(sources).toHaveLength(1));
+    expect(result.current.simulationComplete).toBe(false);
+
+    await act(async () => sources[0].onended?.());
+    expect(result.current.simulationComplete).toBe(true);
+    expect(result.current.isAiSpeaking).toBe(false);
+  });
+
+  it('keeps what was said when an error ends the reply', async () => {
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+    await waitFor(() => expect(sources).toHaveLength(1));
+
+    await send(rerender, { type: 'error', data: '{"type":"warning"}' });
+    expect(result.current.isAiSpeaking).toBe(true);
+    expect(sources[0].stop).not.toHaveBeenCalled();
+
+    await act(async () => sources[0].onended?.());
+    expect(result.current.isAiSpeaking).toBe(false);
+    expect(result.current.liveReply?.text).toBe('Thank you.');
+  });
+
+  it('starts a new turn for the next reply', async () => {
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+    await send(rerender, end({ response: 'Thank you.' }));
+    await send(rerender, sentence('Next question.'));
+
+    expect(result.current.liveReply).toEqual({ id: 2, text: 'Next question.' });
+    expect(result.current.speechTurn?.continues).toBeUndefined();
+  });
+
+  it('reopens the microphone when the reply stops coming', async () => {
+    vi.useFakeTimers();
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+    // Lets the decoding settle without reaching the stall timer.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(sources).toHaveLength(1);
+    await act(async () => sources[0].onended?.());
+    expect(result.current.isAiSpeaking).toBe(true);
+
+    await act(async () => vi.advanceTimersByTime(STREAM_STALL_MS));
+    expect(result.current.isAiSpeaking).toBe(false);
+  });
+
+  it('shows a sentence whose audio cannot be decoded at once', async () => {
+    ctx.decodeAudioData = vi.fn().mockRejectedValue(new Error('bad'));
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+
+    await waitFor(() =>
+      expect(result.current.speechReveal?.segments[0].startTime).toBe(0),
+    );
+    expect(result.current.speechReveal?.segments[0].duration).toBeGreaterThan(
+      0,
+    );
+    await send(rerender, end({ response: 'Thank you.' }));
+    expect(result.current.isAiSpeaking).toBe(false);
   });
 });

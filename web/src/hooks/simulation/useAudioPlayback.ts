@@ -3,7 +3,7 @@ import type { InterviewPhase } from '@/config/interview-phases';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { WebSocketPacket } from './useSimulationWebSocket';
-import type { SpeechReveal } from './useWordReveal';
+import type { RevealSegment, SpeechReveal } from './useWordReveal';
 
 export interface AiAnswer {
   type: string;
@@ -15,10 +15,19 @@ export interface AiAnswer {
   phase?: string;
 }
 
+/** One sentence of the recruiter's reply, sent as soon as it is spoken. */
+interface AiReplyChunk {
+  text: string;
+  audioChunks: string[];
+}
+
 export interface AiTranscript {
   /** What the user said, as transcribed by speech-to-text. */
   transcription: string;
-  /** The AI's textual reply for this turn. */
+  /**
+   * The AI's textual reply for this turn. Empty when the reply came sentence
+   * by sentence: `liveReply` already holds it.
+   */
   response: string;
   /** The transcription already came as a `candidateTurn`: do not show it twice. */
   transcriptionShownEarly: boolean;
@@ -30,11 +39,21 @@ export interface CandidateTurn {
   text: string;
 }
 
+/** The recruiter's reply that grows sentence by sentence while she speaks. */
+export interface LiveReply {
+  /** Same for every sentence of a reply, new for the next reply. */
+  id: number;
+  /** The sentences received so far, then the whole reply. */
+  text: string;
+}
+
 /** A single AI speech turn ready for avatar playback or direct audio output. */
 export interface AiSpeechTurn {
   id: number;
   response: string;
   audioChunks: string[];
+  /** A next sentence of the same reply: it follows the previous turn. */
+  continues?: boolean;
 }
 
 export type AudioPlaybackMode = 'direct' | 'avatar';
@@ -58,6 +77,8 @@ export interface UseAudioPlaybackReturn {
   transcript: AiTranscript | null;
   /** Latest early transcription of the candidate, or null. */
   candidateTurn: CandidateTurn | null;
+  /** The recruiter's reply arriving sentence by sentence, or null. */
+  liveReply: LiveReply | null;
   /** The candidate's text arrived and the recruiter's reply has not. */
   isRecruiterThinking: boolean;
   /** True when the AI has signaled the interview is complete. */
@@ -76,7 +97,39 @@ export interface UseAudioPlaybackReturn {
   getAudioTime: () => number | null;
 }
 
-const HANDLED_TYPES = new Set(['sts_result', 'transcription', 'error']);
+/**
+ * A reply whose sentences stop coming (a lost `sts_result`) ends after this
+ * long without news, so the microphone does not stay closed.
+ */
+export const STREAM_STALL_MS = 20000;
+
+/** A sentence whose audio cannot be decoded shows its words at once. */
+const UNDECODED_SEGMENT_SECONDS = 0.01;
+
+const HANDLED_TYPES = new Set([
+  'sts_result',
+  'sts_chunk',
+  'transcription',
+  'error',
+]);
+
+/** The reply being received sentence by sentence and played in sequence. */
+interface ReplyStream {
+  revealId: number;
+  segments: RevealSegment[];
+  text: string;
+  /** AudioContext time at which the last scheduled sentence ends. */
+  endTime: number;
+  /** Decoding and scheduling, one sentence after the other. */
+  queue: Promise<void>;
+  /** Sentences received and not yet scheduled. */
+  decoding: number;
+  sources: Set<AudioBufferSourceNode>;
+  /** The `sts_result` (or an error) came: no more sentences. */
+  finished: boolean;
+  completeAfterPlayback: boolean;
+  cancelled: boolean;
+}
 
 function asOuterPacket(
   message: unknown,
@@ -96,6 +149,26 @@ function earlyTranscriptionText(data: unknown): string | null {
     return typeof inner.text === 'string' && inner.text.trim()
       ? inner.text
       : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The sentence of an `sts_chunk` packet, or null when it carries none. */
+function replyChunk(data: unknown): AiReplyChunk | null {
+  if (typeof data !== 'string') return null;
+  try {
+    const inner = JSON.parse(data) as {
+      text?: unknown;
+      audio_chunks?: unknown;
+    };
+    if (typeof inner.text !== 'string' || !inner.text.trim()) return null;
+    const audioChunks = Array.isArray(inner.audio_chunks)
+      ? inner.audio_chunks.filter(
+          (chunk): chunk is string => typeof chunk === 'string',
+        )
+      : [];
+    return { text: inner.text.trim(), audioChunks };
   } catch {
     return null;
   }
@@ -123,6 +196,7 @@ export function useAudioPlayback({
   const [candidateTurn, setCandidateTurn] = useState<CandidateTurn | null>(
     null,
   );
+  const [liveReply, setLiveReply] = useState<LiveReply | null>(null);
   const [isRecruiterThinking, setIsRecruiterThinking] = useState(false);
   const [simulationComplete, setSimulationComplete] = useState(false);
   const [speechTurn, setSpeechTurn] = useState<AiSpeechTurn | null>(null);
@@ -141,6 +215,9 @@ export function useAudioPlayback({
   const earlyTranscriptionRef = useRef<string | null>(null);
   const playbackModeRef = useRef(playbackMode);
   const revealIdRef = useRef(0);
+  /** The reply arriving sentence by sentence, until its sts_result. */
+  const streamRef = useRef<ReplyStream | null>(null);
+  const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
    * Sets the turn the transcript reveals and returns its id. A turn keeps its
@@ -155,7 +232,9 @@ export function useAudioPlayback({
       id = revealIdRef.current + 1,
     ): number => {
       revealIdRef.current = Math.max(revealIdRef.current, id);
-      setSpeechReveal(text ? { id, text, startTime, duration } : null);
+      setSpeechReveal(
+        text ? { id, segments: [{ text, startTime, duration }] } : null,
+      );
       return id;
     },
     [],
@@ -195,7 +274,22 @@ export function useAudioPlayback({
     return audioContextRef.current;
   }, []);
 
+  const clearStallTimer = useCallback(() => {
+    if (stallTimerRef.current !== null) {
+      clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+  }, []);
+
+  /** Drops the reply in progress: no more sentences are scheduled. */
+  const cancelStream = useCallback(() => {
+    clearStallTimer();
+    if (streamRef.current) streamRef.current.cancelled = true;
+    streamRef.current = null;
+  }, [clearStallTimer]);
+
   const stopPlayback = useCallback(() => {
+    cancelStream();
     for (const source of activeSourcesRef.current) {
       try {
         source.onended = null;
@@ -213,7 +307,7 @@ export function useAudioPlayback({
     } else {
       setIsAiSpeaking(false);
     }
-  }, [setAvatarSpeaking]);
+  }, [cancelStream, setAvatarSpeaking]);
 
   const playAnswer = useCallback(
     async (
@@ -292,36 +386,179 @@ export function useAudioPlayback({
   );
 
   const publishSpeechTurn = useCallback(
-    (response: string, chunks: string[]) => {
+    (response: string, chunks: string[], continues = false) => {
       if (chunks.length === 0) return;
       speechTurnIdRef.current += 1;
       setSpeechTurn({
         id: speechTurnIdRef.current,
         response,
         audioChunks: chunks,
+        ...(continues ? { continues: true } : {}),
       });
     },
     [],
   );
 
+  /**
+   * Ends a reply once nothing more will come and its last sentence has been
+   * heard: the microphone reopens, the turn shows in full and, after the
+   * farewell, the interview completes.
+   */
+  const settleStream = useCallback((stream: ReplyStream) => {
+    if (stream.cancelled || !stream.finished) return;
+    if (stream.decoding > 0 || stream.sources.size > 0) return;
+    stream.cancelled = true;
+    setIsAiSpeaking(false);
+    setSpeechReveal((prev) => (prev?.id === stream.revealId ? null : prev));
+    if (stream.completeAfterPlayback) setSimulationComplete(true);
+  }, []);
+
+  /** No more sentences for this reply: it ends when its audio does. */
+  const finishStream = useCallback(
+    (completeAfterPlayback = false) => {
+      const stream = streamRef.current;
+      if (!stream) return false;
+      clearStallTimer();
+      streamRef.current = null;
+      stream.finished = true;
+      stream.completeAfterPlayback = completeAfterPlayback;
+      settleStream(stream);
+      return true;
+    },
+    [clearStallTimer, settleStream],
+  );
+
+  /** Decodes one sentence and plays it right after the previous one. */
+  const scheduleSentence = useCallback(
+    async (stream: ReplyStream, index: number, chunks: string[]) => {
+      const audioContext = getAudioContext();
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
+      const buffers: AudioBuffer[] = [];
+      for (const chunk of chunks) {
+        try {
+          buffers.push(
+            await audioContext.decodeAudioData(base64ToArrayBuffer(chunk)),
+          );
+        } catch {
+          // skip undecodable chunk, keep the rest of the sentence playing
+        }
+        if (stream.cancelled) return;
+      }
+
+      let time = Math.max(audioContext.currentTime, stream.endTime);
+      const startTime = time;
+      for (const buffer of buffers) {
+        const source = audioContext.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gainRef.current ?? audioContext.destination);
+        source.start(time);
+        time += buffer.duration;
+        stream.sources.add(source);
+        activeSourcesRef.current = [...activeSourcesRef.current, source];
+        source.onended = () => {
+          stream.sources.delete(source);
+          activeSourcesRef.current = activeSourcesRef.current.filter(
+            (active) => active !== source,
+          );
+          settleStream(stream);
+        };
+      }
+      stream.endTime = time;
+      stream.segments[index] = {
+        ...stream.segments[index],
+        startTime,
+        duration:
+          buffers.length > 0 ? time - startTime : UNDECODED_SEGMENT_SECONDS,
+      };
+      setSpeechReveal({ id: stream.revealId, segments: [...stream.segments] });
+    },
+    [getAudioContext, settleStream],
+  );
+
+  /** A sentence of the reply arrived: show it and queue its audio. */
+  const appendSentence = useCallback(
+    (chunk: AiReplyChunk) => {
+      let stream = streamRef.current;
+      const continues = stream !== null;
+      if (!stream) {
+        // A new reply replaces whatever was still playing.
+        ++playGenRef.current;
+        stopPlayback();
+        revealIdRef.current += 1;
+        stream = {
+          revealId: revealIdRef.current,
+          segments: [],
+          text: '',
+          endTime: 0,
+          queue: Promise.resolve(),
+          decoding: 0,
+          sources: new Set(),
+          finished: false,
+          completeAfterPlayback: false,
+          cancelled: false,
+        };
+        streamRef.current = stream;
+        // The microphone stays closed from the first sentence to the last.
+        setIsAiSpeaking(true);
+      }
+
+      const index = stream.segments.length;
+      stream.segments.push({ text: chunk.text, startTime: null, duration: 0 });
+      stream.text = stream.text ? `${stream.text} ${chunk.text}` : chunk.text;
+      setSpeechReveal({ id: stream.revealId, segments: [...stream.segments] });
+      setLiveReply({ id: stream.revealId, text: stream.text });
+      publishSpeechTurn(chunk.text, chunk.audioChunks, continues);
+
+      const current = stream;
+      current.decoding += 1;
+      current.queue = current.queue
+        .then(() => scheduleSentence(current, index, chunk.audioChunks))
+        .catch(() => {
+          // An audio failure loses this sentence's voice, not the reply.
+        })
+        .finally(() => {
+          current.decoding -= 1;
+          settleStream(current);
+        });
+
+      clearStallTimer();
+      stallTimerRef.current = setTimeout(() => {
+        if (streamRef.current === current) finishStream();
+      }, STREAM_STALL_MS);
+    },
+    [
+      clearStallTimer,
+      finishStream,
+      publishSpeechTurn,
+      scheduleSentence,
+      settleStream,
+      stopPlayback,
+    ],
+  );
+
   useEffect(() => {
+    cancelStream();
     setSimulationComplete(false);
     setTranscript(null);
     setCandidateTurn(null);
+    setLiveReply(null);
     setIsRecruiterThinking(false);
     setSpeechTurn(null);
     setPhase(null);
     setSpeechReveal(null);
     lastHandledRef.current = null;
     earlyTranscriptionRef.current = null;
-  }, [interviewID]);
+  }, [interviewID, cancelStream]);
 
   // The core drops the reply of a closed socket: nothing will end this wait.
   useEffect(() => {
     if (connected) return;
     setIsRecruiterThinking(false);
     earlyTranscriptionRef.current = null;
-  }, [connected]);
+    finishStream();
+  }, [connected, finishStream]);
 
   useEffect(() => {
     if (!message || message === lastHandledRef.current) return;
@@ -340,11 +577,24 @@ export function useAudioPlayback({
       return;
     }
 
+    if (packet.type === 'sts_chunk') {
+      const chunk = replyChunk(packet.data);
+      if (!chunk) return;
+      // She speaks: the wait is over, the sts_result will end the turn.
+      setIsRecruiterThinking(false);
+      appendSentence(chunk);
+      return;
+    }
+
     // Whatever ends the turn ends the wait: a reply, a silent reply, an error.
     const shownEarly = earlyTranscriptionRef.current;
     earlyTranscriptionRef.current = null;
     setIsRecruiterThinking(false);
-    if (packet.type === 'error') return;
+    if (packet.type === 'error') {
+      // What was said stays said; nothing more will come.
+      finishStream();
+      return;
+    }
 
     setError(null);
 
@@ -352,6 +602,7 @@ export function useAudioPlayback({
     try {
       answer = JSON.parse(packet.data) as AiAnswer;
     } catch {
+      finishStream();
       setError('Malformed AI answer payload');
       return;
     }
@@ -359,6 +610,23 @@ export function useAudioPlayback({
     const nextPhase = answer.phase;
     if (isInterviewPhase(nextPhase)) {
       setPhase(nextPhase);
+    }
+
+    const stream = streamRef.current;
+    if (stream) {
+      // The reply came sentence by sentence: this message only ends it.
+      if (answer.response && answer.response !== stream.text) {
+        setLiveReply({ id: stream.revealId, text: answer.response });
+      }
+      if (answer.transcription && shownEarly !== answer.transcription) {
+        setTranscript({
+          transcription: answer.transcription,
+          response: '',
+          transcriptionShownEarly: false,
+        });
+      }
+      finishStream(answer.simulation_complete === true);
+      return;
     }
 
     if (answer.transcription || answer.response) {
@@ -404,7 +672,14 @@ export function useAudioPlayback({
       answer.response ?? '',
       revealId,
     );
-  }, [message, playAnswer, publishSpeechTurn, startReveal]);
+  }, [
+    message,
+    appendSentence,
+    finishStream,
+    playAnswer,
+    publishSpeechTurn,
+    startReveal,
+  ]);
 
   const replaySpeechTurnDirect = useCallback(
     (turn: AiSpeechTurn) => {
@@ -417,6 +692,7 @@ export function useAudioPlayback({
   useEffect(() => {
     if (playbackMode === 'avatar') {
       ++playGenRef.current;
+      cancelStream();
       for (const source of activeSourcesRef.current) {
         try {
           source.onended = null;
@@ -428,7 +704,7 @@ export function useAudioPlayback({
       activeSourcesRef.current = [];
       setSpeechReveal(null);
     }
-  }, [playbackMode]);
+  }, [playbackMode, cancelStream]);
 
   const getAudioTime = useCallback((): number | null => {
     const ctx = audioContextRef.current;
@@ -439,6 +715,7 @@ export function useAudioPlayback({
 
   useEffect(() => {
     return () => {
+      cancelStream();
       for (const source of activeSourcesRef.current) {
         try {
           source.onended = null;
@@ -454,7 +731,7 @@ export function useAudioPlayback({
         gainRef.current = null;
       }
     };
-  }, []);
+  }, [cancelStream]);
 
   return {
     isAiSpeaking,
@@ -462,6 +739,7 @@ export function useAudioPlayback({
     error,
     transcript,
     candidateTurn,
+    liveReply,
     isRecruiterThinking,
     simulationComplete,
     phase,
