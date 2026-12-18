@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/websocket.hpp>
@@ -100,8 +101,9 @@ private:
 
     void session(tcp::socket socket)
     {
+        const int fd = socket.native_handle();
+        beast::websocket::stream<tcp::socket> ws{std::move(socket)};
         try {
-            beast::websocket::stream<tcp::socket> ws{std::move(socket)};
             ws.accept();
             for (;;) {
                 beast::flat_buffer buffer;
@@ -118,6 +120,10 @@ private:
         } catch (const std::exception &) {
             // Connection dropped by stop() or by the core.
         }
+        // Forget the fd before ws closes it, so stop() can't shut down a
+        // number the system has already reused.
+        std::lock_guard<std::mutex> lock(mutex_);
+        session_fds_.erase(std::remove(session_fds_.begin(), session_fds_.end(), fd), session_fds_.end());
     }
 
     unsigned short port_;
@@ -184,9 +190,14 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
     returns_within("initialize_ws_service_connections",
         [] { talkup_network::MicroservicesManager::initialize_ws_service_connections(); }, 5s);
 
+    // The worker connects on its own thread: let its first attempt fail.
+    std::this_thread::sleep_for(1s);
+
     // Ending a session while the STS is down used to re-lock __ws_mutex.
     returns_within("send_session_end_to_sts while down",
         [] { talkup_network::MicroservicesManager::send_session_end_to_sts("interview-down"); }, 3s);
+    // Let that job fail before the STS is up: it is dropped, not delivered late.
+    std::this_thread::sleep_for(1s);
 
     // The core connects once the STS is up, without a restart.
     sts.start();

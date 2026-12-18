@@ -94,6 +94,10 @@ namespace talkup_network {
 
             /**
              * @brief Notify STS that an interview session ended (triggers VA finalize).
+             *
+             * Queued for the STS worker, even while the STS is down: it runs
+             * after that worker's queued turns, reconnects first if needed, and
+             * is dropped (logged) if the STS is still unreachable.
              */
             static void send_session_end_to_sts(const std::string &interview_id);
 
@@ -158,7 +162,6 @@ namespace talkup_network {
 
                 std::shared_ptr<boost::asio::io_context> io_context;
                 std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
-                std::thread io_thread;
                 bool is_connected = false;
                 std::mutex io_mutex;
                 // Read left pending by a timed-out wait on ws (see WsTimedRead.hpp).
@@ -168,6 +171,9 @@ namespace talkup_network {
                 bool reconnect_failing = false;
                 std::queue<StsJob> job_queue;
                 std::thread worker_thread;
+                // The only thread allowed to connect and run jobs (#317).
+                // Set under __ws_mutex when the worker starts.
+                std::thread::id worker_id;
                 std::mutex queue_mutex;
                 std::condition_variable queue_cv;
                 bool worker_running = false;
@@ -199,6 +205,18 @@ namespace talkup_network {
                 std::shared_ptr<PendingWsRead> &pending_read);
 
             /**
+             * @brief Queue a job for the service's worker.
+             *
+             * @param require_connected Refuse the job while the service is down,
+             * so the caller can answer at once instead of waiting for a reconnect.
+             * @return false if the job was refused.
+             */
+            static bool enqueue_service_job(
+                const std::string &service_name,
+                WebSocketConnection::StsJob &&job,
+                bool require_connected);
+
+            /**
              * @brief Worker idle tick: reconnect a dropped service, or ping a live one
              * and reconnect if the ping fails.
              */
@@ -211,8 +229,9 @@ namespace talkup_network {
             // Guards __ws_connections and each connection's fields, for short
             // updates only: never hold it across network I/O, a join, or a call
             // that takes it again (reconnect_service_connection,
-            // connect_to_service, stop_service_worker). Lock order: a
-            // connection's io_mutex, then __ws_mutex.
+            // connect_to_service, acquire_service_stream, stop_service_worker,
+            // enqueue_service_job). Lock order: a connection's io_mutex, then
+            // __ws_mutex, then its queue_mutex.
             static inline std::mutex __ws_mutex;
 
             /**
