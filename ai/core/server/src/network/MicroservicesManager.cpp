@@ -161,40 +161,33 @@ const std::unordered_map<std::string, std::unordered_map<std::string, std::strin
     return __services_list;
 }
 
-bool talkup_network::MicroservicesManager::connect_to_service(
+void talkup_network::MicroservicesManager::connect_to_service(
     const std::string &service_name,
     const std::unordered_map<std::string, std::string> &service_info)
 {
-    std::cout << "[Server] Initializing connection to " << service_name << "..." << std::endl;
+    // Connect without __ws_mutex: a slow or missing host must not stall every
+    // other thread (#317). The lock is only taken to install the new stream.
+    auto io_context = std::make_shared<boost::asio::io_context>();
+    auto ws = std::make_shared<MicroserviceWs>(*io_context);
 
-    auto& conn = __ws_connections[service_name];
-    conn.io_context = std::make_shared<boost::asio::io_context>();
-    conn.ws = std::make_shared<boost::beast::websocket::stream<boost::beast::tcp_stream>>(*conn.io_context);
-    conn.pending_read = std::make_shared<PendingWsRead>();
-
-    boost::asio::ip::tcp::resolver resolver{*conn.io_context};
+    boost::asio::ip::tcp::resolver resolver{*io_context};
     auto const results = resolver.resolve(service_info.at("Ip"), service_info.at("Port"));
-    boost::beast::get_lowest_layer(*conn.ws).connect(results);
+    boost::beast::get_lowest_layer(*ws).connect(results);
+    ws->handshake(service_info.at("Ip"), service_info.at("RouteWs"));
 
-    if (!boost::beast::get_lowest_layer(*conn.ws).socket().is_open()) {
-        std::cerr << "[Server] Failed to open TCP socket for " << service_name << std::endl;
-        return false;
+    {
+        std::lock_guard<std::mutex> lock(__ws_mutex);
+        auto &conn = __ws_connections[service_name];
+        conn.io_context = io_context;
+        conn.ws = ws;
+        conn.pending_read = std::make_shared<PendingWsRead>();
+        conn.is_connected = true;
     }
-
-    conn.ws->handshake(service_info.at("Ip"), service_info.at("RouteWs"));
-    if (!conn.ws->is_open()) {
-        std::cerr << "[Server] WebSocket handshake failed for " << service_name << std::endl;
-        return false;
-    }
-
-    conn.is_connected = true;
     // Do not run io_context on a second thread: sync read/write must stay on the worker thread.
 
     std::cout << "[Server] Successfully connected to " << service_name
         << " at " << service_info.at("Ip") << ":" << service_info.at("Port")
         << service_info.at("RouteWs") << std::endl;
-
-    return true;
 }
 
 void talkup_network::MicroservicesManager::create_service_worker(
@@ -224,7 +217,7 @@ void talkup_network::MicroservicesManager::create_service_worker(
                     [conn_ptr]{ return !conn_ptr->worker_running || !conn_ptr->job_queue.empty(); })) {
                     if (!conn_ptr->worker_running) break;
                     qlock.unlock();
-                    talkup_network::MicroservicesManager::ping_service(service_name);
+                    talkup_network::MicroservicesManager::maintain_service_connection(service_name);
                     continue;
                 }
                 if (!conn_ptr->worker_running) break;
@@ -240,6 +233,8 @@ void talkup_network::MicroservicesManager::create_service_worker(
                         job.interview_id,
                         job.context_data,
                         job.context_promise);
+                } else if (job.kind == WebSocketConnection::StsJobKind::SessionEnd) {
+                    process_session_end_job(job.interview_id);
                 } else if (job.kind == WebSocketConnection::StsJobKind::SessionStart) {
                     process_session_start_job(job.data, std::move(job.callback), job.client_session);
                 } else {
@@ -255,19 +250,29 @@ void talkup_network::MicroservicesManager::create_service_worker(
 
 void talkup_network::MicroservicesManager::initialize_ws_service_connections()
 {
-    std::lock_guard<std::mutex> lock(__ws_mutex);
+    std::vector<std::pair<std::string, std::unordered_map<std::string, std::string>>> services;
+    {
+        std::lock_guard<std::mutex> lock(__ws_mutex);
+        services.assign(__services_list.begin(), __services_list.end());
+    }
 
-    for (const auto& [service_name, service_info] : __services_list) {
+    for (const auto &[service_name, service_info] : services) {
+        std::cout << "[Server] Initializing connection to " << service_name << "..." << std::endl;
+        bool connected = false;
         try {
-            if (!connect_to_service(service_name, service_info))
-                continue;
-
-            create_service_worker(service_name);
-
-        } catch (const std::exception& e) {
+            connect_to_service(service_name, service_info);
+            connected = true;
+        } catch (const std::exception &e) {
             std::cerr << "[Server] Failed to initialize connection to "
-                      << service_name << ": " << e.what() << std::endl;
+                      << service_name << ": " << e.what()
+                      << ". Retrying every 5 s." << std::endl;
         }
+
+        // The worker starts either way: its idle tick keeps retrying a
+        // service that wasn't up yet (#317).
+        std::lock_guard<std::mutex> lock(__ws_mutex);
+        __ws_connections[service_name].reconnect_failing = !connected;
+        create_service_worker(service_name);
     }
 }
 
@@ -296,35 +301,98 @@ bool talkup_network::MicroservicesManager::reconnect_service_connection(
     const std::string &service_name)
 {
     std::unordered_map<std::string, std::string> service_info;
-
+    WebSocketConnection *conn = nullptr;
     {
         std::lock_guard<std::mutex> lock(__ws_mutex);
         auto info_it = __services_list.find(service_name);
         if (info_it == __services_list.end())
             return false;
         service_info = info_it->second;
-
-        auto conn_it = __ws_connections.find(service_name);
-        if (conn_it != __ws_connections.end()) {
-            auto &conn = conn_it->second;
-            if (conn.ws && conn.ws->is_open()) {
-                boost::system::error_code ec;
-                conn.ws->close(boost::beast::websocket::close_code::normal, ec);
-            }
-            if (conn.io_context)
-                conn.io_context->stop();
-            if (conn.io_thread.joinable())
-                conn.io_thread.join();
-            conn.ws.reset();
-            conn.pending_read.reset();
-            conn.io_context.reset();
-            conn.is_connected = false;
-        }
+        // Elements of an unordered_map keep their address, and connections
+        // are never erased.
+        conn = &__ws_connections[service_name];
     }
 
-    std::cout << "[MicroservicesManager] Reconnecting to " << service_name << "..." << std::endl;
-    std::lock_guard<std::mutex> connect_lock(__ws_mutex);
-    return connect_to_service(service_name, service_info);
+    // No job can use the stream while it is replaced.
+    std::lock_guard<std::mutex> io_lock(conn->io_mutex);
+
+    std::shared_ptr<MicroserviceWs> old_ws;
+    std::shared_ptr<boost::asio::io_context> old_io_context;
+    {
+        std::lock_guard<std::mutex> lock(__ws_mutex);
+        old_ws = std::move(conn->ws);
+        old_io_context = std::move(conn->io_context);
+        conn->pending_read.reset();
+        conn->is_connected = false;
+    }
+    if (old_ws) {
+        // No close handshake: the peer may be gone, and a sync close would
+        // wait for its reply.
+        boost::system::error_code ec;
+        boost::beast::get_lowest_layer(*old_ws).socket().close(ec);
+    }
+    old_ws.reset();
+    old_io_context.reset();
+
+    if (!conn->reconnect_failing)
+        std::cout << "[MicroservicesManager] Reconnecting to " << service_name << "..." << std::endl;
+    try {
+        connect_to_service(service_name, service_info);
+    } catch (const std::exception &e) {
+        if (!conn->reconnect_failing) {
+            std::cerr << "[MicroservicesManager] Reconnecting to " << service_name
+                      << " failed: " << e.what() << ". Retrying every 5 s." << std::endl;
+        }
+        conn->reconnect_failing = true;
+        return false;
+    }
+    conn->reconnect_failing = false;
+    return true;
+}
+
+bool talkup_network::MicroservicesManager::acquire_service_stream(
+    const std::string &service_name,
+    std::shared_ptr<MicroserviceWs> &ws,
+    std::mutex *&io_mutex,
+    std::shared_ptr<PendingWsRead> &pending_read)
+{
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        {
+            std::lock_guard<std::mutex> lock(__ws_mutex);
+            auto it = __ws_connections.find(service_name);
+            if (it != __ws_connections.end()) {
+                auto &conn = it->second;
+                if (conn.is_connected && conn.ws && conn.ws->is_open() && conn.pending_read) {
+                    ws = conn.ws;
+                    io_mutex = &conn.io_mutex;
+                    pending_read = conn.pending_read;
+                    return true;
+                }
+                conn.is_connected = false;
+            }
+        }
+        // __ws_mutex is released here: reconnecting takes it again.
+        if (attempt == 0 && !reconnect_service_connection(service_name))
+            return false;
+    }
+    return false;
+}
+
+void talkup_network::MicroservicesManager::maintain_service_connection(
+    const std::string &service_name)
+{
+    bool connected = false;
+    {
+        std::lock_guard<std::mutex> lock(__ws_mutex);
+        auto it = __ws_connections.find(service_name);
+        if (it == __ws_connections.end())
+            return;
+        connected = it->second.is_connected && it->second.ws && it->second.ws->is_open();
+    }
+
+    if (connected && ping_service(service_name))
+        return;
+    reconnect_service_connection(service_name);
 }
 
 static bool read_sts_json_message(
@@ -523,26 +591,35 @@ void talkup_network::MicroservicesManager::send_session_end_to_sts(
     if (interview_id.empty())
         return;
 
-    try {
-        std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
-        std::mutex *io_mutex = nullptr;
+    // Through the worker, like every STS job: only the worker reconnects
+    // (#317). Queued even while the STS is down, since the job reconnects.
+    std::lock_guard<std::mutex> lock(__ws_mutex);
+    auto it = __ws_connections.find("sts");
+    if (it == __ws_connections.end() || !it->second.worker_running) {
+        std::cerr << "[MicroservicesManager] No STS worker for session_end" << std::endl;
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> qlock(it->second.queue_mutex);
+        WebSocketConnection::StsJob job;
+        job.kind = WebSocketConnection::StsJobKind::SessionEnd;
+        job.interview_id = interview_id;
+        it->second.job_queue.push(std::move(job));
+    }
+    it->second.queue_cv.notify_one();
+}
 
-        {
-            std::lock_guard<std::mutex> lock(__ws_mutex);
-            auto it = __ws_connections.find("sts");
-            if (it == __ws_connections.end() || !it->second.is_connected ||
-                !it->second.ws || !it->second.ws->is_open()) {
-                if (!reconnect_service_connection("sts")) {
-                    std::cerr << "[MicroservicesManager] STS connection not available for session_end"
-                              << std::endl;
-                    return;
-                }
-                it = __ws_connections.find("sts");
-            }
-            if (it == __ws_connections.end() || !it->second.ws)
-                return;
-            ws = it->second.ws;
-            io_mutex = &it->second.io_mutex;
+void talkup_network::MicroservicesManager::process_session_end_job(
+    const std::string &interview_id)
+{
+    try {
+        std::shared_ptr<MicroserviceWs> ws;
+        std::mutex *io_mutex = nullptr;
+        std::shared_ptr<PendingWsRead> pending_read;
+        if (!acquire_service_stream("sts", ws, io_mutex, pending_read)) {
+            std::cerr << "[MicroservicesManager] STS connection not available for session_end"
+                      << std::endl;
+            return;
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
@@ -631,29 +708,13 @@ void talkup_network::MicroservicesManager::process_simulation_context_job(
     };
 
     try {
-        std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
+        std::shared_ptr<MicroserviceWs> ws;
         std::mutex *io_mutex = nullptr;
         std::shared_ptr<PendingWsRead> pending_read;
-
-        {
-            std::lock_guard<std::mutex> lock(__ws_mutex);
-            auto it = __ws_connections.find("sts");
-            if (it == __ws_connections.end() || !it->second.is_connected ||
-                !it->second.ws || !it->second.ws->is_open()) {
-                if (!reconnect_service_connection("sts")) {
-                    std::cerr << "[MicroservicesManager] STS connection not available for simulation_context" << std::endl;
-                    complete(false);
-                    return;
-                }
-                it = __ws_connections.find("sts");
-            }
-            if (it == __ws_connections.end() || !it->second.ws) {
-                complete(false);
-                return;
-            }
-            ws = it->second.ws;
-            io_mutex = &it->second.io_mutex;
-            pending_read = it->second.pending_read;
+        if (!acquire_service_stream("sts", ws, io_mutex, pending_read)) {
+            std::cerr << "[MicroservicesManager] STS connection not available for simulation_context" << std::endl;
+            complete(false);
+            return;
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
@@ -730,41 +791,14 @@ void talkup_network::MicroservicesManager::process_sts_job(
 {
     try {
         nlohmann::json chunk_val = get_chunks_val_from_data(data);
-        std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
+        std::shared_ptr<MicroserviceWs> ws;
         std::mutex *io_mutex = nullptr;
         std::shared_ptr<PendingWsRead> pending_read;
-
-        {
-            std::lock_guard<std::mutex> lock(__ws_mutex);
-            auto it = __ws_connections.find("sts");
-            if (it == __ws_connections.end() || !it->second.is_connected ||
-                !it->second.ws || !it->second.ws->is_open()) {
-                if (it != __ws_connections.end())
-                    it->second.is_connected = false;
-            } else {
-                ws = it->second.ws;
-                io_mutex = &it->second.io_mutex;
-                pending_read = it->second.pending_read;
-            }
-        }
-
-        if (!ws || !io_mutex) {
-            if (!reconnect_service_connection("sts")) {
-                std::cerr << "[MicroservicesManager] STS connection not available" << std::endl;
-                if (callback)
-                    callback(nlohmann::json{{"error", "STS connection not available"}});
-                return;
-            }
-            std::lock_guard<std::mutex> lock(__ws_mutex);
-            auto it = __ws_connections.find("sts");
-            if (it == __ws_connections.end() || !it->second.ws) {
-                if (callback)
-                    callback(nlohmann::json{{"error", "STS connection not available"}});
-                return;
-            }
-            ws = it->second.ws;
-            io_mutex = &it->second.io_mutex;
-            pending_read = it->second.pending_read;
+        if (!acquire_service_stream("sts", ws, io_mutex, pending_read)) {
+            std::cerr << "[MicroservicesManager] STS connection not available" << std::endl;
+            if (callback)
+                callback(nlohmann::json{{"error", "STS connection not available"}});
+            return;
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
@@ -895,40 +929,14 @@ void talkup_network::MicroservicesManager::process_session_start_job(
     const std::weak_ptr<WsClientSession> &client_session)
 {
     try {
-        std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
+        std::shared_ptr<MicroserviceWs> ws;
         std::mutex *io_mutex = nullptr;
         std::shared_ptr<PendingWsRead> pending_read;
-
-        {
-            std::lock_guard<std::mutex> lock(__ws_mutex);
-            auto it = __ws_connections.find("sts");
-            if (it == __ws_connections.end() || !it->second.is_connected ||
-                !it->second.ws || !it->second.ws->is_open()) {
-                if (it != __ws_connections.end())
-                    it->second.is_connected = false;
-            } else {
-                ws = it->second.ws;
-                io_mutex = &it->second.io_mutex;
-                pending_read = it->second.pending_read;
-            }
-        }
-
-        if (!ws || !io_mutex) {
-            if (!reconnect_service_connection("sts")) {
-                if (callback)
-                    callback(nlohmann::json{{"error", "STS connection not available"}});
-                return;
-            }
-            std::lock_guard<std::mutex> lock(__ws_mutex);
-            auto it = __ws_connections.find("sts");
-            if (it == __ws_connections.end() || !it->second.ws) {
-                if (callback)
-                    callback(nlohmann::json{{"error", "STS connection not available"}});
-                return;
-            }
-            ws = it->second.ws;
-            io_mutex = &it->second.io_mutex;
-            pending_read = it->second.pending_read;
+        if (!acquire_service_stream("sts", ws, io_mutex, pending_read)) {
+            std::cerr << "[MicroservicesManager] STS connection not available for session_start" << std::endl;
+            if (callback)
+                callback(nlohmann::json{{"error", "STS connection not available"}});
+            return;
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
@@ -1005,62 +1013,6 @@ void talkup_network::MicroservicesManager::process_session_start_job(
         if (callback)
             callback(nlohmann::json{{"type", "error"}, {"error", std::string("Exception: ") + e.what()}});
     }
-}
-
-void talkup_network::MicroservicesManager::start_service_worker(const std::string &service_name)
-{
-    std::lock_guard<std::mutex> lock(__ws_mutex);
-    auto it = __ws_connections.find(service_name);
-    if (it == __ws_connections.end()) return;
-    auto &conn = it->second;
-
-    if (conn.worker_running)
-        return;
-    conn.worker_running = true;
-    conn.worker_thread = std::thread([service_name]() {
-        while (true) {
-            talkup_network::MicroservicesManager::WebSocketConnection *conn_ptr = nullptr;
-            {
-                std::lock_guard<std::mutex> lock(__ws_mutex);
-                auto it = __ws_connections.find(service_name);
-                if (it == __ws_connections.end()) break;
-                conn_ptr = &it->second;
-            }
-            if (!conn_ptr) break;
-
-            talkup_network::MicroservicesManager::WebSocketConnection::StsJob job;
-            {
-                std::unique_lock<std::mutex> qlock(conn_ptr->queue_mutex);
-                if (!conn_ptr->queue_cv.wait_for(qlock, std::chrono::seconds(5), [conn_ptr]{ return !conn_ptr->worker_running
-                        || !conn_ptr->job_queue.empty(); })) {
-                            if (!conn_ptr->worker_running) break;
-                            qlock.unlock();
-                            talkup_network::MicroservicesManager::ping_service(service_name);
-                            continue;
-                }
-                if (!conn_ptr->worker_running)
-                    break;
-                if (conn_ptr->job_queue.empty())
-                    continue;
-                job = std::move(conn_ptr->job_queue.front());
-                conn_ptr->job_queue.pop();
-            }
-            try {
-                if (job.kind == WebSocketConnection::StsJobKind::SimulationContext) {
-                    process_simulation_context_job(
-                        job.interview_id,
-                        job.context_data,
-                        job.context_promise);
-                } else if (job.kind == WebSocketConnection::StsJobKind::SessionStart) {
-                    process_session_start_job(job.data, std::move(job.callback), job.client_session);
-                } else {
-                    process_sts_job(job.data, std::move(job.callback), job.client_session);
-                }
-            } catch (const std::exception &e) {
-                std::cerr << "[MicroservicesManager] Worker error for service " << service_name << ": " << e.what() << std::endl;
-            }
-        }
-    });
 }
 
 void talkup_network::MicroservicesManager::stop_service_worker(const std::string &service_name)
