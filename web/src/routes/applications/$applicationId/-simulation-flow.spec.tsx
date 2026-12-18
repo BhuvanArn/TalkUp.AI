@@ -92,10 +92,15 @@ const defaultAudioPlaybackReturn = {
   stopPlayback: vi.fn(),
   error: null,
   transcript: null,
+  candidateTurn: null,
+  liveReply: null,
+  isRecruiterThinking: false,
   speechTurn: null,
   phase: null,
   setAvatarSpeaking: vi.fn(),
   replaySpeechTurnDirect: vi.fn(),
+  speechReveal: null,
+  getAudioTime: () => null,
 };
 
 vi.mock('@/hooks/simulation', () => ({
@@ -418,6 +423,7 @@ describe('Simulation flow', () => {
         transcript: {
           transcription: 'I have five years of experience.',
           response: 'Great, tell me about a challenge you faced.',
+          transcriptionShownEarly: false,
         },
       });
 

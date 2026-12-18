@@ -210,6 +210,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Briefing: three numbered cards (microphone, optional camera, how it goes) beside the recruiter card. The start button waits for the microphone.
 - Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `stage-danger`; "Leave" is labelled and alone on the right.
 - Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).
+- The candidate's answer shows in the transcript as soon as it is transcribed. Until the reply arrives, a "Preparing a reply…" line holds its place, and the same chip sits at the top left of the video when the transcript is not open; one `role="status"` region announces the wait (decision: `docs/design/pistes/simulation-recruteur-reflechit/`).
 - Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.
 - Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
 - `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.

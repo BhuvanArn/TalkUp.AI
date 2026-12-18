@@ -807,7 +807,6 @@
       }
     },
     "speaking": "Parle…",
-    "thinking": "Réfléchit…",
     "unavailable": "Avatar 3D indisponible"
   },
   "roadmap": {
@@ -1052,6 +1051,8 @@
       "timeUp": "Temps écoulé, {{name}} conclut",
       "connecting": "Connexion avec {{name}}…",
       "selfView": "Votre caméra",
+      "preparingReply": "Prépare sa réponse…",
+      "recruiterThinking": "{{name}} prépare sa réponse",
       "panel": "Panneau de l’entretien",
       "closePanel": "Fermer le panneau",
       "tabs": {

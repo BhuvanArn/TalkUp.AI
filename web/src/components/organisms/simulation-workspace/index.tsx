@@ -28,6 +28,7 @@ import {
   useVerbalAnalysis,
 } from '@/hooks/simulation';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
+import { useWordReveal } from '@/hooks/simulation/useWordReveal';
 import { cn } from '@/utils/cn';
 import {
   type CallContext,
@@ -50,6 +51,12 @@ import { useTranslation } from 'react-i18next';
 import { ReadyState } from 'react-use-websocket';
 
 const CONNECTION_TOAST_ID = 'sim-connection';
+
+/**
+ * A transcript turn. `liveId` is set on the recruiter's reply that arrives
+ * sentence by sentence: the `LiveReply` id whose next sentences grow it.
+ */
+type TranscriptTurn = TranscriptionProps & { liveId?: number };
 
 export interface SimulationWorkspaceProps {
   /** The call to run, as picked on the briefing or restored after a reload. */
@@ -94,9 +101,7 @@ export function SimulationWorkspace({
     useState<RecruiterAvatarMode | null>(null);
   const [avatarRuntimeFallbackReason, setAvatarRuntimeFallbackReason] =
     useState<RecruiterFallbackReasonKey | null>(null);
-  const [transcriptions, setTranscriptions] = useState<TranscriptionProps[]>(
-    [],
-  );
+  const [transcriptions, setTranscriptions] = useState<TranscriptTurn[]>([]);
   const panelId = useId();
   const panelOpenerRef = useRef<HTMLElement | null>(null);
   const packetsSentRef = useRef(0);
@@ -280,14 +285,29 @@ export function SimulationWorkspace({
   const {
     isAiSpeaking,
     transcript,
+    candidateTurn,
+    liveReply,
+    isRecruiterThinking,
     speechTurn,
     simulationComplete,
     phase: reportedPhase,
+    speechReveal,
+    getAudioTime,
   } = useAudioPlayback({
     message: lastJsonMessage,
     interviewID,
     muted: !isSpeakerOn,
+    connected: readyState === ReadyState.OPEN,
   });
+
+  // A wait left over from a call that ended is not shown.
+  const isRecruiterWaiting = isRecruiterThinking && isCallActive;
+
+  // Once the call is over, every turn shows in full.
+  const reveal = useWordReveal(
+    isCallActive ? speechReveal : null,
+    getAudioTime,
+  );
 
   useEffect(() => {
     if (!reportedPhase) return;
@@ -325,10 +345,39 @@ export function SimulationWorkspace({
   // language switch, which would replay the last turn and the toasts. Turns
   // keep only `isIA` (the speaker is translated at render) and the toasts
   // translate with `i18next.t` when they fire.
+  // The candidate's text comes before the reply: show it right away.
+  useEffect(() => {
+    if (!candidateTurn) return;
+    setTranscriptions((prev) => [
+      ...prev,
+      { isIA: false, text: candidateTurn.text },
+    ]);
+    setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
+  }, [candidateTurn]);
+
+  // The recruiter's reply shows from its first sentence and grows with the
+  // next ones, in place.
+  useEffect(() => {
+    if (!liveReply) return;
+    setTranscriptions((prev) => {
+      const index = prev.findIndex((turn) => turn.liveId === liveReply.id);
+      const turn: TranscriptTurn = {
+        isIA: true,
+        text: liveReply.text,
+        liveId: liveReply.id,
+      };
+      if (index < 0) return [...prev, turn];
+      if (prev[index].text === liveReply.text) return prev;
+      const next = [...prev];
+      next[index] = turn;
+      return next;
+    });
+  }, [liveReply]);
+
   useEffect(() => {
     if (!transcript) return;
     const turns: TranscriptionProps[] = [];
-    if (transcript.transcription) {
+    if (transcript.transcription && !transcript.transcriptionShownEarly) {
       turns.push({ isIA: false, text: transcript.transcription });
       setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
     }
@@ -518,6 +567,7 @@ export function SimulationWorkspace({
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
+        isRecruiterThinking={isRecruiterWaiting}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}
@@ -550,6 +600,8 @@ export function SimulationWorkspace({
             <SimulationTranscriptionArea
               transcriptions={transcriptions}
               recruiterName={persona.name}
+              isRecruiterThinking={isRecruiterWaiting}
+              reveal={reveal}
             />
           ),
           notes: (

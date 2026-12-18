@@ -12,11 +12,13 @@ import re
 
 import numpy as np
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from .audio_decode import decode_audio_to_float32
-from .models import STSModels, generate_ai_response, synthesize_tts_chunks
+from .models import STSModels, stream_ai_sentences, synthesize_tts_chunks
 from .personas import is_role_inversion_attempt, resolve_persona_id, voice_id_for
-from .role_guard import enforce_recruiter_role, refusal_for_role_inversion
+from .reply_stream import prefetch, split_sentences
+from .role_guard import guard_recruiter_sentences, refusal_for_role_inversion
 from .simulation_brief import SimulationBriefStore, build_messages_for_turn, build_messages_for_opening
 from .session_context import (
 	append_session_history,
@@ -94,16 +96,73 @@ def _persona_binding(interview_id: str | None) -> tuple[str, str]:
 	return persona_id, voice_id_for(persona_id)
 
 
+ReplyChunkCallback = Callable[[int, str, list[bytes]], None]
+"""Receives each spoken sentence of the reply: its index, text and WAV chunks."""
+
+
+@dataclass
+class _Spoken:
+	text: str
+	audio_chunks: list[bytes]
+	ended: bool = False
+
+
+def _speak(
+	models: STSModels,
+	sentences: Iterable[str],
+	voice_id: str | None,
+	interview_id: str | None,
+	on_reply_chunk: ReplyChunkCallback | None,
+) -> _Spoken:
+	"""
+	Synthesizes the reply sentence by sentence. With `on_reply_chunk`, each
+	sentence leaves as soon as its audio is ready and the result keeps no
+	audio; without it, the audio is collected in the result.
+
+	The end of the interview stops the reply before the next sentence, or
+	drops the one just synthesized: `ended` is then set and the reply is
+	partial.
+	"""
+	said: list[str] = []
+	collected: list[bytes] = []
+	stream = iter(sentences)
+	try:
+		while True:
+			# The interview may end while the LLM writes the next sentence.
+			if _has_ended(interview_id):
+				return _Spoken(" ".join(said), collected, ended=True)
+			sentence = next(stream, None)
+			if sentence is None:
+				break
+			if _has_ended(interview_id):
+				return _Spoken(" ".join(said), collected, ended=True)
+			audio = list(synthesize_tts_chunks(models, sentence, voice_id))
+			# Or during the synthesis.
+			if _has_ended(interview_id):
+				return _Spoken(" ".join(said), collected, ended=True)
+			if on_reply_chunk:
+				on_reply_chunk(len(said), sentence, audio)
+			else:
+				collected.extend(audio)
+			said.append(sentence)
+	finally:
+		close = getattr(stream, "close", None)
+		if close is not None:
+			close()
+	return _Spoken(" ".join(said), collected)
+
+
 def _build_repeat_result(
 	models: STSModels,
 	voice_id: str | None = None,
 	phase: str | None = None,
+	on_reply_chunk: ReplyChunkCallback | None = None,
 ) -> STSResult:
-	audio_chunks = list(synthesize_tts_chunks(models, REPEAT_PROMPT, voice_id))
+	spoken = _speak(models, [REPEAT_PROMPT], voice_id, None, on_reply_chunk)
 	return STSResult(
 		transcription="",
-		ai_response=REPEAT_PROMPT,
-		audio_chunks=audio_chunks,
+		ai_response=spoken.text,
+		audio_chunks=spoken.audio_chunks,
 		phase=phase,
 	)
 
@@ -146,9 +205,19 @@ def process_sts_request(
 	models: STSModels,
 	audio_bytes: bytes,
 	interview_id: str | None = None,
+	on_transcription: Callable[[str], None] | None = None,
+	on_reply_chunk: ReplyChunkCallback | None = None,
 ) -> STSResult:
 	"""
 	Processes a Speech-to-Speech request by transcribing the input audio, generating an AI response, and synthesizing the response into audio chunks.
+
+	`on_transcription` receives the candidate's text as soon as it is known to
+	be speech, before the reply is generated. It is not called on noise (the
+	"please repeat" turn) nor once the interview has ended.
+
+	`on_reply_chunk` receives each sentence of the reply with its audio while
+	the LLM writes the next one (see `_speak`). The result then carries the
+	whole text and no audio.
 	"""
 	if _has_ended(interview_id):
 		return _ignored_result()
@@ -198,7 +267,10 @@ def process_sts_request(
 	current_phase = flow.phase if flow else None
 
 	if not is_speech:
-		return _build_repeat_result(models, voice_id, current_phase)
+		return _build_repeat_result(models, voice_id, current_phase, on_reply_chunk)
+
+	if on_transcription:
+		on_transcription(user_text)
 
 	history = fetch_session_history(interview_id) if interview_id else []
 	user_turn_count = count_user_turns(history) + 1
@@ -227,7 +299,7 @@ def process_sts_request(
 
 	refusal = refusal_for_role_inversion(user_text, persona_id)
 	if refusal:
-		ai_response = refusal
+		sentences: Iterable[str] = [refusal]
 	else:
 		messages = build_messages_for_turn(
 			models.settings.system_prompt,
@@ -235,17 +307,15 @@ def process_sts_request(
 			user_text,
 			extra_instruction=extra_instruction,
 		)
-		ai_response = enforce_recruiter_role(
-			generate_ai_response(models, messages),
-			persona_id,
+		sentences = prefetch(
+			guard_recruiter_sentences(stream_ai_sentences(models, messages), persona_id)
 		)
-	# Or during the reply: skip the speech synthesis and the history.
-	if _has_ended(interview_id):
+	spoken = _speak(models, sentences, voice_id, interview_id, on_reply_chunk)
+	# Or during the reply: no history, no phase.
+	if spoken.ended:
 		return _ignored_result(user_text)
-	audio_chunks = list(synthesize_tts_chunks(models, ai_response, voice_id))
-	# Or during the synthesis.
-	if _has_ended(interview_id):
-		return _ignored_result(user_text)
+	ai_response = spoken.text
+	audio_chunks = spoken.audio_chunks
 
 	simulation_complete = False
 	if interview_id and ai_response:
@@ -278,8 +348,12 @@ def process_sts_request(
 def generate_opening_greeting(
 	models: STSModels,
 	interview_id: str | None = None,
+	on_reply_chunk: ReplyChunkCallback | None = None,
 ) -> STSResult:
-	"""Generate the proactive opening greeting when a session starts."""
+	"""Generate the proactive opening greeting when a session starts.
+
+	`on_reply_chunk` works as in `process_sts_request`.
+	"""
 	if not interview_id:
 		return STSResult(transcription="", ai_response="", audio_chunks=[])
 	if _has_ended(interview_id):
@@ -311,11 +385,19 @@ def generate_opening_greeting(
 		if stored_greeting:
 			# No answer yet: the time spent away does not count.
 			flow.restart_clock()
-			audio_chunks = list(synthesize_tts_chunks(models, stored_greeting, voice_id))
+			spoken = _speak(
+				models,
+				split_sentences([stored_greeting]),
+				voice_id,
+				interview_id,
+				on_reply_chunk,
+			)
+			if spoken.ended:
+				return _ignored_result()
 			return STSResult(
 				transcription="",
-				ai_response=stored_greeting,
-				audio_chunks=audio_chunks,
+				ai_response=spoken.text,
+				audio_chunks=spoken.audio_chunks,
 				phase=flow.phase,
 			)
 		flow.greeting_sent = False
@@ -325,17 +407,23 @@ def generate_opening_greeting(
 		interview_id,
 	)
 
-	ai_response = enforce_recruiter_role(
-		generate_ai_response(models, messages),
-		persona_id,
+	spoken = _speak(
+		models,
+		prefetch(
+			guard_recruiter_sentences(stream_ai_sentences(models, messages), persona_id)
+		),
+		voice_id,
+		interview_id,
+		on_reply_chunk,
 	)
 	# The interview may have ended during the reply.
-	if _has_ended(interview_id):
+	if spoken.ended:
 		return _ignored_result()
+	ai_response = spoken.text
+	audio_chunks = spoken.audio_chunks
 	if not ai_response:
 		return STSResult(transcription="", ai_response="", audio_chunks=[])
 
-	audio_chunks = list(synthesize_tts_chunks(models, ai_response, voice_id))
 	flow.greeting_sent = True
 	flow.restart_clock()
 	append_assistant_turn(interview_id, ai_response)

@@ -139,6 +139,21 @@ void talkup_network::WsManager::handle_stream_chunk(const nlohmann::json& json, 
                     return;
                 }
 
+                // Not the final answer: no transcript is saved here, the
+                // sts_result that follows carries the same texts.
+                if (sts_type == "transcription" || sts_type == "sts_chunk") {
+                    client_session->send_text(set_respond_json_format({
+                        .type = sts_type,
+                        .key = key,
+                        .stream_id = stream_id,
+                        .format = sts_type == "sts_chunk" ? "audio" : "text",
+                        .timestamp = std::chrono::duration_cast<std::chrono::seconds>(
+                            std::chrono::system_clock::now().time_since_epoch()).count(),
+                        .data = sts_resp.dump()
+                    }).dump());
+                    return;
+                }
+
                 if (sts_type == "va_result") {
                     nlohmann::json data_field = sts_resp.contains("data") ? sts_resp["data"] : sts_resp;
                     std::string data_str;
@@ -376,8 +391,9 @@ void talkup_network::WsManager::handle_session_start(const nlohmann::json& json,
                 return;
             }
 
+            // A sentence of the greeting, or the sts_result that ends it.
             client_session->send_text(set_respond_json_format({
-                .type = "sts_result",
+                .type = sts_type == "sts_chunk" ? "sts_chunk" : "sts_result",
                 .key = key,
                 .stream_id = interview_id,
                 .format = "audio",

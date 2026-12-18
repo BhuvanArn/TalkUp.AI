@@ -807,7 +807,6 @@
       }
     },
     "speaking": "Speaking…",
-    "thinking": "Thinking…",
     "unavailable": "3D avatar unavailable"
   },
   "roadmap": {
@@ -1052,6 +1051,8 @@
       "timeUp": "Time's up, {{name}} is wrapping up",
       "connecting": "Connecting to {{name}}…",
       "selfView": "Your camera",
+      "preparingReply": "Preparing a reply…",
+      "recruiterThinking": "{{name}} is preparing a reply",
       "panel": "Interview panel",
       "closePanel": "Close the panel",
       "tabs": {

@@ -867,6 +867,15 @@ void talkup_network::MicroservicesManager::process_sts_job(
             std::cout << "[MicroservicesManager] Received STS message type=" << msg_type
                       << " request_id=" << request_id << std::endl;
 
+            // The candidate's text, then the reply sentence by sentence
+            // (sts_chunk), both before the sts_result: relay them and keep
+            // waiting for the sts_result of the same request.
+            if (msg_type == "transcription" || msg_type == "sts_chunk") {
+                if (callback)
+                    callback(msg_json);
+                continue;
+            }
+
             if (msg_type == "sts_result") {
                 if (callback)
                     callback(msg_json);
@@ -999,6 +1008,13 @@ void talkup_network::MicroservicesManager::process_session_start_job(
             if (response_id != request_id) {
                 if (try_dispatch_sts_va_followup(msg_json))
                     continue;
+                continue;
+            }
+
+            // The greeting sentence by sentence: relay and keep waiting.
+            if (msg_type == "sts_chunk") {
+                if (callback)
+                    callback(msg_json);
                 continue;
             }
 

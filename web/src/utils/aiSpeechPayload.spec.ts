@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildWordTimings, concatAudioBuffers } from './aiSpeechPayload';
+import {
+  buildWordTimings,
+  concatAudioBuffers,
+  splitWords,
+} from './aiSpeechPayload';
 
 describe('buildWordTimings', () => {
   it('returns empty arrays for blank text', () => {
@@ -33,5 +37,16 @@ describe('concatAudioBuffers', () => {
     } as unknown as AudioContext;
 
     expect(concatAudioBuffers(ctx, [])).toBeNull();
+  });
+});
+
+describe('splitWords', () => {
+  it('splits on any whitespace and drops empty words', () => {
+    expect(splitWords('  je  suis\n  Sophie ')).toEqual([
+      'je',
+      'suis',
+      'Sophie',
+    ]);
+    expect(splitWords('   ')).toEqual([]);
   });
 });
