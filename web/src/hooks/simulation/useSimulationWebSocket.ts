@@ -1,5 +1,6 @@
 import { NORMAL_CLOSE_CODES } from '@/utils/simulation/simulation-errors';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import useWebSocket, { ReadyState } from 'react-use-websocket';
 
 export interface WebSocketPacket {
@@ -112,23 +113,35 @@ export function useSimulationWebSocket(
   const [socketUrl, setSocketUrl] = useState<string | null>(null);
   const interviewIDRef = useRef(interviewID);
   interviewIDRef.current = interviewID;
+  const [lastMessage, setLastMessage] = useState<MessageEvent | null>(null);
 
-  const {
-    sendMessage,
-    sendJsonMessage,
-    lastMessage,
-    lastJsonMessage,
-    readyState,
-    getWebSocket,
-  } = useWebSocket(socketUrl, {
-    onOpen: () => onOpen?.(),
-    onClose: (closeEvent: CloseEvent) => onClose?.(closeEvent),
-    onMessage: (message: MessageEvent) => onMessage?.(message),
-    onError: (event: Event) => onError?.(event),
-    shouldReconnect: (closeEvent: CloseEvent) =>
-      !NORMAL_CLOSE_CODES.has(closeEvent.code),
-    onReconnectStop: (attempts: number) => onReconnectStop?.(attempts),
-  });
+  const { sendMessage, sendJsonMessage, readyState, getWebSocket } =
+    useWebSocket(socketUrl, {
+      onOpen: () => onOpen?.(),
+      onClose: (closeEvent: CloseEvent) => onClose?.(closeEvent),
+      onMessage: (message: MessageEvent) => {
+        onMessage?.(message);
+        // Each message renders before the next one is read. Left to React's
+        // batching, frames that arrive together (a reply's last sentence and
+        // its sts_result) would collapse into the last one.
+        flushSync(() => setLastMessage(message));
+      },
+      // The library's own lastMessage would batch: this hook keeps it.
+      filter: () => false,
+      onError: (event: Event) => onError?.(event),
+      shouldReconnect: (closeEvent: CloseEvent) =>
+        !NORMAL_CLOSE_CODES.has(closeEvent.code),
+      onReconnectStop: (attempts: number) => onReconnectStop?.(attempts),
+    });
+
+  const lastJsonMessage = useMemo<unknown>(() => {
+    if (!lastMessage) return null;
+    try {
+      return JSON.parse(lastMessage.data as string);
+    } catch {
+      return {};
+    }
+  }, [lastMessage]);
 
   const connect = useCallback(
     (url?: string) => {

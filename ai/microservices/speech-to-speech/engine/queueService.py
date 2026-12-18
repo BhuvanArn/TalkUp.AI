@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from .enumMcs import EnumMcs
 from .models import STSModels
-from .pipeline import STSResult, process_sts_request
+from .pipeline import ReplyChunkCallback, STSResult, process_sts_request
 from .notifications import Notifications
 
 import asyncio
@@ -27,6 +27,7 @@ class StsJob:
 	result_future: asyncio.Future[STSResult]
 	interview_id: str | None = None
 	on_transcription: Callable[[str], None] | None = None
+	on_reply_chunk: ReplyChunkCallback | None = None
 
 class StsQueueService:
 	"""
@@ -71,12 +72,14 @@ class StsQueueService:
 		audio_bytes: bytes,
 		interview_id: str | None = None,
 		on_transcription: Callable[[str], None] | None = None,
+		on_reply_chunk: ReplyChunkCallback | None = None,
 	) -> STSResult:
 		"""
 		Submits an audio request for processing and returns the result.
 
 		`on_transcription` is called from the worker thread with the candidate's
-		text once it is known to be speech, before the reply is ready.
+		text once it is known to be speech, before the reply is ready, and
+		`on_reply_chunk` with each sentence of the reply and its audio.
 		"""
 		loop = asyncio.get_running_loop()
 		result_future: asyncio.Future[STSResult] = loop.create_future()
@@ -87,6 +90,7 @@ class StsQueueService:
 				result_future=result_future,
 				interview_id=interview_id,
 				on_transcription=on_transcription,
+				on_reply_chunk=on_reply_chunk,
 			),
 		)
 		return await result_future
@@ -111,6 +115,7 @@ class StsQueueService:
 					job.audio_bytes,
 					job.interview_id,
 					job.on_transcription,
+					job.on_reply_chunk,
 				)
 				if not job.result_future.done():
 					job.result_future.set_result(result)

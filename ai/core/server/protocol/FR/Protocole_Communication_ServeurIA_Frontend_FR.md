@@ -134,10 +134,11 @@ Avant d'envoyer des `stream_chunk` audio, le Frontend **doit** enregistrer le co
 
 ## 4.6 Transcription du candidat avant la réponse — `transcription`
 
-Pendant une simulation, un `stream_chunk` audio reçoit **deux** messages, toujours dans cet ordre :
+Pendant une simulation, un `stream_chunk` audio reçoit ces messages, toujours dans cet ordre :
 
 1. `transcription` : le texte du candidat, dès que Whisper l'a reconnu comme de la parole. Le recruteur prépare encore sa réponse : le Frontend affiche le texte et peut signaler que le recruteur réfléchit.
-2. `sts_result` (ou `error`) : la réponse du recruteur. Son champ `transcription` répète le même texte : le Frontend ne l'ajoute pas une deuxième fois.
+2. `sts_chunk`, une fois par phrase de la réponse (voir 4.7).
+3. `sts_result` (ou `error`) : la fin de la réponse du recruteur. Son champ `transcription` répète le même texte : le Frontend ne l'ajoute pas une deuxième fois.
 
 `transcription` n'est **pas** envoyé quand Whisper n'a entendu que du bruit (la réponse est alors « pouvez-vous répéter ? ») ni quand l'entretien est terminé. Un `sts_result` vide peut suivre une `transcription` si l'entretien se termine pendant la réponse. Seul le `sts_result` enregistre la transcription côté backend.
 
@@ -153,6 +154,24 @@ Le microservice STS envoie au Serveur IA `{"type": "transcription", "request_id"
   "data": "{\"type\":\"transcription\",\"request_id\":7,\"text\":\"Je travaille comme développeur depuis trois ans.\"}"
 }
 ```
+
+---
+
+## 4.7 La réponse du recruteur phrase par phrase — `sts_chunk`
+
+Le recruteur parle dès sa première phrase : le microservice STS reçoit le texte du LLM en flux, le découpe en phrases et les synthétise une à une pendant que la suivante s'écrit. Chaque phrase part en `sts_chunk` dès que son audio est prêt :
+
+```json
+{"type": "sts_chunk", "request_id": 7, "index": 0, "text": "Merci pour cette présentation.", "audio_chunks": ["<WAV en base64>", "..."]}
+```
+
+- `index` numérote les phrases de la réponse à partir de 0. Les `sts_chunk` d'un tour arrivent dans l'ordre, avant son `sts_result`.
+- `audio_chunks` sont des WAV autonomes, comme ceux de `sts_result`. Le Frontend joue les phrases à la suite et affiche `text` au fil de la voix.
+- Le `sts_result` qui suit clôt le tour. Son `response` est la réponse entière (les phrases jointes par une espace) et son `audio_chunks` est vide quand la réponse est venue en `sts_chunk`. Il garde `phase` et `simulation_complete` : le Frontend termine l'appel une fois la dernière phrase entendue.
+- L'accueil (`session_start`) est envoyé de la même façon, sans `transcription`.
+- Quand le LLM échoue, ou que le contrôle du rôle de recruteur arrête la réponse, entre deux phrases, le tour se clôt par un `sts_result` normal dont le `response` est ce qui a été dit. Quand la synthèse vocale échoue, il se clôt par une `error` après les `sts_chunk` déjà envoyés : ce qui a été dit reste dit, mais le backend ne l'enregistre pas. Un entretien terminé pendant la réponse reçoit un `sts_result` vide.
+
+Le Serveur IA relaie un `sts_chunk` comme une `transcription`, avec `format: "audio"`. Seul le `sts_result` enregistre la transcription côté backend.
 
 ---
 

@@ -93,6 +93,7 @@ const defaultAudioPlaybackReturn = {
   error: null,
   transcript: null,
   candidateTurn: null,
+  liveReply: null,
   isRecruiterThinking: false,
   speechTurn: null,
   phase: null,
