@@ -52,6 +52,12 @@ import { ReadyState } from 'react-use-websocket';
 
 const CONNECTION_TOAST_ID = 'sim-connection';
 
+/**
+ * A transcript turn. `liveId` is set on the recruiter's reply that arrives
+ * sentence by sentence: the `LiveReply` id whose next sentences grow it.
+ */
+type TranscriptTurn = TranscriptionProps & { liveId?: number };
+
 export interface SimulationWorkspaceProps {
   /** The call to run, as picked on the briefing or restored after a reload. */
   call: CallContext;
@@ -95,9 +101,7 @@ export function SimulationWorkspace({
     useState<RecruiterAvatarMode | null>(null);
   const [avatarRuntimeFallbackReason, setAvatarRuntimeFallbackReason] =
     useState<RecruiterFallbackReasonKey | null>(null);
-  const [transcriptions, setTranscriptions] = useState<TranscriptionProps[]>(
-    [],
-  );
+  const [transcriptions, setTranscriptions] = useState<TranscriptTurn[]>([]);
   const panelId = useId();
   const panelOpenerRef = useRef<HTMLElement | null>(null);
   const packetsSentRef = useRef(0);
@@ -357,7 +361,7 @@ export function SimulationWorkspace({
     if (!liveReply) return;
     setTranscriptions((prev) => {
       const index = prev.findIndex((turn) => turn.liveId === liveReply.id);
-      const turn: TranscriptionProps = {
+      const turn: TranscriptTurn = {
         isIA: true,
         text: liveReply.text,
         liveId: liveReply.id,
