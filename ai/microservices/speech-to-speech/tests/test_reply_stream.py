@@ -53,6 +53,15 @@ class TestSplitSentences:
 			"Bien. Parlez-moi de vous.",
 		]
 
+	def test_a_year_ends_a_sentence_but_a_list_number_does_not(self) -> None:
+		text = "J'ai commence ce poste en 2020. Parlez-moi de ce poste.\n1. Votre role dans l'equipe."
+
+		assert list(split_sentences(_tokens(text))) == [
+			"J'ai commence ce poste en 2020.",
+			"Parlez-moi de ce poste.",
+			"1. Votre role dans l'equipe.",
+		]
+
 	def test_an_abbreviation_does_not_end_the_sentence(self) -> None:
 		assert list(split_sentences(["Je suis M. Durand, recruteur. Bonjour a vous."])) == [
 			"Je suis M. Durand, recruteur.",

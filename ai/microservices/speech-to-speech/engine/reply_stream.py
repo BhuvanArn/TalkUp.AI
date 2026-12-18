@@ -74,7 +74,11 @@ def _ends_on_abbreviation(text: str) -> bool:
 	if not match:
 		return False
 	word = match.group(1)
-	return word.lower() in _ABBREVIATIONS or word.isdigit()
+	if word.isdigit():
+		# "1. " opens a list item; "en 2020. " ends a sentence.
+		line = text.rstrip()[: match.start()].rsplit("\n", 1)[-1]
+		return not line.strip()
+	return word.lower() in _ABBREVIATIONS
 
 
 def _next_cut(buffer: str, start: int) -> int | None:
