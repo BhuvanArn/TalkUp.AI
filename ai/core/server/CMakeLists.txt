@@ -53,6 +53,7 @@ set(SOURCES
     src/network/WebsocketManager.cpp
     src/network/MicroservicesManager.cpp
     src/network/WsClientSession.cpp
+    src/network/WsTimedRead.cpp
     main.cpp
 )
 
@@ -64,12 +65,13 @@ set(SOURCES_TESTS
     src/network/WebsocketManager.cpp
     src/network/MicroservicesManager.cpp
     src/network/WsClientSession.cpp
+    src/network/WsTimedRead.cpp
 )
 
 include_directories(${CMAKE_SOURCE_DIR}/inc)
 
 add_executable(talkup_ai_mic_server ${SOURCES})
-add_executable(tests tests/test_server_init.cpp ${SOURCES_TESTS})
+add_executable(tests tests/test_server_init.cpp tests/test_ws_timed_read.cpp ${SOURCES_TESTS})
 
 file(GLOB_RECURSE HEADER_FILES "${CMAKE_SOURCE_DIR}/inc/*.hpp")
 
