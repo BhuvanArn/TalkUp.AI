@@ -222,7 +222,8 @@ void talkup_network::MicroservicesManager::connect_to_service(
     auto ws = std::make_shared<MicroserviceWs>(*io_context);
 
     // The name lookup isn't bounded: getaddrinfo blocks and asio can't cancel
-    // it. On the compose network a missing container's name fails at once.
+    // it. A stopped container's name takes a few seconds to fail (2.5-4 s on
+    // Docker Desktop), so retries against a stopped STS come every ~9 s.
     boost::asio::ip::tcp::resolver resolver{*io_context};
     auto const results = resolver.resolve(service_info.at("Ip"), service_info.at("Port"));
 
