@@ -1,0 +1,55 @@
+# Production overlay for the OVH VPS (backend on Railway, frontend on Vercel).
+#
+# Usage, from ai/:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
+#
+# ai/.env must set COMMUNICATION, WS_ADDRESS, BACKEND_URL and
+# SIM_INTERNAL_API_KEY; core/server/.env is read by the core and STS.
+#
+# Only port 8088 is bound on the host (localhost). Put Nginx/Caddy in front for
+# TLS + wss://.
+
+services:
+  server_cpp:
+    ports: !override
+      - "127.0.0.1:8088:8088"
+    env_file:
+      - core/server/.env
+    environment:
+      COMMUNICATION: ${COMMUNICATION:?Set COMMUNICATION in ai/.env}
+      WS_ADDRESS: ${WS_ADDRESS:?Set WS_ADDRESS in ai/.env}
+      BACKEND_URL: ${BACKEND_URL:?Set BACKEND_URL in ai/.env}
+    restart: unless-stopped
+    networks:
+      - talkup-ai
+
+  sts-service:
+    ports: !override []
+    # VPS without NVIDIA GPU: drop the GPU reservation from docker-compose.yml.
+    deploy: !override {}
+    environment:
+      BACKEND_URL: ${BACKEND_URL:?Set BACKEND_URL in ai/.env}
+      SIM_INTERNAL_API_KEY: ${SIM_INTERNAL_API_KEY:?Set SIM_INTERNAL_API_KEY in ai/.env}
+      JWT_SECRET: ${JWT_SECRET:-}
+      STS_WS_AUTH_REQUIRED: ${STS_WS_AUTH_REQUIRED:-false}
+      LLM_BACKEND: ${LLM_BACKEND:-openrouter}
+      LLM_MAX_NEW_TOKENS: ${LLM_MAX_NEW_TOKENS:-160}
+      WHISPER_MODEL_PATH: ${WHISPER_MODEL_PATH:-/app/models/whisper/faster-whisper-large-v3}
+    networks:
+      - talkup-ai
+
+  verbal_analyzer:
+    environment:
+      BACKEND_URL: ${BACKEND_URL:?Set BACKEND_URL in ai/.env}
+      SIM_INTERNAL_API_KEY: ${SIM_INTERNAL_API_KEY:?Set SIM_INTERNAL_API_KEY in ai/.env}
+      VA_HISTORY_MAX_TURNS: ${SIM_HISTORY_MAX_TURNS:-30}
+      VA_SESSION_TTL_SEC: ${SIM_CONTEXT_TTL_SEC:-7200}
+      VA_QUEUE_MAXSIZE: ${SIM_MAX_CONCURRENT:-2}
+    networks:
+      talkup-ai:
+        aliases:
+          - verbal_analysis
+
+networks:
+  talkup-ai:
+    name: talkup-ai
