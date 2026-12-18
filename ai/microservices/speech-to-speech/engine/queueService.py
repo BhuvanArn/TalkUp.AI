@@ -6,6 +6,7 @@
 ##
 
 from __future__ import annotations
+from collections.abc import Callable
 from dataclasses import dataclass
 from .enumMcs import EnumMcs
 from .models import STSModels
@@ -25,6 +26,7 @@ class StsJob:
 	audio_bytes: bytes
 	result_future: asyncio.Future[STSResult]
 	interview_id: str | None = None
+	on_transcription: Callable[[str], None] | None = None
 
 class StsQueueService:
 	"""
@@ -68,9 +70,13 @@ class StsQueueService:
 		self,
 		audio_bytes: bytes,
 		interview_id: str | None = None,
+		on_transcription: Callable[[str], None] | None = None,
 	) -> STSResult:
 		"""
 		Submits an audio request for processing and returns the result.
+
+		`on_transcription` is called from the worker thread with the candidate's
+		text once it is known to be speech, before the reply is ready.
 		"""
 		loop = asyncio.get_running_loop()
 		result_future: asyncio.Future[STSResult] = loop.create_future()
@@ -80,6 +86,7 @@ class StsQueueService:
 				audio_bytes=audio_bytes,
 				result_future=result_future,
 				interview_id=interview_id,
+				on_transcription=on_transcription,
 			),
 		)
 		return await result_future
@@ -103,6 +110,7 @@ class StsQueueService:
 					self._models,
 					job.audio_bytes,
 					job.interview_id,
+					job.on_transcription,
 				)
 				if not job.result_future.done():
 					job.result_future.set_result(result)

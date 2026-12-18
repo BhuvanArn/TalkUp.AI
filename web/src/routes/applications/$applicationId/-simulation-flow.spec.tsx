@@ -92,6 +92,8 @@ const defaultAudioPlaybackReturn = {
   stopPlayback: vi.fn(),
   error: null,
   transcript: null,
+  candidateTurn: null,
+  isRecruiterThinking: false,
   speechTurn: null,
   phase: null,
   setAvatarSpeaking: vi.fn(),
@@ -418,6 +420,7 @@ describe('Simulation flow', () => {
         transcript: {
           transcription: 'I have five years of experience.',
           response: 'Great, tell me about a challenge you faced.',
+          transcriptionShownEarly: false,
         },
       });
 

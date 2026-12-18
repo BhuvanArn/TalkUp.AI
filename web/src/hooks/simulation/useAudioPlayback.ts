@@ -19,6 +19,14 @@ export interface AiTranscript {
   transcription: string;
   /** The AI's textual reply for this turn. */
   response: string;
+  /** The transcription already came as a `candidateTurn`: do not show it twice. */
+  transcriptionShownEarly: boolean;
+}
+
+/** The candidate's text, sent before the recruiter's reply is ready. */
+export interface CandidateTurn {
+  id: number;
+  text: string;
 }
 
 /** A single AI speech turn ready for avatar playback or direct audio output. */
@@ -37,6 +45,8 @@ export interface UseAudioPlaybackProps {
   playbackMode?: AudioPlaybackMode;
   /** Silences the recruiter's voice without stopping it. */
   muted?: boolean;
+  /** False while the socket is down: a reply in progress is lost with it. */
+  connected?: boolean;
 }
 
 export interface UseAudioPlaybackReturn {
@@ -45,6 +55,10 @@ export interface UseAudioPlaybackReturn {
   error: string | null;
   /** Transcript text from the latest sts_result message, or null. */
   transcript: AiTranscript | null;
+  /** Latest early transcription of the candidate, or null. */
+  candidateTurn: CandidateTurn | null;
+  /** The candidate's text arrived and the recruiter's reply has not. */
+  isRecruiterThinking: boolean;
   /** True when the AI has signaled the interview is complete. */
   simulationComplete: boolean;
   /** Last interview phase the AI reported, null before the first. */
@@ -57,13 +71,29 @@ export interface UseAudioPlaybackReturn {
   replaySpeechTurnDirect: (turn: AiSpeechTurn) => void;
 }
 
+const HANDLED_TYPES = new Set(['sts_result', 'transcription', 'error']);
+
 function asOuterPacket(
   message: unknown,
 ): Pick<WebSocketPacket, 'type' | 'data'> | null {
   if (!message || typeof message !== 'object') return null;
   const m = message as Record<string, unknown>;
-  if (m.type !== 'sts_result' || typeof m.data !== 'string') return null;
+  if (typeof m.type !== 'string' || !HANDLED_TYPES.has(m.type)) return null;
+  if (m.type !== 'error' && typeof m.data !== 'string') return null;
   return m as Pick<WebSocketPacket, 'type' | 'data'>;
+}
+
+/** Text of a `transcription` packet, or null when it carries none. */
+function earlyTranscriptionText(data: unknown): string | null {
+  if (typeof data !== 'string') return null;
+  try {
+    const inner = JSON.parse(data) as { text?: unknown };
+    return typeof inner.text === 'string' && inner.text.trim()
+      ? inner.text
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
@@ -80,10 +110,15 @@ export function useAudioPlayback({
   interviewID = null,
   playbackMode = 'direct',
   muted = false,
+  connected = true,
 }: UseAudioPlaybackProps): UseAudioPlaybackReturn {
   const [isAiSpeaking, setIsAiSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [transcript, setTranscript] = useState<AiTranscript | null>(null);
+  const [candidateTurn, setCandidateTurn] = useState<CandidateTurn | null>(
+    null,
+  );
+  const [isRecruiterThinking, setIsRecruiterThinking] = useState(false);
   const [simulationComplete, setSimulationComplete] = useState(false);
   const [speechTurn, setSpeechTurn] = useState<AiSpeechTurn | null>(null);
   const [phase, setPhase] = useState<InterviewPhase | null>(null);
@@ -95,6 +130,9 @@ export function useAudioPlayback({
   const lastHandledRef = useRef<unknown>(null);
   const playGenRef = useRef(0);
   const speechTurnIdRef = useRef(0);
+  const candidateTurnIdRef = useRef(0);
+  /** Text shown early for the turn in progress, until its sts_result. */
+  const earlyTranscriptionRef = useRef<string | null>(null);
   const playbackModeRef = useRef(playbackMode);
 
   useEffect(() => {
@@ -224,10 +262,20 @@ export function useAudioPlayback({
   useEffect(() => {
     setSimulationComplete(false);
     setTranscript(null);
+    setCandidateTurn(null);
+    setIsRecruiterThinking(false);
     setSpeechTurn(null);
     setPhase(null);
     lastHandledRef.current = null;
+    earlyTranscriptionRef.current = null;
   }, [interviewID]);
+
+  // The core drops the reply of a closed socket: nothing will end this wait.
+  useEffect(() => {
+    if (connected) return;
+    setIsRecruiterThinking(false);
+    earlyTranscriptionRef.current = null;
+  }, [connected]);
 
   useEffect(() => {
     if (!message || message === lastHandledRef.current) return;
@@ -235,6 +283,22 @@ export function useAudioPlayback({
 
     const packet = asOuterPacket(message);
     if (!packet) return;
+
+    if (packet.type === 'transcription') {
+      const text = earlyTranscriptionText(packet.data);
+      if (!text) return;
+      earlyTranscriptionRef.current = text;
+      candidateTurnIdRef.current += 1;
+      setCandidateTurn({ id: candidateTurnIdRef.current, text });
+      setIsRecruiterThinking(true);
+      return;
+    }
+
+    // Whatever ends the turn ends the wait: a reply, a silent reply, an error.
+    const shownEarly = earlyTranscriptionRef.current;
+    earlyTranscriptionRef.current = null;
+    setIsRecruiterThinking(false);
+    if (packet.type === 'error') return;
 
     setError(null);
 
@@ -252,11 +316,17 @@ export function useAudioPlayback({
     }
 
     if (answer.transcription || answer.response) {
+      const transcriptionShownEarly =
+        shownEarly !== null && shownEarly === answer.transcription;
       const next: AiTranscript = {
         transcription: answer.transcription ?? '',
         response: answer.response ?? '',
+        transcriptionShownEarly,
       };
+      // A replayed message (same texts) is not a new turn, unless its
+      // candidate text was just shown: then the reply is due.
       setTranscript((prev) =>
+        !transcriptionShownEarly &&
         prev &&
         prev.transcription === next.transcription &&
         prev.response === next.response
@@ -330,6 +400,8 @@ export function useAudioPlayback({
     stopPlayback,
     error,
     transcript,
+    candidateTurn,
+    isRecruiterThinking,
     simulationComplete,
     phase,
     speechTurn,

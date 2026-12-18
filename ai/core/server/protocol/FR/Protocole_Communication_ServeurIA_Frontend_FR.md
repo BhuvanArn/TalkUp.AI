@@ -132,6 +132,30 @@ Avant d'envoyer des `stream_chunk` audio, le Frontend **doit** enregistrer le co
 
 ---
 
+## 4.6 Transcription du candidat avant la réponse — `transcription`
+
+Pendant une simulation, un `stream_chunk` audio reçoit **deux** messages, toujours dans cet ordre :
+
+1. `transcription` : le texte du candidat, dès que Whisper l'a reconnu comme de la parole. Le recruteur prépare encore sa réponse : le Frontend affiche le texte et peut signaler que le recruteur réfléchit.
+2. `sts_result` (ou `error`) : la réponse du recruteur. Son champ `transcription` répète le même texte : le Frontend ne l'ajoute pas une deuxième fois.
+
+`transcription` n'est **pas** envoyé quand Whisper n'a entendu que du bruit (la réponse est alors « pouvez-vous répéter ? ») ni quand l'entretien est terminé. Un `sts_result` vide peut suivre une `transcription` si l'entretien se termine pendant la réponse. Seul le `sts_result` enregistre la transcription côté backend.
+
+Le microservice STS envoie au Serveur IA `{"type": "transcription", "request_id": 7, "text": "..."}` ; le Serveur IA le relaie ainsi, `data` contenant ce JSON sérialisé (comme pour `sts_result`) :
+
+```json
+{
+  "key": "exemple_key",
+  "type": "transcription",
+  "stream_id": "019bf2a0-....",
+  "format": "text",
+  "timestamp": 1739592340,
+  "data": "{\"type\":\"transcription\",\"request_id\":7,\"text\":\"Je travaille comme développeur depuis trois ans.\"}"
+}
+```
+
+---
+
 ## 5. Niveau avancé — Serveur IA ↔ Microservices
 Le protocole est conçu pour évoluer vers une architecture modulaire où le Serveur IA délègue certaines tâches à des microservices Python.
 

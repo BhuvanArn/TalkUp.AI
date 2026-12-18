@@ -65,4 +65,54 @@ describe('SimulationVideoArea', () => {
 
     expect(screen.getByText('Thinking…')).toBeInTheDocument();
   });
+
+  describe('while the recruiter prepares a reply', () => {
+    it('shows the wait at the top of the video and announces it', () => {
+      render(
+        <SimulationVideoArea
+          isRecruiterThinking
+          recruiterName="Sophie Martin"
+        />,
+      );
+
+      expect(screen.getByText('Preparing a reply…')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Sophie Martin is preparing a reply',
+      );
+    });
+
+    it('leaves the wait to the open transcript, still announced', () => {
+      render(
+        <SimulationVideoArea
+          isRecruiterThinking
+          recruiterName="Sophie Martin"
+          openTab="transcript"
+        />,
+      );
+
+      expect(screen.queryByText('Preparing a reply…')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Sophie Martin is preparing a reply',
+      );
+    });
+
+    it('leaves the corner to a reply still playing', () => {
+      render(
+        <SimulationVideoArea
+          isAiSpeaking
+          isRecruiterThinking
+          recruiterName="Sophie Martin"
+        />,
+      );
+
+      expect(screen.queryByText('Preparing a reply…')).not.toBeInTheDocument();
+    });
+
+    it('shows and announces nothing once the reply is in', () => {
+      render(<SimulationVideoArea recruiterName="Sophie Martin" />);
+
+      expect(screen.queryByText('Preparing a reply…')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+  });
 });

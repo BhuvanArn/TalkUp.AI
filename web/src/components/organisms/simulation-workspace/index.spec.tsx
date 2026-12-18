@@ -18,7 +18,17 @@ const transcriptHolder = vi.hoisted(() => ({ complete: true }));
 const transcript = {
   transcription: 'I led the migration.',
   response: 'What was the hardest part?',
+  transcriptionShownEarly: false,
 };
+const playbackHolder = vi.hoisted(() => ({
+  transcript: null as null | {
+    transcription: string;
+    response: string;
+    transcriptionShownEarly: boolean;
+  },
+  candidateTurn: null as null | { id: number; text: string },
+}));
+playbackHolder.transcript = transcript;
 // As the server relays it: the AI's French text, JSON-encoded in `data`.
 const errorPacket = {
   type: 'error',
@@ -78,7 +88,8 @@ vi.mock('@/hooks/simulation', () => ({
   useAudioPlayback: () => ({
     isAiSpeaking: false,
     simulationComplete: transcriptHolder.complete,
-    transcript,
+    transcript: playbackHolder.transcript,
+    candidateTurn: playbackHolder.candidateTurn,
     speechTurn: null,
   }),
   useRecruiterAvatarCapability: () => ({
@@ -118,28 +129,69 @@ vi.mock('@/components/molecules/notes-editor/notes-editor', () => ({
   default: () => null,
 }));
 
-const renderWorkspace = () =>
-  render(
-    <SimulationWorkspace
-      call={{
-        applicationId: 'a1',
-        personaId: 'sophie-martin',
-        cameraOn: false,
-        startedAt: null,
-        phase: 'presentation',
-        answers: 0,
-      }}
-      title="Interview"
-      onExit={vi.fn()}
-      onAbort={vi.fn()}
-    />,
-  );
+const workspace = () => (
+  <SimulationWorkspace
+    call={{
+      applicationId: 'a1',
+      personaId: 'sophie-martin',
+      cameraOn: false,
+      startedAt: null,
+      phase: 'presentation',
+      answers: 0,
+    }}
+    title="Interview"
+    onExit={vi.fn()}
+    onAbort={vi.fn()}
+  />
+);
+
+const renderWorkspace = () => render(workspace());
 
 describe('SimulationWorkspace', () => {
   afterEach(async () => {
     await act(() => i18next.changeLanguage('en'));
     localStorage.clear();
     vi.clearAllMocks();
+    playbackHolder.transcript = transcript;
+    playbackHolder.candidateTurn = null;
+  });
+
+  it('shows the candidate text before the reply, then the reply without repeating it', () => {
+    playbackHolder.transcript = null;
+    playbackHolder.candidateTurn = { id: 1, text: 'I led the migration.' };
+    const { rerender } = render(workspace());
+
+    expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
+    expect(
+      screen.queryByText('What was the hardest part?'),
+    ).not.toBeInTheDocument();
+
+    playbackHolder.transcript = {
+      ...transcript,
+      transcriptionShownEarly: true,
+    };
+    rerender(workspace());
+
+    expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
+    expect(screen.getAllByText('What was the hardest part?')).toHaveLength(1);
+  });
+
+  it('counts an answer shown early once', () => {
+    transcriptHolder.complete = false;
+    playbackHolder.transcript = null;
+    playbackHolder.candidateTurn = { id: 1, text: 'I led the migration.' };
+    const { rerender } = render(workspace());
+    playbackHolder.transcript = {
+      ...transcript,
+      transcriptionShownEarly: true,
+    };
+    rerender(workspace());
+
+    const saved = JSON.parse(
+      localStorage.getItem('talkup.simulation.call') ?? '{}',
+    ) as { answers?: number };
+    expect(saved.answers).toBe(1);
+    transcriptHolder.complete = true;
   });
 
   it('does not replay the last turn or the toasts on a language switch', async () => {

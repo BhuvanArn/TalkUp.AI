@@ -12,6 +12,7 @@ import re
 
 import numpy as np
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from .audio_decode import decode_audio_to_float32
 from .models import STSModels, generate_ai_response, synthesize_tts_chunks
@@ -146,9 +147,14 @@ def process_sts_request(
 	models: STSModels,
 	audio_bytes: bytes,
 	interview_id: str | None = None,
+	on_transcription: Callable[[str], None] | None = None,
 ) -> STSResult:
 	"""
 	Processes a Speech-to-Speech request by transcribing the input audio, generating an AI response, and synthesizing the response into audio chunks.
+
+	`on_transcription` receives the candidate's text as soon as it is known to
+	be speech, before the reply is generated. It is not called on noise (the
+	"please repeat" turn) nor once the interview has ended.
 	"""
 	if _has_ended(interview_id):
 		return _ignored_result()
@@ -199,6 +205,9 @@ def process_sts_request(
 
 	if not is_speech:
 		return _build_repeat_result(models, voice_id, current_phase)
+
+	if on_transcription:
+		on_transcription(user_text)
 
 	history = fetch_session_history(interview_id) if interview_id else []
 	user_turn_count = count_user_turns(history) + 1
