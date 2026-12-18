@@ -19,6 +19,12 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(crow)
 
 # CPR
+# cpr's configure step runs test programs built with AddressSanitizer, which
+# can hang on kernels with vm.mmap_rnd_bits=32 (Docker Desktop's WSL kernel).
+# The core doesn't use cpr's sanitizer options, so skip those checks.
+set(THREAD_SANITIZER_AVAILABLE OFF CACHE INTERNAL "")
+set(ADDRESS_SANITIZER_AVAILABLE OFF CACHE INTERNAL "")
+set(ALL_SANITIZERS_AVAILABLE OFF CACHE INTERNAL "")
 FetchContent_Declare(
     cpr
     GIT_REPOSITORY https://github.com/libcpr/cpr.git
