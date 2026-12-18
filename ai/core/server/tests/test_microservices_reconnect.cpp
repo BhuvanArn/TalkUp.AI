@@ -27,7 +27,8 @@ using namespace std::chrono_literals;
 namespace {
 
 // A stand-in for the STS service on a fixed local port: answers the core's
-// ping with a pong, records the type of every message, and can be stopped and
+// ping with a pong, records the type of every message and the interview of
+// every session_end, and can be stopped and
 // started again like a restarted container.
 class FakeSts {
 public:
@@ -81,6 +82,12 @@ public:
         return n;
     }
 
+    std::vector<std::string> ended_interviews()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return ended_;
+    }
+
 private:
     void accept_loop()
     {
@@ -113,6 +120,8 @@ private:
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
                     received_.push_back(type);
+                    if (type == "session_end")
+                        ended_.push_back(msg.value("interview_id", ""));
                 }
                 if (type == "ping")
                     ws.write(net::buffer(nlohmann::json{{"type", "pong"}}.dump()));
@@ -134,6 +143,7 @@ private:
     std::vector<int> session_fds_;
     std::vector<std::thread> session_threads_;
     std::vector<std::string> received_;
+    std::vector<std::string> ended_;
     int connections_ = 0;
 };
 
@@ -167,6 +177,12 @@ void returns_within(const char *what, const std::function<void()> &call, std::ch
     result.get();
 }
 
+// Stops the manager's workers even when an ASSERT returns early: a worker
+// thread still joinable at exit would abort the whole test binary.
+struct ManagerShutdown {
+    ~ManagerShutdown() { talkup_network::MicroservicesManager::shutdown(); }
+};
+
 } // namespace
 
 // #317. One scenario, because MicroservicesManager keeps its state in statics:
@@ -184,6 +200,7 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
     talkup_network::MicroservicesManager::load_microservices_info(services_path);
     std::remove(services_path.c_str());
 
+    ManagerShutdown manager_shutdown;
     FakeSts sts{port};
 
     // The STS isn't up when the core starts.
@@ -206,7 +223,7 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
 
     returns_within("send_session_end_to_sts",
         [] { talkup_network::MicroservicesManager::send_session_end_to_sts("interview-1"); }, 3s);
-    ASSERT_TRUE(eventually([&] { return sts.count("session_end") == 1; }, 5s));
+    ASSERT_TRUE(eventually([&] { return sts.count("session_end") >= 1; }, 5s));
 
     // The STS restarts: the core notices and reconnects.
     sts.stop();
@@ -221,7 +238,12 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
 
     returns_within("send_session_end_to_sts after the restart",
         [] { talkup_network::MicroservicesManager::send_session_end_to_sts("interview-2"); }, 3s);
-    EXPECT_TRUE(eventually([&] { return sts.count("session_end") == 2; }, 5s));
+    ASSERT_TRUE(eventually([&] { return sts.count("session_end") >= 2; }, 5s));
+
+    // Exactly the two sessions that ended while the STS was up: the ones
+    // ended during an outage are dropped, never delivered late.
+    std::this_thread::sleep_for(1s);
+    EXPECT_EQ(sts.ended_interviews(), (std::vector<std::string>{"interview-1", "interview-2"}));
 
     returns_within("shutdown", [] { talkup_network::MicroservicesManager::shutdown(); }, 10s);
 }
