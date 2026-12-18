@@ -13,7 +13,6 @@ import binascii
 import concurrent.futures
 import json
 import traceback
-from collections.abc import Callable
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from websockets.exceptions import ConnectionClosed
@@ -43,32 +42,64 @@ async def _ws_send_json(websocket: WebSocket, send_lock: asyncio.Lock, payload: 
 		await websocket.send_text(json.dumps(payload))
 
 
-def _early_transcription_sender(
-	websocket: WebSocket,
-	send_lock: asyncio.Lock,
-	request_id: int | None,
-) -> tuple[Callable[[str], None], list[concurrent.futures.Future]]:
-	"""Callback that sends the candidate's text before the reply is ready.
+class _TurnSender:
+	"""Messages a turn sends before its final one, from the pipeline's thread.
 
-	The pipeline calls it from its worker thread, so the send is scheduled on
-	the event loop. The returned futures are awaited before the turn's final
-	message, which keeps the transcription first.
+	`on_transcription` sends the candidate's text before the reply is ready;
+	`on_reply_chunk` sends each sentence of the reply with its audio as an
+	`sts_chunk`. The pipeline calls them from its worker thread, so each send
+	is scheduled on the event loop, in call order. `flush` waits for them: the
+	turn's final message (sts_result, silent result or warning) goes last.
 	"""
-	loop = asyncio.get_running_loop()
-	sends: list[concurrent.futures.Future] = []
 
-	def on_transcription(text: str) -> None:
-		payload: dict = {"type": "transcription", "text": text}
-		if request_id is not None:
-			payload["request_id"] = request_id
-		sends.append(
+	def __init__(
+		self,
+		websocket: WebSocket,
+		send_lock: asyncio.Lock,
+		request_id: int | None,
+	) -> None:
+		self._websocket = websocket
+		self._send_lock = send_lock
+		self._request_id = request_id
+		self._loop = asyncio.get_running_loop()
+		self._sends: list[concurrent.futures.Future] = []
+		self.chunks_sent = 0
+
+	def _send(self, payload: dict) -> None:
+		if self._request_id is not None:
+			payload["request_id"] = self._request_id
+		self._sends.append(
 			asyncio.run_coroutine_threadsafe(
-				_ws_send_json(websocket, send_lock, payload),
-				loop,
+				_ws_send_json(self._websocket, self._send_lock, payload),
+				self._loop,
 			),
 		)
 
-	return on_transcription, sends
+	def on_transcription(self, text: str) -> None:
+		self._send({"type": "transcription", "text": text})
+
+	def on_reply_chunk(self, index: int, text: str, audio_chunks: list[bytes]) -> None:
+		self.chunks_sent += 1
+		self._send(
+			{
+				"type": "sts_chunk",
+				"index": index,
+				"text": text,
+				"audio_chunks": [
+					base64.b64encode(chunk).decode("ascii") for chunk in audio_chunks
+				],
+			},
+		)
+
+	async def flush(self) -> None:
+		"""Safeguard: each scheduled send already holds its place on the
+		send_lock queue, but waiting for them makes them certainly go out
+		before the final message. A failed send surfaces again on the next one.
+		"""
+		await asyncio.gather(
+			*(asyncio.wrap_future(sent) for sent in self._sends),
+			return_exceptions=True,
+		)
 
 
 async def _send_silent_result(
@@ -215,24 +246,16 @@ async def _process_stream_and_reply(
 				)
 			return
 
-		on_transcription, transcription_sends = _early_transcription_sender(
-			websocket, send_lock, request_id,
-		)
+		sender = _TurnSender(websocket, send_lock, request_id)
 		try:
 			result = await queue_service.submit(
 				audio_bytes,
 				interview_id=interview_id,
-				on_transcription=on_transcription,
+				on_transcription=sender.on_transcription,
+				on_reply_chunk=sender.on_reply_chunk,
 			)
 		finally:
-			# Safeguard: the scheduled send already holds its place on the
-			# send_lock queue, but waiting for it makes the transcription
-			# certainly go out before the reply, the silent result or the
-			# warning. A failed send surfaces again on the next one.
-			await asyncio.gather(
-				*(asyncio.wrap_future(sent) for sent in transcription_sends),
-				return_exceptions=True,
-			)
+			await sender.flush()
 		if result.ignored:
 			await _send_silent_result(websocket, send_lock, request_id)
 			# An answer cut off by the end still counts in the verbal analysis.
@@ -338,11 +361,16 @@ async def _process_session_start_and_reply(
 	try:
 		from .pipeline import generate_opening_greeting
 
-		result = await asyncio.to_thread(
-			generate_opening_greeting,
-			models,
-			interview_id,
-		)
+		sender = _TurnSender(websocket, send_lock, request_id)
+		try:
+			result = await asyncio.to_thread(
+				generate_opening_greeting,
+				models,
+				interview_id,
+				sender.on_reply_chunk,
+			)
+		finally:
+			await sender.flush()
 
 		if not result.ai_response:
 			await _send_silent_result(
@@ -386,15 +414,15 @@ async def _process_session_start_and_reply(
 			f"session_start greeting error: {err}",
 		)
 		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 2, traceback.format_exc().strip())
+		warning: dict = {
+			"type": "warning",
+			"text": "Erreur temporaire lors de l'accueil. Vous pouvez commencer a parler.",
+		}
+		# The core waits for a message with this request_id, as for a turn.
+		if request_id is not None:
+			warning["request_id"] = request_id
 		try:
-			await _ws_send_json(
-				websocket,
-				send_lock,
-				{
-					"type": "warning",
-					"text": "Erreur temporaire lors de l'accueil. Vous pouvez commencer a parler.",
-				},
-			)
+			await _ws_send_json(websocket, send_lock, warning)
 		except (WebSocketDisconnect, ConnectionClosed):
 			pass
 

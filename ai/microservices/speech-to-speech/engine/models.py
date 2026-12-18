@@ -13,15 +13,16 @@ import threading
 import traceback
 import torch
 
+from collections.abc import Iterator
+
 from dataclasses import dataclass
 from pathlib import Path
-import re
 from faster_whisper import WhisperModel
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 from .enumMcs import EnumMcs
 from .notifications import Notifications
-from .openrouter import generate_openrouter_response
+from .openrouter import stream_openrouter_response
 from .personas import (
 	VOICE_MALE,
 	VOICE_MARC,
@@ -31,6 +32,7 @@ from .personas import (
 	index_tts_voices,
 	select_voice,
 )
+from .reply_stream import split_sentences
 from .spoken_text import spell_for_speech
 from .settings import STSSettings
 from .tts_audio import _resolve_voice_prompt, _samples_to_wav, _warm_up_tts
@@ -51,43 +53,6 @@ class STSModels:
 	llm_backend: str
 	hf_model: object | None
 	hf_tokenizer: object | None
-
-
-_ROLE_LABEL_PATTERN = re.compile(r"(?im)(?:^|[\n\t])\s*(system|user|assistant)\s*:\s*")
-_BRACKET_PLACEHOLDER_PATTERN = re.compile(r"\[[^\]]+\]")
-
-
-def _strip_bracket_placeholders(text: str) -> str:
-	"""Remove LLM placeholders like [Prenom du candidat] from spoken output."""
-	cleaned = _BRACKET_PLACEHOLDER_PATTERN.sub("", text)
-	cleaned = re.sub(r"\s{2,}", " ", cleaned)
-	cleaned = re.sub(r"Bonjour\s+!", "Bonjour !", cleaned, flags=re.IGNORECASE)
-	return cleaned.strip()
-
-
-def _sanitize_llm_response(text: str) -> str:
-	"""
-	Removes accidental role markers and dialogue continuation from the generated text.
-	"""
-	if not text:
-		return ""
-
-	cleaned = text.replace("\r", "\n").strip()
-	cleaned = cleaned.replace("\t", " ")
-	match = _ROLE_LABEL_PATTERN.search(cleaned)
-	if match:
-		cleaned = cleaned[: match.start()].strip()
-
-	lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
-	filtered_lines: list[str] = []
-	for line in lines:
-		if line.lower().startswith(("system:", "user:", "assistant:")):
-			break
-		filtered_lines.append(line)
-
-	cleaned = " ".join(filtered_lines).strip()
-	cleaned = re.sub(r"\s{2,}", " ", cleaned)
-	return _strip_bracket_placeholders(cleaned)
 
 
 def _is_valid_llm_model_dir(model_path: str) -> tuple[bool, str]:
@@ -293,60 +258,80 @@ def load_models(settings: STSSettings) -> STSModels:
 		hf_tokenizer=hf_tokenizer,
 	)
 
-def generate_ai_response(models: STSModels, messages: list[dict[str, str]]) -> str:
-	"""
-	Generates an AI response based on the provided messages and models.
-	"""
-	if models.llm_backend == "openrouter":
-		try:
-			text = generate_openrouter_response(
+FALLBACK_REPLY = "Je rencontre une indisponibilite temporaire du modele de reponse. Peux-tu reformuler ta phrase ?"
+
+
+def _generate_hf_text(models: STSModels, messages: list[dict[str, str]]) -> str:
+	"""The whole reply of the local Transformers model ("" when it fails)."""
+	try:
+		if hasattr(models.hf_tokenizer, "apply_chat_template") and getattr(models.hf_tokenizer, "chat_template", None):
+			prompt = models.hf_tokenizer.apply_chat_template(
 				messages,
-				api_key=models.settings.openrouter_api_key,
-				model=models.settings.openrouter_model,
-				max_tokens=models.settings.llm_max_new_tokens,
-				base_url=models.settings.openrouter_base_url,
+				tokenize=False,
+				add_generation_prompt=True,
 			)
-			return _sanitize_llm_response(text)
-		except Exception:
-			return "Je rencontre une indisponibilite temporaire du modele de reponse. Peux-tu reformuler ta phrase ?"
+		else:
+			prompt = "\n".join([f"{m['role']}: {m['content']}" for m in messages]) + "\nassistant:"
 
-	if models.llm_backend == "hf" and models.hf_model is not None and models.hf_tokenizer is not None:
-		try:
-			if hasattr(models.hf_tokenizer, "apply_chat_template") and getattr(models.hf_tokenizer, "chat_template", None):
-				prompt = models.hf_tokenizer.apply_chat_template(
-					messages,
-					tokenize=False,
-					add_generation_prompt=True,
-				)
-			else:
-				prompt = "\n".join([f"{m['role']}: {m['content']}" for m in messages]) + "\nassistant:"
+		inputs = models.hf_tokenizer(prompt, return_tensors="pt")
+		target_device = models.hf_model.device
+		if hasattr(target_device, "type") and target_device.type != "meta":
+			inputs = {k: v.to(target_device) for k, v in inputs.items()}
 
-			inputs = models.hf_tokenizer(prompt, return_tensors="pt")
-			target_device = models.hf_model.device
-			if hasattr(target_device, "type") and target_device.type != "meta":
-				inputs = {k: v.to(target_device) for k, v in inputs.items()}
+		with torch.inference_mode():
+			output = models.hf_model.generate(
+				**inputs,
+				do_sample=True,
+				temperature=0.75,
+				top_p=0.92,
+				max_new_tokens=models.settings.llm_max_new_tokens,
+				pad_token_id=models.hf_tokenizer.eos_token_id,
+			)
 
-			with torch.inference_mode():
-				output = models.hf_model.generate(
-					**inputs,
-					do_sample=True,
-					temperature=0.75,
-					top_p=0.92,
-					max_new_tokens=models.settings.llm_max_new_tokens,
-					pad_token_id=models.hf_tokenizer.eos_token_id,
-				)
+		prompt_tokens = inputs["input_ids"].shape[1]
+		generated_tokens = output[0][prompt_tokens:]
+		return models.hf_tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
+	except Exception as err:
+		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, f"Transformers generation failed ({type(err).__name__}): {err}")
+		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, traceback.format_exc().strip())
+		_free_gpu_memory()
+		return ""
 
-			prompt_tokens = inputs["input_ids"].shape[1]
-			generated_tokens = output[0][prompt_tokens:]
-			text = models.hf_tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
-			if text:
-				return _sanitize_llm_response(text)
-		except Exception as err:
-			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, f"Transformers generation failed ({type(err).__name__}): {err}")
-			NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, traceback.format_exc().strip())
-			_free_gpu_memory()
 
-	return "Je rencontre une indisponibilite temporaire du modele de reponse. Peux-tu reformuler ta phrase ?"
+def _reply_pieces(models: STSModels, messages: list[dict[str, str]]) -> Iterator[str]:
+	"""The reply's text as the backend writes it: tokens for OpenRouter, one piece otherwise."""
+	if models.llm_backend == "openrouter":
+		yield from stream_openrouter_response(
+			messages,
+			api_key=models.settings.openrouter_api_key,
+			model=models.settings.openrouter_model,
+			max_tokens=models.settings.llm_max_new_tokens,
+			base_url=models.settings.openrouter_base_url,
+		)
+	elif models.llm_backend == "hf" and models.hf_model is not None and models.hf_tokenizer is not None:
+		yield _generate_hf_text(models, messages)
+
+
+def stream_ai_sentences(models: STSModels, messages: list[dict[str, str]]) -> Iterator[str]:
+	"""
+	The AI reply, cleaned, one sentence at a time as soon as the LLM has
+	written it. A reply that fails before its first sentence becomes the
+	fallback line; one that fails later stops where it got to.
+	"""
+	said = False
+	try:
+		for sentence in split_sentences(_reply_pieces(models, messages)):
+			said = True
+			yield sentence
+	except Exception as err:
+		NOTIFIER.send_notification(
+			EnumMcs.MicroservicesNames.STS,
+			1,
+			f"LLM reply failed ({type(err).__name__}): {err}",
+		)
+	if not said:
+		yield FALLBACK_REPLY
+
 
 def _load_pocket_model(settings: STSSettings):
 	"""Load the French Pocket TTS weights. Generation knobs stay on the model."""

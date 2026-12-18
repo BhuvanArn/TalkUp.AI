@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
+
 from .personas import is_role_inversion_attempt, looks_like_candidate_reply, refusal_line
 
 
@@ -20,3 +22,23 @@ def enforce_recruiter_role(response: str, persona_id: str | None) -> str:
 	if looks_like_candidate_reply(response):
 		return refusal_line(persona_id)
 	return response
+
+
+def guard_recruiter_sentences(
+	sentences: Iterable[str], persona_id: str | None
+) -> Iterator[str]:
+	"""
+	enforce_recruiter_role for a reply spoken while it is written. Each
+	sentence is checked with the ones before it. A reply that starts as the
+	candidate becomes the refusal; one that turns into the candidate later
+	stops there, since its start has already been heard.
+	"""
+	said = ""
+	for sentence in sentences:
+		heard = f"{said} {sentence}".strip()
+		if looks_like_candidate_reply(heard):
+			if not said:
+				yield refusal_line(persona_id)
+			return
+		said = heard
+		yield sentence
