@@ -9,7 +9,11 @@ export const VAD_TICK_MS = 50;
  */
 export const SILENCE_END_MS = 1100;
 
-/** Ignore bursts shorter than this (ms): their silence does not end them. */
+/**
+ * Shortest utterance (ms): a silence inside it does not end it, so a short
+ * burst lasts until the silence after it. Not a noise filter: the STS drops
+ * audio with no words.
+ */
 export const MIN_SPEECH_MS = 300;
 
 /**

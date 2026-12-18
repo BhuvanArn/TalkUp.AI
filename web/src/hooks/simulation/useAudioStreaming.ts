@@ -214,7 +214,7 @@ export function useAudioStreaming({
         };
 
         mediaRecorder.onstop = () => {
-          // A next utterance may have started already (MAX_UTTERANCE_MS).
+          // After a failed stop, a next recorder may already be the current one.
           if (mediaRecorderRef.current !== mediaRecorder) return;
           isCapturingUtteranceRef.current = false;
           setIsRecording(false);

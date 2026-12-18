@@ -102,7 +102,7 @@ export function useTurnResume({
     const { type, turnId } = turnOf(message);
 
     if (type === 'sts_chunk') {
-      // She speaks: any other answer still waiting would get a second reply.
+      // The recruiter speaks: any other answer still waiting would get a second reply.
       const later = awaitingRef.current.filter((id) => id !== turnId);
       awaitingRef.current = [];
       for (const id of later) sendCancelRef.current(id);
