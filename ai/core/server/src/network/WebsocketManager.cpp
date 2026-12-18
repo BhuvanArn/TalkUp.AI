@@ -39,6 +39,10 @@ talkup_network::WsManager::WsManager()
         crow::websocket::connection& conn, std::shared_ptr<MicroservicesManager> microservices_manager) {
             handle_session_end(json, conn, microservices_manager);
         };
+    _type_handlers["turn_cancel"] = [this](const nlohmann::json& json,
+        crow::websocket::connection& conn, std::shared_ptr<MicroservicesManager> microservices_manager) {
+            handle_turn_cancel(json, conn, microservices_manager);
+        };
     _type_handlers["session_start"] = [this](const nlohmann::json& json,
         crow::websocket::connection& conn, std::shared_ptr<MicroservicesManager> microservices_manager) {
             handle_session_start(json, conn, microservices_manager);
@@ -440,6 +444,25 @@ void talkup_network::WsManager::handle_session_end(const nlohmann::json& json,
         .timestamp = timestamp,
         .data = "session ended"
     }).dump());
+}
+
+void talkup_network::WsManager::handle_turn_cancel(const nlohmann::json& json,
+    crow::websocket::connection&, std::shared_ptr<MicroservicesManager> microservices_manager)
+{
+    // No reply: the turn's own sts_result says whether it was cancelled.
+    std::string interview_id = json.value("stream_id", "");
+    if (json.contains("interview_id") && json["interview_id"].is_string())
+        interview_id = json["interview_id"].get<std::string>();
+    std::string turn_id;
+    if (json.contains("turn_id") && json["turn_id"].is_string())
+        turn_id = json["turn_id"].get<std::string>();
+
+    // Turn ids are UUIDs: anything this long is not one of ours (#321).
+    constexpr std::size_t kMaxIdLength = 128;
+    if (interview_id.size() > kMaxIdLength || turn_id.size() > kMaxIdLength)
+        return;
+    if (microservices_manager && !interview_id.empty() && !turn_id.empty())
+        microservices_manager->send_turn_cancel_to_sts(interview_id, turn_id);
 }
 
 nlohmann::json talkup_network::WsManager::set_respond_json_format(const WebSocketConnectionInfo& info) const
