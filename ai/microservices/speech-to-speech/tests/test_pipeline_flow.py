@@ -17,6 +17,8 @@ import pytest
 
 from engine import session_context
 from engine.interview_flow import InterviewFlowStore
+from engine.transcription_validation import REPEAT_PROMPT
+from engine.turn_cancel import TurnCancels
 from engine.ws_auth import WsSessionClaims
 
 INTERVIEW_ID = "int-pipeline"
@@ -197,6 +199,7 @@ def _reply_to_turn(
 	interview_id: str | None = None,
 	heard: str | None = None,
 	said: list[str] | None = None,
+	turn_id: str | None = None,
 ) -> tuple[list[dict], list[bytes]]:
 	"""Messages sent for one turn, and the audio that reached the queue.
 
@@ -212,6 +215,7 @@ def _reply_to_turn(
 		interview_id: str | None = None,
 		on_transcription=None,
 		on_reply_chunk=None,
+		turn_id=None,
 	):
 		submitted.append(audio_bytes)
 		if heard is not None and on_transcription:
@@ -234,6 +238,7 @@ def _reply_to_turn(
 			bytes(sts_process.MIN_AUDIO_BYTES) if audio is None else audio,
 			request_id,
 			interview_id,
+			turn_id,
 		)
 		await asyncio.gather(*(asyncio.all_tasks() - {asyncio.current_task()}))
 
@@ -863,3 +868,398 @@ def test_a_failed_greeting_warns_with_its_request_id(
 	sent = _reply_to_session_start(monkeypatch, sts_process)
 
 	assert [(m["type"], m.get("request_id")) for m in sent] == [("warning", 7)]
+
+
+# A candidate who goes on speaking after a pause (#321).
+
+TURN_A = "turn-a"
+TURN_B = "turn-b"
+START = "Alors, ce que j'ai fait, c'est"
+REST = "migrer toute la facturation vers un nouveau service."
+
+
+@pytest.fixture(autouse=True)
+def _no_cancels():
+	TurnCancels._interviews.clear()
+	yield
+	TurnCancels._interviews.clear()
+
+
+class _Turn:
+	"""One answer through the pipeline, with what it sent and recorded."""
+
+	def __init__(self) -> None:
+		self.transcriptions: list[tuple[str, bool]] = []
+		self.chunks: list[str] = []
+		self.history: list[tuple] = []
+		self.prompts: list[str] = []
+		self.result = None
+
+
+def _answer(
+	monkeypatch: pytest.MonkeyPatch,
+	pipeline,
+	heard: str,
+	turn_id: str | None,
+	*,
+	audio: bytes = b"audio",
+	sentences: list[str] | None = None,
+	on_sentence=None,
+	on_sent=None,
+	whisper=None,
+) -> _Turn:
+	"""Runs one answer. `on_sentence(index)` runs as the LLM writes a sentence,
+	`on_sent(index)` once a sentence has left."""
+	turn = _Turn()
+	_use_history(monkeypatch, pipeline, [])
+	monkeypatch.setattr(
+		pipeline, "append_session_history", lambda *entry: turn.history.append(entry)
+	)
+	written = sentences or REPLY
+
+	def stream(models, messages):
+		turn.prompts.append(messages[-1]["content"])
+		for index, sentence in enumerate(written):
+			if on_sentence:
+				on_sentence(index)
+			yield sentence
+
+	monkeypatch.setattr(pipeline, "stream_ai_sentences", stream)
+	models = _models(heard)
+	if whisper is not None:
+		models.whisper_model = whisper
+
+	def on_transcription(text, merged=False):
+		turn.transcriptions.append((text, merged))
+
+	turn.result = pipeline.process_sts_request(
+		models,
+		audio,
+		INTERVIEW_ID,
+		on_transcription,
+		lambda index, text, chunk: (
+			turn.chunks.append(text),
+			on_sent and on_sent(index),
+		),
+		turn_id,
+	)
+	return turn
+
+
+def _assert_cancelled(turn: _Turn) -> None:
+	assert turn.result.cancelled is True
+	assert turn.result.transcription == ""
+	assert turn.result.ai_response == ""
+	assert turn.result.phase is None
+	assert turn.chunks == []
+	assert turn.history == []
+
+
+class _CancellingWhisper(FakeWhisper):
+	"""The candidate speaks again while their answer is transcribed."""
+
+	def transcribe(self, audio, **options):
+		TurnCancels.cancel(INTERVIEW_ID, TURN_A)
+		return super().transcribe(audio, **options)
+
+
+def test_cancel_during_the_transcription_skips_the_llm(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	turn = _answer(
+		monkeypatch, pipeline, START, TURN_A, whisper=_CancellingWhisper(START)
+	)
+
+	_assert_cancelled(turn)
+	assert turn.prompts == []
+	# Still shown: the next turn's text replaces it.
+	assert turn.transcriptions == [(START, False)]
+	assert TurnCancels.has_text(INTERVIEW_ID)
+
+
+def test_cancel_while_the_llm_writes_stops_before_the_first_sentence(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	synthesized = _speak_sentences(monkeypatch, pipeline, REPLY)
+
+	def cancel(index):
+		TurnCancels.cancel(INTERVIEW_ID, TURN_A)
+
+	turn = _answer(monkeypatch, pipeline, START, TURN_A, on_sentence=cancel)
+
+	_assert_cancelled(turn)
+	assert synthesized == []
+	assert InterviewFlowStore.peek(INTERVIEW_ID).phase == "presentation"
+
+
+def test_cancel_during_the_first_synthesis_drops_it(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_speak_sentences(monkeypatch, pipeline, REPLY)
+	monkeypatch.setattr(
+		pipeline,
+		"synthesize_tts_chunks",
+		lambda models, text, voice_id=None: [TurnCancels.cancel(INTERVIEW_ID, TURN_A) and b""],
+	)
+
+	turn = _answer(monkeypatch, pipeline, START, TURN_A)
+
+	_assert_cancelled(turn)
+
+
+def test_cancel_after_the_first_sentence_is_refused(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_speak_sentences(monkeypatch, pipeline, REPLY)
+	refused: list[bool] = []
+
+	def cancel(index):
+		if index == 0:
+			refused.append(TurnCancels.cancel(INTERVIEW_ID, TURN_A))
+
+	turn = _answer(monkeypatch, pipeline, START, TURN_A, on_sent=cancel)
+
+	assert refused == [False]
+	assert turn.result.cancelled is False
+	assert turn.chunks == REPLY
+	assert turn.history == [(INTERVIEW_ID, START, " ".join(REPLY))]
+	assert not TurnCancels.has_text(INTERVIEW_ID)
+
+
+def test_a_cancel_sent_before_the_turn_arrives_applies_to_it(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	assert TurnCancels.cancel(INTERVIEW_ID, TURN_A) is True
+
+	turn = _answer(monkeypatch, pipeline, START, TURN_A)
+
+	_assert_cancelled(turn)
+
+
+def test_the_next_turn_answers_both_parts_as_one(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_speak_sentences(monkeypatch, pipeline, REPLY)
+	TurnCancels.cancel(INTERVIEW_ID, TURN_A)
+	_answer(monkeypatch, pipeline, START, TURN_A)
+
+	turn = _answer(monkeypatch, pipeline, REST, TURN_B)
+
+	whole = f"{START} {REST}"
+	assert turn.transcriptions == [(whole, True)]
+	assert turn.prompts == [whole]
+	assert turn.result.transcription == whole
+	assert turn.history == [(INTERVIEW_ID, whole, " ".join(REPLY))]
+	assert not TurnCancels.has_text(INTERVIEW_ID)
+
+
+def test_several_pauses_keep_adding_up(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_speak_sentences(monkeypatch, pipeline, REPLY)
+	TurnCancels.cancel(INTERVIEW_ID, TURN_A)
+	_answer(monkeypatch, pipeline, START, TURN_A)
+	TurnCancels.cancel(INTERVIEW_ID, TURN_B)
+	middle = _answer(monkeypatch, pipeline, "euh, en fait,", TURN_B)
+
+	turn = _answer(monkeypatch, pipeline, REST, "turn-c")
+
+	assert middle.transcriptions == [(f"{START} euh, en fait,", True)]
+	assert turn.result.transcription == f"{START} euh, en fait, {REST}"
+
+
+def test_noise_after_a_pause_answers_the_start_of_the_answer(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_speak_sentences(monkeypatch, pipeline, REPLY)
+	TurnCancels.cancel(INTERVIEW_ID, TURN_A)
+	_answer(monkeypatch, pipeline, START, TURN_A)
+
+	turn = _answer(monkeypatch, pipeline, "", TURN_B)
+
+	assert turn.transcriptions == [(START, True)]
+	assert turn.chunks == REPLY
+	assert REPEAT_PROMPT not in turn.chunks
+
+
+def test_empty_audio_answers_the_kept_text_without_decoding(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_speak_sentences(monkeypatch, pipeline, REPLY)
+	TurnCancels.cancel(INTERVIEW_ID, TURN_A)
+	_answer(monkeypatch, pipeline, START, TURN_A)
+	monkeypatch.setattr(
+		pipeline,
+		"decode_audio_to_float32",
+		lambda data: pytest.fail("nothing to decode"),
+	)
+
+	turn = _answer(monkeypatch, pipeline, "", TURN_B, audio=b"")
+
+	assert turn.result.transcription == START
+	assert turn.chunks == REPLY
+
+
+def test_a_cancelled_please_repeat_keeps_nothing(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	TurnCancels.cancel(INTERVIEW_ID, TURN_A)
+
+	turn = _answer(monkeypatch, pipeline, "", TURN_A)
+
+	_assert_cancelled(turn)
+	assert turn.transcriptions == []
+	assert not TurnCancels.has_text(INTERVIEW_ID)
+
+
+def test_a_turn_without_id_cannot_be_cancelled(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	_speak_sentences(monkeypatch, pipeline, REPLY)
+
+	turn = _answer(monkeypatch, pipeline, START, None)
+
+	assert turn.result.cancelled is False
+	assert turn.chunks == REPLY
+
+
+def test_a_cancelled_turn_gets_a_silent_cancelled_result_without_analysis(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	result = pipeline.STSResult(
+		transcription="", ai_response="", audio_chunks=[], cancelled=True
+	)
+	monkeypatch.setattr(
+		sts_process,
+		"analyze_transcription",
+		lambda *args: pytest.fail("the merged turn is analyzed, not this one"),
+	)
+
+	sent, _ = _reply_to_turn(
+		monkeypatch,
+		sts_process,
+		result,
+		None,
+		7,
+		INTERVIEW_ID,
+		heard=START,
+		turn_id=TURN_A,
+	)
+
+	assert sent == [
+		{"type": "transcription", "text": START, "request_id": 7, "turn_id": TURN_A},
+		{**SILENT_REPLY, "turn_id": TURN_A, "cancelled": True},
+	]
+
+
+def test_every_message_of_a_turn_names_it(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	result = pipeline.STSResult(
+		transcription=START, ai_response=REPLY[0], audio_chunks=[]
+	)
+
+	sent, _ = _reply_to_turn(
+		monkeypatch,
+		sts_process,
+		result,
+		None,
+		7,
+		None,
+		heard=START,
+		said=[REPLY[0]],
+		turn_id=TURN_A,
+	)
+
+	assert [(m["type"], m.get("turn_id")) for m in sent] == [
+		("transcription", TURN_A),
+		("sts_chunk", TURN_A),
+		("sts_result", TURN_A),
+	]
+
+
+def test_short_audio_after_a_pause_still_answers(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	TurnCancels.keep_text(INTERVIEW_ID, START)
+	result = pipeline.STSResult(transcription=START, ai_response="Bien.", audio_chunks=[])
+
+	sent, submitted = _reply_to_turn(
+		monkeypatch, sts_process, result, b"tiny", 7, INTERVIEW_ID, turn_id=TURN_B
+	)
+
+	assert submitted == [b""]
+	assert sent[-1]["type"] == "sts_result"
+
+
+def _send_messages(
+	monkeypatch: pytest.MonkeyPatch, sts_process, messages: list[dict], claims=None
+) -> list[dict]:
+	"""What the STS sends back for these client messages."""
+	incoming = [
+		{"type": "websocket.receive", "text": json.dumps(message)}
+		for message in reversed(messages)
+	]
+	sent: list[dict] = []
+
+	async def authenticate(websocket):
+		return True, claims
+
+	async def accept() -> None:
+		pass
+
+	async def receive():
+		if incoming:
+			return incoming.pop()
+		raise RuntimeError("closed")
+
+	async def send_text(text: str) -> None:
+		sent.append(json.loads(text))
+
+	monkeypatch.setattr(sts_process, "authenticate_websocket", authenticate)
+	monkeypatch.setattr(sts_process, "finalize_session", lambda interview_id: None)
+	asyncio.run(
+		sts_process.websocket_endpoint(
+			SimpleNamespace(accept=accept, receive=receive, send_text=send_text)
+		)
+	)
+	return sent
+
+
+def _cancel_message(interview_id: str = INTERVIEW_ID) -> dict:
+	return {"type": "turn_cancel", "interview_id": interview_id, "turn_id": TURN_A}
+
+
+def test_turn_cancel_is_recorded_without_a_reply(
+	monkeypatch: pytest.MonkeyPatch, sts_process
+) -> None:
+	sent = _send_messages(monkeypatch, sts_process, [_cancel_message()])
+
+	assert sent == []
+	assert TurnCancels.is_cancelled(INTERVIEW_ID, TURN_A)
+
+
+def test_turn_cancel_for_another_interview_is_refused(
+	monkeypatch: pytest.MonkeyPatch, sts_process
+) -> None:
+	claims = WsSessionClaims("int-other", "user-1", "simulation_ws")
+
+	sent = _send_messages(monkeypatch, sts_process, [_cancel_message()], claims)
+
+	assert sent == [{"type": "error", "text": "interview_id does not match session token"}]
+	assert not TurnCancels.is_cancelled(INTERVIEW_ID, TURN_A)
+
+
+def test_session_end_forgets_the_kept_text(
+	monkeypatch: pytest.MonkeyPatch, sts_process
+) -> None:
+	TurnCancels.keep_text(INTERVIEW_ID, START)
+
+	_send_messages(
+		monkeypatch,
+		sts_process,
+		[_cancel_message(), {"type": "session_end", "interview_id": INTERVIEW_ID}],
+	)
+
+	assert not TurnCancels.has_text(INTERVIEW_ID)
+	assert not TurnCancels.is_cancelled(INTERVIEW_ID, TURN_A)
