@@ -35,7 +35,15 @@ Runs end-to-end tests using **Playwright Docker image**:
 - **Browsers**: Chromium, Firefox, WebKit
 - **Artifacts**: Test reports uploaded on failure
 
-### 4. Mirror Push (`mirror-push.yml`)
+### 4. Core Server Tests (`core-tests.yml`)
+
+Builds the C++ core server (`ai/core/server`) and runs its GoogleTest suite:
+
+- **Trigger**: only when a push or pull request changes `ai/core/**` (or this workflow)
+- **Build**: the `builder` stage of `ai/core/server/Dockerfile`, the same toolchain as production
+- **Tests**: `./build/tests`, against local WebSocket servers (no other service needed)
+
+### 5. Mirror Push (`mirror-push.yml`)
 
 Syncs repository to mirror after **all workflows succeed**:
 

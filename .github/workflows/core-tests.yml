@@ -1,0 +1,32 @@
+name: Core Server Tests
+
+# The C++ core (ai/core/server) has its own GoogleTest suite. It only runs
+# when the core changes: nothing else can break it (#317).
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "ai/core/**"
+      - ".github/workflows/core-tests.yml"
+  pull_request:
+    paths:
+      - "ai/core/**"
+      - ".github/workflows/core-tests.yml"
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    if: github.repository == 'BhuvanArn/TalkUp.AI'
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Same toolchain as production: the Dockerfile's builder stage builds
+      # the server and the tests binary.
+      - name: Build the core and its tests
+        run: docker build --target builder -t talkup-core-tests ai/core/server
+
+      - name: Run the core tests
+        run: docker run --rm talkup-core-tests timeout 300 ./build/tests

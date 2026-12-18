@@ -19,6 +19,12 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(crow)
 
 # CPR
+# cpr's configure step runs test programs built with AddressSanitizer, which
+# can hang on kernels with vm.mmap_rnd_bits=32 (Docker Desktop's WSL kernel).
+# The core doesn't use cpr's sanitizer options, so skip those checks.
+set(THREAD_SANITIZER_AVAILABLE OFF CACHE INTERNAL "")
+set(ADDRESS_SANITIZER_AVAILABLE OFF CACHE INTERNAL "")
+set(ALL_SANITIZERS_AVAILABLE OFF CACHE INTERNAL "")
 FetchContent_Declare(
     cpr
     GIT_REPOSITORY https://github.com/libcpr/cpr.git
@@ -71,7 +77,7 @@ set(SOURCES_TESTS
 include_directories(${CMAKE_SOURCE_DIR}/inc)
 
 add_executable(talkup_ai_mic_server ${SOURCES})
-add_executable(tests tests/test_server_init.cpp tests/test_ws_timed_read.cpp ${SOURCES_TESTS})
+add_executable(tests tests/test_server_init.cpp tests/test_ws_timed_read.cpp tests/test_microservices_reconnect.cpp ${SOURCES_TESTS})
 
 file(GLOB_RECURSE HEADER_FILES "${CMAKE_SOURCE_DIR}/inc/*.hpp")
 
