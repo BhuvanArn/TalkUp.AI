@@ -132,7 +132,7 @@ The recruiter starts speaking at her first sentence: the STS microservice stream
 - `audio_chunks` are self-contained WAV files, like those of `sts_result`. The Frontend plays the sentences one after the other and shows `text` as it is spoken.
 - The `sts_result` that follows ends the turn. Its `response` is the whole reply (the sentences joined by a space), and its `audio_chunks` is empty when the reply came as `sts_chunk`. It keeps `phase` and `simulation_complete`: the Frontend ends the call once the last sentence has been heard.
 - The greeting (`session_start`) is sent the same way, without `transcription`.
-- A failure between two sentences ends the turn with an `error` after the `sts_chunk` already sent: what was said stays said. An interview ended during the reply gets an empty `sts_result`.
+- When the LLM fails, or the recruiter-role check stops the reply, between two sentences, the turn ends with a normal `sts_result` whose `response` is what was said. When the speech synthesis fails, it ends with an `error` after the `sts_chunk` already sent: what was said stays said, but the backend does not save it. An interview ended during the reply gets an empty `sts_result`.
 
 The AI Server relays an `sts_chunk` like a `transcription`, with `format: "audio"`. Only the `sts_result` saves the transcript on the backend.
 

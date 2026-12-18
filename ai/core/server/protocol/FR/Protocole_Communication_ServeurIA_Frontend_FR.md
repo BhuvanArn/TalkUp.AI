@@ -169,7 +169,7 @@ Le recruteur parle dès sa première phrase : le microservice STS reçoit le tex
 - `audio_chunks` sont des WAV autonomes, comme ceux de `sts_result`. Le Frontend joue les phrases à la suite et affiche `text` au fil de la voix.
 - Le `sts_result` qui suit clôt le tour. Son `response` est la réponse entière (les phrases jointes par une espace) et son `audio_chunks` est vide quand la réponse est venue en `sts_chunk`. Il garde `phase` et `simulation_complete` : le Frontend termine l'appel une fois la dernière phrase entendue.
 - L'accueil (`session_start`) est envoyé de la même façon, sans `transcription`.
-- Une erreur entre deux phrases clôt le tour par une `error` après les `sts_chunk` déjà envoyés : ce qui a été dit reste dit. Un entretien terminé pendant la réponse reçoit un `sts_result` vide.
+- Quand le LLM échoue, ou que le contrôle du rôle de recruteur arrête la réponse, entre deux phrases, le tour se clôt par un `sts_result` normal dont le `response` est ce qui a été dit. Quand la synthèse vocale échoue, il se clôt par une `error` après les `sts_chunk` déjà envoyés : ce qui a été dit reste dit, mais le backend ne l'enregistre pas. Un entretien terminé pendant la réponse reçoit un `sts_result` vide.
 
 Le Serveur IA relaie un `sts_chunk` comme une `transcription`, avec `format: "audio"`. Seul le `sts_result` enregistre la transcription côté backend.
 
