@@ -6,20 +6,6 @@
     "Ip": "sts-service",
     "RouteWs": "/ws"
   },
-  "ba": {
-    "Name": "BA",
-    "Description": "Analyzes user behavior",
-    "Port": "8003",
-    "Ip": "behavior_analysis",
-    "RouteWs": "/ws/ba"
-  },
-  "ea": {
-    "Name": "EA",
-    "Description": "Analyzes emotions of the user (visual)",
-    "Port": "8004",
-    "Ip": "emotion_analysis",
-    "RouteWs": "/ws/ea"
-  },
   "va": {
     "Name": "VA",
     "Description": "Analyzes verbal communication",
