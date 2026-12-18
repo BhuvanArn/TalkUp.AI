@@ -97,10 +97,11 @@ See the French protocol document for the full JSON schema (`company`, `jobOffer`
 
 ## 4.6 Candidate transcription before the reply — `transcription`
 
-During a simulation, one audio `stream_chunk` gets **two** messages, always in this order:
+During a simulation, one audio `stream_chunk` gets these messages, always in this order:
 
 1. `transcription`: the candidate's text, as soon as Whisper recognised it as speech. The recruiter is still preparing the reply: the Frontend shows the text and can signal that the recruiter is thinking.
-2. `sts_result` (or `error`): the recruiter's reply. Its `transcription` field repeats the same text: the Frontend does not add it a second time.
+2. `sts_chunk`, once per sentence of the reply (see 4.7).
+3. `sts_result` (or `error`): the end of the recruiter's reply. Its `transcription` field repeats the same text: the Frontend does not add it a second time.
 
 `transcription` is **not** sent when Whisper heard only noise (the reply is then "could you repeat?") nor once the interview has ended. An empty `sts_result` may follow a `transcription` when the interview ends during the reply. Only the `sts_result` saves the transcript on the backend.
 
@@ -116,6 +117,24 @@ The STS microservice sends `{"type": "transcription", "request_id": 7, "text": "
   "data": "{\"type\":\"transcription\",\"request_id\":7,\"text\":\"I have been working as a developer for three years.\"}"
 }
 ```
+
+---
+
+## 4.7 The recruiter's reply sentence by sentence — `sts_chunk`
+
+The recruiter starts speaking at her first sentence: the STS microservice streams the LLM's text, cuts it into sentences and synthesises them one by one while the next one is being written. Each sentence leaves as an `sts_chunk` as soon as its audio is ready:
+
+```json
+{"type": "sts_chunk", "request_id": 7, "index": 0, "text": "Thank you for this introduction.", "audio_chunks": ["<base64 WAV>", "..."]}
+```
+
+- `index` counts the sentences of the reply from 0. The `sts_chunk` of a turn arrive in order, before its `sts_result`.
+- `audio_chunks` are self-contained WAV files, like those of `sts_result`. The Frontend plays the sentences one after the other and shows `text` as it is spoken.
+- The `sts_result` that follows ends the turn. Its `response` is the whole reply (the sentences joined by a space), and its `audio_chunks` is empty when the reply came as `sts_chunk`. It keeps `phase` and `simulation_complete`: the Frontend ends the call once the last sentence has been heard.
+- The greeting (`session_start`) is sent the same way, without `transcription`.
+- A failure between two sentences ends the turn with an `error` after the `sts_chunk` already sent: what was said stays said. An interview ended during the reply gets an empty `sts_result`.
+
+The AI Server relays an `sts_chunk` like a `transcription`, with `format: "audio"`. Only the `sts_result` saves the transcript on the backend.
 
 ---
 
