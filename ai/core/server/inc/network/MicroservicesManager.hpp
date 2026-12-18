@@ -102,6 +102,14 @@ namespace talkup_network {
             static void send_session_end_to_sts(const std::string &interview_id);
 
             /**
+             * @brief Ask STS to cancel a candidate's turn whose reply is not heard yet (#321).
+             * Never waits for the job in progress: it goes out between its reads.
+             */
+            static void send_turn_cancel_to_sts(
+                const std::string &interview_id,
+                const std::string &turn_id);
+
+            /**
              * @brief Request STS to generate the proactive opening greeting.
              */
             static void send_session_start_to_sts(

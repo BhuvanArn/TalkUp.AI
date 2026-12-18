@@ -7,6 +7,7 @@
 
 #include "MicroservicesManager.hpp"
 
+#include "StsOutbox.hpp"
 #include "WsClientSession.hpp"
 
 #include <algorithm>
@@ -69,6 +70,11 @@ namespace {
         io.reset();
     }
     constexpr int kStsVaFollowupMs = 5000;
+    // Messages that cannot wait for the job in progress (turn_cancel, #321).
+    talkup_network::StsOutbox g_sts_outbox;
+    // A job owning the STS stream reads in slices this long, and writes the
+    // outbox in between: a turn_cancel waits at most this long.
+    constexpr int kStsReadSliceMs = 250;
     // A registered VA follow-up that never receives its va_result would otherwise
     // linger forever; expire entries older than this so the map cannot grow
     // unbounded on slow/failed VA calls.
@@ -455,8 +461,12 @@ static bool read_sts_json_message(
     nlohmann::json &out,
     int timeout_ms)
 {
+    // Every caller owns the stream and loops on its own deadline: a short
+    // slice lets the outbox out while it waits.
+    g_sts_outbox.flush(ws);
     std::string msg;
-    if (!talkup_network::read_ws_message_for(ws, pending_read, msg, timeout_ms))
+    if (!talkup_network::read_ws_message_for(
+            ws, pending_read, msg, std::min(timeout_ms, kStsReadSliceMs)))
         return false;
     try {
         out = nlohmann::json::parse(msg);
@@ -653,6 +663,8 @@ void talkup_network::MicroservicesManager::process_session_end_job(
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
+        // A turn_cancel queued before this job goes out before it.
+        g_sts_outbox.flush(*ws);
         nlohmann::json payload = {
             {"services", {"STS"}},
             {"type", "session_end"},
@@ -666,6 +678,49 @@ void talkup_network::MicroservicesManager::process_session_end_job(
                   << interview_id << std::endl;
     } catch (const std::exception &e) {
         std::cerr << "[MicroservicesManager] session_end exception: " << e.what() << std::endl;
+    }
+}
+
+void talkup_network::MicroservicesManager::send_turn_cancel_to_sts(
+    const std::string &interview_id,
+    const std::string &turn_id)
+{
+    if (interview_id.empty() || turn_id.empty())
+        return;
+
+    nlohmann::json payload = {
+        {"services", {"STS"}},
+        {"type", "turn_cancel"},
+        {"interview_id", interview_id},
+        {"stream_id", interview_id},
+        {"turn_id", turn_id},
+        {"timestamp", std::time(nullptr)},
+    };
+    g_sts_outbox.push(payload.dump());
+
+    try {
+        std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
+        std::mutex *io_mutex = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(__ws_mutex);
+            auto it = __ws_connections.find("sts");
+            if (it == __ws_connections.end() || !it->second.is_connected ||
+                !it->second.ws || !it->second.ws->is_open())
+                return;
+            ws = it->second.ws;
+            io_mutex = &it->second.io_mutex;
+        }
+
+        // Never wait for the stream: the job owning it writes the outbox
+        // between its reads.
+        std::unique_lock<std::mutex> io_lock(*io_mutex, std::try_to_lock);
+        if (!io_lock.owns_lock())
+            return;
+        g_sts_outbox.flush(*ws);
+        std::cout << "[MicroservicesManager] Sent turn_cancel interview_id="
+                  << interview_id << std::endl;
+    } catch (const std::exception &e) {
+        std::cerr << "[MicroservicesManager] turn_cancel exception: " << e.what() << std::endl;
     }
 }
 
@@ -732,6 +787,8 @@ void talkup_network::MicroservicesManager::process_simulation_context_job(
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
+        // A turn_cancel queued before this job goes out before it.
+        g_sts_outbox.flush(*ws);
         const uint64_t request_id = ++g_sts_request_id;
         nlohmann::json payload = {
             {"services", {"STS"}},
@@ -816,6 +873,8 @@ void talkup_network::MicroservicesManager::process_sts_job(
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
+        // A turn_cancel queued before this job goes out before it.
+        g_sts_outbox.flush(*ws);
         const uint64_t request_id = ++g_sts_request_id;
         std::string interview_id;
         if (data.contains("stream_id") && data["stream_id"].is_string())
@@ -824,6 +883,9 @@ void talkup_network::MicroservicesManager::process_sts_job(
             {"timestamp", std::time(nullptr)}, {"data", {{"chunk", chunk_val}, {"eof", true}}}};
         if (!interview_id.empty())
             audio_json["interview_id"] = interview_id;
+        // Names the answer, for a turn_cancel (#321).
+        if (data.contains("turn_id") && data["turn_id"].is_string())
+            audio_json["turn_id"] = data["turn_id"];
         ws->write(boost::asio::buffer(audio_json.dump()));
         std::cout << "[MicroservicesManager] Sent STS stream_chunk request_id=" << request_id << std::endl;
 
@@ -960,6 +1022,8 @@ void talkup_network::MicroservicesManager::process_session_start_job(
         }
 
         std::unique_lock<std::mutex> io_lock(*io_mutex);
+        // A turn_cancel queued before this job goes out before it.
+        g_sts_outbox.flush(*ws);
         const uint64_t request_id = ++g_sts_request_id;
         std::string interview_id;
         if (data.contains("stream_id") && data["stream_id"].is_string())
