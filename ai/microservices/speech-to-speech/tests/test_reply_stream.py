@@ -176,3 +176,31 @@ class TestGuardRecruiterSentences:
 		assert list(guard_recruiter_sentences(sentences, "sophie-martin")) == [
 			"Merci beaucoup.",
 		]
+
+	def test_a_recruiter_who_tells_her_background_first_is_not_refused(self) -> None:
+		sentences = [
+			"J'ai travaillé chez Capgemini pendant dix ans.",
+			"Aujourd'hui je suis recruteuse ici, parlons de vous.",
+		]
+
+		assert list(guard_recruiter_sentences(sentences, "sophie-martin")) == sentences
+
+	def test_a_held_sentence_leaves_with_the_one_that_clears_it(self) -> None:
+		said: list[str] = []
+
+		def sentences():
+			for sentence in [
+				"Bonjour.",
+				"J'ai travaillé chez Capgemini pendant dix ans.",
+				"Je suis recruteuse ici.",
+				"Et vous ?",
+			]:
+				said.append(sentence)
+				yield sentence
+
+		guarded = guard_recruiter_sentences(sentences(), "sophie-martin")
+
+		assert next(guarded) == "Bonjour."
+		assert next(guarded) == "J'ai travaillé chez Capgemini pendant dix ans."
+		assert said[-1] == "Je suis recruteuse ici."
+		assert list(guarded) == ["Je suis recruteuse ici.", "Et vous ?"]
