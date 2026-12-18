@@ -1,4 +1,5 @@
 import { Icon } from '@/components/atoms/icon';
+import { ThinkingDots } from '@/components/atoms/thinking-dots';
 import type { WordReveal } from '@/hooks/simulation/useWordReveal';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,8 @@ interface TranscriptionAreaProps {
   transcriptions: TranscriptionProps[];
   /** Name shown on the recruiter's turns. */
   recruiterName?: string;
+  /** The candidate's answer is in and the recruiter's reply is not. */
+  isRecruiterThinking?: boolean;
   /** The recruiter's last turn while she speaks it, word by word. */
   reveal?: WordReveal | null;
 }
@@ -17,6 +20,7 @@ interface TranscriptionAreaProps {
 const SimulationTranscriptionArea = ({
   transcriptions,
   recruiterName,
+  isRecruiterThinking = false,
   reveal = null,
 }: TranscriptionAreaProps) => {
   const { t } = useTranslation('app');
@@ -27,7 +31,7 @@ const SimulationTranscriptionArea = ({
     // already has its final height (placeholder bars), so this is enough.
     const scroller = scrollerRef.current;
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
-  }, [transcriptions.length]);
+  }, [transcriptions.length, isRecruiterThinking]);
 
   const lastIndex = transcriptions.length - 1;
 
@@ -66,6 +70,19 @@ const SimulationTranscriptionArea = ({
             </p>
           </li>
         ))}
+        {/* The reply takes this place when it arrives. Announced by the room's
+            live region, which also works with this panel closed. */}
+        {isRecruiterThinking ? (
+          <li>
+            <p className="text-label-s text-text-weaker">
+              {recruiterName ?? t('simulations.speakers.ai')}
+            </p>
+            <p className="text-body-m text-text-weaker mt-1 flex items-center gap-2">
+              <ThinkingDots />
+              {t('simulations.room.preparingReply')}
+            </p>
+          </li>
+        ) : null}
       </ol>
     </div>
   );

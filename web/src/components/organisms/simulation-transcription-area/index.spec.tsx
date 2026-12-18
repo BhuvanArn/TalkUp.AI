@@ -30,6 +30,31 @@ describe('SimulationTranscriptionArea', () => {
       screen.queryByText(/transcriptions will appear here/i),
     ).not.toBeInTheDocument();
   });
+
+  it('keeps the place of the reply while the recruiter prepares it', () => {
+    const turns = [{ isIA: false, text: 'Hello there' }];
+    const { rerender } = render(
+      <SimulationTranscriptionArea
+        transcriptions={turns}
+        recruiterName="Sophie Martin"
+        isRecruiterThinking
+      />,
+    );
+
+    expect(screen.getByText('Sophie Martin')).toBeInTheDocument();
+    expect(screen.getByText('Preparing a reply…')).toBeInTheDocument();
+
+    rerender(
+      <SimulationTranscriptionArea
+        transcriptions={[...turns, { isIA: true, text: 'Hi, welcome' }]}
+        recruiterName="Sophie Martin"
+      />,
+    );
+
+    expect(screen.queryByText('Preparing a reply…')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Sophie Martin')).toHaveLength(1);
+    expect(screen.getByText('Hi, welcome')).toBeInTheDocument();
+  });
 });
 
 describe('SimulationTranscriptionArea word reveal', () => {

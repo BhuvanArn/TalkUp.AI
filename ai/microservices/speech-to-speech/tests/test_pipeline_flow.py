@@ -184,13 +184,26 @@ def _reply_to_turn(
 	audio: bytes | None = None,
 	request_id: int | None = None,
 	interview_id: str | None = None,
+	heard: str | None = None,
 ) -> tuple[list[dict], list[bytes]]:
-	"""Messages sent for one turn, and the audio that reached the queue."""
+	"""Messages sent for one turn, and the audio that reached the queue.
+
+	`heard` is reported early from a worker thread, as the pipeline does; a
+	`result` that is an exception is raised by the queue.
+	"""
 	submitted: list[bytes] = []
 	sent: list[dict] = []
 
-	async def submit(audio_bytes: bytes, interview_id: str | None = None):
+	async def submit(
+		audio_bytes: bytes,
+		interview_id: str | None = None,
+		on_transcription=None,
+	):
 		submitted.append(audio_bytes)
+		if heard is not None and on_transcription:
+			await asyncio.to_thread(on_transcription, heard)
+		if isinstance(result, Exception):
+			raise result
 		return result
 
 	async def send_text(text: str) -> None:
@@ -520,3 +533,126 @@ def test_session_end_for_another_interview_is_refused(
 	assert InterviewFlowStore.is_ended(INTERVIEW_ID) is False
 	assert InterviewFlowStore.peek(INTERVIEW_ID) is not None
 	assert finalized == []
+
+
+def _run_with_early_transcription(
+	monkeypatch: pytest.MonkeyPatch, pipeline, heard: str
+) -> tuple[object, list[tuple[str, str]]]:
+	"""Calls of the early transcription callback and of the reply, in order."""
+	calls: list[tuple[str, str]] = []
+	_use_history(monkeypatch, pipeline, [])
+	monkeypatch.setattr(pipeline, "append_session_history", lambda *turn: None)
+
+	def reply(models, messages):
+		calls.append(("reply", ""))
+		return "Tres bien, continuez."
+
+	monkeypatch.setattr(pipeline, "generate_ai_response", reply)
+	result = pipeline.process_sts_request(
+		_models(heard),
+		b"audio",
+		INTERVIEW_ID,
+		lambda text: calls.append(("transcription", text)),
+	)
+	return result, calls
+
+
+def test_speech_is_reported_before_the_reply(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	result, calls = _run_with_early_transcription(monkeypatch, pipeline, ANSWER)
+
+	assert calls == [("transcription", ANSWER), ("reply", "")]
+	assert result.transcription == ANSWER
+
+
+@pytest.mark.parametrize("heard", ["", "euh euh euh"], ids=["silence", "noise"])
+def test_noise_is_not_reported_early(
+	monkeypatch: pytest.MonkeyPatch, pipeline, heard: str
+) -> None:
+	_, calls = _run_with_early_transcription(monkeypatch, pipeline, heard)
+
+	assert [name for name, _ in calls if name == "transcription"] == []
+
+
+def test_speech_after_the_end_is_not_reported_early(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	InterviewFlowStore.end(INTERVIEW_ID)
+	reported: list[str] = []
+
+	pipeline.process_sts_request(
+		_models(ANSWER), b"audio", INTERVIEW_ID, reported.append
+	)
+
+	assert reported == []
+
+
+def test_end_during_the_transcription_is_not_reported_early(
+	monkeypatch: pytest.MonkeyPatch, pipeline
+) -> None:
+	monkeypatch.setattr(pipeline, "decode_audio_to_float32", lambda data: data)
+	models = _models(ANSWER)
+	transcribe = models.whisper_model.transcribe
+
+	def transcribe_then_end(audio, **options):
+		InterviewFlowStore.end(INTERVIEW_ID)
+		return transcribe(audio, **options)
+
+	models.whisper_model.transcribe = transcribe_then_end
+	reported: list[str] = []
+
+	pipeline.process_sts_request(models, b"audio", INTERVIEW_ID, reported.append)
+
+	assert reported == []
+
+
+EARLY_TRANSCRIPTION = {"type": "transcription", "text": ANSWER, "request_id": 7}
+
+
+def test_transcription_is_sent_before_the_reply(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	result = pipeline.STSResult(
+		transcription=ANSWER, ai_response="Tres bien.", audio_chunks=[]
+	)
+
+	sent, _ = _reply_to_turn(
+		monkeypatch, sts_process, result, None, 7, None, heard=ANSWER
+	)
+
+	assert [message["type"] for message in sent] == ["transcription", "sts_result"]
+	assert sent[0] == EARLY_TRANSCRIPTION
+	assert sent[1]["transcription"] == ANSWER
+
+
+def test_transcription_is_sent_before_the_silent_reply_of_an_ended_turn(
+	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
+) -> None:
+	result = pipeline.STSResult(
+		transcription="", ai_response="", audio_chunks=[], ignored=True
+	)
+
+	sent, _ = _reply_to_turn(
+		monkeypatch, sts_process, result, None, 7, INTERVIEW_ID, heard=ANSWER
+	)
+
+	assert sent == [EARLY_TRANSCRIPTION, SILENT_REPLY]
+
+
+def test_transcription_is_sent_before_the_warning_of_a_failed_reply(
+	monkeypatch: pytest.MonkeyPatch, sts_process
+) -> None:
+	sent, _ = _reply_to_turn(
+		monkeypatch,
+		sts_process,
+		RuntimeError("llm down"),
+		None,
+		7,
+		None,
+		heard=ANSWER,
+	)
+
+	assert [message["type"] for message in sent] == ["transcription", "warning"]
+	# The core matches it to the turn, which ends the wait on the web.
+	assert sent[1]["request_id"] == 7

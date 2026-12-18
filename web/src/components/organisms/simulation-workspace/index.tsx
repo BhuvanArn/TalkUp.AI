@@ -281,6 +281,8 @@ export function SimulationWorkspace({
   const {
     isAiSpeaking,
     transcript,
+    candidateTurn,
+    isRecruiterThinking,
     speechTurn,
     simulationComplete,
     phase: reportedPhase,
@@ -290,7 +292,11 @@ export function SimulationWorkspace({
     message: lastJsonMessage,
     interviewID,
     muted: !isSpeakerOn,
+    connected: readyState === ReadyState.OPEN,
   });
+
+  // A wait left over from a call that ended is not shown.
+  const isRecruiterWaiting = isRecruiterThinking && isCallActive;
 
   // Once the call is over, every turn shows in full.
   const reveal = useWordReveal(
@@ -334,10 +340,20 @@ export function SimulationWorkspace({
   // language switch, which would replay the last turn and the toasts. Turns
   // keep only `isIA` (the speaker is translated at render) and the toasts
   // translate with `i18next.t` when they fire.
+  // The candidate's text comes before the reply: show it right away.
+  useEffect(() => {
+    if (!candidateTurn) return;
+    setTranscriptions((prev) => [
+      ...prev,
+      { isIA: false, text: candidateTurn.text },
+    ]);
+    setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
+  }, [candidateTurn]);
+
   useEffect(() => {
     if (!transcript) return;
     const turns: TranscriptionProps[] = [];
-    if (transcript.transcription) {
+    if (transcript.transcription && !transcript.transcriptionShownEarly) {
       turns.push({ isIA: false, text: transcript.transcription });
       setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
     }
@@ -527,6 +543,7 @@ export function SimulationWorkspace({
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
+        isRecruiterThinking={isRecruiterWaiting}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}
@@ -559,6 +576,7 @@ export function SimulationWorkspace({
             <SimulationTranscriptionArea
               transcriptions={transcriptions}
               recruiterName={persona.name}
+              isRecruiterThinking={isRecruiterWaiting}
               reveal={reveal}
             />
           ),

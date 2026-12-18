@@ -95,6 +95,30 @@ See the French protocol document for the full JSON schema (`company`, `jobOffer`
 
 ---
 
+## 4.6 Candidate transcription before the reply — `transcription`
+
+During a simulation, one audio `stream_chunk` gets **two** messages, always in this order:
+
+1. `transcription`: the candidate's text, as soon as Whisper recognised it as speech. The recruiter is still preparing the reply: the Frontend shows the text and can signal that the recruiter is thinking.
+2. `sts_result` (or `error`): the recruiter's reply. Its `transcription` field repeats the same text: the Frontend does not add it a second time.
+
+`transcription` is **not** sent when Whisper heard only noise (the reply is then "could you repeat?") nor once the interview has ended. An empty `sts_result` may follow a `transcription` when the interview ends during the reply. Only the `sts_result` saves the transcript on the backend.
+
+The STS microservice sends `{"type": "transcription", "request_id": 7, "text": "..."}` to the AI Server, which relays it as below, `data` holding that JSON serialised (as for `sts_result`):
+
+```json
+{
+  "key": "exemple_key",
+  "type": "transcription",
+  "stream_id": "019bf2a0-....",
+  "format": "text",
+  "timestamp": 1739592340,
+  "data": "{\"type\":\"transcription\",\"request_id\":7,\"text\":\"I have been working as a developer for three years.\"}"
+}
+```
+
+---
+
 ## 5. Advanced Level — AI Server ↔ Microservices
 The protocol is designed to evolve into a modular architecture where the AI Server delegates tasks to Python microservices.
 

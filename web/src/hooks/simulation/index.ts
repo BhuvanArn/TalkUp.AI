@@ -23,6 +23,7 @@ export type {
   AiSpeechTurn,
   AiTranscript,
   AudioPlaybackMode,
+  CandidateTurn,
   UseAudioPlaybackProps,
   UseAudioPlaybackReturn,
 } from './useAudioPlayback';

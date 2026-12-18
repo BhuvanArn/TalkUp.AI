@@ -832,6 +832,14 @@ void talkup_network::MicroservicesManager::process_sts_job(
             std::cout << "[MicroservicesManager] Received STS message type=" << msg_type
                       << " request_id=" << request_id << std::endl;
 
+            // The candidate's text, sent before the reply: relay it and keep
+            // waiting for the sts_result of the same request.
+            if (msg_type == "transcription") {
+                if (callback)
+                    callback(msg_json);
+                continue;
+            }
+
             if (msg_type == "sts_result") {
                 if (callback)
                     callback(msg_json);
