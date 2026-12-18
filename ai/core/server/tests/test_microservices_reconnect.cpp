@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <atomic>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/websocket.hpp>
@@ -27,8 +28,8 @@ using namespace std::chrono_literals;
 namespace {
 
 // A stand-in for the STS service on a fixed local port: answers the core's
-// ping with a pong, records the type of every message and the interview of
-// every session_end, and can be stopped and
+// ping with a pong and every audio turn as cancelled (#321), records the type
+// of every message and the interview of every session_end, and can be stopped and
 // started again like a restarted container.
 class FakeSts {
 public:
@@ -125,6 +126,11 @@ private:
                 }
                 if (type == "ping")
                     ws.write(net::buffer(nlohmann::json{{"type", "pong"}}.dump()));
+                if (type == "stream_chunk") {
+                    ws.write(net::buffer(nlohmann::json{{"type", "sts_result"},
+                        {"request_id", msg.value("request_id", 0)}, {"cancelled", true},
+                        {"turn_id", msg.value("turn_id", "")}}.dump()));
+                }
             }
         } catch (const std::exception &) {
             // Connection dropped by stop() or by the core.
@@ -235,6 +241,21 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
     ASSERT_TRUE(eventually([&] { return sts.count("turn_cancel") >= 1; }, 500ms))
         << "the idle worker did not send the turn_cancel";
 
+    // #321: a cancelled turn frees the stream at once, so the rest of the
+    // answer leaves right away instead of after the 5 s wait for a va_result.
+    std::atomic<int> cancelled_results{0};
+    auto on_reply = [&cancelled_results](const nlohmann::json &msg) {
+        if (msg.value("type", "") == "sts_result" && msg.value("cancelled", false))
+            ++cancelled_results;
+    };
+    for (const char *turn : {"turn-a", "turn-b"}) {
+        talkup_network::MicroservicesManager::send_to_sts_microservice(
+            nlohmann::json{{"stream_id", "interview-1"}, {"turn_id", turn}, {"chunk", "AAAA"}},
+            on_reply, nullptr);
+    }
+    ASSERT_TRUE(eventually([&] { return cancelled_results.load() >= 2; }, 2s))
+        << "the second turn waited behind the first one's va_result";
+
     // The STS restarts: the core notices and reconnects.
     sts.stop();
     std::this_thread::sleep_for(6s);
@@ -255,6 +276,7 @@ TEST(MicroservicesReconnectTest, RecoversTheStsConnectionByItself)
     std::this_thread::sleep_for(1s);
     EXPECT_EQ(sts.ended_interviews(), (std::vector<std::string>{"interview-1", "interview-2"}));
     EXPECT_EQ(sts.count("turn_cancel"), 1);
+    EXPECT_EQ(sts.count("stream_chunk"), 2);
 
     returns_within("shutdown", [] { talkup_network::MicroservicesManager::shutdown(); }, 10s);
 }

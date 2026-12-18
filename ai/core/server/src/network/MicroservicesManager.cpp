@@ -969,6 +969,14 @@ void talkup_network::MicroservicesManager::process_sts_job(
                 if (callback)
                     callback(msg_json);
 
+                // A cancelled turn has no va_result (#321): free the stream
+                // for the rest of the answer instead of waiting for one.
+                if (msg_json.contains("cancelled") && msg_json["cancelled"].is_boolean()
+                    && msg_json["cancelled"].get<bool>()) {
+                    io_lock.unlock();
+                    return;
+                }
+
                 const auto va_deadline = std::chrono::steady_clock::now()
                     + std::chrono::milliseconds(kStsVaFollowupMs);
 
