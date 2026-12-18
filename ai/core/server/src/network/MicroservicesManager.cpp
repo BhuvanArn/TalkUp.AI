@@ -221,6 +221,8 @@ void talkup_network::MicroservicesManager::connect_to_service(
     auto io_context = std::make_shared<boost::asio::io_context>();
     auto ws = std::make_shared<MicroserviceWs>(*io_context);
 
+    // The name lookup isn't bounded: getaddrinfo blocks and asio can't cancel
+    // it. On the compose network a missing container's name fails at once.
     boost::asio::ip::tcp::resolver resolver{*io_context};
     auto const results = resolver.resolve(service_info.at("Ip"), service_info.at("Port"));
 
@@ -364,7 +366,8 @@ bool talkup_network::MicroservicesManager::reconnect_service_connection(
             && "only the service's worker reconnects (#317)");
     }
 
-    // No job can use the stream while it is replaced.
+    // Jobs run on this same thread, so nothing waits on this lock today: it
+    // keeps the stream from being used while it is replaced if that changes.
     std::lock_guard<std::mutex> io_lock(conn->io_mutex);
 
     std::shared_ptr<MicroserviceWs> old_ws;
@@ -494,10 +497,7 @@ bool talkup_network::MicroservicesManager::ping_service(
         return false;
     }
 
-    std::unique_lock<std::mutex> io_lock(*io_mutex, std::try_to_lock);
-    if (!io_lock.owns_lock()) {
-        return true;
-    }
+    std::lock_guard<std::mutex> io_lock(*io_mutex);
     try {
         nlohmann::json ping_json = {{"services", {service_id}}, {"type", "ping"}, {"timestamp", std::time(nullptr)},
             {"data", nlohmann::json::object()}};
@@ -924,13 +924,10 @@ void talkup_network::MicroservicesManager::process_sts_job(
             callback(nlohmann::json{{"type", "error"}, {"error", "Read timeout"}});
     } catch (const std::exception &e) {
         std::cerr << "[MicroservicesManager] Exception: " << e.what() << std::endl;
-        {
-            std::lock_guard<std::mutex> lock(__ws_mutex);
-            auto it = __ws_connections.find("sts");
-            if (it != __ws_connections.end())
-                it->second.is_connected = false;
-        }
-        // The next job's acquire_service_stream, or the idle tick, reconnects.
+        // Not marked down here: that would refuse every user's next turn until
+        // the idle tick. Beast fails the stream on any I/O error, so the next
+        // job's acquire_service_stream sees it closed and reconnects; an error
+        // that isn't the network leaves a working stream alone.
         if (callback)
             callback(nlohmann::json{{"type", "error"}, {"error", std::string("Exception: ") + e.what()}});
     }

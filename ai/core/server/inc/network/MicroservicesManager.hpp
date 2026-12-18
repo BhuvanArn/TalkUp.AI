@@ -229,8 +229,10 @@ namespace talkup_network {
             // Guards __ws_connections and each connection's fields, for short
             // updates only: never hold it across network I/O, a join, or a call
             // that takes it again (reconnect_service_connection,
-            // connect_to_service, acquire_service_stream, stop_service_worker,
-            // enqueue_service_job). Lock order: a connection's io_mutex, then
+            // connect_to_service, acquire_service_stream, ping_service,
+            // maintain_service_connection, stop_service_worker,
+            // enqueue_service_job, initialize_ws_service_connections,
+            // shutdown). Lock order: a connection's io_mutex, then
             // __ws_mutex, then its queue_mutex.
             static inline std::mutex __ws_mutex;
 
@@ -251,6 +253,8 @@ namespace talkup_network {
 
             /**
              * @brief Create and start a worker thread for processing service jobs.
+             *
+             * The caller holds __ws_mutex.
              *
              * @param service_name The name of the service.
              */
