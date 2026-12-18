@@ -63,7 +63,6 @@ class _TurnSender:
 		self._request_id = request_id
 		self._loop = asyncio.get_running_loop()
 		self._sends: list[concurrent.futures.Future] = []
-		self.chunks_sent = 0
 
 	def _send(self, payload: dict) -> None:
 		if self._request_id is not None:
@@ -79,7 +78,6 @@ class _TurnSender:
 		self._send({"type": "transcription", "text": text})
 
 	def on_reply_chunk(self, index: int, text: str, audio_chunks: list[bytes]) -> None:
-		self.chunks_sent += 1
 		self._send(
 			{
 				"type": "sts_chunk",
