@@ -17,7 +17,7 @@ export interface UseAudioStreamingProps {
   onAudioPacket: (packet: WebSocketPacket) => void;
   isActive: boolean;
   mimeType?: string;
-  /** The utterance being recorded has MIN_SPEECH_MS of voice: it is speech. */
+  /** The utterance being recorded has RESUME_SPEECH_MS of voice: the candidate goes on. */
   onSpeechConfirmed?: () => void;
   /** An utterance left, as the turn named `turnId`. */
   onUtteranceSent?: (turnId: string) => void;
