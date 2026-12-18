@@ -17,6 +17,8 @@ export interface AiAnswer {
 
 /** One sentence of the recruiter's reply, sent as soon as it is spoken. */
 interface AiReplyChunk {
+  /** Rank of the sentence in its reply, from 0, when the server sends it. */
+  index: number | null;
   text: string;
   audioChunks: string[];
 }
@@ -98,8 +100,9 @@ export interface UseAudioPlaybackReturn {
 }
 
 /**
- * A reply whose sentences stop coming (a lost `sts_result`) ends after this
- * long without news, so the microphone does not stay closed.
+ * A reply whose sentences stop coming (a lost `sts_result`) is given up after
+ * this long without news and with none of its audio playing, so the
+ * microphone does not stay closed.
  */
 export const STREAM_STALL_MS = 20000;
 
@@ -159,6 +162,7 @@ function replyChunk(data: unknown): AiReplyChunk | null {
   if (typeof data !== 'string') return null;
   try {
     const inner = JSON.parse(data) as {
+      index?: unknown;
       text?: unknown;
       audio_chunks?: unknown;
     };
@@ -168,7 +172,8 @@ function replyChunk(data: unknown): AiReplyChunk | null {
           (chunk): chunk is string => typeof chunk === 'string',
         )
       : [];
-    return { text: inner.text.trim(), audioChunks };
+    const index = typeof inner.index === 'number' ? inner.index : null;
+    return { index, text: inner.text.trim(), audioChunks };
   } catch {
     return null;
   }
@@ -218,6 +223,11 @@ export function useAudioPlayback({
   /** The reply arriving sentence by sentence, until its sts_result. */
   const streamRef = useRef<ReplyStream | null>(null);
   const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /**
+   * A reply the stall timer gave up on. Its late sentences and its
+   * `sts_result` only finish its text: the microphone is already open.
+   */
+  const stalledRef = useRef<{ revealId: number; text: string } | null>(null);
 
   /**
    * Sets the turn the transcript reveals and returns its id. A turn keeps its
@@ -446,6 +456,7 @@ export function useAudioPlayback({
         }
         if (stream.cancelled) return;
       }
+      if (stream.cancelled) return;
 
       let time = Math.max(audioContext.currentTime, stream.endTime);
       const startTime = time;
@@ -475,6 +486,29 @@ export function useAudioPlayback({
       setSpeechReveal({ id: stream.revealId, segments: [...stream.segments] });
     },
     [getAudioContext, settleStream],
+  );
+
+  /**
+   * Gives the reply up when nothing has come for STREAM_STALL_MS and none of
+   * its audio is playing: the microphone reopens, even over a decode that
+   * never ends, and what was said stays in the transcript.
+   */
+  const armStallTimer = useCallback(
+    (stream: ReplyStream) => {
+      clearStallTimer();
+      stallTimerRef.current = setTimeout(() => {
+        if (streamRef.current !== stream) return;
+        if (stream.sources.size > 0) {
+          armStallTimer(stream);
+          return;
+        }
+        stalledRef.current = { revealId: stream.revealId, text: stream.text };
+        stopPlayback();
+        setIsAiSpeaking(false);
+        setSpeechReveal((prev) => (prev?.id === stream.revealId ? null : prev));
+      }, STREAM_STALL_MS);
+    },
+    [clearStallTimer, stopPlayback],
   );
 
   /** A sentence of the reply arrived: show it and queue its audio. */
@@ -523,14 +557,10 @@ export function useAudioPlayback({
           settleStream(current);
         });
 
-      clearStallTimer();
-      stallTimerRef.current = setTimeout(() => {
-        if (streamRef.current === current) finishStream();
-      }, STREAM_STALL_MS);
+      armStallTimer(current);
     },
     [
-      clearStallTimer,
-      finishStream,
+      armStallTimer,
       publishSpeechTurn,
       scheduleSentence,
       settleStream,
@@ -540,6 +570,7 @@ export function useAudioPlayback({
 
   useEffect(() => {
     cancelStream();
+    stalledRef.current = null;
     setSimulationComplete(false);
     setTranscript(null);
     setCandidateTurn(null);
@@ -571,6 +602,7 @@ export function useAudioPlayback({
       const text = earlyTranscriptionText(packet.data);
       if (!text) return;
       earlyTranscriptionRef.current = text;
+      stalledRef.current = null;
       candidateTurnIdRef.current += 1;
       setCandidateTurn({ id: candidateTurnIdRef.current, text });
       setIsRecruiterThinking(true);
@@ -582,6 +614,14 @@ export function useAudioPlayback({
       if (!chunk) return;
       // She speaks: the wait is over, the sts_result will end the turn.
       setIsRecruiterThinking(false);
+      const stalled = stalledRef.current;
+      if (!streamRef.current && stalled && chunk.index !== 0) {
+        // The rest of a reply given up on: its words, not its voice.
+        stalled.text = `${stalled.text} ${chunk.text}`;
+        setLiveReply({ id: stalled.revealId, text: stalled.text });
+        return;
+      }
+      stalledRef.current = null;
       appendSentence(chunk);
       return;
     }
@@ -590,6 +630,8 @@ export function useAudioPlayback({
     const shownEarly = earlyTranscriptionRef.current;
     earlyTranscriptionRef.current = null;
     setIsRecruiterThinking(false);
+    const stalled = stalledRef.current;
+    stalledRef.current = null;
     if (packet.type === 'error') {
       // What was said stays said; nothing more will come.
       finishStream();
@@ -612,7 +654,7 @@ export function useAudioPlayback({
       setPhase(nextPhase);
     }
 
-    const stream = streamRef.current;
+    const stream = streamRef.current ?? stalled;
     if (stream) {
       // The reply came sentence by sentence: this message only ends it.
       if (answer.response && answer.response !== stream.text) {
@@ -625,7 +667,9 @@ export function useAudioPlayback({
           transcriptionShownEarly: false,
         });
       }
-      finishStream(answer.simulation_complete === true);
+      const complete = answer.simulation_complete === true;
+      // A reply given up on has nothing left to play: it ends here.
+      if (!finishStream(complete) && complete) setSimulationComplete(true);
       return;
     }
 

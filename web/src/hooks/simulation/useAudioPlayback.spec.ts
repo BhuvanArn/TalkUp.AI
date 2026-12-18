@@ -803,6 +803,68 @@ describe('useAudioPlayback reply sentence by sentence', () => {
     expect(result.current.isAiSpeaking).toBe(false);
   });
 
+  it('waits for the audio still playing before giving the reply up', async () => {
+    vi.useFakeTimers();
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    await act(async () => vi.advanceTimersByTime(STREAM_STALL_MS));
+    expect(result.current.isAiSpeaking).toBe(true);
+    expect(sources[0].stop).not.toHaveBeenCalled();
+
+    await act(async () => sources[0].onended?.());
+    await act(async () => vi.advanceTimersByTime(STREAM_STALL_MS));
+    expect(result.current.isAiSpeaking).toBe(false);
+  });
+
+  it('reopens the microphone over a decode that never ends', async () => {
+    vi.useFakeTimers();
+    ctx.decodeAudioData = vi.fn(() => new Promise<AudioBuffer>(() => {}));
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+    expect(result.current.isAiSpeaking).toBe(true);
+
+    await act(async () => vi.advanceTimersByTime(STREAM_STALL_MS));
+    expect(result.current.isAiSpeaking).toBe(false);
+  });
+
+  it('finishes a reply given up on in its own turn, without its voice', async () => {
+    vi.useFakeTimers();
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Thank you.'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await act(async () => sources[0].onended?.());
+    await act(async () => vi.advanceTimersByTime(STREAM_STALL_MS));
+
+    await send(rerender, {
+      type: 'sts_chunk',
+      data: JSON.stringify({
+        type: 'sts_chunk',
+        index: 1,
+        text: 'Goodbye.',
+        audio_chunks: ['QUFB'],
+      }),
+    });
+    await send(
+      rerender,
+      end({ response: 'Thank you. Goodbye.', simulation_complete: true }),
+    );
+
+    expect(result.current.liveReply).toEqual({
+      id: 1,
+      text: 'Thank you. Goodbye.',
+    });
+    expect(sources).toHaveLength(1);
+    expect(result.current.transcript?.response).toBe('');
+    expect(result.current.simulationComplete).toBe(true);
+    expect(result.current.isAiSpeaking).toBe(false);
+  });
+
   it('shows a sentence whose audio cannot be decoded at once', async () => {
     ctx.decodeAudioData = vi.fn().mockRejectedValue(new Error('bad'));
     const { result, rerender } = mount();
