@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/write.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/websocket.hpp>
 #include <chrono>
@@ -40,7 +41,11 @@ protected:
         server_thread = std::thread([this, script, release] {
             ServerWs ws{acceptor.accept()};
             ws.accept();
-            script(ws);
+            try {
+                script(ws);
+            } catch (const boost::system::system_error &) {
+                // TearDown closes the client: a script still reading ends here.
+            }
             // Keep the connection open until the test is done reading.
             release.wait();
         });
@@ -52,6 +57,11 @@ protected:
 
     void TearDown() override
     {
+        // A test that stopped early may leave the server blocked on a read.
+        if (client) {
+            beast::error_code ec;
+            beast::get_lowest_layer(*client).socket().close(ec);
+        }
         release_server.set_value();
         if (server_thread.joinable())
             server_thread.join();
@@ -97,8 +107,11 @@ TEST_F(WsTimedReadTest, ReadsMessageSentAfterKeepalive)
     });
 
     std::string msg;
+    const auto started = std::chrono::steady_clock::now();
     EXPECT_TRUE(read_within(2000, msg, 5s));
     EXPECT_EQ(msg, R"({"type":"va_result"})");
+    // The read returns with the message, not at its deadline.
+    EXPECT_LT(std::chrono::steady_clock::now() - started, 1000ms);
 }
 
 TEST_F(WsTimedReadTest, ReadsMessagesAlreadyBuffered)
@@ -110,10 +123,12 @@ TEST_F(WsTimedReadTest, ReadsMessagesAlreadyBuffered)
         ws.write(net::buffer(std::string("second")));
     });
 
+    // Both frames are on the socket before the first read, so that one
+    // socket read takes them both.
+    std::this_thread::sleep_for(100ms);
     std::string msg;
     EXPECT_TRUE(read_within(2000, msg, 5s));
     EXPECT_EQ(msg, "first");
-    std::this_thread::sleep_for(100ms);
     EXPECT_TRUE(read_within(50, msg, 3s));
     EXPECT_EQ(msg, "second");
 }
@@ -122,13 +137,13 @@ TEST_F(WsTimedReadTest, StreamStaysUsableAfterTimeout)
 {
     // The STS case: the verbal-analysis wait times out with a keepalive in
     // it, the core sends the next chunk, and the reply must still come back.
-    std::promise<std::string> received;
-    start([&received](ServerWs &ws) {
+    auto received = std::make_shared<std::promise<std::string>>();
+    start([received](ServerWs &ws) {
         std::this_thread::sleep_for(100ms);
         ws.ping({});
         beast::flat_buffer buffer;
         ws.read(buffer);
-        received.set_value(beast::buffers_to_string(buffer.data()));
+        received->set_value(beast::buffers_to_string(buffer.data()));
         ws.write(net::buffer(std::string("reply")));
     });
 
@@ -136,7 +151,7 @@ TEST_F(WsTimedReadTest, StreamStaysUsableAfterTimeout)
     EXPECT_FALSE(read_within(500, msg, 3s));
 
     client->write(net::buffer(std::string("next chunk")));
-    auto got = received.get_future();
+    auto got = received->get_future();
     ASSERT_EQ(got.wait_for(3s), std::future_status::ready);
     EXPECT_EQ(got.get(), "next chunk");
 
@@ -150,4 +165,47 @@ TEST_F(WsTimedReadTest, ThrowsWhenServerCloses)
 
     std::string msg;
     EXPECT_THROW(read_within(2000, msg, 5s), boost::system::system_error);
+}
+
+TEST_F(WsTimedReadTest, ReadsMessageSplitAcrossDeadline)
+{
+    // Half a frame before the deadline, the rest after: the read left pending
+    // must return the whole message, not its tail.
+    const std::string payload(200, 'x');
+    start([payload](ServerWs &ws) {
+        std::string frame{char(0x81), char(126), char(0), char(200)};
+        frame += payload;
+        net::write(ws.next_layer(), net::buffer(frame.data(), 50));
+        std::this_thread::sleep_for(400ms);
+        net::write(ws.next_layer(), net::buffer(frame.data() + 50, frame.size() - 50));
+    });
+
+    std::string msg;
+    EXPECT_FALSE(read_within(200, msg, 3s));
+    EXPECT_TRUE(read_within(2000, msg, 5s));
+    EXPECT_EQ(msg, payload);
+}
+
+TEST_F(WsTimedReadTest, ClosesWithReadPending)
+{
+    // reconnect_service_connection and shutdown close the stream with a sync
+    // close while a timed-out read may still be pending.
+    auto server_ec = std::make_shared<std::promise<beast::error_code>>();
+    start([server_ec](ServerWs &ws) {
+        beast::flat_buffer buffer;
+        beast::error_code ec;
+        ws.read(buffer, ec);
+        server_ec->set_value(ec);
+    });
+
+    std::string msg;
+    EXPECT_FALSE(read_within(100, msg, 3s));
+
+    beast::error_code ec;
+    client->close(beast::websocket::close_code::normal, ec);
+    EXPECT_FALSE(ec) << ec.message();
+
+    auto got = server_ec->get_future();
+    ASSERT_EQ(got.wait_for(3s), std::future_status::ready);
+    EXPECT_EQ(got.get(), beast::websocket::error::closed);
 }
