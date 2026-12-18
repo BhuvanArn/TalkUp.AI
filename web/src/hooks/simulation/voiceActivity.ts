@@ -3,14 +3,19 @@ export const VAD_TICK_MS = 50;
 
 /**
  * Silence after the last speech frame before the utterance is finalized (ms).
- * ~900 ms matches common voice-assistant end-of-utterance timing.
+ * A little over common voice-assistant timing (~900 ms): a candidate who
+ * pauses longer is not cut off for good, their next words cancel the reply
+ * not yet heard and the two parts are answered as one (#321).
  */
-export const SILENCE_END_MS = 900;
+export const SILENCE_END_MS = 1100;
 
-/** Ignore bursts shorter than this (ms) to reduce click/noise false positives. */
+/**
+ * Voice needed before an utterance counts (ms): its silence does not end it
+ * before, and the candidate speaking again after a pause is told from a click.
+ */
 export const MIN_SPEECH_MS = 300;
 
-/** Safety cap for a single utterance (ms). */
+/** Safety cap for a single utterance (ms), even while the candidate speaks. */
 export const MAX_UTTERANCE_MS = 30_000;
 
 const NOISE_FLOOR_ALPHA = 0.04;
@@ -36,4 +41,51 @@ export function isSpeechLevel(rms: number, noiseFloor: number): boolean {
     noiseFloor * SPEECH_THRESHOLD_MULTIPLIER,
   );
   return rms >= threshold;
+}
+
+/** An utterance being recorded, tick after tick. */
+export interface UtteranceState {
+  startedAt: number;
+  /** First silent tick of the current silence, null while speaking. */
+  silenceStartedAt: number | null;
+  /** Voice heard so far, in ticks of VAD_TICK_MS. */
+  voicedMs: number;
+}
+
+/**
+ * What a tick changes: `confirmed` once the utterance has MIN_SPEECH_MS of
+ * voice, `end` when it is over (its silence, or MAX_UTTERANCE_MS).
+ */
+export type UtteranceEvent = 'none' | 'confirmed' | 'end';
+
+/** An utterance starting on a speaking tick. */
+export function startUtterance(now: number): UtteranceState {
+  return { startedAt: now, silenceStartedAt: null, voicedMs: VAD_TICK_MS };
+}
+
+export function stepUtterance(
+  state: UtteranceState,
+  speaking: boolean,
+  now: number,
+): { state: UtteranceState; event: UtteranceEvent } {
+  if (now - state.startedAt >= MAX_UTTERANCE_MS) return { state, event: 'end' };
+
+  if (speaking) {
+    const voicedMs = state.voicedMs + VAD_TICK_MS;
+    const confirmed =
+      state.voicedMs < MIN_SPEECH_MS && voicedMs >= MIN_SPEECH_MS;
+    return {
+      state: { ...state, silenceStartedAt: null, voicedMs },
+      event: confirmed ? 'confirmed' : 'none',
+    };
+  }
+
+  if (now - state.startedAt < MIN_SPEECH_MS) return { state, event: 'none' };
+  if (state.silenceStartedAt === null) {
+    return { state: { ...state, silenceStartedAt: now }, event: 'none' };
+  }
+  if (now - state.silenceStartedAt >= SILENCE_END_MS) {
+    return { state, event: 'end' };
+  }
+  return { state, event: 'none' };
 }
