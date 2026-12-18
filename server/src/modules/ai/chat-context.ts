@@ -83,7 +83,8 @@ export const formatSimulationContext = (
   if (transcripts.length) {
     lines.push("Transcript (most recent turns):");
     // Keep the tail — the end of the interview is the most useful to debrief.
-    for (const t of transcripts.slice(-12)) {
+    // Both voices: 20 lines are about the last ten exchanges.
+    for (const t of transcripts.slice(-20)) {
       const who = t.who_stated === "ai" ? "Interviewer" : "Candidate";
       if (t.content) lines.push(`${who}: ${t.content}`);
     }

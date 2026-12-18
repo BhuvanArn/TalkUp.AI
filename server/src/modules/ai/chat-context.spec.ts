@@ -88,6 +88,19 @@ describe("chat-context formatters", () => {
       expect(out).toContain("80/100");
       expect(out).toContain("75/100");
     });
+
+    it("keeps the last 20 lines, both voices", () => {
+      const turns = Array.from({ length: 22 }, (_, index) => ({
+        who_stated: index % 2 === 0 ? "ai" : "user",
+        content: `line ${index}`,
+      }));
+
+      const out = formatSimulationContext(null, {}, turns);
+
+      expect(out).not.toContain("line 1\n");
+      expect(out).toContain("Interviewer: line 2\n");
+      expect(out).toContain("Candidate: line 21");
+    });
   });
 
   describe("formatAgendaContext", () => {
