@@ -17,6 +17,12 @@ services:
       sts-service:
         condition: service_healthy
 
+  # Not implemented yet: behavior-analyzer and emotional-analyzer
+  # (ai/microservices/) are stubs that print a line and exit. Once one serves
+  # its WebSocket (/ws/ba, /ws/ea), add it back here, to server_cpp's
+  # depends_on and to core/server/services.json (the core connects to every
+  # service listed there at start-up).
+
   sts-service:
     build: ./microservices/speech-to-speech
     container_name: talkup-sts
