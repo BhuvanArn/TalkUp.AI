@@ -251,6 +251,13 @@ export function RecruiterAvatar3D({
           durationMs,
         );
 
+        // The sentence before it left a 300 ms break in TalkingHead's queue:
+        // drop it, the voice goes on without a pause.
+        const pending = head.speechQueue;
+        if (turn.continues && pending.at(-1)?.break !== undefined) {
+          pending.pop();
+        }
+
         head.speakAudio(
           {
             audio: audioBuffer,
