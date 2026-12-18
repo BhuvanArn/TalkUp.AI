@@ -12,9 +12,6 @@
 #include <boost/beast/websocket.hpp>
 #include <boost/asio/connect.hpp>
 #include <boost/asio/ip/tcp.hpp>
-#include <sys/poll.h>
-#include <cerrno>
-#include <cstring>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
@@ -31,6 +28,7 @@
 #include <future>
 
 #include "ExceptionManager.hpp"
+#include "WsTimedRead.hpp"
 
 using ResponseCallback = std::function<void(const nlohmann::json&)>;
 
@@ -162,6 +160,8 @@ namespace talkup_network {
                 std::thread io_thread;
                 bool is_connected = false;
                 std::mutex io_mutex;
+                // Read left pending by a timed-out wait on ws (see WsTimedRead.hpp).
+                std::shared_ptr<PendingWsRead> pending_read;
                 std::queue<StsJob> job_queue;
                 std::thread worker_thread;
                 std::mutex queue_mutex;
