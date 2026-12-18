@@ -3,7 +3,9 @@ import {
   useApplications,
   useRegenerateRoadmap,
   useRoadmap,
+  useUpdateTalkingPoint,
 } from '@/services/applications/hooks';
+import useTaliStore from '@/stores/useTaliStore';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   RouterProvider,
@@ -32,6 +34,7 @@ vi.mock('@/services/applications/hooks', () => ({
   useApplications: vi.fn(),
   useRoadmap: vi.fn(),
   useRegenerateRoadmap: vi.fn(),
+  useUpdateTalkingPoint: vi.fn(),
   useUpdateApplicationInterviewAt: vi.fn(() => ({ mutate: vi.fn() })),
   useRenameApplication: vi.fn(() => ({
     mutate: vi.fn(),
@@ -75,6 +78,19 @@ const roadmap = {
 };
 
 const mockRegenerate = vi.fn();
+const mockUpdateTalkingPoint = vi.fn();
+
+const withPoints = {
+  ...roadmap,
+  talking_points: [
+    {
+      mission: 'Own the deployment pipeline',
+      angle: "You've run GitHub Actions, so you'd start there.",
+      understood: false,
+      hidden: false,
+    },
+  ],
+};
 
 // Contingency (per brief): the mini route tree only contains the roadmap
 // route, and router.load() would not match the nested
@@ -114,6 +130,11 @@ describe('ApplicationRoadmap (roadmap page)', () => {
       mutate: mockRegenerate,
       isPending: false,
     } as unknown as ReturnType<typeof useRegenerateRoadmap>);
+    vi.mocked(useUpdateTalkingPoint).mockReturnValue({
+      mutate: mockUpdateTalkingPoint,
+      saveFailed: false,
+    } as unknown as ReturnType<typeof useUpdateTalkingPoint>);
+    useTaliStore.setState({ isOpen: false, draft: '' });
 
     await act(async () => {
       await router.load();
@@ -164,11 +185,13 @@ describe('ApplicationRoadmap (roadmap page)', () => {
       'The gaps between your CV and the offer',
     );
     expect(screen.getByText('Ready for the interview')).toBeInTheDocument();
-    // No path yet: nothing to simulate, source or regenerate; notes stay open.
+    // No path yet: nothing to simulate or source; notes stay open.
     expect(
       screen.getByRole('button', { name: /start simulation/i }),
     ).toBeDisabled();
-    expect(screen.getByRole('button', { name: /regenerate/i })).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: /regenerate/i }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /my notes/i })).toBeEnabled();
   });
 
@@ -233,104 +256,86 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('calls regenerate from the footer action', async () => {
-    renderWithProviders(<RouterProvider router={router} />);
-    fireEvent.click(await screen.findByRole('button', { name: /regenerate/i }));
-    expect(mockRegenerate).toHaveBeenCalled();
-  });
-
-  it('shows an inline error when regenerate fails', async () => {
-    vi.mocked(useRegenerateRoadmap).mockReturnValue({
-      mutate: mockRegenerate,
-      isPending: false,
+  it('keeps the roadmap on screen when a reload fails', async () => {
+    vi.mocked(useRoadmap).mockReturnValue({
+      data: withPoints,
+      isLoading: false,
       isError: true,
-    } as unknown as ReturnType<typeof useRegenerateRoadmap>);
+    } as unknown as ReturnType<typeof useRoadmap>);
     renderWithProviders(<RouterProvider router={router} />);
     expect(
-      await screen.findByText(/couldn't regenerate — try again in a minute/i),
+      await screen.findByText('Own the deployment pipeline'),
     ).toBeInTheDocument();
-  });
-
-  it('hides the talking-points tab when the roadmap has none', async () => {
-    // Default fixture has no talking_points → single view, no tablist.
-    renderWithProviders(<RouterProvider router={router} />);
-    await screen.findByText('Kubernetes fundamentals');
     expect(
-      screen.queryByRole('tab', { name: /interview talking points/i }),
+      screen.queryByRole('button', { name: /retry/i }),
     ).not.toBeInTheDocument();
   });
 
-  it('shows a talking-points tab and switches to it when points exist', async () => {
+  it('offers no regenerate once the roadmap is ready', async () => {
+    renderWithProviders(<RouterProvider router={router} />);
+    await screen.findByText('Kubernetes fundamentals');
+    expect(
+      screen.queryByRole('button', { name: /regenerate/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows no talking points section when the roadmap has none', async () => {
+    renderWithProviders(<RouterProvider router={router} />);
+    await screen.findByText('Kubernetes fundamentals');
+    expect(
+      screen.queryByRole('heading', { name: /talking points/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  });
+
+  it('shows the talking points under the path, without tabs', async () => {
     vi.mocked(useRoadmap).mockReturnValue({
-      data: {
-        ...roadmap,
-        talking_points: [
-          {
-            mission: 'Own the deployment pipeline',
-            angle: "You've run GitHub Actions, so you'd start there.",
-          },
-        ],
-      },
+      data: withPoints,
       isLoading: false,
       isError: false,
     } as unknown as ReturnType<typeof useRoadmap>);
 
     renderWithProviders(<RouterProvider router={router} />);
 
-    // Path tab shows the timeline first; the talking point is not yet visible.
     await screen.findByText('Kubernetes fundamentals');
     expect(
-      screen.queryByText('Own the deployment pipeline'),
-    ).not.toBeInTheDocument();
-
-    // Switching to the talking-points tab reveals it.
-    fireEvent.click(
-      screen.getByRole('tab', { name: /interview talking points/i }),
-    );
+      screen.getByRole('heading', { name: /talking points/i }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Own the deployment pipeline')).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
-  it('wires the ARIA tabs contract and roving arrow-key focus', async () => {
+  it('saves "Got it" for the point', async () => {
     vi.mocked(useRoadmap).mockReturnValue({
-      data: {
-        ...roadmap,
-        talking_points: [
-          {
-            mission: 'Own the deployment pipeline',
-            angle: "You've run GitHub Actions, so you'd start there.",
-          },
-        ],
-      },
+      data: withPoints,
       isLoading: false,
       isError: false,
     } as unknown as ReturnType<typeof useRoadmap>);
 
     renderWithProviders(<RouterProvider router={router} />);
-
-    const pathTab = await screen.findByRole('tab', {
-      name: /preparation path/i,
+    fireEvent.click(await screen.findByRole('button', { name: /got it/i }));
+    expect(mockUpdateTalkingPoint).toHaveBeenCalledWith({
+      mission: 'Own the deployment pipeline',
+      understood: true,
     });
-    const talkingTab = screen.getByRole('tab', {
-      name: /interview talking points/i,
-    });
+  });
 
-    // Each tab controls a panel; the active panel is labelled by its tab.
-    expect(pathTab).toHaveAttribute('aria-controls', 'roadmap-panel-path');
-    expect(screen.getByRole('tabpanel')).toHaveAttribute(
-      'aria-labelledby',
-      'roadmap-tab-path',
-    );
+  it('opens Tali with the question about the point written', async () => {
+    vi.mocked(useRoadmap).mockReturnValue({
+      data: withPoints,
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useRoadmap>);
+    useTaliStore.setState({ draft: 'My own question' });
 
-    // Roving tabindex: only the active tab is in the tab order.
-    expect(pathTab).toHaveAttribute('tabindex', '0');
-    expect(talkingTab).toHaveAttribute('tabindex', '-1');
+    renderWithProviders(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByRole('button', { name: /see more/i }));
+    fireEvent.click(screen.getByRole('button', { name: /prepare with tali/i }));
 
-    // ArrowRight moves selection + focus to the next tab.
-    fireEvent.keyDown(pathTab, { key: 'ArrowRight' });
-    expect(talkingTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel')).toHaveAttribute(
-      'aria-labelledby',
-      'roadmap-tab-talking',
+    const { isOpen, draft } = useTaliStore.getState();
+    expect(isOpen).toBe(true);
+    expect(draft).toBe(
+      'My own question\n\nHelp me prepare this talking point for my interview: "Own the deployment pipeline".',
     );
   });
 

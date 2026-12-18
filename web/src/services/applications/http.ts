@@ -9,6 +9,7 @@ import type {
   CreateApplicationInput,
   Roadmap,
   SimulationSummary,
+  TalkingPointChange,
 } from './types';
 
 export async function fetchApplications(): Promise<Application[]> {
@@ -128,6 +129,17 @@ export async function fetchSimulations(
 ): Promise<SimulationSummary[]> {
   const { data } = await axiosInstance.get<SimulationSummary[]>(
     `${API_ROUTES.applications}/${applicationId}/simulations`,
+  );
+  return data;
+}
+
+export async function updateTalkingPoint(
+  applicationId: string,
+  change: TalkingPointChange,
+): Promise<Roadmap> {
+  const { data } = await axiosInstance.patch<Roadmap>(
+    `${API_ROUTES.applications}/${applicationId}/roadmap/talking-points`,
+    change,
   );
   return data;
 }

@@ -58,6 +58,30 @@ describe("chat-context formatters", () => {
       expect(out).toContain("on-call");
     });
 
+    it("leaves out hidden talking points and flags the ready ones", () => {
+      const out = roadmapLines({
+        match_score: 72,
+        summary: "",
+        topics: [],
+        talking_points: [
+          { mission: "on-call", angle: "pager", hidden: true },
+          { mission: "pipeline", angle: "ci", understood: true },
+        ],
+      }).join("\n");
+      expect(out).not.toContain("on-call");
+      expect(out).toContain("pipeline [the candidate marked it ready]: ci");
+    });
+
+    it("drops the heading when every talking point is hidden", () => {
+      const out = roadmapLines({
+        match_score: 72,
+        summary: "",
+        topics: [],
+        talking_points: [{ mission: "on-call", angle: "pager", hidden: true }],
+      }).join("\n");
+      expect(out).not.toContain("Talking points");
+    });
+
     it("tolerates a roadmap without topics or talking points", () => {
       expect(
         roadmapLines({ match_score: 40 } as unknown as RoadmapExtraction),
