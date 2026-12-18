@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from engine.interview_flow import IDLE_TTL_SECONDS
+from engine.interview_flow import IDLE_TTL_SECONDS, InterviewFlowStore
 from engine.turn_cancel import TurnCancels
 
 INTERVIEW = "int-cancel"
@@ -26,9 +26,13 @@ class FakeClock:
 def clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
 	fake = FakeClock()
 	monkeypatch.setattr(TurnCancels, "clock", fake)
+	monkeypatch.setattr(InterviewFlowStore, "clock", fake)
 	TurnCancels._interviews.clear()
+	# A cancel needs a live interview.
+	InterviewFlowStore.get(INTERVIEW)
 	yield fake
 	TurnCancels._interviews.clear()
+	InterviewFlowStore.clear(INTERVIEW)
 
 
 def test_a_cancel_wins_over_a_reply_not_started() -> None:
@@ -77,7 +81,7 @@ def test_an_idle_interview_is_forgotten(clock: FakeClock) -> None:
 	TurnCancels.keep_text(INTERVIEW, "Alors")
 	clock.now += IDLE_TTL_SECONDS + 1
 
-	TurnCancels.cancel("int-other", "a")
+	TurnCancels.is_cancelled("int-other", "a")
 
 	assert TurnCancels.has_text(INTERVIEW) is False
 
@@ -90,3 +94,23 @@ def test_clear_forgets_the_interview() -> None:
 
 	assert TurnCancels.is_cancelled(INTERVIEW, "a") is False
 	assert TurnCancels.has_text(INTERVIEW) is False
+
+
+def test_a_cancel_for_an_unknown_interview_creates_nothing() -> None:
+	assert TurnCancels.cancel("made-up", "a") is False
+	assert "made-up" not in TurnCancels._interviews
+
+
+def test_a_cancel_after_the_interview_ended_is_refused() -> None:
+	InterviewFlowStore.end(INTERVIEW)
+	try:
+		assert TurnCancels.cancel(INTERVIEW, "a") is False
+		assert INTERVIEW not in TurnCancels._interviews
+	finally:
+		InterviewFlowStore.clear(INTERVIEW)
+
+
+def test_an_overlong_id_is_refused() -> None:
+	assert TurnCancels.cancel(INTERVIEW, "a" * 129) is False
+	assert TurnCancels.cancel("i" * 129, "a") is False
+	assert TurnCancels.is_cancelled(INTERVIEW, "a" * 129) is False

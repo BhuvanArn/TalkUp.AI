@@ -11,12 +11,15 @@ from __future__ import annotations
 import time
 from threading import Lock
 
-from .interview_flow import IDLE_TTL_SECONDS
+from .interview_flow import IDLE_TTL_SECONDS, InterviewFlowStore
 
 _CANCELLED = "cancelled"
 _REPLYING = "replying"
 # Turns remembered per interview: a cancel only ever names one of the last few.
 _MAX_TURNS = 16
+# The web's turn ids are UUIDs and interview ids come from the server: longer
+# ones are not ours.
+_MAX_ID_LENGTH = 128
 
 
 class _Interview:
@@ -72,7 +75,18 @@ class TurnCancels:
 	@classmethod
 	def cancel(cls, interview_id: str, turn_id: str) -> bool:
 		"""Cancels the turn's reply, unless it has started. The turn may not
-		have arrived yet: it is cancelled when it does."""
+		have arrived yet: it is cancelled when it does.
+
+		Refused for an interview with no live flow (made up, or ended), so a
+		cancel never creates state on its own. Only possible miss: right after
+		an STS restart, before the interview's next turn starts its flow.
+		"""
+		if len(interview_id) > _MAX_ID_LENGTH or len(turn_id) > _MAX_ID_LENGTH:
+			return False
+		with cls._lock:
+			known = interview_id in cls._interviews
+		if not known and InterviewFlowStore.peek(interview_id) is None:
+			return False
 		with cls._lock:
 			entry = cls._entry(interview_id)
 			if entry.turns.get(turn_id) == _REPLYING:

@@ -885,6 +885,17 @@ def _no_cancels():
 	TurnCancels._interviews.clear()
 
 
+@pytest.fixture
+def _live_interview(request: pytest.FixtureRequest):
+	"""A cancel needs a live interview, started by its greeting in production."""
+	# After the pipeline fixture, which clears the interview.
+	if "pipeline" in request.fixturenames:
+		request.getfixturevalue("pipeline")
+	InterviewFlowStore.get(INTERVIEW_ID)
+	yield
+	InterviewFlowStore.clear(INTERVIEW_ID)
+
+
 class _Turn:
 	"""One answer through the pipeline, with what it sent and recorded."""
 
@@ -963,6 +974,7 @@ class _CancellingWhisper(FakeWhisper):
 		return super().transcribe(audio, **options)
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_cancel_during_the_transcription_skips_the_llm(
 	monkeypatch: pytest.MonkeyPatch, pipeline
 ) -> None:
@@ -1026,6 +1038,7 @@ def test_cancel_after_the_first_sentence_is_refused(
 	assert not TurnCancels.has_text(INTERVIEW_ID)
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_a_cancel_sent_before_the_turn_arrives_applies_to_it(
 	monkeypatch: pytest.MonkeyPatch, pipeline
 ) -> None:
@@ -1036,6 +1049,7 @@ def test_a_cancel_sent_before_the_turn_arrives_applies_to_it(
 	_assert_cancelled(turn)
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_the_next_turn_answers_both_parts_as_one(
 	monkeypatch: pytest.MonkeyPatch, pipeline
 ) -> None:
@@ -1053,6 +1067,7 @@ def test_the_next_turn_answers_both_parts_as_one(
 	assert not TurnCancels.has_text(INTERVIEW_ID)
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_several_pauses_keep_adding_up(
 	monkeypatch: pytest.MonkeyPatch, pipeline
 ) -> None:
@@ -1068,6 +1083,7 @@ def test_several_pauses_keep_adding_up(
 	assert turn.result.transcription == f"{START} euh, en fait, {REST}"
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_noise_after_a_pause_answers_the_start_of_the_answer(
 	monkeypatch: pytest.MonkeyPatch, pipeline
 ) -> None:
@@ -1082,6 +1098,7 @@ def test_noise_after_a_pause_answers_the_start_of_the_answer(
 	assert REPEAT_PROMPT not in turn.chunks
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_empty_audio_answers_the_kept_text_without_decoding(
 	monkeypatch: pytest.MonkeyPatch, pipeline
 ) -> None:
@@ -1100,6 +1117,7 @@ def test_empty_audio_answers_the_kept_text_without_decoding(
 	assert turn.chunks == REPLY
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_a_cancelled_please_repeat_keeps_nothing(
 	monkeypatch: pytest.MonkeyPatch, pipeline
 ) -> None:
@@ -1192,6 +1210,7 @@ def test_short_audio_after_a_pause_still_answers(
 	assert sent[-1]["type"] == "sts_result"
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_short_audio_already_cancelled_ends_silently(
 	monkeypatch: pytest.MonkeyPatch, pipeline, sts_process
 ) -> None:
@@ -1243,6 +1262,7 @@ def _cancel_message(interview_id: str = INTERVIEW_ID) -> dict:
 	return {"type": "turn_cancel", "interview_id": interview_id, "turn_id": TURN_A}
 
 
+@pytest.mark.usefixtures("_live_interview")
 def test_turn_cancel_is_recorded_without_a_reply(
 	monkeypatch: pytest.MonkeyPatch, sts_process
 ) -> None:
