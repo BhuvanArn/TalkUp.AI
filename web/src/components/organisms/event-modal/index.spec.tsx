@@ -379,6 +379,44 @@ describe('CalendarModal / event-modal', () => {
       '15:30',
     );
   }, 20000);
+
+  it('opens from Tali on any page, without Delete, and only there', async () => {
+    const mockHook = {
+      isModalOpen: true,
+      closeModal: vi.fn(),
+      fromTali: true,
+      modalEventToEdit: {
+        id: 'e1',
+        title: 'Alan check-in',
+        start: new Date(2027, 0, 15, 14),
+        end: new Date(2027, 0, 15, 14, 45),
+      },
+      formData: {
+        title: 'Alan check-in',
+        description: '',
+        color: 'blue',
+        startDate: '2027-01-15',
+        startTime: '14:00',
+        endDate: '2027-01-15',
+        endTime: '14:45',
+      },
+      setFormData: vi.fn(),
+      errorMessage: '',
+      clearError: vi.fn(),
+      handleSubmit: vi.fn(),
+      handleDelete: vi.fn(),
+    };
+    const CalendarModal = await loadComponentWithMock(mockHook);
+    // The agenda page's form stays closed: Tali's one shows.
+    const { container } = render(<CalendarModal />);
+    expect(container.firstChild).toBeNull();
+
+    render(<CalendarModal host="tali" />);
+    expect(screen.getByText('Edit Event')).toBeInTheDocument();
+    expect(screen.queryByText('Delete')).toBeNull();
+    // Out of Tali's panel, at the end of the page.
+    expect(document.body.lastElementChild).toHaveTextContent('Edit Event');
+  });
 });
 
 export {};
