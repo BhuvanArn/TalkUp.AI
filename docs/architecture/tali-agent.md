@@ -6,21 +6,21 @@ Les routes ci-dessous sont écrites sans le préfixe global : la route réelle e
 
 ## 1. Décisions
 
-| #   | Sujet                    | Décision                                                                                                                                                                                                                                                                           | Statut                        |
-| --- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| D1  | Fenêtre                  | Piste B (« Tali lit », « Ajouter », réponses structurées) avec la carte de A (« + », Arrêter, Copier, Réessayer)                                                                                                                                                                   | Validé (Bhuvan, 2026-12-09)   |
-| D2  | Limites des fichiers     | PDF, PNG, JPG, WEBP ; 10 Mo par fichier ; 3 fichiers par message ; 20 pages par PDF ; une image de 50 mégapixels au plus. Le DOCX passe dans #254                                                                                                                                  | Validé (Bhuvan, 2026-12-14)   |
-| D3  | Images                   | Un appel séparé, sans contexte, qui ne fait que décrire l'image ; la description entre dans le contexte de Tali                                                                                                                                                                    | Validé, modèle à ajuster (D4) |
-| D4  | Modèle de vision         | `gpt-oss-120b` (modèle du chat) ne lit pas les images. Un modèle de vision Groq réglable par `GROQ_VISION_MODEL`, choisi dans la liste à jour de [console.groq.com/docs/vision](https://console.groq.com/docs/vision) : `qwen/qwen3.8-27b`, avec l'OCR local en repli (§16, lot 5) | Validé (Bhuvan, 2026-12-14)   |
-| D5  | Conversations            | Enregistrées côté serveur, historique visible, « Nouvelle conversation »                                                                                                                                                                                                           | Validé                        |
-| D6  | Durée de conservation    | 30 jours après la dernière activité d'une conversation ; 24 h après sa création pour une conversation restée sans message ; suppression à la main d'une conversation ou de tout l'historique                                                                                       | Validé                        |
-| D7  | Où vit la boucle d'agent | `server/`, nouveau module `tali`. `ai/llm-core` ne contient qu'un script de fine-tuning : rien à y toucher                                                                                                                                                                         | Proposé                       |
-| D8  | Transport                | SSE sur un `POST`, écrit avec `@Res()` d'Express, lu par `fetch` ; Arrêter = abandon de la requête                                                                                                                                                                                 | Proposé                       |
-| D9  | Réponses structurées     | Un catalogue de cartes produites par appel d'outil avec schéma JSON, validées par le serveur ; le reste en Markdown (`marked` + `dompurify`)                                                                                                                                       | Proposé                       |
-| D10 | Écritures                | Lot 7 : les écritures réversibles sont faites tout de suite, avec un reçu et Annuler pendant 24 h ; l'agenda attend Confirmer ; reçus d'action, journal dans `tali_action` (§10)                                                                                                   | Validé (Bhuvan, 2026-12-19)   |
-| D11 | Anti-virus               | Pas de ClamAV au départ : le fichier n'est jamais gardé ni renvoyé ; défense par type réel, tailles, délais et concurrence (§8)                                                                                                                                                    | Proposé                       |
-| D12 | Où vit ce document       | `docs/architecture/`, ajouté aux exceptions de `.gitignore` à côté de `docs/design/`                                                                                                                                                                                               | Validé                        |
-| D13 | Textes juridiques        | Confidentialité, RGPD et mentions légales sont retravaillés dans une issue à part ; les lots de Tali n'y touchent pas et lui transmettent ce qu'il faut y dire (§11)                                                                                                               | Validé                        |
+| # | Sujet | Décision | Statut |
+|---|-------|----------|--------|
+| D1 | Fenêtre | Piste B (« Tali lit », « Ajouter », réponses structurées) avec la carte de A (« + », Arrêter, Copier, Réessayer) | Validé (Bhuvan, 2026-12-09) |
+| D2 | Limites des fichiers | PDF, PNG, JPG, WEBP ; 10 Mo par fichier ; 3 fichiers par message ; 20 pages par PDF ; une image de 50 mégapixels au plus. Le DOCX passe dans #254 | Validé (Bhuvan, 2026-12-14) |
+| D3 | Images | Un appel séparé, sans contexte, qui ne fait que décrire l'image ; la description entre dans le contexte de Tali | Validé, modèle à ajuster (D4) |
+| D4 | Modèle de vision | `gpt-oss-120b` (modèle du chat) ne lit pas les images. Un modèle de vision Groq réglable par `GROQ_VISION_MODEL`, choisi dans la liste à jour de [console.groq.com/docs/vision](https://console.groq.com/docs/vision) : `qwen/qwen3.8-27b`, avec l'OCR local en repli (§16, lot 5) | Validé (Bhuvan, 2026-12-14) |
+| D5 | Conversations | Enregistrées côté serveur, historique visible, « Nouvelle conversation » | Validé |
+| D6 | Durée de conservation | 30 jours après la dernière activité d'une conversation ; 24 h après sa création pour une conversation restée sans message ; suppression à la main d'une conversation ou de tout l'historique | Validé |
+| D7 | Où vit la boucle d'agent | `server/`, nouveau module `tali`. `ai/llm-core` ne contient qu'un script de fine-tuning : rien à y toucher | Proposé |
+| D8 | Transport | SSE sur un `POST`, écrit avec `@Res()` d'Express, lu par `fetch` ; Arrêter = abandon de la requête | Proposé |
+| D9 | Réponses structurées | Un catalogue de cartes produites par appel d'outil avec schéma JSON, validées par le serveur ; le reste en Markdown (`marked` + `dompurify`) | Proposé |
+| D10 | Écritures | Lot 7 : les écritures réversibles sont faites tout de suite, avec un reçu et Annuler pendant 24 h ; l'agenda attend Confirmer ; reçus d'action, journal dans `tali_action` (§10) | Validé (Bhuvan, 2026-12-19) |
+| D11 | Anti-virus | Pas de ClamAV au départ : le fichier n'est jamais gardé ni renvoyé ; défense par type réel, tailles, délais et concurrence (§8) | Proposé |
+| D12 | Où vit ce document | `docs/architecture/`, ajouté aux exceptions de `.gitignore` à côté de `docs/design/` | Validé |
+| D13 | Textes juridiques | Confidentialité, RGPD et mentions légales sont retravaillés dans une issue à part ; les lots de Tali n'y touchent pas et lui transmettent ce qu'il faut y dire (§11) | Validé |
 
 ## 2. Ce qui existe (vérifié dans le code)
 
@@ -76,28 +76,28 @@ Entités dans `server/src/entities/`, PK `uuidv7` (`@BeforeInsert`, comme les au
 
 ### `tali_conversation` (lot 2a)
 
-| Colonne            | Type               | Note                                                                                                                                                                                                                                                         |
-| ------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `conversation_id`  | uuid               | PK                                                                                                                                                                                                                                                           |
-| `user_id`          | uuid               | FK `user`, `onDelete: CASCADE` ; index `(user_id, last_activity_at)`                                                                                                                                                                                         |
-| `title`            | varchar(120), null | Début du premier message, tronqué à 80 caractères (pas d'appel LLM)                                                                                                                                                                                          |
-| `created_at`       | timestamptz        | Base de la purge des conversations restées vides (24 h) ; pas d'index, la purge lit la table une fois par jour                                                                                                                                               |
-| `last_activity_at` | timestamptz        | **Mis à jour explicitement** à chaque message et chaque `regenerate` (`update(..., { last_activity_at: () => 'now()' })`) ; base de la purge, d'où un index sur cette colonne seule. Pas un `@UpdateDateColumn`, qui ne bouge pas quand on ajoute un message |
+| Colonne | Type | Note |
+|---------|------|------|
+| `conversation_id` | uuid | PK |
+| `user_id` | uuid | FK `user`, `onDelete: CASCADE` ; index `(user_id, last_activity_at)` |
+| `title` | varchar(120), null | Début du premier message, tronqué à 80 caractères (pas d'appel LLM) |
+| `created_at` | timestamptz | Base de la purge des conversations restées vides (24 h) ; pas d'index, la purge lit la table une fois par jour |
+| `last_activity_at` | timestamptz | **Mis à jour explicitement** à chaque message et chaque `regenerate` (`update(..., { last_activity_at: () => 'now()' })`) ; base de la purge, d'où un index sur cette colonne seule. Pas un `@UpdateDateColumn`, qui ne bouge pas quand on ajoute un message |
 
 ### `tali_message` (lot 2a)
 
-| Colonne                   | Type          | Note                                                                                                                                    |
-| ------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `message_id`              | uuid          | PK                                                                                                                                      |
-| `conversation_id`         | uuid          | FK, `CASCADE` ; index `(conversation_id, created_at, message_id)`                                                                       |
-| `role`                    | varchar       | `user`, `assistant`, `tool`                                                                                                             |
-| `content`                 | text          | Texte du message ; vide pour `tool`                                                                                                     |
-| `parts`                   | json, null    | `tool` : `{tool, labelKey, labelParams?, ok, target?}` (le web traduit ; `ok` et `target` au §16, lot 4) ; `assistant` : cartes (lot 6) |
-| `context`                 | json, null    | Éléments « Tali lit » envoyés avec un message `user` (identifiants seulement)                                                           |
-| `status`                  | varchar       | `streaming`, `complete`, `stopped`, `error`                                                                                             |
-| `model`                   | varchar, null |                                                                                                                                         |
-| `tokens_in`, `tokens_out` | int, null     | Réels dès que Groq a envoyé l'usage, quel que soit le statut ; sinon estimés (`ceil(caractères / 4)`)                                   |
-| `created_at`              | timestamptz   |                                                                                                                                         |
+| Colonne | Type | Note |
+|---------|------|------|
+| `message_id` | uuid | PK |
+| `conversation_id` | uuid | FK, `CASCADE` ; index `(conversation_id, created_at, message_id)` |
+| `role` | varchar | `user`, `assistant`, `tool` |
+| `content` | text | Texte du message ; vide pour `tool` |
+| `parts` | json, null | `tool` : `{tool, labelKey, labelParams?, ok, target?}` (le web traduit ; `ok` et `target` au §16, lot 4) ; `assistant` : cartes (lot 6) |
+| `context` | json, null | Éléments « Tali lit » envoyés avec un message `user` (identifiants seulement) |
+| `status` | varchar | `streaming`, `complete`, `stopped`, `error` |
+| `model` | varchar, null | |
+| `tokens_in`, `tokens_out` | int, null | Réels dès que Groq a envoyé l'usage, quel que soit le statut ; sinon estimés (`ceil(caractères / 4)`) |
+| `created_at` | timestamptz | |
 
 - Ordre : toujours `(created_at, message_id)`.
 - Une réponse `assistant` est créée en `streaming` au début du flux, puis passée à `complete`, `stopped` ou `error`. Une ligne restée en `streaming` plus de 2 minutes (serveur tombé) passe en `error` au démarrage du module et à chaque passage du cron.
@@ -105,20 +105,20 @@ Entités dans `server/src/entities/`, PK `uuidv7` (`@BeforeInsert`, comme les au
 
 ### `tali_attachment` (lot 5 seulement)
 
-| Colonne               | Type         | Note                                                               |
-| --------------------- | ------------ | ------------------------------------------------------------------ |
-| `attachment_id`       | uuid         | PK                                                                 |
-| `user_id`             | uuid         | FK `user`, `CASCADE`                                               |
-| `conversation_id`     | uuid, null   | FK, `CASCADE` ; rempli à l'envoi du message                        |
-| `message_id`          | uuid, null   | Message qui l'a joint                                              |
-| `kind`                | varchar      | `pdf`, `image` (pas de DOCX au lot 5, §16)                         |
-| `file_name`           | varchar(255) | Nom affiché, nettoyé                                               |
-| `size_bytes`, `pages` | int          | `pages` : null pour une image                                      |
-| `pages_read`          | int, null    | Pages lues quand l'OCR n'a lu que le début d'un scan               |
-| `read_by`             | varchar      | `text`, `ocr` ou `vision`                                          |
-| `truncated`           | bool         | Texte coupé à 40 000 caractères                                    |
-| `extracted_text`      | text         | Texte extrait ou description de l'image, 40 000 caractères au plus |
-| `created_at`          | timestamptz  |                                                                    |
+| Colonne | Type | Note |
+|---------|------|------|
+| `attachment_id` | uuid | PK |
+| `user_id` | uuid | FK `user`, `CASCADE` |
+| `conversation_id` | uuid, null | FK, `CASCADE` ; rempli à l'envoi du message |
+| `message_id` | uuid, null | Message qui l'a joint |
+| `kind` | varchar | `pdf`, `image` (pas de DOCX au lot 5, §16) |
+| `file_name` | varchar(255) | Nom affiché, nettoyé |
+| `size_bytes`, `pages` | int | `pages` : null pour une image |
+| `pages_read` | int, null | Pages lues quand l'OCR n'a lu que le début d'un scan |
+| `read_by` | varchar | `text`, `ocr` ou `vision` |
+| `truncated` | bool | Texte coupé à 40 000 caractères |
+| `extracted_text` | text | Texte extrait ou description de l'image, 40 000 caractères au plus |
+| `created_at` | timestamptz | |
 
 Pas de `status` ni d'`error_code` : un fichier refusé n'est pas enregistré (§16).
 
@@ -128,21 +128,21 @@ Le fichier brut n'est jamais écrit (ni disque, ni base, ni stockage objet) : il
 
 Un changement que Tali a fait ou proposé, et son reçu (§10).
 
-| Colonne           | Type              | Note                                                                                                                                                            |
-| ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `action_id`       | uuid              | PK                                                                                                                                                              |
-| `user_id`         | uuid              | FK `user`, `CASCADE`                                                                                                                                            |
-| `conversation_id` | uuid              | FK, `CASCADE` ; index `(conversation_id, created_at)`                                                                                                           |
-| `message_id`      | uuid              | FK `tali_message`, `CASCADE` : la réponse qui l'a fait ou proposé. Un Réessayer qui supprime la réponse supprime ses actions                                    |
-| `type`            | varchar(40)       | `application.rename`, `application.set_status`, `application.set_interview_day`, `note.create`, `note.append`, `agenda.create_event`, `agenda.move_event`       |
-| `status`          | varchar(16)       | `pending`, `done`, `cancelled`, `expired`, `failed`, `undone`                                                                                                   |
-| `target`          | json, null        | `{kind, id}` de l'objet changé (`application`, `note`, `agenda_event`) ; null pour une création pas encore faite                                                |
-| `params`          | json              | Les nouvelles valeurs, validées par le serveur (dates en ISO, contenu de note déjà en HTML échappé)                                                             |
-| `undo`            | json, null        | Ce qu'il faut pour annuler : les valeurs d'avant et l'état écrit (valeur, ou `updated_at` de la note ou de l'événement). Null tant que l'action n'est pas faite |
-| `label_params`    | json              | Ce que le reçu affiche, lu en base (noms, statuts, dates ISO, `allDay`)                                                                                         |
-| `created_at`      | timestamptz       |                                                                                                                                                                 |
-| `expires_at`      | timestamptz, null | En attente : fin des 24 h pour confirmer. Faite : fin des 24 h pour annuler. Index partiel sur les actions `pending`                                            |
-| `decided_at`      | timestamptz, null | Confirmée, refusée ou annulée                                                                                                                                   |
+| Colonne | Type | Note |
+|---------|------|------|
+| `action_id` | uuid | PK |
+| `user_id` | uuid | FK `user`, `CASCADE` |
+| `conversation_id` | uuid | FK, `CASCADE` ; index `(conversation_id, created_at)` |
+| `message_id` | uuid | FK `tali_message`, `CASCADE` : la réponse qui l'a fait ou proposé. Un Réessayer qui supprime la réponse supprime ses actions |
+| `type` | varchar(40) | `application.rename`, `application.set_status`, `application.set_interview_day`, `note.create`, `note.append`, `agenda.create_event`, `agenda.move_event` |
+| `status` | varchar(16) | `pending`, `done`, `cancelled`, `expired`, `failed`, `undone` |
+| `target` | json, null | `{kind, id}` de l'objet changé (`application`, `note`, `agenda_event`) ; null pour une création pas encore faite |
+| `params` | json | Les nouvelles valeurs, validées par le serveur (dates en ISO, contenu de note déjà en HTML échappé) |
+| `undo` | json, null | Ce qu'il faut pour annuler : les valeurs d'avant et l'état écrit (valeur, ou `updated_at` de la note ou de l'événement). Null tant que l'action n'est pas faite |
+| `label_params` | json | Ce que le reçu affiche, lu en base (noms, statuts, dates ISO, `allDay`) |
+| `created_at` | timestamptz | |
+| `expires_at` | timestamptz, null | En attente : fin des 24 h pour confirmer. Faite : fin des 24 h pour annuler. Index partiel sur les actions `pending` |
+| `decided_at` | timestamptz, null | Confirmée, refusée ou annulée |
 
 Le changement lui-même reste quand la conversation est purgée ou supprimée : seul son reçu disparaît.
 
@@ -160,15 +160,15 @@ Le changement lui-même reste quand la conversation est purgée ou supprimée : 
 
 ### 5.1 Éléments de contexte
 
-| `kind`        | `id`                                              | Source (lecture seule)                                                                                                                                                                                       | Formateur                                                          | Plafond           |
-| ------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------- |
-| `application` | applicationId                                     | `ApplicationsService.findOwnedForRead` (nouveau : `findOwned` sans backfill) ; CV = `cv_details`, sinon le CV du profil sans l'enregistrer ; feuille de route = `app.roadmap` si elle existe, jamais générée | `buildSimulationContextFromApplication` + `roadmapLines` existants | 8 000 car.        |
-| `offer`       | applicationId                                     | `ApplicationsService.findOwnedRaw` (la candidature telle qu'elle est stockée, sans repli sur le CV du profil), `offer_details` seul                                                                          | nouveau `formatOfferContext`                                       | 6 000 car.        |
-| `cv`          | –                                                 | `UsersService.getProfileCv` (nouveau, lecture de `user_cv`)                                                                                                                                                  | nouveau `formatProfileCvContext`                                   | 6 000 car.        |
-| `notes`       | applicationId ou absent                           | `NotesService.findAll` ; avec un applicationId, `findOwnedRaw` vérifie d'abord la propriété                                                                                                                  | `formatNotesContext` existant                                      | 6 000 car.        |
-| `note`        | noteId                                            | `NotesService.findOne`                                                                                                                                                                                       | `formatNotesContext(…, "note")`                                    | 6 000 car.        |
-| `agenda`      | –                                                 | `AgendaService.listForRange` (30 jours), plus les jours d'entretien des candidatures non refusées (`ApplicationsService.listSummariesForUser` ; si leur lecture échoue, l'agenda seul)                       | `formatAgendaContext`, `formatInterviewDaysContext`                | 6 000 car. chacun |
-| `simulation`  | interviewId, ou applicationId (dernier entretien) | `InterviewReadService` (nouveau, extrait d'`AiService` : `getInterviewById`, `latestInterviewIdForApplication`, `findVerbalAnalysis`), exporté par `AiModule`                                                | `formatSimulationContext`                                          | 6 000 car.        |
+| `kind` | `id` | Source (lecture seule) | Formateur | Plafond |
+|--------|------|------------------------|-----------|---------|
+| `application` | applicationId | `ApplicationsService.findOwnedForRead` (nouveau : `findOwned` sans backfill) ; CV = `cv_details`, sinon le CV du profil sans l'enregistrer ; feuille de route = `app.roadmap` si elle existe, jamais générée | `buildSimulationContextFromApplication` + `roadmapLines` existants | 8 000 car. |
+| `offer` | applicationId | `ApplicationsService.findOwnedRaw` (la candidature telle qu'elle est stockée, sans repli sur le CV du profil), `offer_details` seul | nouveau `formatOfferContext` | 6 000 car. |
+| `cv` | – | `UsersService.getProfileCv` (nouveau, lecture de `user_cv`) | nouveau `formatProfileCvContext` | 6 000 car. |
+| `notes` | applicationId ou absent | `NotesService.findAll` ; avec un applicationId, `findOwnedRaw` vérifie d'abord la propriété | `formatNotesContext` existant | 6 000 car. |
+| `note` | noteId | `NotesService.findOne` | `formatNotesContext(…, "note")` | 6 000 car. |
+| `agenda` | – | `AgendaService.listForRange` (30 jours), plus les jours d'entretien des candidatures non refusées (`ApplicationsService.listSummariesForUser` ; si leur lecture échoue, l'agenda seul) | `formatAgendaContext`, `formatInterviewDaysContext` | 6 000 car. chacun |
+| `simulation` | interviewId, ou applicationId (dernier entretien) | `InterviewReadService` (nouveau, extrait d'`AiService` : `getInterviewById`, `latestInterviewIdForApplication`, `findVerbalAnalysis`), exporté par `AiModule` | `formatSimulationContext` | 6 000 car. |
 
 - Les formateurs sont **réécrits à la troisième personne neutre** (« Candidature : Product Manager chez Qonto… ») : les phrases actuelles (« The user is viewing… ») supposent une page.
 - Les formateurs partagés restent où ils sont ou passent dans `modules/tali/context/`. `AiService` les réimporte jusqu'au retrait de `/ai/chat`.
@@ -180,15 +180,15 @@ Le changement lui-même reste quand la conversation est purgée ou supprimée : 
 
 La rangée « Tali lit » démarre avec ce que la page désigne. Le web fait la correspondance, à partir de `useChatContext` et `useTaliWelcome` :
 
-| Surface actuelle                 | Éléments envoyés                            |
-| -------------------------------- | ------------------------------------------- |
-| `roadmap` (applicationId)        | `application`                               |
-| `simulation` (applicationId)     | `simulation` (applicationId), `application` |
-| `next-interview` (applicationId) | `application`                               |
-| `notes` (noteId)                 | `note`                                      |
-| `notes` (applicationId ou rien)  | `notes`                                     |
-| `agenda`                         | `agenda`                                    |
-| aucune                           | rien                                        |
+| Surface actuelle | Éléments envoyés |
+|------------------|------------------|
+| `roadmap` (applicationId) | `application` |
+| `simulation` (applicationId) | `simulation` (applicationId), `application` |
+| `next-interview` (applicationId) | `application` |
+| `notes` (noteId) | `note` |
+| `notes` (applicationId ou rien) | `notes` |
+| `agenda` | `agenda` |
+| aucune | rien |
 
 Chaque élément envoyé a sa pastille dans « Tali lit », retirable comme celles ajoutées à la main : le compte des six éléments est celui des pastilles (lot 4, §16). Une pastille retirée revient sur une autre page.
 
@@ -205,21 +205,21 @@ Validation des DTO :
 
 Dans les deux cas, un champ manquant, mal formé ou inconnu donne 400 (§16).
 
-| Méthode et route                          | Rôle                                                                                                                                                                                                                                | Limite               |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `POST /tali/conversations`                | Crée une conversation vide, renvoie `{conversationId, createdAt}` ; absente de la liste jusqu'à son premier message, purgée au bout de 24 h si elle reste vide (§4)                                                                 | 10/min               |
-| `GET /tali/conversations?cursor=&limit=`  | Liste `{items:[{conversationId, title, lastActivityAt}], nextCursor}` ; `limit` ≤ 50 (20 par défaut) ; curseur opaque = base64 de `lastActivityAt` + `conversationId` ; les conversations sans message n'y figurent pas             | 30/min               |
-| `GET /tali/conversations/:id`             | `{conversationId, title, lastActivityAt, messages:[…]}` ; les 100 derniers messages ; les messages `tool` sont renvoyés avec `labelKey` et `labelParams` ; une conversation vide est renvoyée aussi (`title: null`, `messages: []`) | 30/min               |
-| `DELETE /tali/conversations/:id`          | 204 ; 409 `tali.busy` si un flux est en cours                                                                                                                                                                                       | 10/min               |
-| `DELETE /tali/history`                    | Supprime tout l'historique (et, au lot 5, les pièces jointes non liées), 204. Route à part : `DELETE /tali/conversations` sans identifiant n'existe pas (§16)                                                                       | 5/min                |
-| `POST /tali/conversations/:id/messages`   | Envoie un message, répond en SSE                                                                                                                                                                                                    | 20/min + budget (§9) |
-| `POST /tali/conversations/:id/regenerate` | Réessayer, en SSE                                                                                                                                                                                                                   | 10/min + budget      |
-| `GET /tali/context-sources`               | Lot 4 : documents proposés par « Ajouter » (§7.3)                                                                                                                                                                                   | 30/min               |
-| `POST /tali/attachments`                  | Lot 5 : multipart (§8)                                                                                                                                                                                                              | 10/min               |
-| `DELETE /tali/attachments/:id`            | Lot 5 : retire une pièce jointe pas encore envoyée                                                                                                                                                                                  | 10/min               |
-| `POST /tali/actions/:id/confirm`          | Lot 7 : fait une action en attente (§10)                                                                                                                                                                                            | 20/min               |
-| `POST /tali/actions/:id/cancel`           | Lot 7 : refuse une action en attente                                                                                                                                                                                                | 20/min               |
-| `POST /tali/actions/:id/undo`             | Lot 7 : annule une action faite, sous 24 h, si l'objet n'a pas bougé                                                                                                                                                                | 20/min               |
+| Méthode et route | Rôle | Limite |
+|------------------|------|--------|
+| `POST /tali/conversations` | Crée une conversation vide, renvoie `{conversationId, createdAt}` ; absente de la liste jusqu'à son premier message, purgée au bout de 24 h si elle reste vide (§4) | 10/min |
+| `GET /tali/conversations?cursor=&limit=` | Liste `{items:[{conversationId, title, lastActivityAt}], nextCursor}` ; `limit` ≤ 50 (20 par défaut) ; curseur opaque = base64 de `lastActivityAt` + `conversationId` ; les conversations sans message n'y figurent pas | 30/min |
+| `GET /tali/conversations/:id` | `{conversationId, title, lastActivityAt, messages:[…]}` ; les 100 derniers messages ; les messages `tool` sont renvoyés avec `labelKey` et `labelParams` ; une conversation vide est renvoyée aussi (`title: null`, `messages: []`) | 30/min |
+| `DELETE /tali/conversations/:id` | 204 ; 409 `tali.busy` si un flux est en cours | 10/min |
+| `DELETE /tali/history` | Supprime tout l'historique (et, au lot 5, les pièces jointes non liées), 204. Route à part : `DELETE /tali/conversations` sans identifiant n'existe pas (§16) | 5/min |
+| `POST /tali/conversations/:id/messages` | Envoie un message, répond en SSE | 20/min + budget (§9) |
+| `POST /tali/conversations/:id/regenerate` | Réessayer, en SSE | 10/min + budget |
+| `GET /tali/context-sources` | Lot 4 : documents proposés par « Ajouter » (§7.3) | 30/min |
+| `POST /tali/attachments` | Lot 5 : multipart (§8) | 10/min |
+| `DELETE /tali/attachments/:id` | Lot 5 : retire une pièce jointe pas encore envoyée | 10/min |
+| `POST /tali/actions/:id/confirm` | Lot 7 : fait une action en attente (§10) | 20/min |
+| `POST /tali/actions/:id/cancel` | Lot 7 : refuse une action en attente | 20/min |
+| `POST /tali/actions/:id/undo` | Lot 7 : annule une action faite, sous 24 h, si l'objet n'a pas bougé | 20/min |
 
 **Pagination de la liste.** Le curseur porte sur `last_activity_at`, qui bouge à chaque message. Une conversation active peut donc sauter d'une page à l'autre pendant un parcours : elle remonte en tête, et peut manquer dans les pages lues ensuite ou apparaître deux fois. C'est accepté : le web recharge la première page après un envoi et dédoublonne par `conversationId`. Le curseur n'accepte que le format qu'on encode (une date ISO à la milliseconde avec `Z`, puis un UUID) ; tout le reste donne 400.
 
@@ -236,26 +236,26 @@ Deux cas gardent le format de Nest, **sans `code`**, et le web les traite comme 
 
 Liste fermée des codes :
 
-| Code                         | HTTP avant le flux | Cas                                                                                                                                                                                         |
-| ---------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tali.not_found`             | 404                | Conversation ou élément absent ou d'autrui                                                                                                                                                  |
-| `tali.attachment_not_found`  | 404                | Lot 5 : pièce jointe absente, d'autrui ou déjà envoyée (§16)                                                                                                                                |
-| `tali.action_not_found`      | 404                | Lot 7 : action absente ou d'autrui                                                                                                                                                          |
-| `tali.action_conflict`       | 409                | Lot 7 : l'action n'est plus dans l'état voulu (déjà confirmée, refusée ou annulée : un second clic, un autre onglet)                                                                        |
-| `tali.action_stale`          | 409                | Lot 7 : Annuler refusé, l'objet a changé ou disparu depuis                                                                                                                                  |
-| `tali.action_expired`        | 410                | Lot 7 : action en attente depuis plus de 24 h, ou faite depuis plus de 24 h pour Annuler                                                                                                    |
-| `tali.has_actions`           | 409                | Lot 7 : Réessayer refusé, la réponse a fait un changement toujours en place                                                                                                                 |
-| `tali.busy`                  | 409                | Un flux est déjà en cours dans cette conversation                                                                                                                                           |
-| `tali.nothing_to_regenerate` | 409                | `regenerate` sur une conversation sans message `user`                                                                                                                                       |
-| `tali.quota_exceeded`        | 429                | Budget du jour épuisé                                                                                                                                                                       |
-| `tali.rate_limited`          | 429                | Throttler de l'utilisatrice                                                                                                                                                                 |
-| `tali.unavailable`           | 503                | Redis indisponible, clé Groq absente                                                                                                                                                        |
-| `tali.upstream_error`        | (SSE)              | Erreur de Groq pendant le flux                                                                                                                                                              |
-| `tali.provider_busy`         | (SSE)              | Lot 4 : 429 de Groq, la limite du compte (tokens par minute, partagée par toutes les utilisatrices) ; `groq-sdk` a déjà attendu son `retry-after` une fois. Le texte déjà diffusé est gardé |
-| `tali.truncated`             | (SSE)              | Lot 4 : la réponse a atteint le plafond de sortie (`finish_reason: "length"`) ; son texte est gardé et enregistré                                                                           |
-| `tali.timeout`               | (SSE)              | Coupure à 90 s                                                                                                                                                                              |
-| `tali.conversation_deleted`  | (SSE)              | Conversation supprimée pendant le flux                                                                                                                                                      |
-| `tali.shutdown`              | (SSE)              | Arrêt du serveur                                                                                                                                                                            |
+| Code | HTTP avant le flux | Cas |
+|------|--------------------|-----|
+| `tali.not_found` | 404 | Conversation ou élément absent ou d'autrui |
+| `tali.attachment_not_found` | 404 | Lot 5 : pièce jointe absente, d'autrui ou déjà envoyée (§16) |
+| `tali.action_not_found` | 404 | Lot 7 : action absente ou d'autrui |
+| `tali.action_conflict` | 409 | Lot 7 : l'action n'est plus dans l'état voulu (déjà confirmée, refusée ou annulée : un second clic, un autre onglet) |
+| `tali.action_stale` | 409 | Lot 7 : Annuler refusé, l'objet a changé ou disparu depuis |
+| `tali.action_expired` | 410 | Lot 7 : action en attente depuis plus de 24 h, ou faite depuis plus de 24 h pour Annuler |
+| `tali.has_actions` | 409 | Lot 7 : Réessayer refusé, la réponse a fait un changement toujours en place |
+| `tali.busy` | 409 | Un flux est déjà en cours dans cette conversation |
+| `tali.nothing_to_regenerate` | 409 | `regenerate` sur une conversation sans message `user` |
+| `tali.quota_exceeded` | 429 | Budget du jour épuisé |
+| `tali.rate_limited` | 429 | Throttler de l'utilisatrice |
+| `tali.unavailable` | 503 | Redis indisponible, clé Groq absente |
+| `tali.upstream_error` | (SSE) | Erreur de Groq pendant le flux |
+| `tali.provider_busy` | (SSE) | Lot 4 : 429 de Groq, la limite du compte (tokens par minute, partagée par toutes les utilisatrices) ; `groq-sdk` a déjà attendu son `retry-after` une fois. Le texte déjà diffusé est gardé |
+| `tali.truncated` | (SSE) | Lot 4 : la réponse a atteint le plafond de sortie (`finish_reason: "length"`) ; son texte est gardé et enregistré |
+| `tali.timeout` | (SSE) | Coupure à 90 s |
+| `tali.conversation_deleted` | (SSE) | Conversation supprimée pendant le flux |
+| `tali.shutdown` | (SSE) | Arrêt du serveur |
 
 ### 6.2 `POST …/messages`
 
@@ -264,7 +264,10 @@ Corps :
 ```json
 {
   "message": "Qu'est-ce qui manque à mon CV pour cette offre ?",
-  "context": [{ "kind": "application", "id": "0193…" }, { "kind": "cv" }],
+  "context": [
+    { "kind": "application", "id": "0193…" },
+    { "kind": "cv" }
+  ],
   "timeZone": "Europe/Paris"
 }
 ```
@@ -345,14 +348,14 @@ Ordre de grandeur, sans fichiers : 6 éléments × 6 à 8 000 caractères, plus 
 
 ### 7.3 Outils en lecture (lot 4)
 
-| Outil               | Arguments        | Source                                                                                                                                                | Libellé (`labelKey`, params tirés de la base) |
-| ------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `list_applications` | `status?`        | `ApplicationsService.listForUser`, filtré en mémoire                                                                                                  | `tali.tool.listApplications`                  |
-| `get_application`   | `applicationId`  | `findOwnedForRead` (§5.1)                                                                                                                             | `tali.tool.readApplication {company}`         |
-| `get_profile_cv`    | –                | `UsersService.getProfileCv`                                                                                                                           | `tali.tool.readCv`                            |
-| `list_notes`        | `applicationId?` | `NotesService.findAll`                                                                                                                                | `tali.tool.listNotes {company?}`              |
-| `get_note`          | `noteId`         | `NotesService.findOne`                                                                                                                                | `tali.tool.readNote {title}`                  |
-| `list_agenda`       | `days?` (1 à 60) | `AgendaService.listForRange`, plus les jours d'entretien des candidatures (`ApplicationsService.listSummariesForUser`, candidatures refusées exclues) | `tali.tool.readAgenda`                        |
+| Outil | Arguments | Source | Libellé (`labelKey`, params tirés de la base) |
+|-------|-----------|--------|-----------------------------------------------|
+| `list_applications` | `status?` | `ApplicationsService.listForUser`, filtré en mémoire | `tali.tool.listApplications` |
+| `get_application` | `applicationId` | `findOwnedForRead` (§5.1) | `tali.tool.readApplication {company}` |
+| `get_profile_cv` | – | `UsersService.getProfileCv` | `tali.tool.readCv` |
+| `list_notes` | `applicationId?` | `NotesService.findAll` | `tali.tool.listNotes {company?}` |
+| `get_note` | `noteId` | `NotesService.findOne` | `tali.tool.readNote {title}` |
+| `list_agenda` | `days?` (1 à 60) | `AgendaService.listForRange`, plus les jours d'entretien des candidatures (`ApplicationsService.listSummariesForUser`, candidatures refusées exclues) | `tali.tool.readAgenda` |
 
 Les schémas JSON offerts au modèle ne portent que des types, chaque argument facultatif acceptant `null` : ni `format`, ni `enum`, ni bornes, ni `additionalProperties`. Groq valide les arguments contre le schéma et refuse l'appel entier sinon ; c'est le validateur du serveur qui juge et répond `invalid_arguments` au modèle (§16, lot 4).
 | `get_simulation_debrief` | `applicationId` ou `interviewId` | `InterviewReadService` | `tali.tool.readSimulation {company?}` |
@@ -373,46 +376,11 @@ Une liste légère, sans contenu, par pages : `GET /tali/context-sources?cursor=
 {
   "items": [
     { "kind": "cv", "labelKey": "tali.source.cv", "updatedAt": "…" },
-    {
-      "kind": "application",
-      "id": "<applicationId>",
-      "labelKey": "tali.source.application",
-      "labelParams": { "job": "Product Manager", "company": "Qonto" },
-      "updatedAt": "…",
-      "applicationId": "<applicationId>",
-      "group": {
-        "company": "Qonto",
-        "jobTitle": "Product Manager",
-        "interviewAt": "…"
-      }
-    },
-    {
-      "kind": "offer",
-      "id": "<applicationId>",
-      "labelKey": "tali.source.offer",
-      "labelParams": { "job": "Product Manager", "company": "Qonto" },
-      "updatedAt": "…",
-      "applicationId": "…",
-      "group": { "…": "…" }
-    },
-    {
-      "kind": "notes",
-      "id": "<applicationId>",
-      "labelKey": "tali.source.notes",
-      "labelParams": { "company": "Qonto", "count": 3 },
-      "updatedAt": "…",
-      "applicationId": "…",
-      "group": { "…": "…" }
-    },
-    {
-      "kind": "simulation",
-      "id": "<interviewId>",
-      "labelKey": "tali.source.simulation",
-      "labelParams": { "company": "Qonto", "date": "…" },
-      "updatedAt": "…",
-      "applicationId": "…",
-      "group": { "…": "…" }
-    }
+    { "kind": "application", "id": "<applicationId>", "labelKey": "tali.source.application", "labelParams": { "job": "Product Manager", "company": "Qonto" }, "updatedAt": "…",
+      "applicationId": "<applicationId>", "group": { "company": "Qonto", "jobTitle": "Product Manager", "interviewAt": "…" } },
+    { "kind": "offer", "id": "<applicationId>", "labelKey": "tali.source.offer", "labelParams": { "job": "Product Manager", "company": "Qonto" }, "updatedAt": "…", "applicationId": "…", "group": { "…": "…" } },
+    { "kind": "notes", "id": "<applicationId>", "labelKey": "tali.source.notes", "labelParams": { "company": "Qonto", "count": 3 }, "updatedAt": "…", "applicationId": "…", "group": { "…": "…" } },
+    { "kind": "simulation", "id": "<interviewId>", "labelKey": "tali.source.simulation", "labelParams": { "company": "Qonto", "date": "…" }, "updatedAt": "…", "applicationId": "…", "group": { "…": "…" } }
   ],
   "nextCursor": "bzo5"
 }
@@ -424,11 +392,11 @@ Ordre : le CV du profil, puis pour chaque candidature (la prochaine date d'entre
 
 Le modèle produit une carte en appelant un **outil d'affichage** dont le schéma JSON est la carte. Le serveur valide les arguments, n'exécute rien, émet `card` et range la carte dans `parts`.
 
-| Carte           | Contenu                                                                                                                       | Garde-fou                                                                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `cv_match`      | Compétences trouvées et manquantes, citations du CV `{quote, source}`, lien vers l'analyse si une candidature est en contexte | Chaque citation doit figurer mot pour mot (espaces normalisés) dans une source chargée pendant ce tour ; sinon elle est retirée |
-| `question_list` | 3 à 10 questions, chacune avec « pourquoi »                                                                                   | Longueurs bornées                                                                                                               |
-| `checklist`     | 3 à 10 actions avant l'entretien                                                                                              | Longueurs bornées                                                                                                               |
+| Carte | Contenu | Garde-fou |
+|-------|---------|-----------|
+| `cv_match` | Compétences trouvées et manquantes, citations du CV `{quote, source}`, lien vers l'analyse si une candidature est en contexte | Chaque citation doit figurer mot pour mot (espaces normalisés) dans une source chargée pendant ce tour ; sinon elle est retirée |
+| `question_list` | 3 à 10 questions, chacune avec « pourquoi » | Longueurs bornées |
+| `checklist` | 3 à 10 actions avant l'entretien | Longueurs bornées |
 
 - Une carte invalide est ignorée et journalisée (type et raison) ; le texte reste.
 - Le client affiche un squelette dès le `tool.start` d'un outil d'affichage ; la carte arrive entière.
@@ -466,15 +434,15 @@ Réponse 201 : `{items:[{fileName, status, errorCode?, attachment?}]}`, `attachm
 
 Délai total : 30 s par fichier.
 
-| Code                    | Cas                                              | Clé i18n                       |
-| ----------------------- | ------------------------------------------------ | ------------------------------ |
-| `file.too_large`        | > 10 Mo                                          | `chat.attach.error.tooLarge`   |
-| `file.too_many`         | > 3 fichiers                                     | `chat.attach.error.tooMany`    |
-| `file.type_unsupported` | signature inconnue                               | `chat.attach.error.type`       |
-| `pdf.too_many_pages`    | > 20 pages                                       | `chat.attach.error.pages`      |
-| `file.unreadable`       | rien d'extrait, erreur d'analyse, délai          | `chat.attach.error.unreadable` |
-| `image.unreadable`      | ni le modèle de vision ni l'OCR n'ont rien lu    | `chat.attach.error.image`      |
-| `image.too_large`       | plus de 50 millions de pixels, d'après l'en-tête | `chat.attach.error.imageSize`  |
+| Code | Cas | Clé i18n |
+|------|-----|----------|
+| `file.too_large` | > 10 Mo | `chat.attach.error.tooLarge` |
+| `file.too_many` | > 3 fichiers | `chat.attach.error.tooMany` |
+| `file.type_unsupported` | signature inconnue | `chat.attach.error.type` |
+| `pdf.too_many_pages` | > 20 pages | `chat.attach.error.pages` |
+| `file.unreadable` | rien d'extrait, erreur d'analyse, délai | `chat.attach.error.unreadable` |
+| `image.unreadable` | ni le modèle de vision ni l'OCR n'ont rien lu | `chat.attach.error.image` |
+| `image.too_large` | plus de 50 millions de pixels, d'après l'en-tête | `chat.attach.error.imageSize` |
 
 **Anti-virus** : pas de ClamAV au départ. Le fichier n'est jamais gardé ni servi à quelqu'un ; seules des bibliothèques d'analyse le lisent, et une image réencodée part chez Groq. À revoir si on garde un jour les fichiers bruts.
 
@@ -503,15 +471,15 @@ Décidé avec Bhuvan le 2026-12-19. Le serveur est derrière `TALI_WRITE_TOOLS_E
 
 **Les outils.** Un outil d'écriture n'écrit pas lui-même : il valide ses arguments (`validateWriteArgs`, `tools/tali-write-tools.ts`, écrit à la main comme celui des lectures, schémas tolérants), puis confie l'action à `TaliActionsService`, qui lit l'objet sous le contrôle du propriétaire et passe par les services de l'app avec l'utilisatrice de la session.
 
-| Outil                    | Action                                                                                                                                                                                                                                              | Mode                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `rename_application`     | `application.rename` (`custom_name`, 120 caractères ; `""` rend le titre de l'offre)                                                                                                                                                                | Fait, annulable                         |
-| `set_application_status` | `application.set_status`                                                                                                                                                                                                                            | Fait, annulable                         |
-| `set_interview_day`      | `application.set_interview_day` (un jour, enregistré à midi dans le fuseau de l'utilisatrice, loin de minuit pour qu'aucun fuseau ne change le jour ; le sélecteur du web enregistre minuit, même jour affiché, à aligner côté web ; `""` l'efface) | Fait, annulable                         |
-| `create_note`            | `note.create` (titre, texte, candidature facultative)                                                                                                                                                                                               | Fait, annulable (supprime la note)      |
-| `append_to_note`         | `note.append` (ajoute à la fin, sans rien remplacer ; refusé, `note_too_long`, si la note dépasserait la taille que l'éditeur accepte)                                                                                                              | Fait, annulable (rend l'ancien contenu) |
-| `add_agenda_event`       | `agenda.create_event` (`"YYYY-MM-DD HH:mm"` ou un jour entier ; 60 min par défaut)                                                                                                                                                                  | En attente de Confirmer                 |
-| `move_agenda_event`      | `agenda.move_event` (garde la durée sauf indication)                                                                                                                                                                                                | En attente de Confirmer                 |
+| Outil | Action | Mode |
+|-------|--------|------|
+| `rename_application` | `application.rename` (`custom_name`, 120 caractères ; `""` rend le titre de l'offre) | Fait, annulable |
+| `set_application_status` | `application.set_status` | Fait, annulable |
+| `set_interview_day` | `application.set_interview_day` (un jour, enregistré à midi dans le fuseau de l'utilisatrice, loin de minuit pour qu'aucun fuseau ne change le jour ; le sélecteur du web enregistre minuit, même jour affiché, à aligner côté web ; `""` l'efface) | Fait, annulable |
+| `create_note` | `note.create` (titre, texte, candidature facultative) | Fait, annulable (supprime la note) |
+| `append_to_note` | `note.append` (ajoute à la fin, sans rien remplacer ; refusé, `note_too_long`, si la note dépasserait la taille que l'éditeur accepte) | Fait, annulable (rend l'ancien contenu) |
+| `add_agenda_event` | `agenda.create_event` (`"YYYY-MM-DD HH:mm"` ou un jour entier ; 60 min par défaut) | En attente de Confirmer |
+| `move_agenda_event` | `agenda.move_event` (garde la durée sauf indication) | En attente de Confirmer |
 
 - Pas de suppression : aucun outil ne supprime quoi que ce soit.
 - Effacer un nom ou une date demande une chaîne vide explicite : un argument `null` ou absent est refusé (`invalid_arguments`), pour qu'un appel incomplet n'efface rien.
@@ -541,18 +509,18 @@ Décidé avec Bhuvan le 2026-12-19. Le serveur est derrière `TALI_WRITE_TOOLS_E
 
 ## 11. Sécurité et RGPD
 
-| Sujet                              | Mesure                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Minimisation                       | « Tali lit » montre ce qui part au modèle ; les outils lisent seulement ce qu'il demande et la fenêtre l'affiche ; pas de versions gardées par « Réessayer »                                                                                                                                                                                                                                                               |
-| Fichiers bruts                     | Jamais gardés : buffer en mémoire, texte extrait seulement ; images réencodées sans EXIF, envoyées au modèle de vision de Groq                                                                                                                                                                                                                                                                                             |
-| Durée                              | 30 jours après la dernière activité ; 24 h après la création pour une conversation restée sans message ; purge quotidienne ; suppression d'une conversation, de tout l'historique, ou du compte (cascade)                                                                                                                                                                                                                  |
-| Survivance                         | Une donnée supprimée ailleurs peut rester dans une réponse ou une citation jusqu'à la purge ou la suppression de la conversation : on le dit                                                                                                                                                                                                                                                                               |
-| Accès                              | Propriétaire vérifié partout, 404 pour autrui ; `userId` des outils pris dans la session                                                                                                                                                                                                                                                                                                                                   |
-| Injection de prompt                | Données hors du message système, entre balises ; libellés construits par le serveur ; liens externes non cliquables ; citations vérifiées ; lot 7 : écriture seulement à la demande de l'utilisatrice, 3 au plus par réponse, aucune suppression, agenda après Confirmer, toute écriture après Confirmer dès que la réponse a lu une offre ou un fichier, le reste annulable 24 h, chaque changement visible en reçu (§10) |
-| Journaux                           | Jamais de contenu                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Sous-traitant                      | Groq, aux États-Unis. Par défaut, Groq ne garde pas les requêtes d'inférence, mais peut les journaliser jusqu'à 30 jours pour la fiabilité et les abus. **Action humaine** : activer la conservation zéro (_Zero Data Retention_) dans _Data Controls_ de la console Groq, vérifier le DPA et les garanties de transfert hors UE                                                                                           |
-| Page de confidentialité (FR et EN) | Dans l'issue des textes juridiques (D13), pas dans les lots de Tali. À y dire : §3 (conversations avec Tali), §6 (Tali lit vos données TalkUp pour répondre), §7 (fournisseur d'inférence aux États-Unis), §8 (30 jours, suppression à la main, survivance), §12 (transferts hors UE). Lot 5 : fichiers joints, texte extrait, images envoyées au modèle de vision                                                         |
-| Portabilité                        | Export des conversations : pas dans ces lots, à prévoir avec l'export général du compte                                                                                                                                                                                                                                                                                                                                    |
+| Sujet | Mesure |
+|-------|--------|
+| Minimisation | « Tali lit » montre ce qui part au modèle ; les outils lisent seulement ce qu'il demande et la fenêtre l'affiche ; pas de versions gardées par « Réessayer » |
+| Fichiers bruts | Jamais gardés : buffer en mémoire, texte extrait seulement ; images réencodées sans EXIF, envoyées au modèle de vision de Groq |
+| Durée | 30 jours après la dernière activité ; 24 h après la création pour une conversation restée sans message ; purge quotidienne ; suppression d'une conversation, de tout l'historique, ou du compte (cascade) |
+| Survivance | Une donnée supprimée ailleurs peut rester dans une réponse ou une citation jusqu'à la purge ou la suppression de la conversation : on le dit |
+| Accès | Propriétaire vérifié partout, 404 pour autrui ; `userId` des outils pris dans la session |
+| Injection de prompt | Données hors du message système, entre balises ; libellés construits par le serveur ; liens externes non cliquables ; citations vérifiées ; lot 7 : écriture seulement à la demande de l'utilisatrice, 3 au plus par réponse, aucune suppression, agenda après Confirmer, toute écriture après Confirmer dès que la réponse a lu une offre ou un fichier, le reste annulable 24 h, chaque changement visible en reçu (§10) |
+| Journaux | Jamais de contenu |
+| Sous-traitant | Groq, aux États-Unis. Par défaut, Groq ne garde pas les requêtes d'inférence, mais peut les journaliser jusqu'à 30 jours pour la fiabilité et les abus. **Action humaine** : activer la conservation zéro (*Zero Data Retention*) dans *Data Controls* de la console Groq, vérifier le DPA et les garanties de transfert hors UE |
+| Page de confidentialité (FR et EN) | Dans l'issue des textes juridiques (D13), pas dans les lots de Tali. À y dire : §3 (conversations avec Tali), §6 (Tali lit vos données TalkUp pour répondre), §7 (fournisseur d'inférence aux États-Unis), §8 (30 jours, suppression à la main, survivance), §12 (transferts hors UE). Lot 5 : fichiers joints, texte extrait, images envoyées au modèle de vision |
+| Portabilité | Export des conversations : pas dans ces lots, à prévoir avec l'export général du compte |
 
 ## 12. Côté web
 
@@ -585,17 +553,17 @@ Seuil serveur : 80 % (branches, fonctions, lignes, instructions), entités exclu
 
 Chaque PR part de la précédente si elle en dépend, s'ouvre en brouillon et passe la revue en deux temps puis le smoke avant d'être prête.
 
-| Lot | Branche                       | Contenu                                                                                                                                                                                        | Dépend de                            |
-| --- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| 1   | `237-feat-tali-composer`      | Web : la carte de A et la rangée « Tali lit » avec la candidature de la page, sur `/ai/chat` tel quel                                                                                          | #244                                 |
-| 2a  | `237-feat-tali-conversations` | Serveur : module `tali`, entités `tali_conversation` et `tali_message`, CRUD, purge à 30 jours, purge des conversations vides à 24 h, Bruno                                                    | ce document                          |
-| 2b  | `237-feat-tali-stream`        | Serveur : `messages` et `regenerate` en SSE sans outils, contexte par éléments (§5, tous les `kind`), lectures sans effet de bord, `InterviewReadService`, verrou, budget, arrêt propre, Bruno | 2a                                   |
-| 3   | `237-feat-tali-streaming-web` | Web : passage à `/tali`, flux, Arrêter, Copier, Réessayer, Markdown, historique et « Nouvelle conversation », `refreshSession` partagé ; retrait de `/ai/chat` (serveur, web, Bruno)           | 1, 2b                                |
-| 4   | `237-feat-tali-read-tools`    | Serveur : outils en lecture, boucle d'agent, `context-sources`. Web : menu « Ajouter », statut des outils                                                                                      | 3                                    |
-| 5   | `237-feat-tali-attachments`   | Serveur et web : `tali_attachment`, import (PDF, images), tuiles, erreurs, outil `read_attachment` ; ZDR activée                                                                               | 4                                    |
-| 6   | `237-feat-tali-cards`         | Cartes `cv_match`, `question_list`, `checklist`                                                                                                                                                | 4 (5 pour `cv_match` sur un fichier) |
-| 7a  | `237-feat-tali-actions`       | Serveur : `tali_action`, outils d'écriture, Confirmer, Refuser, Annuler, consigne, historique, Réessayer, expiration, Bruno ; derrière `TALI_WRITE_TOOLS_ENABLED`                              | 5                                    |
-| 7b  | `237-feat-tali-receipts-web`  | Web : reçus, Confirmer, Refuser, Annuler, bordure accent, i18n ; retrait de G2 du backlog ; active le drapeau                                                                                  | 7a                                   |
+| Lot | Branche | Contenu | Dépend de |
+|-----|---------|---------|-----------|
+| 1 | `237-feat-tali-composer` | Web : la carte de A et la rangée « Tali lit » avec la candidature de la page, sur `/ai/chat` tel quel | #244 |
+| 2a | `237-feat-tali-conversations` | Serveur : module `tali`, entités `tali_conversation` et `tali_message`, CRUD, purge à 30 jours, purge des conversations vides à 24 h, Bruno | ce document |
+| 2b | `237-feat-tali-stream` | Serveur : `messages` et `regenerate` en SSE sans outils, contexte par éléments (§5, tous les `kind`), lectures sans effet de bord, `InterviewReadService`, verrou, budget, arrêt propre, Bruno | 2a |
+| 3 | `237-feat-tali-streaming-web` | Web : passage à `/tali`, flux, Arrêter, Copier, Réessayer, Markdown, historique et « Nouvelle conversation », `refreshSession` partagé ; retrait de `/ai/chat` (serveur, web, Bruno) | 1, 2b |
+| 4 | `237-feat-tali-read-tools` | Serveur : outils en lecture, boucle d'agent, `context-sources`. Web : menu « Ajouter », statut des outils | 3 |
+| 5 | `237-feat-tali-attachments` | Serveur et web : `tali_attachment`, import (PDF, images), tuiles, erreurs, outil `read_attachment` ; ZDR activée | 4 |
+| 6 | `237-feat-tali-cards` | Cartes `cv_match`, `question_list`, `checklist` | 4 (5 pour `cv_match` sur un fichier) |
+| 7a | `237-feat-tali-actions` | Serveur : `tali_action`, outils d'écriture, Confirmer, Refuser, Annuler, consigne, historique, Réessayer, expiration, Bruno ; derrière `TALI_WRITE_TOOLS_ENABLED` | 5 |
+| 7b | `237-feat-tali-receipts-web` | Web : reçus, Confirmer, Refuser, Annuler, bordure accent, i18n ; retrait de G2 du backlog ; active le drapeau | 7a |
 
 ## 15. Risques et points à vérifier
 
