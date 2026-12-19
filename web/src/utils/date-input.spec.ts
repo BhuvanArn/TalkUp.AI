@@ -13,10 +13,26 @@ import {
 } from './date-input';
 
 describe('date input helpers', () => {
-  it('round-trips a picked day through a local-midnight ISO', () => {
+  it('round-trips a picked day through a local-noon ISO', () => {
     const iso = dateInputToIso('2026-12-15');
-    expect(iso).toBe(new Date(2026, 11, 15).toISOString());
+    expect(iso).toBe(new Date(2026, 11, 15, 12).toISOString());
     expect(isoToDateInput(iso)).toBe('2026-12-15');
+  });
+
+  it('stores noon, as Tali does, and still shows the same day', () => {
+    const iso = dateInputToIso('2027-01-12');
+    expect(new Date(iso).getHours()).toBe(12);
+    expect(new Date(iso).getMinutes()).toBe(0);
+    expect(isoToDateInput(iso)).toBe('2027-01-12');
+    // Around a DST change, the day stays the one picked.
+    expect(isoToDateInput(dateInputToIso('2027-03-28'))).toBe('2027-03-28');
+    expect(isoToDateInput(dateInputToIso('2027-10-31'))).toBe('2027-10-31');
+  });
+
+  it('still shows the day of an interview stored at midnight before', () => {
+    expect(isoToDateInput(new Date(2026, 11, 15).toISOString())).toBe(
+      '2026-12-15',
+    );
   });
 
   it('keeps a day ahead until it is over, whatever hour it is stored at', () => {
