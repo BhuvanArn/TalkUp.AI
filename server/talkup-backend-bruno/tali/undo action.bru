@@ -1,0 +1,43 @@
+meta {
+  name: undo action
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{host}}/tali/actions/:id/undo
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-0000000000a7
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Undoes a change Tali made (`status: "done"`): puts the application's name,
+  status or interview day back, deletes the note or the event it created,
+  gives a note the text it had, or moves an event back. Only within 24 hours
+  (`expiresAt`), and only while the object is as Tali left it: a later edit
+  by the user is never overwritten.
+
+  Answers the action as it stands, a `TaliActionDto`:
+  `{actionId, messageId, type, status, target, labelParams, createdAt,
+  expiresAt}`, as `get conversation` returns it under the reply and the
+  `action` event of `post message` sends it.
+  `status` is then `undone`.
+
+  | status | code | case |
+  |---|---|---|
+  | 404 | `tali.action_not_found` | action missing or someone else's |
+  | 409 | `tali.action_conflict` | not done: pending, cancelled, already undone |
+  | 409 | `tali.action_stale` | the object changed, or went, since Tali changed it |
+  | 410 | `tali.action_expired` | the 24 hours to undo it are over |
+
+  400 for an id that is not a UUID. Limit: 20 per minute.
+}

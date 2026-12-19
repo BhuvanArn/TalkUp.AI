@@ -37,6 +37,11 @@ docs {
     (`{kind, id?}`, as in a message's `context`) when the read succeeded. The
     web translates the label; the tool's result is never stored.
 
+  - an `assistant` message also carries `actions` when it made or proposed
+    changes: their receipts, as they stand now (`pending`, `done`,
+    `cancelled`, `expired`, `failed`, `undone`), oldest first; see
+    `post message` (the `action` event) and `confirm action`.
+
   The `tool` messages of a reply come right **after** it: the reply's row is
   created when its stream starts, before Tali calls any tool.
 

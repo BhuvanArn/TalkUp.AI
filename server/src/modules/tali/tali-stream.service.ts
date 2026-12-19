@@ -45,6 +45,7 @@ import { TaliSseWriter } from "./tali-sse";
 import { resolveTaliTimeZone } from "./tali-time";
 import {
   estimateTokens,
+  isTaliWriteToolsEnabled,
   TALI_MAX_TOOL_CALLS_PER_ROUND,
   TALI_MAX_TOOL_ROUNDS,
   TALI_PING_INTERVAL_MS,
@@ -58,8 +59,9 @@ import {
   taliNotFound,
   taliUnavailable,
 } from "./tali.errors";
-import { TaliToolsService } from "./tools/tali-tools.service";
+import { TaliToolsService, TaliWriteRun } from "./tools/tali-tools.service";
 import { parseToolArguments, TALI_TOOLS } from "./tools/tali-tools";
+import { TALI_WRITE_TOOLS } from "./tools/tali-write-tools";
 
 /** A reply admitted for streaming: every check that answers in plain HTTP passed. */
 export interface TaliRun {
@@ -348,6 +350,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     calls: TaliLlmToolCall[],
     sse: TaliSseWriter,
     abort: AbortController,
+    writes?: TaliWriteRun,
   ): Promise<TaliLlmMessage[]> {
     const results: TaliLlmMessage[] = [];
     for (const [index, call] of calls.entries()) {
@@ -359,11 +362,23 @@ export class TaliStreamService implements BeforeApplicationShutdown {
         });
         continue;
       }
-      // The reads take no signal: an abort stops waiting for them.
+      // The reads take no signal: an abort stops waiting for them. A write
+      // that already started still ends, and its receipt is stored: only the
+      // event is lost, and the conversation shows it when read again.
       const outcome = await unlessAborted(abort.signal, () =>
-        this.tools.execute(run.userId, call, run.timeZone, run.conversationId),
+        this.tools.execute(
+          run.userId,
+          call,
+          run.timeZone,
+          run.conversationId,
+          writes,
+        ),
       );
       if (!outcome) break;
+
+      if (outcome.action) {
+        sse.event("action", { callId: call.id, action: outcome.action });
+      }
 
       if (outcome.part) {
         const { tool, labelKey, labelParams } = outcome.part;
@@ -422,6 +437,13 @@ export class TaliStreamService implements BeforeApplicationShutdown {
     const remainingMs = TALI_STREAM_TIMEOUT_MS - (Date.now() - run.lockedAt);
     const timeout = remainingMs > 0 ? setTimeout(cutOff, remainingMs) : null;
     if (!timeout) cutOff();
+
+    // The write tools, when on: the reply the actions belong to, and their
+    // count against the cap of a reply.
+    const writes: TaliWriteRun | undefined = isTaliWriteToolsEnabled()
+      ? { messageId: run.assistantMessageId, count: 0 }
+      : undefined;
+    const offered = writes ? [...TALI_TOOLS, ...TALI_WRITE_TOOLS] : TALI_TOOLS;
 
     let text = "";
     // Tokens of the rounds already over, and the round under way: every round
@@ -510,6 +532,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
             message: run.message,
             now: new Date(),
             timeZone: run.timeZone,
+            writes: Boolean(writes),
           });
 
           llmStarted = true;
@@ -556,7 +579,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
               for await (const event of this.llm.stream(
                 request,
                 abort.signal,
-                offerTools ? TALI_TOOLS : undefined,
+                offerTools ? offered : undefined,
               )) {
                 if (event.usage) round.usage = event.usage;
                 if (event.truncated) truncated = true;
@@ -623,7 +646,13 @@ export class TaliStreamService implements BeforeApplicationShutdown {
               content: roundText || null,
               tool_calls: calls,
             });
-            for (const result of await this.runTools(run, calls, sse, abort)) {
+            for (const result of await this.runTools(
+              run,
+              calls,
+              sse,
+              abort,
+              writes,
+            )) {
               messages.push(result);
             }
             if (abort.signal.aborted) break;
@@ -759,7 +788,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
           ` code=${code ?? "-"} durationMs=${Date.now() - run.lockedAt}` +
           ` toolRounds=${toolRounds} tokensIn=${tokensIn} tokensOut=${tokensOut}` +
           ` contextRead=${run.context.length - skipped} contextSkipped=${skipped}` +
-          ` files=${filesSent}`,
+          ` files=${filesSent} actions=${writes?.count ?? 0}`,
       );
     }
   }

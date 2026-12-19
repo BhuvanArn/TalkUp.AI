@@ -20,7 +20,8 @@ export enum TaliToolName {
 export interface TaliToolDefinition {
   type: "function";
   function: {
-    name: TaliToolName;
+    /** A read tool, or a write tool (`tali-write-tools.ts`). */
+    name: string;
     description: string;
     parameters: Record<string, unknown>;
   };

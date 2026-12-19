@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 
@@ -11,10 +11,11 @@ import {
   TaliToolPart,
 } from "@entities/taliMessage.entity";
 
+import { TaliActionsService } from "./actions/tali-actions.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import type { TaliLlmMessage } from "./tali-llm.service";
 import { makeTaliTitle, selectTaliHistory } from "./tali-prompt";
-import { TALI_ERROR, TaliErrorCode } from "./tali.errors";
+import { TALI_ERROR, TaliErrorCode, TaliException } from "./tali.errors";
 
 /** Earlier messages loaded to build the history; the token budget cuts further. */
 const HISTORY_ROWS = 80;
@@ -59,6 +60,7 @@ export class TaliMessagesService {
     @InjectRepository(tali_message)
     private readonly messageRepo: Repository<tali_message>,
     private readonly conversations: TaliConversationsService,
+    private readonly actions: TaliActionsService,
   ) {}
 
   /**
@@ -146,6 +148,10 @@ export class TaliMessagesService {
    * For a retry: returns the last `user` message after deleting everything
    * that follows it (its reply and tool messages — no versions are kept).
    * Null, and nothing deleted, when the conversation has no `user` message.
+   *
+   * The reply's actions go with it: a pending one is never done. A reply
+   * that made a change still in effect is not deleted: its receipt holds the
+   * Undo (409 `tali.has_actions`).
    */
   async rewindToLastUserMessage(
     conversationId: string,
@@ -156,20 +162,33 @@ export class TaliMessagesService {
     });
     if (!lastUser) return null;
 
-    // One query, on the order of the conversation: (created_at, message_id).
-    // A row comparison, so a message of the same millisecond with a smaller id
-    // (an earlier reply) is kept.
+    // On the order of the conversation: (created_at, message_id). A row
+    // comparison, so a message of the same millisecond with a smaller id (an
+    // earlier reply) is kept.
+    const after =
+      "conversation_id = :id AND (created_at, message_id) > (:at, :mid)";
+    const bounds = {
+      id: conversationId,
+      at: lastUser.created_at,
+      mid: lastUser.message_id,
+    };
+    const following = await this.messageRepo
+      .createQueryBuilder()
+      .select("message_id")
+      .where(after, bounds)
+      .getRawMany<{ message_id: string }>();
+    if (await this.actions.hasDone(following.map((row) => row.message_id))) {
+      throw new TaliException(
+        HttpStatus.CONFLICT,
+        TALI_ERROR.HAS_ACTIONS,
+        "The reply made a change that is still in effect.",
+      );
+    }
+
     await this.messageRepo
       .createQueryBuilder()
       .delete()
-      .where(
-        "conversation_id = :id AND (created_at, message_id) > (:at, :mid)",
-        {
-          id: conversationId,
-          at: lastUser.created_at,
-          mid: lastUser.message_id,
-        },
-      )
+      .where(after, bounds)
       .execute();
 
     return lastUser;
@@ -193,8 +212,17 @@ export class TaliMessagesService {
       order: { created_at: "DESC", message_id: "DESC" },
       take: HISTORY_ROWS,
     });
+    // Where the changes of each reply stand now: the user may have
+    // confirmed, cancelled or undone them since.
+    const notes = await this.actions.historyNotes(conversationId);
     return selectTaliHistory(
-      rows.filter((row) => !excludeIds.includes(row.message_id)),
+      rows
+        .filter((row) => !excludeIds.includes(row.message_id))
+        .map((row) => ({
+          role: row.role,
+          content: row.content,
+          actionNote: notes.get(row.message_id),
+        })),
     );
   }
 
