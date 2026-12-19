@@ -183,6 +183,13 @@ describe('TaliActionReceipts', () => {
     ).toHaveTextContent('View');
   });
 
+  it('names the application by its old name once the rename is undone', () => {
+    show([action({ status: 'undone', expiresAt: null })]);
+    expect(
+      screen.getByRole('button', { name: 'View the Qonto application' }),
+    ).toBeInTheDocument();
+  });
+
   it('gives one card per object, each change with its own Undo', () => {
     show([action(), event(), day()]);
     const [app, agenda] = cards();
@@ -427,6 +434,40 @@ describe('TaliActionReceipts', () => {
       'The event couldn’t be saved. Nothing changed.',
     );
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it('keeps Confirm away from Save until the proposal is withdrawn', async () => {
+    show([event()]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit the event before adding it' }),
+    );
+    const tali = useCalendarStore.getState().modalTali!;
+    // Save pressed: the event is on its way to the agenda.
+    act(() => tali.onSaving?.());
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirm adding to your agenda' }),
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('withdraws Confirm when the proposal cannot be cancelled after a save, and answers one save once', async () => {
+    post.mockRejectedValueOnce(refused(503, 'tali.unavailable'));
+    show([event()]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit the event before adding it' }),
+    );
+    const tali = useCalendarStore.getState().modalTali!;
+    act(() => tali.onSaving?.());
+    await act(async () => tali.onSaved(true));
+    await act(async () => tali.onSaved(true));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your event is saved, but Tali’s proposal couldn’t be withdrawn.',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Confirm adding to your agenda' }),
+    ).toBeNull();
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   it('edits a move on the event itself, at the proposed time', async () => {
