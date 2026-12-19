@@ -6,7 +6,6 @@ import {
   runTaliAction,
   withTaliAction,
 } from '@/services/tali/actions';
-import type { TaliActionError } from '@/services/tali/errors';
 import { TALI_KEYS } from '@/services/tali/hooks';
 import type {
   TaliAction,
@@ -60,7 +59,8 @@ export const useTaliActions = (conversationId: string | null) => {
     busyRef.current = id;
     setBusyState(id);
   }, []);
-  const [errors, setErrors] = useState<Record<string, TaliActionError>>({});
+  const errors = useTaliChangesStore((s) => s.actionErrors);
+  const setError = useTaliChangesStore((s) => s.setActionError);
   const openModalForTali = useCalendarStore((s) => s.openModalForTali);
 
   const patch = useCallback(
@@ -72,17 +72,6 @@ export const useTaliActions = (conversationId: string | null) => {
       );
     },
     [conversationId, queryClient],
-  );
-
-  const setError = useCallback(
-    (actionId: string, error: TaliActionError | null) =>
-      setErrors((all) => {
-        const next = { ...all };
-        if (error) next[actionId] = error;
-        else delete next[actionId];
-        return next;
-      }),
-    [],
   );
 
   /** Reads the receipts again, unless an answer is being written into them. */

@@ -1,4 +1,5 @@
 import type { TaliChange } from '@/services/tali/actions';
+import type { TaliActionError } from '@/services/tali/errors';
 import type { TaliActionTarget } from '@/services/tali/types';
 import { useCallback } from 'react';
 import { create } from 'zustand';
@@ -30,6 +31,13 @@ interface TaliChangesStore {
    */
   notesRevision: number;
   bumpNotes: () => void;
+  /**
+   * Why a receipt's last Confirm, Cancel or Undo failed, by action id. Kept
+   * here, not in the receipts: a refusal reloads the conversation, which can
+   * mount the receipts anew (a streamed answer gets its server id).
+   */
+  actionErrors: Record<string, TaliActionError>;
+  setActionError: (actionId: string, error: TaliActionError | null) => void;
 }
 
 const sameLive = (
@@ -54,6 +62,15 @@ const useTaliChangesStore = create<TaliChangesStore>((set) => ({
   unpin: () => set((s) => (s.pinned ? { pinned: null } : s)),
   notesRevision: 0,
   bumpNotes: () => set((s) => ({ notesRevision: s.notesRevision + 1 })),
+  actionErrors: {},
+  setActionError: (actionId, error) =>
+    set((s) => {
+      if (!error && !(actionId in s.actionErrors)) return s;
+      const actionErrors = { ...s.actionErrors };
+      if (error) actionErrors[actionId] = error;
+      else delete actionErrors[actionId];
+      return { actionErrors };
+    }),
 }));
 
 /**
