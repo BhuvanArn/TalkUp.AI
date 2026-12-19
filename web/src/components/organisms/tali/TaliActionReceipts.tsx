@@ -285,6 +285,7 @@ export const TaliActionReceipts = ({
                         <button
                           type="button"
                           onClick={() => view(group)}
+                          aria-describedby={detailId}
                           aria-label={viewLabel(group)}
                           className="focus-ring -mx-1 min-h-7 cursor-pointer rounded-button px-1 text-body-m font-semibold text-text-link hover:underline max-sm:min-h-10"
                         >

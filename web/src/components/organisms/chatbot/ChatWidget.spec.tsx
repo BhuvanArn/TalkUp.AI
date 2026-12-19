@@ -1119,9 +1119,8 @@ describe('ChatWidget', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
       await screen.findByText('Done.');
-      // jsdom has no scrollIntoView: the notice must call it to be seen.
-      const scrollIntoView = vi.fn();
-      Element.prototype.scrollIntoView = scrollIntoView;
+      // The notice is brought into view, or it sits below the fold.
+      const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
 
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
       const alert = await screen.findByRole('alert');
@@ -1129,7 +1128,7 @@ describe('ChatWidget', () => {
         'This answer made a change that is still in place: undo it under the answer first, then try again.',
       );
       expect(scrollIntoView.mock.contexts).toContain(alert);
-      delete (Element.prototype as Partial<Element>).scrollIntoView;
+      scrollIntoView.mockRestore();
       // The answer and its receipt stay.
       expect(screen.getByText('Done.')).toBeInTheDocument();
       expect(screen.getByText('Application renamed')).toBeInTheDocument();

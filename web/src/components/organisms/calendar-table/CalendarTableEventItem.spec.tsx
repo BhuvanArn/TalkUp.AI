@@ -5,6 +5,10 @@ import { render, screen } from '@testing-library/react';
 import CalendarTableEventItem from './CalendarTableEventItem';
 
 describe('CalendarTableEventItem', () => {
+  afterEach(() => {
+    useTaliChangesStore.setState({ live: {} });
+  });
+
   it('renders title and applies color styles when color is a name', () => {
     const { container } = render(
       <CalendarTableEventItem title="Interview" subtitle={''} color="blue" />,
@@ -80,7 +84,6 @@ describe('CalendarTableEventItem', () => {
       screen.getByText('Interview').compareDocumentPosition(tag) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    useTaliChangesStore.setState({ live: {} });
   });
 });
 

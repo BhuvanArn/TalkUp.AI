@@ -374,12 +374,14 @@ export const ChatWindow = ({
     toBottom();
   }, [shown.length, nav.conversationId, historyOpen]);
 
-  // A refusal (Try again on an answer whose changes are in place) shows
-  // under the last answer: brought into view, or it would sit below the fold.
+  // A notice (a send that failed, Try again refused while the answer's
+  // changes are in place) shows under the last answer: brought into view, or
+  // it would sit below the fold. Not while the panel is hidden.
   const noticeRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (notice) noticeRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [notice]);
+    if (notice && isOpen)
+      noticeRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [notice, isOpen]);
 
   const isEmpty = shown.length === 0;
   const isWelcome = isEmpty && !nav.conversationId;
