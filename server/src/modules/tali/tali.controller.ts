@@ -446,7 +446,7 @@ export class TaliController {
   @ApiOperation({
     summary: "Undo a change Tali made: put the object back as it was.",
     description:
-      "Only a `done` action, within 24 hours, and only while its object is as Tali left it: a later edit by the user is never overwritten. Undoing a created note or event deletes it.",
+      "Only a `done` action, within 24 hours, and only while its object is as Tali left it: a later edit by the user is not overwritten. Undoing a created note or event deletes it.",
   })
   @ApiOkResponse({ description: "The action, `undone`.", type: ActionDto })
   @ApiBadRequestResponse({ description: "Badly formatted action id." })

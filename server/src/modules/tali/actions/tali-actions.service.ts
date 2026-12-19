@@ -251,8 +251,8 @@ export class TaliActionsService {
       );
       notes.set(
         messageId,
-        "Status now of the changes proposed in the reply above, as the " +
-          `user left them:\n${lines.join("\n")}`,
+        "Status now of the changes you proposed in reply to the user's " +
+          `message above, as the user left them:\n${lines.join("\n")}`,
       );
     }
     return notes;
@@ -318,7 +318,9 @@ export class TaliActionsService {
 
   /**
    * Does an action: claims it (`pending` → `done`), writes, then stores what
-   * undoing needs. A failed write leaves it `failed`.
+   * undoing needs. A failed write leaves it `failed`. Once the write is made,
+   * the action stays `done` whatever follows: a receipt saying `failed` for a
+   * change that exists would have the model, or Try again, make it twice.
    */
   private async run(row: tali_action): Promise<tali_action> {
     const claimed = await this.move(row, TaliActionStatus.PENDING, {
@@ -326,8 +328,21 @@ export class TaliActionsService {
       decided_at: new Date(),
     });
     if (!claimed) throw this.conflict();
+    let applied: Applied;
     try {
-      const applied = await this.apply(row);
+      applied = await this.apply(row);
+    } catch (error) {
+      // The type and the error's name only: never a name, a date or a text.
+      this.logger.warn(
+        `Tali action ${row.type} failed: ${(error as Error).name}`,
+      );
+      await this.actionRepo.update(
+        { action_id: row.action_id },
+        { status: TaliActionStatus.FAILED, expires_at: null },
+      );
+      return this.reload(row);
+    }
+    try {
       await this.actionRepo.update(
         { action_id: row.action_id },
         {
@@ -339,16 +354,27 @@ export class TaliActionsService {
         },
       );
     } catch (error) {
-      // The type and the error's name only: never a name, a date or a text.
+      // Done, without what undoing needs: Undo answers 409.
       this.logger.warn(
-        `Tali action ${row.type} failed: ${(error as Error).name}`,
-      );
-      await this.actionRepo.update(
-        { action_id: row.action_id },
-        { status: TaliActionStatus.FAILED, expires_at: null },
+        `Tali action ${row.type} done, its undo not stored: ${(error as Error).name}`,
       );
     }
     return this.reload(row);
+  }
+
+  /**
+   * The object as a write left it, to compare on undo. Null when it cannot be
+   * read: the write is made all the same, and Undo will find it stale.
+   */
+  private async readBack<T>(read: () => Promise<T>): Promise<T | null> {
+    try {
+      return await read();
+    } catch (error) {
+      this.logger.warn(
+        `Could not read back a Tali write: ${(error as Error).name}`,
+      );
+      return null;
+    }
   }
 
   /**
@@ -501,7 +527,13 @@ export class TaliActionsService {
         return {
           type: args.type,
           target: { kind: "agenda_event", id: event.event_id },
-          params: { startAt: start.toISOString(), endAt: iso(end), allDay },
+          params: {
+            startAt: start.toISOString(),
+            endAt: iso(end),
+            allDay,
+            // Checked on Confirm: a change by the user since fails the move.
+            eventUpdatedAt: iso(event.updated_at),
+          },
           labelParams,
         };
       }
@@ -543,10 +575,12 @@ export class TaliActionsService {
             ? { applicationId: params.applicationId as string }
             : {}),
         });
-        const saved = await this.notes.findOne(userId, created.note_id);
+        const saved = await this.readBack(() =>
+          this.notes.findOne(userId, created.note_id),
+        );
         return {
           target: { kind: "note", id: created.note_id },
-          undo: { updatedAt: iso(saved.updated_at) },
+          undo: { updatedAt: iso(saved?.updated_at) },
         };
       }
       case TaliActionType.NOTE_APPEND: {
@@ -555,14 +589,14 @@ export class TaliActionsService {
         await this.notes.update(userId, id, {
           content: appendedNote(found.content, params.content as string),
         });
-        const saved = await this.notes.findOne(userId, id);
+        const saved = await this.readBack(() => this.notes.findOne(userId, id));
         return {
           target: { kind: "note", id },
           undo: {
             before: found.content ?? "",
-            updatedAt: iso(saved.updated_at),
+            updatedAt: iso(saved?.updated_at),
           },
-          labelParams: { title: saved.title },
+          labelParams: { title: found.title },
         };
       }
       case TaliActionType.AGENDA_CREATE_EVENT: {
@@ -574,15 +608,25 @@ export class TaliActionsService {
           ...(params.location ? { location: params.location as string } : {}),
           timezone: params.timeZone as string,
         });
-        const saved = await this.agenda.findOne(userId, created.event_id);
+        const saved = await this.readBack(() =>
+          this.agenda.findOne(userId, created.event_id),
+        );
         return {
           target: { kind: "agenda_event", id: created.event_id },
-          undo: { updatedAt: iso(saved.updated_at) },
+          undo: { updatedAt: iso(saved?.updated_at) },
         };
       }
       case TaliActionType.AGENDA_MOVE_EVENT: {
         const id = row.target!.id;
         const before = await this.agenda.findOne(userId, id);
+        // Moved or edited by the user since Tali proposed the move: its
+        // receipt no longer says what Confirm would do.
+        if (
+          params.eventUpdatedAt &&
+          iso(before.updated_at) !== params.eventUpdatedAt
+        ) {
+          throw new StaleError();
+        }
         await this.agenda.update(
           userId,
           id,
@@ -592,7 +636,9 @@ export class TaliActionsService {
             params.allDay as boolean,
           ),
         );
-        const saved = await this.agenda.findOne(userId, id);
+        const saved = await this.readBack(() =>
+          this.agenda.findOne(userId, id),
+        );
         return {
           target: { kind: "agenda_event", id },
           undo: {
@@ -601,9 +647,9 @@ export class TaliActionsService {
               endAt: iso(before.end_at),
               allDay: before.all_day,
             },
-            updatedAt: iso(saved.updated_at),
+            updatedAt: iso(saved?.updated_at),
           },
-          labelParams: { title: saved.title },
+          labelParams: { title: before.title },
         };
       }
     }

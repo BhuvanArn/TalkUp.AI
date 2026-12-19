@@ -202,8 +202,9 @@ export class TaliMessagesService {
 
   /**
    * Earlier `user` and `assistant` messages that fit the history budget,
-   * oldest first. Replies in `error` are left out, and so are the rows of the
-   * turn being answered (`excludeIds`).
+   * oldest first. Replies in `error` are left out, but not the status of the
+   * changes they made; so are the rows of the turn being answered
+   * (`excludeIds`).
    */
   async loadHistory(
     conversationId: string,
@@ -213,7 +214,11 @@ export class TaliMessagesService {
       where: {
         conversation_id: conversationId,
         role: In([TaliMessageRole.USER, TaliMessageRole.ASSISTANT]),
-        status: In([TaliMessageStatus.COMPLETE, TaliMessageStatus.STOPPED]),
+        status: In([
+          TaliMessageStatus.COMPLETE,
+          TaliMessageStatus.STOPPED,
+          TaliMessageStatus.ERROR,
+        ]),
       },
       order: { created_at: "DESC", message_id: "DESC" },
       take: HISTORY_ROWS,
@@ -226,7 +231,8 @@ export class TaliMessagesService {
         .filter((row) => !excludeIds.includes(row.message_id))
         .map((row) => ({
           role: row.role,
-          content: row.content,
+          // A reply in error never comes back; only its changes do.
+          content: row.status === TaliMessageStatus.ERROR ? null : row.content,
           actionNote: notes.get(row.message_id),
         })),
     );

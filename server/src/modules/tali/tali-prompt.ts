@@ -330,13 +330,15 @@ export const selectTaliHistory = (
 
   for (const row of newestFirst) {
     const content = row.content ?? "";
-    if (!content.trim()) continue;
     const note = row.role === "assistant" ? row.actionNote : undefined;
+    // A reply without text is left out, but not its changes: they are made.
+    if (!content.trim() && !note) continue;
     tokens += estimateTokens(content.length + (note?.length ?? 0));
     if (tokens > tokenBudget) break;
     // Newest first: the note goes before its reply, and after it once the
     // list is turned around.
     if (note) kept.push({ role: "system", content: note });
+    if (!content.trim()) continue;
     kept.push({
       role: row.role === "assistant" ? "assistant" : "user",
       content,

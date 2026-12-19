@@ -134,8 +134,8 @@ const offsetMinutes = (instant: number, timeZone: string): number => {
 
 /**
  * The instant a wall-clock time stands for in the time zone. A time the
- * clocks skip (spring forward) lands just after the gap; one they repeat
- * (fall back) takes its first occurrence.
+ * clocks skip (spring forward) is shifted forward by the gap (02:30 in Paris
+ * becomes 03:30); one they repeat (fall back) takes its first occurrence.
  */
 export const taliLocalToUtc = (
   local: TaliLocalDateTime,
