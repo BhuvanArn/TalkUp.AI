@@ -576,6 +576,7 @@ export const ChatWindow = ({
                       key={msg.localKey ?? msg.messageId}
                       message={msg}
                       reads={reads}
+                      conversationId={nav.conversationId}
                       timestamp={formatTime(msg.createdAt, intlLocale)}
                       // Only the last answer can be asked again, once it has
                       // ended, and only if the server has it: one stopped

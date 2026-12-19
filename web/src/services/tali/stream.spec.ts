@@ -44,6 +44,17 @@ describe('parseSseBlock', () => {
     });
   });
 
+  it('reads the receipt of a change Tali made (lot 7)', () => {
+    expect(
+      parseSseBlock(
+        'event: action\ndata: {"callId":"k1","action":{"actionId":"x1","status":"pending"}}',
+      ),
+    ).toEqual({
+      type: 'action',
+      data: { callId: 'k1', action: { actionId: 'x1', status: 'pending' } },
+    });
+  });
+
   it('ignores comments, unknown events and broken JSON', () => {
     expect(parseSseBlock(': ping')).toBeNull();
     expect(parseSseBlock('event: card.v9\ndata: {}')).toBeNull();
