@@ -5,7 +5,6 @@ import { TaliActionType } from "@entities/taliAction.entity";
 import { TALI_TOOLS } from "./tali-tools";
 import {
   isTaliWriteToolName,
-  TALI_WRITE_TOOL_ACTIONS,
   TALI_WRITE_TOOLS,
   taliTextToNoteHtml,
   TaliWriteToolName,
@@ -17,7 +16,7 @@ const NOTE = "019ac5a6-ada7-7a96-9a38-0000000000b1";
 const EVENT = "019ac5a6-ada7-7a96-9a38-0000000000e1";
 
 describe("Tali write tools", () => {
-  it("offers one tool per write, each with an action, none named like a read", () => {
+  it("offers one tool per write, none named like a read", () => {
     const names = TALI_WRITE_TOOLS.map((tool) => tool.function.name);
     const reads = TALI_TOOLS.map((tool) => tool.function.name);
 
@@ -25,9 +24,6 @@ describe("Tali write tools", () => {
     expect(names.filter((name) => reads.includes(name))).toEqual([]);
     for (const tool of TALI_WRITE_TOOLS) {
       expect(tool.function.parameters).toMatchObject({ type: "object" });
-      expect(
-        TALI_WRITE_TOOL_ACTIONS[tool.function.name as TaliWriteToolName],
-      ).toBeDefined();
     }
   });
 

@@ -29,7 +29,11 @@ describe("TaliMessagesService", () => {
     getRawMany: jest.Mock;
   };
   let conversations: { setTitle: jest.Mock; touch: jest.Mock };
-  let actions: { hasDone: jest.Mock; historyNotes: jest.Mock };
+  let actions: {
+    hasDone: jest.Mock;
+    cancelPending: jest.Mock;
+    historyNotes: jest.Mock;
+  };
 
   beforeEach(() => {
     deletion = {
@@ -55,6 +59,7 @@ describe("TaliMessagesService", () => {
     };
     actions = {
       hasDone: jest.fn().mockResolvedValue(false),
+      cancelPending: jest.fn().mockResolvedValue(undefined),
       historyNotes: jest.fn().mockResolvedValue(new Map()),
     };
     service = new TaliMessagesService(
@@ -223,8 +228,11 @@ describe("TaliMessagesService", () => {
         lastUser,
       );
 
-      // The replies to delete are checked for changes still in effect first.
+      // The replies to delete are checked for changes still in effect, their
+      // pending actions cancelled, then checked again.
+      expect(actions.hasDone).toHaveBeenCalledTimes(2);
       expect(actions.hasDone).toHaveBeenCalledWith(["m6", "m7"]);
+      expect(actions.cancelPending).toHaveBeenCalledWith(["m6", "m7"]);
       expect(deletion.delete).toHaveBeenCalledTimes(1);
       // A row comparison on the conversation's order: a message of the same
       // millisecond is dropped only when its id sorts after.
@@ -246,6 +254,21 @@ describe("TaliMessagesService", () => {
         status: 409,
         response: { code: TALI_ERROR.HAS_ACTIONS },
       });
+      expect(deletion.delete).not.toHaveBeenCalled();
+      expect(actions.cancelPending).not.toHaveBeenCalled();
+    });
+
+    it("refuses with tali.has_actions when a Confirm from another tab won the race", async () => {
+      messageRepo.findOne.mockResolvedValue(lastUser);
+      // Confirmed between the first check and the cancel.
+      actions.hasDone.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+      await expect(
+        service.rewindToLastUserMessage(CONVERSATION),
+      ).rejects.toMatchObject({
+        response: { code: TALI_ERROR.HAS_ACTIONS },
+      });
+      expect(actions.cancelPending).toHaveBeenCalledWith(["m6", "m7"]);
       expect(deletion.delete).not.toHaveBeenCalled();
     });
   });

@@ -2,6 +2,7 @@ import { ForbiddenException, Logger, NotFoundException } from "@nestjs/common";
 
 import { TaliActionStatus, TaliActionType } from "@entities/taliAction.entity";
 
+import { TaliNoteTooLongError } from "../actions/tali-actions.service";
 import { describeTaliAction } from "../actions/tali-action-text";
 import { ActionDto } from "../dto/action.dto";
 import { TaliToolsService, TaliWriteRun } from "./tali-tools.service";
@@ -157,6 +158,13 @@ describe("TaliToolsService writes", () => {
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
       "Tali tool rename_application failed: NotFoundException",
     );
+  });
+
+  it("answers note_too_long, giving the count back, when the note would outgrow its size", async () => {
+    actions.propose.mockRejectedValueOnce(new TaliNoteTooLongError());
+
+    expect((await run()).output).toBe('{"error":"note_too_long"}');
+    expect(writes.count).toBe(0);
   });
 
   it("answers unavailable when the action could not be stored", async () => {

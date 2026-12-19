@@ -10,9 +10,11 @@ import {
 
 import { TALI_ERROR } from "../tali.errors";
 import { TaliWriteArgs } from "../tools/tali-write-tools";
+import { NOTE_CONTENT_MAX_LENGTH } from "../../notes/dto/createNote.dto";
 import {
   TaliActionsService,
   taliActionNeedsConfirmation,
+  TaliNoteTooLongError,
 } from "./tali-actions.service";
 
 const USER = "019ac5a6-ada7-7a96-9a38-000000000001";
@@ -512,6 +514,36 @@ describe("TaliActionsService", () => {
     });
   });
 
+  it("refuses to append past the size a note may have, storing nothing", async () => {
+    note.content = `<p>${"a".repeat(NOTE_CONTENT_MAX_LENGTH - 10)}</p>`;
+
+    await expect(
+      propose({ type: TaliActionType.NOTE_APPEND, noteId: NOTE, text: "More" }),
+    ).rejects.toBeInstanceOf(TaliNoteTooLongError);
+    expect(repo.rows.size).toBe(0);
+    expect(notes.update).not.toHaveBeenCalled();
+  });
+
+  it("fails an append that the note outgrew between the read and the write", async () => {
+    const findOne = notes.findOne.getMockImplementation()!;
+    // Checked when proposed, then the note grew before it was written.
+    notes.findOne
+      .mockImplementationOnce(findOne)
+      .mockImplementationOnce(async (...args: [string, string]) => ({
+        ...(await findOne(...args)),
+        content: "a".repeat(NOTE_CONTENT_MAX_LENGTH),
+      }));
+
+    const row = await propose({
+      type: TaliActionType.NOTE_APPEND,
+      noteId: NOTE,
+      text: "More",
+    });
+
+    expect(row.status).toBe(TaliActionStatus.FAILED);
+    expect(notes.update).not.toHaveBeenCalled();
+  });
+
   describe("an agenda event proposed", () => {
     const proposal: TaliWriteArgs = {
       type: TaliActionType.AGENDA_CREATE_EVENT,
@@ -790,11 +822,24 @@ describe("TaliActionsService", () => {
       });
     });
 
-    it("lets another failure out, leaving the action done", async () => {
+    it("answers tali.unavailable for another failure, leaving the action done", async () => {
       const row = await rename();
       applications.updateApplication.mockRejectedValueOnce(new Error("down"));
 
-      await expect(service.undo(USER, row.action_id)).rejects.toThrow("down");
+      await expect(service.undo(USER, row.action_id)).rejects.toMatchObject({
+        status: 503,
+        response: { code: TALI_ERROR.UNAVAILABLE },
+      });
+      expect(repo.rows.get(row.action_id)!.status).toBe(TaliActionStatus.DONE);
+    });
+
+    it("does not take a failed read for a change by the user", async () => {
+      const row = await rename();
+      applications.findOwnedRaw.mockRejectedValueOnce(new Error("db down"));
+
+      await expect(service.undo(USER, row.action_id)).rejects.toMatchObject({
+        response: { code: TALI_ERROR.UNAVAILABLE },
+      });
       expect(repo.rows.get(row.action_id)!.status).toBe(TaliActionStatus.DONE);
     });
 
@@ -876,7 +921,7 @@ describe("TaliActionsService", () => {
 
     const notes = await service.historyNotes(CONVERSATION);
     expect(notes.get(MESSAGE)).toBe(
-      "Status now of the changes proposed in your previous reply, as the user left them:\n" +
+      "Status now of the changes proposed in the reply above, as the user left them:\n" +
         "1. application.rename: done, then undone by the user\n" +
         "2. agenda.create_event: still waiting for the user's confirmation",
     );
@@ -893,6 +938,33 @@ describe("TaliActionsService", () => {
     });
 
     await expect(service.hasDone([MESSAGE])).resolves.toBe(true);
+  });
+
+  it("cancels the pending actions of replies about to be deleted, so a late Confirm is refused", async () => {
+    await service.cancelPending([]);
+    const row = await propose({
+      type: TaliActionType.AGENDA_CREATE_EVENT,
+      title: "Call",
+      start: {
+        year: 2027,
+        month: 1,
+        day: 12,
+        hour: 9,
+        minute: 0,
+        hasTime: true,
+      },
+    });
+
+    await service.cancelPending([MESSAGE]);
+
+    expect(repo.rows.get(row.action_id)).toMatchObject({
+      status: TaliActionStatus.CANCELLED,
+      expires_at: null,
+    });
+    await expect(service.confirm(USER, row.action_id)).rejects.toMatchObject({
+      response: { code: TALI_ERROR.ACTION_CONFLICT },
+    });
+    expect(agenda.create).not.toHaveBeenCalled();
   });
 
   it("expires the pending actions past their 24 hours", async () => {
