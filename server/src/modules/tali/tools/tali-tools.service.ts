@@ -59,7 +59,18 @@ const LABEL_TITLE_MAX_CHARS = 80;
 export interface TaliWriteRun {
   messageId: string;
   count: number;
+  /**
+   * Whether the reply read text written by others: an offer or a file, given
+   * as context or read by a tool. Its writes then all wait for Confirm.
+   */
+  external?: boolean;
 }
+
+/** The reads that bring text written by others: an offer, a file. */
+const EXTERNAL_READS = new Set<TaliToolName>([
+  TaliToolName.GET_APPLICATION,
+  TaliToolName.READ_ATTACHMENT,
+]);
 
 /** What a tool call gave. */
 export interface TaliToolOutcome {
@@ -120,10 +131,26 @@ export class TaliToolsService {
           conversationId,
           messageId: writes.messageId,
           timeZone,
+          confirm: Boolean(writes.external),
         },
         writes,
       );
     }
+    const outcome = await this.read(userId, call, timeZone, conversationId);
+    if (writes && outcome.ok && EXTERNAL_READS.has(name as TaliToolName)) {
+      writes.external = true;
+    }
+    return outcome;
+  }
+
+  /** A read tool. */
+  private async read(
+    userId: string,
+    call: TaliLlmToolCall,
+    timeZone: string,
+    conversationId?: string,
+  ): Promise<TaliToolOutcome> {
+    const name = call.function.name;
     if (!isTaliToolName(name)) {
       return { part: null, ok: false, output: taliToolError("unknown_tool") };
     }

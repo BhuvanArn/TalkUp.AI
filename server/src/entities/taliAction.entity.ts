@@ -10,6 +10,8 @@ import {
 } from "typeorm";
 import { uuidv7 } from "uuidv7";
 
+import type { ApplicationStatus } from "@common/enums/ApplicationStatus";
+
 import { tali_conversation } from "./taliConversation.entity";
 import { tali_message } from "./taliMessage.entity";
 import { user } from "./user.entity";
@@ -44,6 +46,75 @@ export interface TaliActionTarget {
   kind: "application" | "note" | "agenda_event";
   id: string;
 }
+
+/** What each action writes, validated by the server. Instants are ISO. */
+export interface TaliActionParamsByType {
+  [TaliActionType.APPLICATION_RENAME]: {
+    /** Null gives the offer's title back. */
+    name: string | null;
+  };
+  [TaliActionType.APPLICATION_SET_STATUS]: { status: ApplicationStatus };
+  [TaliActionType.APPLICATION_SET_INTERVIEW_DAY]: {
+    interviewAt: string | null;
+  };
+  [TaliActionType.NOTE_CREATE]: {
+    title: string;
+    /** TipTap HTML, every character of the model's text escaped. */
+    content: string;
+    applicationId: string | null;
+  };
+  [TaliActionType.NOTE_APPEND]: { content: string };
+  [TaliActionType.AGENDA_CREATE_EVENT]: {
+    title: string;
+    startAt: string;
+    endAt: string | null;
+    allDay: boolean;
+    location: string | null;
+    timeZone: string;
+  };
+  [TaliActionType.AGENDA_MOVE_EVENT]: {
+    startAt: string;
+    endAt: string | null;
+    allDay: boolean;
+    /** The event as proposed on: Confirm fails once the user changed it. */
+    eventUpdatedAt: string | null;
+  };
+}
+
+export type TaliActionParams = TaliActionParamsByType[TaliActionType];
+
+/** An event's times, as a move changes them. */
+export interface TaliEventTimes {
+  startAt: string;
+  endAt: string | null;
+  allDay: boolean;
+}
+
+/**
+ * What undoing each action needs: the value before, and the state written,
+ * to tell whether the object changed since (`updatedAt` null: it could not be
+ * read back, and Undo finds it changed).
+ */
+export interface TaliActionUndoByType {
+  [TaliActionType.APPLICATION_RENAME]: TaliApplicationUndo;
+  [TaliActionType.APPLICATION_SET_STATUS]: TaliApplicationUndo;
+  [TaliActionType.APPLICATION_SET_INTERVIEW_DAY]: TaliApplicationUndo;
+  [TaliActionType.NOTE_CREATE]: { updatedAt: string | null };
+  [TaliActionType.NOTE_APPEND]: { updatedAt: string | null; before: string };
+  [TaliActionType.AGENDA_CREATE_EVENT]: { updatedAt: string | null };
+  [TaliActionType.AGENDA_MOVE_EVENT]: {
+    updatedAt: string | null;
+    before: TaliEventTimes;
+  };
+}
+
+/** The one field an application action changes, before and after. */
+export interface TaliApplicationUndo {
+  before: string | null;
+  after: string | null;
+}
+
+export type TaliActionUndo = TaliActionUndoByType[TaliActionType];
 
 /**
  * A change Tali made, or proposed, to the user's data, and its receipt. Tied
@@ -97,12 +168,12 @@ export class tali_action {
 
   // The new values, validated by the server.
   @Column({ type: "json" })
-  params: Record<string, unknown>;
+  params: TaliActionParams;
 
   // What undoing needs: the values before, and the state written (to tell
   // whether the object changed since). Null until done.
   @Column({ type: "json", nullable: true })
-  undo: Record<string, unknown> | null;
+  undo: TaliActionUndo | null;
 
   // What the receipt shows, read from the database (names, dates).
   @Column({ type: "json" })

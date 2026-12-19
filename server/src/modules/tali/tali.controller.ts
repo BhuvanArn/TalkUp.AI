@@ -394,7 +394,7 @@ export class TaliController {
   @ApiOperation({
     summary: "Confirm a change Tali proposed, and make it.",
     description:
-      "Only a `pending` action (an agenda event to add or move). The change goes through the app's own services, as the caller. Answers the action as it stands: `done`, or `failed` when the change could not be made (its object went meanwhile).",
+      "Only a `pending` action: an agenda event to add or move, or any change proposed in a reply that read a job offer or a file. The change goes through the app's own services, as the caller. Answers the action as it stands: `done`, or `failed` when the change could not be made (its object went, or the user changed the event, meanwhile).",
   })
   @ApiOkResponse({ description: "The action after it ran.", type: ActionDto })
   @ApiBadRequestResponse({ description: "Badly formatted action id." })
@@ -408,6 +408,10 @@ export class TaliController {
   @ApiGoneResponse({
     description:
       "The action waited more than 24 hours (`tali.action_expired`).",
+  })
+  @ApiServiceUnavailableResponse({
+    description:
+      "Tali's changes are turned off (`TALI_WRITE_TOOLS_ENABLED`, `tali.unavailable`): Cancel still works.",
   })
   @Throttle({ default: { limit: 20, ttl: MINUTE_MS } })
   @HttpCode(HttpStatus.OK)

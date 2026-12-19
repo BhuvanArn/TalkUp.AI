@@ -18,7 +18,7 @@ import {
   normalizeTaliContext,
   TaliContextService,
 } from "./context/tali-context.service";
-import { PostMessageDto } from "./dto/postMessage.dto";
+import { PostMessageDto, TaliContextKind } from "./dto/postMessage.dto";
 import { RegenerateDto } from "./dto/regenerate.dto";
 import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
@@ -62,6 +62,12 @@ import {
 import { TaliToolsService, TaliWriteRun } from "./tools/tali-tools.service";
 import { parseToolArguments, TALI_TOOLS } from "./tools/tali-tools";
 import { TALI_WRITE_TOOLS } from "./tools/tali-write-tools";
+
+/** Context elements that carry text written by others: the job offer. */
+const EXTERNAL_CONTEXT = new Set<TaliContextKind>([
+  TaliContextKind.APPLICATION,
+  TaliContextKind.OFFER,
+]);
 
 /** A reply admitted for streaming: every check that answers in plain HTTP passed. */
 export interface TaliRun {
@@ -516,6 +522,15 @@ export class TaliStreamService implements BeforeApplicationShutdown {
             }),
         );
         filesSent = files?.current.length ?? 0;
+        // An offer or a file in the message's context: text written by
+        // others, so every write of the reply waits for Confirm.
+        if (
+          writes &&
+          (filesSent > 0 ||
+            resolved?.blocks.some((block) => EXTERNAL_CONTEXT.has(block.kind)))
+        ) {
+          writes.external = true;
+        }
 
         const history = await unlessAborted(abort.signal, () =>
           this.messages.loadHistory(run.conversationId, [

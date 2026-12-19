@@ -22,21 +22,24 @@ settings {
 docs {
   Makes a change Tali proposed and that waits for the user (`status:
   "pending"`): an agenda event to add (`agenda.create_event`) or to move
-  (`agenda.move_event`). The change goes through the app's own services, as
-  the caller; nothing is taken from the model at this point.
+  (`agenda.move_event`), or any change proposed in a reply that read a job
+  offer or a file. The change goes through the app's own services, as the
+  caller; nothing is taken from the model at this point.
 
   Answers the action as it stands, a `TaliActionDto`:
   `{actionId, messageId, type, status, target, labelParams, createdAt,
   expiresAt}`, as `get conversation` returns it under the reply and the
   `action` event of `post message` sends it.
   `status` is then `done` (undoable for 24 hours, until `expiresAt`), or
-  `failed` when the change could not be made (its event went meanwhile).
+  `failed` when the change could not be made (its object went, or the user
+  changed the event, meanwhile).
 
   | status | code | case |
   |---|---|---|
   | 404 | `tali.action_not_found` | action missing or someone else's |
   | 409 | `tali.action_conflict` | not pending: already confirmed or cancelled |
   | 410 | `tali.action_expired` | it waited more than 24 hours |
+  | 503 | `tali.unavailable` | Tali's changes are turned off (`TALI_WRITE_TOOLS_ENABLED`); Cancel still works |
 
   400 for an id that is not a UUID. Limit: 20 per minute.
 }

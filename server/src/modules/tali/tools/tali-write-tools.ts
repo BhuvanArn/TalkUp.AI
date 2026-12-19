@@ -102,7 +102,7 @@ export const TALI_WRITE_TOOLS: TaliToolDefinition[] = [
       applicationId: nullable("string", "Id of the application. A UUID."),
       name: nullable(
         "string",
-        `The new name, ${CUSTOM_NAME_MAX_LENGTH} characters at most. Null or empty gives it back the job offer's title.`,
+        `The new name, ${CUSTOM_NAME_MAX_LENGTH} characters at most. An empty string "" gives it back the job offer's title.`,
       ),
     },
   ),
@@ -124,7 +124,7 @@ export const TALI_WRITE_TOOLS: TaliToolDefinition[] = [
       applicationId: nullable("string", "Id of the application. A UUID."),
       day: nullable(
         "string",
-        'The day, "YYYY-MM-DD", in the user\'s time zone. Null clears it.',
+        'The day, "YYYY-MM-DD", in the user\'s time zone. An empty string "" clears it.',
       ),
     },
   ),
@@ -200,6 +200,14 @@ const blank = (value: unknown): boolean =>
   value === null ||
   (typeof value === "string" && value.trim() === "");
 
+/**
+ * An explicit empty string: the way to clear a name or a day. Null or a
+ * missing argument is not one: the model leaves out what it does not mean to
+ * give, and a call that forgot the value must not erase it.
+ */
+const cleared = (value: unknown): boolean =>
+  typeof value === "string" && value.trim() === "";
+
 const uuid = (value: unknown): string | null =>
   typeof value === "string" && isUUID(value.trim())
     ? value.trim().toLowerCase()
@@ -251,7 +259,7 @@ export const validateWriteArgs = (
     case TaliWriteToolName.RENAME_APPLICATION: {
       const applicationId = uuid(raw.applicationId);
       if (!applicationId) return null;
-      if (blank(raw.name)) {
+      if (cleared(raw.name)) {
         return {
           type: TaliActionType.APPLICATION_RENAME,
           applicationId,
@@ -281,7 +289,7 @@ export const validateWriteArgs = (
     case TaliWriteToolName.SET_INTERVIEW_DAY: {
       const applicationId = uuid(raw.applicationId);
       if (!applicationId) return null;
-      if (blank(raw.day)) {
+      if (cleared(raw.day)) {
         return {
           type: TaliActionType.APPLICATION_SET_INTERVIEW_DAY,
           applicationId,

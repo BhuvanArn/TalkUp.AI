@@ -13,9 +13,13 @@ import type { ApplicationStatus } from "@common/enums/ApplicationStatus";
 import type { application } from "@entities/application.entity";
 import {
   tali_action,
+  TaliActionParams,
+  TaliActionParamsByType,
   TaliActionStatus,
   TaliActionTarget,
   TaliActionType,
+  TaliActionUndo,
+  TaliActionUndoByType,
 } from "@entities/taliAction.entity";
 
 import { AgendaService } from "../../agenda/agenda.service";
@@ -29,6 +33,7 @@ import {
 } from "../context/tali-context.formatters";
 import { ActionDto } from "../dto/action.dto";
 import {
+  isTaliWriteToolsEnabled,
   TALI_ACTION_WINDOW_MS,
   TALI_EVENT_DEFAULT_MINUTES,
 } from "../tali.config";
@@ -50,22 +55,43 @@ export interface TaliActionContext {
   messageId: string;
   /** The user's time zone, checked: the model's times are read in it. */
   timeZone: string;
+  /**
+   * The reply read text written by others (a job offer, a file): every write
+   * then waits for Confirm, so an instruction hidden there changes nothing
+   * by itself.
+   */
+  confirm?: boolean;
 }
 
 /** A write, read and checked, ready to be stored. */
 interface PreparedAction {
   type: TaliActionType;
   target: TaliActionTarget | null;
-  params: Record<string, unknown>;
+  params: TaliActionParams;
   labelParams: LabelParams;
 }
 
 /** What doing an action wrote. */
 interface Applied {
   target: TaliActionTarget;
-  undo: Record<string, unknown>;
+  undo: TaliActionUndo;
   labelParams?: LabelParams;
 }
+
+/**
+ * The params of an action of this type. The json column holds what `prepare`
+ * stored for its type: the one place the row's type is trusted for them.
+ */
+const paramsOf = <T extends TaliActionType>(
+  row: tali_action,
+  _type: T,
+): TaliActionParamsByType[T] => row.params as TaliActionParamsByType[T];
+
+/** What undoing an action of this type needs, as `apply` stored it. */
+const undoOf = <T extends TaliActionType>(
+  row: tali_action,
+  _type: T,
+): TaliActionUndoByType[T] => row.undo as TaliActionUndoByType[T];
 
 /** The object changed (or went) since Tali changed it: undo is refused. */
 class StaleError extends Error {
@@ -157,12 +183,19 @@ export class TaliActionsService {
         decided_at: null,
       }),
     );
-    if (taliActionNeedsConfirmation(row.type)) return row;
+    if (context.confirm || taliActionNeedsConfirmation(row.type)) return row;
     return this.run(row);
   }
 
-  /** Confirm: does a pending action. */
+  /**
+   * Confirm: does a pending action. Refused while the write tools are off:
+   * the flag stops every change, not only new proposals. Cancel and Undo stay,
+   * so nothing is left stranded.
+   */
   async confirm(userId: string, actionId: string): Promise<ActionDto> {
+    if (!isTaliWriteToolsEnabled()) {
+      throw taliUnavailable("Tali's changes are turned off.");
+    }
     const row = await this.findPending(userId, actionId);
     return this.toDto(await this.run(row));
   }
@@ -543,7 +576,6 @@ export class TaliActionsService {
   /** Writes an action through the app's services, as its user. */
   private async apply(row: tali_action): Promise<Applied> {
     const userId = row.user_id;
-    const params = row.params;
     switch (row.type) {
       case TaliActionType.APPLICATION_RENAME:
       case TaliActionType.APPLICATION_SET_STATUS:
@@ -554,10 +586,10 @@ export class TaliActionsService {
           userId,
           id,
           row.type === TaliActionType.APPLICATION_RENAME
-            ? { customName: (params.name as string | null) ?? null }
+            ? { customName: paramsOf(row, row.type).name }
             : row.type === TaliActionType.APPLICATION_SET_STATUS
-              ? { status: params.status as ApplicationStatus }
-              : { interviewAt: (params.interviewAt as string | null) ?? null },
+              ? { status: paramsOf(row, row.type).status }
+              : { interviewAt: paramsOf(row, row.type).interviewAt },
         );
         return {
           target: { kind: "application", id },
@@ -568,11 +600,12 @@ export class TaliActionsService {
         };
       }
       case TaliActionType.NOTE_CREATE: {
+        const params = paramsOf(row, row.type);
         const created = await this.notes.create(userId, {
-          title: params.title as string,
-          content: params.content as string,
+          title: params.title,
+          content: params.content,
           ...(params.applicationId
-            ? { applicationId: params.applicationId as string }
+            ? { applicationId: params.applicationId }
             : {}),
         });
         const saved = await this.readBack(() =>
@@ -587,7 +620,7 @@ export class TaliActionsService {
         const id = row.target!.id;
         const found = await this.notes.findOne(userId, id);
         await this.notes.update(userId, id, {
-          content: appendedNote(found.content, params.content as string),
+          content: appendedNote(found.content, paramsOf(row, row.type).content),
         });
         const saved = await this.readBack(() => this.notes.findOne(userId, id));
         return {
@@ -600,13 +633,14 @@ export class TaliActionsService {
         };
       }
       case TaliActionType.AGENDA_CREATE_EVENT: {
+        const params = paramsOf(row, row.type);
         const created = await this.agenda.create(userId, {
-          title: params.title as string,
-          start_at: params.startAt as string,
-          ...(params.endAt ? { end_at: params.endAt as string } : {}),
-          all_day: params.allDay as boolean,
-          ...(params.location ? { location: params.location as string } : {}),
-          timezone: params.timeZone as string,
+          title: params.title,
+          start_at: params.startAt,
+          ...(params.endAt ? { end_at: params.endAt } : {}),
+          all_day: params.allDay,
+          ...(params.location ? { location: params.location } : {}),
+          timezone: params.timeZone,
         });
         const saved = await this.readBack(() =>
           this.agenda.findOne(userId, created.event_id),
@@ -617,6 +651,7 @@ export class TaliActionsService {
         };
       }
       case TaliActionType.AGENDA_MOVE_EVENT: {
+        const params = paramsOf(row, row.type);
         const id = row.target!.id;
         const before = await this.agenda.findOne(userId, id);
         // Moved or edited by the user since Tali proposed the move: its
@@ -630,11 +665,7 @@ export class TaliActionsService {
         await this.agenda.update(
           userId,
           id,
-          eventTimes(
-            params.startAt as string,
-            (params.endAt as string | null) ?? null,
-            params.allDay as boolean,
-          ),
+          eventTimes(params.startAt, params.endAt, params.allDay),
         );
         const saved = await this.readBack(() =>
           this.agenda.findOne(userId, id),
@@ -643,7 +674,7 @@ export class TaliActionsService {
           target: { kind: "agenda_event", id },
           undo: {
             before: {
-              startAt: iso(before.start_at),
+              startAt: new Date(before.start_at).toISOString(),
               endAt: iso(before.end_at),
               allDay: before.all_day,
             },
@@ -661,7 +692,6 @@ export class TaliActionsService {
    */
   private async revert(row: tali_action): Promise<void> {
     const userId = row.user_id;
-    const undo = row.undo ?? {};
     const id = row.target!.id;
     // Gone, or no longer the user's: stale. Any other error (the database)
     // is not the user's doing, and stays what it is.
@@ -685,10 +715,10 @@ export class TaliActionsService {
         const now = await missing(() =>
           this.applications.findOwnedRaw(userId, id),
         );
-        if (applicationField(row.type, now) !== undo.after) {
+        const { before, after } = undoOf(row, row.type);
+        if (applicationField(row.type, now) !== after) {
           throw new StaleError();
         }
-        const before = undo.before as string | null;
         await this.applications.updateApplication(
           userId,
           id,
@@ -703,12 +733,14 @@ export class TaliActionsService {
       case TaliActionType.NOTE_CREATE:
       case TaliActionType.NOTE_APPEND: {
         const now = await missing(() => this.notes.findOne(userId, id));
-        if (iso(now.updated_at) !== undo.updatedAt) throw new StaleError();
+        if (iso(now.updated_at) !== undoOf(row, row.type).updatedAt) {
+          throw new StaleError();
+        }
         if (row.type === TaliActionType.NOTE_CREATE) {
           await this.notes.remove(userId, id);
         } else {
           await this.notes.update(userId, id, {
-            content: undo.before as string,
+            content: undoOf(row, row.type).before,
           });
         }
         return;
@@ -716,15 +748,13 @@ export class TaliActionsService {
       case TaliActionType.AGENDA_CREATE_EVENT:
       case TaliActionType.AGENDA_MOVE_EVENT: {
         const now = await missing(() => this.agenda.findOne(userId, id));
-        if (iso(now.updated_at) !== undo.updatedAt) throw new StaleError();
+        if (iso(now.updated_at) !== undoOf(row, row.type).updatedAt) {
+          throw new StaleError();
+        }
         if (row.type === TaliActionType.AGENDA_CREATE_EVENT) {
           await this.agenda.remove(userId, id);
         } else {
-          const before = undo.before as {
-            startAt: string;
-            endAt: string | null;
-            allDay: boolean;
-          };
+          const { before } = undoOf(row, row.type);
           await this.agenda.update(
             userId,
             id,
