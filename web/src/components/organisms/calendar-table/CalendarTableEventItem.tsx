@@ -56,10 +56,12 @@ const CalendarTableEventItem = ({
       }}
     >
       <div className="overflow-scroll flex flex-col gap-2 custom-scrollbar h-full">
+        {/* The title first: a short event in a narrow day has room for one
+            line, and it is the one that says which event it is. */}
+        <span className="text-body-s text-idle">{title}</span>
         {tali.change && (
           <TaliChangedTag kind="agenda_event" change={tali.change} />
         )}
-        <span className="text-body-s text-idle">{title}</span>
         {subtitle && (
           <span className="text-body-s italic text-idle/50">{subtitle}</span>
         )}
