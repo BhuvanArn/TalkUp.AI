@@ -499,7 +499,7 @@ Décidé avec Bhuvan le 2026-12-19. Le serveur est derrière `TALI_WRITE_TOOLS_E
 - Une action en attente expire au bout de 24 h (410 `tali.action_expired`, puis le cron).
 - Flag désactivé : Confirmer est refusé (503 `tali.unavailable`) ; Refuser et Annuler restent, pour que rien ne reste bloqué.
 - Annuler : 24 h après l'action, et seulement si l'objet est tel que Tali l'a laissé (même valeur pour une candidature, même `updated_at` pour une note ou un événement). Sinon 409 `tali.action_stale`, et l'action reste faite : une modification de l'utilisatrice n'est pas écrasée. Limite connue : la vérification et l'écriture sont deux requêtes, une sauvegarde tombée entre les deux (quelques millisecondes) serait écrasée.
-- Réessayer : les actions en attente de la réponse remplacée sont annulées, puis disparaissent avec elle (un Confirmer d'un autre onglet reçoit alors 409). Si elle a fait un changement encore en place, Réessayer est refusé (409 `tali.has_actions`) : son reçu porte l'Annuler.
+- Réessayer : les actions en attente de la réponse remplacée sont annulées, puis disparaissent avec elle : un Confirmer d'un autre onglet reçoit 409 pendant le Réessayer, puis 404 `tali.action_not_found`. Si elle a fait un changement encore en place, Réessayer est refusé (409 `tali.has_actions`) : son reçu porte l'Annuler.
 
 **Ce que le modèle sait ensuite.** Dans l'historique, une réponse qui a fait des changements est suivie d'un message `system` qui dit où ils en sont, même si elle a fini en erreur ou sans texte (le message `system` vient alors seul) (fait, refusé, annulé par l'utilisatrice…). Il ne porte que les types et les statuts : aucun nom, aucune date, rien de ce que l'utilisatrice a écrit.
 
