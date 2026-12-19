@@ -5,6 +5,10 @@ import { Icon } from '@/components/atoms/icon';
 import { ColorPicker } from '@/components/molecules/color-picker';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { SaveStatus } from '@/components/molecules/save-status';
+import {
+  TaliChangedTag,
+  useTaliChangedMark,
+} from '@/components/molecules/tali-changed-tag';
 import { EditorToolbar } from '@/components/organisms/editor-toolbar';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useNoteActions } from '@/hooks/notes/useNoteActions';
@@ -34,6 +38,8 @@ export function NotePage() {
   const { note, setNote, isLoading } = useNoteData(noteId, !!editorData.editor);
   const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
+  // Changed by Tali, while its conversation is open: the text it wrote in.
+  const tali = useTaliChangedMark('note', noteId, 'inset');
 
   const { toggleFavorite } = useNoteFavorite();
   const { navigateToNotesList } = useNoteNavigation();
@@ -270,12 +276,17 @@ export function NotePage() {
             date: new Date(note.updated_at).toLocaleString(intlLocale),
           })}
         </p>
+        {tali.change && (
+          <TaliChangedTag kind="note" change={tali.change} className="mt-2" />
+        )}
       </div>
       <div className="grid grid-rows-[40px_1fr] bg-note-card rounded-t-[20px] px-6 pt-4 pb-0 gap-3 w-full min-w-0 h-full overflow-hidden">
         <div className="bg-white rounded-[10px] w-full min-w-0">
           <EditorToolbar {...editorData} />
         </div>
-        <div className="bg-white rounded-t-[10px] w-full min-w-0 overflow-y-auto p-6">
+        <div
+          className={`bg-white rounded-t-[10px] w-full min-w-0 overflow-y-auto p-6 ${tali.className}`}
+        >
           <EditorContent editor={editorData.editor} />
         </div>
       </div>

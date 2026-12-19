@@ -2,6 +2,10 @@ import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { DateField } from '@/components/molecules/date-field';
+import {
+  TaliChangedTag,
+  useTaliChangedMark,
+} from '@/components/molecules/tali-changed-tag';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import type {
   Application,
@@ -134,6 +138,8 @@ export const ApplicationCard = ({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  // Changed by Tali, while its conversation is open: accent border and words.
+  const tali = useTaliChangedMark('application', application.applicationId);
 
   const {
     attributes,
@@ -208,8 +214,15 @@ export const ApplicationCard = ({
             : isDragging
               ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
               : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
-      }`}
+      } ${tali.className}`}
     >
+      {tali.change && (
+        <TaliChangedTag
+          kind="application"
+          change={tali.change}
+          className="mb-2"
+        />
+      )}
       <div className="flex items-start justify-between gap-2">
         {/* Bounded header: the keyboard handle (Space or Enter picks the card
             up). The pointer drags the whole card; see pressFromCardBody. Its

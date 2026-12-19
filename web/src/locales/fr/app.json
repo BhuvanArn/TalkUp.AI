@@ -233,7 +233,8 @@
       "truncated": "La réponse a été coupée : demandez la suite, ou réessayez.",
       "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
       "upstream": "La réponse de Tali a été interrompue. Réessayez.",
-      "attachmentGone": "Un de vos fichiers n’est plus disponible. Votre question est de retour dans le champ : retirez les fichiers signalés, puis importez-les de nouveau."
+      "attachmentGone": "Un de vos fichiers n’est plus disponible. Votre question est de retour dans le champ : retirez les fichiers signalés, puis importez-les de nouveau.",
+      "hasActions": "Cette réponse a fait un changement toujours en place : annulez-le d’abord sous la réponse, puis réessayez."
     },
     "history": {
       "answering": "Tali répond…",
@@ -476,6 +477,120 @@
         "gone": "Fichier plus disponible : retirez-le, puis importez-le de nouveau.",
         "rateLimited": "Trop de fichiers d’un coup : attendez une minute, puis réessayez."
       }
+    },
+    "actions": {
+      "list": "Ce que Tali a changé",
+      "confirm": "Confirmer",
+      "cancel": "Annuler",
+      "undo": "Annuler",
+      "edit": "Modifier",
+      "view": "Voir",
+      "confirmLabel": "Confirmer {{what}}",
+      "cancelLabel": "Refuser {{what}}",
+      "undoLabel": "Annuler {{what}}",
+      "viewApplication": "Voir la candidature {{name}}",
+      "viewNote": "Voir la note « {{title}} »",
+      "viewEvent": "Voir l’événement dans l’agenda",
+      "pendingUntil": {
+        "today": "En attente jusqu’à aujourd’hui {{time}}.",
+        "tomorrow": "En attente jusqu’à demain {{time}}.",
+        "date": "En attente jusqu’au {{date}}, {{time}}."
+      },
+      "cancelled": "Vous avez refusé : rien n’a changé.",
+      "failedMeta": "Rien n’a été modifié.",
+      "expired": "Proposition expirée",
+      "expiredMeta": "Rien n’a été fait. Redemandez à Tali si vous en avez encore besoin.",
+      "late": "Le délai d’annulation de 24 h est passé.",
+      "stale": "Modifié depuis : annuler effacerait votre changement.",
+      "editedByUser": "Enregistré avec vos modifications",
+      "when": "{{date}}, {{start}} – {{end}}",
+      "allDay": "{{date}}, toute la journée",
+      "errors": {
+        "notFound": "Ce changement n’existe plus.",
+        "conflict": "Ce changement a déjà été traité, peut-être dans un autre onglet.",
+        "unavailable": "Les changements de Tali sont indisponibles pour le moment. Réessayez dans quelques minutes.",
+        "generic": "Ça n’a pas marché. Réessayez.",
+        "edit": "L’événement n’a pas pu être enregistré. Rien n’a changé."
+      },
+      "types": {
+        "applicationRename": {
+          "what": "le renommage de la candidature",
+          "done": "Candidature renommée",
+          "pending": "Renommer la candidature ?",
+          "cancelled": "Pas renommée",
+          "undone": "Renommage annulé",
+          "failed": "Le renommage a échoué",
+          "detail": "« {{from}} » → « {{to}} »",
+          "detailOffer": "« {{from}} » → le titre de l’offre"
+        },
+        "applicationSetStatus": {
+          "what": "le changement de statut",
+          "done": "Statut modifié",
+          "pending": "Changer le statut ?",
+          "cancelled": "Statut inchangé",
+          "undone": "Changement de statut annulé",
+          "failed": "Le changement de statut a échoué",
+          "detail": "{{name}} : {{from}} → {{to}}"
+        },
+        "applicationSetInterviewDay": {
+          "what": "la date d’entretien",
+          "done": "Date d’entretien fixée",
+          "pending": "Fixer la date d’entretien ?",
+          "doneClear": "Date d’entretien retirée",
+          "pendingClear": "Retirer la date d’entretien ?",
+          "cancelled": "Date d’entretien inchangée",
+          "undone": "Date d’entretien annulée",
+          "failed": "La date d’entretien n’a pas pu être changée",
+          "detail": "{{name}} : {{day}}",
+          "detailClear": "{{name}} : plus de date d’entretien"
+        },
+        "noteCreate": {
+          "what": "la nouvelle note",
+          "done": "Note créée",
+          "pending": "Créer une note ?",
+          "cancelled": "Pas de note créée",
+          "undone": "Note supprimée",
+          "failed": "La note n’a pas pu être créée",
+          "detail": "« {{title}} »",
+          "detailApplication": "« {{title}} », sur la candidature {{name}}"
+        },
+        "noteAppend": {
+          "what": "l’ajout à la note",
+          "done": "Note complétée",
+          "pending": "Compléter la note ?",
+          "cancelled": "Rien n’a été ajouté",
+          "undone": "Ajout annulé",
+          "failed": "L’ajout à la note a échoué",
+          "detail": "« {{title}} »"
+        },
+        "agendaCreateEvent": {
+          "what": "l’ajout à l’agenda",
+          "editLabel": "Modifier l’événement avant de l’ajouter",
+          "done": "Ajouté à l’agenda",
+          "pending": "Ajouter à l’agenda ?",
+          "cancelled": "Pas ajouté à l’agenda",
+          "undone": "Retiré de l’agenda",
+          "failed": "L’ajout à l’agenda a échoué",
+          "detail": "{{title}}, {{when}}"
+        },
+        "agendaMoveEvent": {
+          "what": "le déplacement de l’événement",
+          "editLabel": "Modifier l’événement avant de le déplacer",
+          "done": "Événement déplacé",
+          "pending": "Déplacer l’événement ?",
+          "cancelled": "Événement non déplacé",
+          "undone": "Déplacement annulé",
+          "failed": "Le déplacement a échoué",
+          "detail": "{{title}} : {{from}} → {{when}}"
+        }
+      }
+    },
+    "changed": {
+      "application": "Modifiée par Tali",
+      "note": "Modifiée par Tali",
+      "noteCreated": "Créée par Tali",
+      "event": "Modifié par Tali",
+      "eventCreated": "Ajouté par Tali"
     }
   },
   "cv": {
