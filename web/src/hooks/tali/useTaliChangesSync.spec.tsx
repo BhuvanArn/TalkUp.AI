@@ -52,7 +52,12 @@ const open: Props = {
 };
 
 beforeEach(() => {
-  useTaliChangesStore.setState({ live: {}, pinned: null, notesRevision: 0 });
+  useTaliChangesStore.setState({
+    live: {},
+    pinned: null,
+    notesRevision: 0,
+    actionErrors: {},
+  });
 });
 
 describe('useTaliChangesSync', () => {
@@ -60,6 +65,19 @@ describe('useTaliChangesSync', () => {
     sync(open);
     expect(changeOf({ kind: 'application', id: 'a1' })).toBe('changed');
     expect(changeOf({ kind: 'application', id: 'a2' })).toBeNull();
+  });
+
+  it('forgets receipt refusals once another conversation opens', () => {
+    const { rerender } = sync(open);
+    useTaliChangesStore.getState().setActionError('t1', 'generic');
+
+    rerender(open);
+    expect(useTaliChangesStore.getState().actionErrors).toEqual({
+      t1: 'generic',
+    });
+
+    rerender({ ...open, conversationId: 'c2' });
+    expect(useTaliChangesStore.getState().actionErrors).toEqual({});
   });
 
   it('takes the border away on Undo, a new conversation or closing Tali', () => {

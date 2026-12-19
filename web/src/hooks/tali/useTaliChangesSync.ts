@@ -22,7 +22,8 @@ interface TaliChangesSync {
  *   Undo takes the border away;
  * - after « Voir » on a phone, which closes Tali, the object stays bordered
  *   until the user leaves the page it opened, or opens Tali on another
- *   conversation.
+ *   conversation;
+ * - a receipt's refusal is forgotten once the user opens another conversation.
  */
 export const useTaliChangesSync = ({
   isOpen,
@@ -36,6 +37,13 @@ export const useTaliChangesSync = ({
       isOpen && conversationId && messages ? taliChangedObjects(messages) : {},
     );
   }, [conversationId, isOpen, messages, setLive]);
+
+  // A refusal is said under its receipt while the user is on that
+  // conversation; coming back to it later, the receipt shows only its status.
+  const clearActionErrors = useTaliChangesStore((s) => s.clearActionErrors);
+  useEffect(() => {
+    clearActionErrors();
+  }, [conversationId, clearActionErrors]);
 
   const pinned = useTaliChangesStore((s) => s.pinned);
   const unpin = useTaliChangesStore((s) => s.unpin);

@@ -38,6 +38,8 @@ interface TaliChangesStore {
    */
   actionErrors: Record<string, TaliActionError>;
   setActionError: (actionId: string, error: TaliActionError | null) => void;
+  /** Another conversation: its receipts start without old refusals. */
+  clearActionErrors: () => void;
 }
 
 const sameLive = (
@@ -71,6 +73,8 @@ const useTaliChangesStore = create<TaliChangesStore>((set) => ({
       else delete actionErrors[actionId];
       return { actionErrors };
     }),
+  clearActionErrors: () =>
+    set((s) => (Object.keys(s.actionErrors).length ? { actionErrors: {} } : s)),
 }));
 
 /**
