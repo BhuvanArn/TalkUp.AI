@@ -473,15 +473,18 @@ Décidé avec Bhuvan le 2026-12-19. Le serveur est derrière `TALI_WRITE_TOOLS_E
 
 | Outil | Action | Mode |
 |-------|--------|------|
-| `rename_application` | `application.rename` (`custom_name`, 120 caractères ; vide rend le titre de l'offre) | Fait, annulable |
+| `rename_application` | `application.rename` (`custom_name`, 120 caractères ; `""` rend le titre de l'offre) | Fait, annulable |
 | `set_application_status` | `application.set_status` | Fait, annulable |
-| `set_interview_day` | `application.set_interview_day` (un jour, enregistré à midi dans le fuseau de l'utilisatrice, loin de minuit pour qu'aucun fuseau ne change le jour ; le sélecteur du web enregistre minuit, même jour affiché ; vide l'efface) | Fait, annulable |
+| `set_interview_day` | `application.set_interview_day` (un jour, enregistré à midi dans le fuseau de l'utilisatrice, loin de minuit pour qu'aucun fuseau ne change le jour ; le sélecteur du web enregistre minuit, même jour affiché, à aligner côté web ; `""` l'efface) | Fait, annulable |
 | `create_note` | `note.create` (titre, texte, candidature facultative) | Fait, annulable (supprime la note) |
 | `append_to_note` | `note.append` (ajoute à la fin, sans rien remplacer ; refusé, `note_too_long`, si la note dépasserait la taille que l'éditeur accepte) | Fait, annulable (rend l'ancien contenu) |
 | `add_agenda_event` | `agenda.create_event` (`"YYYY-MM-DD HH:mm"` ou un jour entier ; 60 min par défaut) | En attente de Confirmer |
 | `move_agenda_event` | `agenda.move_event` (garde la durée sauf indication) | En attente de Confirmer |
 
 - Pas de suppression : aucun outil ne supprime quoi que ce soit.
+- Effacer un nom ou une date demande une chaîne vide explicite : un argument `null` ou absent est refusé (`invalid_arguments`), pour qu'un appel incomplet n'efface rien.
+- Texte écrit par d'autres : si la réponse a reçu une offre (élément de contexte candidature ou offre), un fichier joint au message, ou lu une offre ou un fichier par outil (`get_application`, `read_attachment`), toutes ses écritures suivantes attendent Confirmer, même celles qui seraient faites tout de suite. Une consigne cachée dans une offre ou un fichier ne change donc rien seule.
+- `params` et `undo` sont typés par type d'action (`TaliActionParamsByType`, `TaliActionUndoByType`).
 - Le modèle écrit du texte brut dans une note ; le serveur le passe en HTML en échappant tout (paragraphes, retours à la ligne, listes « - »). Il ne peut pas écrire de balise.
 - Les heures du modèle sont lues dans le fuseau de l'utilisatrice (`taliLocalToUtc`) ; une heure sautée au passage à l'heure d'été est décalée de la durée du saut (2 h 30 à Paris devient 3 h 30), une heure répétée prend la première.
 - Au plus 3 écritures par réponse (`too_many_actions` ensuite), dans la limite des 5 appels par tour.
@@ -494,6 +497,7 @@ Décidé avec Bhuvan le 2026-12-19. Le serveur est derrière `TALI_WRITE_TOOLS_E
 - Faire une action (tout de suite, ou à Confirmer) : elle est réservée (`pending` → `done`), écrite, puis on enregistre ce qu'il faut pour l'annuler. Une écriture qui échoue laisse l'action en `failed` ; une écriture faite reste `done`, même si la suite échoue (Annuler répond alors 409), pour que ni le modèle ni Réessayer ne la refassent.
 - Confirmer un déplacement : refusé (`failed`, rien n'est écrit) si l'utilisatrice a modifié l'événement depuis la proposition (`updated_at`).
 - Une action en attente expire au bout de 24 h (410 `tali.action_expired`, puis le cron).
+- Flag désactivé : Confirmer est refusé (503 `tali.unavailable`) ; Refuser et Annuler restent, pour que rien ne reste bloqué.
 - Annuler : 24 h après l'action, et seulement si l'objet est tel que Tali l'a laissé (même valeur pour une candidature, même `updated_at` pour une note ou un événement). Sinon 409 `tali.action_stale`, et l'action reste faite : une modification de l'utilisatrice n'est pas écrasée. Limite connue : la vérification et l'écriture sont deux requêtes, une sauvegarde tombée entre les deux (quelques millisecondes) serait écrasée.
 - Réessayer : les actions en attente de la réponse remplacée sont annulées, puis disparaissent avec elle (un Confirmer d'un autre onglet reçoit alors 409). Si elle a fait un changement encore en place, Réessayer est refusé (409 `tali.has_actions`) : son reçu porte l'Annuler.
 
@@ -512,7 +516,7 @@ Décidé avec Bhuvan le 2026-12-19. Le serveur est derrière `TALI_WRITE_TOOLS_E
 | Durée | 30 jours après la dernière activité ; 24 h après la création pour une conversation restée sans message ; purge quotidienne ; suppression d'une conversation, de tout l'historique, ou du compte (cascade) |
 | Survivance | Une donnée supprimée ailleurs peut rester dans une réponse ou une citation jusqu'à la purge ou la suppression de la conversation : on le dit |
 | Accès | Propriétaire vérifié partout, 404 pour autrui ; `userId` des outils pris dans la session |
-| Injection de prompt | Données hors du message système, entre balises ; libellés construits par le serveur ; liens externes non cliquables ; citations vérifiées ; lot 7 : écriture seulement à la demande de l'utilisatrice, 3 au plus par réponse, aucune suppression, agenda après Confirmer, le reste annulable 24 h, chaque changement visible en reçu (§10) |
+| Injection de prompt | Données hors du message système, entre balises ; libellés construits par le serveur ; liens externes non cliquables ; citations vérifiées ; lot 7 : écriture seulement à la demande de l'utilisatrice, 3 au plus par réponse, aucune suppression, agenda après Confirmer, toute écriture après Confirmer dès que la réponse a lu une offre ou un fichier, le reste annulable 24 h, chaque changement visible en reçu (§10) |
 | Journaux | Jamais de contenu |
 | Sous-traitant | Groq, aux États-Unis. Par défaut, Groq ne garde pas les requêtes d'inférence, mais peut les journaliser jusqu'à 30 jours pour la fiabilité et les abus. **Action humaine** : activer la conservation zéro (*Zero Data Retention*) dans *Data Controls* de la console Groq, vérifier le DPA et les garanties de transfert hors UE |
 | Page de confidentialité (FR et EN) | Dans l'issue des textes juridiques (D13), pas dans les lots de Tali. À y dire : §3 (conversations avec Tali), §6 (Tali lit vos données TalkUp pour répondre), §7 (fournisseur d'inférence aux États-Unis), §8 (30 jours, suppression à la main, survivance), §12 (transferts hors UE). Lot 5 : fichiers joints, texte extrait, images envoyées au modèle de vision |
