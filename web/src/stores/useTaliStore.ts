@@ -4,6 +4,8 @@ import { create } from 'zustand';
 export const TALI_TRIGGER_ID = 'tali-open';
 /** Tali's panel, named by the trigger's `aria-controls`. */
 export const TALI_PANEL_ID = 'tali-panel';
+/** Widths where Tali sits beside the page; narrower, it covers it. */
+export const TALI_BESIDE_PAGE_QUERY = '(min-width: 1024px)';
 
 interface TaliStore {
   /** Whether Tali's panel is open */

@@ -266,51 +266,54 @@ export const ApplicationsTable = ({
                 <td colSpan={COLUMNS.length}>{emptyState}</td>
               </tr>
             )}
-            {rows.map((app) => (
-              <tr
-                key={app.applicationId}
-                className={`group even:bg-surface hover:bg-surface-hover ${taliMarkClass(
-                  taliChange('application', app.applicationId),
-                  'inset',
-                )}`}
-              >
-                <td className="h-10 px-2 whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => onOpenTraining(app.applicationId)}
-                    className="focus-ring hover:text-accent-hover inline-flex min-h-8 cursor-pointer items-center rounded-md px-2 text-left font-semibold hover:underline hover:underline-offset-[3px]"
-                  >
-                    {/* One inline child: as flex items, the marks and the
+            {rows.map((app) => {
+              const change = taliChange('application', app.applicationId);
+              return (
+                <tr
+                  key={app.applicationId}
+                  className={`group even:bg-surface hover:bg-surface-hover ${taliMarkClass(
+                    change,
+                    'inset',
+                  )}`}
+                >
+                  <td className="h-10 px-2 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => onOpenTraining(app.applicationId)}
+                      className="focus-ring hover:text-accent-hover inline-flex min-h-8 cursor-pointer items-center rounded-md px-2 text-left font-semibold hover:underline hover:underline-offset-[3px]"
+                    >
+                      {/* One inline child: as flex items, the marks and the
                         text around them would lose their spaces. */}
-                    <span>
-                      <Highlight text={company(app)} query={query} />
-                    </span>
-                  </button>
-                  {taliChange('application', app.applicationId) && (
-                    <TaliChangedTag
-                      kind="application"
-                      change={taliChange('application', app.applicationId)!}
-                      className="px-2 pb-1"
-                    />
-                  )}
-                </td>
-                <td className="text-text-weak h-10 max-w-[22rem] truncate px-4">
-                  <Highlight text={role(app)} query={query} />
-                </td>
-                <td className="h-10 px-4">
-                  <StatusLabel status={app.status} />
-                </td>
-                <td className="h-10 px-4 whitespace-nowrap">
-                  {interviewCell(app)}
-                </td>
-                <td className="h-10 px-4 whitespace-nowrap">
-                  {matchCell(app)}
-                </td>
-                <td className="text-text-weak h-10 px-4 whitespace-nowrap">
-                  {ago(app.updatedAt)}
-                </td>
-              </tr>
-            ))}
+                      <span>
+                        <Highlight text={company(app)} query={query} />
+                      </span>
+                    </button>
+                    {change && (
+                      <TaliChangedTag
+                        kind="application"
+                        change={change}
+                        className="px-2 pb-1"
+                      />
+                    )}
+                  </td>
+                  <td className="text-text-weak h-10 max-w-[22rem] truncate px-4">
+                    <Highlight text={role(app)} query={query} />
+                  </td>
+                  <td className="h-10 px-4">
+                    <StatusLabel status={app.status} />
+                  </td>
+                  <td className="h-10 px-4 whitespace-nowrap">
+                    {interviewCell(app)}
+                  </td>
+                  <td className="h-10 px-4 whitespace-nowrap">
+                    {matchCell(app)}
+                  </td>
+                  <td className="text-text-weak h-10 px-4 whitespace-nowrap">
+                    {ago(app.updatedAt)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -327,18 +330,16 @@ export const ApplicationsTable = ({
       >
         {rows.map((app) => {
           const date = formatDate(app.interviewAt);
+          const change = taliChange('application', app.applicationId);
           return (
             <li
               key={app.applicationId}
-              className={taliMarkClass(
-                taliChange('application', app.applicationId),
-                'inset',
-              )}
+              className={taliMarkClass(change, 'inset')}
             >
-              {taliChange('application', app.applicationId) && (
+              {change && (
                 <TaliChangedTag
                   kind="application"
-                  change={taliChange('application', app.applicationId)!}
+                  change={change}
                   className="px-3 pt-2.5"
                 />
               )}

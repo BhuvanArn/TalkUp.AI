@@ -49,7 +49,12 @@ export const ApplicationTitle = ({
     : '';
   const customName = application?.customName?.trim() || null;
   const title = customName || offerTitle || fallback;
-  const tali = useTaliChangedMark('application', application?.applicationId);
+  const tali = useTaliChangedMark(
+    'application',
+    application?.applicationId,
+    // The wrapper has no border of its own: a ring draws the 2 px.
+    'ring',
+  );
 
   useDismiss(rootRef, isOpen, (cause) => {
     if (rename.isPending) return;
