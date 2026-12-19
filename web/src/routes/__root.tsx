@@ -55,9 +55,6 @@ const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
   );
 };
 
-// Where Tali's panel becomes a column that pushes the page (Tailwind `lg`).
-// Below it, the panel slides over the page instead.
-
 // The interview takes the whole window: no nav, no Tali (issue 258).
 const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
 

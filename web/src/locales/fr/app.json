@@ -511,7 +511,8 @@
         "conflict": "Ce changement a déjà été traité, peut-être dans un autre onglet.",
         "unavailable": "Les changements de Tali sont indisponibles pour le moment. Réessayez dans quelques minutes.",
         "generic": "Ça n’a pas marché. Réessayez.",
-        "edit": "L’événement n’a pas pu être enregistré. Rien n’a changé."
+        "edit": "L’événement n’a pas pu être enregistré. Rien n’a changé.",
+        "editCancel": "Votre événement est enregistré, mais la proposition de Tali n’a pas pu être retirée. Ne la confirmez pas."
       },
       "types": {
         "applicationRename": {

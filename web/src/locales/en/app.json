@@ -511,7 +511,8 @@
         "conflict": "This change was already handled, maybe in another tab.",
         "unavailable": "Tali’s changes are not available right now. Try again in a few minutes.",
         "generic": "That didn’t work. Try again.",
-        "edit": "The event couldn’t be saved. Nothing changed."
+        "edit": "The event couldn’t be saved. Nothing changed.",
+        "editCancel": "Your event is saved, but Tali’s proposal couldn’t be withdrawn. Don’t confirm it."
       },
       "types": {
         "applicationRename": {

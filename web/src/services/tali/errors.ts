@@ -21,7 +21,7 @@ const ERROR_KEYS: Partial<Record<TaliErrorCode, ParseKeys<'app'>>> = {
 };
 
 /** Why a Confirm, Cancel or Undo failed, for its receipt to say. */
-export type TaliActionError = TaliErrorCode | 'generic' | 'edit';
+export type TaliActionError = TaliErrorCode | 'generic' | 'edit' | 'editCancel';
 
 /** The text of each receipt error; generic for any other code. */
 const ACTION_ERROR_KEYS: Partial<Record<TaliActionError, ParseKeys<'app'>>> = {
@@ -29,6 +29,7 @@ const ACTION_ERROR_KEYS: Partial<Record<TaliActionError, ParseKeys<'app'>>> = {
   'tali.action_conflict': 'chat.actions.errors.conflict',
   'tali.unavailable': 'chat.actions.errors.unavailable',
   edit: 'chat.actions.errors.edit',
+  editCancel: 'chat.actions.errors.editCancel',
 };
 
 export const taliActionErrorKey = (error: TaliActionError): ParseKeys<'app'> =>

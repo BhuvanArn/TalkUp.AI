@@ -87,6 +87,8 @@ interface CalendarState {
 export interface TaliEventEdit {
   /** The title of a new event Tali proposes */
   title?: string;
+  /** Called when Save is pressed, before the request. */
+  onSaving?: () => void;
   /** Called once the form was sent: saved (`true`) or failed (`false`). */
   onSaved: (ok: boolean) => void;
 }
