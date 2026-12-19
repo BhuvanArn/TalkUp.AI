@@ -19,9 +19,16 @@ export const useNoteAutoSave = (
   const autoSaveInterval = useRef<NodeJS.Timeout | null>(null);
   const lastSavedContent = useRef('');
   const savePromiseRef = useRef<Promise<void> | null>(null);
+  const loadedNoteId = useRef<string | null>(null);
 
   useEffect(() => {
     if (editor && note?.content) {
+      // The same note read again (Tali added to it) while the user has typing
+      // not saved yet: keep the typing. The autosave then writes it over
+      // Tali's addition, whose Undo says the note has changed since.
+      if (loadedNoteId.current === note.note_id && hasUnsavedChanges.current)
+        return;
+      loadedNoteId.current = note.note_id;
       // Loading the note is not an edit. TipTap 3 emits `update` by default,
       // which marked every opened note unsaved and saved it unchanged. Out of
       // the undo history too: a Ctrl+Z right after opening would empty the
@@ -35,7 +42,7 @@ export const useNoteAutoSave = (
         .run();
       lastSavedContent.current = editor.getHTML();
     }
-  }, [editor, note?.content]);
+  }, [editor, note?.content, note?.note_id]);
 
   useEffect(() => {
     const saveNote = async () => {

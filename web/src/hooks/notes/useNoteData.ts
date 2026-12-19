@@ -27,7 +27,8 @@ export const useNoteData = (noteId: string, editorReady: boolean) => {
   }, [noteId, editorReady]);
 
   // Tali changed a note (added to it, or undid that): read this one again,
-  // without the loading screen. The editor takes the new content.
+  // without the loading screen. The editor takes the new content, unless
+  // the user has typing not saved yet (see useNoteAutoSave).
   const notesRevision = useTaliChangesStore((s) => s.notesRevision);
   const seenRevision = useRef(notesRevision);
   useEffect(() => {
