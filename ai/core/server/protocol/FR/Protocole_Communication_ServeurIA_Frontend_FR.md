@@ -140,7 +140,7 @@ Pendant une simulation, un `stream_chunk` audio reçoit ces messages, toujours d
 2. `sts_chunk`, une fois par phrase de la réponse (voir 4.7).
 3. `sts_result` (ou `error`) : la fin de la réponse du recruteur. Son champ `transcription` répète le même texte : le Frontend ne l'ajoute pas une deuxième fois.
 
-`transcription` n'est **pas** envoyé quand Whisper n'a entendu que du bruit (la réponse est alors « pouvez-vous répéter ? ») ni quand l'entretien est terminé. Un `sts_result` vide peut suivre une `transcription` si l'entretien se termine pendant la réponse. Seul le `sts_result` enregistre la transcription côté backend.
+`transcription` n'est **pas** envoyé quand Whisper n'a entendu que du bruit (la réponse est alors « pouvez-vous répéter ? ») ni quand l'entretien est terminé. Un `sts_result` vide peut suivre une `transcription` si l'entretien se termine pendant la réponse. Le microservice STS enregistre le tour côté backend à la fin de la réponse ; le Serveur IA n'enregistre rien.
 
 Le microservice STS envoie au Serveur IA `{"type": "transcription", "request_id": 7, "text": "..."}` ; le Serveur IA le relaie ainsi, `data` contenant ce JSON sérialisé (comme pour `sts_result`) :
 
@@ -171,7 +171,7 @@ Le recruteur parle dès sa première phrase : le microservice STS reçoit le tex
 - L'accueil (`session_start`) est envoyé de la même façon, sans `transcription`.
 - Quand le LLM échoue, ou que le contrôle du rôle de recruteur arrête la réponse, entre deux phrases, le tour se clôt par un `sts_result` normal dont le `response` est ce qui a été dit. Quand la synthèse vocale échoue, il se clôt par une `error` après les `sts_chunk` déjà envoyés : ce qui a été dit reste dit, mais le backend ne l'enregistre pas. Un entretien terminé pendant la réponse reçoit un `sts_result` vide.
 
-Le Serveur IA relaie un `sts_chunk` comme une `transcription`, avec `format: "audio"`. Seul le `sts_result` enregistre la transcription côté backend.
+Le Serveur IA relaie un `sts_chunk` comme une `transcription`, avec `format: "audio"`. Le microservice STS enregistre le tour côté backend à la fin de la réponse ; le Serveur IA n'enregistre rien.
 
 ---
 

@@ -959,8 +959,7 @@
       "loading": "Chargement de la transcription…",
       "error": "La transcription n’a pas pu être chargée.",
       "empty": "Rien n’a été transcrit pendant cette simulation.",
-      "you": "Vous",
-      "onlyYou": "Seules vos réponses ont été enregistrées."
+      "you": "Vous"
     },
     "empty": {
       "title": "Aucune simulation pour l’instant",

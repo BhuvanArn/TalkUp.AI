@@ -31,7 +31,6 @@ describe("AiController", () => {
       getUserInterviews: jest.fn(),
       getInterviewById: jest.fn(),
       editAiInterview: jest.fn(),
-      addTranscripts: jest.fn(),
     };
 
     const moduleBuilder = Test.createTestingModule({
@@ -137,30 +136,6 @@ describe("AiController", () => {
         userId,
       );
       expect(res).toEqual(true);
-    });
-
-    it("addTranscripts should call service and return result", async () => {
-      const id = "i1";
-      const dto = {
-        transcripts: [{ content: "hello", who_stated: "user" }],
-      } as any;
-      const userId = "user-1";
-      const serviceResult = {
-        inserted: 1,
-        data: [{ id: 1, content: "hello" }],
-      };
-      (mockAiService.addTranscripts as jest.Mock).mockResolvedValueOnce(
-        serviceResult,
-      );
-
-      const res = await controller.addTranscripts(id, dto, userId);
-
-      expect(mockAiService.addTranscripts).toHaveBeenCalledWith(
-        id,
-        dto,
-        userId,
-      );
-      expect(res).toEqual(serviceResult);
     });
   });
 });

@@ -410,7 +410,7 @@ describe("TaliContextService", () => {
       id: APP,
       label: "Product Manager — Qonto",
     });
-    expect(block.text).toContain("Interviewer: Tell me about a launch.");
+    expect(block.text).toContain("Recruiter: Tell me about a launch.");
     expect(block.text).toContain("80/100");
     expect(block.text).toContain("75/100");
   });
