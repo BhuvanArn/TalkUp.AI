@@ -103,7 +103,7 @@ During a simulation, one audio `stream_chunk` gets these messages, always in thi
 2. `sts_chunk`, once per sentence of the reply (see 4.7).
 3. `sts_result` (or `error`): the end of the recruiter's reply. Its `transcription` field repeats the same text: the Frontend does not add it a second time.
 
-`transcription` is **not** sent when Whisper heard only noise (the reply is then "could you repeat?") nor once the interview has ended. An empty `sts_result` may follow a `transcription` when the interview ends during the reply. Only the `sts_result` saves the transcript on the backend.
+`transcription` is **not** sent when Whisper heard only noise (the reply is then "could you repeat?") nor once the interview has ended. An empty `sts_result` may follow a `transcription` when the interview ends during the reply. The STS microservice saves the turn on the backend once the reply ends; the AI Server saves nothing.
 
 The STS microservice sends `{"type": "transcription", "request_id": 7, "text": "..."}` to the AI Server, which relays it as below, `data` holding that JSON serialised (as for `sts_result`):
 
@@ -134,7 +134,7 @@ The recruiter starts speaking at her first sentence: the STS microservice stream
 - The greeting (`session_start`) is sent the same way, without `transcription`.
 - When the LLM fails, or the recruiter-role check stops the reply, between two sentences, the turn ends with a normal `sts_result` whose `response` is what was said. When the speech synthesis fails, it ends with an `error` after the `sts_chunk` already sent: what was said stays said, but the backend does not save it. An interview ended during the reply gets an empty `sts_result`.
 
-The AI Server relays an `sts_chunk` like a `transcription`, with `format: "audio"`. Only the `sts_result` saves the transcript on the backend.
+The AI Server relays an `sts_chunk` like a `transcription`, with `format: "audio"`. The STS microservice saves the turn on the backend once the reply ends; the AI Server saves nothing.
 
 ---
 
