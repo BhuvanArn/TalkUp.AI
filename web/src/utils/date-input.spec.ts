@@ -24,10 +24,37 @@ describe('date input helpers', () => {
     expect(new Date(iso).getHours()).toBe(12);
     expect(new Date(iso).getMinutes()).toBe(0);
     expect(isoToDateInput(iso)).toBe('2027-01-12');
-    // Around a DST change, the day stays the one picked.
-    expect(isoToDateInput(dateInputToIso('2027-03-28'))).toBe('2027-03-28');
-    expect(isoToDateInput(dateInputToIso('2027-10-31'))).toBe('2027-10-31');
   });
+
+  // Run in zones with a DST change, west and east of UTC: CI runs in UTC,
+  // which has none, and midnight showed the day before only west of it.
+  describe.each(['America/Los_Angeles', 'Europe/Paris', 'Pacific/Auckland'])(
+    'in %s',
+    (zone) => {
+      const original = process.env.TZ;
+      beforeAll(() => {
+        process.env.TZ = zone;
+      });
+      afterAll(() => {
+        process.env.TZ = original;
+      });
+
+      it('keeps the day picked, around DST changes too', () => {
+        expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(zone);
+        for (const day of [
+          '2027-01-12',
+          '2027-03-14',
+          '2027-03-28',
+          '2027-04-04',
+          '2027-10-31',
+          '2027-11-07',
+        ]) {
+          expect(isoToDateInput(dateInputToIso(day))).toBe(day);
+          expect(new Date(dateInputToIso(day)).getHours()).toBe(12);
+        }
+      });
+    },
+  );
 
   it('still shows the day of an interview stored at midnight before', () => {
     expect(isoToDateInput(new Date(2026, 11, 15).toISOString())).toBe(
