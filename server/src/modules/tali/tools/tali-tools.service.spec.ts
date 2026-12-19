@@ -64,6 +64,7 @@ describe("TaliToolsService", () => {
       context as any,
       applications as any,
       attachments as any,
+      {} as any,
     );
     jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
   });
