@@ -131,7 +131,7 @@ void talkup_network::WsManager::handle_stream_chunk(const nlohmann::json& json, 
                     return;
                 }
 
-                // Not the final answer: relayed as is, the sts_result that
+                // Not the final answer: relayed now, the sts_result that
                 // follows carries the same texts.
                 if (sts_type == "transcription" || sts_type == "sts_chunk") {
                     client_session->send_text(set_respond_json_format({
