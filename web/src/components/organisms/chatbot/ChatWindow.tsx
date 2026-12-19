@@ -374,6 +374,13 @@ export const ChatWindow = ({
     toBottom();
   }, [shown.length, nav.conversationId, historyOpen]);
 
+  // A refusal (Try again on an answer whose changes are in place) shows
+  // under the last answer: brought into view, or it would sit below the fold.
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [notice]);
+
   const isEmpty = shown.length === 0;
   const isWelcome = isEmpty && !nav.conversationId;
   // Stop sits where the answer is written; elsewhere, sending just waits.
@@ -617,7 +624,11 @@ export const ChatWindow = ({
                 </div>
               )}
               {notice && (
-                <p role="alert" className="mt-4 text-body-s text-error">
+                <p
+                  ref={noticeRef}
+                  role="alert"
+                  className="mt-4 text-body-s text-error"
+                >
                   {t(taliErrorKey(notice.code, notice.action))}
                 </p>
               )}
