@@ -2,7 +2,7 @@ import type { SaveStatusType } from '@/components/molecules/save-status';
 import { updateNote } from '@/services/notes/http';
 import type { Note } from '@/services/notes/types';
 import type { Editor } from '@tiptap/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Saves the note's content as it is typed. The title is not sent: it is saved
@@ -20,15 +20,43 @@ export const useNoteAutoSave = (
   const lastSavedContent = useRef('');
   const savePromiseRef = useRef<Promise<void> | null>(null);
   const loadedNoteId = useRef<string | null>(null);
+  /** When the server stored this hook's last save, and of which note. */
+  const lastSave = useRef<{ noteId: string; at: number } | null>(null);
+  // Read in the load below without making a new `updated_at` alone (a title
+  // saved) load the same content again, which would move the cursor.
+  const updatedAt = useRef(note?.updated_at);
+  updatedAt.current = note?.updated_at;
 
+  const savedAt = useCallback(
+    (saved: Note | undefined) => {
+      if (saved?.updated_at)
+        lastSave.current = { noteId, at: Date.parse(saved.updated_at) };
+    },
+    [noteId],
+  );
+
+  const loadedId = note?.note_id;
+  const content = note?.content;
   useEffect(() => {
-    if (editor && note?.content) {
-      // The same note read again (Tali added to it) while the user has typing
-      // not saved yet: keep the typing. The autosave then writes it over
-      // Tali's addition, whose Undo says the note has changed since.
-      if (loadedNoteId.current === note.note_id && hasUnsavedChanges.current)
+    if (!editor || !loadedId) return;
+    // The same note read again (Tali added to it, or undid that) is not taken
+    // over the user's typing: not while some is unsaved, nor when the read
+    // is older than a save of that typing (sent while the read was out). The
+    // autosave then writes the typing over Tali's addition, whose Undo says
+    // the note has changed since. An Undo pressed within that second is
+    // overwritten the same way: the typing wins.
+    if (loadedNoteId.current === loadedId) {
+      if (hasUnsavedChanges.current) return;
+      const last = lastSave.current;
+      if (
+        last?.noteId === loadedId &&
+        updatedAt.current &&
+        Date.parse(updatedAt.current) < last.at
+      )
         return;
-      loadedNoteId.current = note.note_id;
+    }
+    loadedNoteId.current = loadedId;
+    if (content) {
       // Loading the note is not an edit. TipTap 3 emits `update` by default,
       // which marked every opened note unsaved and saved it unchanged. Out of
       // the undo history too: a Ctrl+Z right after opening would empty the
@@ -38,11 +66,11 @@ export const useNoteAutoSave = (
       editor
         .chain()
         .setMeta('addToHistory', false)
-        .setContent(note.content, { emitUpdate: false })
+        .setContent(content, { emitUpdate: false })
         .run();
       lastSavedContent.current = editor.getHTML();
     }
-  }, [editor, note?.content, note?.note_id]);
+  }, [editor, content, loadedId]);
 
   useEffect(() => {
     const saveNote = async () => {
@@ -55,7 +83,7 @@ export const useNoteAutoSave = (
           setSaveStatus('saving');
           const content = editor.getHTML();
 
-          await updateNote(noteId, { content });
+          savedAt(await updateNote(noteId, { content }));
 
           lastSavedContent.current = content;
           // Typed while the request was out: still unsaved, or the last
@@ -90,7 +118,7 @@ export const useNoteAutoSave = (
         clearInterval(autoSaveInterval.current);
       }
     };
-  }, [noteId, note, editor]);
+  }, [noteId, note, editor, savedAt]);
 
   useEffect(() => {
     if (!editor) return;
@@ -137,7 +165,7 @@ export const useNoteAutoSave = (
       const content = editor.getHTML();
 
       const savePromise = (async () => {
-        await updateNote(noteId, { content });
+        savedAt(await updateNote(noteId, { content }));
       })();
 
       savePromiseRef.current = savePromise;
