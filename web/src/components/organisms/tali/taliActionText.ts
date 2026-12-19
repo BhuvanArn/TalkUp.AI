@@ -2,6 +2,7 @@ import { STATUS_LABEL_KEYS } from '@/components/molecules/application-card';
 import type { ApplicationStatus } from '@/services/applications/types';
 import type { TaliAction, TaliActionType } from '@/services/tali/types';
 import { dayToDate } from '@/utils/date-input';
+import { differenceInCalendarDays } from 'date-fns';
 import type { TFunction } from 'i18next';
 
 /** The i18n group of each action type, under `chat.actions.types`. */
@@ -51,7 +52,7 @@ export const taliEventWhen = (
         start: time(from, locale),
         end: time(to, locale),
       })
-    : `${date}, ${time(from, locale)}`;
+    : t('chat.actions.at', { date, time: time(from, locale) });
 };
 
 /** The title of an action in its state, from its type. */
@@ -139,7 +140,10 @@ export const taliActionDetail = (
       const from = new Date(str(p.fromStart));
       return t('chat.actions.types.agendaMoveEvent.detail', {
         title: str(p.title),
-        from: `${shortDate(from, locale, now)}, ${time(from, locale)}`,
+        from: t('chat.actions.at', {
+          date: shortDate(from, locale, now),
+          time: time(from, locale),
+        }),
         when: taliEventWhen(t, locale, str(p.start), p.end, !!p.allDay, now),
       });
     }
@@ -154,9 +158,7 @@ export const taliPendingUntil = (
   now = new Date(),
 ): string => {
   const until = new Date(expiresAt);
-  const day = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((day(until) - day(now)) / 86_400_000);
+  const days = differenceInCalendarDays(until, now);
   const at = time(until, locale);
   if (days === 0) return t('chat.actions.pendingUntil.today', { time: at });
   if (days === 1) return t('chat.actions.pendingUntil.tomorrow', { time: at });

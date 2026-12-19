@@ -504,6 +504,7 @@
       "stale": "Modifié depuis : annuler effacerait votre changement.",
       "editedByUser": "Enregistré avec vos modifications",
       "when": "{{date}}, {{start}} – {{end}}",
+      "at": "{{date}}, {{time}}",
       "allDay": "{{date}}, toute la journée",
       "errors": {
         "notFound": "Ce changement n’existe plus.",

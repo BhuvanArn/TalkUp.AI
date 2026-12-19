@@ -504,6 +504,7 @@
       "stale": "Changed since: undoing would erase your change.",
       "editedByUser": "Saved with your changes",
       "when": "{{date}}, {{start}} – {{end}}",
+      "at": "{{date}}, {{time}}",
       "allDay": "{{date}}, all day",
       "errors": {
         "notFound": "This change no longer exists.",

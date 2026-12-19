@@ -6,6 +6,7 @@ import {
   runTaliAction,
   withTaliAction,
 } from '@/services/tali/actions';
+import type { TaliActionError } from '@/services/tali/errors';
 import { TALI_KEYS } from '@/services/tali/hooks';
 import type {
   TaliAction,
@@ -37,8 +38,7 @@ export const refreshTaliTarget = (
   if (kind === 'agenda') void useCalendarStore.getState().fetchEvents();
 };
 
-/** Why a Confirm, Cancel or Undo failed, for the receipt to say. */
-export type TaliActionError = TaliErrorCode | 'generic' | 'edit';
+export type { TaliActionError };
 
 const codeOf = (error: unknown): TaliErrorCode | undefined => {
   if (!isAxiosError(error)) return undefined;

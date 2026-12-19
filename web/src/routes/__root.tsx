@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { NavigationProvider } from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
 import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
-import useTaliStore from '@/stores/useTaliStore';
+import useTaliStore, { TALI_BESIDE_PAGE_QUERY } from '@/stores/useTaliStore';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import {
   Outlet,
@@ -57,7 +57,6 @@ const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
 
 // Where Tali's panel becomes a column that pushes the page (Tailwind `lg`).
 // Below it, the panel slides over the page instead.
-const PUSH_QUERY = '(min-width: 1024px)';
 
 // The interview takes the whole window: no nav, no Tali (issue 258).
 const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
@@ -85,7 +84,7 @@ const AppShell = ({
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const taliOpen = useTaliStore((s) => s.isOpen);
-  const pushes = useMediaQuery(PUSH_QUERY);
+  const pushes = useMediaQuery(TALI_BESIDE_PAGE_QUERY);
   const taliPushes = !focus && taliOpen && pushes;
   // Below `lg` Tali lies over the page (full screen on a phone): the page and
   // the nav behind it are out of reach until it closes.

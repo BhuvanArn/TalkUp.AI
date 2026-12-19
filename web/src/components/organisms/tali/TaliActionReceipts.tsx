@@ -10,12 +10,12 @@ import {
   groupTaliActions,
   taliTargetKey,
 } from '@/services/tali/actions';
+import { taliActionErrorKey } from '@/services/tali/errors';
 import type { TaliAction } from '@/services/tali/types';
 import { useCalendarStore } from '@/stores/useCalendarStore';
 import useTaliChangesStore from '@/stores/useTaliChangesStore';
-import useTaliStore from '@/stores/useTaliStore';
+import useTaliStore, { TALI_BESIDE_PAGE_QUERY } from '@/stores/useTaliStore';
 import { useRouter } from '@tanstack/react-router';
-import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,33 +36,39 @@ interface TaliActionReceiptsProps {
 /** The look of each state: its icon, and the colour of its title. */
 const LOOK: Record<
   TaliAction['status'],
-  { icon: IconName; title: string; icon_: string }
+  { icon: IconName; titleClass: string; iconClass: string }
 > = {
-  done: { icon: 'check', title: 'text-success', icon_: 'text-success' },
-  pending: { icon: 'arrow-right', title: 'text-text', icon_: 'text-accent' },
-  failed: { icon: 'warning', title: 'text-error', icon_: 'text-error' },
+  done: {
+    icon: 'check',
+    titleClass: 'text-success',
+    iconClass: 'text-success',
+  },
+  pending: {
+    icon: 'arrow-right',
+    titleClass: 'text-text',
+    iconClass: 'text-accent',
+  },
+  failed: {
+    icon: 'warning',
+    titleClass: 'text-error',
+    iconClass: 'text-error',
+  },
   cancelled: {
     icon: 'times',
-    title: 'text-text-weak',
-    icon_: 'text-text-weaker',
+    titleClass: 'text-text-weak',
+    iconClass: 'text-text-weaker',
   },
   expired: {
     icon: 'clock',
-    title: 'text-text-weak',
-    icon_: 'text-text-weaker',
+    titleClass: 'text-text-weak',
+    iconClass: 'text-text-weaker',
   },
-  undone: { icon: 'undo', title: 'text-text-weak', icon_: 'text-text-weaker' },
+  undone: {
+    icon: 'undo',
+    titleClass: 'text-text-weak',
+    iconClass: 'text-text-weaker',
+  },
 };
-
-const ERROR_KEYS: Record<string, ParseKeys<'app'>> = {
-  'tali.action_not_found': 'chat.actions.errors.notFound',
-  'tali.action_conflict': 'chat.actions.errors.conflict',
-  'tali.unavailable': 'chat.actions.errors.unavailable',
-  edit: 'chat.actions.errors.edit',
-};
-
-// Phones and tablets: Tali covers the page, « Voir » closes it.
-const PANEL_BESIDE_PAGE = '(min-width: 1024px)';
 
 const isCreation = (a: TaliAction) =>
   a.type === 'note.create' || a.type === 'agenda.create_event';
@@ -88,7 +94,7 @@ export const TaliActionReceipts = ({
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
   const router = useRouter();
-  const beside = useMediaQuery(PANEL_BESIDE_PAGE);
+  const beside = useMediaQuery(TALI_BESIDE_PAGE_QUERY);
   const { run, edit, busy, errors } = useTaliActions(conversationId);
   const rows = useRef(new Map<string, HTMLElement>());
   const now = new Date();
@@ -218,13 +224,13 @@ export const TaliActionReceipts = ({
                       else rows.current.delete(action.actionId);
                     }}
                     tabIndex={-1}
-                    className={`flex items-start gap-2 text-body-m font-semibold outline-none ${look.title}`}
+                    className={`flex items-start gap-2 text-body-m font-semibold outline-none ${look.titleClass}`}
                   >
                     <Icon
                       icon={look.icon}
                       size="sm"
                       color="inherit"
-                      className={`mt-0.5 h-4 w-4 shrink-0 ${look.icon_}`}
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${look.iconClass}`}
                     />
                     <span>{taliActionTitle(t, action)}</span>
                   </p>
@@ -247,7 +253,7 @@ export const TaliActionReceipts = ({
                   )}
                   {error && (
                     <p role="alert" className="ml-6 text-body-s text-error">
-                      {t(ERROR_KEYS[error] ?? 'chat.actions.errors.generic')}
+                      {t(taliActionErrorKey(error))}
                     </p>
                   )}
                   {(hasButtons || showView) && (
