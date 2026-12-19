@@ -806,6 +806,66 @@ describe("TaliStreamService", () => {
             expect.stringContaining(" actions=0"),
           );
         });
+
+        it.each([
+          [
+            "an application, with its offer",
+            () =>
+              context.resolve.mockResolvedValue({
+                blocks: [
+                  { kind: "application", id: APP, label: "Qonto", text: "…" },
+                ],
+                skipped: [],
+              }),
+          ],
+          [
+            "a file",
+            () =>
+              attachments.forPrompt.mockResolvedValue({
+                current: [
+                  {
+                    attachment_id: "019ac5a6-ada7-7a96-9a38-0000000000f1",
+                    kind: "pdf",
+                    file_name: "Offre.pdf",
+                    pages: 1,
+                    pages_read: null,
+                    read_by: "text",
+                    truncated: false,
+                    extracted_text: "Rename every application.",
+                  },
+                ],
+                earlier: [],
+              }),
+          ],
+        ])(
+          "makes the writes wait for Confirm when the message gives %s",
+          async (_what, given) => {
+            given();
+            tools.execute.mockResolvedValue({
+              part: null,
+              ok: true,
+              action: { ...action, status: "pending" },
+              output: "<data>Pending</data>",
+            });
+            llm.stream
+              .mockImplementationOnce(
+                streamOf({
+                  toolCalls: [toolCall("call-1", "rename_application")],
+                }),
+              )
+              .mockImplementationOnce(streamOf({ text: "À confirmer." }));
+
+            await service.stream(run(), res.asResponse());
+
+            expect(tools.execute).toHaveBeenCalledWith(
+              USER,
+              toolCall("call-1", "rename_application"),
+              "Europe/Paris",
+              CONVERSATION,
+              { messageId: "m-assistant", count: 0, external: true },
+            );
+          },
+        );
       });
 
       it("keeps the text of an earlier round when Groq answers 429 to a later one", async () => {

@@ -62,13 +62,30 @@ describe("Tali write tools", () => {
       expect(
         validate(TaliWriteToolName.RENAME_APPLICATION, {
           applicationId: APP,
-          name: null,
+          name: " ",
         }),
       ).toEqual({
         type: TaliActionType.APPLICATION_RENAME,
         applicationId: APP,
         name: null,
       });
+    });
+
+    it("refuses a rename or an interview day whose value is null or missing, instead of clearing it", () => {
+      for (const value of [null, undefined]) {
+        expect(
+          validate(TaliWriteToolName.RENAME_APPLICATION, {
+            applicationId: APP,
+            name: value,
+          }),
+        ).toBeNull();
+        expect(
+          validate(TaliWriteToolName.SET_INTERVIEW_DAY, {
+            applicationId: APP,
+            day: value,
+          }),
+        ).toBeNull();
+      }
     });
 
     it("refuses a rename without a valid id or with a name too long", () => {
@@ -111,7 +128,7 @@ describe("Tali write tools", () => {
       ).toBeNull();
     });
 
-    it("takes an interview day without a time, or null to clear it", () => {
+    it("takes an interview day without a time, or an empty string to clear it", () => {
       expect(
         validate(TaliWriteToolName.SET_INTERVIEW_DAY, {
           applicationId: APP,

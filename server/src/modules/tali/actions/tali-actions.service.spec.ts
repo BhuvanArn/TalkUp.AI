@@ -129,6 +129,7 @@ describe("TaliActionsService", () => {
   const tick = () => new Date(Date.UTC(2026, 11, 19, 10, 0, 0, ++clock));
 
   beforeEach(() => {
+    process.env.TALI_WRITE_TOOLS_ENABLED = "true";
     repo = new FakeActionRepo();
     app = {
       application_id: APP,
@@ -255,7 +256,10 @@ describe("TaliActionsService", () => {
     jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete process.env.TALI_WRITE_TOOLS_ENABLED;
+  });
 
   const propose = (args: TaliWriteArgs) => service.propose(context, args);
 
@@ -1000,6 +1004,50 @@ describe("TaliActionsService", () => {
     });
 
     await expect(service.hasDone([MESSAGE])).resolves.toBe(true);
+  });
+
+  it("keeps a reversible change for Confirm when the reply read an offer or a file", async () => {
+    const row = await service.propose(
+      { ...context, confirm: true },
+      {
+        type: TaliActionType.APPLICATION_RENAME,
+        applicationId: APP,
+        name: "New",
+      },
+    );
+
+    expect(row.status).toBe(TaliActionStatus.PENDING);
+    expect(applications.updateApplication).not.toHaveBeenCalled();
+
+    await expect(service.confirm(USER, row.action_id)).resolves.toMatchObject({
+      status: TaliActionStatus.DONE,
+    });
+    expect(app.custom_name).toBe("New");
+  });
+
+  it("refuses Confirm while the write tools are off, and still lets Cancel", async () => {
+    const row = await propose({
+      type: TaliActionType.AGENDA_CREATE_EVENT,
+      title: "Call",
+      start: {
+        year: 2027,
+        month: 1,
+        day: 12,
+        hour: 9,
+        minute: 0,
+        hasTime: true,
+      },
+    });
+    delete process.env.TALI_WRITE_TOOLS_ENABLED;
+
+    await expect(service.confirm(USER, row.action_id)).rejects.toMatchObject({
+      status: 503,
+      response: { code: TALI_ERROR.UNAVAILABLE },
+    });
+    expect(agenda.create).not.toHaveBeenCalled();
+    await expect(service.cancel(USER, row.action_id)).resolves.toMatchObject({
+      status: TaliActionStatus.CANCELLED,
+    });
   });
 
   it("cancels the pending actions of replies about to be deleted, so a late Confirm is refused", async () => {
