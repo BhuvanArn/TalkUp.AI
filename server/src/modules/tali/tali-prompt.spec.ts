@@ -93,6 +93,23 @@ describe("Tali prompt", () => {
       ]);
     });
 
+    it("sends the note of a reply without text, alone", () => {
+      expect(
+        selectTaliHistory([
+          {
+            role: "assistant",
+            content: "",
+            actionNote: "1. note.create: done",
+          },
+          { role: "assistant", content: null },
+          { role: "user", content: "Add a note" },
+        ]),
+      ).toEqual([
+        { role: "user", content: "Add a note" },
+        { role: "system", content: "1. note.create: done" },
+      ]);
+    });
+
     it("counts the note against the budget", () => {
       expect(
         selectTaliHistory(

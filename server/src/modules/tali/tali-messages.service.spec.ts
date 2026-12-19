@@ -296,6 +296,27 @@ describe("TaliMessagesService", () => {
       expect(actions.historyNotes).toHaveBeenCalledWith(CONVERSATION);
     });
 
+    it("keeps the changes of a reply that ended in error, without its text", async () => {
+      messageRepo.find.mockResolvedValue([
+        {
+          message_id: "m3",
+          role: "assistant",
+          status: "error",
+          content: "Half an answer",
+        },
+        { message_id: "m2", role: "assistant", status: "error", content: "" },
+        { message_id: "m1", role: "user", content: "Add a note" },
+      ]);
+      actions.historyNotes.mockResolvedValue(
+        new Map([["m3", "1. note.create: done"]]),
+      );
+
+      await expect(service.loadHistory(CONVERSATION, [])).resolves.toEqual([
+        { role: "user", content: "Add a note" },
+        { role: "system", content: "1. note.create: done" },
+      ]);
+    });
+
     it("returns the earlier messages oldest first, without the turn being answered", async () => {
       // Newest first, as the repository returns them.
       messageRepo.find.mockResolvedValue([
@@ -314,7 +335,8 @@ describe("TaliMessagesService", () => {
       expect(where.conversation_id).toBe(CONVERSATION);
       expect(where.role.value).toEqual(["user", "assistant"]);
       // Replies in error never come back to the model.
-      expect(where.status.value).toEqual(["complete", "stopped"]);
+      // Replies in error are read for their changes only.
+      expect(where.status.value).toEqual(["complete", "stopped", "error"]);
       expect(order).toEqual({ created_at: "DESC", message_id: "DESC" });
       expect(take).toBe(80);
       expect(history).toEqual([

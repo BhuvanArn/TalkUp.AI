@@ -447,6 +447,46 @@ describe("TaliActionsService", () => {
       });
     });
 
+    it("stays done when what undoing needs cannot be stored, and Undo is refused", async () => {
+      const update = repo.update.getMockImplementation()!;
+      repo.update
+        // The claim, then the undo data.
+        .mockImplementationOnce(update)
+        .mockRejectedValueOnce(new Error("db down"));
+
+      const row = await propose({
+        type: TaliActionType.NOTE_CREATE,
+        title: "Questions",
+        text: "Texte",
+      });
+
+      expect(row).toMatchObject({ status: TaliActionStatus.DONE, undo: null });
+      expect(notes.create).toHaveBeenCalledTimes(1);
+      await expect(service.undo(USER, row.action_id)).rejects.toMatchObject({
+        response: { code: TALI_ERROR.ACTION_CONFLICT },
+      });
+      expect(notes.remove).not.toHaveBeenCalled();
+    });
+
+    it("stays done when the note cannot be read back, and Undo finds it stale", async () => {
+      notes.findOne.mockRejectedValueOnce(new Error("db down"));
+
+      const row = await propose({
+        type: TaliActionType.NOTE_CREATE,
+        title: "Questions",
+        text: "Texte",
+      });
+
+      expect(row).toMatchObject({
+        status: TaliActionStatus.DONE,
+        undo: { updatedAt: null },
+      });
+      await expect(service.undo(USER, row.action_id)).rejects.toMatchObject({
+        response: { code: TALI_ERROR.ACTION_STALE },
+      });
+      expect(notes.remove).not.toHaveBeenCalled();
+    });
+
     it("is deleted by Undo while untouched", async () => {
       const row = await propose({
         type: TaliActionType.NOTE_CREATE,
@@ -741,6 +781,28 @@ describe("TaliActionsService", () => {
       });
     });
 
+    it("fails on Confirm, writing nothing, once the user changed the event", async () => {
+      const row = await propose({
+        type: TaliActionType.AGENDA_MOVE_EVENT,
+        eventId: EVENT,
+        start: {
+          year: 2027,
+          month: 1,
+          day: 13,
+          hour: 9,
+          minute: 30,
+          hasTime: true,
+        },
+      });
+      // Moved by the user before Confirm.
+      event.updated_at = tick();
+
+      await expect(service.confirm(USER, row.action_id)).resolves.toMatchObject(
+        { status: TaliActionStatus.FAILED },
+      );
+      expect(agenda.update).not.toHaveBeenCalled();
+    });
+
     it("writes no end for an event that had none, or a whole day", async () => {
       event.end_at = null;
       const timed = await propose({
@@ -921,7 +983,7 @@ describe("TaliActionsService", () => {
 
     const notes = await service.historyNotes(CONVERSATION);
     expect(notes.get(MESSAGE)).toBe(
-      "Status now of the changes proposed in the reply above, as the user left them:\n" +
+      "Status now of the changes you proposed in reply to the user's message above, as the user left them:\n" +
         "1. application.rename: done, then undone by the user\n" +
         "2. agenda.create_event: still waiting for the user's confirmation",
     );
