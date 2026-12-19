@@ -210,6 +210,9 @@ export const TaliActionReceipts = ({
                 `chat.actions.types.${TALI_ACTION_KEYS[action.type]}.what`,
               );
               const isBusy = busy === action.actionId;
+              // Two proposals of one kind share their buttons' names: the
+              // detail (title, day) tells them apart.
+              const detailId = `tali-action-detail-${action.actionId}`;
               const error = errors[action.actionId];
               const isLast = index === group.actions.length - 1;
               const showView = isLast && viewable(group);
@@ -251,7 +254,10 @@ export const TaliActionReceipts = ({
                     />
                     <span>{taliActionTitle(t, action)}</span>
                   </p>
-                  <p className="ml-6 text-body-m break-words text-text-weak">
+                  <p
+                    id={detailId}
+                    className="ml-6 text-body-m break-words text-text-weak"
+                  >
                     {taliActionDetail(t, action, intlLocale, now)}
                   </p>
                   {meta && (
@@ -295,6 +301,7 @@ export const TaliActionReceipts = ({
                             loading={isBusy}
                             disabled={!!busy && !isBusy}
                             onClick={() => act(action, 'confirm')}
+                            aria-describedby={detailId}
                             aria-label={t('chat.actions.confirmLabel', {
                               what,
                             })}
@@ -310,6 +317,7 @@ export const TaliActionReceipts = ({
                               className={buttonSize}
                               disabled={!!busy}
                               onClick={() => edit(action)}
+                              aria-describedby={detailId}
                               aria-label={t(
                                 action.type === 'agenda.create_event'
                                   ? 'chat.actions.types.agendaCreateEvent.editLabel'
@@ -327,6 +335,7 @@ export const TaliActionReceipts = ({
                             className={buttonSize}
                             disabled={!!busy}
                             onClick={() => act(action, 'cancel')}
+                            aria-describedby={detailId}
                             aria-label={t('chat.actions.cancelLabel', { what })}
                           >
                             {t('chat.actions.cancel')}
@@ -343,6 +352,7 @@ export const TaliActionReceipts = ({
                           loading={isBusy}
                           disabled={!!busy && !isBusy}
                           onClick={() => act(action, 'undo')}
+                          aria-describedby={detailId}
                           aria-label={t('chat.actions.undoLabel', { what })}
                         >
                           <Icon icon="undo" size="sm" color="inherit" />

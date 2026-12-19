@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-query';
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -155,7 +156,12 @@ beforeEach(() => {
   navigate.mockReset();
   post.mockReset();
   vi.mocked(useMediaQuery).mockReturnValue(true);
-  useTaliChangesStore.setState({ live: {}, pinned: null, notesRevision: 0 });
+  useTaliChangesStore.setState({
+    live: {},
+    pinned: null,
+    notesRevision: 0,
+    actionErrors: {},
+  });
   useTaliStore.setState({ isOpen: true, conversationId: 'c1' });
   useCalendarStore.getState().closeModal();
 });
@@ -218,8 +224,12 @@ describe('TaliActionReceipts', () => {
     expect(
       screen.getByText('Qonto interview, Tue, Jan 12, 2027, 2:00 PM – 3:00 PM'),
     ).toBeInTheDocument();
+    // Described by the detail: two proposals are told apart.
     expect(
-      screen.getByRole('button', { name: 'Confirm adding to your agenda' }),
+      screen.getByRole('button', {
+        name: 'Confirm adding to your agenda',
+        description: 'Qonto interview, Tue, Jan 12, 2027, 2:00 PM – 3:00 PM',
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Edit the event before adding it' }),
@@ -398,6 +408,28 @@ describe('TaliActionReceipts', () => {
       screen.getByRole('button', { name: 'Confirm adding to your agenda' }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
+
+  it('keeps why a change was refused when its receipts mount anew', async () => {
+    // A refusal reloads the conversation: a streamed answer then takes its
+    // server id, and its receipts are mounted again.
+    post.mockRejectedValueOnce(refused(409, 'tali.action_conflict'));
+    const client = show([event()]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirm adding to your agenda' }),
+    );
+    await screen.findByRole('alert');
+
+    cleanup();
+    render(
+      <QueryClientProvider client={client}>
+        <Receipts />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This change was already handled, maybe in another tab.',
+    );
   });
 
   it('opens the agenda form on Edit, and cancels the proposal once saved', async () => {
