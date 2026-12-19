@@ -133,7 +133,11 @@ export const TaliActionReceipts = ({
       path = `/notes/${target.id}`;
     } else {
       path = '/agenda';
-      const start = last.labelParams.start;
+      // Undone, a move left the event where it was.
+      const start =
+        last.status === 'undone' && last.labelParams.fromStart
+          ? last.labelParams.fromStart
+          : last.labelParams.start;
       if (start)
         useCalendarStore.getState().setCurrentDate(new Date(String(start)));
     }
@@ -154,10 +158,22 @@ export const TaliActionReceipts = ({
   const viewLabel = (group: TaliActionGroup) => {
     const p = group.actions[0].labelParams;
     switch (group.target?.kind) {
-      case 'application':
+      case 'application': {
+        // The name it has now: the old one again once a rename is undone.
+        const rename = group.actions.find(
+          (a) => a.type === 'application.rename',
+        );
+        const r = rename?.labelParams;
+        const name =
+          rename?.status === 'undone'
+            ? r?.from
+            : rename?.status === 'done'
+              ? r?.to
+              : p.name || r?.from;
         return t('chat.actions.viewApplication', {
-          name: String(p.to || p.name || p.from || ''),
+          name: String(name || p.to || p.name || p.from || ''),
         });
+      }
       case 'note':
         return t('chat.actions.viewNote', { title: String(p.title ?? '') });
       default:
@@ -197,7 +213,8 @@ export const TaliActionReceipts = ({
               const error = errors[action.actionId];
               const isLast = index === group.actions.length - 1;
               const showView = isLast && viewable(group);
-              const pending = action.status === 'pending';
+              const pending =
+                action.status === 'pending' && !action.editedByUser;
               const undo = canUndoTaliAction(action, now.getTime());
               const isEvent =
                 action.type === 'agenda.create_event' ||

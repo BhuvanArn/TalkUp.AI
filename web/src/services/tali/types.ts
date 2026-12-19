@@ -120,7 +120,8 @@ export interface TaliAction {
   expiresAt: string | null;
   /**
    * Web only: Undo was refused because the object changed since (409
-   * `tali.action_stale`); the action stays done.
+   * `tali.action_stale`); the action stays done. Not stored: once the
+   * conversation is read again, Undo shows again and answers the same 409.
    */
   stale?: boolean;
   /**

@@ -38,8 +38,6 @@ export const refreshTaliTarget = (
   if (kind === 'agenda') void useCalendarStore.getState().fetchEvents();
 };
 
-export type { TaliActionError };
-
 const codeOf = (error: unknown): TaliErrorCode | undefined => {
   if (!isAxiosError(error)) return undefined;
   const code = (error.response?.data as { code?: unknown } | undefined)?.code;
@@ -158,14 +156,31 @@ export const useTaliActions = (conversationId: string | null) => {
         !p.allDay && p.end
           ? new Date(String(p.end))
           : new Date(start.getTime() + 60 * 60_000);
+      // From Save until the proposal is withdrawn, its receipt is busy: a
+      // Confirm in between would add Tali's event next to the user's.
+      let handled = false;
+      const onSaving = () => setBusy(action.actionId);
       const onSaved = (ok: boolean) => {
-        if (ok) void run(action, 'cancel', { editedByUser: true });
-        else setError(action.actionId, 'edit');
+        if (handled) return;
+        handled = true;
+        setBusy(null);
+        if (!ok) {
+          setError(action.actionId, 'edit');
+          return;
+        }
+        void run(action, 'cancel', { editedByUser: true }).then((done) => {
+          if (done) return;
+          // Saved, but not withdrawn: Confirm must not stay on offer.
+          patch((c) =>
+            patchTaliAction(c, action.actionId, { editedByUser: true }),
+          );
+          setError(action.actionId, 'editCancel');
+        });
       };
       setError(action.actionId, null);
       if (action.type === 'agenda.create_event') {
         openModalForTali(
-          { title: String(p.title ?? ''), onSaved },
+          { title: String(p.title ?? ''), onSaving, onSaved },
           { start, end },
         );
         return;
@@ -175,7 +190,7 @@ export const useTaliActions = (conversationId: string | null) => {
       try {
         const event = await getEventById(action.target.id);
         openModalForTali(
-          { onSaved },
+          { onSaving, onSaved },
           {
             event: {
               ...event,
@@ -191,7 +206,7 @@ export const useTaliActions = (conversationId: string | null) => {
         setBusy(null);
       }
     },
-    [openModalForTali, run, setBusy, setError],
+    [openModalForTali, patch, run, setBusy, setError],
   );
 
   return { run, edit, busy, errors };

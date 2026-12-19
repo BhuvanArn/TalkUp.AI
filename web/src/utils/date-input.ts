@@ -32,8 +32,8 @@ export const dayPattern = (
   ).join('/');
 
 /** `YYYY-MM-DD` -> a LOCAL noon ISO, as the server stores a day Tali sets
- * (noon in the user's zone): far from midnight, so no time zone the day is
- * shown in moves it to the day before or after. `new Date('2026-08-01')`
+ * (noon in the user's zone): far from midnight, so a zone within 12 hours of
+ * the one it was picked in shows the same day. `new Date('2026-08-01')`
  * would be UTC midnight, which renders one day earlier west of UTC. */
 export const dateInputToIso = (value: string): string => {
   const [year, month, day] = value.split('-').map(Number);

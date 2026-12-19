@@ -167,6 +167,7 @@ export const useCalendarEventModal = (): UseCalendarEventModalReturn => {
 
     // Read before saving: the store forgets it once the form closes.
     const tali = modalTali;
+    tali?.onSaving?.();
     const saved = modalEventToEdit
       ? await updateEvent(modalEventToEdit.id, eventData)
       : await addEvent(eventData);
