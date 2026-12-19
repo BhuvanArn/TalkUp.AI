@@ -1,6 +1,7 @@
 import type { RoadmapExtraction } from "@common/utils/groqExtraction";
 
 import {
+  MAX_SIMULATION_TRANSCRIPT_CHARS,
   formatSimulationContext,
   formatAgendaContext,
   formatNotesContext,
@@ -83,23 +84,63 @@ describe("chat-context formatters", () => {
         ],
         75,
       );
-      expect(out).toContain("Interviewer: Tell me about a failure.");
+      expect(out).toContain("Recruiter: Tell me about a failure.");
       expect(out).toContain("Candidate: We had an outage");
       expect(out).toContain("80/100");
       expect(out).toContain("75/100");
     });
 
-    it("keeps the last 20 lines, both voices", () => {
-      const turns = Array.from({ length: 22 }, (_, index) => ({
+    it("keeps every line of a short interview, in order", () => {
+      const turns = Array.from({ length: 30 }, (_, index) => ({
         who_stated: index % 2 === 0 ? "ai" : "user",
         content: `line ${index}`,
       }));
 
       const out = formatSimulationContext(null, {}, turns);
 
-      expect(out).not.toContain("line 1\n");
-      expect(out).toContain("Interviewer: line 2\n");
-      expect(out).toContain("Candidate: line 21");
+      expect(out).toContain("Recruiter: line 0\n");
+      expect(out).toContain("Candidate: line 29");
+      expect(out).not.toContain("Only the last");
+    });
+
+    it("drops the oldest lines past the budget and says so", () => {
+      const turns = Array.from({ length: 60 }, (_, index) => ({
+        who_stated: index % 2 === 0 ? "ai" : "user",
+        content: `line ${index} ${"x".repeat(200)}`,
+      }));
+
+      const out = formatSimulationContext(
+        { company_name: "Datadog", job_title: "SRE" },
+        { score: 80, feedback: "Good pacing" },
+        turns,
+      );
+
+      expect(out.length).toBeLessThanOrEqual(MAX_CHAT_CONTEXT_CHARS);
+      expect(out).not.toContain("truncated");
+      expect(out).toContain("Feedback: Good pacing");
+      expect(out).not.toContain("line 0 ");
+      expect(out).toMatch(/Candidate: line 59 x+$/);
+      expect(out).toMatch(/Only the last \d+ of 60 lines are shown/);
+    });
+
+    it("keeps the end of a single line longer than the budget", () => {
+      const long = `${"a".repeat(MAX_SIMULATION_TRANSCRIPT_CHARS)}END`;
+
+      const out = formatSimulationContext(null, {}, [
+        { who_stated: "user", content: long },
+      ]);
+
+      expect(out).toMatch(/Candidate: …a+END$/);
+      expect(out.length).toBeLessThanOrEqual(MAX_CHAT_CONTEXT_CHARS);
+    });
+
+    it("skips empty lines and writes no transcript without any", () => {
+      const out = formatSimulationContext(null, {}, [
+        { who_stated: "ai", content: "  " },
+        { who_stated: "user", content: null },
+      ]);
+
+      expect(out).not.toContain("Transcript");
     });
   });
 

@@ -57,7 +57,20 @@ export const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
   return lines;
 };
 
-/** Simulation debrief block: the interview's score/feedback + transcript turns. */
+/**
+ * Room left for the transcript in a simulation block, below
+ * `MAX_CHAT_CONTEXT_CHARS` so the score and feedback lines above it always fit.
+ */
+export const MAX_SIMULATION_TRANSCRIPT_CHARS = 4500;
+
+/**
+ * Simulation debrief block: the interview's score and feedback, then the end
+ * of the transcript. Both voices are labelled: the simulated recruiter (whose
+ * name and gender vary from one simulation to the next) and the candidate,
+ * who is the user. The transcript is cut from its start, whole lines at a
+ * time, so the end of the interview, the most useful part to debrief, always
+ * fits.
+ */
 export const formatSimulationContext = (
   app: { company_name?: string | null; job_title?: string | null } | null,
   interview: {
@@ -80,14 +93,38 @@ export const formatSimulationContext = (
   if (typeof overallScore === "number")
     lines.push(`Verbal analysis overall score: ${overallScore}/100.`);
 
-  if (transcripts.length) {
-    lines.push("Transcript (most recent turns):");
-    // Keep the tail — the end of the interview is the most useful to debrief.
-    // Both voices: 20 lines are about the last ten exchanges.
-    for (const t of transcripts.slice(-20)) {
-      const who = t.who_stated === "ai" ? "Interviewer" : "Candidate";
-      if (t.content) lines.push(`${who}: ${t.content}`);
+  const spoken = transcripts
+    .filter((t) => t.content?.trim())
+    .map(
+      (t) =>
+        `${t.who_stated === "ai" ? "Recruiter" : "Candidate"}: ${t.content!.trim()}`,
+    );
+  if (spoken.length) {
+    const kept: string[] = [];
+    let used = 0;
+    for (let i = spoken.length - 1; i >= 0; i--) {
+      const cost = spoken[i].length + 1;
+      if (used + cost > MAX_SIMULATION_TRANSCRIPT_CHARS) {
+        // A last line longer than the whole budget still shows its end.
+        if (!kept.length) {
+          const label = spoken[i].slice(0, spoken[i].indexOf(": ") + 2);
+          const room = MAX_SIMULATION_TRANSCRIPT_CHARS - label.length - 1;
+          kept.unshift(`${label}…${spoken[i].slice(-room)}`);
+        }
+        break;
+      }
+      kept.unshift(spoken[i]);
+      used += cost;
     }
+    lines.push(
+      'Transcript ("Recruiter" is the simulated recruiter, "Candidate" is the user):',
+    );
+    if (kept.length < spoken.length) {
+      lines.push(
+        `(Only the last ${kept.length} of ${spoken.length} lines are shown.)`,
+      );
+    }
+    lines.push(...kept);
   }
 
   return truncateContext(lines.join("\n"));
