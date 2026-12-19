@@ -460,6 +460,10 @@ export class TaliController {
   @ApiGoneResponse({
     description: "The 24 hours to undo it are over (`tali.action_expired`).",
   })
+  @ApiServiceUnavailableResponse({
+    description:
+      "The change could not be put back (`tali.unavailable`): the action stays done.",
+  })
   @Throttle({ default: { limit: 20, ttl: MINUTE_MS } })
   @HttpCode(HttpStatus.OK)
   @Post("actions/:id/undo")

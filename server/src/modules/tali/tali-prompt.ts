@@ -307,6 +307,7 @@ export const taliToolError = (
     | "unknown_tool"
     | "too_many_calls"
     | "too_many_actions"
+    | "note_too_long"
     | "unavailable",
 ): string => JSON.stringify({ error });
 

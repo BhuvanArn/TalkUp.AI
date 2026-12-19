@@ -1,4 +1,10 @@
-import { HttpStatus, Injectable, Logger } from "@nestjs/common";
+import {
+  ForbiddenException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, LessThan, Repository } from "typeorm";
 
@@ -15,6 +21,7 @@ import {
 import { AgendaService } from "../../agenda/agenda.service";
 import type { UpdateEventDto } from "../../agenda/dto/updateEvent.dto";
 import { ApplicationsService } from "../../applications/applications.service";
+import { NOTE_CONTENT_MAX_LENGTH } from "../../notes/dto/createNote.dto";
 import { NotesService } from "../../notes/notes.service";
 import {
   applicationLabel,
@@ -25,7 +32,7 @@ import {
   TALI_ACTION_WINDOW_MS,
   TALI_EVENT_DEFAULT_MINUTES,
 } from "../tali.config";
-import { TALI_ERROR, TaliException } from "../tali.errors";
+import { TALI_ERROR, TaliException, taliUnavailable } from "../tali.errors";
 import { taliDayKey, taliLocalToUtc } from "../tali-time";
 import {
   taliTextToNoteHtml,
@@ -64,6 +71,21 @@ interface Applied {
 class StaleError extends Error {
   name = "StaleError";
 }
+
+/**
+ * Appending would make the note longer than the app takes: every later save
+ * of it from the editor would then be refused.
+ */
+export class TaliNoteTooLongError extends Error {
+  name = "TaliNoteTooLongError";
+}
+
+/** The note's body with `html` appended, or `TaliNoteTooLongError`. */
+const appendedNote = (content: string | null, html: string): string => {
+  const next = `${content ?? ""}${html}`;
+  if (next.length > NOTE_CONTENT_MAX_LENGTH) throw new TaliNoteTooLongError();
+  return next;
+};
 
 /** Changes the user confirms first: they touch the agenda. The rest is done at once. */
 const NEEDS_CONFIRMATION = new Set<TaliActionType>([
@@ -195,7 +217,7 @@ export class TaliActionsService {
       this.logger.warn(
         `Could not undo a Tali action (${row.type}): ${(error as Error).name}`,
       );
-      throw error;
+      throw taliUnavailable("The change could not be undone.");
     }
     return this.toDto(await this.reload(row));
   }
@@ -229,11 +251,28 @@ export class TaliActionsService {
       );
       notes.set(
         messageId,
-        "Status now of the changes proposed in your previous reply, as the " +
+        "Status now of the changes proposed in the reply above, as the " +
           `user left them:\n${lines.join("\n")}`,
       );
     }
     return notes;
+  }
+
+  /**
+   * Cancels the pending actions of these replies, before they are deleted: a
+   * Confirm from another tab then gets a 409, instead of making a change whose
+   * receipt is gone.
+   */
+  async cancelPending(messageIds: string[]): Promise<void> {
+    if (!messageIds.length) return;
+    await this.actionRepo.update(
+      { message_id: In(messageIds), status: TaliActionStatus.PENDING },
+      {
+        status: TaliActionStatus.CANCELLED,
+        decided_at: new Date(),
+        expires_at: null,
+      },
+    );
   }
 
   /** Whether one of these replies made a change still in effect. */
@@ -399,10 +438,12 @@ export class TaliActionsService {
       }
       case TaliActionType.NOTE_APPEND: {
         const found = await this.notes.findOne(userId, args.noteId);
+        const html = taliTextToNoteHtml(args.text);
+        appendedNote(found.content, html);
         return {
           type: args.type,
           target: { kind: "note", id: found.note_id },
-          params: { content: taliTextToNoteHtml(args.text) },
+          params: { content: html },
           labelParams: { title: found.title },
         };
       }
@@ -512,7 +553,7 @@ export class TaliActionsService {
         const id = row.target!.id;
         const found = await this.notes.findOne(userId, id);
         await this.notes.update(userId, id, {
-          content: `${found.content ?? ""}${params.content as string}`,
+          content: appendedNote(found.content, params.content as string),
         });
         const saved = await this.notes.findOne(userId, id);
         return {
@@ -576,11 +617,19 @@ export class TaliActionsService {
     const userId = row.user_id;
     const undo = row.undo ?? {};
     const id = row.target!.id;
+    // Gone, or no longer the user's: stale. Any other error (the database)
+    // is not the user's doing, and stays what it is.
     const missing = async <T>(read: () => Promise<T>): Promise<T> => {
       try {
         return await read();
-      } catch {
-        throw new StaleError();
+      } catch (error) {
+        if (
+          error instanceof NotFoundException ||
+          error instanceof ForbiddenException
+        ) {
+          throw new StaleError();
+        }
+        throw error;
       }
     };
     switch (row.type) {

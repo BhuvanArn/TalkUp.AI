@@ -3,6 +3,7 @@ import { isUUID } from "class-validator";
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 
 import { TALI_ATTACHMENT_MAX_CHARS } from "../tali.config";
+import type { TaliWriteToolName } from "./tali-write-tools";
 
 /** The read tools Tali can call (§7.3). None of them writes anything. */
 export enum TaliToolName {
@@ -21,7 +22,7 @@ export interface TaliToolDefinition {
   type: "function";
   function: {
     /** A read tool, or a write tool (`tali-write-tools.ts`). */
-    name: string;
+    name: TaliToolName | TaliWriteToolName;
     description: string;
     parameters: Record<string, unknown>;
   };

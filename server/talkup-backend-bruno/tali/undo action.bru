@@ -38,6 +38,7 @@ docs {
   | 409 | `tali.action_conflict` | not done: pending, cancelled, already undone |
   | 409 | `tali.action_stale` | the object changed, or went, since Tali changed it |
   | 410 | `tali.action_expired` | the 24 hours to undo it are over |
+  | 503 | `tali.unavailable` | the change could not be put back: the action stays done |
 
   400 for an id that is not a UUID. Limit: 20 per minute.
 }

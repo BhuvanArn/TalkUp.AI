@@ -12,6 +12,7 @@ import { ApplicationsService } from "../../applications/applications.service";
 import {
   TaliActionContext,
   TaliActionsService,
+  TaliNoteTooLongError,
 } from "../actions/tali-actions.service";
 import { describeTaliAction } from "../actions/tali-action-text";
 import { TaliAttachmentsService } from "../attachments/tali-attachments.service";
@@ -222,8 +223,8 @@ export class TaliToolsService {
           : taliToolError("unavailable"),
       };
     } catch (error) {
-      // Its object is missing or someone else's: nothing stored, and the
-      // count given back.
+      // Its object is missing or someone else's, or the note would grow too
+      // long: nothing stored, and the count given back.
       writes.count--;
       const notFound =
         error instanceof NotFoundException ||
@@ -232,7 +233,13 @@ export class TaliToolsService {
       return {
         part: null,
         ok: false,
-        output: taliToolError(notFound ? "not_found" : "unavailable"),
+        output: taliToolError(
+          notFound
+            ? "not_found"
+            : error instanceof TaliNoteTooLongError
+              ? "note_too_long"
+              : "unavailable",
+        ),
       };
     }
   }

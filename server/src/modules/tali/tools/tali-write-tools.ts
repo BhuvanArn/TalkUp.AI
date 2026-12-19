@@ -4,6 +4,7 @@ import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 
 import { TaliActionType } from "@entities/taliAction.entity";
 
+import { CUSTOM_NAME_MAX_LENGTH } from "../../applications/dto/updateApplicationStatus.dto";
 import {
   TALI_ACTION_TITLE_MAX_CHARS,
   TALI_EVENT_MAX_MINUTES,
@@ -27,22 +28,6 @@ export enum TaliWriteToolName {
   ADD_AGENDA_EVENT = "add_agenda_event",
   MOVE_AGENDA_EVENT = "move_agenda_event",
 }
-
-/** The action each tool makes. */
-export const TALI_WRITE_TOOL_ACTIONS: Record<
-  TaliWriteToolName,
-  TaliActionType
-> = {
-  [TaliWriteToolName.RENAME_APPLICATION]: TaliActionType.APPLICATION_RENAME,
-  [TaliWriteToolName.SET_APPLICATION_STATUS]:
-    TaliActionType.APPLICATION_SET_STATUS,
-  [TaliWriteToolName.SET_INTERVIEW_DAY]:
-    TaliActionType.APPLICATION_SET_INTERVIEW_DAY,
-  [TaliWriteToolName.CREATE_NOTE]: TaliActionType.NOTE_CREATE,
-  [TaliWriteToolName.APPEND_TO_NOTE]: TaliActionType.NOTE_APPEND,
-  [TaliWriteToolName.ADD_AGENDA_EVENT]: TaliActionType.AGENDA_CREATE_EVENT,
-  [TaliWriteToolName.MOVE_AGENDA_EVENT]: TaliActionType.AGENDA_MOVE_EVENT,
-};
 
 /** A wall-clock time in the user's zone, or a whole day. */
 export type TaliWhen = TaliLocalDateTime & { hasTime: boolean };
@@ -117,7 +102,7 @@ export const TALI_WRITE_TOOLS: TaliToolDefinition[] = [
       applicationId: nullable("string", "Id of the application. A UUID."),
       name: nullable(
         "string",
-        `The new name, ${TALI_ACTION_TITLE_MAX_CHARS} characters at most. Null or empty gives it back the job offer's title.`,
+        `The new name, ${CUSTOM_NAME_MAX_LENGTH} characters at most. Null or empty gives it back the job offer's title.`,
       ),
     },
   ),
@@ -273,7 +258,7 @@ export const validateWriteArgs = (
           name: null,
         };
       }
-      const value = line(raw.name, TALI_ACTION_TITLE_MAX_CHARS);
+      const value = line(raw.name, CUSTOM_NAME_MAX_LENGTH);
       return value
         ? {
             type: TaliActionType.APPLICATION_RENAME,

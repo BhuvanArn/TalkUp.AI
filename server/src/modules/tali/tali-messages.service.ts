@@ -177,13 +177,19 @@ export class TaliMessagesService {
       .select("message_id")
       .where(after, bounds)
       .getRawMany<{ message_id: string }>();
-    if (await this.actions.hasDone(following.map((row) => row.message_id))) {
-      throw new TaliException(
+    const ids = following.map((row) => row.message_id);
+    const hasActions = () =>
+      new TaliException(
         HttpStatus.CONFLICT,
         TALI_ERROR.HAS_ACTIONS,
         "The reply made a change that is still in effect.",
       );
-    }
+    if (await this.actions.hasDone(ids)) throw hasActions();
+    // The pending ones go with the reply. Cancelled first, so a Confirm from
+    // another tab cannot do one now; checked again for one confirmed just
+    // before.
+    await this.actions.cancelPending(ids);
+    if (await this.actions.hasDone(ids)) throw hasActions();
 
     await this.messageRepo
       .createQueryBuilder()
