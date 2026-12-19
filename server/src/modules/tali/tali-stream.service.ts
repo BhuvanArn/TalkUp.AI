@@ -63,10 +63,14 @@ import { TaliToolsService, TaliWriteRun } from "./tools/tali-tools.service";
 import { parseToolArguments, TALI_TOOLS } from "./tools/tali-tools";
 import { TALI_WRITE_TOOLS } from "./tools/tali-write-tools";
 
-/** Context elements that carry text written by others: the job offer. */
+/**
+ * Context elements that carry text written by others: the job offer, and a
+ * simulation's debrief (the interviewer's lines come from the offer).
+ */
 const EXTERNAL_CONTEXT = new Set<TaliContextKind>([
   TaliContextKind.APPLICATION,
   TaliContextKind.OFFER,
+  TaliContextKind.SIMULATION,
 ]);
 
 /** A reply admitted for streaming: every check that answers in plain HTTP passed. */
@@ -522,11 +526,13 @@ export class TaliStreamService implements BeforeApplicationShutdown {
             }),
         );
         filesSent = files?.current.length ?? 0;
-        // An offer or a file in the message's context: text written by
-        // others, so every write of the reply waits for Confirm.
+        // An offer or a file in the prompt, this message's or an earlier
+        // one's (whose text is sent too): text written by others, so every
+        // write of the reply waits for Confirm.
         if (
           writes &&
           (filesSent > 0 ||
+            (files?.earlier.length ?? 0) > 0 ||
             resolved?.blocks.some((block) => EXTERNAL_CONTEXT.has(block.kind)))
         ) {
           writes.external = true;

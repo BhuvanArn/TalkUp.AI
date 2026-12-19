@@ -97,18 +97,18 @@ const WHEN =
 export const TALI_WRITE_TOOLS: TaliToolDefinition[] = [
   write(
     TaliWriteToolName.RENAME_APPLICATION,
-    "Rename one of the user's applications, as it shows in TalkUp. Done at once; the user can undo it.",
+    "Rename one of the user's applications, as it shows in TalkUp. Done at once, undoable; but once this reply read a job offer or a file, it waits for the user's Confirm.",
     {
       applicationId: nullable("string", "Id of the application. A UUID."),
       name: nullable(
         "string",
-        `The new name, ${CUSTOM_NAME_MAX_LENGTH} characters at most. An empty string "" gives it back the job offer's title.`,
+        `The new name, ${CUSTOM_NAME_MAX_LENGTH} characters at most. An empty string "" gives it back the job offer's title; null is refused.`,
       ),
     },
   ),
   write(
     TaliWriteToolName.SET_APPLICATION_STATUS,
-    "Change the status of one of the user's applications. Done at once; the user can undo it.",
+    "Change the status of one of the user's applications. Done at once, undoable; but once this reply read a job offer or a file, it waits for the user's Confirm.",
     {
       applicationId: nullable("string", "Id of the application. A UUID."),
       status: nullable(
@@ -119,18 +119,18 @@ export const TALI_WRITE_TOOLS: TaliToolDefinition[] = [
   ),
   write(
     TaliWriteToolName.SET_INTERVIEW_DAY,
-    "Set or clear the interview day of one of the user's applications: a day, without a time. Done at once; the user can undo it.",
+    "Set or clear the interview day of one of the user's applications: a day, without a time. Done at once, undoable; but once this reply read a job offer or a file, it waits for the user's Confirm.",
     {
       applicationId: nullable("string", "Id of the application. A UUID."),
       day: nullable(
         "string",
-        'The day, "YYYY-MM-DD", in the user\'s time zone. An empty string "" clears it.',
+        'The day, "YYYY-MM-DD", in the user\'s time zone. An empty string "" clears it; null is refused.',
       ),
     },
   ),
   write(
     TaliWriteToolName.CREATE_NOTE,
-    "Create a note in the user's notes, linked to an application or not. Done at once; the user can undo it.",
+    "Create a note in the user's notes, linked to an application or not. Done at once, undoable; but once this reply read a job offer or a file, it waits for the user's Confirm.",
     {
       title: nullable(
         "string",
@@ -148,7 +148,7 @@ export const TALI_WRITE_TOOLS: TaliToolDefinition[] = [
   ),
   write(
     TaliWriteToolName.APPEND_TO_NOTE,
-    "Add text at the end of one of the user's notes, without changing what it holds. Done at once; the user can undo it.",
+    "Add text at the end of one of the user's notes, without changing what it holds. Done at once, undoable; but once this reply read a job offer or a file, it waits for the user's Confirm.",
     {
       noteId: nullable("string", "Id of the note. A UUID."),
       text: nullable(

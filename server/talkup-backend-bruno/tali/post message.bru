@@ -123,7 +123,8 @@ docs {
     or interview day changed (`application.set_status`,
     `application.set_interview_day`), a note created or added to
     (`note.create`, `note.append`) are `done` at once, undoable for 24 hours
-    (`undo action`). An agenda event to add or move (`agenda.create_event`,
+    (`undo action`), or `pending` like the agenda once the reply read a job
+    offer, a simulation debrief or a file. An agenda event to add or move (`agenda.create_event`,
     `agenda.move_event`) is `pending` until `confirm action` or `cancel
     action`, for 24 hours. `failed` when the change could not be made.
     `target` is the object changed (`{kind, id}`, `kind` one of

@@ -66,10 +66,14 @@ export interface TaliWriteRun {
   external?: boolean;
 }
 
-/** The reads that bring text written by others: an offer, a file. */
+/**
+ * The reads that bring text written by others: an offer, a file, a
+ * simulation's debrief (the interviewer's lines come from the offer).
+ */
 const EXTERNAL_READS = new Set<TaliToolName>([
   TaliToolName.GET_APPLICATION,
   TaliToolName.READ_ATTACHMENT,
+  TaliToolName.GET_SIMULATION_DEBRIEF,
 ]);
 
 /** What a tool call gave. */
