@@ -73,7 +73,8 @@ describe('NavigationContext', () => {
       });
     });
 
-    it('should update context when route changes to settings', async () => {
+    // /settings only redirects to /profile now: it has no context of its own.
+    it('keeps the root context on the old /settings routes', async () => {
       (useRouterState as Mock).mockReturnValue('/settings/profile');
 
       const { result } = renderHook(() => useNavigation(), {
@@ -83,7 +84,7 @@ describe('NavigationContext', () => {
       });
 
       await waitFor(() => {
-        expect(result.current.contextType).toBe('settings');
+        expect(result.current.contextType).toBe('root');
       });
     });
 
@@ -220,11 +221,11 @@ describe('NavigationContext', () => {
       });
 
       act(() => {
-        result.current.setContext('settings', { customData: 'test' });
+        result.current.setContext('organization', { customData: 'test' });
       });
 
       await waitFor(() => {
-        expect(result.current.contextType).toBe('settings');
+        expect(result.current.contextType).toBe('organization');
         expect(result.current.contextData?.customData).toBe('test');
       });
     });
@@ -334,10 +335,10 @@ describe('NavigationContext', () => {
 
       expect(result.current.contextType).toBe('public');
 
-      (useRouterState as Mock).mockReturnValue('/settings');
+      (useRouterState as Mock).mockReturnValue('/notes');
       rerender();
 
-      expect(result.current.contextType).toBe('settings');
+      expect(result.current.contextType).toBe('root');
     });
   });
 
@@ -381,7 +382,7 @@ describe('NavigationContext', () => {
       expect(result.current.contextType).toBe('public');
     });
 
-    it('should return "settings" for /settings routes', () => {
+    it('should return "root" for the old /settings routes', () => {
       const settingsRoutes = [
         '/settings',
         '/settings/profile',
@@ -397,7 +398,7 @@ describe('NavigationContext', () => {
           ),
         });
 
-        expect(result.current.contextType).toBe('settings');
+        expect(result.current.contextType).toBe('root');
       });
     });
 

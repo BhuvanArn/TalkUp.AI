@@ -246,4 +246,22 @@ describe('Icon', () => {
       consoleSpy.mockRestore();
     });
   });
+  describe('Filled variant', () => {
+    it('renders the filled variant of a nav icon', () => {
+      const { container: filled } = render(<Icon icon="agenda" filled />);
+      const { container: outline } = render(<Icon icon="agenda" />);
+
+      expect(filled.querySelector('path')?.getAttribute('d')).not.toBe(
+        outline.querySelector('path')?.getAttribute('d'),
+      );
+    });
+
+    it('falls back to the outline icon when there is no filled variant', () => {
+      const { container: filled } = render(<Icon icon="link" filled />);
+      const { container: outline } = render(<Icon icon="link" />);
+
+      expect(filled.querySelector('svg')).toBeInTheDocument();
+      expect(filled.innerHTML).toBe(outline.innerHTML);
+    });
+  });
 });

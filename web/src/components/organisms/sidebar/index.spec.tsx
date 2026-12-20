@@ -49,4 +49,14 @@ describe('Sidebar', () => {
       screen.getByRole('button', { name: 'Ask Tali' }),
     ).toBeInTheDocument();
   });
+
+  // Integrations moved to Settings (backlog G1): the nav keeps only pages.
+  it('has no "Link Integrations" row', () => {
+    render(<Sidebar isCollapsed={false} setIsCollapsed={vi.fn()} />);
+
+    expect(screen.queryByText('Link Integrations')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /integration/i }),
+    ).not.toBeInTheDocument();
+  });
 });
