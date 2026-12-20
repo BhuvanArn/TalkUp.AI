@@ -354,7 +354,6 @@ describe('RootComponent with Tali open', () => {
         ({
           get matches() {
             if (query.includes('min-width')) return wideNow;
-            if (query.includes('64rem')) return !wideNow;
             if (query.includes('48rem')) return phoneNow;
             return false;
           },
@@ -365,9 +364,10 @@ describe('RootComponent with Tali open', () => {
         }) as unknown as MediaQueryList,
     );
   };
-  const resize = (wide: boolean) =>
+  const resize = (wide: boolean, phone = false) =>
     act(() => {
       wideNow = wide;
+      phoneNow = phone;
       listeners.forEach((cb) => cb());
     });
 
@@ -430,6 +430,52 @@ describe('RootComponent with Tali open', () => {
     expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
     resize(false);
     expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+  });
+
+  it('unfolds the nav again when the window widens past 1024 px', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    resize(false);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+    resize(true);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+  });
+
+  it('opens a nav that started as a rail once the window widens', () => {
+    matchMediaAt(false);
+    render(<RootComponent />);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+    resize(true);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+  });
+
+  it('keeps a rail the user chose below 1024 px when the window widens', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    resize(false);
+    fireEvent.click(screen.getByRole('button', { name: 'toggle nav' }));
+    fireEvent.click(screen.getByRole('button', { name: 'toggle nav' }));
+    resize(true);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+  });
+
+  // A phone turned sideways crosses 768 px: the page and Tali keep their
+  // state (a half-filled form, a conversation) instead of mounting again.
+  it('keeps the page and Tali mounted across 768 px', () => {
+    matchMediaAt(false);
+    render(<RootComponent />);
+    const outlet = screen.getByTestId('outlet');
+    const tali = screen.getByTestId('tali-panel');
+
+    resize(false, true);
+    expect(screen.getByTestId('mobile-tab-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('outlet')).toBe(outlet);
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+
+    resize(false, false);
+    expect(screen.getByTestId('sidebar')).toBeInTheDocument();
+    expect(screen.getByTestId('outlet')).toBe(outlet);
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
   });
 
   it('leaves the nav alone below 1024 px, and puts the page out of reach behind Tali', () => {

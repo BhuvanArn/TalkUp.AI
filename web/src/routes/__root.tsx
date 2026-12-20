@@ -109,31 +109,31 @@ const AppShell = ({
   // Below `lg` Tali lies over the page (full screen on a phone): the page and
   // the nav behind it are out of reach until it closes.
   const taliCovers = !focus && taliOpen && !pushes;
-  // The nav folds into its icon rail while Tali takes a column (backlog G2),
-  // and gets its own state back when Tali closes, unless the user unfolded or
+  // The nav folds into its icon rail on its own while Tali takes a column
+  // (backlog G2), and from 768 to 1023 px, where a 256 px sidebar would crush
+  // the page (backlog M1). The two never hold at once (Tali only takes a
+  // column from 1024 px). When the fold ends (Tali closes, the window widens)
+  // the nav gets back the state it had before, unless the user unfolded or
   // folded it meanwhile: then their choice stays.
-  const navBeforeTali = useRef<boolean | null>(null);
+  const narrow = !pushes && hasMatchMedia();
+  const autoFold = taliPushes || narrow;
+  // Started as a rail because the window was narrow: widening opens it.
+  const navBeforeFold = useRef<boolean | null>(isCollapsed ? false : null);
   useEffect(() => {
-    if (taliPushes) {
+    if (autoFold) {
       setIsCollapsed((current) => {
-        navBeforeTali.current = current;
+        if (navBeforeFold.current === null) navBeforeFold.current = current;
         return true;
       });
-    } else if (navBeforeTali.current !== null) {
-      setIsCollapsed(navBeforeTali.current);
-      navBeforeTali.current = null;
+    } else if (navBeforeFold.current !== null) {
+      setIsCollapsed(navBeforeFold.current);
+      navBeforeFold.current = null;
     }
-  }, [taliPushes]);
+  }, [autoFold]);
   const setNavCollapsed = useCallback((collapsed: boolean) => {
-    navBeforeTali.current = null;
+    navBeforeFold.current = null;
     setIsCollapsed(collapsed);
   }, []);
-  // From 768 to 1023 px a 256 px sidebar would crush the page: narrowing the
-  // window folds it into its rail. The user can still unfold it.
-  const narrow = !pushes && hasMatchMedia();
-  useEffect(() => {
-    if (narrow) setIsCollapsed(true);
-  }, [narrow]);
 
   if (focus) {
     return (
@@ -147,22 +147,25 @@ const AppShell = ({
   }
 
   // Phones (backlog M1): top bar, the page, bottom tab bar. Tali's panel
-  // covers the whole screen, the bars included.
+  // covers the whole screen, the bars included. The keys, shared with the
+  // wide layout, keep the page and Tali mounted when the window crosses
+  // 768 px (a phone turned sideways): their state survives the switch.
   if (isPhone) {
     return (
       <div className="flex h-dvh w-full flex-col bg-surface-sidebar">
-        <MobileTopBar inert={taliCovers} />
+        <MobileTopBar key="top-bar" inert={taliCovers} />
         {contextType === 'application' && (
-          <ApplicationTabs inert={taliCovers} />
+          <ApplicationTabs key="application-tabs" inert={taliCovers} />
         )}
         <main
+          key="main"
           inert={taliCovers}
           className="min-h-0 w-full flex-1 overflow-auto bg-white" // design-ok: bg-white is the signed-in page surface, as on wider screens
         >
           {children}
         </main>
-        <MobileTabBar withTali={withTali} inert={taliCovers} />
-        {withTali && <ChatWidget />}
+        <MobileTabBar key="tab-bar" withTali={withTali} inert={taliCovers} />
+        {withTali && <ChatWidget key="tali" />}
       </div>
     );
   }
@@ -175,6 +178,7 @@ const AppShell = ({
       } ${taliPushes ? '[--tali:27rem]' : '[--tali:0px]'} grid-cols-[var(--nav)_minmax(0,1fr)_var(--tali)]`}
     >
       <Sidebar
+        key="sidebar"
         isCollapsed={isCollapsed}
         setIsCollapsed={setNavCollapsed}
         askTali={withTali}
@@ -182,6 +186,7 @@ const AppShell = ({
         inert={taliCovers}
       />
       <main
+        key="main"
         inert={taliCovers}
         className={`${MAIN_CLASS} ${
           taliPushes
@@ -192,8 +197,12 @@ const AppShell = ({
       >
         {children}
       </main>
-      {withTali ? <ChatWidget /> : <div aria-hidden="true" />}
-      <TanStackRouterDevtools position="top-right" />
+      {withTali ? (
+        <ChatWidget key="tali" />
+      ) : (
+        <div key="tali-column" aria-hidden="true" />
+      )}
+      <TanStackRouterDevtools key="devtools" position="top-right" />
     </div>
   );
 };
