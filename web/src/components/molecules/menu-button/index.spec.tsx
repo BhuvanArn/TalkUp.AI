@@ -25,7 +25,7 @@ describe('MenuButton', () => {
       type: 'button',
       label: 'Edit',
       onClick: vi.fn(),
-      icon: 'edit',
+      icon: 'pencil',
     },
   ] as any;
 

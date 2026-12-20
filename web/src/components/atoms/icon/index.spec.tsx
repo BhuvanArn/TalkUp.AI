@@ -18,7 +18,7 @@ describe('Icon', () => {
    */
   describe('Basic Rendering', () => {
     it('renders icon with string name', () => {
-      render(<Icon icon="user" />);
+      render(<Icon icon="profile" />);
       const svg = document.querySelector('svg');
       expect(svg).toBeInTheDocument();
     });
@@ -31,12 +31,12 @@ describe('Icon', () => {
 
     it('forwards ref to svg element', () => {
       const ref = React.createRef<SVGSVGElement>();
-      render(<Icon icon="user" ref={ref} />);
+      render(<Icon icon="profile" ref={ref} />);
       expect(ref.current).toBeInstanceOf(SVGSVGElement);
     });
 
     it('applies default size and color when not provided', () => {
-      render(<Icon icon="user" />);
+      render(<Icon icon="profile" />);
       const svg = document.querySelector('svg');
       expect(svg).toHaveClass('w-5');
       expect(svg).toHaveClass('h-5');
@@ -58,7 +58,7 @@ describe('Icon', () => {
 
     (['xs', 'sm', 'md', 'lg', 'xl'] as const).forEach((size) => {
       it(`applies correct classes for size: ${size}`, () => {
-        render(<Icon icon="user" size={size} />);
+        render(<Icon icon="profile" size={size} />);
         const svg = document.querySelector('svg');
         const classes = sizeClassMap[size];
 
@@ -98,7 +98,7 @@ describe('Icon', () => {
       ] as const
     ).forEach((color) => {
       it(`applies correct class for color: ${color}`, () => {
-        render(<Icon icon="user" color={color} />);
+        render(<Icon icon="profile" color={color} />);
         const svg = document.querySelector('svg');
         expect(svg).toHaveClass(colorClassMap[color]);
       });
@@ -111,11 +111,9 @@ describe('Icon', () => {
   describe('Icon Map Integration', () => {
     const sampleIcons = [
       'home',
-      'user',
+      'profile',
+      'pencil',
       'search',
-      'bell',
-      'heart',
-      'edit',
       'trash',
       'plus',
       'minus',
@@ -139,21 +137,21 @@ describe('Icon', () => {
    */
   describe('Props and className', () => {
     it('applies custom className', () => {
-      render(<Icon icon="user" className="custom-class" />);
+      render(<Icon icon="profile" className="custom-class" />);
       const svg = document.querySelector('svg');
       expect(svg).toHaveClass('custom-class');
     });
 
     it('forwards additional SVG attributes', () => {
       render(
-        <Icon icon="user" data-testid="icon-test" aria-label="user-icon" />,
+        <Icon icon="profile" data-testid="icon-test" aria-label="profile-icon" />,
       );
       const icon = screen.getByTestId('icon-test');
-      expect(icon).toHaveAttribute('aria-label', 'user-icon');
+      expect(icon).toHaveAttribute('aria-label', 'profile-icon');
     });
 
     it('merges custom className with default classes', () => {
-      render(<Icon icon="user" className="rotate-90" />);
+      render(<Icon icon="profile" className="rotate-90" />);
       const svg = document.querySelector('svg');
 
       expect(svg).toHaveClass('rotate-90');
@@ -200,7 +198,7 @@ describe('Icon', () => {
    */
   describe('Combined Variants', () => {
     it('applies both size and color classes correctly', () => {
-      render(<Icon icon="user" size="lg" color="primary" />);
+      render(<Icon icon="profile" size="lg" color="primary" />);
       const svg = document.querySelector('svg');
 
       expect(svg).toHaveClass('w-6');
@@ -211,7 +209,7 @@ describe('Icon', () => {
     it('combines all props: size, color, and className', () => {
       render(
         <Icon
-          icon="heart"
+          icon="bookmark"
           size="xl"
           color="error"
           className="hover:scale-110"

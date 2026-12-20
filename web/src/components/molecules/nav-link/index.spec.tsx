@@ -43,7 +43,7 @@ describe('NavLink', () => {
   });
 
   it('renders an icon when `icon` prop is provided', () => {
-    render(<NavLink to="/home" label="Home" icon="user" />);
+    render(<NavLink to="/home" label="Home" icon="profile" />);
 
     const svg = document.querySelector('svg');
     expect(svg).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('NavLink', () => {
       <NavLink
         to="/home"
         label="Home"
-        icon="user"
+        icon="profile"
         iconProps={{ 'data-testid': 'nav-icon' } as any}
       />,
     );
