@@ -90,13 +90,10 @@
       "tabCount_one": "{{count}} application",
       "tabCount_other": "{{count}} applications",
       "tabEmpty": {
-        "accepted": "No accepted offer yet.",
         "answer": "No answer yet. Offers and refusals alike will land here.",
         "interview": "No interview planned. Move a card here from its menu once one is set.",
-        "rejected": "No rejection here.",
         "sent": "No application sent. Start a new analysis to add one."
-      },
-      "tabsLabel": "Statuses"
+      }
     },
     "card": {
       "actions": "Application actions",
@@ -617,7 +614,7 @@
       "offer": "Job offer"
     },
     "subtitle": "Add the job offer and your CV: TalkUp compares them and prepares your training.",
-    "title": "New application"
+    "title": "Add a job offer"
   },
   "diary": {
     "description": "This page demonstrates the versatile `InputMolecule` component, capable of rendering various input types with labels and helper text.",
