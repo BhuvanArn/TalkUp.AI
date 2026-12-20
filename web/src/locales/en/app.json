@@ -91,6 +91,7 @@
       "tabCount_other": "{{count}} applications",
       "tabEmpty": {
         "accepted": "No accepted offer yet.",
+        "answer": "No answer yet. Offers and refusals alike will land here.",
         "interview": "No interview planned. Move a card here from its menu once one is set.",
         "rejected": "No rejection here.",
         "sent": "No application sent. Start a new analysis to add one."
@@ -144,8 +145,18 @@
     },
     "jobAtCompany": "{{jobTitle}} at {{companyName}}",
     "loadError": "Couldn't load your applications. Please try again in a moment.",
-    "new": "New application",
-    "newShort": "New",
+    "new": "Add a job offer",
+    "nextStep": {
+      "followUpHint_one": "No news for {{count}} day: a short, polite follow-up can move things along.",
+      "followUpHint_other": "No news for {{count}} days: a short, polite follow-up can move things along.",
+      "followUpTitle": "Worth a follow-up",
+      "inDays_one": "in {{count}} day",
+      "inDays_other": "in {{count}} days",
+      "interviewTitle": "Next interview",
+      "open": "Open the application",
+      "today": "today",
+      "tomorrow": "tomorrow"
+    },
     "results": {
       "bringsBack_one": "brings back 1 application: {{name}}",
       "bringsBack_other": "brings back {{count}} applications",
@@ -201,6 +212,19 @@
       "status": "Status",
       "table": "Table",
       "view": "View"
+    },
+    "track": {
+      "accepted_one": "{{count}} accepted",
+      "accepted_other": "{{count}} accepted",
+      "label": "Application track",
+      "position": "Step {{step}} of {{total}}: {{label}}",
+      "rejected_one": "{{count}} rejected",
+      "rejected_other": "{{count}} rejected",
+      "steps": {
+        "answer": "Answer",
+        "interview": "Interview",
+        "sent": "Sent"
+      }
     },
     "upcomingInterviews_one": "{{count}} interview coming up",
     "upcomingInterviews_other": "{{count}} interviews coming up"

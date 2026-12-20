@@ -91,6 +91,7 @@
       "tabCount_other": "{{count}} candidatures",
       "tabEmpty": {
         "accepted": "Aucune offre acceptée pour l’instant.",
+        "answer": "Aucune réponse pour l’instant. Les offres comme les refus arriveront ici.",
         "interview": "Aucun entretien prévu. Passez une carte ici depuis son menu quand une date est fixée.",
         "rejected": "Aucun refus ici.",
         "sent": "Aucune candidature envoyée. Lancez une nouvelle analyse pour en ajouter une."
@@ -144,8 +145,18 @@
     },
     "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
-    "new": "Nouvelle candidature",
-    "newShort": "Nouvelle",
+    "new": "Ajouter une offre",
+    "nextStep": {
+      "followUpHint_one": "Pas de nouvelles depuis {{count}} jour : une relance courte et polie peut faire avancer le dossier.",
+      "followUpHint_other": "Pas de nouvelles depuis {{count}} jours : une relance courte et polie peut faire avancer le dossier.",
+      "followUpTitle": "À relancer",
+      "inDays_one": "dans {{count}} jour",
+      "inDays_other": "dans {{count}} jours",
+      "interviewTitle": "Prochain entretien",
+      "open": "Ouvrir la candidature",
+      "today": "aujourd’hui",
+      "tomorrow": "demain"
+    },
     "results": {
       "bringsBack_one": "ramène 1 candidature : {{name}}",
       "bringsBack_other": "ramène {{count}} candidatures",
@@ -201,6 +212,19 @@
       "status": "Statut",
       "table": "Tableau",
       "view": "Affichage"
+    },
+    "track": {
+      "accepted_one": "{{count}} acceptée",
+      "accepted_other": "{{count}} acceptées",
+      "label": "Parcours des candidatures",
+      "position": "Étape {{step}} sur {{total}} : {{label}}",
+      "rejected_one": "{{count}} refusée",
+      "rejected_other": "{{count}} refusées",
+      "steps": {
+        "answer": "Réponse",
+        "interview": "Entretien",
+        "sent": "Envoyée"
+      }
     },
     "upcomingInterviews_one": "{{count}} entretien à venir",
     "upcomingInterviews_other": "{{count}} entretiens à venir"

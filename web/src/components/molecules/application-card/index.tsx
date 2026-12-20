@@ -15,7 +15,7 @@ import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
-import type { SyntheticEvent } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** `app` translation keys of the status labels, in board order. */
@@ -110,6 +110,9 @@ interface ApplicationCardProps {
   onOpenTraining: (applicationId: string) => void;
   /** Search text, marked in the company and role. */
   highlight?: string;
+  /** Shown at the end of the training link's row: the mini track on a
+   * phone. */
+  aside?: ReactNode;
 }
 
 /**
@@ -127,6 +130,7 @@ export const ApplicationCard = ({
   onInterviewAtChange,
   onOpenTraining,
   highlight,
+  aside,
 }: ApplicationCardProps) => {
   const { t } = useTranslation(['app', 'common']);
   const { dateFnsLocale } = useLocale();
@@ -424,14 +428,15 @@ export const ApplicationCard = ({
         </span>
       </div>
 
-      <div className="border-border mt-2.5 border-t pt-2">
+      <div className="border-border mt-2.5 flex items-center justify-between gap-2 border-t pt-2">
         <button
           type="button"
           onClick={() => onOpenTraining(application.applicationId)}
-          className="text-body-s-strong text-accent hover:text-accent-hover cursor-pointer rounded-button focus-ring"
+          className="inline-flex min-h-6 items-center text-body-s-strong text-accent hover:text-accent-hover cursor-pointer rounded-button focus-ring"
         >
           {t('applications.card.resumeTraining')}
         </button>
+        {aside}
       </div>
     </div>
   );

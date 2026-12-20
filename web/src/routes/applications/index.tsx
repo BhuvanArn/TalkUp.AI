@@ -3,6 +3,7 @@ import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ApplicationsToolbar } from '@/components/molecules/applications-toolbar';
 import { ApplicationsKanban } from '@/components/organisms/applications-kanban';
 import { ApplicationsTable } from '@/components/organisms/applications-table';
+import { NextStepCard } from '@/components/organisms/next-step-card';
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import {
   DEFAULT_SORT,
@@ -23,6 +24,8 @@ import {
   useUpdateApplicationInterviewAt,
   useUpdateApplicationStatus,
 } from '@/services/applications/hooks';
+import { pickNextStep } from '@/services/applications/next-step';
+import useTabBarActionStore from '@/stores/useTabBarActionStore';
 import { applicationName } from '@/utils/applicationName';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { Link, createFileRoute } from '@tanstack/react-router';
@@ -84,6 +87,7 @@ export function ApplicationsPage() {
   const view = isPhone ? 'board' : (search.view ?? 'board');
   const ApplicationsIcon = iconMap.applications;
   const PlusIcon = iconMap.plus;
+  const setTabBarAction = useTabBarActionStore((s) => s.setAction);
 
   const pendingIds = new Set<string>();
   if (updateStatus.isPending && updateStatus.variables) {
@@ -127,6 +131,19 @@ export function ApplicationsPage() {
   const facets = activeFacets(effective);
   const isFiltered = facets.length > 0;
   const visible = filterApplications(all, effective);
+  // On a phone: what to do now, above the track (pistes m1-mobile-bis, B).
+  const nextStep =
+    isPhone && hasApplications && !isFiltered ? pickNextStep(all) : null;
+
+  // On a phone the add button leaves the title row for the tab bar, under the
+  // thumb. Like the title-row button, only once an application exists: the
+  // empty state carries its own call to action.
+  const addLabel = t('applications.new');
+  useEffect(() => {
+    if (!isPhone || !hasApplications) return;
+    setTabBarAction({ to: '/cv-analysis', label: addLabel });
+    return () => setTabBarAction(null);
+  }, [isPhone, hasApplications, addLabel, setTabBarAction]);
   // A search or filter that keeps rejected applications unfolds their column,
   // so a hit is never hidden, and drops its Hide button: hiding what the
   // filter asks for would do nothing.
@@ -224,8 +241,6 @@ export function ApplicationsPage() {
 
   return (
     <div className="flex min-h-full flex-col p-6">
-      {/* On a phone the button stays on the title's row, with a short
-          label (backlog M1): wrapped, it took a row of its own. */}
       <div className="mb-6 flex items-start justify-between gap-3 md:flex-wrap md:items-end">
         <div className="min-w-0">
           <h2 className="text-h4 text-text">{t('applications.title')}</h2>
@@ -267,20 +282,23 @@ export function ApplicationsPage() {
           )}
         </div>
         {/* The add button only shows once at least one application exists — the
-            empty state carries its own single call to action instead. */}
-        {hasApplications && (
+            empty state carries its own single call to action instead. On a
+            phone it lives in the tab bar (see above). */}
+        {hasApplications && !isPhone && (
           <Button asChild color="accent" className="shrink-0">
             <Link to="/cv-analysis">
               <PlusIcon size={18} aria-hidden="true" />
-              {/* The full label stays the link's name on a phone. */}
-              <span aria-hidden="true" className="md:hidden">
-                {t('applications.newShort')}
-              </span>
-              <span className="max-md:sr-only">{t('applications.new')}</span>
+              {addLabel}
             </Link>
           </Button>
         )}
       </div>
+
+      {nextStep && (
+        <div className="mb-4">
+          <NextStepCard step={nextStep} onOpen={openTraining} />
+        </div>
+      )}
 
       {isLoading && (
         <p className="text-body-m text-text-weaker">

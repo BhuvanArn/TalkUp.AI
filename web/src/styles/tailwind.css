@@ -575,6 +575,37 @@
   }
 }
 
+/* Phone applications list (pistes m1-mobile-bis, B): the next-step card and
+   the cards of a step rise into place, the chosen step of the track pops, the
+   tab bar's indicator grows from its centre and its action rises out of the
+   bar. All used only behind `motion-safe:`. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes track-pop {
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes indicator-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+}
+
+@keyframes bar-action-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.9);
+  }
+}
+
 /* Respect users who ask for less motion: hold the chevron still. */
 @media (prefers-reduced-motion: reduce) {
   .animate-\[scroll-nudge_1\.2s_ease-in-out_infinite\] {

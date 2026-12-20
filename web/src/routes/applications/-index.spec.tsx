@@ -6,6 +6,7 @@ import {
   useUpdateApplicationStatus,
 } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
+import useTabBarActionStore from '@/stores/useTabBarActionStore';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -75,6 +76,14 @@ describe('ApplicationsPage', () => {
   afterEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+  });
+
+  it('names the add button after what the user brings: a job offer', () => {
+    render(<ApplicationsPage />);
+    expect(
+      screen.getByRole('link', { name: 'Add a job offer' }),
+    ).toHaveAttribute('href', '/cv-analysis');
+    expect(useTabBarActionStore.getState().action).toBeNull();
   });
 
   it('ignores and clears filters left in the URL under three applications', () => {
@@ -153,5 +162,61 @@ describe('ApplicationsPage', () => {
     expect(localStorage.getItem('talkup.applications.rejectedCollapsed')).toBe(
       null,
     );
+  });
+});
+
+// Pistes m1-mobile-bis, B: on a phone the add button moves to the tab bar and
+// the list opens on what to do next.
+describe('ApplicationsPage on a phone', () => {
+  beforeEach(() => {
+    mockSearch = {};
+    (useApplications as any).mockReturnValue({ data: THREE });
+    (useUpdateApplicationStatus as any).mockReturnValue(mutation);
+    (useUpdateApplicationInterviewAt as any).mockReturnValue(mutation);
+    (useDeleteApplication as any).mockReturnValue(mutation);
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('48rem'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  });
+
+  afterEach(() => {
+    vi.mocked(window.matchMedia).mockRestore?.();
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it('lends "Add a job offer" to the tab bar while it is on screen', () => {
+    const { unmount } = render(<ApplicationsPage />);
+    expect(
+      screen.queryByRole('link', { name: 'Add a job offer' }),
+    ).not.toBeInTheDocument();
+    expect(useTabBarActionStore.getState().action).toEqual({
+      to: '/cv-analysis',
+      label: 'Add a job offer',
+    });
+    unmount();
+    expect(useTabBarActionStore.getState().action).toBeNull();
+  });
+
+  it('opens on the application to follow up when no interview is set', () => {
+    render(<ApplicationsPage />);
+    expect(
+      screen.getByRole('region', { name: 'Worth a follow-up' }),
+    ).toHaveTextContent('Qonto');
+  });
+
+  it('lends nothing and shows no next step without applications', () => {
+    (useApplications as any).mockReturnValue({ data: [] });
+    render(<ApplicationsPage />);
+    expect(useTabBarActionStore.getState().action).toBeNull();
+    expect(
+      screen.queryByRole('region', { name: 'Worth a follow-up' }),
+    ).not.toBeInTheDocument();
   });
 });

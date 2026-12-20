@@ -3,7 +3,16 @@ import {
   STATUS_DOT_CLASS,
   STATUS_LABEL_KEYS,
 } from '@/components/molecules/application-card';
+import {
+  ApplicationTrack,
+  MiniTrack,
+} from '@/components/molecules/application-track';
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import {
+  TRACK_STEPS,
+  type TrackStep,
+  stepOf,
+} from '@/services/applications/next-step';
 import type {
   Application,
   ApplicationStatus,
@@ -19,7 +28,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import type { ParseKeys } from 'i18next';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '../../atoms/button';
@@ -220,26 +229,62 @@ const KanbanColumn = ({
   );
 };
 
-/** What an empty status tab says on a phone: no card to drop there. */
-const TAB_EMPTY_KEYS = {
+/** What an empty step says on a phone: no card to drop there. */
+const STEP_EMPTY_KEYS = {
   sent: 'applications.board.tabEmpty.sent',
   interview: 'applications.board.tabEmpty.interview',
-  accepted: 'applications.board.tabEmpty.accepted',
-  rejected: 'applications.board.tabEmpty.rejected',
-} as const satisfies Record<ApplicationStatus, ParseKeys<'app'>>;
+  answer: 'applications.board.tabEmpty.answer',
+} as const satisfies Record<TrackStep, ParseKeys<'app'>>;
 
-/** The tab a phone opens on: interviews first, the next step to prepare. */
-const firstTab = (counts: Record<ApplicationStatus, number>) =>
+/** The step a phone opens on: interviews first, the next step to prepare. */
+const firstStep = (counts: Record<TrackStep, number>): TrackStep =>
   counts.interview > 0
     ? 'interview'
-    : (COLUMNS.find(({ status }) => counts[status] > 0)?.status ?? 'sent');
+    : (TRACK_STEPS.find((step) => counts[step] > 0) ?? 'sent');
+
+/** The answer step lists the offers, then the refusals, each under its name. */
+const ANSWER_STATUSES = ['accepted', 'rejected'] as const;
+
+/** Cards of a step rise in one after the other, the first few only. */
+/** The track's sticky band. White is the signed-in page surface on a
+ * phone, so the band matches the page it covers. */
+const STICKY_TRACK_CLASS =
+  'sticky top-0 z-10 -mx-6 border-b bg-white px-6 transition-colors duration-240 motion-reduce:transition-none'; // design-ok: bg-white is the signed-in page surface on a phone
+
+const STAGGER_MS = 60;
+const STAGGER_MAX = 5;
 
 /**
- * Phones (backlog M1): the four statuses become four tabs of equal width, the
- * count above the label, over the one list they choose. A card changes status
+ * Whether the element sits above the top of its scrolling `main`, so the
+ * track right under it is stuck. False where IntersectionObserver is missing.
+ */
+const useScrolledPast = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        setPast(
+          !entry.isIntersecting &&
+            entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0),
+        ),
+      { root: node.closest('main') },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, past] as const;
+};
+
+/**
+ * Phones (pistes m1-mobile-bis, B): the track of an application (sent,
+ * interview, answer) over the one list of the chosen step. The track sticks
+ * under the top bar, smaller, once the list scrolls. A card changes status
  * from its menu: there is no other column on screen to drop it in.
  */
-const StatusTabs = ({
+const PhoneTrack = ({
   applications,
   query,
   isFiltered,
@@ -259,109 +304,115 @@ const StatusTabs = ({
 }) => {
   const { t } = useTranslation('app');
   const baseId = useId();
-  const tabRefs = useRef<Partial<Record<ApplicationStatus, HTMLButtonElement>>>(
-    {},
-  );
+  const panelId = `${baseId}-panel`;
+  const [sentinelRef, stuck] = useScrolledPast();
   const counts = Object.fromEntries(
-    COLUMNS.map(({ status }) => [
-      status,
-      applications.filter((app) => app.status === status).length,
+    TRACK_STEPS.map((step) => [
+      step,
+      applications.filter((app) => stepOf(app.status) === step).length,
     ]),
-  ) as Record<ApplicationStatus, number>;
-  const [chosen, setChosen] = useState<ApplicationStatus>(() =>
-    firstTab(counts),
-  );
-  // A search that empties the open tab shows the first one it still fills,
+  ) as Record<TrackStep, number>;
+  const answers = {
+    accepted: applications.filter((app) => app.status === 'accepted').length,
+    rejected: applications.filter((app) => app.status === 'rejected').length,
+  };
+  const [chosen, setChosen] = useState<TrackStep>(() => firstStep(counts));
+  // A search that empties the open step shows the first one it still fills,
   // so the hits are never one tap away.
   const active =
     isFiltered && counts[chosen] === 0 && applications.length > 0
-      ? firstTab(counts)
+      ? firstStep(counts)
       : chosen;
-  const visible = applications.filter((app) => app.status === active);
+  const visible = applications.filter((app) => stepOf(app.status) === active);
+  const groups =
+    active === 'answer'
+      ? ANSWER_STATUSES.map((status) => ({
+          status,
+          apps: visible.filter((app) => app.status === status),
+        })).filter(({ apps }) => apps.length > 0)
+      : [{ status: null, apps: visible }];
 
-  // Arrows, Home and End move between tabs (WAI-ARIA tabs pattern).
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = COLUMNS.findIndex(({ status }) => status === active);
-    const next = {
-      ArrowRight: (index + 1) % COLUMNS.length,
-      ArrowLeft: (index - 1 + COLUMNS.length) % COLUMNS.length,
-      Home: 0,
-      End: COLUMNS.length - 1,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    const status = COLUMNS[next].status;
-    setChosen(status);
-    tabRefs.current[status]?.focus();
+  let order = 0;
+  const card = (app: Application) => {
+    const delay = Math.min(order++, STAGGER_MAX) * STAGGER_MS;
+    return (
+      <div
+        key={app.applicationId}
+        style={{ animationDelay: `${delay}ms` }}
+        className="motion-safe:animate-[rise-in_320ms_ease-out_both]"
+      >
+        <ApplicationCard
+          application={app}
+          isPending={cardHandlers.pendingIds.has(app.applicationId)}
+          onStatusChange={cardHandlers.onStatusChange}
+          onDelete={cardHandlers.onDelete}
+          onInterviewAtChange={cardHandlers.onInterviewAtChange}
+          onOpenTraining={cardHandlers.onOpenTraining}
+          highlight={query}
+          aside={<MiniTrack status={app.status} />}
+        />
+      </div>
+    );
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-3">
+    <div className="flex flex-1 flex-col">
+      <div ref={sentinelRef} aria-hidden="true" />
+      {/* Stuck, the track spans the page and a hairline parts it from the
+          cards sliding under it. */}
       <div
-        role="tablist"
-        aria-label={t('applications.board.tabsLabel')}
-        className="grid grid-cols-4 gap-2"
+        className={`${STICKY_TRACK_CLASS} ${
+          stuck ? 'border-border' : 'border-transparent'
+        }`}
       >
-        {COLUMNS.map(({ status }) => {
-          const selected = status === active;
-          return (
-            <button
-              key={status}
-              ref={(node) => {
-                if (node) tabRefs.current[status] = node;
-              }}
-              type="button"
-              role="tab"
-              id={`${baseId}-tab-${status}`}
-              aria-selected={selected}
-              aria-controls={`${baseId}-panel`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setChosen(status)}
-              onKeyDown={onKeyDown}
-              className={`focus-ring flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center rounded-button px-1 transition-colors ${
-                selected
-                  ? 'bg-accent text-on-accent'
-                  : 'bg-surface-raised text-text-weaker hover:text-text'
-              }`}
-            >
-              <span aria-hidden="true" className="text-button-l font-semibold">
-                {counts[status]}
-              </span>
-              <span className="text-button-s w-full truncate text-center">
-                {t(STATUS_LABEL_KEYS[status])}
-              </span>
-              <span className="sr-only">
-                {t('applications.board.tabCount', { count: counts[status] })}
-              </span>
-            </button>
-          );
-        })}
+        <ApplicationTrack
+          counts={counts}
+          answers={answers}
+          active={active}
+          onChange={setChosen}
+          baseId={baseId}
+          panelId={panelId}
+          compact={stuck}
+        />
       </div>
 
       <div
+        // A new step mounts a new list, so its cards rise in again.
+        key={active}
         role="tabpanel"
-        id={`${baseId}-panel`}
+        id={panelId}
         aria-labelledby={`${baseId}-tab-${active}`}
-        className="flex flex-col gap-2.5"
+        className="mt-3 flex flex-col gap-2.5"
       >
-        {visible.map((app) => (
-          <ApplicationCard
-            key={app.applicationId}
-            application={app}
-            isPending={cardHandlers.pendingIds.has(app.applicationId)}
-            onStatusChange={cardHandlers.onStatusChange}
-            onDelete={cardHandlers.onDelete}
-            onInterviewAtChange={cardHandlers.onInterviewAtChange}
-            onOpenTraining={cardHandlers.onOpenTraining}
-            highlight={query}
-          />
-        ))}
+        {groups.map(({ status, apps }) =>
+          status ? (
+            <section
+              key={status}
+              aria-label={t(STATUS_LABEL_KEYS[status])}
+              className="flex flex-col gap-2.5"
+            >
+              <h3 className="text-button-s text-text-weak flex items-center gap-2 font-semibold">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${STATUS_DOT_CLASS[status]}`}
+                />
+                {t(STATUS_LABEL_KEYS[status])}
+                <span className="text-text-weaker font-normal tabular-nums">
+                  {apps.length}
+                </span>
+              </h3>
+              {apps.map(card)}
+            </section>
+          ) : (
+            apps.map(card)
+          ),
+        )}
         {visible.length === 0 && (
           <p className="border-border-strong text-body-s text-text-weak rounded-lg border-2 border-dashed p-3.5 text-center">
             {t(
               isFiltered
                 ? 'applications.board.noneHere'
-                : TAB_EMPTY_KEYS[active],
+                : STEP_EMPTY_KEYS[active],
             )}
           </p>
         )}
@@ -427,7 +478,7 @@ export const ApplicationsKanban = ({
   if (isPhone) {
     return (
       <DndContext sensors={sensors}>
-        <StatusTabs
+        <PhoneTrack
           applications={applications}
           query={query}
           isFiltered={isFiltered}

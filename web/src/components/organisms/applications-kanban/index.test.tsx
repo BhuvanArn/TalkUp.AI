@@ -170,7 +170,7 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
       />,
     );
 
-  it('shows the statuses as tabs over one list, interviews first', () => {
+  it('shows the track of three steps over one list, interviews first', () => {
     phone();
     renderPhone([
       make('a1', 'sent'),
@@ -178,8 +178,11 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
       make('a3', 'interview'),
     ]);
     expect(screen.queryByTestId('kanban-column-sent')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('tablist', { name: 'Application track' }),
+    ).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(4);
+    expect(tabs).toHaveLength(3);
     const interview = screen.getByRole('tab', { name: /Interview/ });
     expect(interview).toHaveAttribute('aria-selected', 'true');
     expect(interview).toHaveAccessibleName('Interview 2 applications');
@@ -188,7 +191,15 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
     expect(panel).not.toHaveTextContent('Co a1');
   });
 
-  it('switches tabs on click and with the arrow keys', () => {
+  it('marks where each card is on the track', () => {
+    phone();
+    renderPhone([make('a1', 'interview')]);
+    expect(
+      screen.getByRole('img', { name: 'Step 2 of 3: Interview' }),
+    ).toBeInTheDocument();
+  });
+
+  it('switches steps on click and with the arrow keys', () => {
     phone();
     renderPhone([make('a1', 'sent'), make('a2', 'interview')]);
     fireEvent.click(screen.getByRole('tab', { name: /Sent/ }));
@@ -196,18 +207,35 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
 
     const sent = screen.getByRole('tab', { name: /Sent/ });
     fireEvent.keyDown(sent, { key: 'ArrowLeft' });
-    const rejected = screen.getByRole('tab', { name: /Rejected/ });
-    expect(rejected).toHaveAttribute('aria-selected', 'true');
-    expect(rejected).toHaveFocus();
-    expect(screen.getByRole('tabpanel')).toHaveTextContent(
-      'No rejection here.',
-    );
+    const answer = screen.getByRole('tab', { name: /Answer/ });
+    expect(answer).toHaveAttribute('aria-selected', 'true');
+    expect(answer).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('No answer yet.');
   });
 
-  it('opens a search on the first tab it fills', () => {
+  it('lists the offers, then the refusals, under the answer step', () => {
+    phone();
+    renderPhone([
+      make('r1', 'rejected'),
+      make('w1', 'accepted'),
+      make('r2', 'rejected'),
+    ]);
+    const answer = screen.getByRole('tab', { name: /Answer/ });
+    expect(answer).toHaveAttribute('aria-selected', 'true');
+    expect(answer).toHaveTextContent('1 accepted2 rejected');
+    const groups = screen.getAllByRole('region');
+    expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+      'Accepted',
+      'Rejected',
+    ]);
+    expect(groups[1]).toHaveTextContent('Co r1');
+    expect(groups[1]).toHaveTextContent('Co r2');
+  });
+
+  it('opens a search on the first step it fills', () => {
     phone();
     renderPhone([make('a1', 'accepted')], true);
-    expect(screen.getByRole('tab', { name: /Accepted/ })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: /Answer/ })).toHaveAttribute(
       'aria-selected',
       'true',
     );
