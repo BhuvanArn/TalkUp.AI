@@ -240,7 +240,6 @@ export const iconMap = {
 
   // Notes icons
   share: PiShare,
-  favorite: PiBookmarkSimple,
   bookmark: PiBookmarkSimple,
   clock: PiClock,
   delete: PiTrash,
