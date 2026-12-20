@@ -316,13 +316,18 @@ const PhoneTrack = ({
     accepted: applications.filter((app) => app.status === 'accepted').length,
     rejected: applications.filter((app) => app.status === 'rejected').length,
   };
-  const [chosen, setChosen] = useState<TrackStep>(() => firstStep(counts));
-  // A search that empties the open step shows the first one it still fills,
-  // so the hits are never one tap away.
-  const active =
-    isFiltered && counts[chosen] === 0 && applications.length > 0
-      ? firstStep(counts)
-      : chosen;
+  const [active, setActive] = useState<TrackStep>(() => firstStep(counts));
+  // Each new search or filter opens on a step it fills, so the hits are never
+  // one tap away. Between two changes every step stays selectable, empty ones
+  // included ("none here"): the selection always follows the arrows and taps.
+  const hitsKey = isFiltered
+    ? applications.map((app) => app.applicationId).join()
+    : null;
+  const [seenHitsKey, setSeenHitsKey] = useState(hitsKey);
+  if (hitsKey !== seenHitsKey) {
+    setSeenHitsKey(hitsKey);
+    if (hitsKey !== null) setActive(firstStep(counts));
+  }
   const visible = applications.filter((app) => stepOf(app.status) === active);
   const groups =
     active === 'answer'
@@ -350,6 +355,7 @@ const PhoneTrack = ({
           onOpenTraining={cardHandlers.onOpenTraining}
           highlight={query}
           aside={<MiniTrack status={app.status} />}
+          canDrag={false}
         />
       </div>
     );
@@ -369,7 +375,7 @@ const PhoneTrack = ({
           counts={counts}
           answers={answers}
           active={active}
-          onChange={setChosen}
+          onChange={setActive}
           baseId={baseId}
           panelId={panelId}
           compact={stuck}
@@ -456,8 +462,12 @@ export const ApplicationsKanban = ({
   const keyboardSensor = useSensor(KeyboardSensor);
   // On a phone the statuses are a track over one list: no column to drop a
   // card in, so nothing picks it up (no press, no drag, no Space).
+  // Always three arguments: useSensors memoises on them, and their count must
+  // not change when the window crosses 768 px.
   const sensors = useSensors(
-    ...(isPhone ? [] : [mouseSensor, touchSensor, keyboardSensor]),
+    isPhone ? null : mouseSensor,
+    isPhone ? null : touchSensor,
+    isPhone ? null : keyboardSensor,
   );
 
   const isRejectedFolded =

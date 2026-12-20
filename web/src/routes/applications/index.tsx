@@ -318,6 +318,7 @@ export function ApplicationsPage() {
               the page so the empty state doesn't leave a blank lower half. */}
           <div
             aria-hidden="true"
+            inert
             className="pointer-events-none flex-1 opacity-70 select-none [&>div]:h-full [&_[data-testid^=kanban-column]]:h-full"
           >
             <ApplicationsKanban

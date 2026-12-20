@@ -113,6 +113,9 @@ interface ApplicationCardProps {
   /** Shown at the end of the training link's row: the mini track on a
    * phone. */
   aside?: ReactNode;
+  /** False where there is no column to drop it in (the phone list): no drag
+   * handle, no "draggable" announcement, no extra tab stop. Default true. */
+  canDrag?: boolean;
 }
 
 /**
@@ -131,6 +134,7 @@ export const ApplicationCard = ({
   onOpenTraining,
   highlight,
   aside,
+  canDrag = true,
 }: ApplicationCardProps) => {
   const { t } = useTranslation(['app', 'common']);
   const { dateFnsLocale } = useLocale();
@@ -148,7 +152,7 @@ export const ApplicationCard = ({
     isDragging,
   } = useDraggable({
     id: application.applicationId,
-    disabled: isPending,
+    disabled: isPending || !canDrag,
   });
 
   const style = transform
@@ -202,16 +206,18 @@ export const ApplicationCard = ({
       style={style}
       // The delete modal renders inside the card (no portal): while it is
       // open, the card neither drags nor shows its grab cursor and hover.
-      {...(isDeleteModalOpen ? {} : pressFromCardBody(listeners))}
+      {...(isDeleteModalOpen || !canDrag ? {} : pressFromCardBody(listeners))}
       data-testid="application-card"
       className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text [&_:is(input,textarea,[contenteditable])]:select-text ${
         isPending
           ? 'opacity-60'
           : isDeleteModalOpen
             ? ''
-            : isDragging
-              ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
-              : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
+            : !canDrag
+              ? 'group hover:border-border-strong'
+              : isDragging
+                ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
+                : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -220,18 +226,20 @@ export const ApplicationCard = ({
             cursor follows the card's, over the base role="button" pointer. */}
         <div
           ref={setActivatorNodeRef}
-          {...attributes}
+          {...(canDrag ? attributes : {})}
           className="bg-surface-raised border-border flex min-w-6 flex-1 cursor-[inherit] items-center gap-2.5 rounded-lg border p-2 focus-ring"
         >
           <ApplicationIdentity
             application={application}
             highlight={highlight}
           />
-          <DragIcon
-            size={15}
-            aria-hidden="true"
-            className="text-text-weakest shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-          />
+          {canDrag && (
+            <DragIcon
+              size={15}
+              aria-hidden="true"
+              className="text-text-weakest shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+            />
+          )}
         </div>
 
         <div className="relative" ref={menuContainerRef}>

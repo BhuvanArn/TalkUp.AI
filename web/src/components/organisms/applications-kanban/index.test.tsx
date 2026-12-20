@@ -140,10 +140,6 @@ describe('ApplicationsKanban', () => {
   });
 });
 
-// #284: the whole card drags, past a threshold, while its own controls and the
-// keyboard keep working. jsdom has no layout, so these check that a drag starts
-// (dnd-kit sets aria-pressed on the card header), not where it lands; the e2e
-// suite drops a card in another column.
 describe('ApplicationsKanban on a phone (backlog M1)', () => {
   const phone = () =>
     vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -240,8 +236,60 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
       'true',
     );
   });
+
+  // Focus and selection move together, empty steps included.
+  it('lets a search select an empty step, and reopens on a filled one when it changes', () => {
+    phone();
+    const { rerender } = renderPhone([make('a1', 'sent')], true);
+    fireEvent.keyDown(screen.getByRole('tab', { name: /Sent/ }), {
+      key: 'ArrowRight',
+    });
+    const interview = screen.getByRole('tab', { name: /Interview/ });
+    expect(interview).toHaveAttribute('aria-selected', 'true');
+    expect(interview).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('None here');
+
+    rerender(
+      <ApplicationsKanban
+        applications={[make('a2', 'accepted')]}
+        isFiltered
+        pendingIds={new Set()}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    expect(screen.getByRole('tab', { name: /Answer/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('offers no drag on a phone, where there is no column to drop in', () => {
+    // Wide, the card header announces its drag...
+    const wide = renderPhone([make('a1', 'sent')]);
+    expect(
+      wide.container.querySelector('[aria-roledescription="draggable"]'),
+    ).not.toBeNull();
+    wide.unmount();
+
+    // ...not on a phone.
+    phone();
+    const { container } = renderPhone([make('a1', 'sent')]);
+    expect(
+      container.querySelector('[aria-roledescription="draggable"]'),
+    ).toBeNull();
+    expect(screen.getByTestId('application-card')).not.toHaveClass(
+      'cursor-grab',
+    );
+  });
 });
 
+// #284: the whole card drags, past a threshold, while its own controls and the
+// keyboard keep working. jsdom has no layout, so these check that a drag starts
+// (dnd-kit sets aria-pressed on the card header), not where it lands; the e2e
+// suite drops a card in another column.
 describe('ApplicationsKanban card drag', () => {
   // After a drag, dnd-kit swallows clicks on the document for 50ms (so the
   // release never clicks what lies under the card); let it lapse between tests.
