@@ -207,8 +207,9 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
             patch(id, (c) =>
               withTaliAction(c, { ...action, messageId: answerId }),
             );
-            if (action.status === 'done')
+            if (action.status === 'done') {
               refreshTaliTarget(queryClient, action);
+            }
             break;
           }
           case 'context.skipped':

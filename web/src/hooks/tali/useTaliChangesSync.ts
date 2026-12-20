@@ -54,8 +54,9 @@ export const useTaliChangesSync = ({
     on: false,
   });
   useEffect(() => {
-    if (reached.current.pin !== pinned)
+    if (reached.current.pin !== pinned) {
       reached.current = { pin: pinned, on: false };
+    }
     if (!pinned) return;
     if (isOpen && conversationId !== pinned.conversationId) unpin();
     else if (pathname === pinned.path) reached.current.on = true;

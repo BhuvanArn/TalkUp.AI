@@ -67,12 +67,13 @@ export const taliActionTitle = (t: AppT, action: TaliAction): string => {
       if (
         action.type === 'application.set_interview_day' &&
         !action.labelParams.day
-      )
+      ) {
         return t(
           action.status === 'done'
             ? 'chat.actions.types.applicationSetInterviewDay.doneClear'
             : 'chat.actions.types.applicationSetInterviewDay.pendingClear',
         );
+      }
       return t(`chat.actions.types.${group}.${action.status}`);
     default:
       return t(`chat.actions.types.${group}.${action.status}`);

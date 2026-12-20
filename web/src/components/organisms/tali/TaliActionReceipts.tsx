@@ -107,8 +107,9 @@ export const TaliActionReceipts = ({
     if (!refocus) return;
     const current = actions.find((a) => a.actionId === refocus.actionId);
     if (current === refocus) return;
-    if (current)
+    if (current) {
       rows.current.get(current.actionId)?.focus({ preventScroll: true });
+    }
     setRefocus(null);
   }, [refocus, actions]);
   const act = async (
@@ -138,8 +139,9 @@ export const TaliActionReceipts = ({
         last.status === 'undone' && last.labelParams.fromStart
           ? last.labelParams.fromStart
           : last.labelParams.start;
-      if (start)
+      if (start) {
         useCalendarStore.getState().setCurrentDate(new Date(String(start)));
+      }
     }
     if (!beside && conversationId) {
       useTaliChangesStore.getState().pin({
