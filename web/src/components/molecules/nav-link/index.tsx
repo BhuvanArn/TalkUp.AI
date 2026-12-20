@@ -60,7 +60,8 @@ const NavLink = ({
             icon={icon}
             size="md"
             filled={isActive}
-            className={`${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-accent' : ''}`}
+            color={isActive ? 'accent' : undefined}
+            className={isCollapsed ? '' : 'mr-3'}
             {...iconProps}
           />
         )}
