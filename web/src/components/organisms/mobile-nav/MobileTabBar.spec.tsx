@@ -1,3 +1,4 @@
+import useTabBarActionStore from '@/stores/useTabBarActionStore';
 import useTaliStore from '@/stores/useTaliStore';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -31,14 +32,13 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 const names = () =>
-  screen
-    .getAllByRole('listitem')
-    .map((item) => item.textContent?.trim() ?? '');
+  screen.getAllByRole('listitem').map((item) => item.textContent?.trim() ?? '');
 
 // Backlog M1: the sections under the thumb, then Tali.
 describe('MobileTabBar', () => {
   afterEach(() => {
     act(() => useTaliStore.setState({ isOpen: false }));
+    act(() => useTabBarActionStore.setState({ action: null }));
     state.pathname = '/applications';
     state.contextType = 'root';
     state.isAuthenticated = true;
@@ -57,10 +57,27 @@ describe('MobileTabBar', () => {
     render(<MobileTabBar withTali />);
     const applications = screen.getByRole('link', { name: 'Applications' });
     expect(applications).toHaveAttribute('aria-current', 'page');
-    expect(applications).toHaveClass('text-accent');
+    expect(applications).toHaveClass('text-active');
     expect(screen.getByRole('link', { name: 'Agenda' })).not.toHaveAttribute(
       'aria-current',
     );
+  });
+
+  it('shows the action a page lends it, astride the bar', () => {
+    render(<MobileTabBar withTali />);
+    expect(
+      screen.queryByRole('link', { name: 'Add a job offer' }),
+    ).not.toBeInTheDocument();
+    act(() =>
+      useTabBarActionStore
+        .getState()
+        .setAction({ to: '/cv-analysis', label: 'Add a job offer' }),
+    );
+    expect(
+      screen.getByRole('link', { name: 'Add a job offer' }),
+    ).toHaveAttribute('href', '/cv-analysis');
+    // Not a tab: the four sections stay the list.
+    expect(names()).toEqual(['Applications', 'Agenda', 'Notes', 'Tali']);
   });
 
   it('opens and closes Tali', () => {
