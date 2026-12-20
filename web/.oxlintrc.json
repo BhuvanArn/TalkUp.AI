@@ -36,6 +36,13 @@
     "curly": ["error", "multi-line", "consistent"],
     // In pedantic, but it catches real bugs.
     "react/rules-of-hooks": "error",
+    // @ts-expect-error fails tsc once it hides nothing; @ts-ignore stays
+    // silent forever. Say why when you use it.
+    "typescript/ban-ts-comment": [
+      "error",
+      { "ts-expect-error": "allow-with-description" }
+    ],
+    "typescript/prefer-ts-expect-error": "error",
 
     // Automatic JSX runtime: React does not need to be in scope.
     "react/react-in-jsx-scope": "off",

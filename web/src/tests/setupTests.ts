@@ -25,7 +25,6 @@ if (typeof HTMLMediaElement !== 'undefined') {
   const proto: any = HTMLMediaElement.prototype as any;
   if (!proto.play || !proto.play.__isStub) {
     if (proto.play && !proto.play.__isStub) proto._originalPlay = proto.play;
-    // @ts-ignore
     proto.play = function () {
       return Promise.resolve();
     };
