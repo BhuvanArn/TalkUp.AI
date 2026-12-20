@@ -343,7 +343,7 @@ export const ChatWidget = () => {
       // Closed, it is also invisible once it has slid away. Only closing
       // transitions visibility, so it stays visible while it slides out;
       // opening shows it at once, so the field can take focus straight away.
-      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip outline-none bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
+      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip outline-none bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none md:w-108 md:border-l md:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
         isOpen
           ? 'visible translate-x-0 transition-[translate]'
           : 'invisible translate-x-full transition-[translate,visibility]'
@@ -351,7 +351,7 @@ export const ChatWidget = () => {
     >
       {/* Fixed width: while the column opens or closes, the content slides
           with its left edge instead of reflowing at every frame. */}
-      <div className="h-full w-full sm:w-108">
+      <div className="h-full w-full md:w-108">
         <ChatWindow
           isOpen={isOpen}
           messages={conversationId ? (conversation.data?.messages ?? []) : []}
