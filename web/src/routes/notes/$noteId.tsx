@@ -5,6 +5,10 @@ import { Icon } from '@/components/atoms/icon';
 import { ColorPicker } from '@/components/molecules/color-picker';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { SaveStatus } from '@/components/molecules/save-status';
+import {
+  TaliChangedTag,
+  useTaliChangedMark,
+} from '@/components/molecules/tali-changed-tag';
 import { EditorToolbar } from '@/components/organisms/editor-toolbar';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useNoteActions } from '@/hooks/notes/useNoteActions';
@@ -16,7 +20,7 @@ import { useRichTextEditor } from '@/hooks/utils/useRichTextEditor';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { createFileRoute } from '@tanstack/react-router';
 import { EditorContent } from '@tiptap/react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/notes/$noteId')({
@@ -24,16 +28,18 @@ export const Route = createFileRoute('/notes/$noteId')({
   loader: async ({ params }) => {
     return { noteId: params.noteId };
   },
-  component: RouteComponent,
+  component: NotePage,
 });
 
-function RouteComponent() {
+export function NotePage() {
   const { noteId } = Route.useParams();
   const editorData = useRichTextEditor();
 
   const { note, setNote, isLoading } = useNoteData(noteId, !!editorData.editor);
   const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
+  // Changed by Tali, while its conversation is open: the text it wrote in.
+  const tali = useTaliChangedMark('note', noteId, 'inset');
 
   const { toggleFavorite } = useNoteFavorite();
   const { navigateToNotesList } = useNoteNavigation();
@@ -54,6 +60,25 @@ function RouteComponent() {
     handleColorChange,
     handleDelete,
   } = useNoteActions(noteId, note, setNote);
+
+  // The field opens focused, from the title or the pencil, so typing edits it
+  // and leaving it saves (#277). When it closes on Enter, ✓ or Escape, the
+  // focus would fall to the page: it goes back to the title instead. Leaving
+  // the field for another control keeps the focus there.
+  const titleInputRef = useRef<HTMLInputElement>(null);
+  const titleButtonRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (isEditing) {
+      titleInputRef.current?.focus();
+    } else if (
+      wasEditing.current &&
+      (!document.activeElement || document.activeElement === document.body)
+    ) {
+      titleButtonRef.current?.focus();
+    }
+    wasEditing.current = isEditing;
+  }, [isEditing]);
 
   const { saveStatus, hasUnsavedChanges, saveNow } = useNoteAutoSave(
     noteId,
@@ -147,7 +172,9 @@ function RouteComponent() {
             {isEditing ? (
               <div className="flex items-center gap-2">
                 <input
+                  ref={titleInputRef}
                   type="text"
+                  aria-label={t('notes.editor.titleLabel')}
                   value={editedTitle}
                   // The server's limit (UpdateNoteDto).
                   maxLength={255}
@@ -177,7 +204,17 @@ function RouteComponent() {
             ) : (
               <>
                 <h1 className="text-h1 text-text-idle border-b-2 border-white">
-                  {note.title}
+                  {/* The title opens its field, like the pencil. Its name stays
+                      the visible title; the title attribute describes it. */}
+                  <button
+                    ref={titleButtonRef}
+                    type="button"
+                    onClick={handleTitleEdit}
+                    title={t('notes.editor.editTitle')}
+                    className="cursor-text rounded-button text-left hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                  >
+                    {note.title}
+                  </button>
                 </h1>
                 <Button
                   variant="text"
@@ -239,12 +276,17 @@ function RouteComponent() {
             date: new Date(note.updated_at).toLocaleString(intlLocale),
           })}
         </p>
+        {tali.change && (
+          <TaliChangedTag kind="note" change={tali.change} className="mt-2" />
+        )}
       </div>
       <div className="grid grid-rows-[40px_1fr] bg-note-card rounded-t-[20px] px-6 pt-4 pb-0 gap-3 w-full min-w-0 h-full overflow-hidden">
         <div className="bg-white rounded-[10px] w-full min-w-0">
           <EditorToolbar {...editorData} />
         </div>
-        <div className="bg-white rounded-t-[10px] w-full min-w-0 overflow-y-auto p-6">
+        <div
+          className={`bg-white rounded-t-[10px] w-full min-w-0 overflow-y-auto p-6 ${tali.className}`}
+        >
           <EditorContent editor={editorData.editor} />
         </div>
       </div>

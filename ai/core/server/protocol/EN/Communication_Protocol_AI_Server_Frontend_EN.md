@@ -95,6 +95,74 @@ See the French protocol document for the full JSON schema (`company`, `jobOffer`
 
 ---
 
+## 4.6 Candidate transcription before the reply — `transcription`
+
+During a simulation, one audio `stream_chunk` gets these messages, always in this order:
+
+1. `transcription`: the candidate's text, as soon as Whisper recognised it as speech. The recruiter is still preparing the reply: the Frontend shows the text and can signal that the recruiter is thinking.
+2. `sts_chunk`, once per sentence of the reply (see 4.7).
+3. `sts_result` (or `error`): the end of the recruiter's reply. Its `transcription` field repeats the same text: the Frontend does not add it a second time.
+
+`transcription` is **not** sent when Whisper heard only noise (the reply is then "could you repeat?") nor once the interview has ended. An empty `sts_result` may follow a `transcription` when the interview ends during the reply. The STS microservice saves the turn on the backend once the reply ends; the AI Server saves nothing.
+
+The STS microservice sends `{"type": "transcription", "request_id": 7, "text": "..."}` to the AI Server, which relays it as below, `data` holding that JSON serialised (as for `sts_result`):
+
+```json
+{
+  "key": "exemple_key",
+  "type": "transcription",
+  "stream_id": "019bf2a0-....",
+  "format": "text",
+  "timestamp": 1739592340,
+  "data": "{\"type\":\"transcription\",\"request_id\":7,\"text\":\"I have been working as a developer for three years.\"}"
+}
+```
+
+---
+
+## 4.7 The recruiter's reply sentence by sentence — `sts_chunk`
+
+The recruiter starts speaking at her first sentence: the STS microservice streams the LLM's text, cuts it into sentences and synthesises them one by one while the next one is being written. Each sentence leaves as an `sts_chunk` as soon as its audio is ready:
+
+```json
+{"type": "sts_chunk", "request_id": 7, "index": 0, "text": "Thank you for this introduction.", "audio_chunks": ["<base64 WAV>", "..."]}
+```
+
+- `index` counts the sentences of the reply from 0. The `sts_chunk` of a turn arrive in order, before its `sts_result`.
+- `audio_chunks` are self-contained WAV files, like those of `sts_result`. The Frontend plays the sentences one after the other and shows `text` as it is spoken.
+- The `sts_result` that follows ends the turn. Its `response` is the whole reply (the sentences joined by a space), and its `audio_chunks` is empty when the reply came as `sts_chunk`. It keeps `phase` and `simulation_complete`: the Frontend ends the call once the last sentence has been heard.
+- The greeting (`session_start`) is sent the same way, without `transcription`.
+- When the LLM fails, or the recruiter-role check stops the reply, between two sentences, the turn ends with a normal `sts_result` whose `response` is what was said. When the speech synthesis fails, it ends with an `error` after the `sts_chunk` already sent: what was said stays said, but the backend does not save it. An interview ended during the reply gets an empty `sts_result`.
+
+The AI Server relays an `sts_chunk` like a `transcription`, with `format: "audio"`. The STS microservice saves the turn on the backend once the reply ends; the AI Server saves nothing.
+
+## 4.8 A candidate who goes on after a pause — `turn_id` and `turn_cancel`
+
+The candidate's turn ends after a silence (1.1 s). A longer pause, to breathe or think, sends the start of the answer alone. If the candidate speaks again before the reply is heard, the Frontend takes that turn back and the STS answers both parts as one turn.
+
+- Each audio `stream_chunk` carries a `turn_id` (a random id the Frontend gives each answer). The AI Server passes it to the STS, which repeats it in every message of that turn: `transcription`, `sts_chunk`, `sts_result`, and the `error` that ends it.
+- While no `sts_chunk` of a turn has arrived, the candidate speaking again (200 ms of voice) makes the Frontend send:
+
+```json
+{
+  "key": "exemple_key",
+  "type": "turn_cancel",
+  "stream_id": "abc123",
+  "interview_id": "abc123",
+  "turn_id": "6f1c…",
+  "format": "text",
+  "timestamp": 1739592334,
+  "data": "{}"
+}
+```
+
+- `turn_cancel` gets no reply. The AI Server sends it to the STS within about 250 ms, even during the reply in progress. Ids over 128 characters are ignored. The STS accepts it only while no sentence of that reply has left: a reply is heard whole or not at all.
+- A cancelled turn ends with an empty `sts_result` carrying `"cancelled": true` and its `turn_id`. Its `transcription` may have been sent before; nothing is saved on the backend and the turn is not analysed.
+- The next turn begins with the cancelled text: its `transcription` carries the whole answer and `"merged": true`, and the Frontend replaces the candidate's last text with it. When that next turn is only noise or too short to hear, the STS answers the kept text alone.
+- When a reply starts anyway (the cancel came too late) while a later answer has already been sent, the Frontend cancels that later answer too: the recruiter never answers twice, and its text opens the candidate's next answer.
+
+---
+
 ## 5. Advanced Level — AI Server ↔ Microservices
 The protocol is designed to evolve into a modular architecture where the AI Server delegates tasks to Python microservices.
 

@@ -1,9 +1,22 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 
+import { TaliActionStatus } from "@entities/taliAction.entity";
 import type { TaliToolPart } from "@entities/taliMessage.entity";
 
 import { ApplicationsService } from "../../applications/applications.service";
+import {
+  TaliActionContext,
+  TaliActionsService,
+  TaliNoteTooLongError,
+} from "../actions/tali-actions.service";
+import { describeTaliAction } from "../actions/tali-action-text";
 import { TaliAttachmentsService } from "../attachments/tali-attachments.service";
+import { ActionDto } from "../dto/action.dto";
 import {
   TaliContextBlock,
   TaliContextService,
@@ -16,7 +29,10 @@ import {
   taliToolError,
   wrapTaliData,
 } from "../tali-prompt";
-import { TALI_ATTACHMENT_TOOL_MAX_CHARS } from "../tali.config";
+import {
+  TALI_ATTACHMENT_TOOL_MAX_CHARS,
+  TALI_MAX_ACTIONS_PER_MESSAGE,
+} from "../tali.config";
 import { TALI_DEFAULT_TIME_ZONE } from "../tali-time";
 import {
   isTaliToolName,
@@ -27,9 +43,38 @@ import {
   TaliToolName,
   validateToolArgs,
 } from "./tali-tools";
+import {
+  isTaliWriteToolName,
+  TaliWriteToolName,
+  validateWriteArgs,
+} from "./tali-write-tools";
 
 /** A note title shown in a label stays short. */
 const LABEL_TITLE_MAX_CHARS = 80;
+
+/**
+ * What a reply may write: the reply the actions belong to, and how many it
+ * made so far (`TALI_MAX_ACTIONS_PER_MESSAGE`). Absent: writes are refused.
+ */
+export interface TaliWriteRun {
+  messageId: string;
+  count: number;
+  /**
+   * Whether the reply read text written by others: an offer or a file, given
+   * as context or read by a tool. Its writes then all wait for Confirm.
+   */
+  external?: boolean;
+}
+
+/**
+ * The reads that bring text written by others: an offer, a file, a
+ * simulation's debrief (the interviewer's lines come from the offer).
+ */
+const EXTERNAL_READS = new Set<TaliToolName>([
+  TaliToolName.GET_APPLICATION,
+  TaliToolName.READ_ATTACHMENT,
+  TaliToolName.GET_SIMULATION_DEBRIEF,
+]);
 
 /** What a tool call gave. */
 export interface TaliToolOutcome {
@@ -42,6 +87,8 @@ export interface TaliToolOutcome {
   ok: boolean;
   /** What goes back to the model: a <data> block, or `{"error":…}`. */
   output: string;
+  /** A write: the receipt, done, pending or failed. */
+  action?: ActionDto;
 }
 
 /**
@@ -63,6 +110,7 @@ export class TaliToolsService {
     private readonly context: TaliContextService,
     private readonly applications: ApplicationsService,
     private readonly attachments: TaliAttachmentsService,
+    private readonly actions: TaliActionsService,
   ) {}
 
   /**
@@ -74,6 +122,36 @@ export class TaliToolsService {
     userId: string,
     call: TaliLlmToolCall,
     timeZone: string = TALI_DEFAULT_TIME_ZONE,
+    conversationId?: string,
+    writes?: TaliWriteRun,
+  ): Promise<TaliToolOutcome> {
+    const name = call.function.name;
+    if (writes && conversationId && isTaliWriteToolName(name)) {
+      return this.write(
+        name,
+        call,
+        {
+          userId,
+          conversationId,
+          messageId: writes.messageId,
+          timeZone,
+          confirm: Boolean(writes.external),
+        },
+        writes,
+      );
+    }
+    const outcome = await this.read(userId, call, timeZone, conversationId);
+    if (writes && outcome.ok && EXTERNAL_READS.has(name as TaliToolName)) {
+      writes.external = true;
+    }
+    return outcome;
+  }
+
+  /** A read tool. */
+  private async read(
+    userId: string,
+    call: TaliLlmToolCall,
+    timeZone: string,
     conversationId?: string,
   ): Promise<TaliToolOutcome> {
     const name = call.function.name;
@@ -125,6 +203,74 @@ export class TaliToolsService {
         part,
         ok: false,
         output: taliToolError(notFound ? "not_found" : "unavailable"),
+      };
+    }
+  }
+
+  /**
+   * A write: validated like a read, then handed to `TaliActionsService`,
+   * which does it or keeps it for the user's Confirm. Nothing is shown or
+   * stored as a `tool` message: the action is its own receipt. The model is
+   * told whether it is done or waits, so it never says a pending change is
+   * made.
+   */
+  private async write(
+    name: TaliWriteToolName,
+    call: TaliLlmToolCall,
+    context: TaliActionContext,
+    writes: TaliWriteRun,
+  ): Promise<TaliToolOutcome> {
+    const raw = parseToolArguments(call.function.arguments);
+    const args = raw ? validateWriteArgs(name, raw) : null;
+    if (!args) {
+      return {
+        part: null,
+        ok: false,
+        output: taliToolError("invalid_arguments"),
+      };
+    }
+    if (writes.count >= TALI_MAX_ACTIONS_PER_MESSAGE) {
+      return {
+        part: null,
+        ok: false,
+        output: taliToolError("too_many_actions"),
+      };
+    }
+    writes.count++;
+
+    try {
+      const row = await this.actions.propose(context, args);
+      const action = this.actions.toDto(row);
+      const ok = action.status !== TaliActionStatus.FAILED;
+      return {
+        part: null,
+        ok,
+        action,
+        output: ok
+          ? wrapTaliData({
+              source: `tool:${name}`,
+              text: describeTaliAction(action),
+            })
+          : taliToolError("unavailable"),
+      };
+    } catch (error) {
+      // Its object is missing or someone else's, or the note would grow too
+      // long: nothing stored, and the count given back.
+      writes.count--;
+      const notFound =
+        error instanceof NotFoundException ||
+        error instanceof ForbiddenException;
+      this.logger.warn(`Tali tool ${name} failed: ${(error as Error).name}`);
+      return {
+        part: null,
+        ok: false,
+        output: taliToolError(
+          notFound
+            ? "not_found"
+            : error instanceof TaliNoteTooLongError
+              ? "note_too_long"
+              : "unavailable",
+        ),
       };
     }
   }
@@ -209,10 +355,12 @@ export class TaliToolsService {
         };
       }
       case TaliToolName.GET_APPLICATION:
-        return this.context.read(userId, {
-          kind: TaliContextKind.APPLICATION,
-          id: args.applicationId,
-        });
+        // The interview day is written in the user's time zone.
+        return this.context.read(
+          userId,
+          { kind: TaliContextKind.APPLICATION, id: args.applicationId },
+          { timeZone },
+        );
       case TaliToolName.GET_PROFILE_CV:
         return this.context.read(userId, { kind: TaliContextKind.CV });
       case TaliToolName.LIST_NOTES:

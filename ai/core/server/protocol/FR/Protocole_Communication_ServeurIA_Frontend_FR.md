@@ -132,6 +132,74 @@ Avant d'envoyer des `stream_chunk` audio, le Frontend **doit** enregistrer le co
 
 ---
 
+## 4.6 Transcription du candidat avant la réponse — `transcription`
+
+Pendant une simulation, un `stream_chunk` audio reçoit ces messages, toujours dans cet ordre :
+
+1. `transcription` : le texte du candidat, dès que Whisper l'a reconnu comme de la parole. Le recruteur prépare encore sa réponse : le Frontend affiche le texte et peut signaler que le recruteur réfléchit.
+2. `sts_chunk`, une fois par phrase de la réponse (voir 4.7).
+3. `sts_result` (ou `error`) : la fin de la réponse du recruteur. Son champ `transcription` répète le même texte : le Frontend ne l'ajoute pas une deuxième fois.
+
+`transcription` n'est **pas** envoyé quand Whisper n'a entendu que du bruit (la réponse est alors « pouvez-vous répéter ? ») ni quand l'entretien est terminé. Un `sts_result` vide peut suivre une `transcription` si l'entretien se termine pendant la réponse. Le microservice STS enregistre le tour côté backend à la fin de la réponse ; le Serveur IA n'enregistre rien.
+
+Le microservice STS envoie au Serveur IA `{"type": "transcription", "request_id": 7, "text": "..."}` ; le Serveur IA le relaie ainsi, `data` contenant ce JSON sérialisé (comme pour `sts_result`) :
+
+```json
+{
+  "key": "exemple_key",
+  "type": "transcription",
+  "stream_id": "019bf2a0-....",
+  "format": "text",
+  "timestamp": 1739592340,
+  "data": "{\"type\":\"transcription\",\"request_id\":7,\"text\":\"Je travaille comme développeur depuis trois ans.\"}"
+}
+```
+
+---
+
+## 4.7 La réponse du recruteur phrase par phrase — `sts_chunk`
+
+Le recruteur parle dès sa première phrase : le microservice STS reçoit le texte du LLM en flux, le découpe en phrases et les synthétise une à une pendant que la suivante s'écrit. Chaque phrase part en `sts_chunk` dès que son audio est prêt :
+
+```json
+{"type": "sts_chunk", "request_id": 7, "index": 0, "text": "Merci pour cette présentation.", "audio_chunks": ["<WAV en base64>", "..."]}
+```
+
+- `index` numérote les phrases de la réponse à partir de 0. Les `sts_chunk` d'un tour arrivent dans l'ordre, avant son `sts_result`.
+- `audio_chunks` sont des WAV autonomes, comme ceux de `sts_result`. Le Frontend joue les phrases à la suite et affiche `text` au fil de la voix.
+- Le `sts_result` qui suit clôt le tour. Son `response` est la réponse entière (les phrases jointes par une espace) et son `audio_chunks` est vide quand la réponse est venue en `sts_chunk`. Il garde `phase` et `simulation_complete` : le Frontend termine l'appel une fois la dernière phrase entendue.
+- L'accueil (`session_start`) est envoyé de la même façon, sans `transcription`.
+- Quand le LLM échoue, ou que le contrôle du rôle de recruteur arrête la réponse, entre deux phrases, le tour se clôt par un `sts_result` normal dont le `response` est ce qui a été dit. Quand la synthèse vocale échoue, il se clôt par une `error` après les `sts_chunk` déjà envoyés : ce qui a été dit reste dit, mais le backend ne l'enregistre pas. Un entretien terminé pendant la réponse reçoit un `sts_result` vide.
+
+Le Serveur IA relaie un `sts_chunk` comme une `transcription`, avec `format: "audio"`. Le microservice STS enregistre le tour côté backend à la fin de la réponse ; le Serveur IA n'enregistre rien.
+
+## 4.8 Le candidat qui reprend après une pause — `turn_id` et `turn_cancel`
+
+Le tour du candidat se termine après un silence (1,1 s). Une pause plus longue, pour respirer ou réfléchir, envoie seul le début de la réponse. Si le candidat reparle avant que la réponse soit entendue, le Frontend reprend ce tour et le STS répond aux deux parties comme à un seul tour.
+
+- Chaque `stream_chunk` audio porte un `turn_id` (un identifiant aléatoire que le Frontend donne à chaque réponse). Le Serveur IA le transmet au STS, qui le répète dans chaque message de ce tour : `transcription`, `sts_chunk`, `sts_result`, et l'`error` qui le termine.
+- Tant qu'aucun `sts_chunk` du tour n'est arrivé, le candidat qui reparle (200 ms de voix) fait envoyer au Frontend :
+
+```json
+{
+  "key": "exemple_key",
+  "type": "turn_cancel",
+  "stream_id": "abc123",
+  "interview_id": "abc123",
+  "turn_id": "6f1c…",
+  "format": "text",
+  "timestamp": 1739592334,
+  "data": "{}"
+}
+```
+
+- `turn_cancel` ne reçoit pas de réponse. Le Serveur IA l'envoie au STS en 250 ms environ, même pendant la réponse en cours. Un identifiant de plus de 128 caractères est ignoré. Le STS ne l'accepte que tant qu'aucune phrase de cette réponse n'est partie : une réponse est entendue en entier ou pas du tout.
+- Un tour annulé se clôt par un `sts_result` vide qui porte `"cancelled": true` et son `turn_id`. Sa `transcription` a pu être envoyée avant ; rien n'est enregistré côté backend et le tour n'est pas analysé.
+- Le tour suivant commence par le texte annulé : sa `transcription` porte la réponse entière et `"merged": true`, et le Frontend remplace par elle le dernier texte du candidat. Quand ce tour suivant n'est que du bruit ou trop court pour être entendu, le STS répond au texte gardé seul.
+- Quand une réponse part malgré tout (l'annulation est arrivée trop tard) alors qu'une réponse suivante est déjà envoyée, le Frontend annule aussi celle-ci : le recruteur ne répond jamais deux fois, et son texte ouvre la réponse suivante du candidat.
+
+---
+
 ## 5. Niveau avancé — Serveur IA ↔ Microservices
 Le protocole est conçu pour évoluer vers une architecture modulaire où le Serveur IA délègue certaines tâches à des microservices Python.
 

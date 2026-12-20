@@ -107,10 +107,82 @@ describe("chat-context formatters", () => {
         ],
         75,
       );
-      expect(out).toContain("Interviewer: Tell me about a failure.");
+      expect(out).toContain("Recruiter: Tell me about a failure.");
       expect(out).toContain("Candidate: We had an outage");
       expect(out).toContain("80/100");
       expect(out).toContain("75/100");
+    });
+
+    it("keeps every line of a short interview, in order", () => {
+      const turns = Array.from({ length: 30 }, (_, index) => ({
+        who_stated: index % 2 === 0 ? "ai" : "user",
+        content: `line ${index}`,
+      }));
+
+      const out = formatSimulationContext(null, {}, turns);
+
+      expect(out).toContain("Recruiter: line 0\n");
+      expect(out).toContain("Candidate: line 29");
+      expect(out).not.toContain("Only the last");
+    });
+
+    it("drops the oldest whole lines past the budget and says so", () => {
+      // 99-character lines cost 100 with their newline. The room left under
+      // "Interview simulation." (21) is 6000 - 21 - 200 = 5779: 57 lines.
+      const turns = Array.from({ length: 80 }, (_, index) => ({
+        who_stated: index % 2 === 0 ? "ai" : "user",
+        content: `${String(index).padStart(2, "0")} ${"x".repeat(85)}`,
+      }));
+
+      const out = formatSimulationContext(null, {}, turns);
+      const transcript = out.split("\n").slice(3);
+
+      expect(out).toContain("(Only the last 57 of 80 lines are shown.)");
+      expect(transcript).toHaveLength(57);
+      expect(transcript[0]).toBe(`Candidate: 23 ${"x".repeat(85)}`);
+      expect(transcript[56]).toBe(`Candidate: 79 ${"x".repeat(85)}`);
+      expect(out.length).toBeLessThanOrEqual(MAX_CHAT_CONTEXT_CHARS);
+    });
+
+    it("keeps the end of the interview under a long title and feedback", () => {
+      const turns = Array.from({ length: 60 }, (_, index) => ({
+        who_stated: index % 2 === 0 ? "ai" : "user",
+        content: `line ${index} ${"x".repeat(200)}`,
+      }));
+
+      const out = formatSimulationContext(
+        { company_name: "Datadog", job_title: "S".repeat(3000) },
+        { score: 80, feedback: "f".repeat(500) },
+        turns,
+      );
+
+      expect(out.length).toBeLessThanOrEqual(MAX_CHAT_CONTEXT_CHARS);
+      expect(out).toMatch(/Candidate: line 59 x+$/);
+      expect(out).toMatch(/Only the last \d+ of 60 lines are shown/);
+    });
+
+    it("keeps the end of a single line longer than the budget", () => {
+      const long = `${"a".repeat(MAX_CHAT_CONTEXT_CHARS)}END`;
+
+      const out = formatSimulationContext(null, {}, [
+        { who_stated: "ai", content: "Your last words?" },
+        { who_stated: "user", content: long },
+      ]);
+
+      expect(out).toMatch(/Candidate: …a+END$/);
+      expect(out).toContain("(Only the last 1 of 2 lines are shown.)");
+      // The line and its newline fill the 5779 characters left exactly.
+      expect(out.split("\n").at(-1)).toHaveLength(5778);
+      expect(out).not.toContain("truncated");
+    });
+
+    it("skips empty lines and writes no transcript without any", () => {
+      const out = formatSimulationContext(null, {}, [
+        { who_stated: "ai", content: "  " },
+        { who_stated: "user", content: null },
+      ]);
+
+      expect(out).not.toContain("Transcript");
     });
   });
 

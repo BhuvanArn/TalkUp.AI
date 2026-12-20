@@ -322,6 +322,101 @@ describe('CalendarModal / event-modal', () => {
       screen.queryByText('End time must be after start time'),
     ).not.toBeInTheDocument();
   }, 20000);
+
+  it('moves the end with the start, keeping the duration', async () => {
+    vi.resetModules();
+    // The tests above use the real date field; this one types plain days.
+    vi.doMock('@/components/molecules/date-field', () => ({
+      DateField: (props: any) => (
+        <input
+          id={props.id}
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+        />
+      ),
+    }));
+    const { useState } = await import('react');
+    vi.doMock('@/hooks/calendar/useCalendarEventModal', () => ({
+      useCalendarEventModal: () => {
+        const [formData, setFormData] = useState({
+          title: 'Entretien Doctolib',
+          description: '',
+          color: 'blue',
+          startDate: '2027-01-12',
+          startTime: '09:00',
+          endDate: '2027-01-12',
+          endTime: '10:30',
+        });
+        return {
+          isModalOpen: true,
+          closeModal: vi.fn(),
+          modalEventToEdit: null,
+          formData,
+          setFormData,
+          errorMessage: '',
+          handleSubmit: vi.fn(),
+          handleDelete: vi.fn(),
+          clearError: vi.fn(),
+        };
+      },
+    }));
+    const CalendarModal = (await import('./index')).default;
+    render(<CalendarModal />);
+
+    fireEvent.change(screen.getByLabelText('Start'), {
+      target: { value: '2027-01-15' },
+    });
+    expect(screen.getByLabelText('End')).toHaveValue('2027-01-15');
+    expect(screen.getByRole('textbox', { name: 'End time' })).toHaveValue(
+      '10:30',
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Start time' }), {
+      target: { value: '14:00' },
+    });
+    expect(screen.getByLabelText('End')).toHaveValue('2027-01-15');
+    expect(screen.getByRole('textbox', { name: 'End time' })).toHaveValue(
+      '15:30',
+    );
+  }, 20000);
+
+  it('opens from Tali on any page, without Delete, and only there', async () => {
+    const mockHook = {
+      isModalOpen: true,
+      closeModal: vi.fn(),
+      fromTali: true,
+      modalEventToEdit: {
+        id: 'e1',
+        title: 'Alan check-in',
+        start: new Date(2027, 0, 15, 14),
+        end: new Date(2027, 0, 15, 14, 45),
+      },
+      formData: {
+        title: 'Alan check-in',
+        description: '',
+        color: 'blue',
+        startDate: '2027-01-15',
+        startTime: '14:00',
+        endDate: '2027-01-15',
+        endTime: '14:45',
+      },
+      setFormData: vi.fn(),
+      errorMessage: '',
+      clearError: vi.fn(),
+      handleSubmit: vi.fn(),
+      handleDelete: vi.fn(),
+    };
+    const CalendarModal = await loadComponentWithMock(mockHook);
+    // The agenda page's form stays closed: Tali's one shows.
+    const { container } = render(<CalendarModal />);
+    expect(container.firstChild).toBeNull();
+
+    render(<CalendarModal host="tali" />);
+    expect(screen.getByText('Edit Event')).toBeInTheDocument();
+    expect(screen.queryByText('Delete')).toBeNull();
+    // Out of Tali's panel, at the end of the page.
+    expect(document.body.lastElementChild).toHaveTextContent('Edit Event');
+  });
 });
 
 export {};

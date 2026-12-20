@@ -20,6 +20,7 @@ import {
   jobTitleOf,
   labelCompanyOf,
 } from "./tali-context.formatters";
+import { TALI_DEFAULT_TIME_ZONE, taliDayKey } from "../tali-time";
 
 /** Rows of a page of the “Add” menu, at most. */
 export const TALI_CONTEXT_SOURCES_PAGE_SIZE = 20;
@@ -52,7 +53,11 @@ export const decodeSourcesCursor = (cursor: string | undefined): number => {
 /**
  * A total order: applications with an interview still to come first, the
  * soonest first; then the others, most recently updated first. Ties go by
- * application id.
+ * application id. An interview date is a day: today's is still to come, in
+ * the given time zone. Paris by default, since this endpoint is not sent the
+ * user's: far from Paris, the day can differ for part of the day (in Tokyo
+ * an interview stored at local midnight reads as the day before in Paris),
+ * and today's interview can then fall back among the others.
  *
  * Pages are cut from it by position (the offset cursor), so they line up only
  * while nothing changes between two requests: an application added or
@@ -65,7 +70,9 @@ export const orderForSources = <
 >(
   apps: T[],
   now: number,
+  timeZone: string = TALI_DEFAULT_TIME_ZONE,
 ): T[] => {
+  const today = taliDayKey(new Date(now), timeZone);
   const byId = (a: T, b: T) =>
     a.application_id < b.application_id
       ? -1
@@ -76,8 +83,9 @@ export const orderForSources = <
   const rest: T[] = [];
   for (const app of apps) {
     const at = time(app.interview_at);
-    if (at !== null && at >= now) upcoming.push({ app, at });
-    else rest.push(app);
+    if (at !== null && taliDayKey(new Date(at), timeZone) >= today) {
+      upcoming.push({ app, at });
+    } else rest.push(app);
   }
   upcoming.sort((a, b) => a.at - b.at || byId(a.app, b.app));
   rest.sort(

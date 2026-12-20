@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tali : reçus d'action</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-19. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-stage: #111c31;
+  --color-stage-raised: #1f2e4d;
+  --color-stage-line: #2f3f63;
+  --color-stage-text-weak: #b4bdd0;
+  --color-stage-danger: #f4a093;
+  --color-stage-on-danger: #111c31;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-stage: #0c1526;
+  --color-stage-raised: #18253f;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* ---- Mockups: Tali's panel (helpers of tali-fenetre and tali-historique) and the page it acts on ---- */
+      .refs { max-width: 38rem; margin: 0 0 32px; }
+      .brief p, .decision p, .decision li { max-width: 38rem; }
+      .refs h2 { margin: 0 0 8px; font: 600 18px/1.3 var(--font-display); }
+      .refs ul { margin: 0; padding-left: 20px; }
+      .refs li { margin-bottom: 6px; }
+      .mocks { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; padding: 16px; container-type: inline-size; }
+      .mocks figure { margin: 0; width: min(432px, 100%); }
+      .mocks figure.ph { width: min(390px, 100%); }
+      .mocks figure.wide { width: 100%; }
+      .mocks figure.mid { width: min(720px, 100%); }
+      .mocks figcaption { margin-top: 6px; font-size: 13px; color: var(--color-text-weak); max-width: 60rem; }
+
+      .tp { position: relative; display: flex; flex-direction: column; width: 100%; height: 720px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-sidebar); color: var(--color-text); font: 400 14px/20px var(--font-body); }
+      .tp.phone { height: 844px; }
+      .tp.auto { height: auto; }
+      .tp svg { display: block; flex: none; }
+      .tp .hd { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 8px 0 16px; flex: none; }
+      .tp .hd p { margin: 0; line-height: 1.2; }
+      .tp .hd .n { font: 600 16px/1.2 var(--font-display); }
+      .tp .hd .r { font-size: 12px; color: var(--color-text-weaker); }
+      .tp .hd .sp { flex: 1; }
+      .tp .hd .ibs { display: flex; gap: 4px; }
+      .ib { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-button); color: var(--color-text-weak); }
+      .ib svg { width: 18px; height: 18px; }
+      .ib.sm { width: 28px; height: 28px; }
+      .ib.sm svg { width: 16px; height: 16px; }
+      .tp.phone .hd .ib { width: 40px; height: 40px; }
+      .tp .body { flex: 1; display: flex; flex-direction: column; gap: 20px; justify-content: flex-end; min-height: 0; padding: 16px; overflow: hidden; }
+      .tp .ft { flex: none; padding: 0 16px 16px; }
+      .tp .cmp { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--color-border-input); border-radius: var(--radius-card); background: var(--color-background); }
+      .tp .cmp .tx { min-height: 40px; color: var(--color-text-weaker); }
+      .tp .cmp .bar { display: flex; align-items: center; gap: 8px; }
+      .tp .cmp .bar .sp { flex: 1; }
+      .tp .send { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-surface-raised); color: var(--color-text-weaker); }
+      .tp .send svg { width: 16px; height: 16px; }
+      .tp.phone .send { width: 40px; height: 40px; }
+      .tp .chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 28px; padding: 0 2px 0 8px; border-radius: var(--radius-button); background: var(--color-surface-raised); font-size: 13px; color: var(--color-text-weak); white-space: nowrap; }
+      .tp .chip > span:first-of-type { overflow: hidden; text-overflow: ellipsis; }
+      .tp .chip svg { width: 14px; height: 14px; }
+      .tp .chip .x { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--color-text-weaker); }
+      .tp .ctx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+      .tp .ctx .k { font-size: 12px; font-weight: 600; color: var(--color-text-weaker); }
+      .tp .me { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--color-surface-raised); }
+      .tp .ai { display: flex; gap: 10px; }
+      .tp .ai > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+      .tp .ai p { margin: 0; }
+      .tp .acts { display: flex; align-items: center; gap: 6px; margin-left: -6px; }
+      .tp .m { font-size: 12px; color: var(--color-text-weaker); font-variant-numeric: tabular-nums; }
+      .tali .face { fill: var(--color-accent); }
+      .tali .fd { fill: var(--color-on-accent); }
+      .tali .fl { fill: none; stroke: var(--color-on-accent); stroke-width: 4; stroke-linecap: round; }
+      .tali { display: inline-flex; flex: none; }
+
+      /* Buttons drawn inside a mockup (spans: the page is a picture of the panel, not the panel) */
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-button); font: 500 14px/1 var(--font-display); white-space: nowrap; }
+      .btn svg { width: 16px; height: 16px; }
+      .btn.ghost { border: 1px solid var(--color-border-strong); background: var(--color-background); color: var(--color-text); }
+      .btn.primary { background: var(--color-accent); color: var(--color-on-accent); }
+      .tp.phone .btn { height: 40px; padding: 0 16px; }
+      .lk { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px; margin: 0 -4px; border-radius: var(--radius-button); color: var(--color-text-link); font-size: 13px; font-weight: 600; white-space: nowrap; }
+      .lk svg { width: 14px; height: 14px; }
+      .tp.phone .lk { min-height: 40px; font-size: 14px; }
+
+      /* Status colours of a receipt: icon and title only, always with words */
+      .s-done { color: var(--color-success); }
+      .s-pend { color: var(--color-accent); }
+      .s-off { color: var(--color-text-weaker); }
+      .s-err { color: var(--color-error); }
+      .s-warn { color: var(--color-warning); }
+
+      /* Piste A: one receipt card per action, under the text (Figma G2) */
+      .rc { padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); }
+      .rc .rh { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; }
+      .rc .rh svg { width: 16px; height: 16px; margin-top: 2px; }
+      .rc .rh .tt { color: var(--color-text); }
+      .rc .rh.s-done .tt { color: var(--color-success); }
+      .rc .rd { margin: 4px 0 0 24px; font-size: 13px; color: var(--color-text-weak); }
+      .rc .rm { margin: 4px 0 0 24px; font-size: 12px; color: var(--color-text-weaker); }
+      .rc .ra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 0 24px; }
+      .rc .ra .btns { display: flex; gap: 8px; }
+      .rc.off { background: transparent; }
+      .rc.off .rh .tt { color: var(--color-text-weak); }
+      .rcs { display: flex; flex-direction: column; gap: 8px; }
+
+      /* Piste B: one block "What I changed", a row per action */
+      .blk { border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); }
+      .blk .bh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 12px 16px 4px; }
+      .blk .bh b { font: 600 14px/1.3 var(--font-display); }
+      .blk .bm { padding: 0 16px 8px; font-size: 12px; color: var(--color-text-weaker); }
+      .blk .row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--color-border); }
+      .blk .row > svg { width: 16px; height: 16px; margin-top: 2px; }
+      .blk .row .tx { flex: 1; min-width: 0; font-size: 13px; }
+      .blk .row .tx .m { display: block; margin-top: 2px; }
+      .blk .row .rl { display: flex; gap: 12px; flex: none; }
+      .blk .row.off .tx > span:first-child { color: var(--color-text-weaker); text-decoration: line-through; }
+      .blk .row .lbl { flex: none; font-size: 12px; font-weight: 600; color: var(--color-text-weaker); }
+      .blk .sub { padding: 10px 16px 0; border-top: 1px solid var(--color-border); font-size: 12px; font-weight: 600; color: var(--color-text-weak); }
+      .blk .sub + .row { border-top: 0; }
+      .blk .row .btns { display: flex; gap: 8px; margin-top: 10px; }
+
+      /* Piste C: the receipt carries a token of the object, drawn with the page's border */
+      .tok { display: flex; align-items: center; gap: 10px; margin: 8px 0 0 24px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-button); background: var(--color-surface); }
+      .tok .lt { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--color-surface-card); font: 700 12px/1 var(--font-display); color: var(--color-primary); }
+      .tok > svg { width: 18px; height: 18px; color: var(--color-text-weak); }
+      .tok .ot { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; }
+      .tok .ot b { font: 600 13px/1.35 var(--font-display); }
+      .tok .ot span { font-size: 12px; color: var(--color-text-weaker); }
+      .tok.done { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+      .tok.pend { border: 2px dashed var(--color-accent); padding: 7px 9px; }
+      .tok.gone .ot b { color: var(--color-text-weak); }
+      .rc.hov { background: var(--color-surface-hover); }
+
+      /* The sheet of states: a caption above each receipt */
+      .sheet { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-sidebar); }
+      .sheet .sl { margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--color-text-weak); }
+      .sheet .sl:first-child { margin-top: 0; }
+
+      /* Desktop: the applications page in its window, Tali beside it */
+      .desk { display: flex; width: 100%; height: 760px; overflow: hidden; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-sidebar); }
+      .desk .pg { flex: 1 1 auto; min-width: 0; padding: 8px 0 8px 8px; }
+      .desk .win { height: 100%; padding: 24px; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-white); }
+      .desk .win h4 { margin: 0; font: 700 28px/1.25 var(--font-display); }
+      .desk .win > p { margin: 4px 0 20px; font-size: 12px; color: var(--color-text-weaker); }
+      .desk .tp { flex: 0 0 432px; width: 432px; height: 100%; border: 0; border-radius: 0; }
+      @container (max-width: 1000px) {
+        .desk .pg { display: none; }
+        .desk .tp { flex: 1 1 auto; width: 100%; }
+      }
+
+      /* Kanban (molecules/application-card) */
+      .kb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .col { min-height: 560px; padding: 12px 10px; border-radius: var(--radius-card); background: var(--color-surface-raised); display: flex; flex-direction: column; gap: 10px; }
+      .col .ch { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: 12px; font-weight: 700; color: var(--color-text-weak); text-transform: uppercase; }
+      .col .ch .dot { width: 8px; height: 8px; border-radius: 50%; }
+      .col .ch .sp { flex: 1; }
+      .col .ch .ct { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--color-background); font-variant-numeric: tabular-nums; }
+      .kc { position: relative; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface-card); font-size: 12px; }
+      .kc .kh { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-raised); }
+      .kc .kh .lt { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--color-surface-card); font: 700 12px/1 var(--font-display); color: var(--color-primary); }
+      .kc .kh .nm { flex: 1; min-width: 0; }
+      .kc .kh .nm b, .kc .kh .nm span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .kc .kh .nm b { font: 700 14px/1.35 var(--font-display); }
+      .kc .kh .nm span { color: var(--color-text-idle); }
+      .kc .li { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--color-text-weakest); }
+      .kc .li.on { color: var(--color-text-weak); }
+      .kc .li svg { width: 14px; height: 14px; }
+      .kc .li.on svg { color: var(--color-accent); }
+      .kc hr { margin: 10px 0; border: 0; border-top: 1px solid var(--color-border); }
+      .kc .rs { font-size: 13px; font-weight: 600; color: var(--color-text-link); }
+      /* The changed object: accent border (2 px, no layout shift) and words, never the colour alone */
+      .hl { border-color: var(--color-accent) !important; box-shadow: 0 0 0 1px var(--color-accent); }
+      .hl.lnk { box-shadow: 0 0 0 1px var(--color-accent), 0 0 0 5px var(--color-accent-weak); }
+      .pd { outline: 2px dashed var(--color-accent); outline-offset: 2px; }
+      .tag { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--color-text-link); }
+      .tag svg { width: 14px; height: 14px; }
+
+      /* Other objects that get the border: table row, application header, note, agenda event */
+      .objs { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-white); }
+      .objs > div { flex: 1 1 300px; min-width: 0; }
+      .objs .ol { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--color-text-weak); }
+      .tbl { border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow: hidden; font-size: 13px; }
+      .tbl .tr { display: grid; grid-template-columns: 1.6fr 1fr 1fr; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; border-top: 1px solid var(--color-border); }
+      .tbl .tr:first-child { border-top: 0; font-size: 12px; font-weight: 600; color: var(--color-text-weaker); background: var(--color-surface); }
+      .tbl .tr.hl { box-shadow: inset 0 0 0 2px var(--color-accent); }
+      .tbl .tr b { font: 600 13px/1.3 var(--font-display); }
+      .tbl .tr .tag { margin: 2px 0 0; }
+      .badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--color-warning-weaker); color: var(--color-warning); font-size: 12px; font-weight: 600; }
+      .ahd { padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); }
+      .ahd b { display: block; font: 700 20px/1.3 var(--font-display); }
+      .ahd span { display: block; margin: 2px 0 8px; font-size: 13px; color: var(--color-text-weak); }
+      .note { padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-note-card); font-size: 13px; }
+      .note b { display: block; margin-bottom: 4px; font: 600 14px/1.3 var(--font-display); }
+      .note p { margin: 0; color: var(--color-text-weak); }
+      .note .add { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--color-border-strong); color: var(--color-text); }
+
+      /* Agenda week (simplified: drawn from the tokens, the real view was not captured) */
+      .ag { display: grid; grid-template-columns: 52px repeat(5, minmax(0, 1fr)); font-size: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow: hidden; background: var(--color-background); }
+      .ag .dh { padding: 8px; border-left: 1px solid var(--color-border); font-weight: 600; color: var(--color-text-weak); background: var(--color-surface); }
+      .ag .dh:first-child { border-left: 0; }
+      .ag .hr { height: 64px; padding: 4px 6px; border-top: 1px solid var(--color-border); color: var(--color-text-weaker); font-variant-numeric: tabular-nums; }
+      .ag .cell { position: relative; height: 64px; border-top: 1px solid var(--color-border); border-left: 1px solid var(--color-border); }
+      .ev { position: absolute; left: 4px; right: 4px; top: 4px; z-index: 1; padding: 6px 8px; border: 1px solid var(--color-border-strong); border-radius: 6px; background: var(--color-surface-raised); color: var(--color-text); overflow: hidden; }
+      .ev b { display: block; font-size: 12px; line-height: 1.3; }
+      .ev span { display: block; font-size: 12px; color: var(--color-text-weak); font-variant-numeric: tabular-nums; }
+      .ev.pd { outline: 0; border: 2px dashed var(--color-accent); background: var(--color-background); }
+      .ev.old { border-style: solid; }
+      .ev .tag { margin: 4px 0 0; }
+      .ev.h1 { height: 56px; } .ev.h2 { height: 120px; }
+      .objs.scroll { overflow-x: auto; }
+      .objs.scroll .ag { min-width: 560px; flex: 1; }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Tali : reçus d'action</h1>
+        <p class="meta">Pistes de design du 2026-12-19</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> outil de travail, dans la colonne de Tali (432 px, elle pousse la page dès 1024 px, plein écran sur téléphone), avec la page des candidatures à côté.</p>
+        <p><strong>Utilisatrice :</strong> Léa Martin, cinq candidatures, un entretien chez Qonto qu’elle vient de caler ; elle écrit à Tali « Renomme ma candidature Qonto en « Qonto · Backend Go » et ajoute l’entretien du 12 janvier à 14 h dans mon agenda ».</p>
+        <p><strong>Tâche principale :</strong> savoir d’un coup d’œil ce que Tali a changé, où, et le défaire ou le refuser sans chercher ; confirmer ce qui sort de la candidature (l’agenda).</p>
+        <p><strong>Le concept, remis en question :</strong> un reçu par action dans la conversation est-il la bonne réponse, ou Léa a-t-elle surtout besoin de voir le changement là où il a lieu ? Le reçu prouve, la bordure situe ; la piste B mise sur la preuve groupée, la piste C sur le lien entre les deux, jusqu’à montrer dans la page ce qui va changer.</p>
+        <p><strong>Registre Figma :</strong> item <code>figma-backlog.md</code> « G2 Action receipts » (nœud 168:6) : la piste A en est l’application. Le reste suit le code (<code>web/DESIGN.md</code> § « Tali’s answers »).</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="../tali-panneau/apres-light-fr-1440.png" alt="Page Candidatures avec le panneau de Tali ouvert, français, clair, 1440 px" />
+          <figcaption>Aujourd’hui : Candidatures + Tali, FR, clair, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-panneau/apres-dark-fr-1440.png" alt="Page Candidatures avec le panneau de Tali ouvert, français, sombre, 1440 px" />
+          <figcaption>Aujourd’hui : Candidatures + Tali, FR, sombre, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-panneau/apres-light-fr-390.png" alt="Panneau de Tali sur téléphone, français, clair, 390 px" />
+          <figcaption>Aujourd’hui : téléphone, FR, clair, 390 px</figcaption>
+        </figure>
+        <figure>
+          <img src="../tali-panneau/ref-figma-g2.png" alt="Maquette Figma G2, nœud 168:6 : reçu « Application renamed » en vert et carte « Add to Agenda? » avec Confirm et Undo" />
+          <figcaption>Figma G2 (168:6) : la référence de la piste A</figcaption>
+        </figure>
+      </section>
+      <section class="brief" aria-label="Note sur les captures">
+        <p>Captures reprises de <a href="../tali-panneau/index.html">tali-panneau</a> (« Après » du lot du panneau) : l’app n’a pas été lancée pour cette page (pas de base ni de compte de test dans ce checkout). Depuis, le panneau a gagné les réponses en Markdown, « Tali lit » et l’historique, mais la page Candidatures et la place des réponses n’ont pas changé. Aujourd’hui, Tali ne fait que lire : aucune réponse n’écrit dans les données.</p>
+      </section>
+
+      <section class="refs" aria-labelledby="refs-title">
+        <h2 id="refs-title">Références</h2>
+        <ul>
+          <li><strong>Linear (agents dans les issues)</strong> : chaque action d’un agent laisse une ligne d’activité nommée, avec l’objet et son nouvel état. On prend le reçu court, verbe au passé + objet (A, C) ; on laisse le flux d’activité complet, que l’historique de Tali couvre déjà.</li>
+          <li><strong>Gmail « Message envoyé · Annuler »</strong> et <strong>Google Agenda « Événement supprimé · Annuler »</strong> : l’action est faite tout de suite, l’annulation reste à portée un temps donné. On prend « faire puis permettre d’annuler » pour les écritures réversibles ; on laisse le toast qui disparaît : le reçu reste dans la conversation 24 h.</li>
+          <li><strong>GitHub Copilot (mode agent, VS Code)</strong> : un bloc « fichiers modifiés » groupé en fin de réponse, avec Garder / Annuler par fichier et pour tout. On le prend pour la piste B.</li>
+          <li><strong>Notion AI</strong> : les blocs écrits par l’IA sont surlignés dans la page tant qu’on ne les a pas acceptés. On prend l’idée de montrer dans la page ce qui va changer (piste C, pointillés) ; on laisse le surlignage de fond, trop fort pour une carte entière.</li>
+          <li><strong>Principes TalkUp</strong> (<code>ai-assistant-ux.md</code> §5 et §7, <code>taste.md</code> §5) : écriture réversible = faire + reçu + Annuler + objet mis en évidence ; effet de bord = aperçu + Confirmer ; l’état toujours dit en mots ; « Tali visiblement en action » comme geste signature.</li>
+          <li>Références citées de mémoire, non revérifiées en ligne pour cette page.</li>
+        </ul>
+      </section>
+
+      <div class="pistes">
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : le Figma, un reçu par action</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Appliquer G2 tel quel à l’écran réel : sous le texte de Tali, une carte par action, « ✓ fait » en vert, « → en attente » avec Confirmer et Annuler, plus les états que le Figma ne dessine pas.</dd></div>
+              <div><dt>Idée forte</dt><dd>La carte Qonto du kanban porte la bordure accent et « Modifiée par Tali » : ce qui a changé se voit dans la page, pas seulement dans la conversation.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Figma G2 (168:6), Gmail et Google Agenda (« Annuler » à portée), Linear (verbe au passé + objet).</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Proximité : chaque Annuler est dans le reçu de son action ; Von Restorff : une seule action primaire (Confirmer) dans toute la réponse ; Fitts : 32 px sur ordinateur, 40 px sur téléphone.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Huit états montrés : en attente, fait, annulé, défait, expiré, échec, conflit, fait après 24 h.</li>
+                <li>Reçu : <code>rounded-card</code>, 12 / 16 px de marge, 8 px entre deux reçus ; titre 14 px 600, détail 13 px, méta 12 px.</li>
+                <li>Contrastes : titre vert <code>success</code> 5,4:1 (clair) et 9,3:1 (sombre) ; méta <code>text-weaker</code> 6,2:1 et 8,1:1 ; conflit <code>warning</code> 5,1:1 et 10,6:1 ; échec <code>error</code> 5,3:1 et 7,5:1.</li>
+                <li>Bordure de l’objet : 1 px de bordure passée en <code>accent</code> + 1 px d’ombre pleine = 2 px sans décalage ; 4,9:1 sur la carte (clair), 8,4:1 (sombre) ; mention « Modifiée par Tali » 12 px 600 en <code>text-link</code>.</li>
+                <li>Pulsation à l’arrivée : un anneau <code>accent</code> qui s’écarte de 0 à 6 px et s’efface en 600 ms <code>ease-out</code>, une fois ; rien sous mouvement réduit.</li>
+                <li>Sous la réponse : Copier et l’heure, pas Réessayer.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Trois cartes pour une demande prennent 300 px de haut dans 432 px de large ; deux reçus pour un même objet (nom et date de Qonto) répètent « Voir » et « Annuler ».</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd><ul>
+                <li>« Undo » sur l’action en attente devient « Cancel » (« Annuler » en FR pour les deux, avec un nom accessible distinct : « Annuler l’ajout à l’agenda », « Annuler le renommage »).</li>
+                <li>Ajoutés : « Voir » et « Annuler » sur un reçu « fait », la date limite (24 h), les six autres états, la mention « Modifiée par Tali » à côté de la bordure (la couleur seule ne suffit pas).</li>
+                <li>La flèche du Figma est une icône, pas un caractère ; dates FR « mar. 12 janv. 2027, 14:00 – 15:00 ».</li></ul></dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="A"></div></div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : un bloc « Ce que j’ai changé »</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Lire une réponse qui a écrit comme un relevé : un seul bloc, une ligne par action, ce qui attend à part sous « En attente de votre accord ».</dd></div>
+              <div><dt>Idée forte</dt><dd>Annuler par ligne et « Tout annuler » en tête : une demande composée se défait d’un geste, et une ligne défaite reste lisible, barrée, avec « Annulé ».</dd></div>
+              <div><dt>Références</dt><dd><ul><li>GitHub Copilot, mode agent (bloc des fichiers modifiés, Garder / Annuler par fichier et pour tout) ; Linear pour le texte des lignes.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Région commune (Gestalt) : un cadre pour tout ce qui a changé ; Hick : deux liens par ligne au plus ; Jakob : le bloc de fichiers modifiés est connu des agents de code.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Les mêmes huit états, par ligne ; plus « Tout annuler » avec un conflit (en-tête « 1 changement n’a pas pu être annulé »).</li>
+                <li>Lignes de 40 px au moins, 10 / 16 px de marge, séparées par un filet <code>border</code> ; texte 13 px, liens « Voir » et « Annuler » 13 px 600, 28 px de haut (40 px sur téléphone).</li>
+                <li>Ligne défaite : texte barré en <code>text-weaker</code> (6,2:1, 8,1:1) et le mot « Annulé », pas le barré seul.</li>
+                <li>La bordure de l’objet et sa pulsation : comme A.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Une action seule prend autant de cadre que trois ; les liens texte « Annuler » sont moins visibles qu’un bouton, et « Tout annuler » est une action de plus à expliquer quand une ligne est en conflit.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>S’écarte de G2 : un bloc au lieu d’une carte par action, Annuler en lien et non en bouton ; à valider avec la designer. Même écart « Undo » → « Cancel » que A.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="B"></div></div>
+        </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : le reçu et l’objet parlent la même langue</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Relier le reçu à ce qu’il touche : chaque reçu porte un jeton de l’objet dessiné avec la bordure de la page (pleine = fait, pointillés = en attente), et la page montre aussi ce qui attend.</dd></div>
+              <div><dt>Idée forte</dt><dd>Les pointillés <code>accent</code> sur l’objet qui va changer : l’événement proposé apparaît à sa place dans l’agenda avant Confirmer, puis devient plein avec la pulsation.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Notion AI (ce que l’IA propose, visible dans la page avant d’être accepté) ; Google Agenda (créneau fantôme pendant la création d’un événement).</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Similarité (Gestalt) : même bordure dans le panneau et dans la page ; correspondance avec le monde réel : on confirme un créneau qu’on voit ; Fitts : le jeton entier est la cible « Voir ».</dd></div>
+              <div><dt>États et mesures</dt><dd><ul>
+                <li>Huit états ; le jeton suit l’état : plein (fait), pointillés 2 px (en attente, échec), neutre (annulé, défait, expiré) ; pas de « Voir » sur un événement qui n’existe pas.</li>
+                <li>Un reçu par objet : nom et date de Qonto en un seul reçu « Candidature mise à jour », un seul Annuler pour les deux.</li>
+                <li>Survol ou focus d’un reçu : l’objet prend un halo de 4 px <code>accent-weak</code> autour de sa bordure, sans changer son fond (le texte garde ses contrastes).</li>
+                <li>Pointillés : 2 px <code>accent</code>, 4,7:1 sur <code>surface-sidebar</code> (clair), 7,8:1 (sombre) ; mention « En attente de votre accord » 12 px 600.</li>
+                <li>Jeton : 48 px de haut, lettre ou icône 24 px, 13 / 12 px.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Des pointillés dans la page pour quelque chose qui n’existe pas encore demandent du back (un objet « proposé » lisible par l’agenda) ; fusionner deux actions en un reçu perd l’annulation séparée du nom et de la date.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>S’écarte de G2 : bordure aussi sur ce qui attend, jeton d’objet dans le reçu, reçus fusionnés par objet ; à valider avec la designer. Même écart « Undo » → « Cancel » que A.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="mocks" data-mock="C"></div></div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>La piste A, avec un emprunt à C : un reçu par objet plutôt que par action quand deux écritures touchent la même candidature (un seul « Annuler » pour le nom et la date). A tient la décision Figma déjà validée et les états décidés par Bhuvan sans nouveau back ; les pointillés de C sont la meilleure idée de la page mais demandent un objet « proposé » dans l’agenda, à garder pour une tranche suivante.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Durée d’un événement quand l’utilisateur ne la donne pas : 1 h par défaut, comme dessiné ? Et faut-il un « Modifier » à côté de Confirmer (<code>ai-assistant-ux.md</code> §5 le propose), ou passe-t-on par Tali pour corriger ?</li>
+          <li>Conflit : la bordure reste-t-elle sur un objet modifié depuis par l’utilisateur (dessiné ainsi), ou s’en va-t-elle puisque ce n’est plus le changement de Tali ?</li>
+          <li>Téléphone : « Voir » masque Tali et fait défiler jusqu’à l’objet ; la bordure doit alors survivre à la fermeture du panneau, contrairement au bureau. On accepte cette exception ?</li>
+          <li>Annuler après coup : la réponse de Tali (« C’est fait… ») reste telle quelle au-dessus d’un reçu « défait » ; faut-il une ligne de Tali en plus, ou le reçu suffit-il ?</li>
+          <li>Piste C seulement : le serveur peut-il exposer un événement « proposé » à la vue Agenda (pour les pointillés), et le jeton exige-t-il de relire l’objet à chaque rendu du reçu ?</li>
+        </ul>
+        <h3>Choix de l’équipe</h3>
+        <p>Piste A, choisie par Bhuvan le 19 décembre 2026, avec un emprunt à C : un reçu par objet (deux changements d’une même candidature dans une seule carte), chaque changement gardant ses propres boutons.</p>
+        <ul>
+          <li>Toute action peut attendre Confirmer (le serveur retient aussi les écritures réversibles quand la réponse a lu une offre, un débrief ou un fichier) : chaque type a sa formulation en attente (« Renommer la candidature ? »).</li>
+          <li>Ligne d’attente courte : « En attente jusqu’à demain 14:32. », pas la phrase longue des pistes.</li>
+          <li>« Modifier » à côté de Confirmer sur un événement proposé (ajout ou déplacement) : le formulaire de l’agenda, rempli ; enregistré, l’événement passe par l’agenda et la proposition de Tali est refusée ; fermé, rien ne change.</li>
+          <li>La bordure reste après un conflit (Annuler refusé, l’objet a changé depuis).</li>
+          <li>Téléphone : « Voir » ferme Tali et garde la bordure jusqu’à ce qu’on quitte la page de l’objet ou qu’on rouvre Tali sur une autre conversation.</li>
+          <li>Après Annuler : le reçu dit « annulé », Tali n’ajoute pas de message.</li>
+          <li>Échec : pas de « Réessayer » (le serveur n’en a pas pour une action), seulement l’état.</li>
+        </ul>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+    <script>
+      // Mockups of Tali's panel and of the page it acts on. Same persona (Léa Martin), same request and same
+      // three actions in every piste; today is Saturday 19 December 2026, Tali answered at 14:32.
+      (() => {
+        // French spacing for the strings built here (fr-typo.mjs only sees static text).
+        const NN = ' ', NB = ' ';
+        const frTypo = (s) => s
+          .replace(/ ([?!;»])/g, NN + '$1')
+          .replace(/« /g, '«' + NN)
+          .replace(/ :(?=\s|$)/g, NB + ':')
+          .replace(/(\d) (h|min|jours?|mois)(?![\p{L}])/gu, '$1' + NB + '$2');
+        const t = (fr, en) => `<span data-lang="fr">${frTypo(fr)}</span><span data-lang="en">${en}</span>`;
+        const ICON = {
+          hide: '<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>',
+          compose: '<path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M17.5 3.5l3 3L12 15H9v-3z"/>',
+          up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+          copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+          retry: '<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',
+          x: '<path d="M7 7l10 10M17 7L7 17"/>',
+          ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+          next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+          undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+          clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+          warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+          ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+          cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+          plane: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+          bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+          check2: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l3 3 5-6"/>',
+          pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+        };
+        const svg = (k, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+        const FACE = {
+          repos: '<circle class="fd" cx="23" cy="27" r="3.4"/><circle class="fd" cx="41" cy="27" r="3.4"/><path class="fl" d="M23 39 Q32 45 41 39"/>',
+        };
+        const tali = (size) => `<span class="tali"><svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="face" width="64" height="64" rx="15"/>${FACE.repos}</svg></span>`;
+        // Icon buttons and actions carry their accessible name (FR in aria-label, EN in title).
+        const ib = (k, fr, en, cls = '') => `<span class="ib ${cls}" role="img" aria-label="${fr}" title="${en}">${svg(k)}</span>`;
+        const lk = (fr, en, nameFr, nameEn) => `<span class="lk" role="link" aria-label="${nameFr}" title="${nameEn}">${t(fr, en)}</span>`;
+        const btn = (cls, fr, en, nameFr, nameEn, icon = '') => `<span class="btn ${cls}"${nameFr ? ` role="img" aria-label="${nameFr}" title="${nameEn}"` : ''}>${icon ? svg(icon, 16) : ''}${t(fr, en)}</span>`;
+
+        // The data, the same in the three pistes
+        const NAME = 'Qonto · Backend Go';
+        const NAME_CONFLICT = 'Qonto · Backend';
+        const JOB = '<span lang="fr">Ingénieur logiciel backend (Go)</span>';
+        const ASK = t('Renomme ma candidature Qonto en « Qonto · Backend Go » et ajoute l’entretien du 12 janvier à 14 h dans mon agenda.', 'Rename my Qonto application to “Qonto · Backend Go” and add the January 12 interview at 2 PM to my agenda.');
+        const SAY = t('C’est fait pour la candidature. J’ajoute l’entretien à votre agenda dès que vous confirmez.', 'Done for the application. I’ll add the interview to your agenda once you confirm.');
+        const WHEN = t('mar. 12 janv. 2027, 14:00 – 15:00', 'Tue, Jan 12, 2027, 2:00 – 3:00 PM');
+        const EVENT = t(`Entretien ${NAME}`, `${NAME} interview`);
+        const UNTIL = t('Vous pouvez annuler ces changements jusqu’à demain 14:32.', 'You can undo these changes until tomorrow at 2:32 PM.');
+        const PEND_META = t('Rien n’est ajouté sans votre accord. Vous avez jusqu’à demain 14:32.', 'Nothing is added until you confirm. You have until tomorrow at 2:32 PM.');
+
+        // Names of the actions (one per object: "Annuler" alone is ambiguous in French)
+        const seeApp = () => lk('Voir', 'View', `Voir la candidature ${NAME}`, `View the ${NAME} application`);
+        const seeEvent = () => lk('Voir', 'View', 'Voir l’événement dans l’agenda', 'View the event in your agenda');
+        const undoRename = (cls = 'ghost') => btn(cls, 'Annuler', 'Undo', 'Annuler le renommage', 'Undo the rename', 'undo');
+        const undoDay = () => btn('ghost', 'Annuler', 'Undo', 'Annuler la date d’entretien', 'Undo the interview date', 'undo');
+        const undoEvent = () => btn('ghost', 'Annuler', 'Undo', 'Retirer l’événement de l’agenda', 'Undo: remove the event', 'undo');
+        const confirm = () => btn('primary', 'Confirmer', 'Confirm', 'Confirmer l’ajout à l’agenda', 'Confirm adding to your agenda');
+        const cancel = () => btn('ghost', 'Annuler', 'Cancel', 'Annuler l’ajout à l’agenda', 'Cancel adding to your agenda');
+        const retry = () => btn('ghost', 'Réessayer', 'Try again', 'Réessayer l’ajout à l’agenda', 'Try adding to your agenda again', 'retry');
+
+        // Every state of every receipt: icon, status class, title, detail, meta, actions
+        const R = {
+          rename: { s: 'done', i: 'ok', tt: t('Candidature renommée', 'Application renamed'), d: t(`« Qonto » → « ${NAME} »`, `“Qonto” → “${NAME}”`), a: () => [seeApp(), undoRename()] },
+          day: { s: 'done', i: 'ok', tt: t('Date d’entretien fixée', 'Interview date set'), d: t(`${NAME} : mardi 12 janvier 2027`, `${NAME}: Tuesday, January 12, 2027`), a: () => [seeApp(), undoDay()] },
+          pending: { s: 'pend', i: 'next', tt: t('Ajouter à l’agenda ?', 'Add to your agenda?'), d: t(`Entretien ${NAME}, mar. 12 janv. 2027, 14:00 – 15:00`, `${NAME} interview, Tue, Jan 12, 2027, 2:00 – 3:00 PM`), m: PEND_META, a: () => ['', confirm() + cancel()] },
+          added: { s: 'done', i: 'ok', tt: t('Ajouté à l’agenda', 'Added to your agenda'), d: t(`Entretien ${NAME}, mar. 12 janv. 2027, 14:00 – 15:00`, `${NAME} interview, Tue, Jan 12, 2027, 2:00 – 3:00 PM`), a: () => [seeEvent(), undoEvent()] },
+          refused: { s: 'off', i: 'ban', tt: t('Pas ajouté à l’agenda', 'Not added to your agenda'), d: t('Vous avez annulé : rien n’a changé.', 'You cancelled; nothing changed.') },
+          undone: { s: 'off', i: 'undo', tt: t('Renommage annulé', 'Rename undone'), d: t('La candidature s’appelle de nouveau « Qonto ».', 'The application is called “Qonto” again.') },
+          expired: { s: 'off', i: 'clock', tt: t('Proposition expirée', 'Suggestion expired'), d: t('Rien n’a été ajouté à l’agenda. Redemandez à Tali si vous en avez encore besoin.', 'Nothing was added to your agenda. Ask Tali again if you still need it.') },
+          failed: { s: 'err', i: 'warn', tt: t('L’ajout à l’agenda a échoué', 'Couldn’t add it to your agenda'), d: t('L’agenda n’a pas répondu, rien n’a été ajouté.', 'Your agenda didn’t respond; nothing was added.'), a: () => ['', retry() + cancel()] },
+          conflict: { s: 'warn', i: 'warn', tt: t('Modifiée depuis, annulation impossible', 'Changed since, can’t undo'), d: t(`Vous l’avez renommée en « ${NAME_CONFLICT} » après Tali. Annuler effacerait votre changement.`, `You renamed it to “${NAME_CONFLICT}” after Tali. Undoing would erase your change.`), a: () => [seeApp(), ''] },
+          late: { s: 'done', i: 'ok', tt: t('Candidature renommée', 'Application renamed'), d: t(`« Qonto » → « ${NAME} »`, `“Qonto” → “${NAME}”`), m: t('Le délai d’annulation de 24 h est passé.', 'The 24-hour undo window has passed.'), a: () => [seeApp(), ''] },
+        };
+        const STATE_LABEL = {
+          pending: t('En attente (effet de bord : Confirmer ou Annuler)', 'Pending (side effect: Confirm or Cancel)'),
+          added: t('Fait, après Confirmer', 'Done, after Confirm'),
+          refused: t('Annulé : refusé avant de faire', 'Cancelled: refused before it was done'),
+          undone: t('Défait : Annuler après coup', 'Undone: Undo afterwards'),
+          expired: t('Expiré : 24 h sans réponse', 'Expired: 24 h without an answer'),
+          failed: t('Échec', 'Failed'),
+          conflict: t('Conflit : modifié depuis', 'Conflict: changed since'),
+          late: t('Fait, 24 h plus tard : plus d’Annuler', 'Done, 24 h later: no more Undo'),
+        };
+        const SHEET = ['pending', 'added', 'refused', 'undone', 'expired', 'failed', 'conflict', 'late'];
+
+        // ---- The panel ----
+        const head = () => `<div class="hd">${tali(32)}<div><p class="n">Tali</p><p class="r">${t('Votre coach d’entretien', 'Your interview coach')}</p></div><span class="sp"></span><span class="ibs">${ib('compose', 'Nouvelle conversation', 'New conversation')}${ib('hide', 'Masquer Tali', 'Hide Tali')}</span></div>`;
+        const composer = () => `<div class="ctx"><span class="k">${t('Tali lit', 'Tali reads')}</span><span class="chip">${svg('bag', 14)}<span>${t(`Candidature · ${NAME}`, `Application · ${NAME}`)}</span><span class="x" role="img" aria-label="Ne plus utiliser ${NAME}" title="Stop using ${NAME}">${svg('x', 14)}</span></span></div><div class="cmp"><div class="tx">${t('Posez une question à Tali…', 'Ask Tali a question…')}</div><div class="bar"><span class="sp"></span><span class="send" role="img" aria-label="Envoyer" title="Send">${svg('up')}</span></div></div>`;
+        // Below an answer that wrote: Copy and the time, no Try again (it would run the writes twice).
+        const acts = () => `<div class="acts">${ib('copy', 'Copier la réponse', 'Copy', 'sm')}<span class="m">14:32</span></div>`;
+        const answer = (receipts, after = '') => `<div class="me">${ASK}</div><div class="ai">${tali(24)}<div><p>${SAY}</p>${receipts}${after}${acts()}</div></div>`;
+        const panel = (body, cls = '') => `<div class="tp ${cls}">${head()}<div class="body">${body}</div><div class="ft">${composer()}</div></div>`;
+        const fig = (cap, h, cls = '') => `<figure class="${cls}">${h}<figcaption>${cap}</figcaption></figure>`;
+
+        // ---- The page: the applications kanban (Léa's five applications, the refused one hidden) ----
+        const tagDone = (fr = 'Modifiée par Tali', en = 'Changed by Tali') => `<p class="tag">${svg('pen', 14)}${t(fr, en)}</p>`;
+        const tagPend = () => `<p class="tag">${svg('clock', 14)}${t('En attente de votre accord', 'Waiting for your confirmation')}</p>`;
+        const kcard = (letter, name, job, iv, sent, o = {}) => `<div class="kc${o.hl ? ' hl' : ''}${o.lnk ? ' lnk' : ''}">${o.hl ? tagDone() : ''}<div class="kh"><span class="lt">${letter}</span><span class="nm"><b>${name}</b><span>${job}</span></span></div><p class="li${iv ? ' on' : ''}">${svg('cal', 14)}${iv || t('Aucun entretien prévu', 'No interview scheduled')}</p><p class="li">${svg('plane', 14)}${sent}</p><hr><span class="rs">${t('Reprendre l’entraînement', 'Resume training')}</span></div>`;
+        const column = (dot, label, items) => `<div class="col"><div class="ch"><span class="dot" style="background:var(--color-${dot})"></span>${label}<span class="sp"></span><span class="ct">${items.length}</span></div>${items.join('')}</div>`;
+        const kanban = (o = {}) => {
+          const qonto = o.undone
+            ? kcard('Q', 'Qonto', JOB, '', t('Envoyée il y a 18 jours', 'Sent 18 days ago'))
+            : kcard('Q', NAME, JOB, t('Entretien le 12 janv. 2027', 'Interview on Jan 12, 2027'), t('Envoyée il y a 18 jours', 'Sent 18 days ago'), { hl: true, lnk: o.lnk });
+          return `<div class="win"><h4>${t('Candidatures', 'Applications')}</h4><p>${t('5 candidatures · 1 entretien à venir', '5 applications · 1 upcoming interview')}</p><div class="kb">
+            ${column('status-sent', t('Envoyée', 'Sent'), [kcard('D', 'Doctolib', '<span lang="fr">Développeur full-stack</span>', '', t('Envoyée il y a 10 jours', 'Sent 10 days ago')), kcard('A', 'Alan', '<span lang="fr">Développeur backend junior</span>', '', t('Envoyée il y a 6 jours', 'Sent 6 days ago'))])}
+            ${column('warning', t('Entretien', 'Interview'), [qonto])}
+            ${column('success', t('Acceptée', 'Accepted'), [kcard('U', 'Ubisoft', '<span lang="fr">Développeur gameplay</span>', '', t('Envoyée il y a 2 mois', 'Sent 2 months ago'))])}
+          </div></div>`;
+        };
+        const desk = (page, tp) => `<div class="desk"><div class="pg">${page}</div>${tp}</div>`;
+
+        // ---- Agenda week, 11 to 15 January 2027 (simplified) ----
+        const agenda = (o = {}) => {
+          const days = [['lun. 11', 'Mon 11'], ['mar. 12', 'Tue 12'], ['mer. 13', 'Wed 13'], ['jeu. 14', 'Thu 14'], ['ven. 15', 'Fri 15']];
+          const hours = ['13:00', '14:00', '15:00'];
+          const cell = (d, h) => {
+            let ev = '';
+            if (d === 3 && h === 0) ev = `<div class="ev h1"><b>${t('Point Alan', 'Alan check-in')}</b><span>13:00 – 13:45</span></div>`;
+            if (d === 1 && h === 1) ev = o.pending
+              ? `<div class="ev pd h2"><b>${EVENT}</b><span>${t('14:00 – 15:00', '2:00 – 3:00 PM')}</span>${tagPend()}</div>`
+              : `<div class="ev hl h2"><b>${EVENT}</b><span>${t('14:00 – 15:00', '2:00 – 3:00 PM')}</span>${tagDone('Ajouté par Tali', 'Added by Tali')}</div>`;
+            return `<div class="cell">${ev}</div>`;
+          };
+          return `<div class="ag"><div class="dh"></div>${days.map(([fr, en]) => `<div class="dh">${t(fr, en)}</div>`).join('')}${hours.map((h, i) => `<div class="hr">${h}</div>${days.map((_, d) => cell(d, i)).join('')}`).join('')}</div>`;
+        };
+        const agendaPage = (o) => `<div class="win"><h4>${t('Agenda', 'Agenda')}</h4><p>${t('Semaine du 11 au 15 janvier 2027', 'Week of January 11 to 15, 2027')}</p>${agenda(o)}</div>`;
+
+        // ---- The other objects that get the border ----
+        const objects = (pending = false) => `<div class="objs">
+          <div><p class="ol">${t('Tableau des candidatures : la ligne', 'Applications table: the row')}</p><div class="tbl"><div class="tr"><span>${t('Entreprise', 'Company')}</span><span>${t('Statut', 'Status')}</span><span>${t('Entretien', 'Interview')}</span></div><div class="tr"><span>Alan</span><span>${t('Envoyée', 'Sent')}</span><span class="m">–</span></div><div class="tr hl"><span><b>${NAME}</b>${tagDone()}</span><span><span class="badge">${t('Entretien', 'Interview')}</span></span><span>${t('12 janv. 2027', 'Jan 12, 2027')}</span></div></div></div>
+          <div><p class="ol">${t('Page de la candidature : l’en-tête', 'Application page: the header')}</p><div class="ahd hl">${tagDone()}<b>${NAME}</b><span>${JOB}</span><span class="badge">${t('Entretien le 12 janv. 2027', 'Interview on Jan 12, 2027')}</span></div></div>
+          <div><p class="ol">${t('Notes : la note complétée', 'Notes: the note added to')}</p><div class="note hl">${tagDone()}<b>${t('Préparer Qonto', 'Prepare Qonto')}</b><p>${t('Exercice Go, PostgreSQL (index, transactions), projet de l’API de facturation.', 'Go exercise, PostgreSQL (indexes, transactions), the billing API project.')}</p><p class="add">${t('Ajouté par Tali : entretien le mardi 12 janvier à 14 h.', 'Added by Tali: interview on Tuesday, January 12 at 2 PM.')}</p></div></div>
+          ${pending ? `<div><p class="ol">${t('Agenda : déplacer un événement (en attente)', 'Agenda: moving an event (pending)')}</p><div class="ag" style="grid-template-columns:52px repeat(2,minmax(0,1fr))"><div class="dh"></div><div class="dh">${t('jeu. 14', 'Thu 14')}</div><div class="dh">${t('ven. 15', 'Fri 15')}</div><div class="hr">13:00</div><div class="cell"><div class="ev h1 old"><b>${t('Point Alan', 'Alan check-in')}</b><span>${t('Sera déplacé', 'Will move')}</span></div></div><div class="cell"></div><div class="hr">14:00</div><div class="cell"></div><div class="cell"><div class="ev pd h2"><b>${t('Point Alan', 'Alan check-in')}</b><span>${t('14:00 – 14:45', '2:00 – 2:45 PM')}</span>${tagPend()}</div></div><div class="hr">15:00</div><div class="cell"></div><div class="cell"></div></div></div>` : ''}
+        </div>`;
+
+        // ---- Piste A: one card per action (Figma G2) ----
+        const rcA = (k) => {
+          const r = R[k];
+          const [left, right] = r.a ? r.a() : ['', ''];
+          const actions = left || right ? `<div class="ra">${left}${right ? `<span class="btns">${right}</span>` : ''}</div>` : '';
+          return `<div class="rc${r.s === 'off' ? ' off' : ''}"><div class="rh s-${r.s}">${svg(r.i, 16)}<span class="tt">${r.tt}</span></div><p class="rd">${r.d}</p>${r.m ? `<p class="rm">${r.m}</p>` : ''}${actions}</div>`;
+        };
+        const stackA = (ks) => `<div class="rcs">${ks.map(rcA).join('')}</div>`;
+        const sheet = (fn) => `<div class="sheet">${SHEET.map((k) => `<p class="sl">${STATE_LABEL[k]}</p>${fn(k)}`).join('')}</div>`;
+
+        // ---- Piste B: one block, a row per action ----
+        const ROW = {
+          rename: { i: 'ok', s: 'done', tx: t(`Renommée « Qonto » en « ${NAME} »`, `Renamed “Qonto” to “${NAME}”`), see: seeApp, undo: () => lk('Annuler', 'Undo', 'Annuler le renommage', 'Undo the rename') },
+          day: { i: 'ok', s: 'done', tx: t('Entretien fixé au mardi 12 janvier 2027', 'Interview date set to Tuesday, January 12, 2027'), see: seeApp, undo: () => lk('Annuler', 'Undo', 'Annuler la date d’entretien', 'Undo the interview date') },
+          added: { i: 'ok', s: 'done', tx: t('Ajouté à l’agenda : entretien, mar. 12 janv., 14:00', 'Added to your agenda: interview, Tue, Jan 12, 2:00 PM'), see: seeEvent, undo: () => lk('Annuler', 'Undo', 'Retirer l’événement de l’agenda', 'Undo: remove the event') },
+        };
+        const rowB = (k, st = 'done') => {
+          const r = ROW[k];
+          if (st === 'undone') return `<div class="row off">${svg('undo', 16).replace('<svg', '<svg class="s-off"')}<span class="tx"><span>${r.tx}</span></span><span class="lbl">${t('Annulé', 'Undone')}</span></div>`;
+          if (st === 'conflict') return `<div class="row">${svg('warn', 16).replace('<svg', '<svg class="s-warn"')}<span class="tx"><span>${r.tx}</span><span class="m">${t(`Modifiée depuis (« ${NAME_CONFLICT} ») : annulation impossible.`, `Changed since (“${NAME_CONFLICT}”): can’t undo.`)}</span></span><span class="rl">${r.see()}</span></div>`;
+          if (st === 'late') return `<div class="row">${svg('ok', 16).replace('<svg', '<svg class="s-done"')}<span class="tx"><span>${r.tx}</span></span><span class="rl">${r.see()}</span></div>`;
+          return `<div class="row">${svg('ok', 16).replace('<svg', '<svg class="s-done"')}<span class="tx"><span>${r.tx}</span></span><span class="rl">${r.see()}${r.undo()}</span></div>`;
+        };
+        const pendB = (st = 'pending') => {
+          const txt = t(`Ajouter « Entretien ${NAME} » à l’agenda, mar. 12 janv. 2027, 14:00 – 15:00`, `Add “${NAME} interview” to your agenda, Tue, Jan 12, 2027, 2:00 – 3:00 PM`);
+          if (st === 'refused') return `<div class="row off">${svg('ban', 16).replace('<svg', '<svg class="s-off"')}<span class="tx"><span>${txt}</span></span><span class="lbl">${t('Vous avez annulé', 'You cancelled')}</span></div>`;
+          if (st === 'expired') return `<div class="row off">${svg('clock', 16).replace('<svg', '<svg class="s-off"')}<span class="tx"><span>${txt}</span><span class="m">${t('Rien n’a été ajouté. Redemandez à Tali si besoin.', 'Nothing was added. Ask Tali again if you need it.')}</span></span><span class="lbl">${t('Expirée', 'Expired')}</span></div>`;
+          if (st === 'failed') return `<div class="row">${svg('warn', 16).replace('<svg', '<svg class="s-err"')}<span class="tx"><span>${txt}</span><span class="m s-err">${t('L’agenda n’a pas répondu, rien n’a été ajouté.', 'Your agenda didn’t respond; nothing was added.')}</span><span class="btns">${retry()}${cancel()}</span></span></div>`;
+          return `<div class="row">${svg('next', 16).replace('<svg', '<svg class="s-pend"')}<span class="tx"><span>${txt}</span><span class="m">${PEND_META}</span><span class="btns">${confirm()}${cancel()}</span></span></div>`;
+        };
+        const blockB = (o = {}) => {
+          const head = o.head || t('Ce que j’ai changé', 'What I changed');
+          const all = o.all === false ? '' : lk('Tout annuler', 'Undo all', 'Annuler les deux changements', 'Undo both changes');
+          const meta = o.meta === undefined ? t('Annulable jusqu’à demain 14:32', 'You can undo until tomorrow at 2:32 PM') : o.meta;
+          return `<div class="blk"><div class="bh"><b>${head}</b>${all}</div>${meta ? `<p class="bm">${meta}</p>` : ''}${(o.rows || []).join('')}${o.pend && o.rows && o.rows.length ? `<p class="sub">${t('En attente de votre accord', 'Waiting for your confirmation')}</p>${o.pend}` : (o.pend || '')}</div>`;
+        };
+
+        // ---- Piste C: the receipt carries a token of the object, in the page's border ----
+        const tokApp = (cls, name = NAME, sub = t('Entretien le 12 janv. 2027', 'Interview on Jan 12, 2027')) => `<div class="tok ${cls}"><span class="lt">Q</span><span class="ot"><b>${name}</b><span>${sub}</span></span>${seeApp()}</div>`;
+        // No "View" on an event that does not exist (cancelled, expired, failed): the token only names it.
+        const tokEvent = (cls, see = true) => `<div class="tok ${cls}">${svg('cal', 18)}<span class="ot"><b>${EVENT}</b><span>${WHEN}</span></span>${see ? seeEvent() : ''}</div>`;
+        const C_TOK = {
+          rename: () => tokApp('done'), day: () => tokApp('done'), pending: () => tokEvent('pend'), added: () => tokEvent('done'),
+          refused: () => tokEvent('gone', false), undone: () => tokApp('gone', 'Qonto', t('Nom d’origine', 'Original name')), expired: () => tokEvent('gone', false),
+          failed: () => tokEvent('pend', false), conflict: () => tokApp('done', NAME_CONFLICT, t('Renommée par vous à 15:10', 'Renamed by you at 3:10 PM')), late: () => tokApp('done'),
+        };
+        const C_TT = {
+          rename: t(`Renommée « Qonto » en « ${NAME} »`, `Renamed “Qonto” to “${NAME}”`),
+          day: t('Date d’entretien fixée au 12 janvier', 'Interview date set to January 12'),
+        };
+        const rcC = (k, o = {}) => {
+          const r = R[k];
+          const [, right] = r.a ? r.a() : ['', ''];
+          const tt = C_TT[k] || r.tt;
+          const showD = !['rename', 'day', 'pending', 'added', 'late'].includes(k);
+          return `<div class="rc${r.s === 'off' ? ' off' : ''}${o.hov ? ' hov' : ''}"><div class="rh s-${r.s}">${svg(r.i, 16)}<span class="tt">${tt}</span></div>${C_TOK[k]()}${showD ? `<p class="rd">${r.d}</p>` : ''}${r.m ? `<p class="rm">${r.m}</p>` : ''}${right ? `<div class="ra"><span class="btns">${right}</span></div>` : ''}</div>`;
+        };
+        const stackC = (ks, hov = -1) => `<div class="rcs">${ks.map((k, i) => rcC(k, { hov: i === hov })).join('')}</div>`;
+        // C merges rename + day into one receipt: one object, one token, one Undo for both.
+        const rcCmerged = (hov = false) => `<div class="rc${hov ? ' hov' : ''}"><div class="rh s-done">${svg('ok', 16)}<span class="tt">${t('Candidature mise à jour', 'Application updated')}</span></div><p class="rd">${t(`Renommée « Qonto » en « ${NAME} », entretien fixé au mardi 12 janvier 2027.`, `Renamed “Qonto” to “${NAME}”, interview date set to Tuesday, January 12, 2027.`)}</p>${tokApp('done')}<div class="ra"><span class="btns">${btn('ghost', 'Annuler', 'Undo', 'Annuler les deux changements de la candidature', 'Undo both changes to the application', 'undo')}</span></div></div>`;
+
+        const SHEET_B = () => `<div class="sheet">
+          <p class="sl">${t('Fait, après Confirmer : les trois lignes au même niveau', 'Done, after Confirm: three rows at the same level')}</p>${blockB({ rows: [rowB('rename'), rowB('day'), rowB('added')] }).replace(lk('Tout annuler', 'Undo all', 'Annuler les deux changements', 'Undo both changes'), lk('Tout annuler', 'Undo all', 'Annuler les trois changements', 'Undo the three changes'))}
+          <p class="sl">${t('« Tout annuler » avec un conflit : deux défaites, une impossible', '“Undo all” with a conflict: two undone, one impossible')}</p>${blockB({ head: t('1 changement n’a pas pu être annulé', '1 change couldn’t be undone'), all: false, meta: '', rows: [rowB('rename', 'conflict'), rowB('day', 'undone'), rowB('added', 'undone')] })}
+          <p class="sl">${t('En attente, puis annulé (refusé avant de faire)', 'Pending, then cancelled (refused before it was done)')}</p>${blockB({ rows: [rowB('rename'), rowB('day')], pend: pendB('refused') }).replace(t('En attente de votre accord', 'Waiting for your confirmation'), t('Proposé', 'Suggested'))}
+          <p class="sl">${t('Expiré, et échec', 'Expired, and failed')}</p>${blockB({ head: t('Proposition expirée', 'Suggestion expired'), all: false, meta: '', rows: [], pend: pendB('expired') })}${blockB({ head: t('En attente de votre accord', 'Waiting for your confirmation'), all: false, meta: '', rows: [], pend: pendB('failed') })}
+          <p class="sl">${t('24 h plus tard : plus d’Annuler, Voir reste', '24 h later: no more Undo, View stays')}</p>${blockB({ all: false, meta: t('Le délai d’annulation de 24 h est passé.', 'The 24-hour undo window has passed.'), rows: [rowB('rename', 'late'), rowB('day', 'late')] })}
+        </div>`;
+
+        const MOCKS = {
+          A: [
+            fig(t('Ordinateur, 1440 px : deux reçus « fait » et un « en attente » sous la réponse ; la carte Qonto porte la bordure et « Modifiée par Tali »', 'Desktop, 1440 px: two “done” receipts and a “pending” one under the answer; the Qonto card has the border and “Changed by Tali”'),
+              desk(kanban(), panel(answer(stackA(['rename', 'day', 'pending']), `<p class="m">${UNTIL}</p>`))), 'wide'),
+            fig(t('Les huit états d’un reçu, dans la forme du Figma', 'The eight states of a receipt, in the Figma’s shape'), sheet(rcA)),
+            fig(t('Après Annuler sur le renommage : le reçu passe à « défait », la carte perd sa bordure et reprend « Qonto »', 'After Undo on the rename: the receipt turns “undone”, the card loses its border and is “Qonto” again'),
+              `<div class="sheet">${stackA(['undone', 'day', 'pending'])}</div>`),
+            fig(t('Les autres objets qui reçoivent la bordure (et la mention, pour ne pas compter sur la couleur)', 'The other objects that get the border (and the label, so colour is not the only cue)'), objects(), 'wide'),
+            fig(t('Téléphone, 390 px : boutons de 40 px ; « Voir » masque Tali et fait défiler jusqu’à la carte', 'Phone, 390 px: 40 px buttons; “View” hides Tali and scrolls to the card'),
+              panel(answer(stackA(['rename', 'day', 'pending']), `<p class="m">${UNTIL}</p>`), 'phone'), 'ph'),
+          ],
+          B: [
+            fig(t('Ordinateur, 1440 px : un seul bloc « Ce que j’ai changé », une ligne par action, Annuler par ligne et « Tout annuler »', 'Desktop, 1440 px: one “What I changed” block, a row per action, Undo per row and “Undo all”'),
+              desk(kanban(), panel(answer(blockB({ rows: [rowB('rename'), rowB('day')], pend: pendB() })))), 'wide'),
+            fig(t('Les états, ligne par ligne', 'The states, row by row'), SHEET_B()),
+            fig(t('Téléphone, 390 px : la ligne passe sur deux niveaux, liens de 40 px', 'Phone, 390 px: the row wraps, 40 px links'),
+              panel(answer(blockB({ rows: [rowB('rename'), rowB('day')], pend: pendB() })), 'phone'), 'ph'),
+          ],
+          C: [
+            fig(t('Ordinateur, 1440 px : la souris sur le reçu entoure d’un halo la carte qu’il désigne ; les deux portent la même bordure', 'Desktop, 1440 px: hovering the receipt rings the card it points to; both carry the same border'),
+              desk(kanban({ lnk: true }), panel(answer(`<div class="rcs">${rcCmerged(true)}${rcC('pending')}</div>`))), 'wide'),
+            fig(t('Sur la page Agenda, panneau ouvert : l’événement proposé en pointillés, à sa place, avant Confirmer', 'On the Agenda page, panel open: the suggested event in dashes, in its slot, before Confirm'),
+              desk(agendaPage({ pending: true }), panel(answer(`<div class="rcs">${rcCmerged()}${rcC('pending')}</div>`))), 'wide'),
+            fig(t('Les huit états : le jeton de l’objet change de bordure avec l’état', 'The eight states: the object token’s border follows the state'), sheet(rcC)),
+            fig(t('Après Confirmer : les pointillés deviennent la bordure pleine, avec la pulsation de 600 ms', 'After Confirm: the dashes become the solid border, with the 600 ms pulse'),
+              `<div class="objs scroll">${agenda({ pending: false })}</div>`, 'mid'),
+            fig(t('Les objets : bordure pleine pour ce qui est fait, pointillés pour ce qui attend (ici, déplacer un événement)', 'Objects: solid border for what is done, dashes for what waits (here, moving an event)'), objects(true), 'wide'),
+            fig(t('Téléphone, 390 px : le jeton est la cible « Voir », 48 px de haut', 'Phone, 390 px: the token is the “View” target, 48 px high'),
+              panel(answer(`<div class="rcs">${rcCmerged()}${rcC('pending')}</div>`), 'phone'), 'ph'),
+          ],
+        };
+        document.querySelectorAll('[data-mock]').forEach((el) => { el.innerHTML = MOCKS[el.dataset.mock].join(''); });
+      })();
+    </script>
+  </body>
+</html>

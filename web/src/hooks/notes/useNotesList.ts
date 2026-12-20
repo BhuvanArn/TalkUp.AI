@@ -1,7 +1,8 @@
 import { getUserNotes } from '@/services/notes/http';
 import type { Note } from '@/services/notes/types';
+import useTaliChangesStore from '@/stores/useTaliChangesStore';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const sortNotes = (notes: Note[]) => {
   return notes.sort((a, b) => {
@@ -24,15 +25,20 @@ export const useNotesList = (applicationId?: string) => {
   // A translation key, not text: the route translates it at render so it
   // follows a language switch.
   const [error, setError] = useState<ParseKeys<'app'> | null>(null);
+  // Bumped when Tali changed notes: the list is read again, without its
+  // loading state (the cards stay while it loads).
+  const notesRevision = useTaliChangesStore((s) => s.notesRevision);
+  const loaded = useRef<string | undefined | null>(null);
 
   useEffect(() => {
     // Guard against out-of-order responses when applicationId changes while a
     // fetch is in flight (scoped <-> unscoped on the same mounted route): only
     // the latest effect run may commit its result.
     let ignore = false;
+    const silent = loaded.current === (applicationId ?? '');
     const fetchNotes = async () => {
       try {
-        setIsLoading(true);
+        if (!silent) setIsLoading(true);
         setError(null);
         const fetchedNotes = await getUserNotes(
           applicationId ? { applicationId } : undefined,
@@ -40,6 +46,7 @@ export const useNotesList = (applicationId?: string) => {
         if (ignore) return;
         const sortedNotes = sortNotes(fetchedNotes);
         setNotes(sortedNotes);
+        loaded.current = applicationId ?? '';
       } catch (err) {
         if (ignore) return;
         console.error('Error fetching notes:', err);
@@ -53,7 +60,7 @@ export const useNotesList = (applicationId?: string) => {
     return () => {
       ignore = true;
     };
-  }, [applicationId]);
+  }, [applicationId, notesRevision]);
 
   const addNote = (note: Note) => {
     setNotes((prevNotes) => [note, ...prevNotes]);

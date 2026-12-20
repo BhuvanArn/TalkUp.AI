@@ -37,6 +37,10 @@ npm run format
 npm run e2e:web        # Playwright
 npm run e2e:web:ui     # Playwright UI mode
 
+# C++ core server (ai/core/server): build and run its tests, as CI does
+docker build --target builder -t talkup-core-tests ai/core/server
+docker run --rm talkup-core-tests ./build/tests
+
 # Build
 npm run build:web
 npm run build:server
@@ -107,6 +111,7 @@ Lockfile changes belong to dependency-bump PRs only — let `npm install` regene
 - `code-quality.yml` — lint + format + tsc
 - `unit-tests.yml` — Jest + Vitest (with coverage gates)
 - `e2e-tests.yml` — Playwright
+- `core-tests.yml` — builds the C++ core (`ai/core/server`) and runs its GoogleTest suite, only when `ai/core/**` changes
 - `discord-notifications.yml`, `teams-notifications.yml` — status pings
 - `mirror-push.yml` — mirror to secondary remote
 

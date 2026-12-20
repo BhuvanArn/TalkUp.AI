@@ -32,6 +32,7 @@ const CalendarListDayGroup = ({
         }`}
       >
         <ListEventBlock
+          id={event.originalEvent.id}
           title={event.title}
           subtitle={event.subtitle}
           color={event.color}

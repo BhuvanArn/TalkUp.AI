@@ -3,6 +3,7 @@ import { isUUID } from "class-validator";
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 
 import { TALI_ATTACHMENT_MAX_CHARS } from "../tali.config";
+import type { TaliWriteToolName } from "./tali-write-tools";
 
 /** The read tools Tali can call (§7.3). None of them writes anything. */
 export enum TaliToolName {
@@ -20,7 +21,8 @@ export enum TaliToolName {
 export interface TaliToolDefinition {
   type: "function";
   function: {
-    name: TaliToolName;
+    /** A read tool, or a write tool (`tali-write-tools.ts`). */
+    name: TaliToolName | TaliWriteToolName;
     description: string;
     parameters: Record<string, unknown>;
   };
@@ -115,7 +117,7 @@ export const TALI_TOOLS: TaliToolDefinition[] = [
   }),
   tool(
     TaliToolName.LIST_AGENDA,
-    "List the user's agenda events from now on, soonest first.",
+    "List the user's agenda events from now on, soonest first, and the interview days set on their applications.",
     {
       days: {
         type: ["integer", "null"],

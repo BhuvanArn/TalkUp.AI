@@ -100,6 +100,7 @@ export interface ApplicationSummary {
   application_id: string;
   company_name: string | null;
   job_title: string | null;
+  status: ApplicationStatus;
   interview_at: Date | null;
   updated_at: Date;
   /** The offer's names only; null when the application has no offer. */
@@ -478,8 +479,8 @@ export class ApplicationsService {
   }
 
   /**
-   * A light list of the user's applications: their names and dates, and of
-   * the offer only its names, null when the application has none. The offer
+   * A light list of the user's applications: their names, status and dates,
+   * and of the offer only its names, null when the application has none. The offer
    * text, the CV snapshot and the roadmap are not read.
    */
   async listSummariesForUser(userId: string): Promise<ApplicationSummary[]> {
@@ -487,6 +488,7 @@ export class ApplicationsService {
       application_id: string;
       company_name: string | null;
       job_title: string | null;
+      status: ApplicationStatus;
       interview_at: Date | null;
       updated_at: Date;
       has_offer: boolean;
@@ -497,6 +499,7 @@ export class ApplicationsService {
       .select("a.application_id", "application_id")
       .addSelect("a.company_name", "company_name")
       .addSelect("a.job_title", "job_title")
+      .addSelect("a.status", "status")
       .addSelect("a.interview_at", "interview_at")
       .addSelect("a.updated_at", "updated_at")
       // A JSON `null` stored in the column counts as no offer, as in JS.
@@ -514,6 +517,7 @@ export class ApplicationsService {
       application_id: row.application_id,
       company_name: row.company_name,
       job_title: row.job_title,
+      status: row.status,
       interview_at: row.interview_at,
       updated_at: row.updated_at,
       offer_details: row.has_offer

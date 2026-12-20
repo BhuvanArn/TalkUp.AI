@@ -12,9 +12,6 @@
 #include <boost/beast/websocket.hpp>
 #include <boost/asio/connect.hpp>
 #include <boost/asio/ip/tcp.hpp>
-#include <sys/poll.h>
-#include <cerrno>
-#include <cstring>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
@@ -31,6 +28,7 @@
 #include <future>
 
 #include "ExceptionManager.hpp"
+#include "WsTimedRead.hpp"
 
 using ResponseCallback = std::function<void(const nlohmann::json&)>;
 
@@ -96,8 +94,22 @@ namespace talkup_network {
 
             /**
              * @brief Notify STS that an interview session ended (triggers VA finalize).
+             *
+             * Queued for the STS worker, even while the STS is down: it runs
+             * after that worker's queued turns, reconnects first if needed, and
+             * is dropped (logged) if the STS is still unreachable.
              */
             static void send_session_end_to_sts(const std::string &interview_id);
+
+            /**
+             * @brief Ask STS to cancel a candidate's turn whose reply is not heard yet (#321).
+             * Queues the cancel and wakes the STS worker, which writes it: between
+             * the reads of the job in progress, or right away when idle. Dropped
+             * when the STS is not connected.
+             */
+            static void send_turn_cancel_to_sts(
+                const std::string &interview_id,
+                const std::string &turn_id);
 
             /**
              * @brief Request STS to generate the proactive opening greeting.
@@ -145,6 +157,7 @@ namespace talkup_network {
                     StreamChunk,
                     SimulationContext,
                     SessionStart,
+                    SessionEnd,
                 };
 
                 struct StsJob {
@@ -159,47 +172,111 @@ namespace talkup_network {
 
                 std::shared_ptr<boost::asio::io_context> io_context;
                 std::shared_ptr<boost::beast::websocket::stream<boost::beast::tcp_stream>> ws;
-                std::thread io_thread;
                 bool is_connected = false;
                 std::mutex io_mutex;
+                // Read left pending by a timed-out wait on ws (see WsTimedRead.hpp).
+                std::shared_ptr<PendingWsRead> pending_read;
+                // True from a failed reconnect until the next success, so an
+                // outage is logged once and not on every retry. Guarded by io_mutex.
+                bool reconnect_failing = false;
                 std::queue<StsJob> job_queue;
                 std::thread worker_thread;
+                // The only thread allowed to connect and run jobs (#317).
+                // Set under __ws_mutex when the worker starts.
+                std::thread::id worker_id;
                 std::mutex queue_mutex;
                 std::condition_variable queue_cv;
                 bool worker_running = false;
-                bool reconnecting = false;
             };
 
+            /**
+             * @brief Drop the service's stream and open a new one.
+             *
+             * Only the service's worker thread calls this (from a job or its idle
+             * tick), and never with __ws_mutex held: it takes the connection's
+             * io_mutex, then __ws_mutex for short updates (#317).
+             *
+             * @return true if the service is connected again.
+             */
             static bool reconnect_service_connection(const std::string& service_name);
+
+            /**
+             * @brief Write the waiting turn_cancel messages while no job runs (#321).
+             *
+             * STS worker only. Drops them when the STS is not connected, so a
+             * cancel for a lost stream does not keep the worker awake.
+             */
+            static void flush_idle_sts_outbox();
+
+            /**
+             * @brief Get the service's stream for a job, reconnecting first if it is down.
+             *
+             * Worker thread only, never with __ws_mutex held. This is the one
+             * place jobs reconnect: they must not reconnect on their own (#317).
+             *
+             * @return false if the service is still unreachable.
+             */
+            static bool acquire_service_stream(
+                const std::string &service_name,
+                std::shared_ptr<MicroserviceWs> &ws,
+                std::mutex *&io_mutex,
+                std::shared_ptr<PendingWsRead> &pending_read);
+
+            /**
+             * @brief Queue a job for the service's worker.
+             *
+             * @param require_connected Refuse the job while the service is down,
+             * so the caller can answer at once instead of waiting for a reconnect.
+             * @return false if the job was refused.
+             */
+            static bool enqueue_service_job(
+                const std::string &service_name,
+                WebSocketConnection::StsJob &&job,
+                bool require_connected);
+
+            /**
+             * @brief Worker idle tick: reconnect a dropped service, or ping a live one
+             * and reconnect if the ping fails.
+             */
+            static void maintain_service_connection(const std::string &service_name);
 
             static inline std::unordered_map<std::string,
                 std::unordered_map<std::string, std::string>> __services_list;
 
             static inline std::unordered_map<std::string, WebSocketConnection> __ws_connections;
+            // Guards __ws_connections and each connection's fields, for short
+            // updates only: never hold it across network I/O, a join, or a call
+            // that takes it again (reconnect_service_connection,
+            // connect_to_service, acquire_service_stream, ping_service,
+            // maintain_service_connection, stop_service_worker,
+            // enqueue_service_job, initialize_ws_service_connections,
+            // shutdown). Lock order: a connection's io_mutex, then
+            // __ws_mutex, then its queue_mutex.
             static inline std::mutex __ws_mutex;
 
             /**
              * @brief Connect to a single microservice via WebSocket.
              *
+             * The TCP connect and the handshake run without __ws_mutex, which is
+             * only taken to install the new stream. Never call it with
+             * __ws_mutex held.
+             *
              * @param service_name The name of the service to connect to.
              * @param service_info The connection information (IP, Port, RouteWs).
-             * @return true if connection was successful, false otherwise.
+             * @throw std::exception if the service can't be reached.
              */
-            static bool connect_to_service(
+            static void connect_to_service(
                 const std::string &service_name,
                 const std::unordered_map<std::string, std::string> &service_info);
 
             /**
              * @brief Create and start a worker thread for processing service jobs.
              *
+             * The caller holds __ws_mutex.
+             *
              * @param service_name The name of the service.
              */
             static void create_service_worker(const std::string &service_name);
-
-            /**
-             * @brief Start a worker thread for a specific microservice.
-             */
-            static void start_service_worker(const std::string &service_name);
 
             /**
              * @brief Stop the worker thread for a specific microservice.
@@ -225,5 +302,7 @@ namespace talkup_network {
                 const std::string &interview_id,
                 const nlohmann::json &context_data,
                 const std::shared_ptr<std::promise<bool>> &result_promise);
+
+            static void process_session_end_job(const std::string &interview_id);
     };
 }

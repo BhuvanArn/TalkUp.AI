@@ -19,7 +19,9 @@ describe("Tali tools", () => {
       expect(tool.type).toBe("function");
       expect(tool.function.description.length).toBeGreaterThan(10);
       expect(tool.function.parameters).toMatchObject({ type: "object" });
-      expect(TALI_TOOL_LABEL_KEYS[tool.function.name]).toMatch(/^tali\.tool\./);
+      expect(TALI_TOOL_LABEL_KEYS[tool.function.name as TaliToolName]).toMatch(
+        /^tali\.tool\./,
+      );
     }
   });
 

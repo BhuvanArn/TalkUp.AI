@@ -374,6 +374,15 @@ export const ChatWindow = ({
     toBottom();
   }, [shown.length, nav.conversationId, historyOpen]);
 
+  // A notice (a send that failed, Try again refused while the answer's
+  // changes are in place) shows under the last answer: brought into view, or
+  // it would sit below the fold. Not while the panel is hidden.
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (notice && isOpen)
+      noticeRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [notice, isOpen]);
+
   const isEmpty = shown.length === 0;
   const isWelcome = isEmpty && !nav.conversationId;
   // Stop sits where the answer is written; elsewhere, sending just waits.
@@ -576,6 +585,7 @@ export const ChatWindow = ({
                       key={msg.localKey ?? msg.messageId}
                       message={msg}
                       reads={reads}
+                      conversationId={nav.conversationId}
                       timestamp={formatTime(msg.createdAt, intlLocale)}
                       // Only the last answer can be asked again, once it has
                       // ended, and only if the server has it: one stopped
@@ -616,7 +626,11 @@ export const ChatWindow = ({
                 </div>
               )}
               {notice && (
-                <p role="alert" className="mt-4 text-body-s text-error">
+                <p
+                  ref={noticeRef}
+                  role="alert"
+                  className="mt-4 text-body-s text-error"
+                >
                   {t(taliErrorKey(notice.code, notice.action))}
                 </p>
               )}

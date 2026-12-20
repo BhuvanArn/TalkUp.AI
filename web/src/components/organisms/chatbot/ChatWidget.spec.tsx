@@ -17,6 +17,7 @@ import type {
   TaliMessage,
   TaliStreamEvent,
 } from '@/services/tali/types';
+import useTaliChangesStore from '@/stores/useTaliChangesStore';
 import useTaliStore from '@/stores/useTaliStore';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -68,9 +69,15 @@ vi.mock('@/services/tali/stream', async (importActual) => ({
 }));
 
 // No router here: a link renders as a plain anchor, as in the auth forms, and
-// a click stays on the page, as the router's own link does.
+// a click stays on the page, as the router's own link does. The page is the
+// applications list.
 vi.mock('@tanstack/react-router', async (importActual) => ({
   ...(await importActual<typeof import('@tanstack/react-router')>()),
+  useRouterState: ({
+    select,
+  }: {
+    select: (s: { location: { pathname: string } }) => unknown;
+  }) => select({ location: { pathname: '/applications' } }),
   Link: ({
     children,
     to,
@@ -102,6 +109,7 @@ vi.mock('@/hooks/ui/useChatContext', () => ({
 
 // Welcome suggestions come from the user's applications.
 vi.mock('@/services/applications/hooks', () => ({
+  APPLICATIONS_QUERY_KEY: ['applications'],
   useApplications: vi.fn(() => ({ data: [] })),
 }));
 
@@ -168,6 +176,8 @@ describe('ChatWidget', () => {
   });
 
   afterEach(() => {
+    // A test that pinned the clock gets it back even when it fails.
+    vi.useRealTimers();
     vi.clearAllMocks();
     // clearAllMocks resets call history but not implementations set via
     // mockReturnValue — restore the default so a context test doesn't leak.
@@ -534,6 +544,23 @@ describe('ChatWidget', () => {
       message: 'What should I prepare for my Qonto interview?',
       context: [{ kind: 'application', id: 'a1' }],
     });
+  });
+
+  it("announces today's interview by its day, without a made-up time", () => {
+    // A day picked in the date field is stored at its local midnight, which
+    // is already behind us at 15:00: the interview is still today's. A fixed
+    // clock, so the test cannot straddle midnight.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 16, 15));
+    const midnight = new Date(2026, 11, 16);
+    withApplications([{ ...qonto, interviewAt: midnight.toISOString() }]);
+    render(<ChatWidget />);
+    openChat();
+
+    const label = screen.getByText(/^For Qonto, /);
+    expect(label).not.toHaveTextContent(/\d{1,2}:\d{2}/);
+    expect(screen.getByText('Application · Qonto')).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('stops grounding on the application once its chip is removed', async () => {
@@ -1013,6 +1040,99 @@ describe('ChatWidget', () => {
     });
     // The question stays, once.
     expect(screen.getAllByText('hi')).toHaveLength(1);
+  });
+
+  describe('changes (lot 7)', () => {
+    const renamed: TaliStreamEvent = {
+      type: 'action',
+      data: {
+        callId: 'k1',
+        action: {
+          actionId: 'x1',
+          messageId: 'm1',
+          type: 'application.rename',
+          status: 'done',
+          target: { kind: 'application', id: 'a1' },
+          labelParams: { from: 'Qonto', to: 'Qonto · Backend Go' },
+          createdAt: '2026-12-19T13:32:00.000Z',
+          expiresAt: '2099-12-20T13:32:00.000Z',
+        },
+      },
+    };
+
+    afterEach(() => {
+      useTaliChangesStore.setState({ live: {}, pinned: null });
+    });
+
+    it('shows the receipt under the answer and borders the object while Tali is open', async () => {
+      replyWith([
+        {
+          type: 'message.start',
+          data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+        },
+        renamed,
+        { type: 'text.delta', data: { text: 'Done.' } },
+        { type: 'message.end', data: { status: 'complete' } },
+      ]);
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'Rename Qonto' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+      const receipts = await screen.findByRole('list', {
+        name: 'What Tali changed',
+      });
+      expect(receipts).toHaveTextContent('Application renamed');
+      expect(
+        within(receipts).getByRole('button', {
+          name: 'Undo renaming the application',
+        }),
+      ).toBeInTheDocument();
+      expect(useTaliChangesStore.getState().live).toEqual({
+        'application:a1': 'changed',
+      });
+
+      // Closing Tali takes the border away.
+      fireEvent.click(screen.getByRole('button', { name: 'Hide Tali' }));
+      expect(useTaliChangesStore.getState().live).toEqual({});
+    });
+
+    it('tells the user to undo the change first when Try again is refused', async () => {
+      replyWith([
+        {
+          type: 'message.start',
+          data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+        },
+        renamed,
+        { type: 'text.delta', data: { text: 'Done.' } },
+        { type: 'message.end', data: { status: 'complete' } },
+      ]);
+      mockedStream.mockImplementationOnce(() => {
+        throw new TaliHttpError(409, 'tali.has_actions');
+      });
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'Rename Qonto' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      await screen.findByText('Done.');
+      // The notice is brought into view, or it sits below the fold.
+      const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(
+        'This answer made a change that is still in place: undo it under the answer first, then try again.',
+      );
+      expect(scrollIntoView.mock.contexts).toContain(alert);
+      scrollIntoView.mockRestore();
+      // The answer and its receipt stay.
+      expect(screen.getByText('Done.')).toBeInTheDocument();
+      expect(screen.getByText('Application renamed')).toBeInTheDocument();
+    });
   });
 
   it('keeps the text of an answer cut at its length cap, says so and offers Try again', async () => {
@@ -1594,6 +1714,27 @@ describe('ChatWidget', () => {
 
     beforeEach(() => {
       mockedSources.mockResolvedValue(page1);
+    });
+
+    it("heads today's interview by its day, without a made-up time", async () => {
+      // A day picked in the date field: its local midnight, already behind us
+      // at 15:00. A fixed clock, so the test cannot straddle midnight.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 16, 15));
+      const midnight = new Date(2026, 11, 16).toISOString();
+      mockedSources.mockResolvedValue({
+        items: ofApp('a1', { ...qontoGroup, interviewAt: midnight }, [
+          ['application'],
+        ]),
+        nextCursor: null,
+      });
+      render(<ChatWidget />);
+      openChat();
+      await openAdd();
+
+      const heading = group(/^Qonto, interview /).getAttribute('aria-label');
+      expect(heading).not.toMatch(/\d{1,2}:\d{2}/);
+      vi.useRealTimers();
     });
 
     it('opens above the field, grouped by application, nearest interview first', async () => {

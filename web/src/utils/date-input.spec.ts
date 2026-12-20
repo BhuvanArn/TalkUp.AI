@@ -5,6 +5,7 @@ import {
   dayOrderFor,
   dayPattern,
   formatDay,
+  isDayAhead,
   isoToDateInput,
   maskDay,
   parseDay,
@@ -12,10 +13,62 @@ import {
 } from './date-input';
 
 describe('date input helpers', () => {
-  it('round-trips a picked day through a local-midnight ISO', () => {
+  it('round-trips a picked day through a local-noon ISO', () => {
     const iso = dateInputToIso('2026-12-15');
-    expect(iso).toBe(new Date(2026, 11, 15).toISOString());
+    expect(iso).toBe(new Date(2026, 11, 15, 12).toISOString());
     expect(isoToDateInput(iso)).toBe('2026-12-15');
+  });
+
+  it('stores noon, as Tali does, and still shows the same day', () => {
+    const iso = dateInputToIso('2027-01-12');
+    expect(new Date(iso).getHours()).toBe(12);
+    expect(new Date(iso).getMinutes()).toBe(0);
+    expect(isoToDateInput(iso)).toBe('2027-01-12');
+  });
+
+  // Run in zones with a DST change, west and east of UTC: CI runs in UTC,
+  // which has none, and midnight showed the day before only west of it.
+  describe.each(['America/Los_Angeles', 'Europe/Paris', 'Pacific/Auckland'])(
+    'in %s',
+    (zone) => {
+      const original = process.env.TZ;
+      beforeAll(() => {
+        process.env.TZ = zone;
+      });
+      afterAll(() => {
+        process.env.TZ = original;
+      });
+
+      it('keeps the day picked, around DST changes too', () => {
+        expect(new Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(zone);
+        for (const day of [
+          '2027-01-12',
+          '2027-03-14',
+          '2027-03-28',
+          '2027-04-04',
+          '2027-10-31',
+          '2027-11-07',
+        ]) {
+          expect(isoToDateInput(dateInputToIso(day))).toBe(day);
+          expect(new Date(dateInputToIso(day)).getHours()).toBe(12);
+        }
+      });
+    },
+  );
+
+  it('still shows the day of an interview stored at midnight before', () => {
+    expect(isoToDateInput(new Date(2026, 11, 15).toISOString())).toBe(
+      '2026-12-15',
+    );
+  });
+
+  it('keeps a day ahead until it is over, whatever hour it is stored at', () => {
+    const day = dateInputToIso('2026-12-16');
+    const noon = new Date(2026, 11, 16, 12).toISOString();
+    const evening = new Date(2026, 11, 16, 23, 30);
+    expect(isDayAhead(day, evening)).toBe(true);
+    expect(isDayAhead(noon, evening)).toBe(true);
+    expect(isDayAhead(day, new Date(2026, 11, 17, 0, 1))).toBe(false);
   });
 
   it('gives an empty value for no date', () => {

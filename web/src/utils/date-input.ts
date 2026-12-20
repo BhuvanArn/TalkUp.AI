@@ -5,7 +5,7 @@
  * i18n: a component that only needs these must not pull the translations in
  * (it slowed the agenda modal's tests past their timeout).
  */
-import { format } from 'date-fns';
+import { format, startOfDay } from 'date-fns';
 
 /** Years a date field accepts. A year typed digit by digit (2, 20, 202)
  * is never a date: only four digits inside these bounds count. */
@@ -31,17 +31,26 @@ export const dayPattern = (
     : [parts.month, parts.day, parts.year]
   ).join('/');
 
-/** `YYYY-MM-DD` -> a LOCAL midnight ISO. `new Date('2026-08-01')` would be
- * UTC midnight, which renders one day earlier west of UTC. */
+/** `YYYY-MM-DD` -> a LOCAL noon ISO, as the server stores a day Tali sets
+ * (noon in the user's zone): far from midnight, so a zone within 12 hours of
+ * the one it was picked in shows the same day. `new Date('2026-08-01')`
+ * would be UTC midnight, which renders one day earlier west of UTC. */
 export const dateInputToIso = (value: string): string => {
   const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toISOString();
+  return new Date(year, month - 1, day, 12).toISOString();
 };
 
 /** Stored ISO -> `YYYY-MM-DD`, in LOCAL time so it shows the stored calendar
  * day (see above). Empty for no date. */
 export const isoToDateInput = (iso: string | null): string =>
   iso ? format(new Date(iso), 'yyyy-MM-dd') : '';
+
+/** An application's interview date is a day, stored at some hour of it
+ * (noon from the date field, Tali and the CV analysis; midnight for days set
+ * before): it is still
+ * ahead until that day is over, never past from its first minute. */
+export const isDayAhead = (day: string | Date, now: Date): boolean =>
+  new Date(day) >= startOfDay(now);
 
 /** A `YYYY-MM-DD` day -> a local Date at noon (no DST edge can shift it). */
 export const dayToDate = (day: string): Date => {

@@ -543,4 +543,153 @@ describe('useAudioStreaming', () => {
       expect(result.current.isRecording).toBe(false);
     });
   });
+
+  describe('Utterances (#321)', () => {
+    /** Amplitude the microphone hears: 0.2 is speech, 0 silence. */
+    let level = 0;
+    /** Size of the blob an utterance gives. */
+    let utteranceBytes = 4096;
+    let recorders: MockRecorder[] = [];
+
+    class MockRecorder {
+      state: RecordingState = 'inactive';
+      ondataavailable: ((event: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor() {
+        recorders.push(this);
+      }
+      start() {
+        this.state = 'recording';
+      }
+      requestData() {
+        const data = new Blob([new Uint8Array(utteranceBytes)]);
+        setTimeout(() => this.ondataavailable?.({ data }), 0);
+      }
+      stop() {
+        this.state = 'inactive';
+        // The tail stop() adds after requestData(), then the stop.
+        setTimeout(() => {
+          this.ondataavailable?.({ data: new Blob([new Uint8Array(4096)]) });
+          this.onstop?.();
+        }, 0);
+      }
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      level = 0;
+      utteranceBytes = 4096;
+      recorders = [];
+      global.MediaRecorder = MockRecorder as unknown as typeof MediaRecorder;
+      (global.MediaRecorder as any).isTypeSupported = () => true;
+      class LevelAnalyser {
+        fftSize = 2048;
+        smoothingTimeConstant = 0.4;
+        getFloatTimeDomainData(buffer: Float32Array) {
+          buffer.fill(level);
+        }
+      }
+      global.AudioContext = vi.fn(() => ({
+        state: 'running',
+        resume: vi.fn().mockResolvedValue(undefined),
+        close: vi.fn().mockResolvedValue(undefined),
+        createAnalyser: () => new LevelAnalyser(),
+        createMediaStreamSource: () => ({
+          connect: vi.fn(),
+          disconnect: vi.fn(),
+        }),
+      })) as unknown as typeof AudioContext;
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function listen(
+      props: {
+        keepShortUtterance?: () => boolean;
+      } = {},
+    ) {
+      const onAudioPacket = vi.fn();
+      const onSpeechConfirmed = vi.fn();
+      const onUtteranceSent = vi.fn();
+      const hook = renderHook(() =>
+        useAudioStreaming({
+          stream: mockMediaStream,
+          interviewID: 'int-1',
+          onAudioPacket,
+          isActive: true,
+          onSpeechConfirmed,
+          onUtteranceSent,
+          ...props,
+        }),
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      return { ...hook, onAudioPacket, onSpeechConfirmed, onUtteranceSent };
+    }
+
+    async function speak(ms: number, silenceMs = 1500) {
+      level = 0.2;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+      level = 0;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(silenceMs);
+      });
+    }
+
+    it('sends one packet per utterance, named by its turn', async () => {
+      const { onAudioPacket, onSpeechConfirmed, onUtteranceSent } =
+        await listen();
+
+      await speak(800);
+
+      expect(onSpeechConfirmed).toHaveBeenCalledTimes(1);
+      expect(onAudioPacket).toHaveBeenCalledTimes(1);
+      const packet = onAudioPacket.mock.calls[0][0];
+      expect(packet.turn_id).toEqual(expect.any(String));
+      expect(onUtteranceSent).toHaveBeenCalledWith(packet.turn_id);
+    });
+
+    it('gives each utterance its own turn', async () => {
+      const { onAudioPacket } = await listen();
+
+      await speak(800);
+      await speak(800);
+
+      const [first, second] = onAudioPacket.mock.calls.map(
+        ([packet]) => packet.turn_id,
+      );
+      expect(first).not.toEqual(second);
+    });
+
+    it('drops a short utterance, unless it ends an answer taken back', async () => {
+      utteranceBytes = 100;
+      let keep = false;
+      const { onAudioPacket } = await listen({
+        keepShortUtterance: () => keep,
+      });
+
+      await speak(800);
+      expect(onAudioPacket).not.toHaveBeenCalled();
+
+      keep = true;
+      await speak(800);
+      expect(onAudioPacket).toHaveBeenCalledTimes(1);
+    });
+
+    it('cuts a 30 s answer and goes on recording the rest', async () => {
+      const { onAudioPacket, onSpeechConfirmed } = await listen();
+
+      await speak(31_000);
+
+      expect(onAudioPacket).toHaveBeenCalledTimes(2);
+      // The rest is speech too: it takes the cut part back (#321).
+      expect(onSpeechConfirmed).toHaveBeenCalledTimes(2);
+    });
+  });
 });

@@ -1,10 +1,15 @@
+import { changeLanguage } from '@/i18n';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RecruiterSelectPage } from './index';
 
 describe('RecruiterSelectPage', () => {
+  afterEach(async () => {
+    await changeLanguage('en');
+  });
+
   it('keeps the start button disabled until a recruiter is chosen', async () => {
     const user = userEvent.setup();
     const onStart = vi.fn();
@@ -51,4 +56,29 @@ describe('RecruiterSelectPage', () => {
     expect(onStart).toHaveBeenCalledWith('marc-bernard');
     random.mockRestore();
   });
+  it.each([
+    ['en' as const, /use this recruiter/i, 'Select a recruiter to continue.'],
+    [
+      'fr' as const,
+      /choisir ce recruteur/i,
+      'Sélectionnez un recruteur pour continuer.',
+    ],
+  ])(
+    'shows why the start button is disabled, and links it (%s)',
+    async (lang, buttonName, hint) => {
+      await changeLanguage(lang);
+      const user = userEvent.setup();
+      render(<RecruiterSelectPage onStart={vi.fn()} />);
+
+      const start = screen.getByRole('button', { name: buttonName });
+      const message = screen.getByText(hint);
+      expect(message).not.toHaveClass('sr-only');
+      expect(start).toHaveAttribute('aria-describedby', message.id);
+      expect(start).toHaveAccessibleDescription(hint);
+
+      await user.click(screen.getByRole('radio', { name: /Sophie Martin/i }));
+      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+      expect(start).not.toHaveAttribute('aria-describedby');
+    },
+  );
 });

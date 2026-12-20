@@ -7,17 +7,32 @@ import { TimeComboBox } from '@/components/atoms/time-combobox';
 import { DateField } from '@/components/molecules/date-field';
 import { InputMolecule } from '@/components/molecules/input-molecule';
 import { useCalendarEventModal } from '@/hooks/calendar/useCalendarEventModal';
+import { changeEventStart } from '@/utils/event-start';
 import { EVENT_COLORS, EventColorName } from '@/utils/eventColors';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+
+interface CalendarModalProps {
+  /**
+   * Which form this is: the agenda page's, or Tali's panel's (« Modifier » on
+   * a proposed event), which opens on any page. Only the one asked for shows.
+   */
+  host?: 'agenda' | 'tali';
+}
 
 /**
  * CalendarModal component.
  * Displays a modal for creating and editing calendar events.
  *
+ * Opened from Tali's receipt, it holds what Tali proposes; saving goes through
+ * the agenda as usual, and there is no Delete: the event is not Tali's yet.
+ * It renders into `document.body`, out of Tali's panel, whose transform would
+ * otherwise hold the fixed overlay.
+ *
  * @returns The CalendarModal component for creating and editing calendar events.
  */
-const CalendarModal = () => {
+const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
   const { t } = useTranslation(['app', 'common']);
   const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] =
     useState(false);
@@ -26,6 +41,7 @@ const CalendarModal = () => {
     isModalOpen,
     closeModal,
     modalEventToEdit,
+    fromTali,
     formData,
     setFormData,
     errorMessage,
@@ -62,6 +78,13 @@ const CalendarModal = () => {
   const handleChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
+  // The end follows the start, keeping the duration.
+  const handleStartChange = (
+    field: 'startDate' | 'startTime',
+    value: string,
+  ) => {
+    setFormData((prev) => changeEventStart(prev, field, value));
+  };
 
   const handleDeleteClick = () => {
     setIsDeleteConfirmationOpen(true);
@@ -76,9 +99,9 @@ const CalendarModal = () => {
     setIsDeleteConfirmationOpen(false);
   };
 
-  if (!isModalOpen) return null;
+  if (!isModalOpen || Boolean(fromTali) !== (host === 'tali')) return null;
 
-  return (
+  const modal = (
     <>
       <div className="fixed inset-0 flex items-center justify-center z-50 p-4">
         <button
@@ -148,13 +171,13 @@ const CalendarModal = () => {
                   id="event-modal-start-date"
                   size="md"
                   value={startDate}
-                  onChange={(day) => handleChange('startDate', day)}
+                  onChange={(day) => handleStartChange('startDate', day)}
                   onValidityChange={(valid) => setDateValidity('start', valid)}
                 />
                 <div className="pt-2">
                   <TimeComboBox
                     value={startTime}
-                    onChange={(e) => handleChange('startTime', e)}
+                    onChange={(e) => handleStartChange('startTime', e)}
                     aria-label={t('agenda.eventModal.startTime')}
                   />
                 </div>
@@ -214,7 +237,7 @@ const CalendarModal = () => {
           </div>
 
           <div className="flex justify-end gap-3">
-            {modalEventToEdit && (
+            {modalEventToEdit && !fromTali && (
               <Button
                 color="error"
                 onClick={handleDeleteClick}
@@ -247,6 +270,8 @@ const CalendarModal = () => {
       />
     </>
   );
+
+  return host === 'tali' ? createPortal(modal, document.body) : modal;
 };
 
 export default CalendarModal;

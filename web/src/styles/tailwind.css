@@ -65,7 +65,6 @@
   --color-note-card: #ecedf6;
   --color-note-card-hover: #dfe0e9;
 
-
   /* The interview room: a dark stage in both themes, so entering the call
      reads as changing rooms. Text on it is `on-media` (17:1) or
      `stage-text-weak` (8.9:1); `stage-danger` (8.3:1, with `stage-on-danger`)
@@ -232,7 +231,6 @@
 
   --color-note-card: #1f2e4d;
   --color-note-card-hover: #24345a;
-
 
   --color-stage: #0c1526;
   --color-stage-raised: #18253f;
@@ -565,6 +563,58 @@
   20% {
     background-color: var(--color-accent);
     color: var(--color-on-accent);
+  }
+}
+
+/* Simulation transcript: a word the recruiter says comes out of its
+   placeholder bar. Used only behind `motion-safe:`. */
+@keyframes word-in {
+  from {
+    background-color: var(--color-border);
+    color: transparent;
+  }
+}
+
+/* An object Tali changed (G2), while its conversation is open in Tali: an
+   accent border, 2 px in all (the element's 1 px border turned accent and a
+   1 px ring, or a 2 px ring for one with no border), without moving anything.
+   A ring widens and fades once, 600 ms, when the border appears. The words
+   « Modifiée par Tali » go with it (`TaliChangedTag`): colour is not alone. */
+.tali-changed {
+  --tali-ring: 0 0 0 1px var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: var(--tali-ring);
+}
+
+.tali-changed-ring {
+  --tali-ring: 0 0 0 2px var(--color-accent);
+  box-shadow: var(--tali-ring);
+}
+
+/* A table row: inside its edges, where a row can draw. */
+.tali-changed-inset {
+  --tali-ring: inset 0 0 0 2px var(--color-accent);
+  box-shadow: var(--tali-ring);
+}
+
+@keyframes tali-changed-pulse {
+  from {
+    box-shadow:
+      var(--tali-ring),
+      0 0 0 0 var(--color-accent);
+  }
+  to {
+    box-shadow:
+      var(--tali-ring),
+      0 0 0 6px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tali-changed,
+  .tali-changed-ring,
+  .tali-changed-inset {
+    animation: tali-changed-pulse 600ms ease-out;
   }
 }
 
