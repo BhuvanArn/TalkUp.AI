@@ -1,0 +1,38 @@
+meta {
+  name: cancel action
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{host}}/tali/actions/:id/cancel
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-0000000000a7
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Refuses a change Tali proposed (`status: "pending"`): it will not be made.
+
+  Answers the action as it stands, a `TaliActionDto`:
+  `{actionId, messageId, type, status, target, labelParams, createdAt,
+  expiresAt}`, as `get conversation` returns it under the reply and the
+  `action` event of `post message` sends it.
+  `status` is then `cancelled`.
+
+  | status | code | case |
+  |---|---|---|
+  | 404 | `tali.action_not_found` | action missing or someone else's |
+  | 409 | `tali.action_conflict` | not pending: already confirmed or cancelled |
+  | 410 | `tali.action_expired` | it had already waited more than 24 hours |
+
+  400 for an id that is not a UUID. Limit: 20 per minute.
+}
