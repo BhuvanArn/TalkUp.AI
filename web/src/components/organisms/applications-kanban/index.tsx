@@ -245,12 +245,12 @@ const firstStep = (counts: Record<TrackStep, number>): TrackStep =>
 /** The answer step lists the offers, then the refusals, each under its name. */
 const ANSWER_STATUSES = ['accepted', 'rejected'] as const;
 
-/** Cards of a step rise in one after the other, the first few only. */
 /** The track's sticky band. White is the signed-in page surface on a
  * phone, so the band matches the page it covers. */
 const STICKY_TRACK_CLASS =
   'sticky top-0 z-10 -mx-6 border-b bg-white px-6 transition-colors duration-240 motion-reduce:transition-none'; // design-ok: bg-white is the signed-in page surface on a phone
 
+/** Cards of a step rise in one after the other, the first few only. */
 const STAGGER_MS = 60;
 const STAGGER_MAX = 5;
 
@@ -450,12 +450,14 @@ export const ApplicationsKanban = ({
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: 250, tolerance: 5 },
   });
-  // On a phone the statuses are tabs: no column to drop a card in, so a
-  // long press does not pick it up.
+  const mouseSensor = useSensor(MouseSensor, {
+    activationConstraint: { distance: 8 },
+  });
+  const keyboardSensor = useSensor(KeyboardSensor);
+  // On a phone the statuses are a track over one list: no column to drop a
+  // card in, so nothing picks it up (no press, no drag, no Space).
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    isPhone ? null : touchSensor,
-    useSensor(KeyboardSensor),
+    ...(isPhone ? [] : [mouseSensor, touchSensor, keyboardSensor]),
   );
 
   const isRejectedFolded =
