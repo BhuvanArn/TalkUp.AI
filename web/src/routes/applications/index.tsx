@@ -1,9 +1,9 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ApplicationsToolbar } from '@/components/molecules/applications-toolbar';
+import { NextStepCard } from '@/components/molecules/next-step-card';
 import { ApplicationsKanban } from '@/components/organisms/applications-kanban';
 import { ApplicationsTable } from '@/components/organisms/applications-table';
-import { NextStepCard } from '@/components/organisms/next-step-card';
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import {
   DEFAULT_SORT,

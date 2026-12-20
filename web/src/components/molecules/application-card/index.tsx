@@ -1,5 +1,5 @@
-import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { ApplicationIdentity } from '@/components/molecules/application-identity';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { DateField } from '@/components/molecules/date-field';
 import { useLocale } from '@/hooks/i18n/useLocale';
@@ -7,7 +7,7 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
-import { applicationName, applicationSubtitle } from '@/utils/applicationName';
+import { applicationName } from '@/utils/applicationName';
 import { dateInputToIso, isoToDateInput } from '@/utils/date-input';
 import { useDraggable } from '@dnd-kit/core';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
@@ -223,32 +223,10 @@ export const ApplicationCard = ({
           {...attributes}
           className="bg-surface-raised border-border flex min-w-6 flex-1 cursor-[inherit] items-center gap-2.5 rounded-lg border p-2 focus-ring"
         >
-          <span
-            aria-hidden="true"
-            className="bg-surface-card text-primary text-body-s-strong flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display"
-          >
-            {(application.companyName ?? '?').charAt(0).toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="text-body-m text-text block truncate font-bold font-display">
-              <Highlight
-                text={
-                  applicationName(application) ??
-                  t('applications.card.unknownCompany')
-                }
-                query={highlight}
-              />
-            </span>
-            <span className="text-body-s text-text-idle block truncate">
-              <Highlight
-                text={applicationSubtitle(
-                  application,
-                  t('applications.card.unknownRole'),
-                )}
-                query={highlight}
-              />
-            </span>
-          </span>
+          <ApplicationIdentity
+            application={application}
+            highlight={highlight}
+          />
           <DragIcon
             size={15}
             aria-hidden="true"

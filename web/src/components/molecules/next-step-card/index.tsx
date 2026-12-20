@@ -1,8 +1,8 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { ApplicationIdentity } from '@/components/molecules/application-identity';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import type { NextStep } from '@/services/applications/next-step';
-import { applicationName, applicationSubtitle } from '@/utils/applicationName';
 import { format } from 'date-fns/format';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,24 +58,7 @@ export const NextStepCard = ({ step, onOpen }: NextStepCardProps) => {
       </div>
 
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="bg-surface-card text-primary text-body-s-strong font-display flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-        >
-          {(application.companyName ?? '?').charAt(0).toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="text-body-m text-text font-display block truncate font-bold">
-            {applicationName(application) ??
-              t('applications.card.unknownCompany')}
-          </span>
-          <span className="text-body-s text-text-idle block truncate">
-            {applicationSubtitle(
-              application,
-              t('applications.card.unknownRole'),
-            )}
-          </span>
-        </span>
+        <ApplicationIdentity application={application} />
       </div>
 
       {isInterview && application.interviewAt ? (
