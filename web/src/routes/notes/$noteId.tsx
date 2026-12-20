@@ -245,7 +245,7 @@ export function NotePage() {
               }
               onClick={handleToggleFavorite}
             >
-              <Icon icon={note.is_favorite ? 'bookmark-filled' : 'bookmark'} />
+              <Icon icon="bookmark" filled={note.is_favorite} />
               <span className="hidden sm:inline">
                 {note.is_favorite
                   ? t('notes.favorites.favorited')

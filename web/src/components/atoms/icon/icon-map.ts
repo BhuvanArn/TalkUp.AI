@@ -1,24 +1,4 @@
 import type { IconType } from 'react-icons';
-import {
-  FaBell,
-  FaCalendarAlt,
-  FaCheck,
-  FaCheckCircle,
-  FaCog,
-  FaComments,
-  FaDownload,
-  FaEdit,
-  FaHeart,
-  FaLinkedin,
-  FaLock,
-  FaSave,
-  FaSearch,
-  FaTag,
-  FaTrash,
-  FaUnlock,
-  FaUpload,
-  FaUser,
-} from 'react-icons/fa';
 import { FcGoogle } from 'react-icons/fc';
 import {
   PiAppleLogoFill,
@@ -36,8 +16,10 @@ import {
   PiBookmarkSimpleFill,
   PiBuildings,
   PiCalendar,
+  PiCalendarBlank,
   PiCalendarFill,
   PiCalendarPlus,
+  PiCamera,
   PiCaretDoubleRight,
   PiCaretDown,
   PiCaretLeft,
@@ -47,31 +29,43 @@ import {
   PiChartDonutFill,
   PiChartLine,
   PiChatCircle,
+  PiChatsCircle,
   PiCheck,
+  PiCheckCircle,
   PiClock,
   PiCopy,
+  PiDeviceMobile,
   PiDotsThreeVertical,
+  PiDownloadSimple,
   PiEnvelopeSimple,
   PiEnvelopeSimpleFill,
   PiEye,
   PiEyeSlash,
   PiFilePdf,
   PiFingerprint,
+  PiFloppyDisk,
   PiGear,
   PiGearFill,
+  PiGithubLogo,
   PiGlobe,
+  PiHeart,
   PiHighlighter,
   PiHouse,
   PiHouseFill,
   PiImage,
   PiInfo,
   PiInfoFill,
+  PiInstagramLogo,
+  PiLaptop,
   PiLink,
+  PiLinkedinLogo,
   PiListBullets,
   PiListChecks,
   PiListNumbers,
   PiLock,
   PiLockFill,
+  PiLockOpen,
+  PiMagnifyingGlass,
   PiMagnifyingGlassMinus,
   PiMagnifyingGlassPlus,
   PiMicrophoneFill,
@@ -106,6 +100,7 @@ import {
   PiSquaresFourFill,
   PiStopFill,
   PiSun,
+  PiTag,
   PiTextAa,
   PiTextAlignCenter,
   PiTextAlignJustify,
@@ -131,16 +126,16 @@ import {
 } from 'react-icons/pi';
 
 export const iconMap = {
-  // FontAwesome icons
-  user: FaUser,
-  cog: FaCog,
-  search: FaSearch,
+  // General icons
+  user: PiUser,
+  cog: PiGear,
+  search: PiMagnifyingGlass,
   link: PiLink,
-  bell: FaBell,
-  heart: FaHeart,
-  edit: FaEdit,
-  trash: FaTrash,
-  check: FaCheck,
+  bell: PiBell,
+  heart: PiHeart,
+  edit: PiPencilSimple,
+  trash: PiTrash,
+  check: PiCheck,
   times: PiX,
   'arrow-left': PiArrowLeft,
   'arrow-right': PiArrowRight,
@@ -149,17 +144,17 @@ export const iconMap = {
   'arrow-right-up': PiArrowUpRight,
   eye: PiEye,
   'eye-slash': PiEyeSlash,
-  lock: FaLock,
-  unlock: FaUnlock,
-  download: FaDownload,
-  upload: FaUpload,
-  chat: FaComments,
+  lock: PiLock,
+  unlock: PiLockOpen,
+  download: PiDownloadSimple,
+  upload: PiUploadSimple,
+  chat: PiChatsCircle,
   send: PiPaperPlaneTilt,
   help: PiQuestion,
   progression: PiChartLine,
-  schedule: FaCalendarAlt,
-  tag: FaTag,
-  save: FaSave,
+  schedule: PiCalendarBlank,
+  tag: PiTag,
+  save: PiFloppyDisk,
 
   // Sidebar icons
   'collapse-sidebar': PiSidebarSimple,
@@ -205,7 +200,7 @@ export const iconMap = {
   info: PiInfo,
   warning: PiWarning,
   error: PiSealWarning,
-  'check-circle': FaCheckCircle,
+  'check-circle': PiCheckCircle,
   'more-vert': PiDotsThreeVertical,
 
   // Editor icons
@@ -247,7 +242,6 @@ export const iconMap = {
   share: PiShare,
   favorite: PiBookmarkSimple,
   bookmark: PiBookmarkSimple,
-  'bookmark-filled': PiBookmarkSimpleFill,
   clock: PiClock,
   delete: PiTrash,
   pencil: PiPencilSimple,
@@ -263,18 +257,27 @@ export const iconMap = {
   image: PiImage,
   'upload-file': PiUploadSimple,
 
-  // Miscellaneous icons
+  // Profile and security icons
+  camera: PiCamera,
+  laptop: PiLaptop,
+  'device-mobile': PiDeviceMobile,
+
+  // Brand logos. Google is the one icon outside Phosphor: its sign-in
+  // screens ask for the standard colour G (web/DESIGN.md, Icons).
   google: FcGoogle,
-  linkedin: FaLinkedin,
+  linkedin: PiLinkedinLogo,
+  github: PiGithubLogo,
+  instagram: PiInstagramLogo,
   apple: PiAppleLogoFill,
 } as const;
 
 export type IconName = keyof typeof iconMap;
 
 /**
- * Filled variants of the navigation icons. The sidebar shows the page you are
- * on with the filled form, in accent (backlog G1); every other item stays
- * outline. An icon without an entry here keeps its outline form when active.
+ * Filled variants, used with `<Icon filled />`. Fill means "selected": the
+ * sidebar shows the page you are on with the filled form, in accent (backlog
+ * G1), and a favourite note shows a filled bookmark. Every other icon stays
+ * outline. An icon without an entry here keeps its outline form.
  */
 export const filledIconMap: Partial<Record<IconName, IconType>> = {
   applications: PiSquaresFourFill,
@@ -291,4 +294,5 @@ export const filledIconMap: Partial<Record<IconName, IconType>> = {
   about: PiInfoFill,
   members: PiUsersThreeFill,
   invites: PiEnvelopeSimpleFill,
+  bookmark: PiBookmarkSimpleFill,
 };

@@ -24,8 +24,8 @@ import { iconVariants } from './variants';
  *
  * @example
  * // Using direct component
- * import { FaUser } from 'react-icons/fa';
- * <Icon icon={FaUser} size="sm" color="neutral" />
+ * import { PiUser } from 'react-icons/pi';
+ * <Icon icon={PiUser} size="sm" color="neutral" />
  */
 export const Icon = React.forwardRef<SVGSVGElement, IconProps>(
   ({ icon, size, color, filled = false, className, ...props }, ref) => {

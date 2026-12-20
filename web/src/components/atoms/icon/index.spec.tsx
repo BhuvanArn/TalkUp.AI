@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { FaUser } from 'react-icons/fa';
-import { PiCalendarFill } from 'react-icons/pi';
+import { FcGoogle } from 'react-icons/fc';
+import * as phosphor from 'react-icons/pi';
+import { PiBookmarkSimpleFill, PiCalendarFill, PiUser } from 'react-icons/pi';
 import { describe, expect, it, vi } from 'vitest';
 
+import { filledIconMap, iconMap } from './icon-map';
 import { Icon } from './index';
 
 /**
@@ -22,7 +24,7 @@ describe('Icon', () => {
     });
 
     it('renders icon with React component', () => {
-      render(<Icon icon={FaUser} />);
+      render(<Icon icon={PiUser} />);
       const svg = document.querySelector('svg');
       expect(svg).toBeInTheDocument();
     });
@@ -263,6 +265,34 @@ describe('Icon', () => {
 
       expect(filled.querySelector('svg')).toBeInTheDocument();
       expect(filled.innerHTML).toBe(outline.innerHTML);
+    });
+
+    it('fills the bookmark of a favourite note', () => {
+      const { container: filled } = render(<Icon icon="bookmark" filled />);
+      const { container: expected } = render(<PiBookmarkSimpleFill />);
+
+      expect(filled.querySelector('path')?.getAttribute('d')).toBe(
+        expected.querySelector('path')?.getAttribute('d'),
+      );
+    });
+  });
+
+  describe('One icon family', () => {
+    const phosphorIcons = new Set<unknown>(Object.values(phosphor));
+
+    it('serves every named icon from Phosphor, except the colour Google G', () => {
+      const others = Object.entries(iconMap)
+        .filter(([, icon]) => !phosphorIcons.has(icon))
+        .map(([name]) => name);
+
+      expect(others).toEqual(['google']);
+      expect(iconMap.google).toBe(FcGoogle);
+    });
+
+    it('serves every filled variant from Phosphor', () => {
+      for (const icon of Object.values(filledIconMap)) {
+        expect(phosphorIcons.has(icon)).toBe(true);
+      }
     });
   });
 });
