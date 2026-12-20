@@ -109,44 +109,6 @@ export const publicNavigationContext: NavigationContext = {
 };
 
 /**
- * Settings navigation context
- * Shows settings-related pages: Profile, Billing, Integrations, Security
- */
-export const settingsNavigationContext: NavigationContext = {
-  type: 'settings',
-  items: [
-    {
-      to: '/settings/profile',
-      labelKey: 'navigation.profile',
-      icon: 'profile',
-      showInNav: true,
-      order: 1,
-    },
-    {
-      to: '/settings/billing',
-      labelKey: 'navigation.billing',
-      icon: 'billing',
-      showInNav: true,
-      order: 2,
-    },
-    {
-      to: '/settings/integrations',
-      labelKey: 'navigation.integrations',
-      icon: 'integrations',
-      showInNav: true,
-      order: 3,
-    },
-    {
-      to: '/settings/security',
-      labelKey: 'navigation.security',
-      icon: 'security',
-      showInNav: true,
-      order: 4,
-    },
-  ],
-};
-
-/**
  * Organization navigation context
  * Shows the org-management area for admins/employees: Members, Invites, Settings
  */
@@ -185,6 +147,5 @@ export const navigationContexts: Record<string, NavigationContext> = {
   root: rootNavigationContext,
   application: applicationNavigationContext,
   public: publicNavigationContext,
-  settings: settingsNavigationContext,
   organization: organizationNavigationContext,
 };

@@ -16,7 +16,8 @@ import { NavLinkProps } from './types';
  * - When `isCollapsed` is true, the Button is squared and the label is not rendered; the icon
  *   is centered.
  * - When `isCollapsed` is false, the Button shows the icon (if provided) followed by the label.
- * - When `isActive` is true, an "active" visual style is applied (e.g. bold / background).
+ * - When `isActive` is true, an "active" visual style is applied: the sidebar-active
+ *   background, and the icon switches to its filled variant in accent (backlog G1).
  *
  * Props: NavLinkProps
  *
@@ -58,7 +59,8 @@ const NavLink = ({
           <Icon
             icon={icon}
             size="md"
-            className={isCollapsed ? '' : 'mr-3'}
+            filled={isActive}
+            className={`${isCollapsed ? '' : 'mr-3'} ${isActive ? 'text-accent' : ''}`}
             {...iconProps}
           />
         )}

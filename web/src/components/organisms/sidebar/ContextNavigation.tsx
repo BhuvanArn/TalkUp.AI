@@ -22,7 +22,6 @@ import { NavigationProps } from './types';
  *
  * Shows navigation items specific to the current context:
  * - Application context: Shows all applications, each can be expanded to show their app-specific items
- * - Settings context: Shows settings-specific navigation items
  * - Other contexts: To be defined
  */
 export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
@@ -57,19 +56,6 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
       }
     }
   }, [contextData?.applicationId]);
-
-  if (contextType === 'settings') {
-    const settingsContext = navigationContexts['settings'];
-    const settingsItems = settingsContext ? settingsContext.items : [];
-
-    return (
-      <div className="flex flex-col gap-2">
-        <hr className="border-border mb-2" />
-
-        <NavMenu items={settingsItems} isCollapsed={isCollapsed} />
-      </div>
-    );
-  }
 
   if (contextType === 'organization') {
     const organizationContext = navigationContexts['organization'];

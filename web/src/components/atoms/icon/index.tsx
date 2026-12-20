@@ -1,7 +1,7 @@
 import { cn } from '@/utils/cn';
 import React from 'react';
 
-import { iconMap } from './icon-map';
+import { filledIconMap, iconMap } from './icon-map';
 import { IconProps } from './types';
 import { iconVariants } from './variants';
 
@@ -13,6 +13,7 @@ import { iconVariants } from './variants';
  * @param {string | React.ComponentType} props.icon - The icon name (string) or react-icons component to render
  * @param {'xs' | 'sm' | 'md' | 'lg' | 'xl'} [props.size='md'] - The size of the icon
  * @param {'primary' | 'accent' | 'black' | 'white' | 'success' | 'warning' | 'neutral' | 'error' | 'inherit'} [props.color='inherit'] - The color of the icon
+ * @param {boolean} [props.filled=false] - Use the filled variant of a named icon when it has one (`filledIconMap`)
  * @param {string} [props.className] - Additional CSS classes
  *
  * @returns {JSX.Element} The icon component
@@ -27,9 +28,11 @@ import { iconVariants } from './variants';
  * <Icon icon={FaUser} size="sm" color="neutral" />
  */
 export const Icon = React.forwardRef<SVGSVGElement, IconProps>(
-  ({ icon, size, color, className, ...props }, ref) => {
+  ({ icon, size, color, filled = false, className, ...props }, ref) => {
     const IconComponent =
-      typeof icon === 'string' ? iconMap[icon as keyof typeof iconMap] : icon;
+      typeof icon === 'string'
+        ? ((filled ? filledIconMap[icon] : undefined) ?? iconMap[icon])
+        : icon;
 
     if (!IconComponent) {
       console.warn(`Icon "${icon}" not found in icon map`);

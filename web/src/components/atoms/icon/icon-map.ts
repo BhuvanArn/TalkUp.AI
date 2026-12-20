@@ -1,3 +1,4 @@
+import type { IconType } from 'react-icons';
 import {
   FaBell,
   FaCalendarAlt,
@@ -19,7 +20,6 @@ import {
   FaUser,
 } from 'react-icons/fa';
 import { FcGoogle } from 'react-icons/fc';
-import { HiOutlineSquaresPlus } from 'react-icons/hi2';
 import {
   PiAppleLogoFill,
   PiArrowClockwise,
@@ -36,6 +36,7 @@ import {
   PiBookmarkSimpleFill,
   PiBuildings,
   PiCalendar,
+  PiCalendarFill,
   PiCalendarPlus,
   PiCaretDoubleRight,
   PiCaretDown,
@@ -43,6 +44,7 @@ import {
   PiCaretRight,
   PiCaretUpDown,
   PiChartDonut,
+  PiChartDonutFill,
   PiChartLine,
   PiChatCircle,
   PiCheck,
@@ -50,29 +52,36 @@ import {
   PiCopy,
   PiDotsThreeVertical,
   PiEnvelopeSimple,
+  PiEnvelopeSimpleFill,
   PiEye,
   PiEyeSlash,
   PiFilePdf,
   PiFingerprint,
   PiGear,
+  PiGearFill,
   PiGlobe,
   PiHighlighter,
   PiHouse,
+  PiHouseFill,
   PiImage,
   PiInfo,
+  PiInfoFill,
   PiLink,
   PiListBullets,
   PiListChecks,
   PiListNumbers,
   PiLock,
+  PiLockFill,
   PiMagnifyingGlassMinus,
   PiMagnifyingGlassPlus,
   PiMicrophoneFill,
   PiMicrophoneSlashFill,
   PiMinus,
   PiMonitorPlay,
+  PiMonitorPlayFill,
   PiMoon,
   PiNote,
+  PiNoteFill,
   PiNotePencil,
   PiPaintBrushBroad,
   PiPalette,
@@ -85,13 +94,17 @@ import {
   PiPower,
   PiQuestion,
   PiReadCvLogo,
+  PiReadCvLogoFill,
   PiSealWarning,
   PiShare,
   PiSidebar,
   PiSidebarSimple,
   PiSignpost,
+  PiSignpostFill,
   PiSpeakerSimpleHighFill,
   PiSpeakerSlashFill,
+  PiSquaresFour,
+  PiSquaresFourFill,
   PiStopFill,
   PiSun,
   PiTextAa,
@@ -109,7 +122,9 @@ import {
   PiTrash,
   PiUploadSimple,
   PiUser,
+  PiUserFill,
   PiUsersThree,
+  PiUsersThreeFill,
   PiVideoCameraFill,
   PiVideoCameraSlashFill,
   PiWallet,
@@ -152,7 +167,7 @@ export const iconMap = {
   'collapse-sidebar': PiSidebarSimple,
   'expand-sidebar': PiSidebar,
   'open-sidebar': PiSidebar,
-  applications: HiOutlineSquaresPlus,
+  applications: PiSquaresFour,
   'caret-down': PiCaretDown,
   'caret-right': PiCaretRight,
   'caret-left': PiCaretLeft,
@@ -259,3 +274,25 @@ export const iconMap = {
 } as const;
 
 export type IconName = keyof typeof iconMap;
+
+/**
+ * Filled variants of the navigation icons. The sidebar shows the page you are
+ * on with the filled form, in accent (backlog G1); every other item stays
+ * outline. An icon without an entry here keeps its outline form when active.
+ */
+export const filledIconMap: Partial<Record<IconName, IconType>> = {
+  applications: PiSquaresFourFill,
+  cv: PiReadCvLogoFill,
+  notes: PiNoteFill,
+  agenda: PiCalendarFill,
+  roadmap: PiSignpostFill,
+  simulations: PiMonitorPlayFill,
+  analytics: PiChartDonutFill,
+  settings: PiGearFill,
+  home: PiHouseFill,
+  login: PiLockFill,
+  register: PiUserFill,
+  about: PiInfoFill,
+  members: PiUsersThreeFill,
+  invites: PiEnvelopeSimpleFill,
+};

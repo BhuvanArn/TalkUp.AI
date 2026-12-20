@@ -6,6 +6,7 @@ import {
 } from '@/components/molecules/unsaved-changes-cta';
 import { AppearanceSettings } from '@/components/organisms/profile-settings/AppearanceSettings';
 import { GeneralSettings } from '@/components/organisms/profile-settings/GeneralSettings';
+import { IntegrationsSettings } from '@/components/organisms/profile-settings/IntegrationsSettings';
 import { NotifSettings } from '@/components/organisms/profile-settings/NotifSettings';
 import { OrganizationSettings } from '@/components/organisms/profile-settings/OrganizationSettings';
 import {
@@ -56,6 +57,7 @@ type Tab =
   | 'general'
   | 'appearance'
   | 'notifications'
+  | 'integrations'
   | 'security'
   | 'organization';
 
@@ -198,6 +200,7 @@ const BASE_TABS: TabDef[] = [
   { key: 'general', labelKey: 'profile.tabs.general' },
   { key: 'appearance', labelKey: 'profile.tabs.appearance' },
   { key: 'notifications', labelKey: 'profile.tabs.notifications' },
+  { key: 'integrations', labelKey: 'profile.tabs.integrations' },
   { key: 'security', labelKey: 'profile.tabs.security' },
 ];
 
@@ -842,6 +845,7 @@ function Profile() {
                     onToggle={toggleNotif}
                   />
                 )}
+                {activeTab === 'integrations' && <IntegrationsSettings />}
                 {activeTab === 'security' && (
                   <SecuritySettings
                     // TODO(sessions-api): re-enable the mock props below once the

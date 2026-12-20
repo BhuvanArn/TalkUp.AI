@@ -28,10 +28,7 @@ import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as OrganizationIndexRouteImport } from './routes/organization/index'
 import { Route as NotesIndexRouteImport } from './routes/notes/index'
 import { Route as ApplicationsIndexRouteImport } from './routes/applications/index'
-import { Route as SettingsSecurityRouteImport } from './routes/settings/security'
-import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
-import { Route as SettingsIntegrationsRouteImport } from './routes/settings/integrations'
-import { Route as SettingsBillingRouteImport } from './routes/settings/billing'
+import { Route as SettingsSplatRouteImport } from './routes/settings/$'
 import { Route as OrganizationSettingsRouteImport } from './routes/organization/settings'
 import { Route as OrganizationMembersRouteImport } from './routes/organization/members'
 import { Route as OrganizationInvitesRouteImport } from './routes/organization/invites'
@@ -136,24 +133,9 @@ const ApplicationsIndexRoute = ApplicationsIndexRouteImport.update({
   path: '/applications/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
-  id: '/settings/security',
-  path: '/settings/security',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsProfileRoute = SettingsProfileRouteImport.update({
-  id: '/settings/profile',
-  path: '/settings/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsIntegrationsRoute = SettingsIntegrationsRouteImport.update({
-  id: '/settings/integrations',
-  path: '/settings/integrations',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsBillingRoute = SettingsBillingRouteImport.update({
-  id: '/settings/billing',
-  path: '/settings/billing',
+const SettingsSplatRoute = SettingsSplatRouteImport.update({
+  id: '/settings/$',
+  path: '/settings/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizationSettingsRoute = OrganizationSettingsRouteImport.update({
@@ -221,10 +203,7 @@ export interface FileRoutesByFullPath {
   '/organization/invites': typeof OrganizationInvitesRoute
   '/organization/members': typeof OrganizationMembersRoute
   '/organization/settings': typeof OrganizationSettingsRoute
-  '/settings/billing': typeof SettingsBillingRoute
-  '/settings/integrations': typeof SettingsIntegrationsRoute
-  '/settings/profile': typeof SettingsProfileRoute
-  '/settings/security': typeof SettingsSecurityRoute
+  '/settings/$': typeof SettingsSplatRoute
   '/applications': typeof ApplicationsIndexRoute
   '/notes': typeof NotesIndexRoute
   '/organization': typeof OrganizationIndexRoute
@@ -254,10 +233,7 @@ export interface FileRoutesByTo {
   '/organization/invites': typeof OrganizationInvitesRoute
   '/organization/members': typeof OrganizationMembersRoute
   '/organization/settings': typeof OrganizationSettingsRoute
-  '/settings/billing': typeof SettingsBillingRoute
-  '/settings/integrations': typeof SettingsIntegrationsRoute
-  '/settings/profile': typeof SettingsProfileRoute
-  '/settings/security': typeof SettingsSecurityRoute
+  '/settings/$': typeof SettingsSplatRoute
   '/applications': typeof ApplicationsIndexRoute
   '/notes': typeof NotesIndexRoute
   '/organization': typeof OrganizationIndexRoute
@@ -288,10 +264,7 @@ export interface FileRoutesById {
   '/organization/invites': typeof OrganizationInvitesRoute
   '/organization/members': typeof OrganizationMembersRoute
   '/organization/settings': typeof OrganizationSettingsRoute
-  '/settings/billing': typeof SettingsBillingRoute
-  '/settings/integrations': typeof SettingsIntegrationsRoute
-  '/settings/profile': typeof SettingsProfileRoute
-  '/settings/security': typeof SettingsSecurityRoute
+  '/settings/$': typeof SettingsSplatRoute
   '/applications/': typeof ApplicationsIndexRoute
   '/notes/': typeof NotesIndexRoute
   '/organization/': typeof OrganizationIndexRoute
@@ -323,10 +296,7 @@ export interface FileRouteTypes {
     | '/organization/invites'
     | '/organization/members'
     | '/organization/settings'
-    | '/settings/billing'
-    | '/settings/integrations'
-    | '/settings/profile'
-    | '/settings/security'
+    | '/settings/$'
     | '/applications'
     | '/notes'
     | '/organization'
@@ -356,10 +326,7 @@ export interface FileRouteTypes {
     | '/organization/invites'
     | '/organization/members'
     | '/organization/settings'
-    | '/settings/billing'
-    | '/settings/integrations'
-    | '/settings/profile'
-    | '/settings/security'
+    | '/settings/$'
     | '/applications'
     | '/notes'
     | '/organization'
@@ -389,10 +356,7 @@ export interface FileRouteTypes {
     | '/organization/invites'
     | '/organization/members'
     | '/organization/settings'
-    | '/settings/billing'
-    | '/settings/integrations'
-    | '/settings/profile'
-    | '/settings/security'
+    | '/settings/$'
     | '/applications/'
     | '/notes/'
     | '/organization/'
@@ -423,10 +387,7 @@ export interface RootRouteChildren {
   OrganizationInvitesRoute: typeof OrganizationInvitesRoute
   OrganizationMembersRoute: typeof OrganizationMembersRoute
   OrganizationSettingsRoute: typeof OrganizationSettingsRoute
-  SettingsBillingRoute: typeof SettingsBillingRoute
-  SettingsIntegrationsRoute: typeof SettingsIntegrationsRoute
-  SettingsProfileRoute: typeof SettingsProfileRoute
-  SettingsSecurityRoute: typeof SettingsSecurityRoute
+  SettingsSplatRoute: typeof SettingsSplatRoute
   ApplicationsIndexRoute: typeof ApplicationsIndexRoute
   NotesIndexRoute: typeof NotesIndexRoute
   OrganizationIndexRoute: typeof OrganizationIndexRoute
@@ -572,32 +533,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApplicationsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/security': {
-      id: '/settings/security'
-      path: '/settings/security'
-      fullPath: '/settings/security'
-      preLoaderRoute: typeof SettingsSecurityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings/profile': {
-      id: '/settings/profile'
-      path: '/settings/profile'
-      fullPath: '/settings/profile'
-      preLoaderRoute: typeof SettingsProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings/integrations': {
-      id: '/settings/integrations'
-      path: '/settings/integrations'
-      fullPath: '/settings/integrations'
-      preLoaderRoute: typeof SettingsIntegrationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings/billing': {
-      id: '/settings/billing'
-      path: '/settings/billing'
-      fullPath: '/settings/billing'
-      preLoaderRoute: typeof SettingsBillingRouteImport
+    '/settings/$': {
+      id: '/settings/$'
+      path: '/settings/$'
+      fullPath: '/settings/$'
+      preLoaderRoute: typeof SettingsSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organization/settings': {
@@ -679,10 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizationInvitesRoute: OrganizationInvitesRoute,
   OrganizationMembersRoute: OrganizationMembersRoute,
   OrganizationSettingsRoute: OrganizationSettingsRoute,
-  SettingsBillingRoute: SettingsBillingRoute,
-  SettingsIntegrationsRoute: SettingsIntegrationsRoute,
-  SettingsProfileRoute: SettingsProfileRoute,
-  SettingsSecurityRoute: SettingsSecurityRoute,
+  SettingsSplatRoute: SettingsSplatRoute,
   ApplicationsIndexRoute: ApplicationsIndexRoute,
   NotesIndexRoute: NotesIndexRoute,
   OrganizationIndexRoute: OrganizationIndexRoute,

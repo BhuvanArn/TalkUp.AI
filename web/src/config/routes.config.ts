@@ -38,10 +38,7 @@ export const routeConfigs: RouteConfig[] = [
 
   // Protected routes - Settings
   { path: '/settings/', requiresAuth: true },
-  { path: '/settings/profile', requiresAuth: true },
-  { path: '/settings/security', requiresAuth: true },
-  { path: '/settings/billing', requiresAuth: true },
-  { path: '/settings/integrations', requiresAuth: true },
+  { path: '/settings/$', requiresAuth: true },
 
   // Protected routes - Agenda
   { path: '/agenda', requiresAuth: true },
