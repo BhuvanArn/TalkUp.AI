@@ -936,6 +936,8 @@ const dropdownStyle: CSSProperties = {
 };
 const tabsBarStyle: CSSProperties = {
   display: 'flex',
+  // Five tabs no longer fit a narrow content area: wrap rather than clip.
+  flexWrap: 'wrap',
   justifyContent: 'center',
   borderTop: '0.5px solid var(--color-border)',
   marginTop: 12,
