@@ -1,3 +1,4 @@
+import { useRovingTabs } from '@/hooks/ui/useRovingTabs';
 import {
   TRACK_STEPS,
   type TrackStep,
@@ -5,7 +6,6 @@ import {
 } from '@/services/applications/next-step';
 import type { ApplicationStatus } from '@/services/applications/types';
 import type { ParseKeys } from 'i18next';
-import { type KeyboardEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const STEP_LABEL_KEYS = {
@@ -44,23 +44,8 @@ export const ApplicationTrack = ({
   compact = false,
 }: ApplicationTrackProps) => {
   const { t } = useTranslation('app');
-  const tabRefs = useRef<Partial<Record<TrackStep, HTMLButtonElement>>>({});
+  const { tabRef, onKeyDown } = useRovingTabs(TRACK_STEPS, onChange);
   const activeIndex = TRACK_STEPS.indexOf(active);
-
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const last = TRACK_STEPS.length - 1;
-    const next = {
-      ArrowRight: activeIndex === last ? 0 : activeIndex + 1,
-      ArrowLeft: activeIndex === 0 ? last : activeIndex - 1,
-      Home: 0,
-      End: last,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    const step = TRACK_STEPS[next];
-    onChange(step);
-    tabRefs.current[step]?.focus();
-  };
 
   // One line each: side by side they overflow a third of a phone in French.
   const answerDetail = [
@@ -90,14 +75,12 @@ export const ApplicationTrack = ({
         style={{ transform: `scaleX(${activeIndex / 2})` }}
         className="bg-accent absolute top-[21px] left-[16.667%] h-0.5 w-[66.667%] origin-left transition-transform duration-300 ease-out motion-reduce:transition-none"
       />
-      {TRACK_STEPS.map((step) => {
+      {TRACK_STEPS.map((step, index) => {
         const selected = step === active;
         return (
           <button
             key={step}
-            ref={(node) => {
-              if (node) tabRefs.current[step] = node;
-            }}
+            ref={tabRef(index)}
             type="button"
             role="tab"
             id={`${baseId}-tab-${step}`}
@@ -105,7 +88,7 @@ export const ApplicationTrack = ({
             aria-controls={panelId}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(step)}
-            onKeyDown={onKeyDown}
+            onKeyDown={(event) => onKeyDown(event, index)}
             className={`group focus-ring relative flex min-w-0 cursor-pointer flex-col items-center rounded-button ${
               compact ? 'gap-0.5' : 'min-h-16 gap-1'
             }`}
