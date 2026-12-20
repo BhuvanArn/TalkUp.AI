@@ -134,7 +134,7 @@ const Sidebar = ({
                 </div>
               )}
 
-              {/* Root navigation (Applications, CV, Notes) — hidden in the org
+              {/* Root navigation (Applications, Calendar, Notes) — hidden in the org
                   view, where the sidebar shows only the org sections. */}
               {!isOrgView && <RootNavigation isCollapsed={isCollapsed} />}
 

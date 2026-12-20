@@ -132,7 +132,7 @@ export const ApplicationsToolbar = ({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      {/* Phones show status tabs, not columns or a table (backlog M1). */}
+      {/* Phones show a status track, not columns or a table (backlog M1). */}
       <div className="max-md:hidden">
         <SwitchButton
           size="md"
