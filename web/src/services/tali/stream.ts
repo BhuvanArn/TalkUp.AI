@@ -27,6 +27,7 @@ const EVENT_TYPES = new Set<TaliStreamEvent['type']>([
   'context.skipped',
   'tool.start',
   'tool.end',
+  'action',
   'text.delta',
   'message.end',
   'error',

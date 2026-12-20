@@ -233,7 +233,8 @@
       "truncated": "The answer was cut off: ask for the rest, or try again.",
       "unavailable": "Tali is not available right now. Try again in a few minutes.",
       "upstream": "Tali’s answer was cut off. Try again.",
-      "attachmentGone": "One of your files is no longer available. Your question is back in the field: remove the files marked, then upload them again."
+      "attachmentGone": "One of your files is no longer available. Your question is back in the field: remove the files marked, then upload them again.",
+      "hasActions": "This answer made a change that is still in place: undo it under the answer first, then try again."
     },
     "history": {
       "answering": "Tali is answering…",
@@ -476,6 +477,122 @@
         "gone": "File no longer available: remove it, then upload it again.",
         "rateLimited": "Too many files at once: wait a minute, then try again."
       }
+    },
+    "actions": {
+      "list": "What Tali changed",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "undo": "Undo",
+      "edit": "Edit",
+      "view": "View",
+      "confirmLabel": "Confirm {{what}}",
+      "cancelLabel": "Cancel {{what}}",
+      "undoLabel": "Undo {{what}}",
+      "viewApplication": "View the {{name}} application",
+      "viewNote": "View the note “{{title}}”",
+      "viewEvent": "View the event in your agenda",
+      "pendingUntil": {
+        "today": "Pending until today {{time}}.",
+        "tomorrow": "Pending until tomorrow {{time}}.",
+        "date": "Pending until {{date}}, {{time}}."
+      },
+      "cancelled": "You cancelled; nothing changed.",
+      "failedMeta": "Nothing was changed.",
+      "expired": "Suggestion expired",
+      "expiredMeta": "Nothing was done. Ask Tali again if you still need it.",
+      "late": "The 24-hour undo window has passed.",
+      "stale": "Changed since: undoing would erase your change.",
+      "editedByUser": "Saved with your changes",
+      "when": "{{date}}, {{start}} – {{end}}",
+      "at": "{{date}}, {{time}}",
+      "allDay": "{{date}}, all day",
+      "errors": {
+        "notFound": "This change no longer exists.",
+        "conflict": "This change was already handled, maybe in another tab.",
+        "unavailable": "Tali’s changes are not available right now. Try again in a few minutes.",
+        "generic": "That didn’t work. Try again.",
+        "edit": "The event couldn’t be saved. Nothing changed.",
+        "editCancel": "Your event is saved, but Tali’s proposal couldn’t be withdrawn. Don’t confirm it."
+      },
+      "types": {
+        "applicationRename": {
+          "what": "renaming the application",
+          "done": "Application renamed",
+          "pending": "Rename the application?",
+          "cancelled": "Not renamed",
+          "undone": "Rename undone",
+          "failed": "Couldn’t rename the application",
+          "detail": "“{{from}}” → “{{to}}”",
+          "detailOffer": "“{{from}}” → the job offer’s title"
+        },
+        "applicationSetStatus": {
+          "what": "the status change",
+          "done": "Status changed",
+          "pending": "Change the status?",
+          "cancelled": "Status unchanged",
+          "undone": "Status change undone",
+          "failed": "Couldn’t change the status",
+          "detail": "{{name}}: {{from}} → {{to}}"
+        },
+        "applicationSetInterviewDay": {
+          "what": "the interview date",
+          "done": "Interview date set",
+          "pending": "Set the interview date?",
+          "doneClear": "Interview date removed",
+          "pendingClear": "Remove the interview date?",
+          "cancelled": "Interview date unchanged",
+          "undone": "Interview date undone",
+          "failed": "Couldn’t change the interview date",
+          "detail": "{{name}}: {{day}}",
+          "detailClear": "{{name}}: no interview date"
+        },
+        "noteCreate": {
+          "what": "the new note",
+          "done": "Note created",
+          "pending": "Create a note?",
+          "cancelled": "No note created",
+          "undone": "Note removed",
+          "failed": "Couldn’t create the note",
+          "detail": "“{{title}}”",
+          "detailApplication": "“{{title}}”, on the {{name}} application"
+        },
+        "noteAppend": {
+          "what": "the text added to the note",
+          "done": "Added to the note",
+          "pending": "Add to the note?",
+          "cancelled": "Nothing added",
+          "undone": "Addition undone",
+          "failed": "Couldn’t add to the note",
+          "detail": "“{{title}}”"
+        },
+        "agendaCreateEvent": {
+          "what": "adding to your agenda",
+          "editLabel": "Edit the event before adding it",
+          "done": "Added to your agenda",
+          "pending": "Add to your agenda?",
+          "cancelled": "Not added to your agenda",
+          "undone": "Removed from your agenda",
+          "failed": "Couldn’t add it to your agenda",
+          "detail": "{{title}}, {{when}}"
+        },
+        "agendaMoveEvent": {
+          "what": "moving the event",
+          "editLabel": "Edit the event before moving it",
+          "done": "Event moved",
+          "pending": "Move the event?",
+          "cancelled": "Event not moved",
+          "undone": "Move undone",
+          "failed": "Couldn’t move the event",
+          "detail": "{{title}}: {{from}} → {{when}}"
+        }
+      }
+    },
+    "changed": {
+      "application": "Changed by Tali",
+      "note": "Changed by Tali",
+      "noteCreated": "Created by Tali",
+      "event": "Changed by Tali",
+      "eventCreated": "Added by Tali"
     }
   },
   "cv": {
@@ -959,8 +1076,7 @@
       "loading": "Loading the transcript…",
       "error": "The transcript could not be loaded.",
       "empty": "Nothing was transcribed during this simulation.",
-      "you": "You",
-      "onlyYou": "Only your answers were recorded."
+      "you": "You"
     },
     "empty": {
       "title": "No simulation yet",

@@ -3,11 +3,13 @@ import {
   ChatWindow,
   type TaliNavigation,
 } from '@/components/organisms/chatbot/ChatWindow';
+import CalendarModal from '@/components/organisms/event-modal';
 import type { TaliChip } from '@/components/organisms/tali/TaliContextRow';
 import {
   type TaliPendingFile,
   useTaliAttachments,
 } from '@/hooks/tali/useTaliAttachments';
+import { useTaliChangesSync } from '@/hooks/tali/useTaliChangesSync';
 import { useTaliStream } from '@/hooks/tali/useTaliStream';
 import { useChatContext } from '@/hooks/ui/useChatContext';
 import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
@@ -32,6 +34,7 @@ import useTaliStore, {
   TALI_PANEL_ID,
   TALI_TRIGGER_ID,
 } from '@/stores/useTaliStore';
+import { useRouterState } from '@tanstack/react-router';
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +59,13 @@ import { useTranslation } from 'react-i18next';
  * change with the page (a removed one comes back on another page) while the
  * added ones stay, so a move can take « Tali lit » past six: sending then
  * waits, and « Tali lit » says to remove one.
+ *
+ * What Tali changed (lot 7): while the panel is open on a conversation, the
+ * objects its receipts changed get the accent border in the page
+ * (`useTaliChange`). Closing Tali, or another conversation, takes it away;
+ * on a phone, « Voir » keeps one object bordered until the user leaves its
+ * page or opens another conversation. « Modifier » on a proposed event opens
+ * the agenda's form from here, on any page.
  *
  * The files of the message (lot 5) are uploaded as soon as they are picked
  * and wait in the card, like the draft, until the message is sent; sending
@@ -197,6 +207,15 @@ export const ChatWidget = () => {
     }
   }, [conversation.error, setConversationId]);
 
+  // The objects the conversation on screen changed, bordered in the page.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useTaliChangesSync({
+    isOpen,
+    conversationId,
+    messages: conversation.data?.messages,
+    pathname,
+  });
+
   // The welcome, a conversation, or the history in its place.
   const [view, setView] = useState<TaliNavigation['view']>('chat');
   const { dismissNotice } = stream;
@@ -330,73 +349,77 @@ export const ChatWidget = () => {
   }, [isOpen]);
 
   return (
-    <aside
-      id={TALI_PANEL_ID}
-      ref={panelRef}
-      aria-label={TALI_NAME}
-      // Closed: out of reach at once, while it still slides away.
-      inert={!isOpen}
-      // Takes the focus after a suggestion on a touch screen.
-      tabIndex={-1}
-      // Escape closes Tali only from inside it: on the page beside it, Escape
-      // belongs to the page (a modal, a menu).
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') close();
-      }}
-      // `overflow-clip`, not `hidden`: a clipped box cannot be scrolled, so
-      // focusing the field while the column is still narrow cannot shift its
-      // content sideways.
-      // Closed, it is also invisible once it has slid away. Only closing
-      // transitions visibility, so it stays visible while it slides out;
-      // opening shows it at once, so the field can take focus straight away.
-      className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip outline-none bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
-        isOpen
-          ? 'visible translate-x-0 transition-[translate]'
-          : 'invisible translate-x-full transition-[translate,visibility]'
-      }`}
-    >
-      {/* Fixed width: while the column opens or closes, the content slides
+    <>
+      <aside
+        id={TALI_PANEL_ID}
+        ref={panelRef}
+        aria-label={TALI_NAME}
+        // Closed: out of reach at once, while it still slides away.
+        inert={!isOpen}
+        // Takes the focus after a suggestion on a touch screen.
+        tabIndex={-1}
+        // Escape closes Tali only from inside it: on the page beside it, Escape
+        // belongs to the page (a modal, a menu).
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') close();
+        }}
+        // `overflow-clip`, not `hidden`: a clipped box cannot be scrolled, so
+        // focusing the field while the column is still narrow cannot shift its
+        // content sideways.
+        // Closed, it is also invisible once it has slid away. Only closing
+        // transitions visibility, so it stays visible while it slides out;
+        // opening shows it at once, so the field can take focus straight away.
+        className={`fixed inset-y-0 right-0 z-50 w-full overflow-clip outline-none bg-surface-sidebar shadow-lg duration-240 ease-out motion-reduce:transition-none sm:w-108 sm:border-l sm:border-border lg:static lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:border-l-0 lg:shadow-none ${
+          isOpen
+            ? 'visible translate-x-0 transition-[translate]'
+            : 'invisible translate-x-full transition-[translate,visibility]'
+        }`}
+      >
+        {/* Fixed width: while the column opens or closes, the content slides
           with its left edge instead of reflowing at every frame. */}
-      <div className="h-full w-full sm:w-108">
-        <ChatWindow
-          isOpen={isOpen}
-          messages={conversationId ? (conversation.data?.messages ?? []) : []}
-          inputValue={inputValue}
-          onInputChange={setInputValue}
-          onSend={handleSend}
-          onStop={stream.stop}
-          onRetry={stream.regenerate}
-          onClose={close}
-          onSendSuggestion={sendSuggestion}
-          // The chip's button goes with it: focus moves to the field rather
-          // than falling to the page, where Escape would no longer close Tali.
-          chips={chips}
-          onRemoveChip={(key) => {
-            const item = selected.find((i) => keyOf(i) === key);
-            if (item) removeItem(item);
-            inputRef.current?.focus();
-          }}
-          sources={{
-            selected,
-            max: TALI_CONTEXT_MAX,
-            over: overLimit,
-            onToggle: toggleSource,
-          }}
-          welcome={shownWelcome}
-          isStreaming={stream.isStreaming}
-          notice={stream.notice}
-          inputRef={inputRef}
-          nav={nav}
-          files={{
-            pending: attachments.files,
-            ignored: attachments.ignored,
-            reading: attachments.reading,
-            full: attachments.full,
-            onAdd: attachments.add,
-            onRemove: attachments.remove,
-          }}
-        />
-      </div>
-    </aside>
+        <div className="h-full w-full sm:w-108">
+          <ChatWindow
+            isOpen={isOpen}
+            messages={conversationId ? (conversation.data?.messages ?? []) : []}
+            inputValue={inputValue}
+            onInputChange={setInputValue}
+            onSend={handleSend}
+            onStop={stream.stop}
+            onRetry={stream.regenerate}
+            onClose={close}
+            onSendSuggestion={sendSuggestion}
+            // The chip's button goes with it: focus moves to the field rather
+            // than falling to the page, where Escape would no longer close Tali.
+            chips={chips}
+            onRemoveChip={(key) => {
+              const item = selected.find((i) => keyOf(i) === key);
+              if (item) removeItem(item);
+              inputRef.current?.focus();
+            }}
+            sources={{
+              selected,
+              max: TALI_CONTEXT_MAX,
+              over: overLimit,
+              onToggle: toggleSource,
+            }}
+            welcome={shownWelcome}
+            isStreaming={stream.isStreaming}
+            notice={stream.notice}
+            inputRef={inputRef}
+            nav={nav}
+            files={{
+              pending: attachments.files,
+              ignored: attachments.ignored,
+              reading: attachments.reading,
+              full: attachments.full,
+              onAdd: attachments.add,
+              onRemove: attachments.remove,
+            }}
+          />
+        </div>
+      </aside>
+      {/* The agenda's form, opened by « Modifier » on a proposed event. */}
+      <CalendarModal host="tali" />
+    </>
   );
 };

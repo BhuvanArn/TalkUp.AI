@@ -84,6 +84,8 @@ export interface CalendarListDayGroupProps {
  * ListEventBlock component props.
  */
 export interface ListEventBlockProps {
+  /** The event's id: Tali's border when it changed it. */
+  id?: string;
   /** The primary label of the event (e.g., "Interview Amazon Web"). */
   title: string;
   /** The secondary information (e.g., "Google Cloud France"). */

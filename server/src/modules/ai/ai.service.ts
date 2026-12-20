@@ -12,7 +12,6 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { FindOptionsOrder, In, Repository } from "typeorm";
 
 import { ai_interview } from "@entities/aiInterview.entity";
-import { ai_transcript } from "@entities/aiTranscript.entity";
 
 import {
   ACTIVE_SIMULATION_STATUSES,
@@ -23,7 +22,6 @@ import { resolvePersona } from "../simulation/recruiter-personas";
 import { CreateAiInterviewDto } from "./dto/createAiInterview.dto";
 import { PutAiInterviewDto } from "./dto/putAiInterview.dto";
 import { GetInterviewsQueryDto } from "./dto/getInterviewsQuery.dto";
-import { CreateAiTranscriptsDto } from "./dto/createAiTranscripts.dto";
 import { CreateAiInterviewResponseDto } from "./dto/createAiInterviewResponse.dto";
 import { InterviewSessionDto } from "./dto/interviewSession.dto";
 
@@ -46,8 +44,6 @@ export class AiService {
   constructor(
     @InjectRepository(ai_interview)
     private aiInterviewRepository: Repository<ai_interview>,
-    @InjectRepository(ai_transcript)
-    private aiTranscriptRepository: Repository<ai_transcript>,
     private readonly capacity: SimulationCapacityService,
     private readonly context: SimulationContextService,
     private readonly promotion: SimulationPromotionService,
@@ -404,35 +400,6 @@ export class AiService {
       );
     }
     return record;
-  }
-
-  async addTranscripts(
-    interviewId: string,
-    dto: CreateAiTranscriptsDto,
-    userId: string,
-  ) {
-    await this.getInterviewById(interviewId, userId);
-
-    const records = dto.transcripts.map((t) =>
-      this.aiTranscriptRepository.create({
-        interview_id: interviewId,
-        content: t.content,
-        who_stated: t.who_stated,
-      }),
-    );
-
-    try {
-      const saved = await this.aiTranscriptRepository.save(records);
-      return { inserted: saved.length, data: saved };
-    } catch (error) {
-      this.logger.error(
-        `Failed to save transcripts for interview ${interviewId} (user ${userId}): ${(error as Error).message}`,
-        (error as Error).stack,
-      );
-      throw new InternalServerErrorException(
-        "Internal server error while saving transcripts.",
-      );
-    }
   }
 
   /** Kept on the service for the simulation routes; the read lives in InterviewReadService. */

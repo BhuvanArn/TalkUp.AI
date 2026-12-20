@@ -8,7 +8,6 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 
 import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
 import { ai_interview } from "@entities/aiInterview.entity";
-import { ai_transcript } from "@entities/aiTranscript.entity";
 import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
 import { ApplicationsService } from "../applications/applications.service";
@@ -58,7 +57,6 @@ const analysisRecord = (
 describe("InterviewReadService", () => {
   let service: InterviewReadService;
   let interviewRepo: { findOne: jest.Mock; find: jest.Mock; save: jest.Mock };
-  let transcriptRepo: { find: jest.Mock };
   let verbalAnalysis: { getForInterview: jest.Mock };
   let analysisRepo: { find: jest.Mock };
   let applications: { findOwnedRaw: jest.Mock };
@@ -68,7 +66,6 @@ describe("InterviewReadService", () => {
 
   beforeEach(async () => {
     interviewRepo = { findOne: jest.fn(), find: jest.fn(), save: jest.fn() };
-    transcriptRepo = { find: jest.fn() };
     verbalAnalysis = { getForInterview: jest.fn() };
     analysisRepo = { find: jest.fn().mockResolvedValue([]) };
     applications = { findOwnedRaw: jest.fn() };
@@ -79,10 +76,6 @@ describe("InterviewReadService", () => {
         InterviewReadService,
         { provide: SimulationTurnService, useValue: turns },
         { provide: getRepositoryToken(ai_interview), useValue: interviewRepo },
-        {
-          provide: getRepositoryToken(ai_transcript),
-          useValue: transcriptRepo,
-        },
         { provide: SimulationVerbalAnalysisService, useValue: verbalAnalysis },
         {
           provide: getRepositoryToken(ai_verbal_analysis),
@@ -105,20 +98,15 @@ describe("InterviewReadService", () => {
         where: { user_id: "user-1", interview_id: "i1" },
       });
       expect(result).toEqual({ ...interview, transcripts: [] });
-      expect(transcriptRepo.find).not.toHaveBeenCalled();
+      expect(turns.list).not.toHaveBeenCalled();
     });
 
-    it("loads the candidate lines when no exchange was stored", async () => {
+    it("returns no line when no turn was stored", async () => {
       interviewRepo.findOne.mockResolvedValue(interview);
-      transcriptRepo.find.mockResolvedValue([{ content: "hi" }]);
 
       const result = await service.getInterviewById("i1", "user-1", true);
 
-      expect(transcriptRepo.find).toHaveBeenCalledWith({
-        where: { interview_id: "i1" },
-        order: { inserted_at: "ASC" },
-      });
-      expect(result.transcripts).toEqual([{ content: "hi" }]);
+      expect(result.transcripts).toEqual([]);
     });
 
     it("returns both voices from the stored exchanges, in their order", async () => {
@@ -128,7 +116,6 @@ describe("InterviewReadService", () => {
         { turn_id: "t1", role: "ai", content: "Bonjour.", created_at: at },
         { turn_id: "t2", role: "user", content: "Camille.", created_at: at },
       ]);
-      transcriptRepo.find.mockResolvedValue([{ content: "Camille." }]);
 
       const result = await service.getInterviewById("i1", "user-1", true);
 
@@ -149,28 +136,6 @@ describe("InterviewReadService", () => {
       ]);
     });
 
-    it.each([
-      ["only the greeting was stored", [{ role: "ai", content: "Bonjour." }]],
-      [
-        "fewer answers were stored than the core kept",
-        [
-          { role: "ai", content: "Bonjour." },
-          { role: "user", content: "Camille." },
-        ],
-      ],
-    ])("falls back to the candidate lines when %s", async (_case, stored) => {
-      interviewRepo.findOne.mockResolvedValue(interview);
-      turns.list.mockResolvedValue(
-        stored.map((turn, index) => ({ ...turn, turn_id: `t${index}` })),
-      );
-      const lines = [{ content: "Camille." }, { content: "Paris." }];
-      transcriptRepo.find.mockResolvedValue(lines);
-
-      const result = await service.getInterviewById("i1", "user-1", true);
-
-      expect(result.transcripts).toEqual(lines);
-    });
-
     it("answers 404 when the interview is missing or someone else's", async () => {
       interviewRepo.findOne.mockResolvedValue(null);
 
@@ -189,22 +154,36 @@ describe("InterviewReadService", () => {
   });
 
   describe("findInterviewWithTranscripts", () => {
-    it("returns the interview with its transcripts in order", async () => {
+    it("returns the interview with both voices, in order", async () => {
+      const at = new Date("2026-12-13T10:00:00Z");
       interviewRepo.findOne.mockResolvedValue(interview);
-      transcriptRepo.find.mockResolvedValue([{ content: "hi" }]);
+      turns.list.mockResolvedValue([
+        { turn_id: "t1", role: "ai", content: "Bonjour.", created_at: at },
+        { turn_id: "t2", role: "user", content: "Camille.", created_at: at },
+      ]);
 
       const result = await service.findInterviewWithTranscripts("i1", "user-1");
 
       expect(interviewRepo.findOne).toHaveBeenCalledWith({
         where: { user_id: "user-1", interview_id: "i1" },
       });
-      expect(transcriptRepo.find).toHaveBeenCalledWith({
-        where: { interview_id: "i1" },
-        order: { inserted_at: "ASC" },
-      });
+      expect(turns.list).toHaveBeenCalledWith("i1");
       expect(result).toEqual({
         ...interview,
-        transcripts: [{ content: "hi" }],
+        transcripts: [
+          {
+            transcript_id: "t1",
+            content: "Bonjour.",
+            who_stated: "ai",
+            inserted_at: at,
+          },
+          {
+            transcript_id: "t2",
+            content: "Camille.",
+            who_stated: "user",
+            inserted_at: at,
+          },
+        ],
       });
     });
 
@@ -218,7 +197,7 @@ describe("InterviewReadService", () => {
         service.findInterviewWithTranscripts("i1", "user-1"),
       ).resolves.toBeNull();
 
-      expect(transcriptRepo.find).not.toHaveBeenCalled();
+      expect(turns.list).not.toHaveBeenCalled();
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();
     });
@@ -309,7 +288,6 @@ describe("InterviewReadService", () => {
 
   it("never writes", async () => {
     interviewRepo.findOne.mockResolvedValue(interview);
-    transcriptRepo.find.mockResolvedValue([]);
 
     await service.getInterviewById("i1", "user-1", true);
     await service.latestInterviewIdForApplication("user-1", "app-1");

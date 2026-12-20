@@ -8,7 +8,6 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 
 import { ai_interview } from "@entities/aiInterview.entity";
-import { ai_transcript } from "@entities/aiTranscript.entity";
 import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
 
 import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
@@ -36,7 +35,7 @@ describe("AiService", () => {
   } as any;
 
   let mockAiInterviewRepo: any;
-  let mockAiTranscriptRepo: any;
+  let mockTurns: { list: jest.Mock };
   let mockCapacity: any;
   let mockPromotion: any;
   let mockContext: any;
@@ -54,11 +53,7 @@ describe("AiService", () => {
       update: jest.fn(),
     };
 
-    mockAiTranscriptRepo = {
-      create: jest.fn((t) => t),
-      save: jest.fn(),
-      find: jest.fn(),
-    };
+    mockTurns = { list: jest.fn().mockResolvedValue([]) };
 
     mockCapacity = {
       getUserActiveInterviewId: jest.fn().mockResolvedValue(null),
@@ -103,17 +98,10 @@ describe("AiService", () => {
       providers: [
         AiService,
         InterviewReadService,
-        {
-          provide: SimulationTurnService,
-          useValue: { list: jest.fn().mockResolvedValue([]) },
-        },
+        { provide: SimulationTurnService, useValue: mockTurns },
         {
           provide: getRepositoryToken(ai_interview),
           useValue: mockAiInterviewRepo,
-        },
-        {
-          provide: getRepositoryToken(ai_transcript),
-          useValue: mockAiTranscriptRepo,
         },
         { provide: getRepositoryToken(ai_verbal_analysis), useValue: {} },
         { provide: SimulationCapacityService, useValue: mockCapacity },
@@ -780,38 +768,6 @@ describe("AiService", () => {
     });
   });
 
-  describe("addTranscripts", () => {
-    it("saves transcripts and returns inserted count", async () => {
-      jest
-        .spyOn(service, "getInterviewById")
-        .mockResolvedValueOnce({ interview_id: "i1" } as any);
-      mockAiTranscriptRepo.save.mockResolvedValueOnce([{ id: 1 }]);
-
-      const res = await service.addTranscripts(
-        "i1",
-        { transcripts: [{ content: "hi", who_stated: "user" }] } as any,
-        "user-1",
-      );
-
-      expect(res).toEqual({ inserted: 1, data: [{ id: 1 }] });
-    });
-
-    it("wraps save failures in InternalServerErrorException", async () => {
-      jest
-        .spyOn(service, "getInterviewById")
-        .mockResolvedValueOnce({ interview_id: "i1" } as any);
-      mockAiTranscriptRepo.save.mockRejectedValueOnce(new Error("db down"));
-
-      await expect(
-        service.addTranscripts(
-          "i1",
-          { transcripts: [{ content: "hi", who_stated: "user" }] } as any,
-          "user-1",
-        ),
-      ).rejects.toThrow(InternalServerErrorException);
-    });
-  });
-
   describe("getInterviewById", () => {
     it("throws NotFoundException when interview not found", async () => {
       mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
@@ -826,19 +782,27 @@ describe("AiService", () => {
       const res = await service.getInterviewById("i1", "user-1");
 
       expect(res.transcripts).toEqual([]);
-      expect(mockAiTranscriptRepo.find).not.toHaveBeenCalled();
+      expect(mockTurns.list).not.toHaveBeenCalled();
     });
 
-    it("loads transcripts when requested", async () => {
+    it("loads the turns when requested", async () => {
+      const at = new Date("2026-12-13T10:00:00Z");
       mockAiInterviewRepo.findOne.mockResolvedValueOnce(mockInterview);
-      mockAiTranscriptRepo.find.mockResolvedValueOnce([{ content: "hi" }]);
+      mockTurns.list.mockResolvedValueOnce([
+        { turn_id: "t1", role: "user", content: "hi", created_at: at },
+      ]);
 
       const res = await service.getInterviewById("i1", "user-1", true);
 
-      expect(res.transcripts).toEqual([{ content: "hi" }]);
-      expect(mockAiTranscriptRepo.find).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { interview_id: "i1" } }),
-      );
+      expect(mockTurns.list).toHaveBeenCalledWith("i1");
+      expect(res.transcripts).toEqual([
+        {
+          transcript_id: "t1",
+          content: "hi",
+          who_stated: "user",
+          inserted_at: at,
+        },
+      ]);
     });
 
     it("wraps unexpected repository errors in InternalServerErrorException", async () => {

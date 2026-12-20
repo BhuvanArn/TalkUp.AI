@@ -1,9 +1,14 @@
+import useTaliChangesStore from '@/stores/useTaliChangesStore';
 import { EVENT_COLORS } from '@/utils/eventColors';
 import { render, screen } from '@testing-library/react';
 
 import CalendarTableEventItem from './CalendarTableEventItem';
 
 describe('CalendarTableEventItem', () => {
+  afterEach(() => {
+    useTaliChangesStore.setState({ live: {} });
+  });
+
   it('renders title and applies color styles when color is a name', () => {
     const { container } = render(
       <CalendarTableEventItem title="Interview" subtitle={''} color="blue" />,
@@ -61,6 +66,24 @@ describe('CalendarTableEventItem', () => {
     expect(root).toHaveStyle(
       `border-top: 2px solid ${EVENT_COLORS.blue.border}`,
     );
+  });
+
+  it('shows the title before the Tali tag, for a short event to name itself', () => {
+    useTaliChangesStore.setState({ live: { 'agenda_event:e1': 'created' } });
+    render(
+      <CalendarTableEventItem
+        id="e1"
+        title="Interview"
+        subtitle=""
+        color="blue"
+      />,
+    );
+
+    const tag = screen.getByText('Added by Tali');
+    expect(
+      screen.getByText('Interview').compareDocumentPosition(tag) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 

@@ -31,7 +31,8 @@ docs {
   (`Europe/Paris` when absent or unknown). Any other field answers 400.
 
   Everything after that message (the previous reply and its `tool` messages)
-  is deleted first: no versions are kept. The context stored with the message
+  is deleted first: no versions are kept. The reply's pending changes go
+  with it, never made. The context stored with the message
   is read again.
 
   The reply is the same stream of server-sent events as `post message`, except
@@ -46,6 +47,7 @@ docs {
   | 404 | `tali.not_found` | conversation missing or someone else's |
   | 409 | `tali.busy` | a reply is already streaming in this conversation |
   | 409 | `tali.nothing_to_regenerate` | the conversation has no `user` message |
+  | 409 | `tali.has_actions` | the reply made a change still in effect: undo it first |
   | 429 | `tali.quota_exceeded` | the day's token budget is spent |
   | 503 | `tali.unavailable` | Redis is down, or the model is not configured |
 

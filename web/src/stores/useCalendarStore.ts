@@ -48,19 +48,32 @@ interface CalendarState {
   modalInitialDate: Date | null;
   modalInitialEndDate: Date | null;
   modalEventToEdit: CalendarEvent | null;
+  /**
+   * Set when Tali's receipt opened the form (« Modifier » on a proposed
+   * event): the title it proposes, and what to do once the form is saved or
+   * fails. Its form is the one in Tali's panel, not the agenda page's.
+   */
+  modalTali: TaliEventEdit | null;
 
   // Actions
   setCurrentDate: (date: Date) => void;
   setCalendarViewMode: (mode: 'week' | 'day') => void;
   setCalendarLayoutMode: (mode: 'list' | 'table') => void;
   fetchEvents: () => Promise<void>;
-  addEvent: (eventData: CreateEventDto) => Promise<void>;
-  updateEvent: (id: string, eventData: UpdateEventDto) => Promise<void>;
+  /** Resolves `true` once the server saved it, `false` when it failed. */
+  addEvent: (eventData: CreateEventDto) => Promise<boolean>;
+  /** Resolves `true` once the server saved it, `false` when it failed. */
+  updateEvent: (id: string, eventData: UpdateEventDto) => Promise<boolean>;
   deleteEvent: (id: string) => Promise<void>;
 
   // Modal Actions
   openModalForCreation: (start: Date, end?: Date) => void;
   openModalForEdit: (event: CalendarEvent) => void;
+  /** Opens the form on what Tali proposes: a new event, or an event moved. */
+  openModalForTali: (
+    edit: TaliEventEdit,
+    proposal: { event: CalendarEvent } | { start: Date; end: Date },
+  ) => void;
   closeModal: () => void;
 
   /**
@@ -68,6 +81,16 @@ interface CalendarState {
    * @returns {CalendarEvent | undefined} The next upcoming event or undefined if none exists.
    */
   getNextUpcomingEvent: () => CalendarEvent | undefined;
+}
+
+/** What Tali's receipt needs from the agenda's form. */
+export interface TaliEventEdit {
+  /** The title of a new event Tali proposes */
+  title?: string;
+  /** Called when Save is pressed, before the request. */
+  onSaving?: () => void;
+  /** Called once the form was sent: saved (`true`) or failed (`false`). */
+  onSaved: (ok: boolean) => void;
 }
 
 const getFetchQueryRange = (
@@ -113,6 +136,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   modalInitialDate: null,
   modalInitialEndDate: null,
   modalEventToEdit: null,
+  modalTali: null,
 
   setCurrentDate: (date: Date) => {
     set({
@@ -170,6 +194,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       events: [...state.events, tempEvent],
       isLoading: true,
       isModalOpen: false,
+      modalTali: null,
       error: null,
     }));
 
@@ -181,6 +206,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         events: state.events.map((e) => (e.id === tempId ? calendarEvent : e)),
         isLoading: false,
       }));
+      return true;
     } catch (error) {
       console.error('Failed to create event:', error);
       // Revert on failure
@@ -189,6 +215,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         error: 'agenda.errors.create',
         isLoading: false,
       });
+      return false;
     }
   },
 
@@ -222,7 +249,9 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         isLoading: false,
         isModalOpen: false,
         modalEventToEdit: null,
+        modalTali: null,
       }));
+      return true;
     } catch (error) {
       console.error('Failed to update event:', error);
       // Revert to previous state on failure
@@ -231,6 +260,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         error: 'agenda.errors.update',
         isLoading: false,
       });
+      return false;
     }
   },
 
@@ -259,6 +289,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       modalInitialDate: start,
       modalInitialEndDate: end || null,
       modalEventToEdit: null,
+      modalTali: null,
     });
   },
 
@@ -268,7 +299,28 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       modalInitialDate: null,
       modalInitialEndDate: null,
       modalEventToEdit: event,
+      modalTali: null,
     });
+  },
+
+  openModalForTali: (edit, proposal) => {
+    set(
+      'event' in proposal
+        ? {
+            isModalOpen: true,
+            modalInitialDate: null,
+            modalInitialEndDate: null,
+            modalEventToEdit: proposal.event,
+            modalTali: edit,
+          }
+        : {
+            isModalOpen: true,
+            modalInitialDate: proposal.start,
+            modalInitialEndDate: proposal.end,
+            modalEventToEdit: null,
+            modalTali: edit,
+          },
+    );
   },
 
   closeModal: () => {
@@ -277,6 +329,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       modalInitialDate: null,
       modalInitialEndDate: null,
       modalEventToEdit: null,
+      modalTali: null,
     });
   },
 

@@ -1,3 +1,5 @@
+import { refreshTaliTarget } from '@/hooks/tali/useTaliActions';
+import { withTaliAction } from '@/services/tali/actions';
 import { TALI_KEYS } from '@/services/tali/hooks';
 import { createTaliConversation } from '@/services/tali/http';
 import {
@@ -196,6 +198,17 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
                 status: ok ? 'complete' : 'error',
               }));
             }
+            break;
+          }
+          case 'action': {
+            // A change Tali made or proposed: its receipt goes under the
+            // answer, and what it changed is read again.
+            const { action } = event.data;
+            patch(id, (c) =>
+              withTaliAction(c, { ...action, messageId: answerId }),
+            );
+            if (action.status === 'done')
+              refreshTaliTarget(queryClient, action);
             break;
           }
           case 'context.skipped':

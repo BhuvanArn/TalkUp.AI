@@ -134,7 +134,7 @@ describe('ApplicationsTable', () => {
     fireEvent.change(field, { target: { value: '12152026' } });
     expect(onInterviewAtChange).toHaveBeenCalledWith(
       '2',
-      new Date(2026, 11, 15).toISOString(),
+      new Date(2026, 11, 15, 12).toISOString(),
     );
   });
 

@@ -155,7 +155,7 @@ describe('ApplicationCard', () => {
     expect(onInterviewAtChange).toHaveBeenCalledOnce();
     expect(onInterviewAtChange).toHaveBeenCalledWith(
       'a1',
-      new Date(2027, 7, 1).toISOString(),
+      new Date(2027, 7, 1, 12).toISOString(),
     );
   });
 
@@ -218,7 +218,7 @@ describe('ApplicationCard', () => {
     );
     expect(onInterviewAtChange).toHaveBeenCalledWith(
       'a1',
-      new Date(2027, 2, 18).toISOString(),
+      new Date(2027, 2, 18, 12).toISOString(),
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

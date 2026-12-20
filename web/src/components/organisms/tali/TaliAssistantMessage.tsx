@@ -1,6 +1,7 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
+import { TaliActionReceipts } from '@/components/organisms/tali/TaliActionReceipts';
 import { taliErrorKey } from '@/services/tali/errors';
 import {
   type TaliToolLabel,
@@ -32,6 +33,8 @@ interface TaliAssistantMessageProps {
   onRetry?: () => void;
   /** The `tool` messages that follow the answer: what Tali read for it */
   reads?: TaliMessage[];
+  /** The conversation on screen: its receipts' Confirm, Cancel and Undo */
+  conversationId?: string | null;
 }
 
 /**
@@ -50,6 +53,9 @@ interface TaliAssistantMessageProps {
  * line per read that failed. Only the tools' reads: the chips added by hand
  * stay in « Tali lit ».
  *
+ * What the answer changed (lot 7): its receipts, under the text
+ * (`TaliActionReceipts`).
+ *
  * @example
  * <TaliAssistantMessage message={answer} timestamp="14:02" onRetry={regenerate} />
  */
@@ -58,6 +64,7 @@ export const TaliAssistantMessage = ({
   timestamp,
   onRetry,
   reads = [],
+  conversationId = null,
 }: TaliAssistantMessageProps) => {
   const { t } = useTranslation('app');
   const router = useRouter();
@@ -171,6 +178,14 @@ export const TaliAssistantMessage = ({
         )}
         {readingText && (
           <p className="text-body-s text-text-weaker">{readingText}</p>
+        )}
+        {!!message.actions?.length && (
+          <div className="mt-2">
+            <TaliActionReceipts
+              actions={message.actions}
+              conversationId={conversationId}
+            />
+          </div>
         )}
         {message.status === 'stopped' && (
           <p className="text-body-s text-text-weaker">

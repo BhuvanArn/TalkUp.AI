@@ -8,6 +8,9 @@ import {
   MaxLength,
 } from "class-validator";
 
+/** The longest a note body (TipTap HTML) may be. */
+export const NOTE_CONTENT_MAX_LENGTH = 100000;
+
 @ApiSchema({
   name: "CreateNoteDto",
   description: "Data Transfer Object for creating a note",
@@ -25,7 +28,7 @@ export class CreateNoteDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(100000)
+  @MaxLength(NOTE_CONTENT_MAX_LENGTH)
   content?: string;
 
   @ApiPropertyOptional({
