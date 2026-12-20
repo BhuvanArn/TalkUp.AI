@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { FaUser } from 'react-icons/fa';
+import { PiCalendarFill } from 'react-icons/pi';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Icon } from './index';
@@ -249,10 +250,10 @@ describe('Icon', () => {
   describe('Filled variant', () => {
     it('renders the filled variant of a nav icon', () => {
       const { container: filled } = render(<Icon icon="agenda" filled />);
-      const { container: outline } = render(<Icon icon="agenda" />);
+      const { container: expected } = render(<PiCalendarFill />);
 
-      expect(filled.querySelector('path')?.getAttribute('d')).not.toBe(
-        outline.querySelector('path')?.getAttribute('d'),
+      expect(filled.querySelector('path')?.getAttribute('d')).toBe(
+        expected.querySelector('path')?.getAttribute('d'),
       );
     });
 

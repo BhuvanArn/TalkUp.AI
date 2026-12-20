@@ -206,6 +206,12 @@ vi.mock('@/components/organisms/profile-settings/NotifSettings', () => ({
   ),
 }));
 
+vi.mock('@/components/organisms/profile-settings/IntegrationsSettings', () => ({
+  IntegrationsSettings: () => (
+    <div data-testid="integrations-settings">Integrations</div>
+  ),
+}));
+
 vi.mock('@/components/organisms/profile-settings/SecuritySettings', () => ({
   SecuritySettings: () => <div data-testid="security-settings">Security</div>,
 }));
@@ -257,6 +263,7 @@ describe('Profile page', () => {
       expect(screen.getByTestId('tab-general')).toBeInTheDocument();
       expect(screen.getByTestId('tab-appearance')).toBeInTheDocument();
       expect(screen.getByTestId('tab-notifications')).toBeInTheDocument();
+      expect(screen.getByTestId('tab-integrations')).toBeInTheDocument();
       expect(screen.getByTestId('tab-security')).toBeInTheDocument();
     });
 
@@ -291,6 +298,14 @@ describe('Profile page', () => {
       renderProfile();
       fireEvent.click(screen.getByTestId('tab-notifications'));
       expect(screen.getByTestId('notif-settings')).toBeInTheDocument();
+      expect(screen.queryByTestId('general-settings')).not.toBeInTheDocument();
+    });
+
+    // The sidebar's "Link Integrations" row moved here (backlog G1).
+    it('switches to Integrations tab when clicked', () => {
+      renderProfile();
+      fireEvent.click(screen.getByTestId('tab-integrations'));
+      expect(screen.getByTestId('integrations-settings')).toBeInTheDocument();
       expect(screen.queryByTestId('general-settings')).not.toBeInTheDocument();
     });
 

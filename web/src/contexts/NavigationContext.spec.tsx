@@ -423,7 +423,7 @@ describe('NavigationContext', () => {
       });
     });
 
-    it('keeps /organization/settings in the organization context, not settings', () => {
+    it('keeps /organization/settings in the organization context', () => {
       (useRouterState as Mock).mockReturnValue('/organization/settings');
 
       const { result } = renderHook(() => useNavigation(), {

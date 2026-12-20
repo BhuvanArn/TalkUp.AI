@@ -1,13 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Route as SettingsSplat } from './$';
 import { Route as SettingsIndex } from './index';
 
-const { guardedPaths } = vi.hoisted(() => ({ guardedPaths: [] as string[] }));
+const { guard } = vi.hoisted(() => ({
+  guard: { paths: [] as string[], error: null as unknown },
+}));
 
 vi.mock('@/utils/auth.guards', () => ({
   createAuthGuard: (path: string) => async () => {
-    guardedPaths.push(path);
+    guard.paths.push(path);
+    if (guard.error) throw guard.error;
   },
 }));
 
@@ -17,19 +20,39 @@ const redirectOf = async (beforeLoad: unknown) => {
   try {
     await (beforeLoad as () => Promise<void>)();
   } catch (thrown) {
-    return thrown as { options: { to: string } };
+    return thrown as { options: { to: string; replace?: boolean } };
   }
   throw new Error('beforeLoad did not redirect');
 };
 
-describe('/settings routes', () => {
-  it.each([
-    ['/settings/', SettingsIndex],
-    ['/settings/$', SettingsSplat],
-  ])('%s redirects to /profile behind the auth guard', async (path, route) => {
-    const redirect = await redirectOf(route.options.beforeLoad);
+const routes = [
+  ['/settings/', SettingsIndex],
+  ['/settings/$', SettingsSplat],
+] as const;
 
-    expect(redirect.options.to).toBe('/profile');
-    expect(guardedPaths).toContain(path);
+describe('/settings routes', () => {
+  afterEach(() => {
+    guard.error = null;
+  });
+
+  it.each(routes)(
+    '%s redirects to /profile behind the auth guard',
+    async (path, route) => {
+      const redirect = await redirectOf(route.options.beforeLoad);
+
+      expect(redirect.options.to).toBe('/profile');
+      expect(redirect.options).toMatchObject({ replace: true });
+      expect(guard.paths).toContain(path);
+    },
+  );
+
+  // Signed out: the guard's own redirect (to /login) wins over /profile.
+  it.each(routes)('%s lets the auth guard redirect first', async (_, route) => {
+    const toLogin = new Error('redirect to /login');
+    guard.error = toLogin;
+
+    await expect(
+      (route.options.beforeLoad as () => Promise<void>)(),
+    ).rejects.toBe(toLogin);
   });
 });

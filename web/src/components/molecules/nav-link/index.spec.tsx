@@ -93,4 +93,38 @@ describe('NavLink', () => {
       pathOf(renderToStaticMarkup(<PiNote />)),
     );
   });
+
+  it('fills the active icon in the icon rail too', () => {
+    render(
+      <NavLink to="/notes" label="Notes" icon="notes" isActive isCollapsed />,
+    );
+
+    const svg = screen
+      .getByRole('link', { name: 'Notes' })
+      .querySelector('svg');
+    expect(svg).toHaveClass('text-accent');
+    expect(svg?.querySelector('path')?.getAttribute('d')).toBe(
+      pathOf(renderToStaticMarkup(<PiNoteFill />)),
+    );
+  });
+
+  // The section holding the current sub-page keeps its pill, not the icon.
+  it('keeps the pill but not the filled icon when fillActiveIcon is false', () => {
+    render(
+      <NavLink
+        to="/notes"
+        label="Notes"
+        icon="notes"
+        isActive
+        fillActiveIcon={false}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: 'Notes' });
+    expect(link).toHaveClass('bg-surface-sidebar-active');
+    expect(link.querySelector('svg')).not.toHaveClass('text-accent');
+    expect(link.querySelector('path')?.getAttribute('d')).toBe(
+      pathOf(renderToStaticMarkup(<PiNote />)),
+    );
+  });
 });
