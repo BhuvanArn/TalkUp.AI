@@ -16,9 +16,10 @@ import { ai_interview } from "./aiInterview.entity";
 
 /**
  * One line said during a simulation, by the candidate or the recruiter, in the
- * order the server received it. Kept apart from `ai_transcript`, which the C++
- * core writes (candidate lines only) at its own pace. `role` reuses the
- * `who_stated` enum; the read maps it back to the `ai_transcript` line shape.
+ * order the server received it: the simulation's only transcript, read by the
+ * analytics page and by Tali. `role` reuses the `who_stated` enum; the read
+ * maps each turn to a `{ transcript_id, content, who_stated, inserted_at }`
+ * line.
  *
  * Created by TypeORM synchronize — no migration.
  */

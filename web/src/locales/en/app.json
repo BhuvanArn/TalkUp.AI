@@ -959,8 +959,7 @@
       "loading": "Loading the transcript…",
       "error": "The transcript could not be loaded.",
       "empty": "Nothing was transcribed during this simulation.",
-      "you": "You",
-      "onlyYou": "Only your answers were recorded."
+      "you": "You"
     },
     "empty": {
       "title": "No simulation yet",
