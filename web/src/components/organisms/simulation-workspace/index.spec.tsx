@@ -26,7 +26,7 @@ const playbackHolder = vi.hoisted(() => ({
     response: string;
     transcriptionShownEarly: boolean;
   },
-  candidateTurn: null as null | { id: number; text: string },
+  candidateTurn: null as null | { id: number; text: string; merged?: boolean },
   liveReply: null as null | { id: number; text: string },
 }));
 playbackHolder.transcript = transcript;
@@ -116,6 +116,12 @@ vi.mock('@/hooks/simulation', () => ({
     handleStreamToggle: mockHandleStreamToggle,
   }),
   useVerbalAnalysis: () => ({ analysis }),
+  useTurnResume: () => ({
+    isResuming: false,
+    onUtteranceSent: () => {},
+    onSpeechConfirmed: () => {},
+    keepShortUtterance: () => false,
+  }),
 }));
 
 const videoArea = vi.hoisted(() => ({ onMediaError: () => {} }));
@@ -213,6 +219,29 @@ describe('SimulationWorkspace', () => {
 
     expect(screen.getAllByText('I led the migration.')).toHaveLength(1);
     expect(screen.getAllByText('What was the hardest part?')).toHaveLength(1);
+  });
+
+  it('completes the text of an answer cut by a pause, counted once (#321)', () => {
+    transcriptHolder.complete = false;
+    playbackHolder.transcript = null;
+    playbackHolder.candidateTurn = { id: 1, text: 'So what I did was' };
+    const { rerender } = render(workspace());
+    playbackHolder.candidateTurn = {
+      id: 2,
+      text: 'So what I did was migrate the billing.',
+      merged: true,
+    };
+    rerender(workspace());
+
+    expect(screen.queryByText('So what I did was')).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText('So what I did was migrate the billing.'),
+    ).toHaveLength(1);
+    const saved = JSON.parse(
+      localStorage.getItem('talkup.simulation.call') ?? '{}',
+    ) as { answers?: number };
+    expect(saved.answers).toBe(1);
+    transcriptHolder.complete = true;
   });
 
   it('counts an answer shown early once', () => {

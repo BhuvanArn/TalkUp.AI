@@ -25,6 +25,7 @@ import {
   useRecruiterAvatarCapability,
   useSimulationWebSocket,
   useTimeLeft,
+  useTurnResume,
   useVerbalAnalysis,
 } from '@/hooks/simulation';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
@@ -300,8 +301,35 @@ export function SimulationWorkspace({
     connected: readyState === ReadyState.OPEN,
   });
 
-  // A wait left over from a call that ended is not shown.
-  const isRecruiterWaiting = isRecruiterThinking && isCallActive;
+  // The candidate took their answer back by speaking again after a pause:
+  // its reply is cancelled and the rest of the answer is answered with it.
+  const sendTurnCancel = useCallback((turnId: string) => {
+    if (readyStateRef.current !== ReadyState.OPEN || !interviewIDRef.current) {
+      return;
+    }
+    sendJsonMessageRef.current({
+      type: 'turn_cancel',
+      key: import.meta.env.VITE_WEBSOCKET_KEY,
+      interview_id: interviewIDRef.current,
+      stream_id: interviewIDRef.current,
+      turn_id: turnId,
+      format: 'text',
+      data: '{}',
+      timestamp: Date.now(),
+    });
+  }, []);
+
+  const { isResuming, onUtteranceSent, onSpeechConfirmed, keepShortUtterance } =
+    useTurnResume({
+      message: lastJsonMessage,
+      interviewID,
+      connected: readyState === ReadyState.OPEN,
+      sendCancel: sendTurnCancel,
+    });
+
+  // A wait left over from a call that ended is not shown, nor one the
+  // candidate cancelled by going on.
+  const isRecruiterWaiting = isRecruiterThinking && isCallActive && !isResuming;
 
   // Once the call is over, every turn shows in full.
   const reveal = useWordReveal(
@@ -348,10 +376,18 @@ export function SimulationWorkspace({
   // The candidate's text comes before the reply: show it right away.
   useEffect(() => {
     if (!candidateTurn) return;
-    setTranscriptions((prev) => [
-      ...prev,
-      { isIA: false, text: candidateTurn.text },
-    ]);
+    const turn: TranscriptTurn = { isIA: false, text: candidateTurn.text };
+    if (candidateTurn.merged) {
+      // The rest of an answer cut by a pause: it completes the text already
+      // shown, which counted as the answer.
+      setTranscriptions((prev) => {
+        const last = prev[prev.length - 1];
+        if (!last || last.isIA) return [...prev, turn];
+        return [...prev.slice(0, -1), turn];
+      });
+      return;
+    }
+    setTranscriptions((prev) => [...prev, turn]);
     setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
   }, [candidateTurn]);
 
@@ -445,6 +481,9 @@ export function SimulationWorkspace({
     interviewID,
     onAudioPacket: handleAudioPacket,
     isActive: isCallActive && readyState === ReadyState.OPEN && !isAiSpeaking,
+    onSpeechConfirmed,
+    onUtteranceSent,
+    keepShortUtterance,
   });
 
   useEffect(() => {
@@ -455,10 +494,10 @@ export function SimulationWorkspace({
   }, [packetsSent]);
 
   useEffect(() => {
-    if (isAiSpeaking) {
+    if (isAiSpeaking || isResuming) {
       setIsAwaitingAiResponse(false);
     }
-  }, [isAiSpeaking]);
+  }, [isAiSpeaking, isResuming]);
 
   useEffect(() => {
     if (!isCallActive) {

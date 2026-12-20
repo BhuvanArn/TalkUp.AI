@@ -92,6 +92,9 @@ namespace talkup_network {
             void handle_session_end(const nlohmann::json& json, crow::websocket::connection& conn,
                 std::shared_ptr<MicroservicesManager> microservices_manager);
 
+            void handle_turn_cancel(const nlohmann::json& json, crow::websocket::connection& conn,
+                std::shared_ptr<MicroservicesManager> microservices_manager);
+
             void handle_session_start(const nlohmann::json& json, crow::websocket::connection& conn,
                 std::shared_ptr<MicroservicesManager> microservices_manager);
 
