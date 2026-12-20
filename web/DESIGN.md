@@ -200,7 +200,8 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 ### Navigation and shell
 
 - Sidebar: `bg-surface-sidebar border-r border-border`; selected item `bg-surface-sidebar-active`; hover is subtle.
-- The selected nav icon switching to its filled variant is a Figma decision not implemented yet (backlog).
+- Selected nav item: the icon switches to its filled variant in `accent` (`Icon filled`, `filledIconMap`); the label keeps `text-active`. 3.89:1 light, 6.03:1 dark on the active pill (≥ 3:1 for an icon). Nav icons are Phosphor, outline when idle.
+- Integrations live in the profile settings (`/profile`, Integrations tab), never in the nav. A service that is not wired yet shows a neutral "Coming soon" badge, not a button that does nothing.
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
 

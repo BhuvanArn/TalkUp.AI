@@ -20,7 +20,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | What is still missing | Figma node |
 |---|---|---|
-| G1 Navigation | "Link Integrations" moves to Settings; the selected nav icon switches from outline to filled, in accent. #208 did the light sidebar surface and its hairline border, #237 the "Ask Tali" entry. | 164:6, after 164:227 |
 | G3 Organisation | Org dark palette has no Figma value: the code keeps `#2fc48f` (7.63:1 with `on-accent`). Needs a designer decision so dark org green does not read as the dark success mint `#8fdba4`. | 168:736, after 168:931 |
 
 ## Maquette (features not in code)
