@@ -290,6 +290,7 @@ describe('Icon', () => {
     });
 
     it('serves every filled variant from Phosphor', () => {
+      expect(Object.keys(filledIconMap)).toContain('bookmark');
       for (const icon of Object.values(filledIconMap)) {
         expect(phosphorIcons.has(icon)).toBe(true);
       }
