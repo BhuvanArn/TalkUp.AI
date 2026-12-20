@@ -144,6 +144,76 @@ describe('ApplicationsKanban', () => {
 // keyboard keep working. jsdom has no layout, so these check that a drag starts
 // (dnd-kit sets aria-pressed on the card header), not where it lands; the e2e
 // suite drops a card in another column.
+describe('ApplicationsKanban on a phone (backlog M1)', () => {
+  const phone = () =>
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('48rem'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  afterEach(() => vi.mocked(window.matchMedia).mockRestore?.());
+
+  const renderPhone = (applications: Application[], isFiltered = false) =>
+    render(
+      <ApplicationsKanban
+        applications={applications}
+        isFiltered={isFiltered}
+        pendingIds={new Set()}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+
+  it('shows the statuses as tabs over one list, interviews first', () => {
+    phone();
+    renderPhone([
+      make('a1', 'sent'),
+      make('a2', 'interview'),
+      make('a3', 'interview'),
+    ]);
+    expect(screen.queryByTestId('kanban-column-sent')).not.toBeInTheDocument();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(4);
+    const interview = screen.getByRole('tab', { name: /Interview/ });
+    expect(interview).toHaveAttribute('aria-selected', 'true');
+    expect(interview).toHaveAccessibleName('Interview 2 applications');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveTextContent('Co a2');
+    expect(panel).not.toHaveTextContent('Co a1');
+  });
+
+  it('switches tabs on click and with the arrow keys', () => {
+    phone();
+    renderPhone([make('a1', 'sent'), make('a2', 'interview')]);
+    fireEvent.click(screen.getByRole('tab', { name: /Sent/ }));
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Co a1');
+
+    const sent = screen.getByRole('tab', { name: /Sent/ });
+    fireEvent.keyDown(sent, { key: 'ArrowLeft' });
+    const rejected = screen.getByRole('tab', { name: /Rejected/ });
+    expect(rejected).toHaveAttribute('aria-selected', 'true');
+    expect(rejected).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(
+      'No rejection here.',
+    );
+  });
+
+  it('opens a search on the first tab it fills', () => {
+    phone();
+    renderPhone([make('a1', 'accepted')], true);
+    expect(screen.getByRole('tab', { name: /Accepted/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+});
+
 describe('ApplicationsKanban card drag', () => {
   // After a drag, dnd-kit swallows clicks on the document for 50ms (so the
   // release never clicks what lies under the card); let it lapse between tests.

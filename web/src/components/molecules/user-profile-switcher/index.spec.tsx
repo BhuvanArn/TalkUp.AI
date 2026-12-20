@@ -41,4 +41,40 @@ describe('UserProfileSwitcher', () => {
     const items = within(screen.getByRole('menu')).getAllByRole('menuitem');
     expect(items.at(-1)).toHaveAccessibleName(/^Version /);
   });
+
+  // Backlog M1: the rail's avatar opens the menu too, now that 768–1023 px
+  // starts on the rail.
+  it('opens the menu from the avatar in the icon rail', () => {
+    render(<UserProfileSwitcher isCollapsed />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open account menu, Camille Martin' }),
+    );
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  // Backlog M1: on a phone the avatar sits in the top bar; the menu opens
+  // below it and also holds what the sidebar showed besides navigation.
+  it('opens below the top bar with extra content above the items', () => {
+    render(
+      <UserProfileSwitcher
+        isCollapsed={false}
+        placement="down"
+        menuTop={<button type="button">Org view</button>}
+      />,
+    );
+    const avatar = screen.getByRole('button', {
+      name: 'Open account menu, Camille Martin',
+    });
+    expect(avatar).toHaveClass('size-11');
+    fireEvent.click(avatar);
+
+    const menu = screen.getByRole('menu');
+    expect(menu.parentElement?.parentElement).toHaveClass('top-full');
+    // The extra content sits outside the menu, so it keeps its own roles.
+    expect(
+      within(menu).queryByRole('button', { name: 'Org view' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Org view' }));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
 });
