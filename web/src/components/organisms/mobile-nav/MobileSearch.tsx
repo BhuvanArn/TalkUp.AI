@@ -16,11 +16,11 @@ import { useTranslation } from 'react-i18next';
  * `<dialog>`, so the page behind is out of reach and Escape closes it.
  */
 export const MobileSearch = ({ onClose }: { onClose: () => void }) => {
-  const { t } = useTranslation('app');
+  const { t } = useTranslation(['app', 'common']);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  const { data: applications = [] } = useApplications();
+  const { data: applications = [], isLoading, isError } = useApplications();
 
   // No close() on unmount: leaving the page takes the dialog out of the top
   // layer, and a close() there would fire `close` (and onClose) after the
@@ -65,13 +65,18 @@ export const MobileSearch = ({ onClose }: { onClose: () => void }) => {
       </div>
 
       <div className="flex flex-col gap-2 p-4">
+        {/* Until the list is there, "0 results out of 0" would be a lie. */}
         <p aria-live="polite" className="text-body-s text-text-weaker">
-          {q
-            ? t('mobileNav.search.count', {
-                count: hits.length,
-                total: applications.length,
-              })
-            : t('mobileNav.search.hint')}
+          {isLoading
+            ? t('common:status.loading')
+            : isError
+              ? t('applications.loadError')
+              : q
+                ? t('mobileNav.search.count', {
+                    count: hits.length,
+                    total: applications.length,
+                  })
+                : t('mobileNav.search.hint')}
         </p>
         {hits.length > 0 && (
           <ul className="flex flex-col">

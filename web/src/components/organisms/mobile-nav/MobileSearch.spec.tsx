@@ -1,6 +1,6 @@
 import type { Application } from '@/services/applications/types';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MobileSearch } from './MobileSearch';
 
@@ -32,11 +32,22 @@ const make = (
   matchScoreStatus: 'failed',
 });
 
-vi.mock('@/services/applications/hooks', () => ({
-  useApplications: () => ({
-    data: [make('a1', 'Doctolib', 'interview'), make('a2', 'Qonto', 'sent')],
-  }),
+const query = vi.hoisted(() => ({
+  result: {} as {
+    data?: Application[];
+    isLoading?: boolean;
+    isError?: boolean;
+  },
 }));
+vi.mock('@/services/applications/hooks', () => ({
+  useApplications: () => query.result,
+}));
+
+beforeEach(() => {
+  query.result = {
+    data: [make('a1', 'Doctolib', 'interview'), make('a2', 'Qonto', 'sent')],
+  };
+});
 
 // Backlog M1: the phone's search finds an application and opens it.
 describe('MobileSearch', () => {
@@ -64,5 +75,25 @@ describe('MobileSearch', () => {
     });
     expect(screen.getByText('0 results out of 2')).toBeInTheDocument();
     expect(screen.queryAllByRole('link', { hidden: true })).toHaveLength(0);
+  });
+
+  // Without the list, "0 results out of 0" would read as an empty account.
+  it('says the list is loading, or failed, instead of counting', () => {
+    query.result = { isLoading: true };
+    const { unmount } = render(<MobileSearch onClose={vi.fn()} />);
+    fireEvent.change(screen.getByRole('searchbox', { hidden: true }), {
+      target: { value: 'doc' },
+    });
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+    expect(screen.queryByText(/results? out of/)).not.toBeInTheDocument();
+    unmount();
+
+    query.result = { isError: true };
+    render(<MobileSearch onClose={vi.fn()} />);
+    expect(
+      screen.getByText(
+        "Couldn't load your applications. Please try again in a moment.",
+      ),
+    ).toBeInTheDocument();
   });
 });
