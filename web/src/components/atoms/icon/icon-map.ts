@@ -14,7 +14,6 @@ import {
   PiBookmarkSimpleFill,
   PiBuildings,
   PiCalendar,
-  PiCalendarBlank,
   PiCalendarFill,
   PiCalendarPlus,
   PiCamera,
@@ -131,7 +130,7 @@ export const iconMap = {
   chat: PiChatsCircle,
   send: PiPaperPlaneTilt,
   progression: PiChartLine,
-  schedule: PiCalendarBlank,
+  schedule: PiCalendar,
   save: PiFloppyDisk,
 
   // Sidebar icons

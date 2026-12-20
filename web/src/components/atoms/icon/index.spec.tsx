@@ -293,5 +293,9 @@ describe('Icon', () => {
         expect(phosphorIcons.has(icon)).toBe(true);
       }
     });
+
+    it('draws the interview status with the Agenda calendar', () => {
+      expect(iconMap.schedule).toBe(iconMap.agenda);
+    });
   });
 });
