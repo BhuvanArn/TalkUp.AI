@@ -9,7 +9,12 @@ import {
   useNavigation,
 } from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
-import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import {
+  PHONE_QUERY,
+  hasMatchMedia,
+  matchesMedia,
+  useMediaQuery,
+} from '@/hooks/ui/useMediaQuery';
 import useTaliStore from '@/stores/useTaliStore';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import {
@@ -65,13 +70,11 @@ const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
 // Below it, the panel slides over the page instead.
 const PUSH_QUERY = '(min-width: 1024px)';
 
-/** Below `lg` the sidebar is its icon rail unless unfolded (backlog M1). */
-const RAIL_QUERY = '(width < 64rem)';
-
-const startsCollapsed = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia(RAIL_QUERY).matches;
+/**
+ * Below `lg` the sidebar is its icon rail unless unfolded (backlog M1).
+ * Without `matchMedia` (tests) it starts open, as before.
+ */
+const startsCollapsed = () => !matchesMedia(PUSH_QUERY, true);
 
 // The interview takes the whole window: no nav, no Tali (issue 258).
 const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
@@ -127,7 +130,7 @@ const AppShell = ({
   }, []);
   // From 768 to 1023 px a 256 px sidebar would crush the page: narrowing the
   // window folds it into its rail. The user can still unfold it.
-  const narrow = useMediaQuery(RAIL_QUERY);
+  const narrow = !pushes && hasMatchMedia();
   useEffect(() => {
     if (narrow) setIsCollapsed(true);
   }, [narrow]);
