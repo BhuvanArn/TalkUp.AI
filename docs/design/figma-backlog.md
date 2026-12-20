@@ -27,7 +27,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | Summary | Figma node |
 |---|---|---|
-| G2 Action receipts | Tali's replies are action receipts (done / pending with Confirm + Undo); changed objects get an accent border in the page. Needs a confirmable, undoable action on the server and in the LLM (#237, slice 4). The panel itself (G2 / B / G7) is in code since #237. | 168:6, after 168:345; G7 215:296 |
 | R2 Talking points under the roadmap | Talking points stacked under the path; title + "See more"; "Got it" and "Hide" per point with a hidden count (persisted). | 185:918, after 185:1379 |
 | M1 Mobile navigation and list | Bottom tab bar (Applications, CV, Agenda, Notes, Tali), 56 px targets; top bar with logo, search, avatar; status tabs instead of kanban columns. | 188:137, after 188:142 |
 | M2 Mobile simulations | Simulations are desktop-only on mobile: illustrated explainer + "Email me the link" + "Review my talking points". | 188:239, after 188:244 |

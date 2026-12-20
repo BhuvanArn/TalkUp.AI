@@ -1,3 +1,7 @@
+import {
+  TaliChangedTag,
+  useTaliChangedMark,
+} from '@/components/molecules/tali-changed-tag';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { getEventColorData } from '@/utils/eventColors';
 import { format } from 'date-fns';
@@ -12,6 +16,7 @@ import { CalendarTableEventItemProps } from './types';
  * @returns A styled event item for the calendar.
  */
 const CalendarTableEventItem = ({
+  id,
   title,
   subtitle,
   color,
@@ -23,6 +28,7 @@ const CalendarTableEventItem = ({
   const { t } = useTranslation('app');
   const { dateFnsLocale } = useLocale();
   const colors = getEventColorData(color);
+  const tali = useTaliChangedMark('agenda_event', id, 'inset');
 
   const timeRange =
     startHour !== undefined &&
@@ -43,14 +49,19 @@ const CalendarTableEventItem = ({
 
   return (
     <div
-      className="w-full h-full p-2 overflow-hidden box-border rounded-b-[5px]"
+      className={`w-full h-full p-2 overflow-hidden box-border rounded-b-[5px] ${tali.className}`}
       style={{
         background: colors.background,
         borderTop: `2px solid ${colors.border}`,
       }}
     >
       <div className="overflow-scroll flex flex-col gap-2 custom-scrollbar h-full">
+        {/* The title first: a short event in a narrow day has room for one
+            line, and it is the one that says which event it is. */}
         <span className="text-body-s text-idle">{title}</span>
+        {tali.change && (
+          <TaliChangedTag kind="agenda_event" change={tali.change} />
+        )}
         {subtitle && (
           <span className="text-body-s italic text-idle/50">{subtitle}</span>
         )}
