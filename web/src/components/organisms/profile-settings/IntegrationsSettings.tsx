@@ -35,7 +35,7 @@ export function IntegrationsSettings() {
               {t('integrationsSettings.linkedin.description')}
             </p>
           </div>
-          <Badge color="neutral" className="shrink-0 whitespace-nowrap">
+          <Badge color="neutral" className="h-auto min-h-6 text-center">
             {t('integrationsSettings.comingSoon')}
           </Badge>
         </li>
