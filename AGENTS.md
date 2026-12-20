@@ -63,7 +63,7 @@ Server tests enforce **80% coverage** (branches/functions/lines/statements) — 
 ### Code style
 
 - TypeScript strict. No `any` across API boundaries.
-- Lint: `oxlint` (not ESLint). Web uses `--react-plugin --jsx-a11y-plugin --import-plugin --promise-plugin`. Server uses `--jest-plugin --promise-plugin --node-plugin`. Configs at `web/oxlintrc.json` and `server/oxlintrc.json`.
+- Lint: `oxlint` (not ESLint). One config per workspace, `web/.oxlintrc.json` and `server/.oxlintrc.json`, found by oxlint on its own (the leading dot matters: a file without it is ignored). Plugins and rules live there, not in CLI flags. `correctness` and `suspicious` are errors; a rule turned off carries its reason in the PR that turned it off.
 - Format: `prettier` 3 with `@trivago/prettier-plugin-sort-imports` on web.
 - File names: kebab-case for files, PascalCase for React components / Nest classes.
 - `web/src` files use CRLF line endings: preserve them when editing.

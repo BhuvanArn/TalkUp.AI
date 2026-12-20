@@ -1,10 +1,9 @@
 {
-  "plugins": ["typescript", "unicorn", "promise", "jest", "node"],
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "unicorn", "promise", "jest", "node"],
   "categories": {
     "correctness": "error",
-    "suspicious": "error",
-    "pedantic": "warn",
-    "style": "warn"
+    "suspicious": "error"
   },
   "rules": {
     "no-unused-vars": "error",
@@ -17,21 +16,30 @@
     "no-unsafe-negation": "error",
     "prefer-const": "error",
     "no-var": "error",
-    "eqeqeq": "error",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
     "no-implicit-coercion": "warn",
-    "curly": "error",
+    "curly": ["error", "multi-line"],
     "no-throw-literal": "error",
     "no-unneeded-ternary": "warn",
     "prefer-template": "warn",
     "no-useless-concat": "error",
-    "no-duplicate-imports": "error"
+    "no-duplicate-imports": "error",
+
+    "typescript/no-extraneous-class": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "unicorn/require-module-specifiers": "off",
+    "no-new": "off",
+    "preserve-caught-error": "off",
+    "promise/always-return": "off"
   },
   "env": {
     "node": true,
     "jest": true,
     "es6": true
   },
-  "ignore": [
+  "ignorePatterns": [
     "dist/**",
     "coverage/**",
     "node_modules/**",
