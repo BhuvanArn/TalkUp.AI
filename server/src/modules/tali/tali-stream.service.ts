@@ -103,16 +103,9 @@ const unlessAborted = <T>(
     const onAbort = () => resolve(null);
     signal.addEventListener("abort", onAbort, { once: true });
     // Settling twice is a no-op: a step that fails after the abort is ignored.
-    step().then(
-      (value) => {
-        signal.removeEventListener("abort", onAbort);
-        resolve(value);
-      },
-      (error) => {
-        signal.removeEventListener("abort", onAbort);
-        reject(error);
-      },
-    );
+    step()
+      .finally(() => signal.removeEventListener("abort", onAbort))
+      .then(resolve, reject);
   });
 };
 

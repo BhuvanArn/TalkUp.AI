@@ -214,7 +214,9 @@ export class TaliRig {
         queue.shift();
         if (queue.length) busy = true;
         else delete this.tw[k];
-      } else busy = true;
+      } else {
+        busy = true;
+      }
     }
     this.render(this.v);
     if (busy) this.wake();

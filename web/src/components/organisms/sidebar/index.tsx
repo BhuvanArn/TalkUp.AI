@@ -182,7 +182,6 @@ const Sidebar = ({
                   description={t('sidebar.banner.description')}
                   ctaText={t('sidebar.banner.cta')}
                   ctaIcon="arrow-right-up"
-                  onCtaClick={() => console.log('CTA clicked')}
                   onDismiss={() => setNotificationVisible(false)}
                 />
               )}

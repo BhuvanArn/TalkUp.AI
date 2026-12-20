@@ -85,7 +85,9 @@ export const orderForSources = <
     const at = time(app.interview_at);
     if (at !== null && taliDayKey(new Date(at), timeZone) >= today) {
       upcoming.push({ app, at });
-    } else rest.push(app);
+    } else {
+      rest.push(app);
+    }
   }
   upcoming.sort((a, b) => a.at - b.at || byId(a.app, b.app));
   rest.sort(

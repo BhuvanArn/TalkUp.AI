@@ -90,9 +90,10 @@ describe('TaliRig', () => {
 
   it('renders its first pose at once', () => {
     const parts = makeParts();
-    new TaliRig(parts, 56, () => false, 'sourire');
+    const rig = new TaliRig(parts, 56, () => false, 'sourire');
     expect(parts.mouth.getAttribute('d')).toMatch(/^M/);
     expect(Number(parts.cheekL.getAttribute('opacity'))).toBeGreaterThan(0);
+    rig.destroy();
   });
 
   it('animates towards a new state and settles on it', () => {
@@ -108,8 +109,9 @@ describe('TaliRig', () => {
     expect(after).not.toBe(during);
 
     const ref = makeParts();
-    new TaliRig(ref, 56, () => false, 'sourire');
+    const refRig = new TaliRig(ref, 56, () => false, 'sourire');
     expect(after).toBe(ref.mouth.getAttribute('d'));
+    refRig.destroy();
     rig.destroy();
   });
 
@@ -119,8 +121,9 @@ describe('TaliRig', () => {
     rig.setState('clin');
     vi.advanceTimersByTime(16);
     const ref = makeParts();
-    new TaliRig(ref, 32, () => true, 'clin');
+    const refRig = new TaliRig(ref, 32, () => true, 'clin');
     expect(parts.eyeR.getAttribute('d')).toBe(ref.eyeR.getAttribute('d'));
+    refRig.destroy();
     rig.destroy();
   });
 

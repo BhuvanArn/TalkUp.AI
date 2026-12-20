@@ -444,7 +444,9 @@ export function useInterviewSession({
             // Cancelling also covers one not looked up yet, maybe queued.
             if (isQueuedRef.current || isLookingUpRef.current) {
               await cancelInterview(interviewId);
-            } else await updateInterview(interviewId, { status: 'completed' });
+            } else {
+              await updateInterview(interviewId, { status: 'completed' });
+            }
             clearInterviewStorage();
           } catch (error) {
             console.error('Failed to update interview status:', error);

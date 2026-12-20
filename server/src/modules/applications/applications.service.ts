@@ -315,9 +315,7 @@ export class ApplicationsService {
     userId: string,
     url: string,
   ): Promise<ResolvedOffer> {
-    try {
-      new URL(url);
-    } catch {
+    if (!URL.canParse(url)) {
       throw new BadRequestException("Invalid URL format.");
     }
 

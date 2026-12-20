@@ -112,6 +112,8 @@ export const taliAttachmentMeta = (
     });
   } else if (a.readBy === 'ocr') {
     what = t('chat.attach.meta.scan', { count: a.pages ?? 0 });
-  } else what = t('chat.attach.meta.pdf', { count: a.pages ?? 0 });
+  } else {
+    what = t('chat.attach.meta.pdf', { count: a.pages ?? 0 });
+  }
   return a.truncated ? t('chat.attach.meta.partial', { what }) : what;
 };
