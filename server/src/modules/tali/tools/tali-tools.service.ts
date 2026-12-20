@@ -155,13 +155,14 @@ export class TaliToolsService {
       const text = file.extracted_text;
       const from = Math.min(args.offset ?? 0, text.length);
       const to = Math.min(text.length, from + TALI_ATTACHMENT_TOOL_MAX_CHARS);
+      const more =
+        to < text.length
+          ? ` Call read_attachment again with offset ${to} to read on.`
+          : "";
       const range =
         from === 0 && to === text.length
           ? "The whole file."
-          : `Characters ${from} to ${to} of ${text.length}.` +
-            (to < text.length
-              ? ` Call read_attachment again with offset ${to} to read on.`
-              : "");
+          : `Characters ${from} to ${to} of ${text.length}.${more}`;
       return {
         part: {
           ...part,

@@ -99,12 +99,14 @@ export const ChatWidget = () => {
   // each element has its own chip, removed on its own.
   const pageItems = useMemo(() => {
     const list: TaliContextItem[] = [];
-    for (const item of toTaliContext(welcome.context))
+    for (const item of toTaliContext(welcome.context)) {
       if (
         !pageRemoved.includes(keyOf(item)) &&
         !list.some((i) => sameItem(i, item))
-      )
+      ) {
         list.push(item);
+      }
+    }
     return list;
   }, [welcome.context, pageRemoved]);
 
@@ -112,8 +114,9 @@ export const ChatWidget = () => {
   // simulation the page already names counts once too).
   const selected = useMemo(() => {
     const list = [...pageItems];
-    for (const source of added)
+    for (const source of added) {
       if (!heldBy(list, source)) list.push(itemOf(source));
+    }
     return list;
   }, [pageItems, added]);
 
@@ -154,8 +157,9 @@ export const ChatWidget = () => {
   // goes with the page's simulation of its application.
   const removeItem = useCallback(
     (item: TaliContextItem) => {
-      if (pageItems.some((i) => sameItem(i, item)))
+      if (pageItems.some((i) => sameItem(i, item))) {
         setPageRemoved((keys) => [...keys, keyOf(item)]);
+      }
       setAdded((list) => list.filter((s) => !heldBy([item], s)));
     },
     [pageItems],
@@ -188,8 +192,9 @@ export const ChatWidget = () => {
     if (
       isAxiosError(conversation.error) &&
       conversation.error.response?.status === 404
-    )
+    ) {
       setConversationId(null);
+    }
   }, [conversation.error, setConversationId]);
 
   // The welcome, a conversation, or the history in its place.
@@ -247,8 +252,9 @@ export const ChatWidget = () => {
       const accepted = await sendToTali(text, selected, ready);
       if (accepted) return;
       if (!useTaliStore.getState().draft) setInputValue(text);
-      if (files.length)
+      if (files.length) {
         restoreFiles(files, lastNotice()?.code === 'tali.attachment_not_found');
+      }
     },
     [lastNotice, restoreFiles, selected, sendToTali, setInputValue],
   );

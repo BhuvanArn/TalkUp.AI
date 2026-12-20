@@ -140,7 +140,7 @@ export const ApplicationsTable = ({
 
   const interviewCell = (app: Application) => {
     const date = formatDate(app.interviewAt);
-    if (date)
+    if (date) {
       return (
         // Focusable by script only (no tab stop): the target above.
         <span
@@ -151,6 +151,7 @@ export const ApplicationsTable = ({
           {date}
         </span>
       );
+    }
     if (app.status === 'interview' || app.status === 'sent') {
       return (
         <AddInterviewDate
@@ -176,8 +177,9 @@ export const ApplicationsTable = ({
   // of the number pulses while it comes (static under reduced motion), and the
   // number takes its exact place once it lands.
   const matchCell = (app: Application) => {
-    if (app.matchScore !== null)
+    if (app.matchScore !== null) {
       return formatPercent(app.matchScore, intlLocale);
+    }
     if (app.matchScoreStatus === 'failed') return <MatchUnavailable />;
     return (
       <>

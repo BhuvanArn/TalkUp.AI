@@ -99,19 +99,19 @@ export const taliAttachmentMeta = (
   t: TFunction<'app'>,
 ): string => {
   let what: string;
-  if (a.kind === 'image')
+  if (a.kind === 'image') {
     what = t(
       a.readBy === 'vision'
         ? 'chat.attach.meta.imageVision'
         : 'chat.attach.meta.imageOcr',
     );
-  else if (a.pagesRead && a.pages)
+  } else if (a.pagesRead && a.pages) {
     what = t('chat.attach.meta.scanPartial', {
       read: a.pagesRead,
       count: a.pages,
     });
-  else if (a.readBy === 'ocr')
+  } else if (a.readBy === 'ocr') {
     what = t('chat.attach.meta.scan', { count: a.pages ?? 0 });
-  else what = t('chat.attach.meta.pdf', { count: a.pages ?? 0 });
+  } else what = t('chat.attach.meta.pdf', { count: a.pages ?? 0 });
   return a.truncated ? t('chat.attach.meta.partial', { what }) : what;
 };

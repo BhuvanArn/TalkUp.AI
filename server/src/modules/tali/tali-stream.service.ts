@@ -594,8 +594,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
               else round = null;
               // The provider's reason, without the call it refused.
               this.logger.warn(
-                "Tali tool call refused by the provider; answering without tools: " +
-                  describeProviderError(error),
+                `Tali tool call refused by the provider; answering without tools: ${describeProviderError(error)}`,
               );
               answerWithoutTools(roundText);
               continue;

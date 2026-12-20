@@ -74,11 +74,13 @@ export const formatSimulationContext = (
     }.`,
   ];
   if (interview.status) lines.push(`Session status: ${interview.status}.`);
-  if (typeof interview.score === "number")
+  if (typeof interview.score === "number") {
     lines.push(`Score: ${interview.score}/100.`);
+  }
   if (interview.feedback) lines.push(`Feedback: ${interview.feedback}`);
-  if (typeof overallScore === "number")
+  if (typeof overallScore === "number") {
     lines.push(`Verbal analysis overall score: ${overallScore}/100.`);
+  }
 
   if (transcripts.length) {
     lines.push("Transcript (most recent turns):");

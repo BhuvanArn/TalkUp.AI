@@ -227,9 +227,7 @@ export const formatTaliAttachments = (files: {
         source: "attachment",
         id: file.attachment_id,
         label: file.file_name,
-        text:
-          `File joined to an earlier message, in full: ${describeTaliFile(file)}.\n\n` +
-          file.extracted_text,
+        text: `File joined to an earlier message, in full: ${describeTaliFile(file)}.\n\n${file.extracted_text}`,
       });
     }
     const start = file.extracted_text

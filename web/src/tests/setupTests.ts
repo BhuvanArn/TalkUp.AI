@@ -14,6 +14,7 @@ afterEach(() => {
 // JSDOM does not implement Element.prototype.scrollIntoView. Components that
 // auto-scroll (e.g. the chat message list) call it on mount, so stub it.
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  // oxlint-disable-next-line no-extend-native -- JSDOM polyfill, test setup only
   Element.prototype.scrollIntoView = () => {};
 }
 
@@ -25,7 +26,9 @@ if (typeof HTMLMediaElement !== 'undefined') {
   if (!proto.play || !proto.play.__isStub) {
     try {
       if (!proto.play.__isStub) proto._originalPlay = proto.play;
-    } catch {}
+    } catch {
+      // play is a getter that throws on some JSDOM builds: keep no original.
+    }
     // @ts-ignore
     proto.play = function () {
       return Promise.resolve();

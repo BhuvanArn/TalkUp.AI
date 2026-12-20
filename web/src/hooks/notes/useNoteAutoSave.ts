@@ -69,8 +69,9 @@ export const useNoteAutoSave = (
       try {
         await savePromise;
       } finally {
-        if (savePromiseRef.current === savePromise)
+        if (savePromiseRef.current === savePromise) {
           savePromiseRef.current = null;
+        }
       }
     };
 

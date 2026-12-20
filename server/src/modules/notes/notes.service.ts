@@ -64,8 +64,9 @@ export class NotesService {
       loadRelationIds: { relations: ["user_id"] },
     });
     if (!interview) throw new NotFoundException("Interview not found.");
-    if (interview.user_id !== userId)
+    if (interview.user_id !== userId) {
       throw new ForbiddenException("Interview does not belong to the user.");
+    }
     return interview.application_id ?? null;
   }
 
@@ -77,8 +78,9 @@ export class NotesService {
       where: { application_id: applicationId },
     });
     if (!app) throw new NotFoundException("Application not found.");
-    if (app.user_id !== userId)
+    if (app.user_id !== userId) {
       throw new ForbiddenException("Application does not belong to the user.");
+    }
   }
 
   async create(userId: string, dto: CreateNoteDto): Promise<NoteResponseDto> {

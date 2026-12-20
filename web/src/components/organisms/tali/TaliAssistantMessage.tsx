@@ -103,8 +103,9 @@ export const TaliAssistantMessage = ({
     ? { read: [], failed: [] }
     : taliReads(reads);
   const named = read.slice(0, NAMED_READS).map(noun);
-  if (read.length > NAMED_READS)
+  if (read.length > NAMED_READS) {
     named.push(t('chat.tools.others', { count: read.length - NAMED_READS }));
+  }
   const basedOn = named.length
     ? // i18next's `list` formatter joins them in the language's way.
       t('chat.tools.basedOn', { list: named })
@@ -155,8 +156,9 @@ export const TaliAssistantMessage = ({
               const link = (e.target as Element).closest('a');
               const href = link?.getAttribute('href');
               if (!href || !isInternalPath(href)) return;
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
                 return;
+              }
               e.preventDefault();
               router.history.push(href);
             }}

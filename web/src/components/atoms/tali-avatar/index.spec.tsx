@@ -135,8 +135,9 @@ describe('TaliRig', () => {
       await vi.advanceTimersByTimeAsync(25);
       shapes.add(parts.mouth.getAttribute('d'));
       // Looks at the text it writes.
-      if (parts.eyes.getAttribute('transform') !== 'translate(0 0)')
+      if (parts.eyes.getAttribute('transform') !== 'translate(0 0)') {
         lookedAway = true;
+      }
     }
     expect(shapes.size).toBeGreaterThan(5);
     expect(lookedAway).toBe(true);
