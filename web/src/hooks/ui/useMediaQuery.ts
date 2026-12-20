@@ -1,5 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
+/** Phones (below Tailwind `md`): bottom tab bar, status tabs (backlog M1). */
+export const PHONE_QUERY = '(width < 48rem)';
+
 const hasMatchMedia = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function';
 

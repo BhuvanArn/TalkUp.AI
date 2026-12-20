@@ -3,6 +3,7 @@ import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ApplicationsToolbar } from '@/components/molecules/applications-toolbar';
 import { ApplicationsKanban } from '@/components/organisms/applications-kanban';
 import { ApplicationsTable } from '@/components/organisms/applications-table';
+import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import {
   DEFAULT_SORT,
   MIN_APPLICATIONS_FOR_FILTERS,
@@ -78,6 +79,9 @@ export function ApplicationsPage() {
   const updateStatus = useUpdateApplicationStatus();
   const updateInterviewAt = useUpdateApplicationInterviewAt();
   const deleteApplication = useDeleteApplication();
+  // A phone shows the statuses as tabs over one list (backlog M1): no table.
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const view = isPhone ? 'board' : (search.view ?? 'board');
   const ApplicationsIcon = iconMap.applications;
   const PlusIcon = iconMap.plus;
 
@@ -350,7 +354,7 @@ export function ApplicationsPage() {
       {hasApplications &&
         isFiltered &&
         visible.length === 0 &&
-        (search.view ?? 'board') === 'board' && (
+        view === 'board' && (
           // Same surface as a board column, so the message sits where the
           // cards would be.
           <div className="bg-surface-raised rounded-card flex flex-1 items-center justify-center p-3">
@@ -360,7 +364,7 @@ export function ApplicationsPage() {
 
       {hasApplications &&
         (visible.length > 0 || isFiltered) &&
-        (search.view ?? 'board') === 'table' && (
+        view === 'table' && (
           <ApplicationsTable
             applications={visible}
             sortKey={sortKey}
@@ -377,7 +381,7 @@ export function ApplicationsPage() {
 
       {hasApplications &&
         (!isFiltered || visible.length > 0) &&
-        (search.view ?? 'board') === 'board' && (
+        view === 'board' && (
           <ApplicationsKanban
             applications={visible}
             query={effective.q}

@@ -53,3 +53,13 @@ export function isNavItemActive(
   }
   return currentPath.startsWith(itemPath);
 }
+
+/**
+ * Whether a nav item is the current section: its own path, a page under it,
+ * or one of the pages it also stands for (`activeAlsoOn`).
+ */
+export function isNavItemCurrent(item: NavItem, currentPath: string): boolean {
+  return [item.to, ...(item.activeAlsoOn ?? [])].some(
+    (path) => currentPath === path || currentPath.startsWith(`${path}/`),
+  );
+}

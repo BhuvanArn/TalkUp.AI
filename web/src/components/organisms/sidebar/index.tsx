@@ -2,7 +2,6 @@ import { Avatar } from '@/components/atoms/avatar';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import Logo from '@/components/molecules/logo';
-import NotificationBanner from '@/components/molecules/notification-banner';
 import { UserProfileSwitcher } from '@/components/molecules/user-profile-switcher';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigation } from '@/contexts/NavigationContext';
@@ -13,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AskTali } from './AskTali';
 import { ContextNavigation } from './ContextNavigation';
+import { NewsBanner } from './NewsBanner';
 import { OrgViewFlip } from './OrgViewFlip';
 import { PublicNavigation } from './PublicNavigation';
 import { RootNavigation } from './RootNavigation';
@@ -33,7 +33,7 @@ const orgInitials = (name: string) =>
  * Features:
  * - Logo and branding
  * - Three-part navigation system:
- *   1. Root navigation (Applications, CV, Notes)
+ *   1. Root navigation (Applications, Agenda, Notes)
  *   2. Context navigation (Application-specific items with label)
  *   3. Account menu (Settings, docs, help, theme, logout) on the profile control
  * - Notification banner
@@ -152,15 +152,7 @@ const Sidebar = ({
               {/* Notification Banner — inside the scroll region so it scrolls
                   away instead of pushing the profile off-screen. */}
               {!isCollapsed && notificationVisible && (
-                <NotificationBanner
-                  badge={t('sidebar.banner.badge')}
-                  title={t('sidebar.banner.title')}
-                  description={t('sidebar.banner.description')}
-                  ctaText={t('sidebar.banner.cta')}
-                  ctaIcon="arrow-right-up"
-                  onCtaClick={() => console.log('CTA clicked')}
-                  onDismiss={() => setNotificationVisible(false)}
-                />
+                <NewsBanner onDismiss={() => setNotificationVisible(false)} />
               )}
             </div>
 

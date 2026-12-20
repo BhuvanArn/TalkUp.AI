@@ -86,7 +86,16 @@
       "noneHere": "Aucune ici",
       "rejectedHidden_one": "{{count}} masquée : les refus restent à l’écart.",
       "rejectedHidden_other": "{{count}} masquées : les refus restent à l’écart.",
-      "show": "Afficher"
+      "show": "Afficher",
+      "tabCount_one": "{{count}} candidature",
+      "tabCount_other": "{{count}} candidatures",
+      "tabEmpty": {
+        "accepted": "Aucune offre acceptée pour l’instant.",
+        "interview": "Aucun entretien prévu. Passez une carte ici depuis son menu quand une date est fixée.",
+        "rejected": "Aucun refus ici.",
+        "sent": "Aucune candidature envoyée. Lancez une nouvelle analyse pour en ajouter une."
+      },
+      "tabsLabel": "Statuts"
     },
     "card": {
       "actions": "Actions sur la candidature",
@@ -666,12 +675,24 @@
     "underline": "Souligné (Ctrl+U)",
     "undo": "Annuler"
   },
+  "mobileNav": {
+    "applicationLabel": "Pages de la candidature",
+    "label": "Navigation principale",
+    "search": {
+      "close": "Fermer la recherche",
+      "count_one": "{{count}} résultat sur {{total}}",
+      "count_other": "{{count}} résultats sur {{total}}",
+      "hint": "Tapez une entreprise, un intitulé de poste ou un nom.",
+      "label": "Rechercher une candidature",
+      "open": "Rechercher une candidature"
+    },
+    "tali": "Tali"
+  },
   "navigation": {
     "about": "À propos",
     "agenda": "Agenda",
     "analytics": "Analyses",
     "applications": "Candidatures",
-    "cvAnalysis": "Nouvelle candidature",
     "home": "Accueil",
     "invites": "Invitations",
     "login": "Connexion",

@@ -1,9 +1,15 @@
 import { ChatWidget } from '@/components/organisms/chatbot/ChatWidget';
+import { ApplicationTabs } from '@/components/organisms/mobile-nav/ApplicationTabs';
+import { MobileTabBar } from '@/components/organisms/mobile-nav/MobileTabBar';
+import { MobileTopBar } from '@/components/organisms/mobile-nav/MobileTopBar';
 import Sidebar from '@/components/organisms/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { NavigationProvider } from '@/contexts/NavigationContext';
+import {
+  NavigationProvider,
+  useNavigation,
+} from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
-import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import useTaliStore from '@/stores/useTaliStore';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import {
@@ -59,6 +65,14 @@ const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
 // Below it, the panel slides over the page instead.
 const PUSH_QUERY = '(min-width: 1024px)';
 
+/** Below `lg` the sidebar is its icon rail unless unfolded (backlog M1). */
+const RAIL_QUERY = '(width < 64rem)';
+
+const startsCollapsed = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(RAIL_QUERY).matches;
+
 // The interview takes the whole window: no nav, no Tali (issue 258).
 const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
 
@@ -83,9 +97,11 @@ const AppShell = ({
   /** The page alone, full screen. The nav keeps its state for afterwards. */
   focus?: boolean;
 }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(startsCollapsed);
   const taliOpen = useTaliStore((s) => s.isOpen);
   const pushes = useMediaQuery(PUSH_QUERY);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const { contextType } = useNavigation();
   const taliPushes = !focus && taliOpen && pushes;
   // Below `lg` Tali lies over the page (full screen on a phone): the page and
   // the nav behind it are out of reach until it closes.
@@ -109,6 +125,12 @@ const AppShell = ({
     navBeforeTali.current = null;
     setIsCollapsed(collapsed);
   }, []);
+  // From 768 to 1023 px a 256 px sidebar would crush the page: narrowing the
+  // window folds it into its rail. The user can still unfold it.
+  const narrow = useMediaQuery(RAIL_QUERY);
+  useEffect(() => {
+    if (narrow) setIsCollapsed(true);
+  }, [narrow]);
 
   if (focus) {
     return (
@@ -117,6 +139,27 @@ const AppShell = ({
           {children}
         </main>
         <TanStackRouterDevtools position="bottom-left" />
+      </div>
+    );
+  }
+
+  // Phones (backlog M1): top bar, the page, bottom tab bar. Tali's panel
+  // covers the whole screen, the bars included.
+  if (isPhone) {
+    return (
+      <div className="flex h-dvh w-full flex-col bg-surface-sidebar">
+        <MobileTopBar inert={taliCovers} />
+        {contextType === 'application' && (
+          <ApplicationTabs inert={taliCovers} />
+        )}
+        <main
+          inert={taliCovers}
+          className="min-h-0 w-full flex-1 overflow-auto bg-white" // design-ok: bg-white is the signed-in page surface, as on wider screens
+        >
+          {children}
+        </main>
+        <MobileTabBar withTali={withTali} inert={taliCovers} />
+        {withTali && <ChatWidget />}
       </div>
     );
   }

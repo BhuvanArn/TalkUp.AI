@@ -86,7 +86,16 @@
       "noneHere": "None here",
       "rejectedHidden_one": "{{count}} hidden: rejections stay out of the way.",
       "rejectedHidden_other": "{{count}} hidden: rejections stay out of the way.",
-      "show": "Show"
+      "show": "Show",
+      "tabCount_one": "{{count}} application",
+      "tabCount_other": "{{count}} applications",
+      "tabEmpty": {
+        "accepted": "No accepted offer yet.",
+        "interview": "No interview planned. Move a card here from its menu once one is set.",
+        "rejected": "No rejection here.",
+        "sent": "No application sent. Start a new analysis to add one."
+      },
+      "tabsLabel": "Statuses"
     },
     "card": {
       "actions": "Application actions",
@@ -666,12 +675,24 @@
     "underline": "Underline (Ctrl+U)",
     "undo": "Undo"
   },
+  "mobileNav": {
+    "applicationLabel": "Application pages",
+    "label": "Main navigation",
+    "search": {
+      "close": "Close search",
+      "count_one": "{{count}} result out of {{total}}",
+      "count_other": "{{count}} results out of {{total}}",
+      "hint": "Type a company, a job title or a name.",
+      "label": "Search applications",
+      "open": "Search applications"
+    },
+    "tali": "Tali"
+  },
   "navigation": {
     "about": "About",
     "agenda": "Agenda",
     "analytics": "Analytics",
     "applications": "Applications",
-    "cvAnalysis": "New application",
     "home": "Home",
     "invites": "Invites",
     "login": "Login",

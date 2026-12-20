@@ -3,6 +3,7 @@ import {
   STATUS_DOT_CLASS,
   STATUS_LABEL_KEYS,
 } from '@/components/molecules/application-card';
+import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import type {
   Application,
   ApplicationStatus,
@@ -18,7 +19,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '../../atoms/button';
@@ -219,6 +220,156 @@ const KanbanColumn = ({
   );
 };
 
+/** What an empty status tab says on a phone: no card to drop there. */
+const TAB_EMPTY_KEYS = {
+  sent: 'applications.board.tabEmpty.sent',
+  interview: 'applications.board.tabEmpty.interview',
+  accepted: 'applications.board.tabEmpty.accepted',
+  rejected: 'applications.board.tabEmpty.rejected',
+} as const satisfies Record<ApplicationStatus, ParseKeys<'app'>>;
+
+/** The tab a phone opens on: interviews first, the next step to prepare. */
+const firstTab = (counts: Record<ApplicationStatus, number>) =>
+  counts.interview > 0
+    ? 'interview'
+    : (COLUMNS.find(({ status }) => counts[status] > 0)?.status ?? 'sent');
+
+/**
+ * Phones (backlog M1): the four statuses become four tabs of equal width, the
+ * count above the label, over the one list they choose. A card changes status
+ * from its menu: there is no other column on screen to drop it in.
+ */
+const StatusTabs = ({
+  applications,
+  query,
+  isFiltered,
+  ...cardHandlers
+}: {
+  applications: Application[];
+  query?: string;
+  isFiltered?: boolean;
+  pendingIds: Set<string>;
+  onStatusChange: (applicationId: string, status: ApplicationStatus) => void;
+  onDelete: (applicationId: string) => void;
+  onInterviewAtChange: (
+    applicationId: string,
+    interviewAt: string | null,
+  ) => void;
+  onOpenTraining: (applicationId: string) => void;
+}) => {
+  const { t } = useTranslation('app');
+  const baseId = useId();
+  const tabRefs = useRef<Partial<Record<ApplicationStatus, HTMLButtonElement>>>(
+    {},
+  );
+  const counts = Object.fromEntries(
+    COLUMNS.map(({ status }) => [
+      status,
+      applications.filter((app) => app.status === status).length,
+    ]),
+  ) as Record<ApplicationStatus, number>;
+  const [chosen, setChosen] = useState<ApplicationStatus>(() =>
+    firstTab(counts),
+  );
+  // A search that empties the open tab shows the first one it still fills,
+  // so the hits are never one tap away.
+  const active =
+    isFiltered && counts[chosen] === 0 && applications.length > 0
+      ? firstTab(counts)
+      : chosen;
+  const visible = applications.filter((app) => app.status === active);
+
+  // Arrows, Home and End move between tabs (WAI-ARIA tabs pattern).
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const index = COLUMNS.findIndex(({ status }) => status === active);
+    const next = {
+      ArrowRight: (index + 1) % COLUMNS.length,
+      ArrowLeft: (index - 1 + COLUMNS.length) % COLUMNS.length,
+      Home: 0,
+      End: COLUMNS.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const status = COLUMNS[next].status;
+    setChosen(status);
+    tabRefs.current[status]?.focus();
+  };
+
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      <div
+        role="tablist"
+        aria-label={t('applications.board.tabsLabel')}
+        className="grid grid-cols-4 gap-2"
+      >
+        {COLUMNS.map(({ status }) => {
+          const selected = status === active;
+          return (
+            <button
+              key={status}
+              ref={(node) => {
+                if (node) tabRefs.current[status] = node;
+              }}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${status}`}
+              aria-selected={selected}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setChosen(status)}
+              onKeyDown={onKeyDown}
+              className={`focus-ring flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center rounded-button px-1 transition-colors ${
+                selected
+                  ? 'bg-accent text-on-accent'
+                  : 'bg-surface-raised text-text-weaker hover:text-text'
+              }`}
+            >
+              <span aria-hidden="true" className="text-button-l font-semibold">
+                {counts[status]}
+              </span>
+              <span className="text-button-s w-full truncate text-center">
+                {t(STATUS_LABEL_KEYS[status])}
+              </span>
+              <span className="sr-only">
+                {t('applications.board.tabCount', { count: counts[status] })}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        role="tabpanel"
+        id={`${baseId}-panel`}
+        aria-labelledby={`${baseId}-tab-${active}`}
+        className="flex flex-col gap-2.5"
+      >
+        {visible.map((app) => (
+          <ApplicationCard
+            key={app.applicationId}
+            application={app}
+            isPending={cardHandlers.pendingIds.has(app.applicationId)}
+            onStatusChange={cardHandlers.onStatusChange}
+            onDelete={cardHandlers.onDelete}
+            onInterviewAtChange={cardHandlers.onInterviewAtChange}
+            onOpenTraining={cardHandlers.onOpenTraining}
+            highlight={query}
+          />
+        ))}
+        {visible.length === 0 && (
+          <p className="border-border-strong text-body-s text-text-weak rounded-lg border-2 border-dashed p-3.5 text-center">
+            {t(
+              isFiltered
+                ? 'applications.board.noneHere'
+                : TAB_EMPTY_KEYS[active],
+            )}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+
 /**
  * 4-column status kanban. Drag & drop moves a card between columns
  * (status PATCH). A card drags from anywhere on it: with the mouse past 8px,
@@ -244,11 +395,15 @@ export const ApplicationsKanban = ({
   // card scrolls the page instead of grabbing the card. KeyboardSensor makes
   // the card header (a focusable role="button" from dnd-kit) operable via the
   // keyboard.
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const touchSensor = useSensor(TouchSensor, {
+    activationConstraint: { delay: 250, tolerance: 5 },
+  });
+  // On a phone the statuses are tabs: no column to drop a card in, so a
+  // long press does not pick it up.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 5 },
-    }),
+    isPhone ? null : touchSensor,
     useSensor(KeyboardSensor),
   );
 
@@ -268,6 +423,23 @@ export const ApplicationsKanban = ({
       onStatusChange(applicationId, status);
     }
   };
+
+  if (isPhone) {
+    return (
+      <DndContext sensors={sensors}>
+        <StatusTabs
+          applications={applications}
+          query={query}
+          isFiltered={isFiltered}
+          pendingIds={pendingIds}
+          onStatusChange={onStatusChange}
+          onDelete={onDelete}
+          onInterviewAtChange={onInterviewAtChange}
+          onOpenTraining={onOpenTraining}
+        />
+      </DndContext>
+    );
+  }
 
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>

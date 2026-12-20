@@ -132,16 +132,19 @@ export const ApplicationsToolbar = ({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      <SwitchButton
-        size="md"
-        label={t('applications.toolbar.view')}
-        leftLabel={t('applications.toolbar.board')}
-        rightLabel={t('applications.toolbar.table')}
-        activeView={view === 'board' ? 'left' : 'right'}
-        onSwitch={(side) =>
-          onSearchChange({ view: side === 'left' ? undefined : 'table' })
-        }
-      />
+      {/* Phones show status tabs, not columns or a table (backlog M1). */}
+      <div className="max-md:hidden">
+        <SwitchButton
+          size="md"
+          label={t('applications.toolbar.view')}
+          leftLabel={t('applications.toolbar.board')}
+          rightLabel={t('applications.toolbar.table')}
+          activeView={view === 'board' ? 'left' : 'right'}
+          onSwitch={(side) =>
+            onSearchChange({ view: side === 'left' ? undefined : 'table' })
+          }
+        />
+      </div>
 
       {showFilters && (
         <>
