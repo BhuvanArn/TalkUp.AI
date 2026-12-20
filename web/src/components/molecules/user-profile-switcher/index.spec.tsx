@@ -77,4 +77,23 @@ describe('UserProfileSwitcher', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Org view' }));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
+
+  it('stays open when a banner in it is closed', () => {
+    render(
+      <UserProfileSwitcher
+        isCollapsed={false}
+        placement="down"
+        menuTop={
+          <button type="button" data-dismiss="">
+            Close banner
+          </button>
+        }
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open account menu, Camille Martin' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Close banner' }));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
 });

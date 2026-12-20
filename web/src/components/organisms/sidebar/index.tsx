@@ -7,7 +7,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { useGetMyOrganization } from '@/hooks/organization/useServices';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AskTali } from './AskTali';
@@ -55,7 +54,6 @@ const Sidebar = ({
   const { t } = useTranslation('app');
   const { isLoading, contextType } = useNavigation();
   const { isAuthenticated } = useAuth();
-  const [notificationVisible, setNotificationVisible] = useState(true);
 
   // In the organization view the brand color is remapped to emerald via the
   // `data-view="organization"` token override (see tailwind.css +
@@ -151,9 +149,7 @@ const Sidebar = ({
 
               {/* Notification Banner — inside the scroll region so it scrolls
                   away instead of pushing the profile off-screen. */}
-              {!isCollapsed && notificationVisible && (
-                <NewsBanner onDismiss={() => setNotificationVisible(false)} />
-              )}
+              {!isCollapsed && <NewsBanner />}
             </div>
 
             {/* Bottom cluster: never shrinks, so the flip switch + profile stay

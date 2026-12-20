@@ -21,7 +21,6 @@ export const MobileTopBar = ({ inert = false }: { inert?: boolean }) => {
   const { isAuthenticated } = useAuth();
   const { contextType } = useNavigation();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [bannerVisible, setBannerVisible] = useState(true);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   // Search finds applications: the organization view has none.
   const withSearch = isAuthenticated && contextType !== 'organization';
@@ -58,9 +57,7 @@ export const MobileTopBar = ({ inert = false }: { inert?: boolean }) => {
           menuTop={
             <>
               <OrgViewFlip />
-              {bannerVisible && (
-                <NewsBanner onDismiss={() => setBannerVisible(false)} />
-              )}
+              <NewsBanner />
             </>
           }
         />
