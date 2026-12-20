@@ -36,7 +36,7 @@
     // Small local helpers (mostly in specs) read better next to their use.
     "unicorn/consistent-function-scoping": "off",
     // Always called on a fresh array (query result, Object.keys); toSorted and
-    // toReversed need an ES2022+ lib the server does not target.
+    // toReversed need an ES2023 lib the server does not target.
     "unicorn/no-array-sort": "off",
     "unicorn/no-array-reverse": "off",
     // `export {}` is what makes a .d.ts a module.
