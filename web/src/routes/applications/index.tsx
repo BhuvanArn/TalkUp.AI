@@ -224,8 +224,10 @@ export function ApplicationsPage() {
 
   return (
     <div className="flex min-h-full flex-col p-6">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
+      {/* On a phone the button stays on the title's row, with a short
+          label (backlog M1): wrapped, it took a row of its own. */}
+      <div className="mb-6 flex items-start justify-between gap-3 md:flex-wrap md:items-end">
+        <div className="min-w-0">
           <h2 className="text-h4 text-text">{t('applications.title')}</h2>
           {hasApplications && (
             <p aria-live="polite" className="text-body-s text-text-weaker mt-1">
@@ -267,10 +269,14 @@ export function ApplicationsPage() {
         {/* The add button only shows once at least one application exists — the
             empty state carries its own single call to action instead. */}
         {hasApplications && (
-          <Button asChild color="accent">
+          <Button asChild color="accent" className="shrink-0">
             <Link to="/cv-analysis">
               <PlusIcon size={18} aria-hidden="true" />
-              {t('applications.new')}
+              {/* The full label stays the link's name on a phone. */}
+              <span aria-hidden="true" className="md:hidden">
+                {t('applications.newShort')}
+              </span>
+              <span className="max-md:sr-only">{t('applications.new')}</span>
             </Link>
           </Button>
         )}

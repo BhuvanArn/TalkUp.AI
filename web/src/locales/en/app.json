@@ -145,6 +145,7 @@
     "jobAtCompany": "{{jobTitle}} at {{companyName}}",
     "loadError": "Couldn't load your applications. Please try again in a moment.",
     "new": "New application",
+    "newShort": "New",
     "results": {
       "bringsBack_one": "brings back 1 application: {{name}}",
       "bringsBack_other": "brings back {{count}} applications",

@@ -145,6 +145,7 @@
     "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
     "new": "Nouvelle candidature",
+    "newShort": "Nouvelle",
     "results": {
       "bringsBack_one": "ramène 1 candidature : {{name}}",
       "bringsBack_other": "ramène {{count}} candidatures",
