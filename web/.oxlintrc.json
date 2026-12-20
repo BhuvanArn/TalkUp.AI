@@ -1,0 +1,43 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "lucide-react",
+            "message": "Icons come from Phosphor through the Icon atom: add a key to atoms/icon/icon-map.ts (web/DESIGN.md, Icons)."
+          },
+          {
+            "name": "react-icons",
+            "message": "Icons come from Phosphor through the Icon atom: add a key to atoms/icon/icon-map.ts (web/DESIGN.md, Icons)."
+          }
+        ],
+        "patterns": [
+          {
+            "group": [
+              "react-icons/*",
+              "@phosphor-icons/*",
+              "@fortawesome/*",
+              "@heroicons/*"
+            ],
+            "message": "Icons come from Phosphor through the Icon atom: add a key to atoms/icon/icon-map.ts (web/DESIGN.md, Icons)."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/components/atoms/icon/**",
+        "**/*.spec.ts",
+        "**/*.spec.tsx",
+        "**/*.test.ts",
+        "**/*.test.tsx"
+      ],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
+}
