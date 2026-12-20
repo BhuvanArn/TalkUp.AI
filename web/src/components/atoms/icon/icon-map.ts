@@ -145,7 +145,7 @@ export const iconMap = {
   eye: PiEye,
   'eye-slash': PiEyeSlash,
   lock: PiLock,
-  unlock: PiLockOpen,
+  unlock: PiLockOpen, // design-ok: icon key, not UI copy
   download: PiDownloadSimple,
   upload: PiUploadSimple,
   chat: PiChatsCircle,
