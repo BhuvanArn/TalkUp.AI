@@ -599,10 +599,14 @@
   }
 }
 
+/* The button is centred on the bar's edge with Tailwind v4's -translate-x-1/2
+   -translate-y-1/2, which set the `translate` property: animate that one (and
+   `scale`), not `transform`, or the two add up and it comes in sideways. */
 @keyframes bar-action-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 0) scale(0.9);
+    translate: -50% 0;
+    scale: 0.9;
   }
 }
 
