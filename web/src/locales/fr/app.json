@@ -967,7 +967,10 @@
   },
   "roadmap": {
     "defaultHeading": "Parcours de préparation",
-    "emptyNoOffer": "Pas encore de parcours de préparation. Analysez d’abord une offre.",
+    "emptyNoOffer": {
+      "title": "Pas encore de parcours",
+      "body": "Analysez une offre : TalkUp en tire votre parcours de préparation."
+    },
     "emptyWithOffer": "Impossible de créer un parcours à partir de cette offre pour l’instant : essayez « Régénérer ».",
     "goToCvAnalysis": "Créer une candidature",
     "loadError": "Impossible de charger votre parcours de préparation.",

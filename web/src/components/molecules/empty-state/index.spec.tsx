@@ -8,6 +8,7 @@ describe('EmptyState', () => {
     const onAction = vi.fn();
     render(
       <EmptyState
+        illustration="note"
         title="No notes"
         description="Write one."
         actionLabel="New note"
@@ -22,9 +23,33 @@ describe('EmptyState', () => {
     expect(onAction).toHaveBeenCalled();
   });
 
+  it('outlines a button that only changes the view', () => {
+    const props = {
+      title: 'No notes',
+      description: 'None here.',
+      actionLabel: 'Go',
+      onAction: vi.fn(),
+    };
+    const { rerender } = render(<EmptyState illustration="note" {...props} />);
+    const button = () => screen.getByRole('button', { name: 'Go' });
+    expect(button()).toHaveClass('bg-accent');
+    expect(button().querySelector('svg')).toBeInTheDocument();
+
+    rerender(
+      <EmptyState
+        illustration="note-search"
+        actionCreates={false}
+        {...props}
+      />,
+    );
+    expect(button()).not.toHaveClass('bg-accent');
+    expect(button().querySelector('svg')).not.toBeInTheDocument();
+  });
+
   it('takes a heading level and an action of its own', () => {
     render(
       <EmptyState
+        illustration="micro"
         headingLevel={1}
         title="No simulation"
         description="Run one."

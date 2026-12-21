@@ -1,6 +1,7 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { ApplicationTitle } from '@/components/molecules/application-title';
+import { EmptyState } from '@/components/molecules/empty-state';
 import { InterviewDatePill } from '@/components/molecules/interview-date-pill';
 import { RoadmapScoreCard } from '@/components/molecules/roadmap-score-card';
 import { RoadmapSourcesModal } from '@/components/organisms/roadmap-sources-modal';
@@ -275,39 +276,43 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
         }
       >
         {isEmpty ? (
-          <div className="flex min-h-0 flex-1 flex-col gap-6">
-            <div className="border-border flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-10 text-center">
-              {hasOfferButEmpty ? (
-                <>
-                  <p className="text-body-l text-text-weak">
-                    {t('roadmap.emptyWithOffer')}
+          <div className="flex flex-1 flex-col gap-6 pb-8">
+            {hasOfferButEmpty ? (
+              <div className="border-border flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-10 text-center">
+                <p className="text-body-l text-text-weak">
+                  {t('roadmap.emptyWithOffer')}
+                </p>
+                <Button
+                  color="accent"
+                  onClick={() => regenerate.mutate()}
+                  disabled={regenerate.isPending}
+                >
+                  {regenerate.isPending
+                    ? t('roadmap.regenerating')
+                    : t('roadmap.regenerate')}
+                </Button>
+                {regenerate.isError && (
+                  <p className="text-body-s text-error">
+                    {t('roadmap.regenerateError')}
                   </p>
-                  <Button
-                    color="accent"
-                    onClick={() => regenerate.mutate()}
-                    disabled={regenerate.isPending}
-                  >
-                    {regenerate.isPending
-                      ? t('roadmap.regenerating')
-                      : t('roadmap.regenerate')}
-                  </Button>
-                  {regenerate.isError && (
-                    <p className="text-body-s text-error">
-                      {t('roadmap.regenerateError')}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <p className="text-body-l text-text-weak">
-                    {t('roadmap.emptyNoOffer')}
-                  </p>
-                  <Link to="/cv-analysis" className="text-button-m text-accent">
-                    {t('roadmap.goToCvAnalysis')}
-                  </Link>
-                </>
-              )}
-            </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex-1">
+                <EmptyState
+                  illustration="path"
+                  title={t('roadmap.emptyNoOffer.title')}
+                  description={t('roadmap.emptyNoOffer.body')}
+                  action={
+                    <Button asChild color="accent">
+                      <Link to="/cv-analysis">
+                        {t('roadmap.goToCvAnalysis')}
+                      </Link>
+                    </Button>
+                  }
+                />
+              </div>
+            )}
             <footer className="border-border shrink-0 border-t pt-6">
               {actions}
             </footer>

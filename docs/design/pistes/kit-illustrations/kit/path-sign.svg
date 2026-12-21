@@ -1,0 +1,24 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="54" y="14" width="12" height="94" rx="6" fill="#6F52C4"/>
+<rect x="54" y="12" width="12" height="93" rx="6" fill="url(#sg_p)"/>
+<path d="M28 27H86C88 27 90 28 91 29.500L101 41L91 52.500C90 54 88 55 86 55H28C24.700 55 22 52.300 22 49V33C22 29.700 24.700 27 28 27Z" transform="translate(0 4)" fill="#2A5DB8"/>
+<path d="M28 27H86C88 27 90 28 91 29.500L101 41L91 52.500C90 54 88 55 86 55H28C24.700 55 22 52.300 22 49V33C22 29.700 24.700 27 28 27Z" fill="url(#sg_b)"/>
+<path d="M34 41H70" stroke="white" stroke-width="5" stroke-linecap="round"/>
+<path d="M88 64H40C38 64 36 65 35 66.500L26 77L35 87.500C36 89 38 90 40 90H88C91.300 90 94 87.300 94 84V70C94 66.700 91.300 64 88 64Z" transform="translate(0 4)" fill="#E0A020"/>
+<path d="M88 64H40C38 64 36 65 35 66.500L26 77L35 87.500C36 89 38 90 40 90H88C91.300 90 94 87.300 94 84V70C94 66.700 91.300 64 88 64Z" fill="url(#sg_y)"/>
+<path d="M50 77H82" stroke="#1F2D5B" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+<defs>
+<linearGradient id="sg_p" x1="54" y1="12" x2="66" y2="105" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D9C7FF"/>
+<stop offset="1" stop-color="#9A7BF0"/>
+</linearGradient>
+<linearGradient id="sg_b" x1="22" y1="27" x2="96" y2="60" gradientUnits="userSpaceOnUse">
+<stop stop-color="#9CC5FF"/>
+<stop offset="1" stop-color="#3B7BE0"/>
+</linearGradient>
+<linearGradient id="sg_y" x1="30" y1="64" x2="90" y2="92" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFF0A6"/>
+<stop offset="1" stop-color="#FFD34F"/>
+</linearGradient>
+</defs>
+</svg>

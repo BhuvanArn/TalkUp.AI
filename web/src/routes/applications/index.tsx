@@ -1,5 +1,6 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { Illustration } from '@/components/atoms/illustration';
 import { ApplicationsToolbar } from '@/components/molecules/applications-toolbar';
 import { NextStepCard } from '@/components/molecules/next-step-card';
 import { ApplicationsKanban } from '@/components/organisms/applications-kanban';
@@ -85,7 +86,6 @@ export function ApplicationsPage() {
   // A phone shows the statuses as tabs over one list (backlog M1): no table.
   const isPhone = useMediaQuery(PHONE_QUERY);
   const view = isPhone ? 'board' : (search.view ?? 'board');
-  const ApplicationsIcon = iconMap.applications;
   const PlusIcon = iconMap.plus;
   const setTabBarAction = useTabBarActionStore((s) => s.setAction);
 
@@ -347,12 +347,9 @@ export function ApplicationsPage() {
               inviting over the columns behind it. */}
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="border-border bg-background/85 flex max-w-[400px] flex-col items-center rounded-2xl border px-8 py-9 text-center shadow-xl backdrop-blur-md">
-              <span
-                aria-hidden="true"
-                className="bg-surface-raised text-accent mb-4 flex h-14 w-14 items-center justify-center rounded-2xl"
-              >
-                <ApplicationsIcon size={28} />
-              </span>
+              <div className="mb-4">
+                <Illustration name="cv" size={96} />
+              </div>
               <p className="text-body-l-strong text-text">
                 {t('applications.empty.title')}
               </p>

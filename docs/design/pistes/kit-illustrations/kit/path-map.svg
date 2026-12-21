@@ -1,0 +1,31 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M13 45L43 35L77 45L107 35V96L77 106L43 96L13 106Z" fill="#2E9E63" stroke="#2E9E63" stroke-width="6" stroke-linejoin="round"/>
+<path d="M13 41L43 31V92L13 102Z" fill="url(#map_a)" stroke="url(#map_a)" stroke-width="6" stroke-linejoin="round"/>
+<path d="M77 41L107 31V92L77 102Z" fill="url(#map_c)" stroke="url(#map_c)" stroke-width="6" stroke-linejoin="round"/>
+<path d="M43 31L77 41V102L43 92Z" fill="url(#map_b)" stroke="url(#map_b)" stroke-width="6" stroke-linejoin="round"/>
+<path d="M24 86C31 72 40 70 50 74C62 79 70 78 79 68" stroke="white" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 10"/>
+<circle cx="24" cy="86" r="6.5" fill="white"/>
+<circle cx="24" cy="86" r="3" fill="#3B7BE0"/>
+<ellipse cx="82" cy="70" rx="9" ry="3.5" fill="#1F2D5B" fill-opacity="0.22"/>
+<path d="M82 70C72 57 63 47 63 34C63 23.5 71.5 15 82 15C92.500 15 101 23.500 101 34C101 47 92 57 82 70Z" fill="#D9546A"/>
+<path d="M82 67C72 54 63 45 63 32C63 21.500 71.500 13 82 13C92.500 13 101 21.500 101 32C101 45 92 54 82 67Z" fill="url(#map_pin)"/>
+<circle cx="82" cy="32" r="8" fill="white"/>
+<defs>
+<linearGradient id="map_a" x1="13" y1="31" x2="43" y2="102" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B5F0B0"/>
+<stop offset="1" stop-color="#6FD696"/>
+</linearGradient>
+<linearGradient id="map_b" x1="43" y1="31" x2="77" y2="102" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6FD090"/>
+<stop offset="1" stop-color="#47BE78"/>
+</linearGradient>
+<linearGradient id="map_c" x1="77" y1="31" x2="107" y2="102" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B5F0B0"/>
+<stop offset="1" stop-color="#6FD696"/>
+</linearGradient>
+<linearGradient id="map_pin" x1="66" y1="14" x2="98" y2="62" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFA98F"/>
+<stop offset="1" stop-color="#F4607A"/>
+</linearGradient>
+</defs>
+</svg>

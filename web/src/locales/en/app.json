@@ -967,7 +967,10 @@
   },
   "roadmap": {
     "defaultHeading": "Preparation path",
-    "emptyNoOffer": "No preparation path yet. Analyze an offer first.",
+    "emptyNoOffer": {
+      "title": "No path yet",
+      "body": "Analyze an offer and TalkUp builds your preparation path from it."
+    },
     "emptyWithOffer": "Couldn't build a path from this offer yet — try Regenerate.",
     "goToCvAnalysis": "Create an application",
     "loadError": "Could not load your preparation path.",

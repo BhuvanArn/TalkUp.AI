@@ -234,7 +234,7 @@ export function Notes() {
           </div>
         ) : notes.length === 0 ? (
           <EmptyState
-            icon="notes"
+            illustration="note"
             title={t('notes.empty.title')}
             description={t('notes.empty.description')}
             actionLabel={t('notes.empty.cta')}
@@ -242,7 +242,7 @@ export function Notes() {
           />
         ) : visibleNotes.length === 0 ? (
           <EmptyState
-            icon="notes"
+            illustration="note-search"
             title={t('notes.emptyFilter.title')}
             description={t('notes.emptyFilter.description')}
             actionLabel={t('notes.emptyFilter.cta')}
