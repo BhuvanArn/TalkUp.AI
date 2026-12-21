@@ -1,3 +1,4 @@
+import bubbles from '@/assets/illustrations/bubbles.svg';
 import cv from '@/assets/illustrations/cv.svg';
 import microDark from '@/assets/illustrations/micro-dark.svg';
 import micro from '@/assets/illustrations/micro.svg';
@@ -6,6 +7,7 @@ import note from '@/assets/illustrations/note.svg';
 import path from '@/assets/illustrations/path.svg';
 
 const SOURCES = {
+  bubbles: { light: bubbles },
   cv: { light: cv },
   path: { light: path },
   micro: { light: micro, dark: microDark },
@@ -17,8 +19,8 @@ export type IllustrationName = keyof typeof SOURCES;
 
 interface IllustrationProps {
   name: IllustrationName;
-  /** Width in pixels: 120 on a page, 96 inside a card. */
-  size?: 96 | 120;
+  /** Width in pixels: 120 on a page, 96 inside a card, 160 on a full panel. */
+  size?: 96 | 120 | 160;
 }
 
 /** The CV is a white sheet: on a light surface it needs an edge. */

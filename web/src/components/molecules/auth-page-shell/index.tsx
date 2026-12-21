@@ -1,5 +1,5 @@
 import { Icon } from '@/components/atoms/icon';
-import ConvincingBanner from '@/components/molecules/convincing-banner';
+import AuthBenefitsPanel from '@/components/molecules/auth-benefits-panel';
 import Logo from '@/components/molecules/logo';
 import { Link } from '@tanstack/react-router';
 import { ReactNode } from 'react';
@@ -13,7 +13,7 @@ const AuthPageShell = ({ children }: AuthPageShellProps) => {
   const { t } = useTranslation('auth');
 
   return (
-    // Split layout of every auth page (Figma A1/A2): form column + testimonial
+    // Split layout of every auth page (Figma A1/A2): form column + benefits
     // panel. The panel hides itself below md (768px); the columns split the
     // width evenly up to lg, then the panel takes its 512px column.
     <div className="grid min-h-screen md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]">
@@ -30,7 +30,7 @@ const AuthPageShell = ({ children }: AuthPageShellProps) => {
         </Link>
         {children}
       </div>
-      <ConvincingBanner />
+      <AuthBenefitsPanel />
     </div>
   );
 };
