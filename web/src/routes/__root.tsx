@@ -80,7 +80,6 @@ const AppShell = ({
   /** The page alone, full screen. The nav keeps its state for afterwards. */
   focus?: boolean;
 }) => {
-  const pageScroll = usePageScroll();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const taliOpen = useTaliStore((s) => s.isOpen);
   const pushes = useMediaQuery(TALI_BESIDE_PAGE_QUERY);
@@ -107,6 +106,7 @@ const AppShell = ({
     navBeforeTali.current = null;
     setIsCollapsed(collapsed);
   }, []);
+  const pageScroll = usePageScroll();
 
   if (focus) {
     return (
@@ -137,7 +137,6 @@ const AppShell = ({
         inert={taliCovers}
       />
       <main
-        {...pageScroll}
         inert={taliCovers}
         className={`${MAIN_CLASS} ${
           taliPushes
@@ -145,6 +144,7 @@ const AppShell = ({
             : // Transparent, not absent: no shift when the frame shows.
               'rounded-none border-transparent'
         }`}
+        {...pageScroll}
       >
         {children}
       </main>
