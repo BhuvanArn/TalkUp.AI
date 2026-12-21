@@ -92,6 +92,12 @@ export interface RoadmapTopic {
 export interface RoadmapTalkingPoint {
   mission: string;
   angle: string;
+  /**
+   * Set by the candidate, never by the LLM (backlog R2): the point is ready
+   * ("Got it"), or left aside ("Hide"). Absent means false.
+   */
+  understood?: boolean;
+  hidden?: boolean;
 }
 
 /** Shape returned by the roadmap generation prompt (F6 preparation path). */

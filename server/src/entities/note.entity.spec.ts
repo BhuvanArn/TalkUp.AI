@@ -21,7 +21,7 @@ describe("note entity", () => {
   beforeAll(async () => {
     dataSource = new DataSource({
       type: "postgres",
-      entities: [__dirname + "/*.entity.ts"],
+      entities: [`${__dirname}/*.entity.ts`],
     });
     // buildMetadatas() is what initialize() runs before connecting; calling it
     // alone gives the metadata without a live Postgres.

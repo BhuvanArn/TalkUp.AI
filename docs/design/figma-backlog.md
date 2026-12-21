@@ -26,8 +26,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | Summary | Figma node |
 |---|---|---|
-| G2 Action receipts | Tali's replies are action receipts (done / pending with Confirm + Undo); changed objects get an accent border in the page. Needs a confirmable, undoable action on the server and in the LLM (#237, slice 4). The panel itself (G2 / B / G7) is in code since #237. | 168:6, after 168:345; G7 215:296 |
-| R2 Talking points under the roadmap | Talking points stacked under the path; title + "See more"; "Got it" and "Hide" per point with a hidden count (persisted). | 185:918, after 185:1379 |
 | M2 Mobile simulations | Simulations are desktop-only on mobile: illustrated explainer + "Email me the link" + "Review my talking points". | 188:239, after 188:244 |
 | L3 Teasing landing | Separate "Is this offer made for you?" page: URL input, visible score with its explanation, key info blurred, one sign-up CTA. Open questions: CV without an account, AI cost per visitor. | 170:2406, after 170:2965 |
 
@@ -50,7 +48,9 @@ someone picks them up.
 - Toaster is hard-coded white with `#24242d` text in every theme
   (`atoms/toaster`).
 - `LinkButton` label always renders `text-idle` (inner span) and uses `dark:`
-  classes; `link-button` variant `hover` still uses `text-white`.
+  classes; `link-button` variant `hover` still uses `text-white`
+  (icon 1.23:1 in light), and the `lighter` label drops to 4.28:1 on hover in
+  light. No screen uses these two.
 - `Icon` `color="white"` maps to the theme-flipping `text-white`.
 - Two confirm dialogs (`ConfirmModal`, `ConfirmationModal`) and ~6 hand-rolled
   modal shells; `molecules/menu` is dead code.

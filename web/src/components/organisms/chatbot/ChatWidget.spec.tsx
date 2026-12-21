@@ -17,6 +17,7 @@ import type {
   TaliMessage,
   TaliStreamEvent,
 } from '@/services/tali/types';
+import useTaliChangesStore from '@/stores/useTaliChangesStore';
 import useTaliStore from '@/stores/useTaliStore';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -68,9 +69,15 @@ vi.mock('@/services/tali/stream', async (importActual) => ({
 }));
 
 // No router here: a link renders as a plain anchor, as in the auth forms, and
-// a click stays on the page, as the router's own link does.
+// a click stays on the page, as the router's own link does. The page is the
+// applications list.
 vi.mock('@tanstack/react-router', async (importActual) => ({
   ...(await importActual<typeof import('@tanstack/react-router')>()),
+  useRouterState: ({
+    select,
+  }: {
+    select: (s: { location: { pathname: string } }) => unknown;
+  }) => select({ location: { pathname: '/applications' } }),
   Link: ({
     children,
     to,
@@ -102,6 +109,7 @@ vi.mock('@/hooks/ui/useChatContext', () => ({
 
 // Welcome suggestions come from the user's applications.
 vi.mock('@/services/applications/hooks', () => ({
+  APPLICATIONS_QUERY_KEY: ['applications'],
   useApplications: vi.fn(() => ({ data: [] })),
 }));
 
@@ -1032,6 +1040,99 @@ describe('ChatWidget', () => {
     });
     // The question stays, once.
     expect(screen.getAllByText('hi')).toHaveLength(1);
+  });
+
+  describe('changes (lot 7)', () => {
+    const renamed: TaliStreamEvent = {
+      type: 'action',
+      data: {
+        callId: 'k1',
+        action: {
+          actionId: 'x1',
+          messageId: 'm1',
+          type: 'application.rename',
+          status: 'done',
+          target: { kind: 'application', id: 'a1' },
+          labelParams: { from: 'Qonto', to: 'Qonto · Backend Go' },
+          createdAt: '2026-12-19T13:32:00.000Z',
+          expiresAt: '2099-12-20T13:32:00.000Z',
+        },
+      },
+    };
+
+    afterEach(() => {
+      useTaliChangesStore.setState({ live: {}, pinned: null });
+    });
+
+    it('shows the receipt under the answer and borders the object while Tali is open', async () => {
+      replyWith([
+        {
+          type: 'message.start',
+          data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+        },
+        renamed,
+        { type: 'text.delta', data: { text: 'Done.' } },
+        { type: 'message.end', data: { status: 'complete' } },
+      ]);
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'Rename Qonto' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+      const receipts = await screen.findByRole('list', {
+        name: 'What Tali changed',
+      });
+      expect(receipts).toHaveTextContent('Application renamed');
+      expect(
+        within(receipts).getByRole('button', {
+          name: 'Undo renaming the application',
+        }),
+      ).toBeInTheDocument();
+      expect(useTaliChangesStore.getState().live).toEqual({
+        'application:a1': 'changed',
+      });
+
+      // Closing Tali takes the border away.
+      fireEvent.click(screen.getByRole('button', { name: 'Hide Tali' }));
+      expect(useTaliChangesStore.getState().live).toEqual({});
+    });
+
+    it('tells the user to undo the change first when Try again is refused', async () => {
+      replyWith([
+        {
+          type: 'message.start',
+          data: { userMessageId: 'u1', assistantMessageId: 'm1' },
+        },
+        renamed,
+        { type: 'text.delta', data: { text: 'Done.' } },
+        { type: 'message.end', data: { status: 'complete' } },
+      ]);
+      mockedStream.mockImplementationOnce(() => {
+        throw new TaliHttpError(409, 'tali.has_actions');
+      });
+      render(<ChatWidget />);
+      openChat();
+      fireEvent.change(screen.getByLabelText('Chat message input'), {
+        target: { value: 'Rename Qonto' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      await screen.findByText('Done.');
+      // The notice is brought into view, or it sits below the fold.
+      const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(
+        'This answer made a change that is still in place: undo it under the answer first, then try again.',
+      );
+      expect(scrollIntoView.mock.contexts).toContain(alert);
+      scrollIntoView.mockRestore();
+      // The answer and its receipt stay.
+      expect(screen.getByText('Done.')).toBeInTheDocument();
+      expect(screen.getByText('Application renamed')).toBeInTheDocument();
+    });
   });
 
   it('keeps the text of an answer cut at its length cap, says so and offers Try again', async () => {
@@ -2062,10 +2163,11 @@ describe('ChatWidget', () => {
       await openAdd();
 
       fireEvent.click(item(/^My CV/));
-      for (const name of [/^Notes/, /^Simulation/])
+      for (const name of [/^Notes/, /^Simulation/]) {
         fireEvent.click(
           within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
         );
+      }
       const alan = group('Alan');
       fireEvent.click(
         within(alan).getByRole('menuitemcheckbox', { name: /^Offer/ }),
@@ -2104,10 +2206,11 @@ describe('ChatWidget', () => {
       await openAdd();
 
       fireEvent.click(item(/^My CV/));
-      for (const name of [/^Notes/, /^Simulation/])
+      for (const name of [/^Notes/, /^Simulation/]) {
         fireEvent.click(
           within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
         );
+      }
       const alan = group('Alan');
       fireEvent.click(
         within(alan).getByRole('menuitemcheckbox', { name: /^Offer/ }),
@@ -2187,16 +2290,18 @@ describe('ChatWidget', () => {
       await openAdd();
 
       fireEvent.click(item(/^My CV/));
-      for (const name of [/^Notes/, /^Simulation/])
+      for (const name of [/^Notes/, /^Simulation/]) {
         fireEvent.click(
           within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
         );
+      }
       // The offer before its application: once the application is in, the
       // offer is already read with it.
-      for (const name of [/^Offer/, /^Notes/, /^The whole application/])
+      for (const name of [/^Offer/, /^Notes/, /^The whole application/]) {
         fireEvent.click(
           within(group('Alan')).getByRole('menuitemcheckbox', { name }),
         );
+      }
       fireEvent.keyDown(item(/^My CV/), { key: 'Escape' });
       expect(
         within(screen.getByRole('list', { name: 'Tali reads' })).getAllByRole(

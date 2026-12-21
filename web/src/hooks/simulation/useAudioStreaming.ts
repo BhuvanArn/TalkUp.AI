@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { WebSocketPacket } from './useSimulationWebSocket';
 import {
-  MAX_UTTERANCE_MS,
-  MIN_SPEECH_MS,
-  SILENCE_END_MS,
+  type UtteranceState,
   VAD_TICK_MS,
   computeRms,
   isSpeechLevel,
+  startUtterance,
+  stepUtterance,
   updateNoiseFloor,
 } from './voiceActivity';
 
@@ -17,6 +17,12 @@ export interface UseAudioStreamingProps {
   onAudioPacket: (packet: WebSocketPacket) => void;
   isActive: boolean;
   mimeType?: string;
+  /** The utterance being recorded has RESUME_SPEECH_MS of voice: the candidate goes on. */
+  onSpeechConfirmed?: () => void;
+  /** An utterance left, as the turn named `turnId`. */
+  onUtteranceSent?: (turnId: string) => void;
+  /** Sends the next utterance even when it is too short to be one. */
+  keepShortUtterance?: () => boolean;
 }
 
 export interface UseAudioStreamingReturn {
@@ -33,9 +39,23 @@ export interface UseAudioStreamingReturn {
   error: string | null;
 }
 
+/** A name for one utterance, unique across reloads of the room. */
+function newTurnId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    try {
+      return crypto.randomUUID();
+    } catch {
+      // not a secure context: fall through
+    }
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 /**
  * Records complete utterances using voice-activity detection, then sends one
  * WebSocket packet per phrase when the user stops speaking (Siri-style).
+ * Each packet names its turn (`turn_id`), so that the candidate can take it
+ * back by speaking again before the reply is heard (#321).
  */
 export function useAudioStreaming({
   stream,
@@ -43,6 +63,9 @@ export function useAudioStreaming({
   onAudioPacket,
   isActive,
   mimeType,
+  onSpeechConfirmed,
+  onUtteranceSent,
+  keepShortUtterance,
 }: UseAudioStreamingProps): UseAudioStreamingReturn {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -55,6 +78,12 @@ export function useAudioStreaming({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const onAudioPacketRef = useRef(onAudioPacket);
+  const onSpeechConfirmedRef = useRef(onSpeechConfirmed);
+  onSpeechConfirmedRef.current = onSpeechConfirmed;
+  const onUtteranceSentRef = useRef(onUtteranceSent);
+  onUtteranceSentRef.current = onUtteranceSent;
+  const keepShortUtteranceRef = useRef(keepShortUtterance);
+  keepShortUtteranceRef.current = keepShortUtterance;
   const interviewIDRef = useRef(interviewID);
   interviewIDRef.current = interviewID;
   const vadIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -65,9 +94,7 @@ export function useAudioStreaming({
   const selectedMimeTypeRef = useRef<string | null>(null);
 
   const noiseFloorRef = useRef(0.01);
-  const speechStartedAtRef = useRef<number | null>(null);
-  const lastSpeechAtRef = useRef<number | null>(null);
-  const silenceStartedAtRef = useRef<number | null>(null);
+  const utteranceRef = useRef<UtteranceState | null>(null);
   const isCapturingUtteranceRef = useRef(false);
   const MIN_UTTERANCE_BYTES = 2048;
 
@@ -107,8 +134,16 @@ export function useAudioStreaming({
   }, []);
 
   const emitAudioPacket = useCallback(
-    async (blob: Blob) => {
-      if (!blob.size || blob.size < MIN_UTTERANCE_BYTES) return;
+    async (blob: Blob, turnId: string) => {
+      if (!blob.size) return;
+      // After a cancel, the end of the answer is sent however short: the
+      // start of the answer waits for it to be answered.
+      if (
+        blob.size < MIN_UTTERANCE_BYTES &&
+        !keepShortUtteranceRef.current?.()
+      ) {
+        return;
+      }
 
       try {
         const arrayBuffer = await blob.arrayBuffer();
@@ -121,9 +156,11 @@ export function useAudioStreaming({
           key: import.meta.env.VITE_WEBSOCKET_KEY,
           timestamp: Date.now(),
           format: 'audio',
+          turn_id: turnId,
         };
 
         onAudioPacketRef.current(packet);
+        onUtteranceSentRef.current?.(turnId);
         setPacketsSent((prev) => prev + 1);
       } catch {
         setError('Error processing audio chunk');
@@ -151,9 +188,7 @@ export function useAudioStreaming({
   }, []);
 
   const resetUtteranceTimers = useCallback(() => {
-    speechStartedAtRef.current = null;
-    lastSpeechAtRef.current = null;
-    silenceStartedAtRef.current = null;
+    utteranceRef.current = null;
   }, []);
 
   const startUtteranceCapture = useCallback(
@@ -164,11 +199,15 @@ export function useAudioStreaming({
         const mediaRecorder = new MediaRecorder(audioStream, {
           mimeType: selectedMimeType,
         });
+        const turnId = newTurnId();
+        let emitted = false;
 
         mediaRecorder.ondataavailable = async (event: BlobEvent) => {
-          if (event.data && event.data.size > 0) {
-            await emitAudioPacket(event.data);
-          }
+          // requestData() before stop() gives the whole utterance; what stop()
+          // adds after is a headerless tail, never a turn of its own.
+          if (emitted || !event.data || event.data.size === 0) return;
+          emitted = true;
+          await emitAudioPacket(event.data, turnId);
         };
 
         mediaRecorder.onerror = () => {
@@ -179,16 +218,15 @@ export function useAudioStreaming({
         };
 
         mediaRecorder.onstop = () => {
+          // After a failed stop, a next recorder may already be the current one.
+          if (mediaRecorderRef.current !== mediaRecorder) return;
           isCapturingUtteranceRef.current = false;
           setIsRecording(false);
           mediaRecorderRef.current = null;
           resetUtteranceTimers();
         };
 
-        const now = Date.now();
-        speechStartedAtRef.current = now;
-        lastSpeechAtRef.current = now;
-        silenceStartedAtRef.current = null;
+        utteranceRef.current = startUtterance(Date.now());
         isCapturingUtteranceRef.current = true;
         setIsRecording(true);
 
@@ -317,28 +355,16 @@ export function useAudioStreaming({
             return;
           }
 
-          if (speaking) {
-            lastSpeechAtRef.current = now;
-            silenceStartedAtRef.current = null;
-            return;
-          }
-
-          const speechStartedAt = speechStartedAtRef.current;
-          if (!speechStartedAt || now - speechStartedAt < MIN_SPEECH_MS) {
-            return;
-          }
-
-          if (!silenceStartedAtRef.current) {
-            silenceStartedAtRef.current = now;
-            return;
-          }
-
-          if (now - silenceStartedAtRef.current >= SILENCE_END_MS) {
-            finalizeUtterance();
-            return;
-          }
-
-          if (now - speechStartedAt >= MAX_UTTERANCE_MS) {
+          const utterance = utteranceRef.current;
+          if (!utterance) return;
+          const step = stepUtterance(utterance, speaking, now);
+          utteranceRef.current = step.state;
+          if (step.event === 'confirmed') {
+            onSpeechConfirmedRef.current?.();
+          } else if (step.event === 'end') {
+            // Nothing more until the recorder stops: the next words start
+            // the next utterance.
+            utteranceRef.current = null;
             finalizeUtterance();
           }
         }, VAD_TICK_MS);

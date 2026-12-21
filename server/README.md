@@ -80,12 +80,14 @@ The `tali` module stores the conversations with Tali and streams its replies (`/
 - Its tables, `tali_conversation` and `tali_message`, are created by TypeORM `synchronize`, so only when `POSTGRES_SYNC=true`. Check that variable on production and on previews before deploying: without it the tables do not exist and every route answers 500.
 - A conversation is deleted 30 days after its last activity, by a daily job (03:00, server time). Deleting an account deletes its conversations.
 - `POST /tali/conversations` creates a conversation without a message. `GET /tali/conversations` leaves it out until its first message; `GET /tali/conversations/:id` returns it. The same daily job deletes the conversations still empty 24 hours after their creation.
+- Its changes to the user's data are kept in `tali_action`, one row per change with its receipt, deleted with the reply and the conversation (the change itself stays). `POST /tali/actions/:id/confirm`, `/cancel` and `/undo` decide them. The daily job also marks the changes left pending for 24 hours as expired.
 - `DELETE /tali/conversations/:id` deletes one conversation; `DELETE /tali/history` deletes the caller's whole history. `DELETE /tali/conversations` without an id does not exist, so a request that lost its id answers 404 and deletes nothing.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `TALI_CRON_ENABLED` | on, except in Railway PR previews (`RAILWAY_ENVIRONMENT_NAME` ending in `-pr-<n>`) | `true` or `false` forces the daily retention job on or off. |
 | `TALI_DAILY_TOKEN_BUDGET` | `200000` | Tokens one user may spend per UTC day. Above it, messages answer 429 `tali.quota_exceeded`. |
+| `TALI_WRITE_TOOLS_ENABLED` | off | `true` offers Tali its write tools: rename an application, change its status or interview day, create a note or add to one (done at once, undoable for 24 hours), add or move an agenda event (after the user confirms). Leave it off until the web shows the action receipts (#237). |
 
 Replies also depend on variables that already exist:
 

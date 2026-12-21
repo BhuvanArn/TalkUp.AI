@@ -115,6 +115,17 @@ export interface RoadmapTopic {
 export interface RoadmapTalkingPoint {
   mission: string;
   angle: string;
+  /** Marked "Got it" by the candidate (backlog R2). */
+  understood: boolean;
+  /** Hidden by the candidate; Tali leaves it out too. */
+  hidden: boolean;
+}
+
+/** A change to one talking point's marks; a mark left out keeps its value. */
+export interface TalkingPointChange {
+  mission: string;
+  understood?: boolean;
+  hidden?: boolean;
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   TaliMessageStatus,
 } from "@entities/taliMessage.entity";
 
+import { ActionDto } from "./action.dto";
 import { AttachmentDto } from "./attachment.dto";
 
 const UUID_EXAMPLE = "019ac5a6-ada7-7a96-9a38-23819f37ab90";
@@ -139,6 +140,13 @@ export class MessageDto {
       "`user` messages: the files joined to it, in the order they were uploaded.",
   })
   attachments?: AttachmentDto[];
+
+  @ApiPropertyOptional({
+    type: [ActionDto],
+    description:
+      "`assistant` messages: the changes the reply made or proposed, as they stand now (their receipts), oldest first.",
+  })
+  actions?: ActionDto[];
 }
 
 @ApiSchema({

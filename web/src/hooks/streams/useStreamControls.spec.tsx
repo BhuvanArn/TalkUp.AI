@@ -28,13 +28,10 @@ describe('useStreamControls', () => {
     } as any;
 
     // Ensure MediaStream exists in the test environment so instanceof checks pass
-    // @ts-ignore
     if (typeof MediaStream === 'undefined') {
-      // @ts-ignore
       vi.stubGlobal('MediaStream', function MediaStream() {});
     }
     // Make mockStream appear as an instance of MediaStream
-    // @ts-ignore
     Object.setPrototypeOf(
       mockStream,
       (globalThis as any).MediaStream.prototype,
@@ -54,7 +51,6 @@ describe('useStreamControls', () => {
       useEffect(() => {
         // attach fake stream
         if (videoRef) {
-          // @ts-ignore - assign a fake object with srcObject
           videoRef.current = { srcObject: mockStream } as any;
         }
       }, []);

@@ -1,3 +1,4 @@
+import { iconMap } from '@/components/atoms/icon/icon-map';
 import Logo from '@/components/molecules/logo';
 import {
   CONTACT_EMAIL,
@@ -7,7 +8,6 @@ import {
 import { trackContactClick } from '@/utils/analytics';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { FaGithub, FaInstagram, FaLinkedin } from 'react-icons/fa6';
 
 const FOCUS_RING = `rounded-sm ${LANDING_FOCUS_RING}`;
 
@@ -17,17 +17,17 @@ const SOCIAL_LINKS = [
   {
     label: 'GitHub',
     href: 'https://github.com/BhuvanArn/TalkUp.AI',
-    Icon: FaGithub,
+    Icon: iconMap.github,
   },
   {
     label: 'LinkedIn',
     href: 'https://www.linkedin.com/company/talkup-ai/',
-    Icon: FaLinkedin,
+    Icon: iconMap.linkedin,
   },
   {
     label: 'Instagram',
     href: 'https://www.instagram.com/talkup.ai/',
-    Icon: FaInstagram,
+    Icon: iconMap.instagram,
   },
 ] as const;
 

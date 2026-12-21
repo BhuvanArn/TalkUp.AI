@@ -58,13 +58,15 @@ export const splitMatches = (
     const from = starts[match.index];
     const to = starts[match.index + match[0].length];
     matched.add(match[0]);
-    if (from > cursor)
+    if (from > cursor) {
       parts.push({ text: text.slice(cursor, from), match: false });
+    }
     parts.push({ text: text.slice(from, to), match: true });
     cursor = to;
   }
-  if (cursor < text.length)
+  if (cursor < text.length) {
     parts.push({ text: text.slice(cursor), match: false });
+  }
 
   return {
     parts,

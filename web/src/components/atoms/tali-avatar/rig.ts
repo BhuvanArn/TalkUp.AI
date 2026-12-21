@@ -120,8 +120,9 @@ export class TaliRig {
   }
 
   private poseOf(state: TaliState): Pose {
-    if (state === 'parle')
+    if (state === 'parle') {
       return this.reducedMotion() ? this.P.parleStill : this.P.repos;
+    }
     return this.P[state];
   }
 
@@ -187,8 +188,9 @@ export class TaliRig {
   }
 
   private wake() {
-    if (!this.raf && !this.destroyed)
+    if (!this.raf && !this.destroyed) {
       this.raf = nextFrame(() => this.step(now()));
+    }
   }
 
   private step(t: number) {
@@ -212,7 +214,9 @@ export class TaliRig {
         queue.shift();
         if (queue.length) busy = true;
         else delete this.tw[k];
-      } else busy = true;
+      } else {
+        busy = true;
+      }
     }
     this.render(this.v);
     if (busy) this.wake();
@@ -309,18 +313,18 @@ export class TaliRig {
         if (!(await this.wait(e.t - elapsed, tk))) return;
         elapsed = e.t;
         const V = this.P.visemes;
-        if (e.kind === 'open' && e.vis)
+        if (e.kind === 'open' && e.vis) {
           this.tween(
             mixPose(flat({ m: V.M }), flat({ m: V[e.vis] }), e.amp ?? 1),
             ['m'],
             72,
             E.outCubic,
           );
-        else if (e.kind === 'shut')
+        } else if (e.kind === 'shut') {
           this.tween(flat({ m: V.M }), ['m'], 58, E.inOutCubic);
-        else if (e.kind === 'soft')
+        } else if (e.kind === 'soft') {
           this.tween(flat({ m: V.S }), ['m'], 84, E.inOutCubic);
-        else {
+        } else {
           this.tween(this.P.repos, ['m'], 170, E.inOutCubic);
           if (e.stop) {
             // Back to the person at each full stop, then to the text again.

@@ -84,6 +84,7 @@ const CalendarTable = () => {
           event: ({ event }) => (
             <div className="h-full w-full">
               <CalendarTableEventItem
+                id={event.id}
                 title={event.title}
                 subtitle={event.description || ''}
                 color={(event.color as any) || 'blue'}

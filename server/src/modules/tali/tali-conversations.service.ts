@@ -29,6 +29,7 @@ import {
   ListConversationsQueryDto,
   TALI_LIST_DEFAULT_LIMIT,
 } from "./dto/listConversationsQuery.dto";
+import { TaliActionsService } from "./actions/tali-actions.service";
 import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import { TaliLockService } from "./tali-lock.service";
 import { taliBusy, taliNotFound } from "./tali.errors";
@@ -97,6 +98,7 @@ export class TaliConversationsService {
     private readonly messageRepo: Repository<tali_message>,
     private readonly lock: TaliLockService,
     private readonly attachments: TaliAttachmentsService,
+    private readonly actions: TaliActionsService,
   ) {}
 
   async create(userId: string): Promise<ConversationCreatedDto> {
@@ -175,6 +177,7 @@ export class TaliConversationsService {
       take: TALI_CONVERSATION_MESSAGE_LIMIT,
     });
     const files = await this.attachments.byMessage(conversationId);
+    const actions = await this.actions.byMessage(conversationId);
     return {
       ...this.toSummary(conversation),
       messages: latest.reverse().map((row) => {
@@ -182,6 +185,10 @@ export class TaliConversationsService {
         const joined = files.get(row.message_id);
         if (row.role === TaliMessageRole.USER && joined?.length) {
           message.attachments = joined;
+        }
+        const receipts = actions.get(row.message_id);
+        if (row.role === TaliMessageRole.ASSISTANT && receipts?.length) {
+          message.actions = receipts;
         }
         return message;
       }),

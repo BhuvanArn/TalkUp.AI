@@ -34,7 +34,8 @@ docs {
   - summary (string): one sentence on your readiness, addressed to you.
   - topics: gap-driven prep items { title, priority (HIGH|MED|LOW), rationale, gap }.
   - talking_points: forward-looking interview points drawn from the offer's
-    missions { mission, angle }. The "angle" is grounded in a CV skill. Empty
-    array when the offer lists no missions or for roadmaps cached before this
-    field existed.
+    missions { mission, angle, understood, hidden }. The "angle" is grounded
+    in a CV skill. "understood" and "hidden" are the candidate's marks (see
+    updateTalkingPoint), false when never set. Empty array when the offer
+    lists no missions or for roadmaps cached before this field existed.
 }

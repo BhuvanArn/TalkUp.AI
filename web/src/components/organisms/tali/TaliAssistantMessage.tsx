@@ -1,6 +1,7 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
+import { TaliActionReceipts } from '@/components/organisms/tali/TaliActionReceipts';
 import { taliErrorKey } from '@/services/tali/errors';
 import {
   type TaliToolLabel,
@@ -32,6 +33,8 @@ interface TaliAssistantMessageProps {
   onRetry?: () => void;
   /** The `tool` messages that follow the answer: what Tali read for it */
   reads?: TaliMessage[];
+  /** The conversation on screen: its receipts' Confirm, Cancel and Undo */
+  conversationId?: string | null;
 }
 
 /**
@@ -50,6 +53,9 @@ interface TaliAssistantMessageProps {
  * line per read that failed. Only the tools' reads: the chips added by hand
  * stay in « Tali lit ».
  *
+ * What the answer changed (lot 7): its receipts, under the text
+ * (`TaliActionReceipts`).
+ *
  * @example
  * <TaliAssistantMessage message={answer} timestamp="14:02" onRetry={regenerate} />
  */
@@ -58,6 +64,7 @@ export const TaliAssistantMessage = ({
   timestamp,
   onRetry,
   reads = [],
+  conversationId = null,
 }: TaliAssistantMessageProps) => {
   const { t } = useTranslation('app');
   const router = useRouter();
@@ -103,8 +110,9 @@ export const TaliAssistantMessage = ({
     ? { read: [], failed: [] }
     : taliReads(reads);
   const named = read.slice(0, NAMED_READS).map(noun);
-  if (read.length > NAMED_READS)
+  if (read.length > NAMED_READS) {
     named.push(t('chat.tools.others', { count: read.length - NAMED_READS }));
+  }
   const basedOn = named.length
     ? // i18next's `list` formatter joins them in the language's way.
       t('chat.tools.basedOn', { list: named })
@@ -155,8 +163,9 @@ export const TaliAssistantMessage = ({
               const link = (e.target as Element).closest('a');
               const href = link?.getAttribute('href');
               if (!href || !isInternalPath(href)) return;
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
                 return;
+              }
               e.preventDefault();
               router.history.push(href);
             }}
@@ -169,6 +178,14 @@ export const TaliAssistantMessage = ({
         )}
         {readingText && (
           <p className="text-body-s text-text-weaker">{readingText}</p>
+        )}
+        {!!message.actions?.length && (
+          <div className="mt-2">
+            <TaliActionReceipts
+              actions={message.actions}
+              conversationId={conversationId}
+            />
+          </div>
         )}
         {message.status === 'stopped' && (
           <p className="text-body-s text-text-weaker">

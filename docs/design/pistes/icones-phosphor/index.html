@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Icônes : tout sur Phosphor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-20. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-stage: #111c31;
+  --color-stage-raised: #1f2e4d;
+  --color-stage-line: #2f3f63;
+  --color-stage-text-weak: #b4bdd0;
+  --color-stage-danger: #f4a093;
+  --color-stage-on-danger: #111c31;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-stage: #0c1526;
+  --color-stage-raised: #18253f;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Mockups: tokens only, real sizes from the app. */
+      .mk { padding: 24px; display: grid; gap: 12px; color: var(--color-text); }
+      .mk-h { margin: 12px 0 0; font: 600 13px/1.4 var(--font-display); color: var(--color-text-weak); }
+      .mk-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; }
+      .mk-board { display: grid; gap: 12px; padding: 16px; background: var(--color-white); border-radius: 12px; }
+      .mk-search { display: flex; align-items: center; gap: 8px; max-width: 320px; height: 40px; padding: 0 12px; font-size: 14px; color: var(--color-text-weaker); border: 1px solid var(--color-border-input); border-radius: var(--radius-button); background: var(--color-background); }
+      .mk-cols { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; }
+      .mk-col { padding: 12px; background: var(--color-surface-raised); border-radius: 12px; min-height: 170px; }
+      .mk-colhead { display: flex; align-items: center; gap: 8px; font: 700 12px/1.3 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-idle); }
+      .mk-colhead svg { color: var(--color-text-weak); flex-shrink: 0; }
+      .mk-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+      .mk-count { margin-left: auto; padding: 0 8px; border-radius: 999px; background: var(--color-surface-card); }
+      .mk-card { margin-top: 12px; padding: 12px; background: var(--color-background); border: 1px solid var(--color-border); border-radius: 12px; font-size: 13px; }
+      .mk-cardtitle { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; line-height: 1.35; }
+      .mk-av { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--color-surface-raised); font-weight: 600; flex-shrink: 0; }
+      .mk-job { color: var(--color-text-weak); }
+      .mk-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--color-text-weakest); }
+      .mk-hint { margin: 12px 0 0; font-size: 13px; color: var(--color-text-weak); }
+      .mk-panel { padding: 16px; background: var(--color-background); border: 1px solid var(--color-border); border-radius: 12px; }
+      .mk-over { margin: 0 0 12px; font: 600 12px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-weaker); }
+      .mk-connbtn { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 16px; margin-top: 8px; font: 500 13px/1 var(--font-display); color: var(--color-text-idle); border: 1px solid var(--color-border-strong); border-radius: var(--radius-button); }
+      .mk-footer ul { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+      .mk-footer li { display: grid; place-items: center; width: 44px; height: 44px; color: var(--color-icon); }
+      .mk-cap { display: block; margin: 4px 0 0; font-size: 12px; color: var(--color-text-weaker); }
+      .mk-integ { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 13px; }
+      .mk-tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-button); background: var(--color-surface-raised); color: var(--color-accent); }
+      .mk-integtext { flex: 1 1 12rem; color: var(--color-text-weaker); line-height: 1.5; }
+      .mk-integtext strong { color: var(--color-text); }
+      .mk-badge { padding: 4px 12px; border-radius: 999px; font-size: 12px; background: var(--color-surface-raised); color: var(--color-text-weak); }
+      .mk-menus { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; }
+      .mk-menu { display: grid; gap: 4px; padding: 8px; font-size: 14px; }
+      .mk-menu > div { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 8px; }
+      .mk-menu svg { color: var(--color-icon); flex-shrink: 0; }
+      .mk-menu .mk-danger, .mk-menu .mk-danger svg { color: var(--color-error); }
+      .mk-inv { width: 100%; max-width: 64rem; border-collapse: collapse; font-size: 13px; }
+      .mk-inv th, .mk-inv td { padding: 8px 12px 8px 0; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+      .mk-inv th { font-family: var(--font-display); font-weight: 600; }
+      .inventaire { margin: 0 0 32px; }
+      .inventaire h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+      .inventaire p { max-width: 36rem; margin: 0 0 12px; color: var(--color-text-weak); }
+      .brief p { max-width: 36rem; }
+      .avant-group { margin: 0 0 8px; font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Icônes : tout sur Phosphor</h1>
+        <p class="meta">Pistes de design du 2026-12-20</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <!-- Phase 0. One short line each, five lines in total: no paragraphs. Add an "Avant" capture of the real screen
+             (capture.mjs, light and dark) below if it exists. -->
+        <p><strong>Mode :</strong> <span data-lang="fr">Operate : tout l’app connectée, plus le pied de page de l’accueil (Persuade).</span><span data-lang="en">Operate: the whole signed-in app, plus the landing footer (Persuade).</span></p>
+        <p><strong>Utilisateur :</strong> <span data-lang="fr">Camille, étudiante qui suit une dizaine de candidatures et lit les statuts d’un coup d’œil.</span><span data-lang="en">Camille, a student tracking a dozen applications who reads statuses at a glance.</span></p>
+        <p><strong>Tâche principale :</strong> <span data-lang="fr">Reconnaître une action ou un statut à son icône, avec le même trait partout.</span><span data-lang="en">Recognise an action or a status by its icon, drawn with the same stroke everywhere.</span></p>
+        <p><strong>Le concept, remis en question :</strong> <span data-lang="fr">Trois familles (Font Awesome plein, Phosphor en trait, Lucide) se côtoient : dans une même colonne, le calendrier est plein et l’avion en trait. Une icône pleine doit garder un seul sens, « tu es ici » (G1) ; reste à savoir si les statuts et les logos de marque y font exception.</span><span data-lang="en">Three families (solid Font Awesome, outline Phosphor, Lucide) sit side by side: in one column the calendar is solid and the plane is outline. A filled icon should keep one meaning, “you are here” (G1); the open question is whether statuses and brand logos are exceptions.</span></p>
+        <p><strong>Registre Figma :</strong> <span data-lang="fr">Aucun item du backlog ; suite de G1 (PR 335) qui a passé la nav sur Phosphor et ajouté <code>filled</code>.</span><span data-lang="en">No backlog item; follows G1 (PR 335), which moved the nav to Phosphor and added <code>filled</code>.</span></p>
+      </section>
+
+      <!-- Phase 0 captures (capture.mjs). Delete the block if the screen does not exist yet. -->
+      <p class="avant-group"><span data-lang="fr">Aujourd’hui</span><span data-lang="en">Today</span></p>
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-kanban-light-1440.png" alt="Candidatures, clair, 1440 px : calendrier et coche pleins (Font Awesome), avion et croix en trait (Phosphor)" />
+          <figcaption><span data-lang="fr">Candidatures, clair, 1440 px : calendrier et coche pleins (Font Awesome), avion et croix en trait (Phosphor)</span><span data-lang="en">Applications, light, 1440 px: solid calendar and check (Font Awesome), outline plane and cross (Phosphor)</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-kanban-dark-1440.png" alt="Candidatures, sombre, 1440 px" />
+          <figcaption><span data-lang="fr">Candidatures, sombre, 1440 px</span><span data-lang="en">Applications, dark, 1440 px</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-kanban-light-390.png" alt="Candidatures, clair, 390 px" />
+          <figcaption><span data-lang="fr">Candidatures, clair, 390 px</span><span data-lang="en">Applications, light, 390 px</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-agenda-light-1440.png" alt="Agenda › Connexions, clair : G multicolore (react-icons/fc), pomme Phosphor" />
+          <figcaption><span data-lang="fr">Agenda › Connexions, clair : G multicolore (react-icons/fc), pomme Phosphor</span><span data-lang="en">Agenda › Connections, light: multicolour G (react-icons/fc), Phosphor apple</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-agenda-dark-1440.png" alt="Agenda › Connexions, sombre" />
+          <figcaption><span data-lang="fr">Agenda › Connexions, sombre</span><span data-lang="en">Agenda › Connections, dark</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-user-menu-light-1440.png" alt="Menu du compte, clair : bulles pleines (Font Awesome) parmi des icônes en trait" />
+          <figcaption><span data-lang="fr">Menu du compte, clair : bulles pleines (Font Awesome) parmi des icônes en trait</span><span data-lang="en">Account menu, light: solid bubbles (Font Awesome) among outline icons</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-user-menu-dark-1440.png" alt="Menu du compte, sombre" />
+          <figcaption><span data-lang="fr">Menu du compte, sombre</span><span data-lang="en">Account menu, dark</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-avatar-light-1440.png" alt="Profil, menu de la photo : Lucide" />
+          <figcaption><span data-lang="fr">Profil, menu de la photo : Lucide</span><span data-lang="en">Profile photo menu: Lucide</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-integrations-light-1440.png" alt="Réglages › Intégrations, clair : LinkedIn Font Awesome" />
+          <figcaption><span data-lang="fr">Réglages › Intégrations, clair : LinkedIn Font Awesome</span><span data-lang="en">Settings › Integrations, light: Font Awesome LinkedIn</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-integrations-dark-1440.png" alt="Réglages › Intégrations, sombre" />
+          <figcaption><span data-lang="fr">Réglages › Intégrations, sombre</span><span data-lang="en">Settings › Integrations, dark</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-footer-light-1440.png" alt="Pied de page de l’accueil, clair : logos Font Awesome 6" />
+          <figcaption><span data-lang="fr">Pied de page de l’accueil, clair : logos Font Awesome 6</span><span data-lang="en">Landing footer, light: Font Awesome 6 logos</span></figcaption>
+        </figure>
+        <figure>
+          <img src="avant-footer-dark-1440.png" alt="Pied de page de l’accueil, sombre" />
+          <figcaption><span data-lang="fr">Pied de page de l’accueil, sombre</span><span data-lang="en">Landing footer, dark</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="inventaire" aria-labelledby="inv-title">
+        <h2 id="inv-title"><span data-lang="fr">Correspondances, communes aux deux pistes</span><span data-lang="en">Mapping, shared by both pistes</span></h2>
+        <p><span data-lang="fr">Chaque icône passe par l’atome <code>Icon</code> / <code>iconMap</code> ; plus aucun import direct de <code>react-icons/fa</code>, <code>fa6</code> ou <code>lucide-react</code>. Les clés gardent leur nom : aucun appel ne change, sauf le favori des notes.</span><span data-lang="en">Every icon goes through the <code>Icon</code> atom / <code>iconMap</code>; no more direct import from <code>react-icons/fa</code>, <code>fa6</code> or <code>lucide-react</code>. Keys keep their names: no call site changes, except the notes favourite.</span></p>
+        <table class="mk-inv">
+<thead><tr><th><span data-lang="fr">Clé</span><span data-lang="en">Key</span></th><th><span data-lang="fr">Aujourd’hui</span><span data-lang="en">Today</span></th><th>Phosphor</th></tr></thead>
+<tbody><tr><td><code>check</code></td><td>FaCheck</td><td>PiCheck</td></tr><tr><td><code>check-circle</code></td><td>FaCheckCircle</td><td>PiCheckCircle</td></tr><tr><td><code>schedule</code></td><td>FaCalendarAlt</td><td>PiCalendarBlank</td></tr><tr><td><code>search</code></td><td>FaSearch</td><td>PiMagnifyingGlass</td></tr><tr><td><code>trash</code></td><td>FaTrash</td><td>PiTrash</td></tr><tr><td><code>save</code></td><td>FaSave</td><td>PiFloppyDisk</td></tr><tr><td><code>upload</code></td><td>FaUpload</td><td>PiUploadSimple</td></tr><tr><td><code>chat</code></td><td>FaComments</td><td>PiChatsCircle</td></tr><tr><td><code>cog</code></td><td>FaCog</td><td>PiGear</td></tr><tr><td><code>user</code></td><td>FaUser</td><td>PiUser</td></tr><tr><td><code>edit</code></td><td>FaEdit</td><td>PiPencilSimple</td></tr><tr><td><code>bell</code></td><td>FaBell</td><td>PiBell</td></tr><tr><td><code>heart</code></td><td>FaHeart</td><td>PiHeart</td></tr><tr><td><code>lock / unlock</code></td><td>FaLock, FaUnlock</td><td>PiLock, PiLockOpen</td></tr><tr><td><code>download</code></td><td>FaDownload</td><td>PiDownloadSimple</td></tr><tr><td><code>tag</code></td><td>FaTag</td><td>PiTag</td></tr><tr><td><code>linkedin</code></td><td>FaLinkedin</td><td>PiLinkedinLogo</td></tr><tr><td><code>google</code></td><td>FcGoogle</td><td>PiGoogleLogo (A) · FcGoogle (B)</td></tr><tr><td><code>camera, image, trash (profil)</code></td><td>lucide Camera, Image, Trash2</td><td>PiCamera, PiImage, PiTrash</td></tr><tr><td><code>laptop, mobile (sessions)</code></td><td>lucide Laptop, Smartphone</td><td>PiLaptop, PiDeviceMobile</td></tr><tr><td><code>github, linkedin, instagram (pied de page)</code></td><td>fa6 FaGithub, FaLinkedin, FaInstagram</td><td>PiGithubLogo, PiLinkedinLogo, PiInstagramLogo</td></tr><tr><td><code>bookmark-filled</code></td><td>PiBookmarkSimpleFill (clé à part)</td><td><code>&lt;Icon icon="bookmark" filled /&gt;</code></td></tr></tbody></table><!-- design-ok: icon component names, not copy -->
+      </section>
+
+      <div class="pistes">
+        
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : <span data-lang="fr">tout en trait</span><span data-lang="en">outline everywhere</span></h2>
+            <dl>
+              <div><dt>Intention</dt><dd><span data-lang="fr">Un seul dessin dans toute l’app : Phosphor regular partout, y compris les statuts et les logos de marque.</span><span data-lang="en">One drawing across the app: Phosphor regular everywhere, statuses and brand logos included.</span></dd></div>
+              <div><dt><span data-lang="fr">Idée forte</span><span data-lang="en">Key idea</span></dt><dd><span data-lang="fr">Le plein ne veut dire qu’une chose, la page où l’on est ; même le G de Google passe en monochrome, comme la pomme à côté.</span><span data-lang="en">Filled means one thing only, the page you are on; even the Google G turns monochrome, like the apple beside it.</span></dd></div>
+              <div><dt><span data-lang="fr">Références</span><span data-lang="en">References</span></dt><dd><ul><li><span data-lang="fr"><a href="https://linear.app">Linear</a> : icônes en trait partout, le plein réservé à la sélection ; on reprend la règle.</span><span data-lang="en"><a href="https://linear.app">Linear</a>: outline icons everywhere, fill kept for selection; we take the rule.</span></li><li><span data-lang="fr"><a href="https://phosphoricons.com">Phosphor</a> : une graisse par interface, recommandation de la bibliothèque elle-même.</span><span data-lang="en"><a href="https://phosphoricons.com">Phosphor</a>: one weight per interface, the library’s own advice.</span></li></ul></dd></div>
+              <div><dt><span data-lang="fr">Lois UX</span><span data-lang="en">UX laws</span></dt><dd><span data-lang="fr">Similarité (Gestalt) : même trait, même famille ; le statut se lit par la pastille de couleur et le mot, pas par la masse de l’icône.</span><span data-lang="en">Similarity (Gestalt): same stroke, same family; a status reads from its colour dot and word, not from the icon’s weight.</span></dd></div>
+              <div><dt><span data-lang="fr">États et mesures</span><span data-lang="en">States and measures</span></dt><dd><ul><li><span data-lang="fr">En-têtes de colonne : 15 px, text-weak sur surface-raised, 9,74:1 clair, 8,71:1 sombre.</span><span data-lang="en">Column headers: 15 px, text-weak on surface-raised, 9.74:1 light, 8.71:1 dark.</span></li><li><span data-lang="fr">Méta des cartes : 14 px, text-weakest sur background, 5,28:1 clair, 6,84:1 sombre.</span><span data-lang="en">Card meta: 14 px, text-weakest on background, 5.28:1 light, 6.84:1 dark.</span></li><li><span data-lang="fr">G monochrome : text-idle, 7,09:1 clair, 8,09:1 sombre ; logos du pied de page : icon, 6,19:1 / 8,09:1, cibles 44 px inchangées.</span><span data-lang="en">Monochrome G: text-idle, 7.09:1 light, 8.09:1 dark; footer logos: icon, 6.19:1 / 8.09:1, 44 px targets unchanged.</span></li></ul></dd></div>
+              <div><dt><span data-lang="fr">Compromis</span><span data-lang="en">Trade-off</span></dt><dd><span data-lang="fr">Le G sans couleur se reconnaît moins vite, et les règles de marque Google pour un bouton de connexion demandent le G en couleur.</span><span data-lang="en">A colourless G is recognised less quickly, and Google’s branding rules for a sign-in button ask for the colour G.</span></dd></div>
+              <div><dt><span data-lang="fr">Écarts Figma ↔ code</span><span data-lang="en">Figma ↔ code gaps</span></dt><dd><span data-lang="fr">Aucun item du backlog ; applique la règle « icônes en trait, plein = sélection » de talkup-identity §3.</span><span data-lang="en">No backlog item; applies the “outline icons, fill = selection” rule of talkup-identity §3.</span></dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            
+<div class="mk">
+  <h3 class="mk-h"><span data-lang="fr">Candidatures › Colonnes</span><span data-lang="en">Applications › Board</span></h3>
+  
+<div class="mk-board" role="img" aria-label="Tableau des candidatures, icônes en trait">
+  <div class="mk-search"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search an application</span></div>
+  <div class="mk-cols">
+  <div class="mk-col">
+      <div class="mk-colhead"><span class="mk-dot" style="background:var(--color-status-sent)"></span><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"></path></svg><span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span><span class="mk-count">1</span></div>
+      <div class="mk-card"><div class="mk-cardtitle"><span class="mk-av">A</span><span><strong>Alan</strong><br><span lang="fr" class="mk-job">Product designer alternance</span></span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"></path></svg><span data-lang="fr">Envoyée il y a 4 jours</span><span data-lang="en">Sent 4 days ago</span></div></div>
+    </div><div class="mk-col">
+      <div class="mk-colhead"><span class="mk-dot" style="background:var(--color-warning)"></span><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg><span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="mk-count">1</span></div>
+      <div class="mk-card"><div class="mk-cardtitle"><span class="mk-av">D</span><span><strong>Doctolib</strong><br><span lang="fr" class="mk-job">Stagiaire data analyst</span></span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"></path></svg><span data-lang="fr">Envoyée il y a 7 jours</span><span data-lang="en">Sent 7 days ago</span></div></div>
+    </div><div class="mk-col">
+      <div class="mk-colhead"><span class="mk-dot" style="background:var(--color-success)"></span><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path></svg><span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></span><span class="mk-count">1</span></div>
+      <div class="mk-card"><div class="mk-cardtitle"><span class="mk-av">Q</span><span><strong>Qonto</strong><br><span lang="fr" class="mk-job">Développeuse front-end junior</span></span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"></path></svg><span data-lang="fr">Envoyée il y a 12 jours</span><span data-lang="en">Sent 12 days ago</span></div></div>
+    </div><div class="mk-col">
+      <div class="mk-colhead"><span class="mk-dot" style="background:var(--color-error)"></span><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg><span><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span><span class="mk-count">1</span></div>
+      <p class="mk-hint"><span data-lang="fr">1 masquée : les refus restent à l’écart.</span><span data-lang="en">1 hidden: rejections stay out of the way.</span></p>
+    </div>
+  </div>
+</div>
+  <div class="mk-row">
+    <div><h3 class="mk-h"><span data-lang="fr">Agenda › Connexions</span><span data-lang="en">Agenda › Connections</span></h3>
+<div class="mk-panel mk-conn">
+  <p class="mk-over"><span data-lang="fr">Connexions</span><span data-lang="en">Connections</span></p>
+  <div class="mk-connbtn"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M224,128a96,96,0,1,1-21.95-61.09,8,8,0,1,1-12.33,10.18A80,80,0,1,0,207.6,136H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128Z"></path></svg><span data-lang="fr">Connecter Google</span><span data-lang="en">Connect Google</span></div>
+  <div class="mk-connbtn"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M128.23,30A40,40,0,0,1,167,0h1a8,8,0,0,1,0,16h-1a24,24,0,0,0-23.24,18,8,8,0,1,1-15.5-4ZM223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.23,72.23,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127,127,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59Z"></path></svg><span data-lang="fr">Connecter Apple</span><span data-lang="en">Connect Apple</span></div>
+</div></div>
+    <div><h3 class="mk-h"><span data-lang="fr">Réglages › Intégrations</span><span data-lang="en">Settings › Integrations</span></h3>
+<div class="mk-panel mk-integ">
+  <span class="mk-tile"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M216,24H40A16,16,0,0,0,24,40V216a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V40A16,16,0,0,0,216,24Zm0,192H40V40H216V216ZM96,112v64a8,8,0,0,1-16,0V112a8,8,0,0,1,16,0Zm88,28v36a8,8,0,0,1-16,0V140a20,20,0,0,0-40,0v36a8,8,0,0,1-16,0V112a8,8,0,0,1,15.79-1.78A36,36,0,0,1,184,140ZM100,84A12,12,0,1,1,88,72,12,12,0,0,1,100,84Z"></path></svg></span>
+  <span class="mk-integtext"><strong>LinkedIn</strong><br><span data-lang="fr">Importez votre profil pour préremplir votre CV.</span><span data-lang="en">Import your profile to prefill your CV.</span></span>
+  <span class="mk-badge"><span data-lang="fr">Bientôt disponible</span><span data-lang="en">Coming soon</span></span>
+</div><h3 class="mk-h"><span data-lang="fr">Accueil › Pied de page</span><span data-lang="en">Landing › Footer</span></h3>
+<div class="mk-panel mk-footer">
+  <ul aria-label="Réseaux">
+    <li title="Github"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"></path></svg></li><li title="Linkedin"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M216,24H40A16,16,0,0,0,24,40V216a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V40A16,16,0,0,0,216,24Zm0,192H40V40H216V216ZM96,112v64a8,8,0,0,1-16,0V112a8,8,0,0,1,16,0Zm88,28v36a8,8,0,0,1-16,0V140a20,20,0,0,0-40,0v36a8,8,0,0,1-16,0V112a8,8,0,0,1,15.79-1.78A36,36,0,0,1,184,140ZM100,84A12,12,0,1,1,88,72,12,12,0,0,1,100,84Z"></path></svg></li><li title="Instagram"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160ZM176,24H80A56.06,56.06,0,0,0,24,80v96a56.06,56.06,0,0,0,56,56h96a56.06,56.06,0,0,0,56-56V80A56.06,56.06,0,0,0,176,24Zm40,152a40,40,0,0,1-40,40H80a40,40,0,0,1-40-40V80A40,40,0,0,1,80,40h96a40,40,0,0,1,40,40ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"></path></svg></li>
+  </ul>
+  <span class="mk-cap"><span data-lang="fr">Pied de page de l’accueil, 20 px dans une cible de 44 px</span><span data-lang="en">Landing footer, 20 px in a 44 px target</span></span>
+</div></div>
+  </div>
+  <h3 class="mk-h"><span data-lang="fr">Menus</span><span data-lang="en">Menus</span></h3>
+  
+<div class="mk-menus">
+  <div class="mk-panel mk-menu">
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"></path></svg><span data-lang="fr">Profil</span><span data-lang="en">Profile</span></div>
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"></path></svg>Documentation</div>
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M232.07,186.76a80,80,0,0,0-62.5-114.17A80,80,0,1,0,23.93,138.76l-7.27,24.71a16,16,0,0,0,19.87,19.87l24.71-7.27a80.39,80.39,0,0,0,25.18,7.35,80,80,0,0,0,108.34,40.65l24.71,7.27a16,16,0,0,0,19.87-19.86ZM62,159.5a8.28,8.28,0,0,0-2.26.32L32,168l8.17-27.76a8,8,0,0,0-.63-6,64,64,0,1,1,26.26,26.26A8,8,0,0,0,62,159.5Zm153.79,28.73L224,216l-27.76-8.17a8,8,0,0,0-6,.63,64.05,64.05,0,0,1-85.87-24.88A79.93,79.93,0,0,0,174.7,89.71a64,64,0,0,1,41.75,92.48A8,8,0,0,0,215.82,188.23Z"></path></svg><span data-lang="fr">Centre d’aide</span><span data-lang="en">Help Center</span></div>
+  </div>
+  <div class="mk-panel mk-menu">
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"></path></svg><span data-lang="fr">Choisir une photo</span><span data-lang="en">Choose photo</span></div>
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"></path></svg><span data-lang="fr">Prendre une photo</span><span data-lang="en">Take photo</span></div>
+    <div class="mk-danger"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path></svg><span data-lang="fr">Supprimer</span><span data-lang="en">Remove</span></div>
+  </div>
+  <div class="mk-panel mk-menu">
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M232,168h-8V72a24,24,0,0,0-24-24H56A24,24,0,0,0,32,72v96H24a8,8,0,0,0-8,8v16a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V176A8,8,0,0,0,232,168ZM48,72a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8v96H48ZM224,192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8v-8H224ZM152,88a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,88Z"></path></svg><span data-lang="fr">Chrome sur Windows</span><span data-lang="en">Chrome on Windows</span></div>
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z"></path></svg><span data-lang="fr">Safari sur iPhone</span><span data-lang="en">Safari on iPhone</span></div>
+  </div>
+</div>
+<p class="mk-cap"><span data-lang="fr">Menu du compte, menu de la photo de profil (Lucide aujourd’hui) et sessions de Réglages › Sécurité (masquées tant que l’API manque) : identiques dans les deux pistes.</span><span data-lang="en">Account menu, profile photo menu (Lucide today) and Settings › Security sessions (hidden until the API exists): the same in both pistes.</span></p>
+</div>
+          </div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : <span data-lang="fr">trait, avec exceptions</span><span data-lang="en">outline, with exceptions</span></h2>
+            <dl>
+              <div><dt>Intention</dt><dd><span data-lang="fr">Phosphor regular par défaut, mais trois cas gardent une masse : les statuts de candidature, les logos de marque et le G de Google en couleur.</span><span data-lang="en">Phosphor regular by default, but three cases keep some weight: application statuses, brand logos, and the colour Google G.</span></dd></div>
+              <div><dt><span data-lang="fr">Idée forte</span><span data-lang="en">Key idea</span></dt><dd><span data-lang="fr">Les quatre statuts passent en Fill, comme des pastilles : un en-tête de colonne se repère avant d’être lu.</span><span data-lang="en">The four statuses turn Fill, like badges: a column header is spotted before it is read.</span></dd></div>
+              <div><dt><span data-lang="fr">Références</span><span data-lang="en">References</span></dt><dd><ul><li><span data-lang="fr"><a href="https://www.notion.so">Notion</a> : logos d’intégration en couleur dans des listes monochromes ; on reprend le G couleur.</span><span data-lang="en"><a href="https://www.notion.so">Notion</a>: colour integration logos in monochrome lists; we take the colour G.</span></li><li><span data-lang="fr"><a href="https://developers.google.com/identity/branding-guidelines">Règles de marque Google</a> : le G standard en couleur sur les boutons de connexion.</span><span data-lang="en"><a href="https://developers.google.com/identity/branding-guidelines">Google branding guidelines</a>: the standard colour G on sign-in buttons.</span></li></ul></dd></div>
+              <div><dt><span data-lang="fr">Lois UX</span><span data-lang="en">UX laws</span></dt><dd><span data-lang="fr">Von Restorff : les statuts pleins ressortent dans le tableau ; mais le plein perd son sens « tu es ici » posé par G1.</span><span data-lang="en">Von Restorff: filled statuses stand out on the board; but fill loses the “you are here” meaning set by G1.</span></dd></div>
+              <div><dt><span data-lang="fr">États et mesures</span><span data-lang="en">States and measures</span></dt><dd><ul><li><span data-lang="fr">En-têtes : mêmes contrastes que A (9,74:1 / 8,71:1), surface encrée environ deux fois plus grande à 15 px.</span><span data-lang="en">Headers: same contrast as A (9.74:1 / 8.71:1), about twice the inked area at 15 px.</span></li><li><span data-lang="fr">G couleur : le jaune fait 1,63:1 sur blanc, le bleu 3,32:1 sur le fond sombre ; les logos sont exemptés (WCAG 1.4.11), et le libellé porte le sens.</span><span data-lang="en">Colour G: yellow is 1.63:1 on white, blue 3.32:1 on the dark background; logos are exempt (WCAG 1.4.11), and the label carries the meaning.</span></li><li><span data-lang="fr">Le G couleur reste servi par <code>react-icons/fc</code> (même paquet, aucun changement de dépendance), seule exception écrite dans DESIGN.md.</span><span data-lang="en">The colour G stays served by <code>react-icons/fc</code> (same package, no dependency change), the one exception written in DESIGN.md.</span></li></ul></dd></div>
+              <div><dt><span data-lang="fr">Compromis</span><span data-lang="en">Trade-off</span></dt><dd><span data-lang="fr">Deux sens pour le plein (sélection et statut) et une icône hors Phosphor à maintenir.</span><span data-lang="en">Two meanings for fill (selection and status) and one non-Phosphor icon to keep.</span></dd></div>
+              <div><dt><span data-lang="fr">Écarts Figma ↔ code</span><span data-lang="en">Figma ↔ code gaps</span></dt><dd><span data-lang="fr">Aucun item du backlog ; s’écarte de « icônes en trait » (talkup-identity §3) pour les statuts : il faut l’accord de la designer.</span><span data-lang="en">No backlog item; departs from “outline icons” (talkup-identity §3) for statuses: needs the designer’s OK.</span></dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            
+<div class="mk">
+  <h3 class="mk-h"><span data-lang="fr">Candidatures › Colonnes</span><span data-lang="en">Applications › Board</span></h3>
+  
+<div class="mk-board" role="img" aria-label="Tableau des candidatures, statuts pleins">
+  <div class="mk-search"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg><span data-lang="fr">Rechercher une candidature</span><span data-lang="en">Search an application</span></div>
+  <div class="mk-cols">
+  <div class="mk-col">
+      <div class="mk-colhead"><span class="mk-dot" style="background:var(--color-status-sent)"></span><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M231.4,44.34s0,.1,0,.15l-58.2,191.94a15.88,15.88,0,0,1-14,11.51q-.69.06-1.38.06a15.86,15.86,0,0,1-14.42-9.15L107,164.15a4,4,0,0,1,.77-4.58l57.92-57.92a8,8,0,0,0-11.31-11.31L96.43,148.26a4,4,0,0,1-4.58.77L17.08,112.64a16,16,0,0,1,2.49-29.8l191.94-58.2.15,0A16,16,0,0,1,231.4,44.34Z"></path></svg><span><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span><span class="mk-count">1</span></div>
+      <div class="mk-card"><div class="mk-cardtitle"><span class="mk-av">A</span><span><strong>Alan</strong><br><span lang="fr" class="mk-job">Product designer alternance</span></span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"></path></svg><span data-lang="fr">Envoyée il y a 4 jours</span><span data-lang="en">Sent 4 days ago</span></div></div>
+    </div><div class="mk-col">
+      <div class="mk-colhead"><span class="mk-dot" style="background:var(--color-warning)"></span><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,48H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z"></path></svg><span><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="mk-count">1</span></div>
+      <div class="mk-card"><div class="mk-cardtitle"><span class="mk-av">D</span><span><strong>Doctolib</strong><br><span lang="fr" class="mk-job">Stagiaire data analyst</span></span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"></path></svg><span data-lang="fr">Envoyée il y a 7 jours</span><span data-lang="en">Sent 7 days ago</span></div></div>
+    </div><div class="mk-col">
+      <div class="mk-colhead"><span class="mk-dot" style="background:var(--color-success)"></span><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg><span><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></span><span class="mk-count">1</span></div>
+      <div class="mk-card"><div class="mk-cardtitle"><span class="mk-av">Q</span><span><strong>Qonto</strong><br><span lang="fr" class="mk-job">Développeuse front-end junior</span></span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg><span data-lang="fr">Aucun entretien prévu</span><span data-lang="en">No interview scheduled</span></div>
+        <div class="mk-meta"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z"></path></svg><span data-lang="fr">Envoyée il y a 12 jours</span><span data-lang="en">Sent 12 days ago</span></div></div>
+    </div><div class="mk-col">
+      <div class="mk-colhead"><span class="mk-dot" style="background:var(--color-error)"></span><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm37.66,130.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg><span><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span><span class="mk-count">1</span></div>
+      <p class="mk-hint"><span data-lang="fr">1 masquée : les refus restent à l’écart.</span><span data-lang="en">1 hidden: rejections stay out of the way.</span></p>
+    </div>
+  </div>
+</div>
+  <div class="mk-row">
+    <div><h3 class="mk-h"><span data-lang="fr">Agenda › Connexions</span><span data-lang="en">Agenda › Connections</span></h3>
+<div class="mk-panel mk-conn">
+  <p class="mk-over"><span data-lang="fr">Connexions</span><span data-lang="en">Connections</span></p>
+  <div class="mk-connbtn"><img src="google-g.svg" width="20" height="20" alt=""><span data-lang="fr">Connecter Google</span><span data-lang="en">Connect Google</span></div>
+  <div class="mk-connbtn"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M128.23,30A40,40,0,0,1,167,0h1a8,8,0,0,1,0,16h-1a24,24,0,0,0-23.24,18,8,8,0,1,1-15.5-4ZM223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.23,72.23,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127,127,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59Z"></path></svg><span data-lang="fr">Connecter Apple</span><span data-lang="en">Connect Apple</span></div>
+</div></div>
+    <div><h3 class="mk-h"><span data-lang="fr">Réglages › Intégrations</span><span data-lang="en">Settings › Integrations</span></h3>
+<div class="mk-panel mk-integ">
+  <span class="mk-tile"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M216,24H40A16,16,0,0,0,24,40V216a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V40A16,16,0,0,0,216,24ZM96,176a8,8,0,0,1-16,0V112a8,8,0,0,1,16,0ZM88,96a12,12,0,1,1,12-12A12,12,0,0,1,88,96Zm96,80a8,8,0,0,1-16,0V140a20,20,0,0,0-40,0v36a8,8,0,0,1-16,0V112a8,8,0,0,1,15.79-1.78A36,36,0,0,1,184,140Z"></path></svg></span>
+  <span class="mk-integtext"><strong>LinkedIn</strong><br><span data-lang="fr">Importez votre profil pour préremplir votre CV.</span><span data-lang="en">Import your profile to prefill your CV.</span></span>
+  <span class="mk-badge"><span data-lang="fr">Bientôt disponible</span><span data-lang="en">Coming soon</span></span>
+</div><h3 class="mk-h"><span data-lang="fr">Accueil › Pied de page</span><span data-lang="en">Landing › Footer</span></h3>
+<div class="mk-panel mk-footer">
+  <ul aria-label="Réseaux">
+    <li title="Github"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M216,104v8a56.06,56.06,0,0,1-48.44,55.47A39.8,39.8,0,0,1,176,192v40a8,8,0,0,1-8,8H104a8,8,0,0,1-8-8V216H72a40,40,0,0,1-40-40A24,24,0,0,0,8,152a8,8,0,0,1,0-16,40,40,0,0,1,40,40,24,24,0,0,0,24,24H96v-8a39.8,39.8,0,0,1,8.44-24.53A56.06,56.06,0,0,1,56,112v-8a58.14,58.14,0,0,1,7.69-28.32A59.78,59.78,0,0,1,69.07,28,8,8,0,0,1,76,24a59.75,59.75,0,0,1,48,24h24a59.75,59.75,0,0,1,48-24,8,8,0,0,1,6.93,4,59.74,59.74,0,0,1,5.37,47.68A58,58,0,0,1,216,104Z"></path></svg></li><li title="Linkedin"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M216,24H40A16,16,0,0,0,24,40V216a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V40A16,16,0,0,0,216,24ZM96,176a8,8,0,0,1-16,0V112a8,8,0,0,1,16,0ZM88,96a12,12,0,1,1,12-12A12,12,0,0,1,88,96Zm96,80a8,8,0,0,1-16,0V140a20,20,0,0,0-40,0v36a8,8,0,0,1-16,0V112a8,8,0,0,1,15.79-1.78A36,36,0,0,1,184,140Z"></path></svg></li><li title="Instagram"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M176,24H80A56.06,56.06,0,0,0,24,80v96a56.06,56.06,0,0,0,56,56h96a56.06,56.06,0,0,0,56-56V80A56.06,56.06,0,0,0,176,24ZM128,176a48,48,0,1,1,48-48A48.05,48.05,0,0,1,128,176Zm60-96a12,12,0,1,1,12-12A12,12,0,0,1,188,80Zm-28,48a32,32,0,1,1-32-32A32,32,0,0,1,160,128Z"></path></svg></li>
+  </ul>
+  <span class="mk-cap"><span data-lang="fr">Pied de page de l’accueil, 20 px dans une cible de 44 px</span><span data-lang="en">Landing footer, 20 px in a 44 px target</span></span>
+</div></div>
+  </div>
+  <h3 class="mk-h"><span data-lang="fr">Menus</span><span data-lang="en">Menus</span></h3>
+  
+<div class="mk-menus">
+  <div class="mk-panel mk-menu">
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"></path></svg><span data-lang="fr">Profil</span><span data-lang="en">Profile</span></div>
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"></path></svg>Documentation</div>
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M232.07,186.76a80,80,0,0,0-62.5-114.17A80,80,0,1,0,23.93,138.76l-7.27,24.71a16,16,0,0,0,19.87,19.87l24.71-7.27a80.39,80.39,0,0,0,25.18,7.35,80,80,0,0,0,108.34,40.65l24.71,7.27a16,16,0,0,0,19.87-19.86ZM62,159.5a8.28,8.28,0,0,0-2.26.32L32,168l8.17-27.76a8,8,0,0,0-.63-6,64,64,0,1,1,26.26,26.26A8,8,0,0,0,62,159.5Zm153.79,28.73L224,216l-27.76-8.17a8,8,0,0,0-6,.63,64.05,64.05,0,0,1-85.87-24.88A79.93,79.93,0,0,0,174.7,89.71a64,64,0,0,1,41.75,92.48A8,8,0,0,0,215.82,188.23Z"></path></svg><span data-lang="fr">Centre d’aide</span><span data-lang="en">Help Center</span></div>
+  </div>
+  <div class="mk-panel mk-menu">
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"></path></svg><span data-lang="fr">Choisir une photo</span><span data-lang="en">Choose photo</span></div>
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"></path></svg><span data-lang="fr">Prendre une photo</span><span data-lang="en">Take photo</span></div>
+    <div class="mk-danger"><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path></svg><span data-lang="fr">Supprimer</span><span data-lang="en">Remove</span></div>
+  </div>
+  <div class="mk-panel mk-menu">
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M232,168h-8V72a24,24,0,0,0-24-24H56A24,24,0,0,0,32,72v96H24a8,8,0,0,0-8,8v16a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V176A8,8,0,0,0,232,168ZM48,72a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8v96H48ZM224,192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8v-8H224ZM152,88a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,88Z"></path></svg><span data-lang="fr">Chrome sur Windows</span><span data-lang="en">Chrome on Windows</span></div>
+    <div><svg  stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z"></path></svg><span data-lang="fr">Safari sur iPhone</span><span data-lang="en">Safari on iPhone</span></div>
+  </div>
+</div>
+<p class="mk-cap"><span data-lang="fr">Menu du compte, menu de la photo de profil (Lucide aujourd’hui) et sessions de Réglages › Sécurité (masquées tant que l’API manque) : identiques dans les deux pistes.</span><span data-lang="en">Account menu, profile photo menu (Lucide today) and Settings › Security sessions (hidden until the API exists): the same in both pistes.</span></p>
+</div>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3><span data-lang="fr">Recommandation</span><span data-lang="en">Recommendation</span></h3>
+        <p><span data-lang="fr">A pour les statuts et les logos du pied de page : le plein garde un seul sens, et la pastille de couleur porte déjà le statut. Pour le G de Google, je recommande l’exception de B (G en couleur) : la connexion Google Agenda est un écran OAuth Google, dont les règles de marque demandent le G standard. Les deux décisions sont indépendantes : on peut panacher.</span><span data-lang="en">A for statuses and footer logos: fill keeps one meaning, and the colour dot already carries the status. For the Google G, I recommend B’s exception (colour G): connecting Google Calendar is a Google OAuth screen, whose branding rules ask for the standard G. The two decisions are independent: they can be mixed.</span></p>
+        <h3><span data-lang="fr">Questions bloquantes</span><span data-lang="en">Blocking questions</span></h3>
+        <ul>
+          <li><span data-lang="fr">Statuts du tableau : en trait (A) ou pleins (B) ?</span><span data-lang="en">Board statuses: outline (A) or filled (B)?</span></li>
+          <li><span data-lang="fr">G de Google sur l’Agenda : monochrome (A) ou en couleur, seule icône hors Phosphor (B) ?</span><span data-lang="en">Google G on the Agenda: monochrome (A) or colour, the one non-Phosphor icon (B)?</span></li>
+          <li><span data-lang="fr">Retirer <code>lucide-react</code> de <code>web/package.json</code> change <code>package-lock.json</code> ; AGENTS.md réserve le lockfile aux PR de dépendances : on le retire ici, ou dans une PR de mise à jour à part (le code ne l’importera plus dans tous les cas) ?</span><span data-lang="en">Removing <code>lucide-react</code> from <code>web/package.json</code> changes <code>package-lock.json</code>; AGENTS.md keeps the lockfile for dependency PRs: remove it here, or in a separate bump PR (the code stops importing it either way)?</span></li>
+        </ul>
+        <h3><span data-lang="fr">Choix de l’équipe</span><span data-lang="en">Team’s choice</span></h3>
+        <p><span data-lang="fr">Le mélange recommandé, choisi par Bhuvan le 2026-12-20 : statuts et logos du pied de page en trait (A), G de Google en couleur (B), seule icône hors Phosphor. <code>lucide-react</code> est retiré dans la même PR.</span><span data-lang="en">The recommended mix, chosen by Bhuvan on 2026-12-20: statuses and footer logos in outline (A), colour Google G (B), the one non-Phosphor icon. <code>lucide-react</code> is removed in the same PR.</span></p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>
