@@ -146,7 +146,7 @@ export function Notes() {
   };
 
   return (
-    <div className="grid grid-rows-[auto_1fr] px-4 sm:px-8 md:px-16 pt-11 gap-6 h-screen w-full min-w-0">
+    <div className="grid grid-rows-[auto_1fr] px-4 sm:px-8 md:px-16 pt-11 gap-6 min-h-full md:h-full w-full min-w-0">
       <div className="w-full min-w-0 flex flex-col justify-center gap-4">
         <div className="flex justify-between items-center w-full min-w-0 flex-wrap gap-4">
           <div className="flex items-center gap-4">
@@ -216,7 +216,7 @@ export function Notes() {
           })}
         </div>
       </div>
-      <div className="w-full min-w-0 h-full overflow-auto">
+      <div className="w-full min-w-0 md:h-full md:overflow-auto">
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <p className="text-text-weaker">{t('notes.loading')}</p>
