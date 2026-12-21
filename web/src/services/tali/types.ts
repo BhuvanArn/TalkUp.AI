@@ -37,7 +37,12 @@ export type TaliErrorCode =
   | 'tali.conversation_deleted'
   | 'tali.shutdown'
   | 'tali.truncated'
-  | 'tali.attachment_not_found';
+  | 'tali.attachment_not_found'
+  | 'tali.action_not_found'
+  | 'tali.action_conflict'
+  | 'tali.action_stale'
+  | 'tali.action_expired'
+  | 'tali.has_actions';
 
 /** How the server read a file (lot 5). */
 export type TaliAttachmentReadBy = 'text' | 'ocr' | 'vision';
@@ -74,6 +79,58 @@ export interface TaliAttachmentUploadItem {
   attachment?: TaliAttachment;
 }
 
+/** A change Tali makes or proposes with a write tool (§10, lot 7). */
+export type TaliActionType =
+  | 'application.rename'
+  | 'application.set_status'
+  | 'application.set_interview_day'
+  | 'note.create'
+  | 'note.append'
+  | 'agenda.create_event'
+  | 'agenda.move_event';
+
+export type TaliActionStatus =
+  | 'pending'
+  | 'done'
+  | 'cancelled'
+  | 'expired'
+  | 'failed'
+  | 'undone';
+
+/** The object an action changed; null for a creation not made yet. */
+export interface TaliActionTarget {
+  kind: 'application' | 'note' | 'agenda_event';
+  id: string;
+}
+
+/**
+ * An action's receipt, as the server sends it (the `action` event, `actions`
+ * of an answer, Confirm, Cancel and Undo). `labelParams` come from the
+ * database, never from the model.
+ */
+export interface TaliAction {
+  actionId: string;
+  messageId: string;
+  type: TaliActionType;
+  status: TaliActionStatus;
+  target: TaliActionTarget | null;
+  labelParams: Record<string, string | number | boolean>;
+  createdAt: string;
+  /** Pending: end of the 24 h to confirm. Done: end of the 24 h to undo. */
+  expiresAt: string | null;
+  /**
+   * Web only: Undo was refused because the object changed since (409
+   * `tali.action_stale`); the action stays done. Not stored: once the
+   * conversation is read again, Undo shows again and answers the same 409.
+   */
+  stale?: boolean;
+  /**
+   * Web only: the user saved the event through the agenda's form instead of
+   * confirming, which cancelled the action. A reload shows it cancelled.
+   */
+  editedByUser?: boolean;
+}
+
 export interface TaliMessage {
   messageId: string;
   role: TaliMessageRole;
@@ -91,6 +148,8 @@ export interface TaliMessage {
   ok?: boolean;
   /** A tool's read: the element it read, when it succeeded. */
   target?: TaliContextItem;
+  /** An answer's changes, oldest first (lot 7) */
+  actions?: TaliAction[];
   /**
    * Web only: the read Tali is doing for an answer that streams, from
    * `tool.start`. It stays until the text that follows it arrives.
@@ -189,6 +248,7 @@ export type TaliStreamEvent =
       };
     }
   | { type: 'tool.end'; data: { callId: string; ok: boolean } }
+  | { type: 'action'; data: { callId: string; action: TaliAction } }
   | { type: 'text.delta'; data: { text: string } }
   | {
       type: 'message.end';

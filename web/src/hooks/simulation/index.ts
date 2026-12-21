@@ -39,6 +39,9 @@ export type { MicState } from './useDeviceCheck';
 
 export { useTimeLeft } from './useTimeLeft';
 
+export { useTurnResume } from './useTurnResume';
+export type { UseTurnResumeProps, UseTurnResumeReturn } from './useTurnResume';
+
 export { useVerbalAnalysis } from './useVerbalAnalysis';
 export type {
   SessionAggregate,

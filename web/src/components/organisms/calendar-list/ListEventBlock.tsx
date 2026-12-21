@@ -1,3 +1,7 @@
+import {
+  TaliChangedTag,
+  useTaliChangedMark,
+} from '@/components/molecules/tali-changed-tag';
 import { getEventColorData } from '@/utils/eventColors';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +16,7 @@ import { ListEventBlockProps } from './types';
  * @returns {JSX.Element} The rendered event block for the list view.
  */
 const ListEventBlock = ({
+  id,
   title,
   subtitle,
   color,
@@ -20,9 +25,12 @@ const ListEventBlock = ({
 }: ListEventBlockProps) => {
   const { t } = useTranslation('app');
   const colors = getEventColorData(color);
+  const tali = useTaliChangedMark('agenda_event', id, 'inset');
 
   return (
-    <div className="relative -full overflow-hidden rounded-[5px] hover:bg-surface">
+    <div
+      className={`relative -full overflow-hidden rounded-[5px] hover:bg-surface ${tali.className}`}
+    >
       <span
         className="absolute left-0 top-3 bottom-3 w-[3px]"
         style={{ backgroundColor: colors.border }}
@@ -33,6 +41,13 @@ const ListEventBlock = ({
           {t('agenda.timeRange', { start: startTime, end: endTime })}
         </p>
         <h4 className="text-body-s-strong text-idle">{title}</h4>
+        {tali.change && (
+          <TaliChangedTag
+            kind="agenda_event"
+            change={tali.change}
+            className="mt-1"
+          />
+        )}
         {subtitle && (
           <p className="text-body-s text-idle/50 leading-snug line-clamp-2">
             {subtitle}

@@ -110,12 +110,14 @@ export function useDeviceCheck() {
       setMicState(status.state === 'denied' ? 'denied' : 'prompt');
     };
 
-    void queryMicPermission().then((result) => {
+    const watchPermission = async () => {
+      const result = await queryMicPermission();
       if (!result || !mountedRef.current) return;
       status = result;
       status.onchange = apply;
       if (status.state !== 'prompt') apply();
-    });
+    };
+    void watchPermission();
 
     return () => {
       mountedRef.current = false;

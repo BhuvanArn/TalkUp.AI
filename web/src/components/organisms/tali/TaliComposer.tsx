@@ -147,8 +147,9 @@ export const TaliComposer = ({
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the card only forwards a pointer click to its field, which keyboard users reach directly.
     <div
       onClick={(e) => {
-        if (!(e.target as Element).closest('button, textarea'))
+        if (!(e.target as Element).closest('button, textarea')) {
           fieldRef.current?.focus();
+        }
       }}
       className="flex cursor-text flex-col gap-2 rounded-card border border-border-input bg-background p-3 has-[textarea:focus]:border-accent has-[textarea:focus]:ring-1 has-[textarea:focus]:ring-accent"
     >

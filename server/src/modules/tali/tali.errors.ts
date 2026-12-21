@@ -29,6 +29,17 @@ export const TALI_ERROR = {
   // else's or already sent; not `tali.not_found`, which says the
   // conversation is gone (lot 5).
   ATTACHMENT_NOT_FOUND: "tali.attachment_not_found",
+  // Actions (#237, slice 4): an action missing or someone else's.
+  ACTION_NOT_FOUND: "tali.action_not_found",
+  // The action is no longer in the state the request needs (already
+  // confirmed, cancelled or undone): a second click, another tab.
+  ACTION_CONFLICT: "tali.action_conflict",
+  // A pending action past its 24 h, or a done one past its undo window.
+  ACTION_EXPIRED: "tali.action_expired",
+  // Undo refused: the object changed (or went) since Tali changed it.
+  ACTION_STALE: "tali.action_stale",
+  // Retry refused: the reply made a change that is still in effect.
+  HAS_ACTIONS: "tali.has_actions",
 } as const;
 
 export type TaliErrorCode = (typeof TALI_ERROR)[keyof typeof TALI_ERROR];

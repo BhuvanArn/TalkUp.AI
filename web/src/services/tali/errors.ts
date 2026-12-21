@@ -17,7 +17,23 @@ const ERROR_KEYS: Partial<Record<TaliErrorCode, ParseKeys<'app'>>> = {
   'tali.not_found': 'chat.errors.notFound',
   'tali.nothing_to_regenerate': 'chat.errors.nothingToRegenerate',
   'tali.attachment_not_found': 'chat.errors.attachmentGone',
+  'tali.has_actions': 'chat.errors.hasActions',
 };
+
+/** Why a Confirm, Cancel or Undo failed, for its receipt to say. */
+export type TaliActionError = TaliErrorCode | 'generic' | 'edit' | 'editCancel';
+
+/** The text of each receipt error; generic for any other code. */
+const ACTION_ERROR_KEYS: Partial<Record<TaliActionError, ParseKeys<'app'>>> = {
+  'tali.action_not_found': 'chat.actions.errors.notFound',
+  'tali.action_conflict': 'chat.actions.errors.conflict',
+  'tali.unavailable': 'chat.actions.errors.unavailable',
+  edit: 'chat.actions.errors.edit',
+  editCancel: 'chat.actions.errors.editCancel',
+};
+
+export const taliActionErrorKey = (error: TaliActionError): ParseKeys<'app'> =>
+  ACTION_ERROR_KEYS[error] ?? 'chat.actions.errors.generic';
 
 /**
  * The i18n key of an error, generic when the code is unknown or absent.

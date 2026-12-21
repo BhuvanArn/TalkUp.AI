@@ -203,6 +203,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Selected nav item: the icon switches to its filled variant in `accent` (`Icon filled`, `filledIconMap`); the label keeps `text-active`. Only the page you are on is filled: inside an application, its sub-page (Roadmap, Simulations…) is filled and Applications keeps only its pill (`fillActiveIcon`). 3.89:1 light, 6.03:1 dark on the active pill (≥ 3:1 for an icon). Nav icons are Phosphor, outline when idle.
 - Integrations live in the profile settings (`/profile`, Integrations tab), never in the nav. A service that is not wired yet shows a neutral "Coming soon" badge, not a button that does nothing.
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
+- Page scroll: every `<main>` of the shell takes `usePageScroll`. A new page opens at the top, Back returns to where the page was, a filter does not move it.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
 - From 768 to 1023 px the sidebar starts as its rail and folds again when the window narrows into that range; the user can unfold it. Widening past 1024 px gives back the state it had before, unless the user changed it.
 - No "New application" entry in the nav: the page's "Add a job offer" button leads there, and Applications stays lit on that page (`NavItem.activeAlsoOn`, `isNavItemCurrent`).
@@ -270,6 +271,15 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Below an ended answer: Copy and Try again (28 px `text` icon buttons, Try again on the last answer only), then the time. "Answer stopped." in `text-weaker` after Stop; an error in `text-error`.
 - The conversation stays pinned to its bottom while it was there, as an answer streams and as the field grows; scrolled up, it stays put.
 
+### Tali's receipts (`organisms/tali/TaliActionReceipts`, lot 7)
+
+- What an answer changed (`docs/design/pistes/tali-recus/`, piste A with one card per object from C): under the answer's text, one card per object (`rounded-card`, `border-border`, 12 / 16 px padding, 8 px between cards, `background` while something is left to do, transparent once settled), one row per change, each with its own buttons. Two changes to one application (name and interview date) share its card.
+- A row: a 16 px state icon and a 14 px semibold title, then the detail in 14 px `text-weak` and a 12 px `text-weaker` line. Done: check and title in `success` ("Application renamed"), Undo for 24 h. Pending: `accent` arrow, a question ("Rename the application?", "Add to your agenda?"), "Pending until tomorrow 2:32 PM." (today, tomorrow or a date, in the user's language), Confirm (`accent`) and Cancel (`outlined neutral`), plus Edit on an event. Cancelled, expired, failed and undone: `text-weak` title with its icon (times, clock, warning in `error`, undo) and one line saying what happened; no buttons, no retry. Past its 24 h, a done change says so instead of Undo; an Undo refused because the user changed the object since keeps the change and says why, in `warning`.
+- In French, Cancel and Undo both read « Annuler »; their accessible names differ (« Refuser … », « Annuler … »), as do Confirm's, from the action ("Confirm adding to your agenda").
+- "View" (link style, 13–14 px semibold `text-link`) opens the object: the application's roadmap, the note, the agenda on the event's week. Beside Tali from `lg`; below, it closes Tali and the object keeps its border on that page. Buttons are 32 px, 40 px on a phone. After a decision, focus goes to the row's title.
+- Edit on a proposed event opens the agenda's own form (`event-modal`, rendered into `body` from Tali's panel), filled with Tali's proposal, without Delete. Saved, the event goes through the agenda and Tali's proposal is cancelled ("Saved with your changes"); closed, nothing changes. The form has no "all day": an all-day proposal opens at 9:00–10:00.
+- In the page, an object Tali changed (application card, table row and title, note card and page, agenda event) gets an accent border while Tali is open on that conversation: `tali-changed` (its 1 px border turned `accent` and a 1 px ring), `tali-changed-ring` (2 px ring, no border) or `tali-changed-inset` (rows, clipped boxes), with « Modifiée par Tali » / "Changed by Tali" ("Created by", "Added by") in 12 px semibold `text-link` with a pencil, so colour is not the only cue. A ring widens and fades once in 600 ms when it appears, not under reduced motion. Not on a pending change; gone on Undo, a new conversation or closing Tali.
+
 ### Tali's conversations (`organisms/tali/TaliResume`, `TaliConversationList`)
 
 - The welcome offers « Reprendre une conversation » / "Continue a conversation": the three most recent, as rows (not buttons like the suggestions), and "All history". No section without a conversation.
@@ -322,6 +332,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 ### Don't
 
 - Don't hardcode hex where a token exists, or use the raw Tailwind palette (`gray-400`, …).
+- Don't reach for `dark:` first: semantic tokens already flip. Use it only when no single token gives the wanted result in both themes (a stroke width, an opacity, a different token per theme). It follows the app's `.dark` class, never the computer's setting (`@custom-variant dark` in `tailwind.css`); don't write `@media (prefers-color-scheme)`.
 - Don't use `text-white` as "white on a fill" (it flips in dark).
 - Don't fade disabled controls with `opacity-50`: use the disabled tokens.
 - Don't use green for anything but success, or accent for non-interactive labels.

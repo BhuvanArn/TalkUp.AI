@@ -28,6 +28,7 @@ describe("TaliRetentionCron", () => {
   let conversationRepo: { find: jest.Mock; delete: jest.Mock };
   let messageRepo: { update: jest.Mock };
   let attachments: { purgeUnsent: jest.Mock };
+  let actions: { expirePending: jest.Mock };
 
   beforeEach(() => {
     process.env.TALI_CRON_ENABLED = "true";
@@ -37,10 +38,12 @@ describe("TaliRetentionCron", () => {
     };
     messageRepo = { update: jest.fn().mockResolvedValue({ affected: 0 }) };
     attachments = { purgeUnsent: jest.fn().mockResolvedValue(0) };
+    actions = { expirePending: jest.fn().mockResolvedValue(0) };
     cron = new TaliRetentionCron(
       conversationRepo as any,
       messageRepo as any,
       attachments as any,
+      actions as any,
     );
     jest.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
@@ -134,7 +137,18 @@ describe("TaliRetentionCron", () => {
       expectOlderThanTtl(where.created_at);
       expect(where.conversation_id.getSql?.("")).toBe(NO_MESSAGE);
       expect(Logger.prototype.log).toHaveBeenCalledWith(
-        "Tali retention completed: deleted 0 conversations, deleted 2 empty conversations, failed 0 orphaned replies, deleted 0 unsent files",
+        "Tali retention completed: deleted 0 conversations, deleted 2 empty conversations, failed 0 orphaned replies, deleted 0 unsent files, expired 0 pending actions",
+      );
+    });
+
+    it("expires the pending actions past their 24 hours", async () => {
+      actions.expirePending.mockResolvedValue(4);
+
+      await cron.purge();
+
+      expect(actions.expirePending).toHaveBeenCalledTimes(1);
+      expect(Logger.prototype.log).toHaveBeenCalledWith(
+        expect.stringContaining("expired 4 pending actions"),
       );
     });
 
@@ -237,6 +251,7 @@ describe("TaliRetentionCron", () => {
         dataSource.getRepository(tali_conversation),
         dataSource.getRepository(tali_message),
         attachments as any,
+        actions as any,
       );
 
       await expect(realCron.failOrphanedStreams()).resolves.toBe(3);
@@ -272,6 +287,7 @@ describe("TaliRetentionCron", () => {
         dataSource.getRepository(tali_conversation),
         dataSource.getRepository(tali_message),
         attachments as any,
+        actions as any,
       );
 
       await expect(realCron.purgeEmptyConversations()).resolves.toBe(1);

@@ -111,9 +111,7 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsLoading(true);
       context
         .fetchDynamicItems()
-        .then((items) => {
-          setDynamicItems(items);
-        })
+        .then((items) => setDynamicItems(items))
         .catch((error) => {
           console.error('Failed to fetch dynamic navigation items:', error);
           setDynamicItems([]);

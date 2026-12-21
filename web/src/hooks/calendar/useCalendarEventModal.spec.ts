@@ -89,4 +89,55 @@ describe('useCalendarEventModal', () => {
     act(() => result.current.clearError());
     expect(result.current.errorMessage).toBeNull();
   });
+
+  describe('opened by Tali (« Modifier »)', () => {
+    it('fills the title Tali proposes, and says once the event is saved', async () => {
+      const onSaved = vi.fn();
+      mockAddEvent.mockResolvedValueOnce(true);
+      (useCalendarStore as any).mockReturnValue({
+        isModalOpen: true,
+        modalInitialDate: new Date('2027-01-12T14:00:00'),
+        modalInitialEndDate: new Date('2027-01-12T15:00:00'),
+        modalEventToEdit: null,
+        modalTali: { title: 'Qonto interview', onSaved },
+        addEvent: mockAddEvent,
+        updateEvent: mockUpdateEvent,
+        deleteEvent: mockDeleteEvent,
+        closeModal: mockCloseModal,
+      });
+      const { result } = renderHook(() => useCalendarEventModal());
+      expect(result.current.fromTali).toBe(true);
+      expect(result.current.formData.title).toBe('Qonto interview');
+      expect(result.current.formData.startTime).toBe('14:00');
+
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+      expect(mockAddEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Qonto interview' }),
+      );
+      expect(onSaved).toHaveBeenCalledWith(true);
+    });
+
+    it('says when the event could not be saved', async () => {
+      const onSaved = vi.fn();
+      mockAddEvent.mockResolvedValueOnce(false);
+      (useCalendarStore as any).mockReturnValue({
+        isModalOpen: true,
+        modalInitialDate: new Date('2027-01-12T14:00:00'),
+        modalInitialEndDate: new Date('2027-01-12T15:00:00'),
+        modalEventToEdit: null,
+        modalTali: { title: 'Qonto interview', onSaved },
+        addEvent: mockAddEvent,
+        updateEvent: mockUpdateEvent,
+        deleteEvent: mockDeleteEvent,
+        closeModal: mockCloseModal,
+      });
+      const { result } = renderHook(() => useCalendarEventModal());
+      await act(async () => {
+        await result.current.handleSubmit();
+      });
+      expect(onSaved).toHaveBeenCalledWith(false);
+    });
+  });
 });

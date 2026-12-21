@@ -12,32 +12,17 @@ services:
       - default
       - talkup-ai
     depends_on:
-      behavior_analyzer:
-        condition: service_started
-      emotional_analyzer:
-        condition: service_started
       verbal_analyzer:
         condition: service_started
       sts-service:
         condition: service_healthy
 
-  behavior_analyzer:
-    build:
-      context: ./microservices/behavior-analyzer
-    container_name: behavior_analyzer_services
-    environment:
-      - PYTHONUNBUFFERED=1
-    ports:
-      - "5051:5000"
-
-  emotional_analyzer:
-    build:
-      context: ./microservices/emotional-analyzer
-    container_name: emotional_analyzer_services
-    environment:
-      - PYTHONUNBUFFERED=1
-    ports:
-      - "5052:5000"
+  # Not implemented yet: behavior-analyzer and emotional-analyzer
+  # (ai/microservices/) are stubs that print a line and exit. Once one serves
+  # its WebSocket (/ws/ba, /ws/ea), add it back here, to server_cpp's
+  # depends_on and to core/server/services.json (the core connects to every
+  # service listed there at start-up), and give it a network alias matching
+  # its services.json "Ip", as verbal_analysis has in docker-compose.prod.yml.
 
   sts-service:
     build: ./microservices/speech-to-speech

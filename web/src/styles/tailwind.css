@@ -3,6 +3,12 @@
    Inter to weight 400 only. */
 @import 'tailwindcss';
 
+/* `dark:` follows the app's theme switch (the `.dark` class ThemeContext puts
+   on <html>), on that element and everything inside it. Without this line
+   Tailwind falls back to `prefers-color-scheme`, the computer's setting.
+   Guarded by dark-variant.spec.ts. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source inline('{text,fill}-{primary,accent}');
 @source inline('{,hover:,active:}{bg,border,text}-{primary,accent,black,white,error,danger,warning,success,neutral,note-card}{,-hover,-active,-weak,-weaker}');
 @source inline('bg-status-sent');
@@ -607,6 +613,49 @@
     opacity: 0;
     translate: -50% 0;
     scale: 0.9;
+  }
+}
+
+/* An object Tali changed (G2), while its conversation is open in Tali: an
+   accent border, 2 px in all (the element's 1 px border turned accent and a
+   1 px ring, or a 2 px ring for one with no border), without moving anything.
+   A ring widens and fades once, 600 ms, when the border appears. The words
+   « Modifiée par Tali » go with it (`TaliChangedTag`): colour is not alone. */
+.tali-changed {
+  --tali-ring: 0 0 0 1px var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: var(--tali-ring);
+}
+
+.tali-changed-ring {
+  --tali-ring: 0 0 0 2px var(--color-accent);
+  box-shadow: var(--tali-ring);
+}
+
+/* A table row: inside its edges, where a row can draw. */
+.tali-changed-inset {
+  --tali-ring: inset 0 0 0 2px var(--color-accent);
+  box-shadow: var(--tali-ring);
+}
+
+@keyframes tali-changed-pulse {
+  from {
+    box-shadow:
+      var(--tali-ring),
+      0 0 0 0 var(--color-accent);
+  }
+  to {
+    box-shadow:
+      var(--tali-ring),
+      0 0 0 6px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tali-changed,
+  .tali-changed-ring,
+  .tali-changed-inset {
+    animation: tali-changed-pulse 600ms ease-out;
   }
 }
 

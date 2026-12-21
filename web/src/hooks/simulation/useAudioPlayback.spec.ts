@@ -241,6 +241,27 @@ describe('useAudioPlayback', () => {
       expect(result.current.transcript).toBeNull();
     });
 
+    it('says when the text completes a previous answer (#321)', () => {
+      const { result, rerender } = renderPlayback();
+
+      rerender({
+        message: {
+          ...early('hi there'),
+          data: JSON.stringify({
+            type: 'transcription',
+            text: 'hi there',
+            merged: true,
+          }),
+        },
+      });
+
+      expect(result.current.candidateTurn).toEqual({
+        id: 1,
+        text: 'hi there',
+        merged: true,
+      });
+    });
+
     it('marks the reply transcription as already shown', () => {
       const { result, rerender } = renderPlayback();
 

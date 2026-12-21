@@ -27,6 +27,7 @@ const EVENT_TYPES = new Set<TaliStreamEvent['type']>([
   'context.skipped',
   'tool.start',
   'tool.end',
+  'action',
   'text.delta',
   'message.end',
   'error',
@@ -49,8 +50,9 @@ export const parseSseBlock = (block: string): TaliStreamEvent | null => {
     if (field === 'event') type = value;
     else if (field === 'data') data.push(value);
   }
-  if (!EVENT_TYPES.has(type as TaliStreamEvent['type']) || !data.length)
+  if (!EVENT_TYPES.has(type as TaliStreamEvent['type']) || !data.length) {
     return null;
+  }
   try {
     return {
       type,
@@ -156,8 +158,9 @@ export async function* streamTali({
     try {
       return await request();
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError')
+      if (error instanceof DOMException && error.name === 'AbortError') {
         throw error;
+      }
       throw new TaliHttpError(0);
     }
   };
