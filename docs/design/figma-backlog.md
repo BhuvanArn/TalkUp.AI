@@ -33,8 +33,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | Summary | Figma node |
 |---|---|---|
-| L1 Illustrated landing | Soft blue halo (layer blur) instead of the 18 px offset shadow on the hero mockup; Tali speech card under the mockup; v3 illustrations replace the 1-4 numerals (`atoms/illustration`, with its `path` rather than the kit's hill and flag; the chart is still to export from the kit, 166:6). | 170:16, after 170:575 |
-| L2 Dark landing | Tight text glow on large headings (not on buttons); light glow under the microphone illustration; sections alternate `#111c31` / band `#0c1526` (no token yet). | 170:1211, after 170:1770 |
 
 ## Foundation debt left from the Audit page (7:235)
 

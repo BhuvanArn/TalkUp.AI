@@ -585,7 +585,7 @@ export function SimulationWorkspace({
   return (
     <div
       className={cn(
-        'bg-stage text-on-media relative grid h-full min-h-[32rem] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] text-left',
+        'bg-night text-on-media relative grid h-full min-h-[32rem] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] text-left',
         openTab && 'lg:grid-cols-[minmax(0,1fr)_22.5rem]',
       )}
     >

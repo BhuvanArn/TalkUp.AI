@@ -44,10 +44,10 @@ function Control({ icon, label, onClick, off, open, controls }: ControlProps) {
       aria-controls={controls}
       onClick={onClick}
       className={cn(
-        'focus-ring-stage border-2',
+        'focus-ring-night border-2',
         off
-          ? 'bg-stage-danger text-stage-on-danger hover:bg-stage-danger hover:text-stage-on-danger active:bg-stage-danger active:text-stage-on-danger hover:border-on-media'
-          : 'bg-stage-raised text-on-media hover:bg-stage-line hover:text-on-media active:bg-stage-line active:text-on-media',
+          ? 'bg-night-danger text-night-on-danger hover:bg-night-danger hover:text-night-on-danger active:bg-night-danger active:text-night-on-danger hover:border-on-media'
+          : 'bg-night-raised text-on-media hover:bg-night-line hover:text-on-media active:bg-night-line active:text-on-media',
         open && 'border-on-media',
       )}
     >
@@ -111,7 +111,7 @@ function VideoAreaControlsBar({
           )}
           onClick={toggleSpeaker}
         />
-        <span aria-hidden="true" className="bg-stage-line mx-2 h-8 w-px" />
+        <span aria-hidden="true" className="bg-night-line mx-2 h-8 w-px" />
         <Control
           icon="conversation"
           label={t('simulations.room.tabs.transcript')}
@@ -132,7 +132,7 @@ function VideoAreaControlsBar({
         size="lg"
         color="error"
         onClick={onLeave}
-        className="focus-ring-stage bg-stage-danger text-stage-on-danger hover:bg-stage-danger hover:text-stage-on-danger active:bg-stage-danger border-on-media/0 hover:border-on-media border-2 sm:justify-self-end"
+        className="focus-ring-night bg-night-danger text-night-on-danger hover:bg-night-danger hover:text-night-on-danger active:bg-night-danger border-on-media/0 hover:border-on-media border-2 sm:justify-self-end"
       >
         <Icon icon="hang-up" size="md" aria-hidden="true" />
         {t('simulations.room.leave')}

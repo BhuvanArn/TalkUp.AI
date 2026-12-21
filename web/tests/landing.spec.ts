@@ -19,6 +19,20 @@ test.describe('Landing page', () => {
     await page.goto('/');
     await expect(page.locator('aside')).toHaveCount(0);
   });
+
+  // Tailwind drops a class whose token does not exist, without an error: only
+  // the computed style shows that the band is there.
+  test('gives the dark theme one strong band', async ({ page }) => {
+    await page.goto('/');
+    const statement = page.getByText(/a strong profile can still lose/i);
+    await expect(statement).toHaveCSS('text-shadow', 'none');
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await expect(statement).not.toHaveCSS('text-shadow', 'none');
+    await expect(page.locator('section').filter({ has: statement })).toHaveCSS(
+      'background-color',
+      'rgb(12, 21, 38)',
+    );
+  });
 });
 
 test.describe('Auth pages shell', () => {

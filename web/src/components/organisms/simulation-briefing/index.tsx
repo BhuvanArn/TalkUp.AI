@@ -59,7 +59,7 @@ function CameraPreview({ stream }: { stream: MediaStream | null }) {
   }, [stream]);
 
   return (
-    <div className="bg-stage rounded-button relative hidden aspect-video w-40 shrink-0 items-center justify-center overflow-hidden sm:flex">
+    <div className="bg-night rounded-button relative hidden aspect-video w-40 shrink-0 items-center justify-center overflow-hidden sm:flex">
       {stream ? (
         <video
           ref={videoRef}
@@ -72,7 +72,7 @@ function CameraPreview({ stream }: { stream: MediaStream | null }) {
         <Icon
           icon="video-off"
           size="lg"
-          className="text-stage-text-weak"
+          className="text-night-text-weak"
           aria-hidden="true"
         />
       )}

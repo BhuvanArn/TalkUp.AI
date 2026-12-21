@@ -66,7 +66,7 @@ export const RULES = [
     id: "gradient-bg",
     re: /\bbg-(?:gradient-to|linear-to|radial|conic)-|\bbg-brand-gradient\b|linear-gradient\(/,
     instead:
-      "Flat surfaces (DESIGN.md). The seminar removed the chatbot gradient. If depth is needed, use surface steps or the dark-mode glow token.",
+      "Flat surfaces (DESIGN.md). The seminar removed the chatbot gradient. If depth is needed, use surface steps.",
   },
   {
     id: "pill-button",
@@ -91,7 +91,7 @@ export const RULES = [
     id: "glow-shadow",
     re: /\bshadow-(?:purple|indigo|violet|blue|fuchsia|pink|sky|cyan)-\d{2,3}/,
     instead:
-      "Coloured glows are an AI tell. Elevation is borders and surface steps; dark-mode glow only through the token, on large titles or illustrations.",
+      "Coloured glows are an AI tell. Elevation is borders and surface steps; the few glows allowed are listed in web/DESIGN.md, section 6.",
   },
   {
     id: "transition-all",
