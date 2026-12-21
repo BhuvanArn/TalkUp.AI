@@ -41,8 +41,8 @@ describe('AuthPageShell', () => {
     expect(logo).toHaveAttribute('href', '/');
   });
 
-  it('says what TalkUp does next to the form', () => {
-    render(
+  it('says what TalkUp does next to the form, under the drawing', () => {
+    const { container } = render(
       <AuthPageShell>
         <span />
       </AuthPageShell>,
@@ -57,5 +57,7 @@ describe('AuthPageShell', () => {
       'A path ranked by priorityThe topics to work on before the interview date.',
       'An interview out loudSophie, the AI recruiter, asks questions and follows up on your answers.',
     ]);
+    const drawings = container.querySelectorAll('img[alt=""][width="160"]');
+    expect(drawings).toHaveLength(1);
   });
 });
