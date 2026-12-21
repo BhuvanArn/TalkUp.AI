@@ -31,9 +31,9 @@ const CV_EDGE =
  * Illustration
  *
  * A drawing of the illustration kit (Figma, "Kit d'illustrations"), for the
- * moments that matter: an empty screen, a blocker, a success. Buttons and
- * other controls keep an `Icon`. Decorative: the title next to it carries the
- * meaning, so it has no accessible name.
+ * moments that matter: an empty screen, a blocker, a success, the side panel
+ * of the auth pages. Buttons and other controls keep an `Icon`. Decorative:
+ * the title next to it carries the meaning, so it has no accessible name.
  *
  * One drawing serves both themes, unless it has a `dark` variant (the
  * microphone glows on dark surfaces). The switch uses `[.dark_&]:`, not

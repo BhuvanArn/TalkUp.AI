@@ -20,10 +20,9 @@ const BENEFITS: { titleKey: ParseKeys<'auth'>; bodyKey: ParseKeys<'auth'> }[] =
 
 /**
  * Side panel of the auth pages (Figma A1/A2): the chat-bubbles drawing above
- * what TalkUp does. Facts only: the invented reviews it used to show are gone
- * (issue #188), so a quote comes back only if it is real and consented. Text
- * uses `on-accent`, so the panel reads in both themes (white on blue, navy on
- * pastel blue).
+ * what TalkUp does. Facts only: show a quote here only if it is real and its
+ * author agreed (issue #188). Text uses `on-accent`, so the panel reads in both
+ * themes (white on blue, navy on pastel blue).
  */
 const AuthBenefitsPanel = () => {
   const { t } = useTranslation('auth');

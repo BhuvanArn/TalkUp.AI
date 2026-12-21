@@ -288,13 +288,13 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 ### Illustrations (`atoms/illustration`, `molecules/empty-state`)
 
-- For emotional moments: an empty screen, a blocker, a success. Controls (upload, delete, filter) keep an `Icon`.
+- For emotional moments: an empty screen, a blocker, a success, the side panel of the auth pages. Controls (upload, delete, filter) keep an `Icon`.
 - Drawings of the Figma kit in `web/src/assets/illustrations/`, 120 px on a page, 96 px in a card, 160 px on the side panel of the auth pages (`bubbles`). They keep their own colours (they are pictures, not UI), and are decorative (`alt=""`): the title next to them carries the meaning.
 - One drawing serves both themes. Two exceptions: `micro` has a dark version with a glow, and `cv` gets a thin edge in light, where its white sheet is lost on white.
 - "Nothing yet" and "nothing matches" take different drawings (`note`, `note-search`) in the same layout, so nothing moves when a filter changes. The button follows: contained accent to create, outlined neutral to go back to the full list (`actionCreates={false}`).
 - Two states stay without a drawing on purpose: the applications search or filter with no match (it lists what each filter costs, over a board or a table), and a roadmap whose generation failed (a retry, not a beginning).
 - `note-search` and `path` are not in the Figma file: they were drawn with the kit's shapes and colours. `path` replaces the kit's hill and flag, which read as a golf course.
-- Pistes and decision: `docs/design/pistes/kit-illustrations/`.
+- Pistes and decisions: `docs/design/pistes/kit-illustrations/`, `docs/design/pistes/connexion-illustration/` (auth pages).
 
 ### Atomic design
 
