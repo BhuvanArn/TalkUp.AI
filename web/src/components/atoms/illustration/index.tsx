@@ -65,6 +65,8 @@ export const Illustration = ({
           {...shared}
           alt=""
           src={source.dark}
+          // Not fetched while the light theme hides it.
+          loading="lazy"
           className={`hidden shrink-0 [.dark_&]:block ${className}`}
         />
       )}

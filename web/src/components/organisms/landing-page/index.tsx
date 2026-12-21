@@ -297,7 +297,8 @@ const HowItWorks = () => {
                 />
               )}
               {/* The drawings carry their own margin: the pull lines their ink
-                  up with the text. */}
+                  up with the left edge of the step. The square box keeps
+                  the four titles level, although the dark mic is taller. */}
               <Illustration
                 name={step.illustration}
                 size={96}

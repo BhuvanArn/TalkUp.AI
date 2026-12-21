@@ -48,7 +48,7 @@
     "final_other": "Rejoignez les <number>{{formatted}}</number> personnes qui se préparent déjà avec Talkup."
   },
   "roadmapMock": {
-    "label": "Exemple de feuille de route pour une alternance de développeur backend junior : score de compatibilité de 72, entretien le 23 octobre, trois sujets de préparation classés par priorité.",
+    "label": "Exemple de feuille de route pour une alternance de développeur backend junior : score de compatibilité de 72, entretien le 23 octobre, trois sujets de préparation classés par priorité, dont le premier est PostgreSQL, une lacune du CV.",
     "company": "Atelier Nord · Lyon · Alternance",
     "role": "Développeur backend junior",
     "interviewDate": "Entretien le 23 oct.",
