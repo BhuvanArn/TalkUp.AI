@@ -81,6 +81,10 @@
     "notes": "Mes notes",
     "sources": "Sources"
   },
+  "taliCard": {
+    "name": "Tali, votre coach IA",
+    "comment": "Votre CV ne mentionne que MongoDB. Préparons un exemple avec PostgreSQL."
+  },
   "problem": {
     "statement": "Un bon profil peut quand même perdre le poste sur un entretien raté.",
     "stress": {

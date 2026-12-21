@@ -178,6 +178,21 @@ describe('LandingPage', () => {
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent);
     expect(steps).toEqual(['Analyze', 'Prepare', 'Rehearse', 'Adjust']);
+    // One drawing per step, and a light and a dark one for the microphone.
+    const items = within(how).getAllByRole('listitem');
+    expect(
+      items.map((item) => item.querySelectorAll('img[alt=""]').length),
+    ).toEqual([1, 1, 2, 1]);
+    expect(within(how).queryByText('1')).not.toBeInTheDocument();
+  });
+
+  it('lets Tali comment on the roadmap mock, as text and not in the image', () => {
+    render(<LandingPage />);
+    const comment = screen.getByText(
+      'Your CV only mentions MongoDB. Let’s prepare a PostgreSQL example.',
+    );
+    expect(screen.getByText('Tali, your AI coach')).toBeInTheDocument();
+    expect(comment.closest('[role="img"]')).toBeNull();
   });
 
   it('renders the talking points list and audiences', () => {

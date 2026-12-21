@@ -81,6 +81,10 @@
     "notes": "My notes",
     "sources": "Sources"
   },
+  "taliCard": {
+    "name": "Tali, your AI coach",
+    "comment": "Your CV only mentions MongoDB. Let’s prepare a PostgreSQL example."
+  },
   "problem": {
     "statement": "A strong profile can still lose the job in a bad interview.",
     "stress": {

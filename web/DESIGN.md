@@ -291,6 +291,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - For emotional moments: an empty screen, a blocker, a success. Controls (upload, delete, filter) keep an `Icon`.
 - Drawings of the Figma kit in `web/src/assets/illustrations/`, 120 px on a page and 96 px in a card. They keep their own colours (they are pictures, not UI), and are decorative (`alt=""`): the title next to them carries the meaning.
 - One drawing serves both themes. Two exceptions: `micro` has a dark version with a glow, and `cv` gets a thin edge in light, where its white sheet is lost on white.
+- On the landing, the drawings replace the 1-4 numerals of the four steps. A line links them, because the order matters: down the page below `lg` (72 px drawings), across it above (96 px).
 - "Nothing yet" and "nothing matches" take different drawings (`note`, `note-search`) in the same layout, so nothing moves when a filter changes. The button follows: contained accent to create, outlined neutral to go back to the full list (`actionCreates={false}`).
 - Two states stay without a drawing on purpose: the applications search or filter with no match (it lists what each filter costs, over a board or a table), and a roadmap whose generation failed (a retry, not a beginning).
 - `note-search` and `path` are not in the Figma file: they were drawn with the kit's shapes and colours. `path` replaces the kit's hill and flag, which read as a golf course.
@@ -316,7 +317,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 
 - **Light**: flat surfaces with borders; a light shadow only on menus, modals and dropdowns.
 - **Dark**: elevation by lightness steps (section 1); shadows do not read on navy.
-- **No offset shadows.** The landing glow / halo treatment (Figma L1/L2) is a proposal, see the backlog.
+- **No offset shadows.** The hero mock of the landing sits on a soft `accent` halo with no offset (Figma L1). The dark landing glow (L2) is a proposal, see the backlog.
 
 ---
 
