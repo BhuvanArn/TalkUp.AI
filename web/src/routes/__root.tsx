@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { NavigationProvider } from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
 import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import { usePageScroll } from '@/hooks/ui/usePageScroll';
 import useTaliStore, { TALI_BESIDE_PAGE_QUERY } from '@/stores/useTaliStore';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import {
@@ -79,6 +80,7 @@ const AppShell = ({
   /** The page alone, full screen. The nav keeps its state for afterwards. */
   focus?: boolean;
 }) => {
+  const pageScroll = usePageScroll();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const taliOpen = useTaliStore((s) => s.isOpen);
   const pushes = useMediaQuery(TALI_BESIDE_PAGE_QUERY);
@@ -109,7 +111,10 @@ const AppShell = ({
   if (focus) {
     return (
       <div className="h-dvh w-full">
-        <main className="bg-surface h-full w-full overflow-auto">
+        <main
+          {...pageScroll}
+          className="bg-surface h-full w-full overflow-auto"
+        >
           {children}
         </main>
         <TanStackRouterDevtools position="bottom-left" />
@@ -132,6 +137,7 @@ const AppShell = ({
         inert={taliCovers}
       />
       <main
+        {...pageScroll}
         inert={taliCovers}
         className={`${MAIN_CLASS} ${
           taliPushes
