@@ -24,7 +24,7 @@
 ## Fixed by #210 (no longer pitfalls)
 
 - Sibling auth forms (`/forgot-password`, `/reset-password`, `/verify-email`, `/register-organization`): visible labels and the A1/A2 16 / 32 px rhythm.
-- The auth split layout lives in `AuthPageShell` (grid + testimonial panel, hidden below 768 px): routes render only their form.
+- The auth split layout lives in `AuthPageShell` (grid + benefits panel, hidden below 768 px): routes render only their form.
 
 ## Fixed by #208 (no longer pitfalls)
 

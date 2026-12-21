@@ -1,3 +1,4 @@
+import bubbles from '@/assets/illustrations/bubbles.svg';
 import chart from '@/assets/illustrations/chart.svg';
 import cv from '@/assets/illustrations/cv.svg';
 import microDark from '@/assets/illustrations/micro-dark.svg';
@@ -7,6 +8,7 @@ import note from '@/assets/illustrations/note.svg';
 import path from '@/assets/illustrations/path.svg';
 
 const SOURCES = {
+  bubbles: { light: bubbles },
   chart: { light: chart },
   cv: { light: cv },
   path: { light: path },
@@ -19,8 +21,8 @@ export type IllustrationName = keyof typeof SOURCES;
 
 interface IllustrationProps {
   name: IllustrationName;
-  /** Width in pixels: 120 on a page, 96 inside a card. */
-  size?: 96 | 120;
+  /** Width in pixels: 120 on a page, 96 inside a card, 160 on a full panel. */
+  size?: 96 | 120 | 160;
   /** Placement, or a smaller box on phones (`size-18 lg:size-24`). */
   className?: string;
 }
@@ -34,8 +36,9 @@ const CV_EDGE =
  *
  * A drawing of the illustration kit (Figma, "Kit d'illustrations"), for the
  * moments that matter: an empty screen, a blocker, a success, the steps of the
- * landing. Buttons and other controls keep an `Icon`. Decorative: the title
- * next to it carries the meaning, so it has no accessible name.
+ * landing, the side panel of the auth pages. Buttons and other controls keep an
+ * `Icon`. Decorative: the title next to it carries the meaning, so it has no
+ * accessible name.
  *
  * One drawing serves both themes, unless it has a `dark` variant (the
  * microphone glows on dark surfaces). The switch uses `[.dark_&]:`, not

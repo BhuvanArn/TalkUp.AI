@@ -47,7 +47,7 @@ The app is bilingual (i18next, issue #199): no visible string is hard-coded in a
 - Keys: nested camelCase, by role not by text: `applications.detail.backLink`, not `applications.allApplications`.
 - `useTranslation('<ns>')`, `t('key')`; plurals `_one` / `_other` only, pass `count`; inline markup with `<Trans components={{…}}>`, never a sentence split into several keys; user or URL values as component children, never in `values`.
 - Translate `aria-label`, `ariaLabel`, `alt`, `title`, `placeholder` and visible `label`s too. A redesign that adds a label, a placeholder or an accessible name adds a key in both languages.
-- Constants outside components (option lists, steps, testimonials) hold typed keys (`ParseKeys<'<ns>'>`), not text; `t()` runs at render. Never store translated text in state: store the key, translate when rendering, so a language switch updates it.
+- Constants outside components (option lists, steps, benefits) hold typed keys (`ParseKeys<'<ns>'>`), not text; `t()` runs at render. Never store translated text in state: store the key, translate when rendering, so a language switch updates it.
 - Dates and numbers: `useLocale()` / `getLocale()` for `date-fns` and `Intl` (percentages, ratings, counts), never a hard-coded `'fr-FR'` / `'en-US'`.
 - French spacing in `fr` locale files: follow the shipped files, which use the no-break space U+00A0 before `; : ! ?` and inside « » (`fr` specs match on it). `fr-typo.mjs` is for pistes; do not run it on locale files.
 - Restyling a translated file: change the classes and the structure, keep the `t()` calls. Never bring back an English literal from an older version of the file.

@@ -33,7 +33,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | Summary | Figma node |
 |---|---|---|
-| A1/A2 auth illustration | Chat-bubbles illustration (pale blue + peach bubbles) above "Our users love us" on the login and register side panel. The labels, 16/32 px rhythm and translucent testimonial card of A1/A2 are implemented (#210). | 204:199 (component `illu/bubbles` 166:41) |
 
 ## Foundation debt left from the Audit page (7:235)
 
@@ -63,4 +62,3 @@ someone picks them up.
   `text-accent-hover`. Prefer `text-accent-hover` for accent text on tints.
 - Raw Tailwind palette in organisms (websocket-debug-panel, verbal-analysis-panel,
   editor-toolbar, notes-editor, simulation-queue-banner, info-box, simulation-video-area `bg-gray-800/50`).
-- The spinning squares in `ConvincingBanner`.

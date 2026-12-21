@@ -41,14 +41,23 @@ describe('AuthPageShell', () => {
     expect(logo).toHaveAttribute('href', '/');
   });
 
-  it('renders the testimonial panel next to the form', () => {
-    render(
+  it('says what TalkUp does next to the form, under the drawing', () => {
+    const { container } = render(
       <AuthPageShell>
         <span />
       </AuthPageShell>,
     );
     expect(
-      screen.getByRole('heading', { name: /our users love us/i }),
+      screen.getByRole('heading', { name: 'Prepare your next interview' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual([
+      'Your CV compared with the offerA match score, explained, with your gaps flagged.',
+      'A path ranked by priorityThe topics to work on before the interview date.',
+      'An interview out loudSophie, the AI recruiter, asks questions and follows up on your answers.',
+    ]);
+    const drawings = container.querySelectorAll('img[alt=""][width="160"]');
+    expect(drawings).toHaveLength(1);
   });
 });
