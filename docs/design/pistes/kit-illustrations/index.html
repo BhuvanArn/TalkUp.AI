@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kit d’illustrations dans les états vides</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-21. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-stage: #111c31;
+  --color-stage-raised: #1f2e4d;
+  --color-stage-line: #2f3f63;
+  --color-stage-text-weak: #b4bdd0;
+  --color-stage-danger: #f4a093;
+  --color-stage-on-danger: #111c31;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-stage: #0c1526;
+  --color-stage-raised: #18253f;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups ---- */
+      .only-dark,html[data-theme="dark"] .only-light{display:none}html[data-theme="dark"] .only-dark{display:inline-block}
+      .kit{display:flex;flex-wrap:wrap;gap:24px;align-items:end;margin:0 0 32px;padding:24px;background:var(--color-white);border:1px solid var(--color-border);border-radius:12px}
+      .kit figure{margin:0;text-align:center;font-size:13px;color:var(--color-text-weak)}.kit img{display:block;margin:0 auto 8px}.kit .only-dark{display:none}html[data-theme="dark"] .kit .only-dark{display:block}html[data-theme="dark"] .kit .only-light{display:none}
+      .piste-canvas{background:var(--color-surface);padding:24px}
+      .scrs{display:flex;flex-wrap:wrap;gap:32px 24px;align-items:start}
+      .scr{margin:0;flex:1 1 480px;min-width:0;max-width:100%}.scr.wide{flex-basis:100%}.scr.ph{flex:0 0 390px}
+      .scr figcaption{margin-bottom:8px;font-size:13px;color:var(--color-text-weak)}
+      .scr-in{display:flex;flex-direction:column;min-height:520px;padding:32px;background:var(--color-white);border:1px solid var(--color-border);border-radius:12px}
+      .ph .scr-in{padding:24px 16px;min-height:680px}
+      .n-row{display:flex;justify-content:space-between;align-items:center;gap:16px}.n-h{margin:0;font:700 32px/1.2 var(--font-display);color:var(--color-text-idle)}
+      .n-add{display:inline-flex;align-items:center;gap:8px;font:500 14px/1 var(--font-display);color:var(--color-text)}.ph .n-add .lbl{display:none}
+      .n-sub{margin:12px 0 16px!important;text-align:left!important}
+      .chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:6px 16px;font-size:13px;color:var(--color-text-weak);border:1px solid var(--color-border);border-radius:999px}.chip.on{color:var(--color-on-accent);background:var(--color-accent);border-color:var(--color-accent)}
+      .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 0;text-align:center}
+      .e-title{margin:24px 0 8px;font:600 24px/1.3 var(--font-display);color:var(--color-text-idle)}
+      .e-body{margin:0;max-width:28rem;font-size:14px;line-height:1.5;color:var(--color-text-weaker);text-align:center}
+      .btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:24px;padding:0 16px;font:500 16px/1.2 var(--font-display);color:var(--color-on-accent);background:var(--color-accent);border-radius:var(--radius-button)}
+      .btn.out{color:var(--color-text);background:transparent;border:1px solid var(--color-border-input)}
+      .board{position:relative;flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:stretch}.col{padding:12px 4px;font-size:12px;text-align:center;color:var(--color-text-weaker);background:var(--color-surface-raised);border-radius:12px}
+      .a-card{position:absolute;top:50%;left:50%;width:min(400px,92%);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;padding:32px;background:var(--color-background);border:1px solid var(--color-border);border-radius:12px}
+      .a-title{margin:16px 0 8px;font-weight:600;color:var(--color-text)}.tile{display:grid;place-items:center;width:56px;height:56px;color:var(--color-accent);background:var(--color-surface-raised);border-radius:12px}
+      html:not([data-theme="dark"]) .cv-edge{filter:drop-shadow(0 0 1px var(--color-border-input))}
+      @media (max-width:720px){.scr,.scr.ph{flex:1 1 100%}.piste-canvas{padding:12px}.scr-in{padding:24px 16px}}
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Kit d’illustrations dans les états vides</h1>
+        <p class="meta">Pistes de design du 2026-12-21</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> Operate (écrans connectés).</p>
+        <p><strong>Utilisateur :</strong> un étudiant qui ouvre TalkUp pour la première fois, sans candidature ni note.</p>
+        <p><strong>Tâche principale :</strong> comprendre ce qui viendra ici, et faire la première action.</p>
+        <p><strong>Le concept, remis en question :</strong> une illustration aide quand l’écran est vide parce qu’on débute. Quand un filtre ne trouve rien, elle doit dire autre chose, et la sortie doit rester évidente.</p>
+        <p><strong>Registre Figma :</strong> « Illustration kit » et G5. Le kit servira ensuite à L1/L2 (landing), A1/A2 (connexion) et M2 (simulations sur téléphone), chacun dans sa propre PR.</p>
+      </section>
+      <section class="kit" aria-label="Kit exporté de Figma"><figure><img class="" src="kit/cv.svg" width="96" height="96" alt="">CV</figure><figure><img class="" src="kit/path.svg" width="96" height="96" alt="">Parcours</figure><figure><img class="only-light" src="kit/micro-light.svg" width="96" height="96" alt=""><img class="only-dark" src="kit/micro-dark.svg" width="96" height="100.80000000000001" alt="">Micro</figure><figure><img class="" src="kit/chart.svg" width="96" height="96" alt="">Progression</figure><figure><img class="" src="kit/note.svg" width="96" height="96" alt="">Note</figure><figure><img class="" src="kit/bubbles.svg" width="96" height="96" alt="">Bulles (A1/A2)</figure></section>
+
+      <section class="avant" aria-label="Avant"><figure><img src="avant-notes-vide-light-1440.png" alt="Notes vides, 1440 px" /><figcaption>Notes vides, 1440 px</figcaption></figure><figure><img src="avant-notes-filtre-dark-1440.png" alt="Filtre sans résultat, sombre" /><figcaption>Filtre sans résultat, sombre</figcaption></figure><figure><img src="avant-analyse-vide-light-1440.png" alt="Analyses vides, 1440 px" /><figcaption>Analyses vides, 1440 px</figcaption></figure><figure><img src="avant-candidatures-vide-light-1440.png" alt="Candidatures vides, 1440 px" /><figcaption>Candidatures vides, 1440 px</figcaption></figure><figure><img src="avant-notes-vide-light-390.png" alt="Notes vides, 390 px" /><figcaption>Notes vides, 390 px</figcaption></figure><figure><img src="avant-candidatures-vide-light-390.png" alt="Candidatures vides, 390 px" /><figcaption>Candidatures vides, 390 px</figcaption></figure></section>
+
+      <div class="pistes"><section class="piste" data-piste="A" aria-labelledby="piste-A-title"><div class="piste-meta"><h2 id="piste-A-title">Piste A : La décision Figma, telle quelle</h2><dl><div><dt>Intention</dt><dd>Remplacer le rond gris du composant <code>EmptyState</code> par une illustration, partout où ce composant sert.</dd></div><div><dt>Idée forte</dt><dd>Un bloc-notes de 120 px à la place de l’icône ; textes, boutons et mise en page ne bougent pas.</dd></div><div><dt>Références</dt><dd><ul><li>Figma G5 : bloc-notes de 120 px sur le filtre vide des notes.</li><li><a href="https://primer.style/product/components/blankslate/">GitHub Primer, Blankslate</a> : le visuel peut montrer l’élément à venir. On garde ce lien entre dessin et contenu.</li></ul></dd></div><div><dt>Lois UX</dt><dd>Cohérence : un seul gabarit pour tous les vides de ce composant.</dd></div><div><dt>États et mesures</dt><dd>3 emplacements (notes vides, filtre sans résultat, analyses vides) ; titre 7,1:1 en clair et 9,0:1 en sombre, texte 6,2:1 et 9,0:1, bouton 4,9:1 et 8,4:1 ; illustration 120 px, 24 px avant le titre.</dd></div><div><dt>Compromis</dt><dd>Un filtre sans résultat prend autant de place qu’une première visite, et le même dessin revient à chaque filtre vide.</dd></div><div><dt>Écarts Figma ↔ code</dt><dd>G5 appliqué sans changement. Le « + » du bouton « Afficher toutes les notes » de la maquette n’est pas repris : le code l’a déjà retiré, l’action ne crée rien.</dd></div></dl></div><div class="piste-canvas"><div class="scrs">
+<figure class="scr wide"><figcaption><span data-lang="fr">Notes, première visite</span><span data-lang="en">Notes, first visit</span></figcaption><div class="scr-in"><div class="n-head"><div class="n-row"><p class="n-h"><span data-lang="fr">Mes notes</span><span data-lang="en">My Notes</span></p><span class="n-add"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"><span data-lang="fr">Ajouter une note</span><span data-lang="en">Add new note</span></span></span></div>
+<p class="e-body n-sub"><span data-lang="fr">Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.</span><span data-lang="en">Add Notes, Share them and Access them during Practice !</span></p>
+<div class="chips"><span class="chip on"><span data-lang="fr">Toutes</span><span data-lang="en">All</span></span><span class="chip"><span data-lang="fr">Générales</span><span data-lang="en">General</span></span><span class="chip"><span data-lang="fr">Candidatures</span><span data-lang="en">Application</span></span><span class="chip"><span data-lang="fr">Simulations</span><span data-lang="en">Simulation</span></span></div></div><div class="empty"><img class="" src="kit/note.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Aucune note pour l’instant</span><span data-lang="en">No notes yet</span></p><p class="e-body"><span data-lang="fr">Créez votre première note pour commencer. Les notes vous aident à organiser vos idées et à préparer vos sessions d’entraînement.</span><span data-lang="en">Create your first note to get started. Notes help you organize your thoughts and prepare for practice sessions.</span></p><span class="btn"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-lang="fr">Créer votre première note</span><span data-lang="en">Create your first note</span></span></div></div></figure>
+<figure class="scr "><figcaption><span data-lang="fr">Notes, filtre sans résultat</span><span data-lang="en">Notes, filter with no match</span></figcaption><div class="scr-in"><div class="n-head"><div class="n-row"><p class="n-h"><span data-lang="fr">Mes notes</span><span data-lang="en">My Notes</span></p><span class="n-add"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"><span data-lang="fr">Ajouter une note</span><span data-lang="en">Add new note</span></span></span></div>
+<p class="e-body n-sub"><span data-lang="fr">Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.</span><span data-lang="en">Add Notes, Share them and Access them during Practice !</span></p>
+<div class="chips"><span class="chip"><span data-lang="fr">Toutes</span><span data-lang="en">All</span></span><span class="chip"><span data-lang="fr">Générales</span><span data-lang="en">General</span></span><span class="chip"><span data-lang="fr">Candidatures</span><span data-lang="en">Application</span></span><span class="chip on"><span data-lang="fr">Simulations</span><span data-lang="en">Simulation</span></span></div></div><div class="empty"><img class="" src="kit/note.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Aucune note de ce type</span><span data-lang="en">No notes of this kind</span></p><p class="e-body"><span data-lang="fr">Aucune note ne correspond à ce filtre. Choisissez un autre type ou créez une note.</span><span data-lang="en">Nothing matches this filter yet. Pick another kind or create a new note.</span></p><span class="btn"><span data-lang="fr">Afficher toutes les notes</span><span data-lang="en">Show all notes</span></span></div></div></figure>
+<figure class="scr "><figcaption><span data-lang="fr">Analyses, aucune simulation</span><span data-lang="en">Analyses, no simulation</span></figcaption><div class="scr-in"><div class="empty"><img class="only-light" src="kit/micro-light.svg" width="120" height="120" alt=""><img class="only-dark" src="kit/micro-dark.svg" width="120" height="126" alt=""><p class="e-title"><span data-lang="fr">Aucune simulation pour l’instant</span><span data-lang="en">No simulation yet</span></p><p class="e-body"><span data-lang="fr">Faites une première simulation pour cette candidature : vos réponses seront annotées ici.</span><span data-lang="en">Run a first simulation for this application and your answers will be annotated here.</span></p><span class="btn"><span data-lang="fr">Démarrer une simulation</span><span data-lang="en">Start a simulation</span></span></div></div></figure>
+<figure class="scr "><figcaption><span data-lang="fr">Candidatures : inchangé</span><span data-lang="en">Applications: unchanged</span></figcaption><div class="scr-in"><div class="board"><span class="col"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span><span class="col"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="col"><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></span><span class="col"><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span><div class="a-card"><span class="tile" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg></span><p class="a-title"><span data-lang="fr">Aucune candidature pour l’instant</span><span data-lang="en">No applications yet</span></p><p class="e-body"><span data-lang="fr">Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.</span><span data-lang="en">Import your CV and a job offer that interests you, and TalkUp creates your application with a tailored training path.</span></p><span class="btn"><span data-lang="fr">Créer ma première candidature</span><span data-lang="en">Create my first application</span></span></div></div></div></figure>
+<figure class="scr ph"><figcaption><span data-lang="fr">Téléphone, filtre sans résultat</span><span data-lang="en">Phone, filter with no match</span></figcaption><div class="scr-in"><div class="n-head"><div class="n-row"><p class="n-h"><span data-lang="fr">Mes notes</span><span data-lang="en">My Notes</span></p><span class="n-add"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"><span data-lang="fr">Ajouter une note</span><span data-lang="en">Add new note</span></span></span></div>
+<p class="e-body n-sub"><span data-lang="fr">Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.</span><span data-lang="en">Add Notes, Share them and Access them during Practice !</span></p>
+<div class="chips"><span class="chip"><span data-lang="fr">Toutes</span><span data-lang="en">All</span></span><span class="chip"><span data-lang="fr">Générales</span><span data-lang="en">General</span></span><span class="chip"><span data-lang="fr">Candidatures</span><span data-lang="en">Application</span></span><span class="chip on"><span data-lang="fr">Simulations</span><span data-lang="en">Simulation</span></span></div></div><div class="empty"><img class="" src="kit/note.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Aucune note de ce type</span><span data-lang="en">No notes of this kind</span></p><p class="e-body"><span data-lang="fr">Aucune note ne correspond à ce filtre. Choisissez un autre type ou créez une note.</span><span data-lang="en">Nothing matches this filter yet. Pick another kind or create a new note.</span></p><span class="btn"><span data-lang="fr">Afficher toutes les notes</span><span data-lang="en">Show all notes</span></span></div></div></figure></div></div></section><section class="piste" data-piste="B" aria-labelledby="piste-B-title"><div class="piste-meta"><h2 id="piste-B-title">Piste B : Une illustration partout, un bouton qui distingue les cas</h2><dl><div><dt>Intention</dt><dd>Illustrer tous les vides, et montrer par le dessin et le bouton si l’on débute ou si un filtre ne trouve rien.</dd></div><div><dt>Idée forte</dt><dd>Chaque écran a son dessin ; bouton plein pour créer, bouton à contour pour revenir en arrière.</dd></div><div><dt>Références</dt><dd><ul><li><a href="https://dribbble.com/search/no-results-empty-state">Dribbble, « no results empty state »</a> : bloc centré, dessin, phrase, « Clear filters » à contour (Dmitry Sergushkin, YoTegar) ; un objet avec une loupe pour « aucun produit » (Rafi Djaenal).</li><li><a href="https://mobbin.com/explore/web/screens/empty-state">Mobbin, Canva</a> : document en volume et en couleur au centre, bouton plein puis bouton à contour.</li><li>Mobbin, Front : dessin et « No matching data for the selected filters », sans bouton. On ajoute la sortie qui manque.</li><li>TalkUp, tableau des candidatures sans résultat : bloc centré et boutons à contour.</li></ul></dd></div><div><dt>Lois UX</dt><dd>Similarité : même gabarit partout, donc rien ne bouge en changeant de filtre. Hiérarchie : un seul bouton plein, réservé à la création.</dd></div><div><dt>États et mesures</dt><dd>4 débuts et 1 filtre illustrés ; titre 7,1:1 en clair et 9,0:1 en sombre, texte 6,2:1 et 9,0:1, bouton 4,9:1 et 8,4:1 ; bouton à contour : texte 15,4:1 et 13,9:1, bordure 3,2:1 et 3,8:1, 40 px de haut ; illustration 120 px, 96 px dans la carte des candidatures.</dd></div><div><dt>Compromis</dt><dd>B2 demande un dessin de plus, que la designer doit valider ou refaire ; B1 montre le même dessin pour deux situations.</dd></div><div><dt>Écarts Figma ↔ code</dt><dd>Suit G5 (filtre illustré), avec un bouton à contour au lieu du bouton plein. B2 n’est pas dans le kit : dessin composé ici avec ses formes et ses couleurs. Contour ajouté à la feuille du CV en clair : son bord blanc est à 1:1 sur fond blanc. La feuille de route gagne un titre (« Pas encore de parcours »), nouveau texte.</dd></div></dl></div><div class="piste-canvas"><div class="scrs">
+<figure class="scr wide"><figcaption><span data-lang="fr">Notes, première visite</span><span data-lang="en">Notes, first visit</span></figcaption><div class="scr-in"><div class="n-head"><div class="n-row"><p class="n-h"><span data-lang="fr">Mes notes</span><span data-lang="en">My Notes</span></p><span class="n-add"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"><span data-lang="fr">Ajouter une note</span><span data-lang="en">Add new note</span></span></span></div>
+<p class="e-body n-sub"><span data-lang="fr">Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.</span><span data-lang="en">Add Notes, Share them and Access them during Practice !</span></p>
+<div class="chips"><span class="chip on"><span data-lang="fr">Toutes</span><span data-lang="en">All</span></span><span class="chip"><span data-lang="fr">Générales</span><span data-lang="en">General</span></span><span class="chip"><span data-lang="fr">Candidatures</span><span data-lang="en">Application</span></span><span class="chip"><span data-lang="fr">Simulations</span><span data-lang="en">Simulation</span></span></div></div><div class="empty"><img class="" src="kit/note.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Aucune note pour l’instant</span><span data-lang="en">No notes yet</span></p><p class="e-body"><span data-lang="fr">Créez votre première note pour commencer. Les notes vous aident à organiser vos idées et à préparer vos sessions d’entraînement.</span><span data-lang="en">Create your first note to get started. Notes help you organize your thoughts and prepare for practice sessions.</span></p><span class="btn"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-lang="fr">Créer votre première note</span><span data-lang="en">Create your first note</span></span></div></div></figure>
+<figure class="scr "><figcaption><span data-lang="fr">Filtre sans résultat, dessin B1 : la note du kit</span><span data-lang="en">Filter with no match, drawing B1: the kit’s note</span></figcaption><div class="scr-in"><div class="n-head"><div class="n-row"><p class="n-h"><span data-lang="fr">Mes notes</span><span data-lang="en">My Notes</span></p><span class="n-add"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"><span data-lang="fr">Ajouter une note</span><span data-lang="en">Add new note</span></span></span></div>
+<p class="e-body n-sub"><span data-lang="fr">Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.</span><span data-lang="en">Add Notes, Share them and Access them during Practice !</span></p>
+<div class="chips"><span class="chip"><span data-lang="fr">Toutes</span><span data-lang="en">All</span></span><span class="chip"><span data-lang="fr">Générales</span><span data-lang="en">General</span></span><span class="chip"><span data-lang="fr">Candidatures</span><span data-lang="en">Application</span></span><span class="chip on"><span data-lang="fr">Simulations</span><span data-lang="en">Simulation</span></span></div></div><div class="empty"><img class="" src="kit/note.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Aucune note de ce type</span><span data-lang="en">No notes of this kind</span></p><p class="e-body"><span data-lang="fr">Aucune note ne correspond à ce filtre. Choisissez un autre type ou créez une note.</span><span data-lang="en">Nothing matches this filter yet. Pick another kind or create a new note.</span></p><span class="btn out"><span data-lang="fr">Afficher toutes les notes</span><span data-lang="en">Show all notes</span></span></div></div></figure>
+<figure class="scr "><figcaption><span data-lang="fr">Filtre sans résultat, dessin B2 : note et loupe</span><span data-lang="en">Filter with no match, drawing B2: note and magnifier</span></figcaption><div class="scr-in"><div class="n-head"><div class="n-row"><p class="n-h"><span data-lang="fr">Mes notes</span><span data-lang="en">My Notes</span></p><span class="n-add"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"><span data-lang="fr">Ajouter une note</span><span data-lang="en">Add new note</span></span></span></div>
+<p class="e-body n-sub"><span data-lang="fr">Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.</span><span data-lang="en">Add Notes, Share them and Access them during Practice !</span></p>
+<div class="chips"><span class="chip"><span data-lang="fr">Toutes</span><span data-lang="en">All</span></span><span class="chip"><span data-lang="fr">Générales</span><span data-lang="en">General</span></span><span class="chip"><span data-lang="fr">Candidatures</span><span data-lang="en">Application</span></span><span class="chip on"><span data-lang="fr">Simulations</span><span data-lang="en">Simulation</span></span></div></div><div class="empty"><img class="" src="kit/note-search.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Aucune note de ce type</span><span data-lang="en">No notes of this kind</span></p><p class="e-body"><span data-lang="fr">Aucune note ne correspond à ce filtre. Choisissez un autre type ou créez une note.</span><span data-lang="en">Nothing matches this filter yet. Pick another kind or create a new note.</span></p><span class="btn out"><span data-lang="fr">Afficher toutes les notes</span><span data-lang="en">Show all notes</span></span></div></div></figure>
+<figure class="scr "><figcaption><span data-lang="fr">Analyses, aucune simulation</span><span data-lang="en">Analyses, no simulation</span></figcaption><div class="scr-in"><div class="empty"><img class="only-light" src="kit/micro-light.svg" width="120" height="120" alt=""><img class="only-dark" src="kit/micro-dark.svg" width="120" height="126" alt=""><p class="e-title"><span data-lang="fr">Aucune simulation pour l’instant</span><span data-lang="en">No simulation yet</span></p><p class="e-body"><span data-lang="fr">Faites une première simulation pour cette candidature : vos réponses seront annotées ici.</span><span data-lang="en">Run a first simulation for this application and your answers will be annotated here.</span></p><span class="btn"><span data-lang="fr">Démarrer une simulation</span><span data-lang="en">Start a simulation</span></span></div></div></figure>
+<figure class="scr "><figcaption><span data-lang="fr">Candidatures, première visite</span><span data-lang="en">Applications, first visit</span></figcaption><div class="scr-in"><div class="board"><span class="col"><span data-lang="fr">Envoyée</span><span data-lang="en">Sent</span></span><span class="col"><span data-lang="fr">Entretien</span><span data-lang="en">Interview</span></span><span class="col"><span data-lang="fr">Acceptée</span><span data-lang="en">Accepted</span></span><span class="col"><span data-lang="fr">Refusée</span><span data-lang="en">Rejected</span></span><div class="a-card"><img class="cv-edge" src="kit/cv.svg" width="96" height="96" alt=""><p class="a-title"><span data-lang="fr">Aucune candidature pour l’instant</span><span data-lang="en">No applications yet</span></p><p class="e-body"><span data-lang="fr">Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.</span><span data-lang="en">Import your CV and a job offer that interests you, and TalkUp creates your application with a tailored training path.</span></p><span class="btn"><span data-lang="fr">Créer ma première candidature</span><span data-lang="en">Create my first application</span></span></div></div></div></figure>
+<figure class="scr "><figcaption><span data-lang="fr">Feuille de route, aucune offre</span><span data-lang="en">Roadmap, no offer</span></figcaption><div class="scr-in"><div class="empty"><img class="" src="kit/path-steps.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Pas encore de parcours</span><span data-lang="en">No path yet</span></p><p class="e-body"><span data-lang="fr">Pas encore de parcours de préparation. Analysez d’abord une offre.</span><span data-lang="en">No preparation path yet. Analyze an offer first.</span></p><span class="btn"><span data-lang="fr">Créer une candidature</span><span data-lang="en">Create an application</span></span></div></div></figure>
+<figure class="scr ph"><figcaption><span data-lang="fr">Téléphone, filtre sans résultat (B2)</span><span data-lang="en">Phone, filter with no match (B2)</span></figcaption><div class="scr-in"><div class="n-head"><div class="n-row"><p class="n-h"><span data-lang="fr">Mes notes</span><span data-lang="en">My Notes</span></p><span class="n-add"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"><span data-lang="fr">Ajouter une note</span><span data-lang="en">Add new note</span></span></span></div>
+<p class="e-body n-sub"><span data-lang="fr">Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.</span><span data-lang="en">Add Notes, Share them and Access them during Practice !</span></p>
+<div class="chips"><span class="chip"><span data-lang="fr">Toutes</span><span data-lang="en">All</span></span><span class="chip"><span data-lang="fr">Générales</span><span data-lang="en">General</span></span><span class="chip"><span data-lang="fr">Candidatures</span><span data-lang="en">Application</span></span><span class="chip on"><span data-lang="fr">Simulations</span><span data-lang="en">Simulation</span></span></div></div><div class="empty"><img class="" src="kit/note-search.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Aucune note de ce type</span><span data-lang="en">No notes of this kind</span></p><p class="e-body"><span data-lang="fr">Aucune note ne correspond à ce filtre. Choisissez un autre type ou créez une note.</span><span data-lang="en">Nothing matches this filter yet. Pick another kind or create a new note.</span></p><span class="btn out"><span data-lang="fr">Afficher toutes les notes</span><span data-lang="en">Show all notes</span></span></div></div></figure>
+<figure class="scr ph"><figcaption><span data-lang="fr">Téléphone, première visite</span><span data-lang="en">Phone, first visit</span></figcaption><div class="scr-in"><div class="n-head"><div class="n-row"><p class="n-h"><span data-lang="fr">Mes notes</span><span data-lang="en">My Notes</span></p><span class="n-add"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"><span data-lang="fr">Ajouter une note</span><span data-lang="en">Add new note</span></span></span></div>
+<p class="e-body n-sub"><span data-lang="fr">Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.</span><span data-lang="en">Add Notes, Share them and Access them during Practice !</span></p>
+<div class="chips"><span class="chip on"><span data-lang="fr">Toutes</span><span data-lang="en">All</span></span><span class="chip"><span data-lang="fr">Générales</span><span data-lang="en">General</span></span><span class="chip"><span data-lang="fr">Candidatures</span><span data-lang="en">Application</span></span><span class="chip"><span data-lang="fr">Simulations</span><span data-lang="en">Simulation</span></span></div></div><div class="empty"><img class="" src="kit/note.svg" width="120" height="120" alt=""><p class="e-title"><span data-lang="fr">Aucune note pour l’instant</span><span data-lang="en">No notes yet</span></p><p class="e-body"><span data-lang="fr">Créez votre première note pour commencer. Les notes vous aident à organiser vos idées et à préparer vos sessions d’entraînement.</span><span data-lang="en">Create your first note to get started. Notes help you organize your thoughts and prepare for practice sessions.</span></p><span class="btn"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-lang="fr">Créer votre première note</span><span data-lang="en">Create your first note</span></span></div></div></figure></div></div></section></div>
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste B avec le dessin B2 : la loupe dit « rien trouvé » avant même de lire, et le bouton à contour laisse la création au premier plan. B1 convient si l’on préfère s’en tenir au kit.</p>
+        <h3>Questions bloquantes</h3>
+        <ul><li>Filtre sans résultat : dessin B1 ou B2 ?</li><li>Le kit est encore « à valider » dans Figma : l’équipe l’approuve-t-elle ?</li><li>Le CV se perd sur fond blanc : ajoute-t-on un contour en clair, ou la designer corrige-t-elle le dessin ?</li><li>La lueur sous le dessin en sombre n’existe que pour le micro : est-ce voulu ?</li></ul>
+        <h3>Choix de l'équipe</h3>
+        <!-- Filled after the human answers: chosen piste (or mix), date, who, what changes before implementation. -->
+        <p>Le 21 décembre 2026, Bhuvan retient la piste B avec le dessin B2, après avoir refusé une première version du filtre sans résultat (une phrase et un lien alignés à gauche). Le kit est approuvé, et le contour du CV aussi. La colline au drapeau est à redessiner : elle évoque le golf, et ses points gênent. Dessin intégré : le chemin à étapes, qui mène à la conversation d’entretien.</p><div class="kit"><figure><img class="" src="kit/path.svg" width="96" height="96" alt="">Kit, écarté</figure><figure><img class="" src="kit/path-steps.svg" width="96" height="96" alt="">Chemin à étapes, intégré</figure><figure><img class="" src="kit/path-map.svg" width="96" height="96" alt="">Plan plié</figure><figure><img class="" src="kit/path-sign.svg" width="96" height="96" alt="">Panneau</figure></div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>
