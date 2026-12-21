@@ -255,7 +255,7 @@ const ProblemBand = () => {
       <div
         className={`${WRAP} grid items-start gap-12 md:grid-cols-[1fr_1.3fr]`}
       >
-        <p className="font-display text-[clamp(28px,4vw,40px)] font-bold leading-[1.08] text-balance [.dark_&]:[text-shadow:0_0_12px_color-mix(in_srgb,var(--color-text)_25%,transparent)]">
+        <p className="font-display text-[clamp(28px,4vw,40px)] font-bold leading-[1.08] text-balance [.dark_&]:text-shadow-[0_0_12px_var(--color-text)] [.dark_&]:text-shadow-text/25">
           {t('problem.statement')}
         </p>
         <dl className="grid gap-[22px]">

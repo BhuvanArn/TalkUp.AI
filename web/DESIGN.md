@@ -13,7 +13,7 @@ TalkUp is a career and interview preparation product (applications, CV analysis,
 ## 1. Visual theme and atmosphere
 
 - **Light canvas**: white page (`--color-background`) with cool-tinted surfaces (`--color-surface` `#f8f9ff`, `--color-surface-raised` `#ecedf6`).
-- **Dark canvas**: tinted brand navy, never neutral black. Elevation reads by lightness: inset cards `#111c31` < sidebar `#16223a` < page `#18253f` < raised columns `#1f2e4d` < selected `#24345a`.
+- **Dark canvas**: tinted brand navy, never neutral black. Elevation reads by lightness: night `#0c1526` < inset cards `#111c31` < sidebar `#16223a` < page `#18253f` < raised columns `#1f2e4d` < selected `#24345a`.
 - **Accent**: interactive blue `#2b70c9` in light; pastel `#8fb8f4` with **dark labels** in dark ("pastel fill, dark text beats saturated fill, white text").
 - **Status colours** go pastel in dark (mint `#8fdba4`, butter `#f2d488`, salmon `#f4a093`).
 - **Depth**: borders and surface steps, not shadows. Chrome is separated with hairlines, not tint blocks (the light sidebar is the page surface plus a 1 px right border).
@@ -92,7 +92,7 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 
 `--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. The applications board uses it for the sent column too. Never signal status by colour alone (add an icon or a label). The collapsed sidebar rail is the exception decided on 2026-12-04: the 32×16 control is the status colour, and the status word lives in its accessible name, because the control has no room for the word. On the expanded row, the company name can truncate; its `title` is the name alone, so a hover does not glue the status word back onto it.
 
-### Night (interview room)
+### Night
 
 The deepest ground, dark in both themes. It carries the interview room, so entering the interview reads as changing rooms. Used by the simulation room, the briefing's camera preview and, in dark only, the landing's problem band.
 

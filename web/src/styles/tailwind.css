@@ -66,9 +66,9 @@
   --color-note-card-hover: #dfe0e9;
 
   /* Night: the deepest ground, dark in both themes. It carries the interview
-     room, so entering the call reads as changing rooms. Text on it is `on-media` (17:1) or
-     `night-text-weak` (8.9:1); `night-danger` (8.3:1, with `night-on-danger`)
-     marks a muted device and the leave button. */
+     room, so entering the call reads as changing rooms. Text on it is
+     `on-media` (17:1) or `night-text-weak` (8.9:1); `night-danger` (8.3:1, with
+     `night-on-danger`) marks a muted device and the leave button. */
   --color-night: #111c31;
   --color-night-raised: #1f2e4d;
   --color-night-line: #2f3f63;
@@ -194,9 +194,9 @@
 
 /*
  * Dark Mode Colors — navy, not neutral grey (Figma G4 / L2, variables
- * dark/*). Elevation reads by lightness: surface (inset wells, cards)
- * #111c31 < sidebar #16223a < page #18253f < raised (columns) #1f2e4d <
- * selected #24345a. Accent and status colours turn pastel and carry dark
+ * dark/*). Elevation reads by lightness: night #0c1526 < surface (inset
+ * wells, cards) #111c31 < sidebar #16223a < page #18253f < raised (columns)
+ * #1f2e4d < selected #24345a. Accent and status colours turn pastel and carry dark
  * labels (`on-accent`). Contrast on the page background noted per tier.
  */
 .dark {
