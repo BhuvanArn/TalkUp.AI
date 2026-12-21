@@ -91,11 +91,13 @@ export const formatSimulationContext = (
     }.`,
   ];
   if (interview.status) headLines.push(`Session status: ${interview.status}.`);
-  if (typeof interview.score === "number")
+  if (typeof interview.score === "number") {
     headLines.push(`Score: ${interview.score}/100.`);
+  }
   if (interview.feedback) headLines.push(`Feedback: ${interview.feedback}`);
-  if (typeof overallScore === "number")
+  if (typeof overallScore === "number") {
     headLines.push(`Verbal analysis overall score: ${overallScore}/100.`);
+  }
   const head = truncateContext(headLines.join("\n"), MAX_SIMULATION_HEAD_CHARS);
 
   const spoken = transcripts

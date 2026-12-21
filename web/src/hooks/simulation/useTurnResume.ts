@@ -23,8 +23,9 @@ export interface UseTurnResumeReturn {
 
 /** What the core relays from the STS: its type and the turn it answers. */
 function turnOf(message: unknown): { type: string; turnId: string | null } {
-  if (!message || typeof message !== 'object')
+  if (!message || typeof message !== 'object') {
     return { type: '', turnId: null };
+  }
   const packet = message as { type?: unknown; data?: unknown };
   const type = typeof packet.type === 'string' ? packet.type : '';
   if (typeof packet.data !== 'string') return { type, turnId: null };

@@ -1,5 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { Inject } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import Redis from "ioredis";
 
 import { REDIS_CLIENT } from "@common/redis/redis.constants";

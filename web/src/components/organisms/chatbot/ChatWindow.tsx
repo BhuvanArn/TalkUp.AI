@@ -379,8 +379,9 @@ export const ChatWindow = ({
   // it would sit below the fold. Not while the panel is hidden.
   const noticeRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (notice && isOpen)
+    if (notice && isOpen) {
       noticeRef.current?.scrollIntoView?.({ block: 'nearest' });
+    }
   }, [notice, isOpen]);
 
   const isEmpty = shown.length === 0;

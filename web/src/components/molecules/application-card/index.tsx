@@ -89,8 +89,9 @@ const pressFromCardBody = (
             if (
               event.nativeEvent instanceof MouseEvent &&
               event.nativeEvent.button !== 0
-            )
+            ) {
               return;
+            }
             const card = event.currentTarget;
             const target = event.target;
             if (!(target instanceof Element) || !card.contains(target)) return;

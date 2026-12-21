@@ -14,7 +14,8 @@ export const resolveTaliTimeZone = (timeZone?: string | null): string => {
     return TALI_DEFAULT_TIME_ZONE;
   }
   try {
-    new Intl.DateTimeFormat("en-GB", { timeZone });
+    // Throws a RangeError when Intl does not know the zone.
+    new Date(0).toLocaleString("en-GB", { timeZone });
     return timeZone;
   } catch {
     return TALI_DEFAULT_TIME_ZONE;

@@ -2163,10 +2163,11 @@ describe('ChatWidget', () => {
       await openAdd();
 
       fireEvent.click(item(/^My CV/));
-      for (const name of [/^Notes/, /^Simulation/])
+      for (const name of [/^Notes/, /^Simulation/]) {
         fireEvent.click(
           within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
         );
+      }
       const alan = group('Alan');
       fireEvent.click(
         within(alan).getByRole('menuitemcheckbox', { name: /^Offer/ }),
@@ -2205,10 +2206,11 @@ describe('ChatWidget', () => {
       await openAdd();
 
       fireEvent.click(item(/^My CV/));
-      for (const name of [/^Notes/, /^Simulation/])
+      for (const name of [/^Notes/, /^Simulation/]) {
         fireEvent.click(
           within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
         );
+      }
       const alan = group('Alan');
       fireEvent.click(
         within(alan).getByRole('menuitemcheckbox', { name: /^Offer/ }),
@@ -2288,16 +2290,18 @@ describe('ChatWidget', () => {
       await openAdd();
 
       fireEvent.click(item(/^My CV/));
-      for (const name of [/^Notes/, /^Simulation/])
+      for (const name of [/^Notes/, /^Simulation/]) {
         fireEvent.click(
           within(group(/^Qonto/)).getByRole('menuitemcheckbox', { name }),
         );
+      }
       // The offer before its application: once the application is in, the
       // offer is already read with it.
-      for (const name of [/^Offer/, /^Notes/, /^The whole application/])
+      for (const name of [/^Offer/, /^Notes/, /^The whole application/]) {
         fireEvent.click(
           within(group('Alan')).getByRole('menuitemcheckbox', { name }),
         );
+      }
       fireEvent.keyDown(item(/^My CV/), { key: 'Escape' });
       expect(
         within(screen.getByRole('list', { name: 'Tali reads' })).getAllByRole(

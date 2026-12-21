@@ -27,8 +27,9 @@ export const refreshTaliTarget = (
   action: Pick<TaliAction, 'type'>,
 ) => {
   const [kind] = action.type.split('.');
-  if (kind === 'application')
+  if (kind === 'application') {
     void queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
+  }
   if (kind === 'note') {
     useTaliChangesStore.getState().bumpNotes();
     // « Ajouter » lists the notes too.
@@ -95,8 +96,9 @@ export const useTaliActions = (conversationId: string | null) => {
       try {
         const next = await runTaliAction(action.actionId, verb);
         patch((c) => withTaliAction(c, next, extra));
-        if (next.status === 'done' || next.status === 'undone')
+        if (next.status === 'done' || next.status === 'undone') {
           refreshTaliTarget(queryClient, next);
+        }
         return true;
       } catch (error) {
         const code = codeOf(error);
@@ -119,8 +121,9 @@ export const useTaliActions = (conversationId: string | null) => {
           if (
             code === 'tali.action_conflict' ||
             code === 'tali.action_not_found'
-          )
+          ) {
             reload();
+          }
         }
         return false;
       } finally {
@@ -157,14 +160,16 @@ export const useTaliActions = (conversationId: string | null) => {
           setError(action.actionId, 'edit');
           return;
         }
-        void run(action, 'cancel', { editedByUser: true }).then((done) => {
+        const cancelAfterEdit = async () => {
+          const done = await run(action, 'cancel', { editedByUser: true });
           if (done) return;
           // Saved, but not withdrawn: Confirm must not stay on offer.
           patch((c) =>
             patchTaliAction(c, action.actionId, { editedByUser: true }),
           );
           setError(action.actionId, 'editCancel');
-        });
+        };
+        void cancelAfterEdit();
       };
       setError(action.actionId, null);
       if (action.type === 'agenda.create_event') {
