@@ -17,7 +17,7 @@ const apps = Array.from({ length: 40 }, (_, i) => ({
 test.beforeEach(async ({ page }) => {
   await page.route('**/v1/api/auth/status', (route) =>
     route.fulfill({
-      json: { authenticated: true, role: 'user', organizationId: null },
+      json: { authenticated: true, role: 'none', organizationId: null },
     }),
   );
   await page.route('**/v1/api/users/me', (route) =>
@@ -34,6 +34,10 @@ test.beforeEach(async ({ page }) => {
   );
   await page.route('**/v1/api/applications', (route) =>
     route.fulfill({ json: apps }),
+  );
+  // An unmocked 401 would reload the app on /login, and forget the positions.
+  await page.route('**/v1/api/applications/*/roadmap', (route) =>
+    route.fulfill({ status: 404, json: {} }),
   );
 });
 

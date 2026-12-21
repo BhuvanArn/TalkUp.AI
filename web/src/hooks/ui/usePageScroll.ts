@@ -26,15 +26,10 @@ const locationOnScreen = ({
  * restores every scroll area, so Back would move Tali's conversation.
  */
 export const usePageScroll = () => {
-  const key = useRouterState({
-    select: (state) => {
-      const { state: entry, href } = locationOnScreen(state);
-      return entry.__TSR_key ?? href;
-    },
+  const { state, href, pathname } = useRouterState({
+    select: locationOnScreen,
   });
-  const pathname = useRouterState({
-    select: (state) => locationOnScreen(state).pathname,
-  });
+  const key = state.__TSR_key ?? href;
   // State, not a ref: leaving the interview, the shell mounts another `<main>`
   // after the location changed, and that one takes the position.
   const [main, setMain] = useState<HTMLElement | null>(null);
