@@ -8,6 +8,8 @@
 | Pitfall | Effect | Do |
 |---|---|---|
 | `--color-white` is redefined in `.dark` (to the darkest surface) | `text-white` / `bg-white` invert in dark: white labels on fills turn dark | `text-on-accent` on fills, `text-on-media` over media, `bg-background` / `bg-surface-*` for surfaces |
+| `black` flips too (near-white in `.dark`), so `dark:` overrides on `black` / `white` undo themselves: `dark:ring-white/10` is a navy, invisible ring | A “light edge in dark” disappears | Drop the override (`ring-black/5` already turns light in dark), or use a semantic token |
+| `dark:` follows the `.dark` class only thanks to `@custom-variant dark` in `tailwind.css` (guarded by `styles/dark-variant.spec.ts`) | Without it, `dark:` follows the computer's setting, not the app's switch | Colours: semantic tokens, which already flip. Keep `dark:` for what a token cannot express; never write `@media (prefers-color-scheme)`. `[.dark_&]:` misses the element that carries the class |
 | `atoms/checkbox-input` styles a native checkbox, but `@tailwindcss/forms` is not installed | Border / radius / colour classes have no effect; the browser draws its default box | Use `accent-color` (`accent-accent`) or build the box with `appearance-none`; check it in both themes |
 | `atoms/toaster` hardcodes `#fff` / `#24242d` / `#29457a` | Toasts stay light in dark mode | New toasts: tokens; flag it if your task shows a toast |
 | Two confirm dialogs: `molecules/confirm-modal` and `atoms/confirmation-modal` | Parallel patterns drift | Use `molecules/confirm-modal` for new confirmations |
