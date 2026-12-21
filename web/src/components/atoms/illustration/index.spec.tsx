@@ -22,6 +22,16 @@ describe('Illustration', () => {
     expect(dark.src).not.toBe(light.src);
   });
 
+  it('passes the class names to both drawings', () => {
+    const { container } = render(
+      <Illustration name="micro" size={96} className="size-18" />,
+    );
+
+    for (const image of container.querySelectorAll('img')) {
+      expect(image).toHaveClass('size-18');
+    }
+  });
+
   it('gives the white CV sheet an edge on light surfaces only', () => {
     const { container } = render(<Illustration name="cv" />);
 

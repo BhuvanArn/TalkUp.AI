@@ -1,3 +1,4 @@
+import chart from '@/assets/illustrations/chart.svg';
 import cv from '@/assets/illustrations/cv.svg';
 import microDark from '@/assets/illustrations/micro-dark.svg';
 import micro from '@/assets/illustrations/micro.svg';
@@ -6,6 +7,7 @@ import note from '@/assets/illustrations/note.svg';
 import path from '@/assets/illustrations/path.svg';
 
 const SOURCES = {
+  chart: { light: chart },
   cv: { light: cv },
   path: { light: path },
   micro: { light: micro, dark: microDark },
@@ -19,6 +21,8 @@ interface IllustrationProps {
   name: IllustrationName;
   /** Width in pixels: 120 on a page, 96 inside a card. */
   size?: 96 | 120;
+  /** Placement, or a smaller box on phones (`size-18 lg:size-24`). */
+  className?: string;
 }
 
 /** The CV is a white sheet: on a light surface it needs an edge. */
@@ -29,9 +33,9 @@ const CV_EDGE =
  * Illustration
  *
  * A drawing of the illustration kit (Figma, "Kit d'illustrations"), for the
- * moments that matter: an empty screen, a blocker, a success. Buttons and
- * other controls keep an `Icon`. Decorative: the title next to it carries the
- * meaning, so it has no accessible name.
+ * moments that matter: an empty screen, a blocker, a success, the steps of the
+ * landing. Buttons and other controls keep an `Icon`. Decorative: the title
+ * next to it carries the meaning, so it has no accessible name.
  *
  * One drawing serves both themes, unless it has a `dark` variant (the
  * microphone glows on dark surfaces). The switch uses `[.dark_&]:`, not
@@ -40,7 +44,11 @@ const CV_EDGE =
  * @example
  * <Illustration name="note" />
  */
-export const Illustration = ({ name, size = 120 }: IllustrationProps) => {
+export const Illustration = ({
+  name,
+  size = 120,
+  className = '',
+}: IllustrationProps) => {
   const source: { light: string; dark?: string } = SOURCES[name];
   const shared = { width: size, height: size, draggable: false };
 
@@ -50,14 +58,16 @@ export const Illustration = ({ name, size = 120 }: IllustrationProps) => {
         {...shared}
         alt=""
         src={source.light}
-        className={`shrink-0 ${source.dark ? '[.dark_&]:hidden' : ''} ${name === 'cv' ? CV_EDGE : ''}`}
+        className={`shrink-0 ${source.dark ? '[.dark_&]:hidden' : ''} ${name === 'cv' ? CV_EDGE : ''} ${className}`}
       />
       {source.dark && (
         <img
           {...shared}
           alt=""
           src={source.dark}
-          className="hidden shrink-0 [.dark_&]:block"
+          // Not fetched while the light theme hides it.
+          loading="lazy"
+          className={`hidden shrink-0 [.dark_&]:block ${className}`}
         />
       )}
     </>

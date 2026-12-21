@@ -48,7 +48,7 @@
     "final_other": "Join <number>{{formatted}}</number> people already preparing with Talkup."
   },
   "roadmapMock": {
-    "label": "Example roadmap for a Junior Backend Developer apprenticeship: match score 72, interview on October 23, three preparation topics ranked by priority.",
+    "label": "Example roadmap for a Junior Backend Developer apprenticeship: match score 72, interview on October 23, three preparation topics ranked by priority, the first being PostgreSQL, a gap in the CV.",
     "company": "Atelier Nord · Lyon · Apprenticeship",
     "role": "Junior Backend Developer",
     "interviewDate": "Interview Oct 23",
@@ -80,6 +80,10 @@
     "startSimulation": "Start simulation",
     "notes": "My notes",
     "sources": "Sources"
+  },
+  "taliCard": {
+    "name": "Tali, your AI coach",
+    "comment": "Your CV only mentions MongoDB. Let’s prepare a PostgreSQL example."
   },
   "problem": {
     "statement": "A strong profile can still lose the job in a bad interview.",

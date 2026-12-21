@@ -42,7 +42,7 @@ Surface modes (from `taste.md`): most of TalkUp is **Operate** (app screens). La
 - Borders over shadows. Hairlines separate chrome; tint blocks don't.
 - Buttons 8 px radius, cards 12 px, round only for avatars, dots and badges.
 - Phosphor icons, regular (outline); fill means selected: the nav item of the page you are on (backlog G1), a favourite note. See `web/DESIGN.md` § Icons.
-- Glossy soft-3D spot illustrations for emotional moments; glow under them in dark (backlog L1/L2).
+- Glossy soft-3D spot illustrations for emotional moments; glow under them in dark (backlog L2).
 
 ## 4. Personas: Tali and Sophie
 

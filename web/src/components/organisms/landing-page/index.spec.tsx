@@ -1,3 +1,7 @@
+import chart from '@/assets/illustrations/chart.svg';
+import cv from '@/assets/illustrations/cv.svg';
+import micro from '@/assets/illustrations/micro.svg';
+import path from '@/assets/illustrations/path.svg';
 import { changeLanguage } from '@/i18n';
 import { act, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
@@ -178,6 +182,26 @@ describe('LandingPage', () => {
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent);
     expect(steps).toEqual(['Analyze', 'Prepare', 'Rehearse', 'Adjust']);
+    const items = within(how).getAllByRole('listitem');
+    expect(
+      items.map((item) => item.querySelector('img')?.getAttribute('src')),
+    ).toEqual([cv, path, micro, chart]);
+    // The line leads to the next step, so the last one has none.
+    expect(
+      items.map(
+        (item) => item.querySelectorAll(':scope > span[aria-hidden]').length,
+      ),
+    ).toEqual([1, 1, 1, 0]);
+    expect(within(how).queryByText('1')).not.toBeInTheDocument();
+  });
+
+  it('lets Tali comment on the roadmap mock, as text and not in the image', () => {
+    render(<LandingPage />);
+    const comment = screen.getByText(
+      'Your CV only mentions MongoDB. Let’s prepare a PostgreSQL example.',
+    );
+    expect(screen.getByText('Tali, your AI coach')).toBeInTheDocument();
+    expect(comment.closest('[role="img"]')).toBeNull();
   });
 
   it('renders the talking points list and audiences', () => {
