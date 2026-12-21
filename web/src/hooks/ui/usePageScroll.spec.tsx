@@ -46,11 +46,15 @@ const renderApp = async () => {
 
   const go = (href: string, replace = false) =>
     act(() => router.navigate({ href, replace } as never));
+  const start = (href: string) =>
+    act(() => {
+      void router.navigate({ href } as never);
+    });
   const back = async (text: string) => {
     act(() => router.history.back());
     await screen.findByText(text);
   };
-  return { go, back, open };
+  return { go, start, back, open };
 };
 
 const main = () => screen.getByRole('main');
@@ -98,12 +102,12 @@ describe('usePageScroll', () => {
   });
 
   it('files a scroll made while the next page loads under the page on screen', async () => {
-    const { go, back, open } = await renderApp();
+    const { start, back, open } = await renderApp();
     scrollMain(600);
-    const navigation = go('/slow');
+    // Not awaited: React must render the loading state before the scroll.
+    start('/slow');
     scrollMain(700);
-    open();
-    await navigation;
+    await act(async () => open());
     await screen.findByText('/slow');
     expect(main().scrollTop).toBe(0);
     await back('/list');

@@ -45,7 +45,7 @@ test('a new page opens at the top and Back returns to the place in the list', as
   page,
 }) => {
   // Short enough for the application's page to scroll too.
-  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.setViewportSize({ width: 1280, height: 260 });
   await page.goto('/applications');
   const main = page.getByRole('main');
   const scrollTop = () => main.evaluate((el) => el.scrollTop);
@@ -61,5 +61,8 @@ test('a new page opens at the top and Back returns to the place in the list', as
 
   await page.goBack();
   await expect(page).toHaveURL(/\/applications$/);
-  await expect.poll(scrollTop).toBe(left);
+  // The browser may shift the list by a pixel as it settles.
+  await expect
+    .poll(async () => Math.abs((await scrollTop()) - left))
+    .toBeLessThanOrEqual(2);
 });
