@@ -174,6 +174,15 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 `NavLink` is a single `<a>` styled through `Button asChild`: never nest a `<button>` inside a link.
 
+### Icons
+
+- One family: **Phosphor** (`react-icons/pi`), weight **regular** (outline) by default. No other icon library: no Font Awesome, no Lucide.
+- Name icons in `atoms/icon/icon-map.ts` and render them through `Icon` (or `iconMap.<name>` where a component takes an icon type); do not import a glyph in a feature component. Lint enforces it: `web/.oxlintrc.json` blocks `react-icons`, `lucide-react` and the other icon packages outside `atoms/icon/` and specs. Keep only the keys the app uses; add one when a screen needs it.
+- **Fill means selected**: the page you are on in the nav, a favourite note's bookmark. Use `<Icon icon="…" filled />`, with the filled glyph in `filledIconMap`; never a second `…-filled` key. Statuses stay outline: the coloured dot and the word carry them. The only other filled glyphs in `iconMap` are media controls (`mic-on`/`mic-off`, `video`/`video-off`, `speaker`/`speaker-off`, `hang-up`, Tali's `stop`) and the Apple logo (`apple`, the solid apple its guidelines ask for).
+- One glyph per idea: a calendar is `PiCalendar` everywhere (the Agenda nav item, the interview status), so the nav's filled form matches its outline.
+- Brand logos (GitHub, LinkedIn, Instagram) are Phosphor glyphs too, regular, in `currentColor`. The one exception is the Google G (`google`, from `react-icons/fc`): it stays in colour because connecting a Google account goes through Google's sign-in, whose branding asks for the standard G. Logos are exempt from contrast rules (WCAG 1.4.11); the label next to them carries the meaning.
+- Decided on 2026-12-20 (#336, `docs/design/pistes/icones-phosphor/`).
+
 ### Icon-only controls
 
 - Every icon-only button has an accessible name (`ariaLabel` on `IconAction`, `aria-label` on `Button`) and a hit area of at least 24×24 px (`IconAction` enforces `min-h-6 min-w-6`; WCAG 2.5.8).
@@ -200,9 +209,24 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 ### Navigation and shell
 
 - Sidebar: `bg-surface-sidebar border-r border-border`; selected item `bg-surface-sidebar-active`; hover is subtle.
-- The selected nav icon switching to its filled variant is a Figma decision not implemented yet (backlog).
+- Selected nav item: the icon switches to its filled variant in `accent` (`Icon filled`, `filledIconMap`); the label keeps `text-active`. Only the page you are on is filled: inside an application, its sub-page (Roadmap, Simulations…) is filled and Applications keeps only its pill (`fillActiveIcon`). 3.89:1 light, 6.03:1 dark on the active pill (≥ 3:1 for an icon). Nav icons are Phosphor, outline when idle (see Icons).
+- Integrations live in the profile settings (`/profile`, Integrations tab), never in the nav. A service that is not wired yet shows a neutral "Coming soon" badge, not a button that does nothing.
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
+- Page scroll: every `<main>` of the shell takes `usePageScroll`. A new page opens at the top, Back returns to where the page was, a filter does not move it.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
+- From 768 to 1023 px the sidebar starts as its rail and folds again when the window narrows into that range; the user can unfold it. Widening past 1024 px gives back the state it had before, unless the user changed it.
+- No "New application" entry in the nav: the page's "Add a job offer" button leads there, and Applications stays lit on that page (`NavItem.activeAlsoOn`, `isNavItemCurrent`).
+
+### Phone shell (below 768 px, `PHONE_QUERY`, backlog M1)
+
+- No sidebar. A top bar (`mobile-nav/MobileTopBar`: logo, search, avatar) and a bottom tab bar (`mobile-nav/MobileTabBar`: the context's nav items, then Tali), `bg-surface-sidebar`, 56 px targets, safe-area padding. The current tab gets an `accent-weak` pill behind its filled icon.
+- Inside an application, its pages (Roadmap, Simulations, Analytics) are tabs under the top bar (`mobile-nav/ApplicationTabs`).
+- The org view switch and the "New" banner move into the avatar menu (`UserProfileSwitcher placement="down"`, `menuTop`).
+- The Tali tab opens the panel full screen; the bars behind it go `inert`.
+- A page may lend the tab bar one action (`useTabBarActionStore`), shown astride its top edge and cleared when the page leaves. Only Applications does ("Add a job offer"), once an application exists.
+- Applications on a phone: the board becomes a three-step track (Sent → Interview → Answer, `molecules/application-track`) over one list. Answer merges accepted and rejected and groups its cards by outcome: a departure from Figma M1's four status tabs, chosen in `docs/design/pistes/m1-mobile-bis`. No drag on phones; the view switch is hidden. Each card shows a mini track.
+- Above the list, while it is not filtered, a next-step card (`molecules/next-step-card`): the next interview within 14 days, otherwise the oldest application sent 7 or more days ago with no interview, otherwise nothing.
+- Motion (`rise-in`, `track-pop`, `indicator-in`, `bar-action-in` in `tailwind.css`) only behind `motion-safe:`.
 
 ### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
 
@@ -317,6 +341,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 ### Don't
 
 - Don't hardcode hex where a token exists, or use the raw Tailwind palette (`gray-400`, …).
+- Don't reach for `dark:` first: semantic tokens already flip. Use it only when no single token gives the wanted result in both themes (a stroke width, an opacity, a different token per theme). It follows the app's `.dark` class, never the computer's setting (`@custom-variant dark` in `tailwind.css`); don't write `@media (prefers-color-scheme)`.
 - Don't use `text-white` as "white on a fill" (it flips in dark).
 - Don't fade disabled controls with `opacity-50`: use the disabled tokens.
 - Don't use green for anything but success, or accent for non-interactive labels.
@@ -327,7 +352,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 
 ## 8. Responsive behavior
 
-Follow patterns already used in the app (TanStack Router layouts, existing breakpoints). Touch targets ≥ 44 px where possible. The mobile bottom nav and status tabs (Figma M1/M2) are not implemented yet (backlog).
+Follow patterns already used in the app (TanStack Router layouts, existing breakpoints). Touch targets ≥ 44 px where possible. Breakpoints for the shell: below 768 px the phone shell (§ Phone shell), 768–1023 px the sidebar starts as its rail, from 1024 px the full sidebar and Tali's pushing column.
 
 ---
 

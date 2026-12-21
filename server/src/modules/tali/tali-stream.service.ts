@@ -115,16 +115,9 @@ const unlessAborted = <T>(
     const onAbort = () => resolve(null);
     signal.addEventListener("abort", onAbort, { once: true });
     // Settling twice is a no-op: a step that fails after the abort is ignored.
-    step().then(
-      (value) => {
-        signal.removeEventListener("abort", onAbort);
-        resolve(value);
-      },
-      (error) => {
-        signal.removeEventListener("abort", onAbort);
-        reject(error);
-      },
-    );
+    step()
+      .finally(() => signal.removeEventListener("abort", onAbort))
+      .then(resolve, reject);
   });
 };
 
@@ -638,8 +631,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
               else round = null;
               // The provider's reason, without the call it refused.
               this.logger.warn(
-                "Tali tool call refused by the provider; answering without tools: " +
-                  describeProviderError(error),
+                `Tali tool call refused by the provider; answering without tools: ${describeProviderError(error)}`,
               );
               answerWithoutTools(roundText);
               continue;

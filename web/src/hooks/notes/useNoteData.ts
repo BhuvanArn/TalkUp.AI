@@ -36,11 +36,17 @@ export const useNoteData = (noteId: string, editorReady: boolean) => {
     seenRevision.current = notesRevision;
     if (!editorReady) return;
     let ignore = false;
-    getNoteById(noteId)
-      .then((fetched) => {
-        if (!ignore) setNote(fetched);
-      })
-      .catch((err) => console.error('Error refreshing note:', err));
+    const refresh = async () => {
+      try {
+        const fetched = await getNoteById(noteId);
+        if (!ignore) {
+          setNote(fetched);
+        }
+      } catch (err) {
+        console.error('Error refreshing note:', err);
+      }
+    };
+    void refresh();
     return () => {
       ignore = true;
     };

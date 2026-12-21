@@ -86,7 +86,14 @@
       "noneHere": "None here",
       "rejectedHidden_one": "{{count}} hidden: rejections stay out of the way.",
       "rejectedHidden_other": "{{count}} hidden: rejections stay out of the way.",
-      "show": "Show"
+      "show": "Show",
+      "tabCount_one": "{{count}} application",
+      "tabCount_other": "{{count}} applications",
+      "tabEmpty": {
+        "answer": "No answer yet. Offers and refusals alike will land here.",
+        "interview": "No interview planned. Move a card here from its menu once one is set.",
+        "sent": "No application sent. Start a new analysis to add one."
+      }
     },
     "card": {
       "actions": "Application actions",
@@ -135,7 +142,18 @@
     },
     "jobAtCompany": "{{jobTitle}} at {{companyName}}",
     "loadError": "Couldn't load your applications. Please try again in a moment.",
-    "new": "New application",
+    "new": "Add a job offer",
+    "nextStep": {
+      "followUpHint_one": "No news for {{count}} day: a short, polite follow-up can move things along.",
+      "followUpHint_other": "No news for {{count}} days: a short, polite follow-up can move things along.",
+      "followUpTitle": "Worth a follow-up",
+      "inDays_one": "in {{count}} day",
+      "inDays_other": "in {{count}} days",
+      "interviewTitle": "Next interview",
+      "open": "Open the application",
+      "today": "today",
+      "tomorrow": "tomorrow"
+    },
     "results": {
       "bringsBack_one": "brings back 1 application: {{name}}",
       "bringsBack_other": "brings back {{count}} applications",
@@ -191,6 +209,19 @@
       "status": "Status",
       "table": "Table",
       "view": "View"
+    },
+    "track": {
+      "accepted_one": "{{count}} accepted",
+      "accepted_other": "{{count}} accepted",
+      "label": "Application track",
+      "position": "Step {{step}} of {{total}}: {{label}}",
+      "rejected_one": "{{count}} rejected",
+      "rejected_other": "{{count}} rejected",
+      "steps": {
+        "answer": "Answer",
+        "interview": "Interview",
+        "sent": "Sent"
+      }
     },
     "upcomingInterviews_one": "{{count}} interview coming up",
     "upcomingInterviews_other": "{{count}} interviews coming up"
@@ -700,7 +731,7 @@
       "offer": "Job offer"
     },
     "subtitle": "Add the job offer and your CV: TalkUp compares them and prepares your training.",
-    "title": "New application"
+    "title": "Add a job offer"
   },
   "diary": {
     "description": "This page demonstrates the versatile `InputMolecule` component, capable of rendering various input types with labels and helper text.",
@@ -783,23 +814,31 @@
     "underline": "Underline (Ctrl+U)",
     "undo": "Undo"
   },
+  "mobileNav": {
+    "applicationLabel": "Application pages",
+    "label": "Main navigation",
+    "search": {
+      "close": "Close search",
+      "count_one": "{{count}} result out of {{total}}",
+      "count_other": "{{count}} results out of {{total}}",
+      "hint": "Type a company, a job title or a name.",
+      "label": "Search applications",
+      "open": "Search applications"
+    },
+    "tali": "Tali"
+  },
   "navigation": {
     "about": "About",
     "agenda": "Agenda",
     "analytics": "Analytics",
     "applications": "Applications",
-    "billing": "Billing",
-    "cvAnalysis": "New application",
     "home": "Home",
-    "integrations": "Integrations",
     "invites": "Invites",
     "login": "Login",
     "members": "Members",
     "notes": "Notes",
-    "profile": "Profile",
     "register": "Register",
     "roadmap": "Roadmap",
-    "security": "Security",
     "settings": "Settings",
     "simulations": "Simulations"
   },
@@ -1021,9 +1060,6 @@
     },
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
-    "googleIntegration": "Google integration",
-    "linkIntegrations": "Link Integrations",
-    "linkedinIntegration": "LinkedIn integration",
     "loading": "Loading...",
     "orgView": "Organization view",
     "picker": {

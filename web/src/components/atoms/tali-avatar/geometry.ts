@@ -472,8 +472,9 @@ export function buildSpeech(
         'nm'.includes(low[j] || ' ') &&
         !isV(low[j + 1] || ' ') &&
         vis !== 'U'
-      )
+      ) {
         vis = 'O';
+      }
       if (t - last >= 96) {
         ev.push({ t, kind: 'open', vis, amp: 0.66 + rnd() * 0.34 });
         last = t;
@@ -510,8 +511,9 @@ export function buildSpeech(
   ev.forEach((e, n) => {
     out.push(e);
     const next = ev[n + 1];
-    if (e.kind === 'shut' && (!next || next.t - e.t > 130))
+    if (e.kind === 'shut' && (!next || next.t - e.t > 130)) {
       out.push({ t: e.t + 96, kind: 'soft' });
+    }
   });
   return { events: out, total: t };
 }

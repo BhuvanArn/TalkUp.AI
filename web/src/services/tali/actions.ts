@@ -74,15 +74,17 @@ export const taliChangedObjects = (
   messages: TaliMessage[],
 ): Record<string, TaliChange> => {
   const changed: Record<string, TaliChange> = {};
-  for (const message of messages)
+  for (const message of messages) {
     for (const action of message.actions ?? []) {
       if (action.status !== 'done' || !action.target) continue;
       const key = taliTargetKey(action.target);
       const created =
         action.type === 'note.create' || action.type === 'agenda.create_event';
-      if (created || !changed[key])
+      if (created || !changed[key]) {
         changed[key] = created ? 'created' : 'changed';
+      }
     }
+  }
   return changed;
 };
 
@@ -97,8 +99,9 @@ export const withTaliAction = (
     if (
       m.messageId !== action.messageId &&
       !m.actions?.some((a) => a.actionId === action.actionId)
-    )
+    ) {
       return m;
+    }
     const actions = m.actions ?? [];
     const next = { ...action, ...extra };
     return {

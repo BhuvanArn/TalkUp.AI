@@ -1,9 +1,21 @@
 import { ChatWidget } from '@/components/organisms/chatbot/ChatWidget';
+import { ApplicationTabs } from '@/components/organisms/mobile-nav/ApplicationTabs';
+import { MobileTabBar } from '@/components/organisms/mobile-nav/MobileTabBar';
+import { MobileTopBar } from '@/components/organisms/mobile-nav/MobileTopBar';
 import Sidebar from '@/components/organisms/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { NavigationProvider } from '@/contexts/NavigationContext';
+import {
+  NavigationProvider,
+  useNavigation,
+} from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
-import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import {
+  PHONE_QUERY,
+  hasMatchMedia,
+  matchesMedia,
+  useMediaQuery,
+} from '@/hooks/ui/useMediaQuery';
+import { usePageScroll } from '@/hooks/ui/usePageScroll';
 import useTaliStore, { TALI_BESIDE_PAGE_QUERY } from '@/stores/useTaliStore';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import {
@@ -55,6 +67,12 @@ const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
   );
 };
 
+/**
+ * Below `lg` the sidebar is its icon rail unless unfolded (backlog M1).
+ * Without `matchMedia` (tests) it starts open, as before.
+ */
+const startsCollapsed = () => !matchesMedia(TALI_BESIDE_PAGE_QUERY, true);
+
 // The interview takes the whole window: no nav, no Tali (issue 258).
 const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
 
@@ -79,40 +97,77 @@ const AppShell = ({
   /** The page alone, full screen. The nav keeps its state for afterwards. */
   focus?: boolean;
 }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(startsCollapsed);
   const taliOpen = useTaliStore((s) => s.isOpen);
   const pushes = useMediaQuery(TALI_BESIDE_PAGE_QUERY);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const { contextType } = useNavigation();
   const taliPushes = !focus && taliOpen && pushes;
   // Below `lg` Tali lies over the page (full screen on a phone): the page and
   // the nav behind it are out of reach until it closes.
   const taliCovers = !focus && taliOpen && !pushes;
-  // The nav folds into its icon rail while Tali takes a column (backlog G2),
-  // and gets its own state back when Tali closes, unless the user unfolded or
+  // The nav folds into its icon rail on its own while Tali takes a column
+  // (backlog G2), and from 768 to 1023 px, where a 256 px sidebar would crush
+  // the page (backlog M1). The two never hold at once (Tali only takes a
+  // column from 1024 px). When the fold ends (Tali closes, the window widens)
+  // the nav gets back the state it had before, unless the user unfolded or
   // folded it meanwhile: then their choice stays.
-  const navBeforeTali = useRef<boolean | null>(null);
+  const narrow = !pushes && hasMatchMedia();
+  const autoFold = taliPushes || narrow;
+  // Started as a rail because the window was narrow: widening opens it.
+  const navBeforeFold = useRef<boolean | null>(isCollapsed ? false : null);
   useEffect(() => {
-    if (taliPushes) {
+    if (autoFold) {
       setIsCollapsed((current) => {
-        navBeforeTali.current = current;
+        if (navBeforeFold.current === null) navBeforeFold.current = current;
         return true;
       });
-    } else if (navBeforeTali.current !== null) {
-      setIsCollapsed(navBeforeTali.current);
-      navBeforeTali.current = null;
+    } else if (navBeforeFold.current !== null) {
+      setIsCollapsed(navBeforeFold.current);
+      navBeforeFold.current = null;
     }
-  }, [taliPushes]);
+  }, [autoFold]);
   const setNavCollapsed = useCallback((collapsed: boolean) => {
-    navBeforeTali.current = null;
+    navBeforeFold.current = null;
     setIsCollapsed(collapsed);
   }, []);
+  const pageScroll = usePageScroll();
 
   if (focus) {
     return (
       <div className="h-dvh w-full">
-        <main className="bg-surface h-full w-full overflow-auto">
+        <main
+          {...pageScroll}
+          className="bg-surface h-full w-full overflow-auto"
+        >
           {children}
         </main>
         <TanStackRouterDevtools position="bottom-left" />
+      </div>
+    );
+  }
+
+  // Phones (backlog M1): top bar, the page, bottom tab bar. Tali's panel
+  // covers the whole screen, the bars included. The keys, shared with the
+  // wide layout, keep the page and Tali mounted when the window crosses
+  // 768 px (a phone turned sideways): their state survives the switch.
+  if (isPhone) {
+    return (
+      <div className="flex h-dvh w-full flex-col bg-surface-sidebar">
+        <MobileTopBar key="top-bar" inert={taliCovers} />
+        {contextType === 'application' && (
+          <ApplicationTabs key="application-tabs" inert={taliCovers} />
+        )}
+        <main
+          key="main"
+          inert={taliCovers}
+          className="min-h-0 w-full flex-1 overflow-auto bg-white" // design-ok: bg-white is the signed-in page surface, as on wider screens
+          {...pageScroll}
+        >
+          {children}
+        </main>
+        <MobileTabBar key="tab-bar" withTali={withTali} inert={taliCovers} />
+        {withTali && <ChatWidget key="tali" />}
       </div>
     );
   }
@@ -125,6 +180,7 @@ const AppShell = ({
       } ${taliPushes ? '[--tali:27rem]' : '[--tali:0px]'} grid-cols-[var(--nav)_minmax(0,1fr)_var(--tali)]`}
     >
       <Sidebar
+        key="sidebar"
         isCollapsed={isCollapsed}
         setIsCollapsed={setNavCollapsed}
         askTali={withTali}
@@ -132,6 +188,7 @@ const AppShell = ({
         inert={taliCovers}
       />
       <main
+        key="main"
         inert={taliCovers}
         className={`${MAIN_CLASS} ${
           taliPushes
@@ -139,11 +196,16 @@ const AppShell = ({
             : // Transparent, not absent: no shift when the frame shows.
               'rounded-none border-transparent'
         }`}
+        {...pageScroll}
       >
         {children}
       </main>
-      {withTali ? <ChatWidget /> : <div aria-hidden="true" />}
-      <TanStackRouterDevtools position="top-right" />
+      {withTali ? (
+        <ChatWidget key="tali" />
+      ) : (
+        <div key="tali-column" aria-hidden="true" />
+      )}
+      <TanStackRouterDevtools key="devtools" position="top-right" />
     </div>
   );
 };

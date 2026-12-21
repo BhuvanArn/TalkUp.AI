@@ -7,7 +7,6 @@ import {
   organizationNavigationContext,
   publicNavigationContext,
   rootNavigationContext,
-  settingsNavigationContext,
 } from './navigation-contexts';
 
 const tApp = i18next.getFixedT(null, 'app');
@@ -19,13 +18,14 @@ describe('navigation-contexts', () => {
     });
 
     it('should contain all expected navigation items', () => {
-      expect(rootNavigationContext.items).toHaveLength(4);
+      expect(rootNavigationContext.items).toHaveLength(3);
 
       const labels = rootNavigationContext.items.map((item) =>
         tApp(item.labelKey),
       );
       expect(labels).toContain('Applications');
-      expect(labels).toContain('New application');
+      // A new application starts from the Applications page (backlog M1).
+      expect(labels).not.toContain('New application');
       expect(labels).toContain('Agenda');
       expect(labels).toContain('Notes');
       // Tali opens from "Ask Tali" above the nav, not from a nav item.
@@ -41,7 +41,7 @@ describe('navigation-contexts', () => {
     it('should have correct routes', () => {
       const routes = rootNavigationContext.items.map((item) => item.to);
       expect(routes).toContain('/applications');
-      expect(routes).toContain('/cv-analysis');
+      expect(routes).not.toContain('/cv-analysis');
       expect(routes).toContain('/agenda');
       expect(routes).toContain('/notes');
       expect(routes).not.toContain('/ai-chat');
@@ -135,44 +135,6 @@ describe('navigation-contexts', () => {
     });
   });
 
-  describe('settingsNavigationContext', () => {
-    it('should have type "settings"', () => {
-      expect(settingsNavigationContext.type).toBe('settings');
-    });
-
-    it('should contain all expected navigation items', () => {
-      expect(settingsNavigationContext.items).toHaveLength(4);
-
-      const labels = settingsNavigationContext.items.map((item) =>
-        tApp(item.labelKey),
-      );
-      expect(labels).toContain('Profile');
-      expect(labels).toContain('Billing');
-      expect(labels).toContain('Integrations');
-      expect(labels).toContain('Security');
-    });
-
-    it('should have all items visible in navigation', () => {
-      settingsNavigationContext.items.forEach((item) => {
-        expect(item.showInNav).toBe(true);
-      });
-    });
-
-    it('should have correct routes starting with /settings', () => {
-      settingsNavigationContext.items.forEach((item) => {
-        expect(item.to).toMatch(/^\/settings\//);
-      });
-    });
-
-    it('should have specific settings routes', () => {
-      const routes = settingsNavigationContext.items.map((item) => item.to);
-      expect(routes).toContain('/settings/profile');
-      expect(routes).toContain('/settings/billing');
-      expect(routes).toContain('/settings/integrations');
-      expect(routes).toContain('/settings/security');
-    });
-  });
-
   describe('organizationNavigationContext', () => {
     it('should have type "organization"', () => {
       expect(organizationNavigationContext.type).toBe('organization');
@@ -215,7 +177,7 @@ describe('navigation-contexts', () => {
 
   describe('navigationContexts', () => {
     it('should contain all navigation contexts', () => {
-      expect(Object.keys(navigationContexts)).toHaveLength(5);
+      expect(Object.keys(navigationContexts)).toHaveLength(4);
     });
 
     it('should have root context', () => {
@@ -233,9 +195,9 @@ describe('navigation-contexts', () => {
       expect(navigationContexts.public).toBe(publicNavigationContext);
     });
 
-    it('should have settings context', () => {
-      expect(navigationContexts.settings).toBeDefined();
-      expect(navigationContexts.settings).toBe(settingsNavigationContext);
+    // The account settings live on /profile: no /settings context (G1).
+    it('has no settings context', () => {
+      expect(navigationContexts.settings).toBeUndefined();
     });
 
     it('should have organization context', () => {

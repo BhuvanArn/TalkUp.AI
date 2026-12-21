@@ -1,6 +1,5 @@
+import { useRovingTabs } from '@/hooks/ui/useRovingTabs';
 import { cn } from '@/utils/cn';
-import { useRef } from 'react';
-import type { KeyboardEvent } from 'react';
 
 interface TabsProps<Key extends string> {
   /** Prefix of the ids: `<idPrefix>-tab-<key>` and `<idPrefix>-panel-<key>`. */
@@ -31,21 +30,10 @@ export function Tabs<Key extends string>({
   className,
   tabClassName,
 }: TabsProps<Key>) {
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const onKeyDown = (event: KeyboardEvent, index: number) => {
-    const target = {
-      ArrowRight: index + 1,
-      ArrowLeft: index - 1,
-      Home: 0,
-      End: tabs.length - 1,
-    }[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    const next = (target + tabs.length) % tabs.length;
-    onChange(tabs[next].key);
-    tabRefs.current[next]?.focus();
-  };
+  const { tabRef, onKeyDown } = useRovingTabs(
+    tabs.map((tab) => tab.key),
+    onChange,
+  );
 
   return (
     <div
@@ -58,9 +46,7 @@ export function Tabs<Key extends string>({
         return (
           <button
             key={tab.key}
-            ref={(node) => {
-              tabRefs.current[index] = node;
-            }}
+            ref={tabRef(index)}
             type="button"
             role="tab"
             id={`${idPrefix}-tab-${tab.key}`}

@@ -20,14 +20,12 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | What is still missing | Figma node |
 |---|---|---|
-| G1 Navigation | "Link Integrations" moves to Settings; the selected nav icon switches from outline to filled, in accent. #208 did the light sidebar surface and its hairline border, #237 the "Ask Tali" entry. | 164:6, after 164:227 |
 | G3 Organisation | Org dark palette has no Figma value: the code keeps `#2fc48f` (7.63:1 with `on-accent`). Needs a designer decision so dark org green does not read as the dark success mint `#8fdba4`. | 168:736, after 168:931 |
 
 ## Maquette (features not in code)
 
 | Item | Summary | Figma node |
 |---|---|---|
-| M1 Mobile navigation and list | Bottom tab bar (Applications, CV, Agenda, Notes, Tali), 56 px targets; top bar with logo, search, avatar; status tabs instead of kanban columns. | 188:137, after 188:142 |
 | M2 Mobile simulations | Simulations are desktop-only on mobile: illustrated explainer + "Email me the link" + "Review my talking points". | 188:239, after 188:244 |
 | L3 Teasing landing | Separate "Is this offer made for you?" page: URL input, visible score with its explanation, key info blurred, one sign-up CTA. Open questions: CV without an account, AI cost per visitor. | 170:2406, after 170:2965 |
 
@@ -54,14 +52,14 @@ someone picks them up.
 - Toaster is hard-coded white with `#24242d` text in every theme
   (`atoms/toaster`).
 - `LinkButton` label always renders `text-idle` (inner span) and uses `dark:`
-  classes; `link-button` variant `hover` still uses `text-white`.
+  classes; `link-button` variant `hover` still uses `text-white`
+  (icon 1.23:1 in light), and the `lighter` label drops to 4.28:1 on hover in
+  light. No screen uses these two.
 - `Icon` `color="white"` maps to the theme-flipping `text-white`.
 - Two confirm dialogs (`ConfirmModal`, `ConfirmationModal`) and ~6 hand-rolled
   modal shells; `molecules/menu` is dead code.
 - The delete-application confirmation (`ConfirmModal`) has no
   `role="dialog"` / `aria-modal` (found by the #209 smoke).
-- Below ~1024 px the 256 px sidebar stays open and crushes the content (see
-  M1 above).
 - Input radius (`rounded-sm`, 4 px) vs Figma 6-8 px.
 - Light `accent` `#2b70c9` used as small text on accent-tinted or
   `surface-raised` backgrounds drops to 4.1-4.4:1; #208 fixed the three

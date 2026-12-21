@@ -18,7 +18,7 @@ const DOCUMENTATION_URL =
   import.meta.env.VITE_DOCUMENTATION_URL ?? 'https://talkupai.online';
 
 const menuPanelClass =
-  'min-w-[220px] rounded-xl border border-border bg-surface-raised p-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10';
+  'min-w-[220px] rounded-xl border border-border bg-surface-raised p-1 shadow-lg ring-1 ring-black/5';
 
 const menuItemClass =
   'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-body-s font-medium text-text transition-colors hover:bg-surface-sidebar-hover focus-ring';
@@ -101,6 +101,8 @@ function namesFromUsername(username?: string | null): {
  */
 export const UserProfileSwitcher = ({
   isCollapsed,
+  placement = 'up',
+  menuTop,
 }: UserProfileSwitcherProps) => {
   const { t } = useTranslation(['app', 'common']);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -173,20 +175,36 @@ export const UserProfileSwitcher = ({
       ref={rootRef}
       className={cn(
         'relative z-20',
-        isCollapsed
-          ? 'flex flex-col items-center gap-1'
-          : 'flex w-full min-h-10 items-stretch',
+        placement === 'down'
+          ? 'flex'
+          : isCollapsed
+            ? 'flex flex-col items-center gap-1'
+            : 'flex w-full min-h-10 items-stretch',
       )}
     >
-      {isCollapsed ? (
-        <Avatar
-          src={avatarSrc}
-          alt={t('userMenu.avatarAlt')}
-          fallback={initials}
-          size="sm"
-          className={`!h-8 !w-8 !border border-border font-semibold ${avatarTextClass}`}
-          style={{ backgroundColor: avatarColor }}
-        />
+      {isCollapsed || placement === 'down' ? (
+        // The avatar alone opens the menu: in the icon rail, and in the
+        // phone's top bar where the button is a 44 px target.
+        <button
+          type="button"
+          className={cn(
+            'flex cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface-sidebar-hover focus-ring',
+            placement === 'down' ? 'size-11' : 'size-8',
+          )}
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          aria-label={t('userMenu.open', { name: displayName })}
+          onClick={toggleMenu}
+        >
+          <Avatar
+            src={avatarSrc}
+            alt=""
+            fallback={initials}
+            size="sm"
+            className={`!h-8 !w-8 !border border-border font-semibold ${avatarTextClass}`}
+            style={{ backgroundColor: avatarColor }}
+          />
+        </button>
       ) : (
         <button
           type="button"
@@ -228,112 +246,145 @@ export const UserProfileSwitcher = ({
         <div
           className={cn(
             'absolute z-[200]',
-            isCollapsed
-              ? 'bottom-full left-1/2 mb-1 -translate-x-1/2'
-              : 'bottom-full right-0 mb-1',
+            placement === 'down'
+              ? 'top-full right-0 mt-1 w-[min(20rem,calc(100vw-1rem))]'
+              : isCollapsed
+                ? // From the rail's left edge: centred on a 64 px rail, the
+                  // panel would start off screen.
+                  'bottom-full left-0 mb-1'
+                : 'bottom-full right-0 mb-1',
           )}
-          role="menu"
-          aria-label={t('userMenu.label')}
         >
           <div className={menuPanelClass}>
-            <Link
-              to="/profile"
-              className={menuItemClass}
-              role="menuitem"
-              onClick={closeMenu}
-            >
-              <Icon
-                icon="profile"
-                size="sm"
-                color="neutral"
-                className="shrink-0"
-              />
-              {t('userMenu.profile')}
-            </Link>
-            <button
-              type="button"
-              role="menuitem"
-              className={menuItemClass}
-              onClick={openDocumentation}
-            >
-              <Icon
-                icon="documentation"
-                size="sm"
-                color="neutral"
-                className="shrink-0"
-              />
-              {t('userMenu.documentation')}
-            </button>
-            <Link
-              to="/about"
-              className={menuItemClass}
-              role="menuitem"
-              onClick={closeMenu}
-            >
-              <Icon
-                icon="chat"
-                size="sm"
-                color="neutral"
-                className="shrink-0"
-              />
-              {t('userMenu.helpCenter')}
-            </Link>
-
-            <hr className="my-1 border-border" />
-
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={cn(
-                    menuIconButtonClass,
-                    'flex w-9 items-center justify-center',
-                  )}
-                  aria-label={
-                    theme === 'light'
-                      ? t('userMenu.darkTheme')
-                      : t('userMenu.lightTheme')
-                  }
-                  onClick={() => toggleTheme()}
+            {menuTop && (
+              <>
+                {/* A tap on one of its controls (the organization switch, the
+                    banner's link) also closes the menu. Closing the banner
+                    (`data-dismiss`) does not: the banner goes, and focus,
+                    which would fall to the page with it, moves to the
+                    first item. With nothing left to show (`empty`), the area
+                    and its separator go too. */}
+                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegates from its buttons and links, which are focusable */}
+                <div
+                  className="peer flex flex-col gap-1 p-1 empty:hidden"
+                  onClick={(event) => {
+                    const target = event.target as Element;
+                    if (target.closest('[data-dismiss]')) {
+                      requestAnimationFrame(() =>
+                        rootRef.current
+                          ?.querySelector<HTMLElement>('[role="menuitem"]')
+                          ?.focus(),
+                      );
+                    } else if (target.closest('a, button')) {
+                      closeMenu();
+                    }
+                  }}
                 >
-                  <Icon
-                    icon={theme === 'light' ? 'moon' : 'sun'}
-                    size="sm"
-                    color="neutral"
-                  />
-                </button>
-                <LanguageSwitcher
-                  unstyled
-                  role="menuitem"
-                  className={cn(
-                    menuIconButtonClass,
-                    'flex items-center px-2 text-body-s font-medium',
-                  )}
+                  {menuTop}
+                </div>
+                <hr className="my-1 border-border peer-empty:hidden" />
+              </>
+            )}
+            <div role="menu" aria-label={t('userMenu.label')}>
+              <Link
+                to="/profile"
+                className={menuItemClass}
+                role="menuitem"
+                onClick={closeMenu}
+              >
+                <Icon
+                  icon="profile"
+                  size="sm"
+                  color="neutral"
+                  className="shrink-0"
                 />
-              </div>
+                {t('userMenu.profile')}
+              </Link>
               <button
                 type="button"
                 role="menuitem"
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-body-s font-medium text-error transition-colors hover:bg-error-weaker/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
-                onClick={() => {
-                  closeMenu();
-                  setShowLogoutModal(true);
-                }}
+                className={menuItemClass}
+                onClick={openDocumentation}
               >
-                <span>{t('userMenu.logout')}</span>
                 <Icon
-                  icon="power"
+                  icon="documentation"
                   size="sm"
-                  color="error"
+                  color="neutral"
                   className="shrink-0"
                 />
+                {t('userMenu.documentation')}
               </button>
+              <Link
+                to="/about"
+                className={menuItemClass}
+                role="menuitem"
+                onClick={closeMenu}
+              >
+                <Icon
+                  icon="chat"
+                  size="sm"
+                  color="neutral"
+                  className="shrink-0"
+                />
+                {t('userMenu.helpCenter')}
+              </Link>
+
+              <hr className="my-1 border-border" />
+
+              <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={cn(
+                      menuIconButtonClass,
+                      'flex w-9 items-center justify-center',
+                    )}
+                    aria-label={
+                      theme === 'light'
+                        ? t('userMenu.darkTheme')
+                        : t('userMenu.lightTheme')
+                    }
+                    onClick={() => toggleTheme()}
+                  >
+                    <Icon
+                      icon={theme === 'light' ? 'moon' : 'sun'}
+                      size="sm"
+                      color="neutral"
+                    />
+                  </button>
+                  <LanguageSwitcher
+                    unstyled
+                    role="menuitem"
+                    className={cn(
+                      menuIconButtonClass,
+                      'flex items-center px-2 text-body-s font-medium',
+                    )}
+                  />
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-body-s font-medium text-error transition-colors hover:bg-error-weaker/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
+                  onClick={() => {
+                    closeMenu();
+                    setShowLogoutModal(true);
+                  }}
+                >
+                  <span>{t('userMenu.logout')}</span>
+                  <Icon
+                    icon="power"
+                    size="sm"
+                    color="error"
+                    className="shrink-0"
+                  />
+                </button>
+              </div>
+
+              <hr className="my-1 border-border" />
+
+              <AppVersionItem />
             </div>
-
-            <hr className="my-1 border-border" />
-
-            <AppVersionItem />
           </div>
         </div>
       )}

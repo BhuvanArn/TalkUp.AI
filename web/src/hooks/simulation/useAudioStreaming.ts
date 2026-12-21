@@ -138,8 +138,12 @@ export function useAudioStreaming({
       if (!blob.size) return;
       // After a cancel, the end of the answer is sent however short: the
       // start of the answer waits for it to be answered.
-      if (blob.size < MIN_UTTERANCE_BYTES && !keepShortUtteranceRef.current?.())
+      if (
+        blob.size < MIN_UTTERANCE_BYTES &&
+        !keepShortUtteranceRef.current?.()
+      ) {
         return;
+      }
 
       try {
         const arrayBuffer = await blob.arrayBuffer();

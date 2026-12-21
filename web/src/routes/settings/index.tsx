@@ -1,17 +1,16 @@
 import { createAuthGuard } from '@/utils/auth.guards';
-import { Navigate, createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/settings/')({
-  beforeLoad: createAuthGuard('/settings/'),
-  component: SettingsIndex,
-});
+const authGuard = createAuthGuard('/settings/');
 
 /**
- * Settings index page
- *
- * Redirects to the profile settings by default.
+ * /settings: the account settings live on /profile (its tabs: General,
+ * Appearance, Notifications, Integrations, Security). This route and the
+ * splat next to it only keep old links working.
  */
-function SettingsIndex() {
-  // Redirect to profile by default
-  return <Navigate to="/settings/profile" />;
-}
+export const Route = createFileRoute('/settings/')({
+  beforeLoad: async () => {
+    await authGuard();
+    throw redirect({ to: '/profile', replace: true });
+  },
+});

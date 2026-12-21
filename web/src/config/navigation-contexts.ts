@@ -2,7 +2,9 @@ import { NavigationContext } from '@/types/navigation-context';
 
 /**
  * Root level navigation context
- * Shows main app sections: Applications, CV, Notes
+ * Shows main app sections: Applications, Agenda, Notes. A new application
+ * starts from the Applications page's button (backlog M1), so its page has no
+ * entry of its own: it lights up Applications instead.
  */
 export const rootNavigationContext: NavigationContext = {
   type: 'root',
@@ -13,13 +15,7 @@ export const rootNavigationContext: NavigationContext = {
       icon: 'applications',
       showInNav: true,
       order: 1,
-    },
-    {
-      to: '/cv-analysis',
-      labelKey: 'navigation.cvAnalysis',
-      icon: 'cv',
-      showInNav: true,
-      order: 2,
+      activeAlsoOn: ['/cv-analysis'],
     },
     {
       to: '/agenda',
@@ -33,7 +29,7 @@ export const rootNavigationContext: NavigationContext = {
       labelKey: 'navigation.notes',
       icon: 'notes',
       showInNav: true,
-      order: 3,
+      order: 4,
     },
   ],
 };
@@ -109,44 +105,6 @@ export const publicNavigationContext: NavigationContext = {
 };
 
 /**
- * Settings navigation context
- * Shows settings-related pages: Profile, Billing, Integrations, Security
- */
-export const settingsNavigationContext: NavigationContext = {
-  type: 'settings',
-  items: [
-    {
-      to: '/settings/profile',
-      labelKey: 'navigation.profile',
-      icon: 'profile',
-      showInNav: true,
-      order: 1,
-    },
-    {
-      to: '/settings/billing',
-      labelKey: 'navigation.billing',
-      icon: 'billing',
-      showInNav: true,
-      order: 2,
-    },
-    {
-      to: '/settings/integrations',
-      labelKey: 'navigation.integrations',
-      icon: 'integrations',
-      showInNav: true,
-      order: 3,
-    },
-    {
-      to: '/settings/security',
-      labelKey: 'navigation.security',
-      icon: 'security',
-      showInNav: true,
-      order: 4,
-    },
-  ],
-};
-
-/**
  * Organization navigation context
  * Shows the org-management area for admins/employees: Members, Invites, Settings
  */
@@ -185,6 +143,5 @@ export const navigationContexts: Record<string, NavigationContext> = {
   root: rootNavigationContext,
   application: applicationNavigationContext,
   public: publicNavigationContext,
-  settings: settingsNavigationContext,
   organization: organizationNavigationContext,
 };

@@ -108,8 +108,9 @@ describe('axiosInstance 401 handling', () => {
         return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
       }
       // Each request fails once, then succeeds on its retry.
-      if (requested.filter((u) => u === url).length === 1)
+      if (requested.filter((u) => u === url).length === 1) {
         return unauthorized(config);
+      }
       return { data: url, status: 200, statusText: 'OK', headers: {}, config };
     };
 

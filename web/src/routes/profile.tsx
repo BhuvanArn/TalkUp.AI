@@ -1,11 +1,13 @@
 import { Avatar } from '@/components/atoms/avatar';
 import { Button } from '@/components/atoms/button';
+import { Icon } from '@/components/atoms/icon';
 import {
   UnsavedChangesCta,
   type UnsavedChangesCtaAnchorRect,
 } from '@/components/molecules/unsaved-changes-cta';
 import { AppearanceSettings } from '@/components/organisms/profile-settings/AppearanceSettings';
 import { GeneralSettings } from '@/components/organisms/profile-settings/GeneralSettings';
+import { IntegrationsSettings } from '@/components/organisms/profile-settings/IntegrationsSettings';
 import { NotifSettings } from '@/components/organisms/profile-settings/NotifSettings';
 import { OrganizationSettings } from '@/components/organisms/profile-settings/OrganizationSettings';
 import {
@@ -31,7 +33,6 @@ import { resizeImageFileToJpegDataUrl } from '@/utils/resizeImageToJpegDataUrl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
-import { Camera, Image as ImageIcon, Trash2 } from 'lucide-react';
 import {
   type CSSProperties,
   type ChangeEvent,
@@ -56,6 +57,7 @@ type Tab =
   | 'general'
   | 'appearance'
   | 'notifications'
+  | 'integrations'
   | 'security'
   | 'organization';
 
@@ -198,6 +200,7 @@ const BASE_TABS: TabDef[] = [
   { key: 'general', labelKey: 'profile.tabs.general' },
   { key: 'appearance', labelKey: 'profile.tabs.appearance' },
   { key: 'notifications', labelKey: 'profile.tabs.notifications' },
+  { key: 'integrations', labelKey: 'profile.tabs.integrations' },
   { key: 'security', labelKey: 'profile.tabs.security' },
 ];
 
@@ -650,7 +653,11 @@ function Profile() {
                     data-testid="avatar-camera-button"
                     aria-label={t('profile.avatar.change')}
                   >
-                    <Camera size={13} strokeWidth={2.5} />
+                    <Icon
+                      icon="camera"
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    />
                   </Button>
 
                   {showAvatarMenu && (
@@ -674,7 +681,12 @@ function Profile() {
                           queueMicrotask(() => openAvatarFilePicker());
                         }}
                       >
-                        <ImageIcon size={14} /> {t('profile.avatar.choose')}
+                        <Icon
+                          icon="image"
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />{' '}
+                        {t('profile.avatar.choose')}
                       </Button>
                       <Button
                         type="button"
@@ -692,7 +704,12 @@ function Profile() {
                           queueMicrotask(() => openAvatarFilePicker('user'));
                         }}
                       >
-                        <Camera size={14} /> {t('profile.avatar.take')}
+                        <Icon
+                          icon="camera"
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />{' '}
+                        {t('profile.avatar.take')}
                       </Button>
                       <div className="my-1 h-px bg-border" />
                       <Button
@@ -710,7 +727,12 @@ function Profile() {
                           setShowAvatarMenu(false);
                         }}
                       >
-                        <Trash2 size={14} /> {t('profile.avatar.remove')}
+                        <Icon
+                          icon="delete"
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />{' '}
+                        {t('profile.avatar.remove')}
                       </Button>
                     </div>
                   )}
@@ -842,6 +864,7 @@ function Profile() {
                     onToggle={toggleNotif}
                   />
                 )}
+                {activeTab === 'integrations' && <IntegrationsSettings />}
                 {activeTab === 'security' && (
                   <SecuritySettings
                     // TODO(sessions-api): re-enable the mock props below once the
@@ -932,6 +955,8 @@ const dropdownStyle: CSSProperties = {
 };
 const tabsBarStyle: CSSProperties = {
   display: 'flex',
+  // Five tabs no longer fit a narrow content area: wrap rather than clip.
+  flexWrap: 'wrap',
   justifyContent: 'center',
   borderTop: '0.5px solid var(--color-border)',
   marginTop: 12,

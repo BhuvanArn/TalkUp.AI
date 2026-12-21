@@ -50,11 +50,11 @@ export class AuthCronService {
         blacklistAffected = blacklistDeletion.affected ?? 0;
       }
 
+      const blacklist = REDIS_HANDLES_BLACKLIST
+        ? " (blacklist managed by Redis TTL)"
+        : `, ${blacklistAffected} expired blacklist entries`;
       this.logger.log(
-        `Auth cleanup completed: deleted ${userDeletion.affected ?? 0} stale pending users, ${otpDeletion.affected ?? 0} expired OTPs` +
-          (REDIS_HANDLES_BLACKLIST
-            ? " (blacklist managed by Redis TTL)"
-            : `, ${blacklistAffected} expired blacklist entries`),
+        `Auth cleanup completed: deleted ${userDeletion.affected ?? 0} stale pending users, ${otpDeletion.affected ?? 0} expired OTPs${blacklist}`,
       );
     } catch (error) {
       this.logger.error("Auth cleanup failed", error as Error);

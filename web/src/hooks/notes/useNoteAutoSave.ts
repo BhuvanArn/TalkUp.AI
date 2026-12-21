@@ -29,8 +29,9 @@ export const useNoteAutoSave = (
 
   const savedAt = useCallback(
     (saved: Note | undefined) => {
-      if (saved?.updated_at)
+      if (saved?.updated_at) {
         lastSave.current = { noteId, at: Date.parse(saved.updated_at) };
+      }
     },
     [noteId],
   );
@@ -52,8 +53,9 @@ export const useNoteAutoSave = (
         last?.noteId === loadedId &&
         updatedAt.current &&
         Date.parse(updatedAt.current) < last.at
-      )
+      ) {
         return;
+      }
     }
     loadedNoteId.current = loadedId;
     if (content) {
@@ -104,8 +106,9 @@ export const useNoteAutoSave = (
       try {
         await savePromise;
       } finally {
-        if (savePromiseRef.current === savePromise)
+        if (savePromiseRef.current === savePromise) {
           savePromiseRef.current = null;
+        }
       }
     };
 

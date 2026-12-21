@@ -15,6 +15,7 @@ import { IconProps } from '@/components/atoms/icon/types';
  * @property icon - (optional) Name of the icon to render (uses IconName).
  * @property iconProps - (optional) Additional props forwarded to the Icon component; 'icon' is omitted.
  * @property isActive - (optional) When true, indicates the link corresponds to the current route (used for active styling).
+ * @property fillActiveIcon - (optional, default true) When false, an active link keeps its outline icon: the section a sub-page belongs to.
  * @property isCollapsed - (optional) When true, the navigation is rendered in a collapsed state (typically hides labels).
  *
  * @public
@@ -25,5 +26,6 @@ export interface NavLinkProps {
   icon?: IconName;
   iconProps?: Omit<IconProps, 'icon'>;
   isActive?: boolean;
+  fillActiveIcon?: boolean;
   isCollapsed?: boolean;
 }
