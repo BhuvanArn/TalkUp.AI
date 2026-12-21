@@ -1,3 +1,4 @@
+import NotificationBanner from '@/components/molecules/notification-banner';
 import {
   fireEvent,
   render,
@@ -5,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { UserProfileSwitcher } from './index';
@@ -35,6 +37,21 @@ vi.mock('@/hooks/auth/useLogout', () => ({
 vi.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }),
 }));
+
+/** A banner that leaves once closed, like the nav's "New" one. */
+const Banner = () => {
+  const [open, setOpen] = useState(true);
+  return open ? (
+    <NotificationBanner
+      badge="New"
+      title="News"
+      description="Something new"
+      ctaText="See"
+      onCtaClick={vi.fn()}
+      onDismiss={() => setOpen(false)}
+    />
+  ) : null;
+};
 
 describe('UserProfileSwitcher', () => {
   // Issue 283: testers find the build they run at the end of the account menu.
@@ -89,17 +106,18 @@ describe('UserProfileSwitcher', () => {
       <UserProfileSwitcher
         isCollapsed={false}
         placement="down"
-        menuTop={
-          <button type="button" data-dismiss="">
-            Close banner
-          </button>
-        }
+        menuTop={<Banner />}
       />,
     );
     fireEvent.click(
       screen.getByRole('button', { name: 'Open account menu, Camille Martin' }),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Close banner' }));
+    const dismiss = screen.getByRole('button', {
+      name: 'Dismiss notification',
+    });
+    dismiss.focus();
+    fireEvent.click(dismiss);
+    expect(dismiss).not.toBeInTheDocument();
     expect(screen.getByRole('menu')).toBeInTheDocument();
     // The banner leaves: focus goes to the first item, not to the page.
     await waitFor(() =>
