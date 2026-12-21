@@ -26,7 +26,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 
 | Item | Summary | Figma node |
 |---|---|---|
-| R2 Talking points under the roadmap | Talking points stacked under the path; title + "See more"; "Got it" and "Hide" per point with a hidden count (persisted). | 185:918, after 185:1379 |
 | M2 Mobile simulations | Simulations are desktop-only on mobile: illustrated explainer + "Email me the link" + "Review my talking points". | 188:239, after 188:244 |
 | L3 Teasing landing | Separate "Is this offer made for you?" page: URL input, visible score with its explanation, key info blurred, one sign-up CTA. Open questions: CV without an account, AI cost per visitor. | 170:2406, after 170:2965 |
 

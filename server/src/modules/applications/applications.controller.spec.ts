@@ -65,6 +65,7 @@ describe("ApplicationsController", () => {
       remove: jest.fn().mockResolvedValue(undefined),
       getRoadmap: jest.fn().mockResolvedValue(roadmapFixture),
       regenerateRoadmap: jest.fn().mockResolvedValue(roadmapFixture),
+      updateTalkingPoint: jest.fn().mockResolvedValue(roadmapFixture),
       matchScoreStatus: jest.fn((r: application) =>
         r.roadmap ? MatchScoreStatus.READY : MatchScoreStatus.PENDING,
       ),
@@ -220,6 +221,22 @@ describe("ApplicationsController", () => {
     expect(dto.match_score).toBe(62);
     expect(dto.topics[0].title).toBe("Kubernetes fundamentals");
     expect(dto.talking_points[0].mission).toBe("Own the deployment pipeline");
+  });
+
+  it("marks a talking point and returns the roadmap with its marks", async () => {
+    const dto = await controller.updateTalkingPoint(mockUser, "a1", {
+      mission: "Own the deployment pipeline",
+      understood: true,
+    });
+    expect(mockService.updateTalkingPoint).toHaveBeenCalledWith("u1", "a1", {
+      mission: "Own the deployment pipeline",
+      understood: true,
+      hidden: undefined,
+    });
+    expect(dto.talking_points[0]).toMatchObject({
+      understood: false,
+      hidden: false,
+    });
   });
 
   it("regenerates the roadmap", async () => {

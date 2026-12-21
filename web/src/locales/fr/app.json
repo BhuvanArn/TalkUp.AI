@@ -1015,14 +1015,26 @@
       "title": "Sources utilisées"
     },
     "startSimulation": "Lancer la simulation",
-    "tabs": {
-      "label": "Vues de la feuille de route",
-      "path": "Parcours de préparation",
-      "talking": "Points à aborder en entretien"
-    },
     "talkingPoints": {
-      "description": "Des points à aborder tirés des missions du poste et rapprochés de votre expérience.",
-      "title": "À aborder pendant votre entretien"
+      "allHidden_one": "Vous avez masqué le seul point.",
+      "allHidden_other": "Vous avez masqué les {{count}} points.",
+      "askTali": "Préparer avec Tali",
+      "askTaliPrompt": "Aide-moi à préparer ce point pour mon entretien : « {{mission}} ».",
+      "collapseHidden": "Replier les masqués ({{count}})",
+      "description": "Tirés des missions du poste, rapprochés de votre expérience.",
+      "hiddenCount_one": "{{count}} masqué",
+      "hiddenCount_other": "{{count}} masqués",
+      "hiddenHeading": "Masqués",
+      "hide": "Masquer",
+      "saveError": "La modification n’a pas été enregistrée. Réessayez.",
+      "seeLess": "Voir moins",
+      "seeMore": "Voir plus",
+      "showAgain": "Réafficher",
+      "showHidden": "Afficher les masqués ({{count}})",
+      "title": "Points à aborder",
+      "toBring_one": "{{count}} à aborder en entretien",
+      "toBring_other": "{{count}} à aborder en entretien",
+      "understood": "Compris"
     },
     "timeline": {
       "goalDate": "le {{date}}",

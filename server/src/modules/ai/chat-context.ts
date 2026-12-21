@@ -47,10 +47,15 @@ export const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
     }
   }
 
-  if (roadmap.talking_points?.length) {
+  // A point the candidate hid does not apply to them (backlog R2): Tali
+  // leaves it out. A point marked "Got it" stays, flagged, so Tali can move
+  // on to the others.
+  const points = (roadmap.talking_points ?? []).filter((p) => !p.hidden);
+  if (points.length) {
     lines.push("Talking points to bring to the interview (mission — angle):");
-    for (const p of roadmap.talking_points) {
-      lines.push(`- ${p.mission}: ${p.angle}`);
+    for (const p of points) {
+      const ready = p.understood ? " [the candidate marked it ready]" : "";
+      lines.push(`- ${p.mission}${ready}: ${p.angle}`);
     }
   }
 

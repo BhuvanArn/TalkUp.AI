@@ -678,6 +678,53 @@ export class ApplicationsService {
   }
 
   /**
+   * Marks one talking point "Got it" and/or hidden (backlog R2). The point is
+   * found by its mission, which survives a regenerate where an index would
+   * not. Writes the roadmap column only, like a generation.
+   */
+  async updateTalkingPoint(
+    userId: string,
+    applicationId: string,
+    change: { mission: string; understood?: boolean; hidden?: boolean },
+  ): Promise<RoadmapExtraction> {
+    const row = await this.findOwnedRaw(userId, applicationId);
+    const point = row.roadmap?.talking_points?.find(
+      (p) => p.mission === change.mission,
+    );
+    if (!row.roadmap || !point) {
+      throw new NotFoundException("Talking point not found.");
+    }
+    if (change.understood !== undefined) point.understood = change.understood;
+    if (change.hidden !== undefined) point.hidden = change.hidden;
+    // Keep updated_at: the list is sorted by it, and ticking a point is not a
+    // change to the application itself.
+    await this.applicationRepo.update({ application_id: applicationId }, {
+      roadmap: row.roadmap,
+      updated_at: () => "updated_at",
+    } as QueryDeepPartialEntity<application>);
+    return row.roadmap;
+  }
+
+  /**
+   * A new roadmap keeps the marks of the points it has in common with the old
+   * one, matched by mission: a retry must not undo what the candidate ticked.
+   */
+  private keepTalkingPointMarks(
+    roadmap: RoadmapExtraction,
+    previous: RoadmapExtraction | null,
+  ): RoadmapExtraction {
+    const marks = new Map(
+      (previous?.talking_points ?? []).map((p) => [p.mission, p]),
+    );
+    for (const point of roadmap.talking_points) {
+      const old = marks.get(point.mission);
+      if (old?.understood) point.understood = true;
+      if (old?.hidden) point.hidden = true;
+    }
+    return roadmap;
+  }
+
+  /**
    * Coalesces concurrent generations for one application onto a single Groq
    * call: the first caller registers an in-flight promise, later callers await
    * it instead of firing their own. Cleared in `finally` so the next request
@@ -743,7 +790,10 @@ export class ApplicationsService {
     const raw = await extractWithGroq<RoadmapExtraction>(
       this.buildRoadmapPrompt(row.offer_details, row.cv_details, language),
     );
-    const roadmap = this.normalizeRoadmap(raw);
+    const roadmap = this.keepTalkingPointMarks(
+      this.normalizeRoadmap(raw),
+      row.roadmap,
+    );
     // Built from a CV that has since been replaced, or for a removed row.
     if (!isCurrent()) return roadmap;
     // Write the roadmap column only: the row was read before the LLM call,
@@ -788,6 +838,12 @@ export class ApplicationsService {
             .map((tp) => this.normalizeTalkingPoint(tp))
             // Drop entries the LLM left blank so the section only shows real ones.
             .filter((tp) => tp.mission !== "" && tp.angle !== "")
+            // The mission names a point (its marks, the PATCH route): keep the
+            // first of two with the same mission.
+            .filter(
+              (tp, i, all) =>
+                all.findIndex((o) => o.mission === tp.mission) === i,
+            )
         : [],
     };
   }

@@ -1015,14 +1015,26 @@
       "title": "Sources used"
     },
     "startSimulation": "Start simulation",
-    "tabs": {
-      "label": "Roadmap views",
-      "path": "Preparation path",
-      "talking": "Interview talking points"
-    },
     "talkingPoints": {
-      "description": "Talking points from the role's responsibilities, matched to your experience.",
-      "title": "Bring these to your interview"
+      "allHidden_one": "You hid the only point.",
+      "allHidden_other": "You hid all {{count}} points.",
+      "askTali": "Prepare with Tali",
+      "askTaliPrompt": "Help me prepare this talking point for my interview: \"{{mission}}\".",
+      "collapseHidden": "Collapse hidden ({{count}})",
+      "description": "From the role's responsibilities, matched to your experience.",
+      "hiddenCount_one": "{{count}} hidden",
+      "hiddenCount_other": "{{count}} hidden",
+      "hiddenHeading": "Hidden",
+      "hide": "Hide",
+      "saveError": "Couldn't save that change. Try again.",
+      "seeLess": "See less",
+      "seeMore": "See more",
+      "showAgain": "Show again",
+      "showHidden": "Show hidden ({{count}})",
+      "title": "Talking points",
+      "toBring_one": "{{count}} to bring to your interview",
+      "toBring_other": "{{count}} to bring to your interview",
+      "understood": "Got it"
     },
     "timeline": {
       "goalDate": "on {{date}}",

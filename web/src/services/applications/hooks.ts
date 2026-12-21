@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import {
   createApplication,
@@ -10,11 +11,14 @@ import {
   updateApplicationInterviewAt,
   updateApplicationName,
   updateApplicationStatus,
+  updateTalkingPoint,
 } from './http';
 import type {
   Application,
   ApplicationStatus,
   CreateApplicationInput,
+  Roadmap,
+  TalkingPointChange,
 } from './types';
 
 export const APPLICATIONS_QUERY_KEY = ['applications'] as const;
@@ -210,6 +214,63 @@ export const useRegenerateRoadmap = (applicationId: string) => {
       queryClient.invalidateQueries({ queryKey: ['roadmap', applicationId] });
     },
   });
+};
+
+/**
+ * Marks a talking point "Got it" or hidden (backlog R2). The card changes at
+ * once; a failure reloads the roadmap, so the card shows what was saved. The
+ * server rewrites the whole roadmap for each change, so the changes of one
+ * application run one after another (`scope`): two quick clicks must not
+ * overwrite each other.
+ */
+export const useUpdateTalkingPoint = (applicationId: string) => {
+  const queryClient = useQueryClient();
+  const queryKey = ['roadmap', applicationId];
+  const mutationKey = ['talking-point', applicationId];
+  // Set by any failed change, not only the last one (the mutation's own
+  // `isError` follows the last call only); cleared by the next change.
+  const [saveFailed, setSaveFailed] = useState(false);
+  const mutation = useMutation({
+    mutationKey,
+    scope: { id: `talking-points-${applicationId}` },
+    mutationFn: (change: TalkingPointChange) =>
+      updateTalkingPoint(applicationId, change),
+    onMutate: async (change) => {
+      setSaveFailed(false);
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<Roadmap>(queryKey);
+      if (previous) {
+        queryClient.setQueryData<Roadmap>(queryKey, {
+          ...previous,
+          talking_points: previous.talking_points.map((point) =>
+            point.mission === change.mission
+              ? {
+                  ...point,
+                  understood: change.understood ?? point.understood,
+                  hidden: change.hidden ?? point.hidden,
+                }
+              : point,
+          ),
+        });
+      }
+    },
+    onError: () => {
+      setSaveFailed(true);
+      // A later change still queued answers with what the server saved; a
+      // reload now would only undo it on screen in the meantime.
+      if (queryClient.isMutating({ mutationKey }) === 1) {
+        queryClient.invalidateQueries({ queryKey });
+      }
+    },
+    onSuccess: (roadmap) => {
+      // A later change still queued already shows on the cards: the answer to
+      // this one, which does not have it yet, must not undo it.
+      if (queryClient.isMutating({ mutationKey }) === 1) {
+        queryClient.setQueryData(queryKey, roadmap);
+      }
+    },
+  });
+  return { ...mutation, saveFailed };
 };
 
 /**
