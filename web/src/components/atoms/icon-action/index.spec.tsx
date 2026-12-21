@@ -132,7 +132,9 @@ describe('IconAction Component', () => {
     });
 
     it('renders with text-weakest color', () => {
-      render(<IconAction icon="pencil" color="text-weakest" ariaLabel="Edit" />);
+      render(
+        <IconAction icon="pencil" color="text-weakest" ariaLabel="Edit" />,
+      );
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       expect(buttonElement).toBeInTheDocument();
     });
@@ -172,7 +174,9 @@ describe('IconAction Component', () => {
   describe('Event Handling', () => {
     it('calls onClick when button is clicked', () => {
       const handleClick = vi.fn();
-      render(<IconAction icon="pencil" onClick={handleClick} ariaLabel="Edit" />);
+      render(
+        <IconAction icon="pencil" onClick={handleClick} ariaLabel="Edit" />,
+      );
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       fireEvent.click(buttonElement);
       expect(handleClick).toHaveBeenCalledTimes(1);

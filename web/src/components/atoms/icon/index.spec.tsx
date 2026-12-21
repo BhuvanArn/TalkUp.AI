@@ -144,7 +144,11 @@ describe('Icon', () => {
 
     it('forwards additional SVG attributes', () => {
       render(
-        <Icon icon="profile" data-testid="icon-test" aria-label="profile-icon" />,
+        <Icon
+          icon="profile"
+          data-testid="icon-test"
+          aria-label="profile-icon"
+        />,
       );
       const icon = screen.getByTestId('icon-test');
       expect(icon).toHaveAttribute('aria-label', 'profile-icon');
