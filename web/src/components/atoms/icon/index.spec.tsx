@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { FaUser } from 'react-icons/fa';
+import { PiCalendarFill } from 'react-icons/pi';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Icon } from './index';
@@ -244,6 +245,24 @@ describe('Icon', () => {
       const { container } = render(<Icon icon={'' as any} />);
       expect(container.firstChild).toBeNull();
       consoleSpy.mockRestore();
+    });
+  });
+  describe('Filled variant', () => {
+    it('renders the filled variant of a nav icon', () => {
+      const { container: filled } = render(<Icon icon="agenda" filled />);
+      const { container: expected } = render(<PiCalendarFill />);
+
+      expect(filled.querySelector('path')?.getAttribute('d')).toBe(
+        expected.querySelector('path')?.getAttribute('d'),
+      );
+    });
+
+    it('falls back to the outline icon when there is no filled variant', () => {
+      const { container: filled } = render(<Icon icon="link" filled />);
+      const { container: outline } = render(<Icon icon="link" />);
+
+      expect(filled.querySelector('svg')).toBeInTheDocument();
+      expect(filled.innerHTML).toBe(outline.innerHTML);
     });
   });
 });

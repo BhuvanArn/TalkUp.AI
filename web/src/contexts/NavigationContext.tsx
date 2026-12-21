@@ -33,15 +33,9 @@ function getContextFromRoute(pathname: string): NavigationContextType {
     return 'public';
   }
 
-  // Organization routes (checked before /settings so /organization/settings
-  // stays in the organization context, not the account-settings context)
+  // Organization routes
   if (pathname.startsWith('/organization')) {
     return 'organization';
-  }
-
-  // Settings routes
-  if (pathname.startsWith('/settings')) {
-    return 'settings';
   }
 
   // Application-specific routes

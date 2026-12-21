@@ -16,7 +16,9 @@ import { NavLinkProps } from './types';
  * - When `isCollapsed` is true, the Button is squared and the label is not rendered; the icon
  *   is centered.
  * - When `isCollapsed` is false, the Button shows the icon (if provided) followed by the label.
- * - When `isActive` is true, an "active" visual style is applied (e.g. bold / background).
+ * - When `isActive` is true, an "active" visual style is applied: the sidebar-active
+ *   background, and the icon switches to its filled variant in accent (backlog G1),
+ *   unless `fillActiveIcon` is false.
  *
  * Props: NavLinkProps
  *
@@ -38,8 +40,13 @@ const NavLink = ({
   icon,
   iconProps,
   isActive,
+  fillActiveIcon = true,
   isCollapsed,
 }: NavLinkProps) => {
+  // Only the page you are on gets the filled accent icon (backlog G1). A
+  // section that holds the current sub-page keeps the pill, not the icon.
+  const isCurrent = isActive && fillActiveIcon;
+
   return (
     // One focusable element: the Link itself, styled as the sidebar button
     // (it used to wrap a <button>, which gave two tab stops and no visible
@@ -58,6 +65,8 @@ const NavLink = ({
           <Icon
             icon={icon}
             size="md"
+            filled={isCurrent}
+            color={isCurrent ? 'accent' : undefined}
             className={isCollapsed ? '' : 'mr-3'}
             {...iconProps}
           />

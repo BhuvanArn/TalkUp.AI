@@ -26,6 +26,7 @@ export const NavMenu = ({
   items,
   className = '',
   isCollapsed = false,
+  fillActiveIcon = true,
 }: NavMenuProps & { isCollapsed?: boolean }) => {
   const { t } = useTranslation('app');
   const currentPath = useRouterState().location.pathname;
@@ -44,6 +45,7 @@ export const NavMenu = ({
               isActive={
                 currentPath === item.to || currentPath.startsWith(`${item.to}/`)
               }
+              fillActiveIcon={fillActiveIcon}
               isCollapsed={isCollapsed}
             />
           </li>

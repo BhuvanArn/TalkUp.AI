@@ -79,7 +79,7 @@ describe('useChatContext', () => {
   });
 
   it('returns undefined on a route with no grounding surface', () => {
-    mockRouter('/settings/profile');
+    mockRouter('/profile');
     expect(renderHook(() => useChatContext()).result.current).toBeUndefined();
   });
 });

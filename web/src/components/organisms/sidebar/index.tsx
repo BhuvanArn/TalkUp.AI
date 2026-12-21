@@ -1,7 +1,6 @@
 import { Avatar } from '@/components/atoms/avatar';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
-import IconAction from '@/components/atoms/icon-action';
 import Logo from '@/components/molecules/logo';
 import NotificationBanner from '@/components/molecules/notification-banner';
 import { UserProfileSwitcher } from '@/components/molecules/user-profile-switcher';
@@ -33,7 +32,6 @@ const orgInitials = (name: string) =>
  *
  * Features:
  * - Logo and branding
- * - Link integrations (Google, LinkedIn)
  * - Three-part navigation system:
  *   1. Root navigation (Applications, CV, Notes)
  *   2. Context navigation (Application-specific items with label)
@@ -44,7 +42,6 @@ const orgInitials = (name: string) =>
  * The navigation automatically updates based on the current route context:
  * - Root context: Shows only root navigation
  * - Application context: Shows root + application-specific navigation with label
- * - Settings context: Shows root + settings-specific navigation
  *
  * @component
  */
@@ -105,27 +102,6 @@ const Sidebar = ({
 
           {/* "Ask Tali" opens Tali's panel (backlog G1). */}
           {askTali && <AskTali isCollapsed={isCollapsed} />}
-
-          {!isCollapsed && (
-            <div className="flex w-full justify-between items-center">
-              <p className="text-label-s text-idle">
-                {t('sidebar.linkIntegrations')}
-              </p>
-              <div className="flex gap-1 p-1 bg-surface-sidebar-active rounded-md">
-                <IconAction
-                  icon="google"
-                  size="sm"
-                  ariaLabel={t('sidebar.googleIntegration')}
-                />
-                <IconAction
-                  icon="linkedin"
-                  size="sm"
-                  color="accent"
-                  ariaLabel={t('sidebar.linkedinIntegration')}
-                />
-              </div>
-            </div>
-          )}
 
           <hr className="border-border" />
         </div>
