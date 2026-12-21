@@ -204,7 +204,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Integrations live in the profile settings (`/profile`, Integrations tab), never in the nav. A service that is not wired yet shows a neutral "Coming soon" badge, not a button that does nothing.
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
-- From 768 to 1023 px the sidebar starts as its rail and folds again when the window narrows into that range; the user can unfold it.
+- From 768 to 1023 px the sidebar starts as its rail and folds again when the window narrows into that range; the user can unfold it. Widening past 1024 px gives back the state it had before, unless the user changed it.
 - No "New application" entry in the nav: the page's "Add a job offer" button leads there, and Applications stays lit on that page (`NavItem.activeAlsoOn`, `isNavItemCurrent`).
 
 ### Phone shell (below 768 px, `PHONE_QUERY`, backlog M1)
@@ -215,7 +215,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - The Tali tab opens the panel full screen; the bars behind it go `inert`.
 - A page may lend the tab bar one action (`useTabBarActionStore`), shown astride its top edge and cleared when the page leaves. Only Applications does ("Add a job offer"), once an application exists.
 - Applications on a phone: the board becomes a three-step track (Sent → Interview → Answer, `molecules/application-track`) over one list. Answer merges accepted and rejected and groups its cards by outcome: a departure from Figma M1's four status tabs, chosen in `docs/design/pistes/m1-mobile-bis`. No drag on phones; the view switch is hidden. Each card shows a mini track.
-- Above the list, while it is not filtered, a next-step card (`organisms/next-step-card`): the next interview within 14 days, otherwise the oldest application sent 7 or more days ago with no interview, otherwise nothing.
+- Above the list, while it is not filtered, a next-step card (`molecules/next-step-card`): the next interview within 14 days, otherwise the oldest application sent 7 or more days ago with no interview, otherwise nothing.
 - Motion (`rise-in`, `track-pop`, `indicator-in`, `bar-action-in` in `tailwind.css`) only behind `motion-safe:`.
 
 ### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
