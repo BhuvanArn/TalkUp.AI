@@ -489,7 +489,9 @@ export const ApplicationsKanban = ({
 
   if (isPhone) {
     return (
-      <DndContext sensors={sensors}>
+      // Keyed apart from the board's: the sensor count changes across 768 px,
+      // and DndContext sets its sensors up once per instance.
+      <DndContext key="phone" sensors={sensors}>
         <PhoneTrack
           applications={applications}
           query={query}
@@ -505,7 +507,7 @@ export const ApplicationsKanban = ({
   }
 
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+    <DndContext key="board" sensors={sensors} onDragEnd={handleDragEnd}>
       {/* A folded Rejected column keeps a narrow strip on wide screens, so the
           three active columns get the room. */}
       <div
