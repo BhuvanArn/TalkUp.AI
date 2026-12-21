@@ -15,7 +15,7 @@ import { type VariantProps, cva } from 'class-variance-authority';
  * @example
  * ```tsx
  * <IconAction icon="times" color="text-idle" ariaLabel="Close" />
- * <IconAction icon="edit" color="primary" size="sm" ariaLabel="Edit" />
+ * <IconAction icon="pencil" color="primary" size="sm" ariaLabel="Edit" />
  * ```
  */
 export const iconActionVariants = cva(

@@ -81,6 +81,7 @@ describe("read_attachment", () => {
         {} as never,
         {} as never,
         attachments as never,
+        {} as never,
       );
       jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     });

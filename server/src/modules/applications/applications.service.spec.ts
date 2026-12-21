@@ -417,9 +417,7 @@ describe("ApplicationsService", () => {
     });
 
     describe("with pasted offer text", () => {
-      const pasted =
-        "  Backend engineer at Qonto\r\n\u200B\r\n\r\n\r\nGo, PostgreSQL,\tKafka. " +
-        "You will build the payment APIs. ".repeat(4);
+      const pasted = `  Backend engineer at Qonto\r\n\u200B\r\n\r\n\r\nGo, PostgreSQL,\tKafka. ${"You will build the payment APIs. ".repeat(4)}`;
 
       it("creates an application from the cleaned text, without a url", async () => {
         mockGroqCreate.mockResolvedValue({
@@ -453,7 +451,7 @@ describe("ApplicationsService", () => {
       it("rejects a text too short once cleaned, tagged with the offer field", async () => {
         await expect(
           service.create("u1", {
-            offerText: "Backend engineer \u200B\u200B\n\n\n" + " ".repeat(200),
+            offerText: `Backend engineer \u200B\u200B\n\n\n${" ".repeat(200)}`,
           }),
         ).rejects.toMatchObject({
           message: expect.stringContaining("too short"),
@@ -1911,6 +1909,152 @@ describe("ApplicationsService", () => {
         service.regenerateRoadmap("u1", "nope"),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockGroqCreate).not.toHaveBeenCalled();
+    });
+
+    it("keeps the marks of the talking points the new roadmap still has", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: {
+          match_score: 10,
+          summary: "stale",
+          topics: [],
+          talking_points: [
+            {
+              mission: "Own the deployment pipeline",
+              angle: "old",
+              understood: true,
+              hidden: true,
+            },
+            { mission: "Gone", angle: "old", understood: true },
+          ],
+        },
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: validRoadmapResponse } }],
+      });
+
+      const result = await service.regenerateRoadmap("u1", "a1");
+
+      expect(result.talking_points).toHaveLength(1);
+      expect(result.talking_points[0]).toMatchObject({
+        mission: "Own the deployment pipeline",
+        understood: true,
+        hidden: true,
+      });
+    });
+  });
+
+  it("keeps the first of two talking points with the same mission", async () => {
+    const row = {
+      application_id: "a1",
+      user_id: "u1",
+      offer_details: { job_title: "SRE" },
+      cv_details: null,
+      roadmap: null,
+    } as unknown as application;
+    applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+    mockGroqCreate.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              match_score: 50,
+              summary: "s",
+              topics: [],
+              talking_points: [
+                { mission: "Pipeline", angle: "first" },
+                { mission: "Pipeline", angle: "second" },
+              ],
+            }),
+          },
+        },
+      ],
+    });
+
+    const result = await service.regenerateRoadmap("u1", "a1");
+
+    expect(result.talking_points).toEqual([
+      { mission: "Pipeline", angle: "first" },
+    ]);
+  });
+
+  describe("updateTalkingPoint", () => {
+    const rowWithPoints = () =>
+      ({
+        application_id: "a1",
+        user_id: "u1",
+        roadmap: {
+          match_score: 70,
+          summary: "s",
+          topics: [],
+          talking_points: [
+            { mission: "Pipeline", angle: "a" },
+            { mission: "On-call", angle: "b", understood: true },
+          ],
+        },
+      }) as unknown as application;
+
+    it("marks the point by its mission and writes the roadmap column only", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue(rowWithPoints());
+
+      const result = await service.updateTalkingPoint("u1", "a1", {
+        mission: "Pipeline",
+        understood: true,
+        hidden: true,
+      });
+
+      expect(result.talking_points[0]).toEqual({
+        mission: "Pipeline",
+        angle: "a",
+        understood: true,
+        hidden: true,
+      });
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: "a1" },
+        { roadmap: result, updated_at: expect.any(Function) },
+      );
+    });
+
+    it("leaves a mark it is not given unchanged", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue(rowWithPoints());
+
+      const result = await service.updateTalkingPoint("u1", "a1", {
+        mission: "On-call",
+        hidden: false,
+      });
+
+      expect(result.talking_points[1]).toEqual({
+        mission: "On-call",
+        angle: "b",
+        understood: true,
+        hidden: false,
+      });
+    });
+
+    it("throws NotFound for an unknown mission", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue(rowWithPoints());
+
+      await expect(
+        service.updateTalkingPoint("u1", "a1", {
+          mission: "Nope",
+          hidden: true,
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(applicationRepo.update).not.toHaveBeenCalled();
+    });
+
+    it("throws NotFound when the roadmap is not generated yet", async () => {
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...rowWithPoints(), roadmap: null });
+
+      await expect(
+        service.updateTalkingPoint("u1", "a1", { mission: "Pipeline" }),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 });

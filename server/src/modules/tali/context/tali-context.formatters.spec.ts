@@ -59,6 +59,17 @@ describe("Tali context formatters", () => {
       expect(text).not.toContain("not a date");
     });
 
+    it("gives the name the user gave an application, which Tali can rename", () => {
+      const text = formatApplicationsListContext(
+        [app({ custom_name: "Dream job", status: "sent" as any })],
+        "Europe/Paris",
+      );
+
+      expect(text).toContain(
+        "- id: a1 | Product Manager — Qonto | name: Dream job | status: sent",
+      );
+    });
+
     it("places the interview day against today, upcoming all day long", () => {
       // A day picked in Paris: stored as its local midnight.
       const at = new Date("2026-12-02T23:00:00.000Z");
@@ -288,6 +299,9 @@ describe("Tali context formatters", () => {
       );
 
       expect(out.startsWith("## Application\nStatus: interview\n")).toBe(true);
+      expect(
+        context(app({ custom_name: "Dream job", status: "sent" as any })),
+      ).toMatch(/^## Application\nName: Dream job\nStatus: sent\n/);
       expect(out).toContain("Interview: Fri 18 Dec 2026 (upcoming)");
       expect(out).not.toContain("00:00");
     });

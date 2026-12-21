@@ -29,6 +29,8 @@ export interface UseCalendarEventModalReturn {
   isModalOpen: boolean;
   closeModal: () => void;
   modalEventToEdit: CalendarEvent | null;
+  /** The form was opened by Tali's receipt (« Modifier »). */
+  fromTali: boolean;
   formData: EventFormData;
   setFormData: React.Dispatch<React.SetStateAction<EventFormData>>;
   errorMessage: string | null;
@@ -57,6 +59,7 @@ export const useCalendarEventModal = (): UseCalendarEventModalReturn => {
     modalInitialDate,
     modalInitialEndDate,
     modalEventToEdit,
+    modalTali,
   } = useCalendarStore();
 
   const [formData, setFormData] = useState<EventFormData>({
@@ -93,7 +96,8 @@ export const useCalendarEventModal = (): UseCalendarEventModalReturn => {
         modalInitialEndDate || new Date(start.getTime() + 60 * 60 * 1000);
 
       setFormData({
-        title: '',
+        // What Tali proposes, when its receipt opened the form.
+        title: modalTali?.title ?? '',
         description: '',
         color: 'blue',
         startDate: format(start, 'yyyy-MM-dd'),
@@ -103,7 +107,13 @@ export const useCalendarEventModal = (): UseCalendarEventModalReturn => {
       });
     }
     setErrorKey(null);
-  }, [modalEventToEdit, isModalOpen, modalInitialDate, modalInitialEndDate]);
+  }, [
+    modalEventToEdit,
+    isModalOpen,
+    modalInitialDate,
+    modalInitialEndDate,
+    modalTali,
+  ]);
 
   // Close modal on unmount
   useEffect(() => {
@@ -155,11 +165,13 @@ export const useCalendarEventModal = (): UseCalendarEventModalReturn => {
       end_at: endDateTime.toISOString(),
     };
 
-    if (modalEventToEdit) {
-      await updateEvent(modalEventToEdit.id, eventData);
-    } else {
-      await addEvent(eventData);
-    }
+    // Read before saving: the store forgets it once the form closes.
+    const tali = modalTali;
+    tali?.onSaving?.();
+    const saved = modalEventToEdit
+      ? await updateEvent(modalEventToEdit.id, eventData)
+      : await addEvent(eventData);
+    tali?.onSaved(saved);
   };
 
   const handleDelete = async () => {
@@ -179,6 +191,7 @@ export const useCalendarEventModal = (): UseCalendarEventModalReturn => {
     isModalOpen,
     closeModal,
     modalEventToEdit,
+    fromTali: !!modalTali,
     formData,
     setFormData,
     errorMessage: errorKey ? t(errorKey) : null,

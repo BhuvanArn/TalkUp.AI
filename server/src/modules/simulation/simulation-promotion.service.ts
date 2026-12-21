@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -7,7 +8,6 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { HttpService } from "@nestjs/axios";
 import { Repository } from "typeorm";
 import Redis from "ioredis";
-import { Inject } from "@nestjs/common";
 
 import { REDIS_CLIENT } from "@common/redis/redis.constants";
 import { ai_interview } from "@entities/aiInterview.entity";

@@ -22,6 +22,7 @@ import {
   ApiConflictResponse,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiGoneResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -41,12 +42,14 @@ import { UserId } from "@common/decorators/userId.decorator";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 
+import { TaliActionsService } from "./actions/tali-actions.service";
 import {
   TaliAttachmentsService,
   UploadedTaliFile,
 } from "./attachments/tali-attachments.service";
 import { TaliUploadFilter } from "./attachments/tali-upload.filter";
 import { TaliContextSourcesService } from "./context/tali-context-sources.service";
+import { ActionDto } from "./dto/action.dto";
 import { AttachmentUploadDto } from "./dto/attachment.dto";
 import {
   ContextSourcesDto,
@@ -77,6 +80,7 @@ const SSE_EVENTS = [
   '- `context.skipped` — `{"kind","id"}`: an element Tali could not read (missing, deleted, someone else\'s); the message goes on without it;',
   '- `tool.start` — `{"callId","tool","labelKey","labelParams"}`: Tali read something with a tool (at most 4 rounds of tools per reply); the label is an i18n key, its parameters come from the database (`read_attachment`: `{"name"}`, the file\'s name). A call the model got wrong (invalid arguments, unknown tool) is not sent: only the model is told;',
   '- `tool.end` — `{"callId","ok"}`: `ok` is false when the read failed (not found, unavailable);',
+  '- `action` — `{"callId","action"}`: a change Tali made (`status: "done"`, undoable for 24 h) or proposed (`"pending"`, to confirm or cancel), or one that failed; `action` is a `TaliActionDto`, also returned with the reply in the conversation. Only when the write tools are on (`TALI_WRITE_TOOLS_ENABLED`);',
   '- `text.delta` — `{"text"}`: the next piece of the reply;',
   '- `message.end` — `{"status":"complete","usage":{"in","out"}}`;',
   '- `error` — `{"code"}`: `tali.upstream_error`, `tali.truncated` (the answer reached its length cap; the text received is kept), `tali.provider_busy` (the model provider\'s own rate limit, shared by all users: try again in a moment), `tali.timeout` (cut after 90 s), `tali.conversation_deleted`, `tali.shutdown` or `tali.unavailable`. No `message.end` follows.',
@@ -111,6 +115,7 @@ export class TaliController {
     private readonly stream: TaliStreamService,
     private readonly contextSources: TaliContextSourcesService,
     private readonly attachments: TaliAttachmentsService,
+    private readonly actions: TaliActionsService,
   ) {}
 
   @ApiOperation({
@@ -294,7 +299,7 @@ export class TaliController {
   })
   @ApiConflictResponse({
     description:
-      "A reply is already streaming (`tali.busy`), or the conversation has no message to answer (`tali.nothing_to_regenerate`).",
+      "A reply is already streaming (`tali.busy`), the conversation has no message to answer (`tali.nothing_to_regenerate`), or the reply to replace made a change that is still in effect (`tali.has_actions`: undo it first).",
   })
   @ApiTooManyRequestsResponse({
     description:
@@ -384,5 +389,92 @@ export class TaliController {
     @ParamId() id: string,
   ): Promise<void> {
     await this.attachments.remove(userId, id);
+  }
+
+  @ApiOperation({
+    summary: "Confirm a change Tali proposed, and make it.",
+    description:
+      "Only a `pending` action: an agenda event to add or move, or any change proposed in a reply that read a job offer or a file. The change goes through the app's own services, as the caller. Answers the action as it stands: `done`, or `failed` when the change could not be made (its object went, or the user changed the event, meanwhile).",
+  })
+  @ApiOkResponse({ description: "The action after it ran.", type: ActionDto })
+  @ApiBadRequestResponse({ description: "Badly formatted action id." })
+  @ApiNotFoundResponse({
+    description: "Action missing or someone else's (`tali.action_not_found`).",
+  })
+  @ApiConflictResponse({
+    description:
+      "The action is no longer pending: already confirmed or cancelled (`tali.action_conflict`).",
+  })
+  @ApiGoneResponse({
+    description:
+      "The action waited more than 24 hours (`tali.action_expired`).",
+  })
+  @ApiServiceUnavailableResponse({
+    description:
+      "Tali's changes are turned off (`TALI_WRITE_TOOLS_ENABLED`, `tali.unavailable`): Cancel still works.",
+  })
+  @Throttle({ default: { limit: 20, ttl: MINUTE_MS } })
+  @HttpCode(HttpStatus.OK)
+  @Post("actions/:id/confirm")
+  confirmAction(
+    @UserId() userId: string,
+    @ParamId() id: string,
+  ): Promise<ActionDto> {
+    return this.actions.confirm(userId, id);
+  }
+
+  @ApiOperation({
+    summary: "Cancel a change Tali proposed: it will not be made.",
+  })
+  @ApiOkResponse({ description: "The action, `cancelled`.", type: ActionDto })
+  @ApiBadRequestResponse({ description: "Badly formatted action id." })
+  @ApiNotFoundResponse({
+    description: "Action missing or someone else's (`tali.action_not_found`).",
+  })
+  @ApiConflictResponse({
+    description: "The action is no longer pending (`tali.action_conflict`).",
+  })
+  @ApiGoneResponse({
+    description: "The action had already expired (`tali.action_expired`).",
+  })
+  @Throttle({ default: { limit: 20, ttl: MINUTE_MS } })
+  @HttpCode(HttpStatus.OK)
+  @Post("actions/:id/cancel")
+  cancelAction(
+    @UserId() userId: string,
+    @ParamId() id: string,
+  ): Promise<ActionDto> {
+    return this.actions.cancel(userId, id);
+  }
+
+  @ApiOperation({
+    summary: "Undo a change Tali made: put the object back as it was.",
+    description:
+      "Only a `done` action, within 24 hours, and only while its object is as Tali left it: a later edit by the user is not overwritten. Undoing a created note or event deletes it.",
+  })
+  @ApiOkResponse({ description: "The action, `undone`.", type: ActionDto })
+  @ApiBadRequestResponse({ description: "Badly formatted action id." })
+  @ApiNotFoundResponse({
+    description: "Action missing or someone else's (`tali.action_not_found`).",
+  })
+  @ApiConflictResponse({
+    description:
+      "The action is not done (`tali.action_conflict`), or its object changed or went since (`tali.action_stale`).",
+  })
+  @ApiGoneResponse({
+    description: "The 24 hours to undo it are over (`tali.action_expired`).",
+  })
+  @ApiServiceUnavailableResponse({
+    description:
+      "The change could not be put back (`tali.unavailable`): the action stays done.",
+  })
+  @Throttle({ default: { limit: 20, ttl: MINUTE_MS } })
+  @HttpCode(HttpStatus.OK)
+  @Post("actions/:id/undo")
+  undoAction(
+    @UserId() userId: string,
+    @ParamId() id: string,
+  ): Promise<ActionDto> {
+    return this.actions.undo(userId, id);
   }
 }

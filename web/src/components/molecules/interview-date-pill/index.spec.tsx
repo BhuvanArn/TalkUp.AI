@@ -90,7 +90,7 @@ describe('InterviewDatePill', () => {
     fireEvent.change(input, { target: { value: '08152026' } });
     expect(mockMutate).toHaveBeenCalledWith({
       applicationId: 'app-1',
-      interviewAt: new Date(2026, 7, 15).toISOString(),
+      interviewAt: new Date(2026, 7, 15, 12).toISOString(),
     });
   });
 
@@ -114,7 +114,7 @@ describe('InterviewDatePill', () => {
     );
     expect(mockMutate).toHaveBeenCalledWith({
       applicationId: 'app-1',
-      interviewAt: new Date(2026, 6, 26).toISOString(),
+      interviewAt: new Date(2026, 6, 26, 12).toISOString(),
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

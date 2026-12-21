@@ -15,7 +15,8 @@ import {
   matchesMedia,
   useMediaQuery,
 } from '@/hooks/ui/useMediaQuery';
-import useTaliStore from '@/stores/useTaliStore';
+import { usePageScroll } from '@/hooks/ui/usePageScroll';
+import useTaliStore, { TALI_BESIDE_PAGE_QUERY } from '@/stores/useTaliStore';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import {
   Outlet,
@@ -66,15 +67,11 @@ const NotFoundPending = ({ inShell = false }: { inShell?: boolean }) => {
   );
 };
 
-// Where Tali's panel becomes a column that pushes the page (Tailwind `lg`).
-// Below it, the panel slides over the page instead.
-const PUSH_QUERY = '(min-width: 1024px)';
-
 /**
  * Below `lg` the sidebar is its icon rail unless unfolded (backlog M1).
  * Without `matchMedia` (tests) it starts open, as before.
  */
-const startsCollapsed = () => !matchesMedia(PUSH_QUERY, true);
+const startsCollapsed = () => !matchesMedia(TALI_BESIDE_PAGE_QUERY, true);
 
 // The interview takes the whole window: no nav, no Tali (issue 258).
 const FOCUS_PATH = /^\/applications\/[^/]+\/simulations\/?$/;
@@ -102,7 +99,7 @@ const AppShell = ({
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(startsCollapsed);
   const taliOpen = useTaliStore((s) => s.isOpen);
-  const pushes = useMediaQuery(PUSH_QUERY);
+  const pushes = useMediaQuery(TALI_BESIDE_PAGE_QUERY);
   const isPhone = useMediaQuery(PHONE_QUERY);
   const { contextType } = useNavigation();
   const taliPushes = !focus && taliOpen && pushes;
@@ -134,11 +131,15 @@ const AppShell = ({
     navBeforeFold.current = null;
     setIsCollapsed(collapsed);
   }, []);
+  const pageScroll = usePageScroll();
 
   if (focus) {
     return (
       <div className="h-dvh w-full">
-        <main className="bg-surface h-full w-full overflow-auto">
+        <main
+          {...pageScroll}
+          className="bg-surface h-full w-full overflow-auto"
+        >
           {children}
         </main>
         <TanStackRouterDevtools position="bottom-left" />
@@ -161,6 +162,7 @@ const AppShell = ({
           key="main"
           inert={taliCovers}
           className="min-h-0 w-full flex-1 overflow-auto bg-white" // design-ok: bg-white is the signed-in page surface, as on wider screens
+          {...pageScroll}
         >
           {children}
         </main>
@@ -194,6 +196,7 @@ const AppShell = ({
             : // Transparent, not absent: no shift when the frame shows.
               'rounded-none border-transparent'
         }`}
+        {...pageScroll}
       >
         {children}
       </main>

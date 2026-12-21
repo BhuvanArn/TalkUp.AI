@@ -233,12 +233,13 @@ export const taliPageChip = (
         removeLabel: t('chat.context.remove.note'),
       };
     case 'notes':
-      if (!item.id)
+      if (!item.id) {
         return {
           icon: 'notes',
           label: t('chat.context.chip.notes'),
           removeLabel: t('chat.context.remove.notes'),
         };
+      }
       return chipOf('notes', company, t);
     default:
       return chipOf(item.kind, company, t);

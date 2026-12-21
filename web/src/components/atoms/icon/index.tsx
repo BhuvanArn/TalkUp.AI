@@ -20,12 +20,12 @@ import { iconVariants } from './variants';
  *
  * @example
  * // Using icon name
- * <Icon icon="user" size="lg" color="primary" />
+ * <Icon icon="profile" size="lg" color="primary" />
  *
  * @example
- * // Using direct component
- * import { FaUser } from 'react-icons/fa';
- * <Icon icon={FaUser} size="sm" color="neutral" />
+ * // Using a component from the map (features cannot import icon packages)
+ * import { iconMap } from './icon-map';
+ * <Icon icon={iconMap.profile} size="sm" color="neutral" />
  */
 export const Icon = React.forwardRef<SVGSVGElement, IconProps>(
   ({ icon, size, color, filled = false, className, ...props }, ref) => {

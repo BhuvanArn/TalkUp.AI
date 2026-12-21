@@ -140,4 +140,72 @@ describe('useCalendarStore', () => {
 
     expect(next?.id).toBe('2');
   });
+
+  describe('Tali’s « Modifier »', () => {
+    it('opens the form on a new event Tali proposes', () => {
+      const onSaved = vi.fn();
+      const start = new Date(2027, 0, 12, 14);
+      const end = new Date(2027, 0, 12, 15);
+      useCalendarStore
+        .getState()
+        .openModalForTali(
+          { title: 'Qonto interview', onSaved },
+          { start, end },
+        );
+      const state = useCalendarStore.getState();
+      expect(state.isModalOpen).toBe(true);
+      expect(state.modalTali).toEqual({ title: 'Qonto interview', onSaved });
+      expect(state.modalInitialDate).toBe(start);
+      expect(state.modalInitialEndDate).toBe(end);
+      expect(state.modalEventToEdit).toBeNull();
+      useCalendarStore.getState().closeModal();
+      expect(useCalendarStore.getState().modalTali).toBeNull();
+    });
+
+    it('opens the form on the event to move', () => {
+      const event = {
+        id: 'e1',
+        event_id: 'e1',
+        title: 'Alan check-in',
+        start: new Date(2027, 0, 15, 14),
+        end: new Date(2027, 0, 15, 14, 45),
+        user_id: 'u1',
+        created_at: '',
+        updated_at: '',
+      };
+      useCalendarStore
+        .getState()
+        .openModalForTali({ onSaved: vi.fn() }, { event });
+      expect(useCalendarStore.getState().modalEventToEdit).toBe(event);
+      // The agenda's own openings are not Tali's.
+      useCalendarStore.getState().openModalForEdit(event);
+      expect(useCalendarStore.getState().modalTali).toBeNull();
+    });
+
+    it('says whether a created or updated event was saved', async () => {
+      (api.createEvent as any).mockResolvedValueOnce({
+        event_id: 'e2',
+        title: 'Qonto interview',
+        start_at: '2027-01-12T13:00:00Z',
+        end_at: '2027-01-12T14:00:00Z',
+      });
+      await expect(
+        useCalendarStore.getState().addEvent({
+          title: 'Qonto interview',
+          start_at: '2027-01-12T13:00:00Z',
+        }),
+      ).resolves.toBe(true);
+      (api.createEvent as any).mockRejectedValueOnce(new Error('500'));
+      await expect(
+        useCalendarStore.getState().addEvent({
+          title: 'Qonto interview',
+          start_at: '2027-01-12T13:00:00Z',
+        }),
+      ).resolves.toBe(false);
+      (api.updateEvent as any).mockRejectedValueOnce(new Error('500'));
+      await expect(
+        useCalendarStore.getState().updateEvent('e2', { title: 'x' }),
+      ).resolves.toBe(false);
+    });
+  });
 });

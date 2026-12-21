@@ -36,8 +36,9 @@ export function useDismiss(
     const onMouseDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (!rootRef.current || rootRef.current.contains(target)) return;
-      if (ignoreRef.current?.some((ref) => ref.current?.contains(target)))
+      if (ignoreRef.current?.some((ref) => ref.current?.contains(target))) {
         return;
+      }
       onDismissRef.current('outside');
     };
     document.addEventListener('keydown', onKey);

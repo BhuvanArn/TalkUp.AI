@@ -1,7 +1,9 @@
 import {
   formatTaliDateTime,
+  parseTaliLocalDateTime,
   resolveTaliTimeZone,
   TALI_DEFAULT_TIME_ZONE,
+  taliLocalToUtc,
 } from "./tali-time";
 
 describe("Tali time", () => {
@@ -56,6 +58,71 @@ describe("Tali time", () => {
       expect(formatTaliDateTime(null, "Europe/Paris")).toBeNull();
       expect(formatTaliDateTime(undefined, "Europe/Paris")).toBeNull();
       expect(formatTaliDateTime("not a date", "Europe/Paris")).toBeNull();
+    });
+  });
+
+  describe("parseTaliLocalDateTime", () => {
+    it("reads a day, or a day and a time", () => {
+      expect(parseTaliLocalDateTime("2027-01-12")).toEqual({
+        year: 2027,
+        month: 1,
+        day: 12,
+        hour: 0,
+        minute: 0,
+        hasTime: false,
+      });
+      expect(parseTaliLocalDateTime(" 2027-01-12T14:05 ")).toMatchObject({
+        hour: 14,
+        minute: 5,
+        hasTime: true,
+      });
+    });
+
+    it("refuses what is not a real day or time", () => {
+      for (const value of [
+        "2027-02-29",
+        "2027-13-01",
+        "2027-01-12 24:00",
+        "2027-01-12 10:60",
+        "1999-12-31",
+        "12/01/2027",
+        "2027-01-12 14h",
+      ]) {
+        expect(parseTaliLocalDateTime(value)).toBeNull();
+      }
+    });
+  });
+
+  describe("taliLocalToUtc", () => {
+    const local = (text: string) => parseTaliLocalDateTime(text)!;
+
+    it("reads a wall-clock time in the zone, winter and summer", () => {
+      expect(
+        taliLocalToUtc(local("2027-01-12 14:00"), "Europe/Paris").toISOString(),
+      ).toBe("2027-01-12T13:00:00.000Z");
+      expect(
+        taliLocalToUtc(local("2027-07-12 14:00"), "Europe/Paris").toISOString(),
+      ).toBe("2027-07-12T12:00:00.000Z");
+      expect(
+        taliLocalToUtc(
+          local("2027-01-12 14:00"),
+          "America/New_York",
+        ).toISOString(),
+      ).toBe("2027-01-12T19:00:00.000Z");
+      expect(
+        taliLocalToUtc(local("2027-01-12 14:30"), "Asia/Kolkata").toISOString(),
+      ).toBe("2027-01-12T09:00:00.000Z");
+    });
+
+    it("lands a skipped time after the gap, and takes a repeated one first", () => {
+      // Paris skips 02:00-03:00 on 28 March 2027 and repeats 02:00-03:00 on
+      // 31 October 2027.
+      expect(
+        taliLocalToUtc(local("2027-03-28 02:30"), "Europe/Paris").toISOString(),
+      ).toBe("2027-03-28T01:30:00.000Z");
+      expect(
+        taliLocalToUtc(local("2027-10-31 02:30"), "Europe/Paris").toISOString(),
+      ).toBe("2027-10-31T00:30:00.000Z");
     });
   });
 });
