@@ -70,8 +70,9 @@ export const RoadmapTalkingPoints = ({
   const hiddenCount = points.filter((point) => point.hidden).length;
   const refocusFrom = useRef<number | null>(null);
   useEffect(() => {
-    if (refocusFrom.current === null || refocusFrom.current === hiddenCount)
+    if (refocusFrom.current === null || refocusFrom.current === hiddenCount) {
       return;
+    }
     refocusFrom.current = null;
     (toggleRef.current ?? headingRef.current)?.focus();
   }, [hiddenCount]);
