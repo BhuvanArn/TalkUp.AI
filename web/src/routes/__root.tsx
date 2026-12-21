@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { NavigationProvider } from '@/contexts/NavigationContext';
 import { useAuthStatus } from '@/hooks/auth/useServices';
 import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import { usePageScroll } from '@/hooks/ui/usePageScroll';
 import useTaliStore, { TALI_BESIDE_PAGE_QUERY } from '@/stores/useTaliStore';
 import { emit as emitAuth } from '@/utils/authEmitter';
 import {
@@ -105,11 +106,15 @@ const AppShell = ({
     navBeforeTali.current = null;
     setIsCollapsed(collapsed);
   }, []);
+  const pageScroll = usePageScroll();
 
   if (focus) {
     return (
       <div className="h-dvh w-full">
-        <main className="bg-surface h-full w-full overflow-auto">
+        <main
+          {...pageScroll}
+          className="bg-surface h-full w-full overflow-auto"
+        >
           {children}
         </main>
         <TanStackRouterDevtools position="bottom-left" />
@@ -139,6 +144,7 @@ const AppShell = ({
             : // Transparent, not absent: no shift when the frame shows.
               'rounded-none border-transparent'
         }`}
+        {...pageScroll}
       >
         {children}
       </main>

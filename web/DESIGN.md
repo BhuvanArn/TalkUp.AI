@@ -202,6 +202,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Sidebar: `bg-surface-sidebar border-r border-border`; selected item `bg-surface-sidebar-active`; hover is subtle.
 - The selected nav icon switching to its filled variant is a Figma decision not implemented yet (backlog).
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
+- Page scroll: every `<main>` of the shell takes `usePageScroll`. A new page opens at the top, Back returns to where the page was, a filter does not move it.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
 
 ### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
