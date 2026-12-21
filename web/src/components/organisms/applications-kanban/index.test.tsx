@@ -266,6 +266,37 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
     );
   });
 
+  // A phone turned sideways: the board's touch sensor must still be set up.
+  it('sets up touch drag when the window widens past 768 px', () => {
+    let isPhone = true;
+    const listeners = new Set<() => void>();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          get matches() {
+            return isPhone && query.includes('48rem');
+          },
+          media: query,
+          addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+          removeEventListener: (_: string, cb: () => void) =>
+            listeners.delete(cb),
+        }) as unknown as MediaQueryList,
+    );
+    const addListener = vi.spyOn(window, 'addEventListener');
+    const touchSetups = () =>
+      addListener.mock.calls.filter(([type]) => type === 'touchmove');
+    renderPhone([make('a1', 'sent')]);
+    expect(touchSetups()).toHaveLength(0);
+
+    act(() => {
+      isPhone = false;
+      listeners.forEach((cb) => cb());
+    });
+    expect(screen.getByTestId('kanban-column-sent')).toBeInTheDocument();
+    expect(touchSetups()).not.toHaveLength(0);
+    addListener.mockRestore();
+  });
+
   it('offers no drag on a phone, where there is no column to drop in', () => {
     // Wide, the card header announces its drag...
     const wide = renderPhone([make('a1', 'sent')]);

@@ -489,8 +489,9 @@ export const ApplicationsKanban = ({
 
   if (isPhone) {
     return (
-      // Keyed apart from the board's: the sensor count changes across 768 px,
-      // and DndContext sets its sensors up once per instance.
+      // Keyed apart from the board's: DndContext uses its sensors as effect
+      // dependencies, so their count must not change within an instance. It
+      // would warn and skip their setup (the touch listener for iOS).
       <DndContext key="phone" sensors={sensors}>
         <PhoneTrack
           applications={applications}
