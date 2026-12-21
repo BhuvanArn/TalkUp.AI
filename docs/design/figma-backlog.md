@@ -55,7 +55,9 @@ someone picks them up.
 - Toaster is hard-coded white with `#24242d` text in every theme
   (`atoms/toaster`).
 - `LinkButton` label always renders `text-idle` (inner span) and uses `dark:`
-  classes; `link-button` variant `hover` still uses `text-white`.
+  classes; `link-button` variant `hover` still uses `text-white`
+  (icon 1.23:1 in light), and the `lighter` label drops to 4.28:1 on hover in
+  light. No screen uses these two.
 - `Icon` `color="white"` maps to the theme-flipping `text-white`.
 - Two confirm dialogs (`ConfirmModal`, `ConfirmationModal`) and ~6 hand-rolled
   modal shells; `molecules/menu` is dead code.

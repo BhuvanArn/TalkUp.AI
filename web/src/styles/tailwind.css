@@ -3,6 +3,12 @@
    Inter to weight 400 only. */
 @import 'tailwindcss';
 
+/* `dark:` follows the app's theme switch (the `.dark` class ThemeContext puts
+   on <html>), on that element and everything inside it. Without this line
+   Tailwind falls back to `prefers-color-scheme`, the computer's setting.
+   Guarded by dark-variant.spec.ts. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source inline('{text,fill}-{primary,accent}');
 @source inline('{,hover:,active:}{bg,border,text}-{primary,accent,black,white,error,danger,warning,success,neutral,note-card}{,-hover,-active,-weak,-weaker}');
 @source inline('bg-status-sent');

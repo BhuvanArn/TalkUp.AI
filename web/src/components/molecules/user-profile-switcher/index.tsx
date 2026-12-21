@@ -18,7 +18,7 @@ const DOCUMENTATION_URL =
   import.meta.env.VITE_DOCUMENTATION_URL ?? 'https://talkupai.online';
 
 const menuPanelClass =
-  'min-w-[220px] rounded-xl border border-border bg-surface-raised p-1 shadow-lg ring-1 ring-black/5 dark:ring-white/10';
+  'min-w-[220px] rounded-xl border border-border bg-surface-raised p-1 shadow-lg ring-1 ring-black/5';
 
 const menuItemClass =
   'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-body-s font-medium text-text transition-colors hover:bg-surface-sidebar-hover focus-ring';
