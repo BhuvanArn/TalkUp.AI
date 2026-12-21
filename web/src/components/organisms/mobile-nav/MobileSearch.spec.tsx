@@ -35,7 +35,7 @@ const make = (
 const query = vi.hoisted(() => ({
   result: {} as {
     data?: Application[];
-    isLoading?: boolean;
+    isPending?: boolean;
     isError?: boolean;
   },
 }));
@@ -79,7 +79,7 @@ describe('MobileSearch', () => {
 
   // Without the list, "0 results out of 0" would read as an empty account.
   it('says the list is loading, or failed, instead of counting', () => {
-    query.result = { isLoading: true };
+    query.result = { isPending: true };
     const { unmount } = render(<MobileSearch onClose={vi.fn()} />);
     fireEvent.change(screen.getByRole('searchbox', { hidden: true }), {
       target: { value: 'doc' },

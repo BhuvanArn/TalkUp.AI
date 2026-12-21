@@ -20,7 +20,7 @@ export const MobileSearch = ({ onClose }: { onClose: () => void }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  const { data, isLoading, isError } = useApplications();
+  const { data, isPending, isError } = useApplications();
   const applications = data ?? [];
   // A failed refetch keeps the cached list: search it rather than show the
   // error over results.
@@ -71,7 +71,7 @@ export const MobileSearch = ({ onClose }: { onClose: () => void }) => {
       <div className="flex flex-col gap-2 p-4">
         {/* Until the list is there, "0 results out of 0" would be a lie. */}
         <p aria-live="polite" className="text-body-s text-text-weaker">
-          {isLoading
+          {isPending
             ? t('common:status.loading')
             : loadFailed
               ? t('applications.loadError')
