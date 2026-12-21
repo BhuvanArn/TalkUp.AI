@@ -92,19 +92,19 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 
 `--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. The applications board uses it for the sent column too. Never signal status by colour alone (add an icon or a label). The collapsed sidebar rail is the exception decided on 2026-12-04: the 32×16 control is the status colour, and the status word lives in its accessible name, because the control has no room for the word. On the expanded row, the company name can truncate; its `title` is the name alone, so a hover does not glue the status word back onto it.
 
-### Interview room (stage)
+### Night (interview room)
 
-A dark stage in both themes: entering the interview reads as changing rooms. Used only by the simulation room and the briefing's camera preview.
+The deepest ground, dark in both themes. It carries the interview room, so entering the interview reads as changing rooms. Used by the simulation room and the briefing's camera preview.
 
 | Role | Token | Light | Dark | Notes |
 | --- | --- | --- | --- | --- |
-| Stage | `--color-stage` (`bg-stage`) | `#111c31` | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1 |
-| Tile and control on the stage | `--color-stage-raised` | `#1f2e4d` | `#18253f` | |
-| Hairlines, upcoming steps | `--color-stage-line` | `#2f3f63` | `#2f3f63` | Decorative |
-| Secondary text on the stage | `--color-stage-text-weak` | `#b4bdd0` | `#b4bdd0` | 8.9:1 on the light stage |
-| Muted device, leave | `--color-stage-danger` / `--color-stage-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light stage |
+| Ground | `--color-night` (`bg-night`) | `#111c31` | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1 |
+| Tile and control on it | `--color-night-raised` | `#1f2e4d` | `#18253f` | |
+| Hairlines, upcoming steps | `--color-night-line` | `#2f3f63` | `#2f3f63` | Decorative |
+| Secondary text on it | `--color-night-text-weak` | `#b4bdd0` | `#b4bdd0` | 8.9:1 on the light value |
+| Muted device, leave | `--color-night-danger` / `--color-night-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light value |
 
-Focusable controls on the stage take the **`focus-ring-stage`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `stage` offset, because the accent ring is too weak there. A device that is off is `stage-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
+Focusable controls on `night` take the **`focus-ring-night`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `night` offset, because the accent ring is too weak there. A device that is off is `night-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
 
 ### Organization view
 
@@ -222,7 +222,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - The simulation routes have no sidebar and no Tali: the briefing and the room take the whole window (`h-dvh`).
 - Briefing: three numbered cards (microphone, optional camera, how it goes) beside the recruiter card. The start button waits for the microphone.
-- Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `stage-danger`; "Leave" is labelled and alone on the right.
+- Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `night-danger`; "Leave" is labelled and alone on the right.
 - Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).
 - The candidate's answer shows in the transcript as soon as it is transcribed. Until the reply arrives, a "Preparing a reply…" line holds its place, and the same chip sits at the top left of the video when the transcript is not open; one `role="status"` region announces the wait (decision: `docs/design/pistes/simulation-recruteur-reflechit/`).
 - Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.
