@@ -297,7 +297,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
         }
       >
         {isEmpty ? (
-          <div className="flex flex-1 flex-col gap-6 pb-8 md:min-h-0 md:pb-0">
+          <div className="flex flex-1 flex-col gap-6 pb-8">
             {hasOfferButEmpty ? (
               <div className="border-border flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-10 text-center">
                 <p className="text-body-l text-text-weak">
@@ -314,7 +314,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
                 </Button>
               </div>
             ) : (
-              <div className="flex-1 md:min-h-0 md:overflow-y-auto">
+              <div className="flex-1">
                 <EmptyState
                   illustration="path"
                   title={t('roadmap.emptyNoOffer.title')}
