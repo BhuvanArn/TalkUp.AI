@@ -118,6 +118,10 @@ describe('UserProfileSwitcher', () => {
     dismiss.focus();
     fireEvent.click(dismiss);
     expect(dismiss).not.toBeInTheDocument();
+    // Truly empty, so CSS (`empty:`) hides the area and its separator.
+    expect(
+      screen.getByRole('menu').parentElement?.firstElementChild,
+    ).toBeEmptyDOMElement();
     expect(screen.getByRole('menu')).toBeInTheDocument();
     // The banner leaves: focus goes to the first item, not to the page.
     await waitFor(() =>

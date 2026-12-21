@@ -262,10 +262,11 @@ export const UserProfileSwitcher = ({
                     banner's link) also closes the menu. Closing the banner
                     (`data-dismiss`) does not: the banner goes, and focus,
                     which would fall to the page with it, moves to the
-                    first item. */}
+                    first item. With nothing left to show (`empty`), the area
+                    and its separator go too. */}
                 {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegates from its buttons and links, which are focusable */}
                 <div
-                  className="flex flex-col gap-1 p-1"
+                  className="peer flex flex-col gap-1 p-1 empty:hidden"
                   onClick={(event) => {
                     const target = event.target as Element;
                     if (target.closest('[data-dismiss]')) {
@@ -281,7 +282,7 @@ export const UserProfileSwitcher = ({
                 >
                   {menuTop}
                 </div>
-                <hr className="my-1 border-border" />
+                <hr className="my-1 border-border peer-empty:hidden" />
               </>
             )}
             <div role="menu" aria-label={t('userMenu.label')}>
