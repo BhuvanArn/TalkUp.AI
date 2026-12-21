@@ -10,6 +10,8 @@ export interface WebSocketPacket {
   format: string;
   data: string;
   timestamp: number | string;
+  /** The candidate's answer an audio packet carries (#321). */
+  turn_id?: string;
 }
 
 export interface UseSimulationWebSocketProps {

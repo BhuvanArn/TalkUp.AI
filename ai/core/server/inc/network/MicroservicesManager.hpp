@@ -102,6 +102,16 @@ namespace talkup_network {
             static void send_session_end_to_sts(const std::string &interview_id);
 
             /**
+             * @brief Ask STS to cancel a candidate's turn whose reply is not heard yet (#321).
+             * Queues the cancel and wakes the STS worker, which writes it: between
+             * the reads of the job in progress, or right away when idle. Dropped
+             * when the STS is not connected.
+             */
+            static void send_turn_cancel_to_sts(
+                const std::string &interview_id,
+                const std::string &turn_id);
+
+            /**
              * @brief Request STS to generate the proactive opening greeting.
              */
             static void send_session_start_to_sts(
@@ -189,6 +199,14 @@ namespace talkup_network {
              * @return true if the service is connected again.
              */
             static bool reconnect_service_connection(const std::string& service_name);
+
+            /**
+             * @brief Write the waiting turn_cancel messages while no job runs (#321).
+             *
+             * STS worker only. Drops them when the STS is not connected, so a
+             * cancel for a lost stream does not keep the worker awake.
+             */
+            static void flush_idle_sts_outbox();
 
             /**
              * @brief Get the service's stream for a job, reconnecting first if it is down.

@@ -15,6 +15,7 @@ import {
   encodeConversationCursor,
   TaliConversationsService,
 } from "./tali-conversations.service";
+import { TaliActionsService } from "./actions/tali-actions.service";
 import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import { TaliLockService } from "./tali-lock.service";
 import { TALI_ERROR } from "./tali.errors";
@@ -40,6 +41,7 @@ describe("TaliConversationsService", () => {
   let messageRepo: any;
   let lock: { isLocked: jest.Mock };
   let attachments: { byMessage: jest.Mock; removeUnsent: jest.Mock };
+  let actions: { byMessage: jest.Mock };
 
   beforeEach(async () => {
     conversationRepo = {
@@ -56,6 +58,7 @@ describe("TaliConversationsService", () => {
       byMessage: jest.fn().mockResolvedValue(new Map()),
       removeUnsent: jest.fn().mockResolvedValue(undefined),
     };
+    actions = { byMessage: jest.fn().mockResolvedValue(new Map()) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -67,6 +70,7 @@ describe("TaliConversationsService", () => {
         { provide: getRepositoryToken(tali_message), useValue: messageRepo },
         { provide: TaliLockService, useValue: lock },
         { provide: TaliAttachmentsService, useValue: attachments },
+        { provide: TaliActionsService, useValue: actions },
       ],
     }).compile();
 
@@ -209,6 +213,7 @@ describe("TaliConversationsService", () => {
           dataSource.getRepository(tali_message),
           { isLocked: jest.fn() } as unknown as TaliLockService,
           attachments as unknown as TaliAttachmentsService,
+          { byMessage: jest.fn() } as unknown as TaliActionsService,
         );
       });
 
@@ -426,6 +431,39 @@ describe("TaliConversationsService", () => {
       expect(attachments.byMessage).toHaveBeenCalledWith(id(1));
       expect(result.messages[0].attachments).toEqual([file]);
       expect(result.messages[1]).not.toHaveProperty("attachments");
+    });
+
+    it("returns a reply's receipts with it", async () => {
+      conversationRepo.findOne.mockResolvedValue(conversation(1));
+      const at = new Date("2026-12-01T10:00:01.000Z");
+      const receipt = { actionId: id(8), messageId: "m2", status: "done" };
+      actions.byMessage.mockResolvedValue(new Map([["m2", [receipt]]]));
+      messageRepo.find.mockResolvedValue([
+        {
+          message_id: "m2",
+          role: TaliMessageRole.ASSISTANT,
+          content: "Done.",
+          status: TaliMessageStatus.COMPLETE,
+          parts: null,
+          context: null,
+          created_at: at,
+        },
+        {
+          message_id: "m1",
+          role: TaliMessageRole.USER,
+          content: "Rename it",
+          status: TaliMessageStatus.COMPLETE,
+          parts: null,
+          context: null,
+          created_at: at,
+        },
+      ]);
+
+      const result = await service.getOne(USER, id(1));
+
+      expect(actions.byMessage).toHaveBeenCalledWith(id(1));
+      expect(result.messages[1].actions).toEqual([receipt]);
+      expect(result.messages[0]).not.toHaveProperty("actions");
     });
 
     it("returns a tool message's outcome and what it read", async () => {

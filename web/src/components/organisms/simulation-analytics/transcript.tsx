@@ -44,14 +44,8 @@ export function Transcript({
     );
   }
 
-  const onlyUser = data.transcripts.every((line) => line.who_stated === 'user');
   return (
-    <div className="border-border bg-background rounded-card flex flex-col gap-4 border px-5 py-4">
-      {onlyUser && (
-        <p className="text-body-s text-text-weaker">
-          {t('simulationAnalytics.transcript.onlyYou')}
-        </p>
-      )}
+    <div className="border-border bg-background rounded-card border px-5 py-4">
       <ol className="flex flex-col gap-4">
         {data.transcripts.map((line) => {
           const you = line.who_stated === 'user';

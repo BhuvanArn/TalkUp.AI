@@ -7,6 +7,8 @@ import {
   MaxLength,
 } from "class-validator";
 
+import { NOTE_CONTENT_MAX_LENGTH } from "./createNote.dto";
+
 @ApiSchema({
   name: "UpdateNoteDto",
   description: "Data Transfer Object for updating a note",
@@ -28,7 +30,7 @@ export class UpdateNoteDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(100000)
+  @MaxLength(NOTE_CONTENT_MAX_LENGTH)
   content?: string;
 
   @ApiPropertyOptional({

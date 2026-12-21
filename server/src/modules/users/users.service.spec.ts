@@ -560,7 +560,9 @@ describe("UsersService", () => {
       mockReadPdfText.mockResolvedValue(SAMPLE_CV_TEXT);
       mockGroqCreate.mockResolvedValue({
         choices: [
-          { message: { content: "```json\n" + validCvGroqResponse + "\n```" } },
+          {
+            message: { content: `\`\`\`json\n${validCvGroqResponse}\n\`\`\`` },
+          },
         ],
       });
       cvRepo.findOne.mockResolvedValue(null);

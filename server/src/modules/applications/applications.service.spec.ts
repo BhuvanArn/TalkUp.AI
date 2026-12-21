@@ -417,9 +417,7 @@ describe("ApplicationsService", () => {
     });
 
     describe("with pasted offer text", () => {
-      const pasted =
-        "  Backend engineer at Qonto\r\n\u200B\r\n\r\n\r\nGo, PostgreSQL,\tKafka. " +
-        "You will build the payment APIs. ".repeat(4);
+      const pasted = `  Backend engineer at Qonto\r\n\u200B\r\n\r\n\r\nGo, PostgreSQL,\tKafka. ${"You will build the payment APIs. ".repeat(4)}`;
 
       it("creates an application from the cleaned text, without a url", async () => {
         mockGroqCreate.mockResolvedValue({
@@ -453,7 +451,7 @@ describe("ApplicationsService", () => {
       it("rejects a text too short once cleaned, tagged with the offer field", async () => {
         await expect(
           service.create("u1", {
-            offerText: "Backend engineer \u200B\u200B\n\n\n" + " ".repeat(200),
+            offerText: `Backend engineer \u200B\u200B\n\n\n${" ".repeat(200)}`,
           }),
         ).rejects.toMatchObject({
           message: expect.stringContaining("too short"),

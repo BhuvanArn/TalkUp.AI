@@ -140,17 +140,19 @@ export const TaliPendingTiles = ({
   const reading = (f: TaliPendingFile) =>
     t(f.kind === 'image' ? 'chat.attach.describing' : 'chat.attach.reading');
   const metaOf = (f: TaliPendingFile): string => {
-    if (f.state === 'uploading')
+    if (f.state === 'uploading') {
       return t('chat.attach.uploading', {
         percent: percent.format(f.progress),
       });
+    }
     if (f.state === 'reading') return reading(f);
-    if (f.state === 'error' || !f.attachment)
+    if (f.state === 'error' || !f.attachment) {
       return taliFileErrorText(
         f.error ?? 'upload',
         t,
         megabytes(f.size, intlLocale),
       );
+    }
     return taliAttachmentMeta(f.attachment, t);
   };
   // What is read out: the state without the share.

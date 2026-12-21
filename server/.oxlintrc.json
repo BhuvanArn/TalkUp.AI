@@ -1,0 +1,59 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc", "unicorn", "promise", "jest", "node"],
+  // pedantic and style are left out: they ask for things the code and
+  // Prettier deliberately do otherwise (no-magic-numbers, sort-keys,
+  // new-cap on decorators, no-null...). Pick a rule from them by name instead.
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "no-unused-vars": "error",
+    "no-console": "error",
+    "no-debugger": "error",
+    "no-empty": "error",
+    "no-extra-boolean-cast": "error",
+    "no-irregular-whitespace": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-negation": "error",
+    "prefer-const": "error",
+    "no-var": "error",
+    // `x == null` is the idiom for "null or undefined".
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-implicit-coercion": "warn",
+    // `if (x) return;` stays allowed; a body on several lines takes braces,
+    // and so do all branches of an if/else once one of them has them.
+    "curly": ["error", "multi-line", "consistent"],
+    "no-throw-literal": "error",
+    "no-unneeded-ternary": "warn",
+    "prefer-template": "warn",
+    "no-useless-concat": "error",
+    "no-duplicate-imports": "error",
+    // Nest `@Module()` classes are empty by design.
+    "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }],
+
+    // Small local helpers (mostly in specs) read better next to their use.
+    "unicorn/consistent-function-scoping": "off",
+    // Always called on a fresh array (query result, Object.keys); toSorted and
+    // toReversed need an ES2023 lib the server does not target.
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    // `export {}` is what makes a .d.ts a module.
+    "unicorn/require-module-specifiers": "off",
+    // The server targets ES2021: `new Error(msg, { cause })` is not in its types.
+    "preserve-caught-error": "off"
+  },
+  "env": {
+    "node": true,
+    "jest": true,
+    "es6": true
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "coverage/**",
+    "node_modules/**",
+    "*.config.js",
+    "*.config.mjs"
+  ]
+}

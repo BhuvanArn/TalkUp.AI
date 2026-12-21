@@ -223,8 +223,12 @@ export const TaliAddMenu = ({
       if (!sources.isPending && navItems().length) {
         focusAt(0);
         placed.current = true;
-      } else rootRef.current?.focus({ preventScroll: true });
-    } else placed.current = true;
+      } else {
+        rootRef.current?.focus({ preventScroll: true });
+      }
+    } else {
+      placed.current = true;
+    }
   });
 
   // « Afficher plus » loaded: focus the first new row.

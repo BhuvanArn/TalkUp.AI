@@ -66,6 +66,8 @@ export const formatApplicationContext = (
   const interview = formatTaliInterviewDay(app.interview_at, timeZone, now);
   const header = [
     "## Application",
+    // The name the user gave it, which the app shows: Tali can rename it.
+    ...(app.custom_name ? [`Name: ${app.custom_name}`] : []),
     `Status: ${app.status}`,
     `Interview: ${interview ?? "no date set"}`,
   ].join("\n");
@@ -174,6 +176,7 @@ export const formatApplicationsListContext = (
   apps: Pick<
     application,
     | "application_id"
+    | "custom_name"
     | "company_name"
     | "job_title"
     | "status"
@@ -202,8 +205,9 @@ export const formatApplicationsListContext = (
     const parts = [
       `id: ${app.application_id}`,
       applicationLabel(app) || "untitled",
-      `status: ${app.status}`,
     ];
+    if (app.custom_name) parts.push(`name: ${app.custom_name}`);
+    parts.push(`status: ${app.status}`);
     const interview = formatTaliInterviewDay(app.interview_at, timeZone, now);
     if (interview) parts.push(`interview: ${interview}`);
     const applied = formatTaliDateTime(app.applied_at, timeZone);

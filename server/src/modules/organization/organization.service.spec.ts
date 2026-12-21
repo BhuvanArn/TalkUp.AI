@@ -12,10 +12,9 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 
 import { OrganizationService } from "./organization.service";
 import { Organization } from "@entities/organization.entity";
-import { user } from "@entities/user.entity";
+import { user, user_email } from "@entities/user.entity";
 import { organization_invite } from "@entities/organizationInvite.entity";
 import { ai_interview } from "@entities/aiInterview.entity";
-import { user_email } from "@entities/user.entity";
 import { AuthService } from "../auth/auth.service";
 import { OrganizationUserRole } from "@common/enums/organizationUserRole";
 import { OrganizationInviteStatus } from "@common/enums/OrganizationInviteStatus";

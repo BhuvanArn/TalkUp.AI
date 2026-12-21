@@ -1,6 +1,69 @@
 {
   "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "oxc",
+    "react",
+    "jsx-a11y",
+    "import",
+    "unicorn",
+    "promise"
+  ],
+  // pedantic and style are left out: they ask for things the code and
+  // Prettier deliberately do otherwise (no-magic-numbers, sort-keys,
+  // no-ternary, no-null...). Pick a rule from them by name instead.
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
   "rules": {
+    "no-unused-vars": "error",
+    // warn and error report real failures; log is debug output.
+    "no-console": ["warn", { "allow": ["warn", "error"] }],
+    "no-debugger": "error",
+    "no-empty": "error",
+    "no-extra-boolean-cast": "error",
+    "no-irregular-whitespace": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-negation": "error",
+    "prefer-const": "error",
+    "no-var": "error",
+    // `x == null` is the idiom for "null or undefined".
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-implicit-coercion": "warn",
+    // `if (x) return;` stays allowed; a body on several lines takes braces,
+    // and so do all branches of an if/else once one of them has them.
+    "curly": ["error", "multi-line", "consistent"],
+    // In pedantic, but it catches real bugs.
+    "react/rules-of-hooks": "error",
+    // @ts-expect-error fails tsc once it hides nothing; @ts-ignore stays
+    // silent forever. Say why when you use it.
+    "typescript/ban-ts-comment": [
+      "error",
+      { "ts-expect-error": "allow-with-description" }
+    ],
+    "typescript/prefer-ts-expect-error": "error",
+
+    // Automatic JSX runtime: React does not need to be in scope.
+    "react/react-in-jsx-scope": "off",
+    // `axios.isCancel`, `i18next.t`, and components exported both as default
+    // and by name are the house idiom.
+    "import/no-named-as-default": "off",
+    "import/no-named-as-default-member": "off",
+    // CSS and test-setup imports run for their side effects.
+    "import/no-unassigned-import": "off",
+    // Small local helpers (mostly in specs) read better next to their use.
+    "unicorn/consistent-function-scoping": "off",
+    // `img.onload` / `status.onchange`: one handler, reset to null on cleanup.
+    "unicorn/prefer-add-event-listener": "off",
+    // Always called on a fresh array (filter/map/query result); toSorted and
+    // toReversed need an ES2023 lib.
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    // `export {}` is what makes a spec or a .d.ts a module.
+    "unicorn/require-module-specifiers": "off",
+
+    // One icon family, through the Icon atom (web/DESIGN.md, Icons).
     "no-restricted-imports": [
       "error",
       {
@@ -39,5 +102,16 @@
       ],
       "rules": { "no-restricted-imports": "off" }
     }
+  ],
+  "env": {
+    "browser": true,
+    "es2020": true
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "src/routeTree.gen.ts",
+    "src/routeTree.gen.d.ts",
+    "coverage/**",
+    "node_modules/**"
   ]
 }

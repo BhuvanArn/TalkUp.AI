@@ -133,6 +133,105 @@ describe('useNoteAutoSave', () => {
     expect(updateNote).not.toHaveBeenCalled();
   });
 
+  it('keeps unsaved typing when the same note is read again', () => {
+    const { rerender } = renderHook(
+      ({ note }) => useNoteAutoSave('note-1', note, mockEditor as any),
+      { initialProps: { note: mockNote } },
+    );
+    mockEditor.getHTML.mockReturnValue('<p>Typed</p>');
+    act(() => emitUpdate());
+
+    rerender({ note: { ...mockNote, content: '<p>Added by Tali</p>' } });
+
+    expect(loads.map((load) => load.content)).toEqual([mockNote.content]);
+  });
+
+  it('keeps unsaved typing in a note that was empty when opened', () => {
+    const empty = { ...mockNote, content: '' };
+    const { rerender } = renderHook(
+      ({ note }) => useNoteAutoSave('note-1', note, mockEditor as any),
+      { initialProps: { note: empty } },
+    );
+    mockEditor.getHTML.mockReturnValue('<p>Typed</p>');
+    act(() => emitUpdate());
+
+    rerender({ note: { ...empty, content: '<p>Added by Tali</p>' } });
+
+    expect(loads).toEqual([]);
+  });
+
+  it('drops a read of the note older than a save of the typing', async () => {
+    // Read sent before the autosave, answered after it: it holds the note
+    // without the typing, which is saved and in the editor.
+    vi.mocked(updateNote).mockResolvedValueOnce({
+      ...mockNote,
+      updated_at: '2024-01-01T00:00:05Z',
+    });
+    const { rerender } = renderHook(
+      ({ note }) => useNoteAutoSave('note-1', note, mockEditor as any),
+      { initialProps: { note: mockNote } },
+    );
+    mockEditor.getHTML.mockReturnValue('<p>Typed</p>');
+    act(() => emitUpdate());
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(updateNote).toHaveBeenCalledTimes(1);
+
+    rerender({
+      note: {
+        ...mockNote,
+        content: '<p>Added by Tali</p>',
+        updated_at: '2024-01-01T00:00:03Z',
+      },
+    });
+    expect(loads.map((load) => load.content)).toEqual([mockNote.content]);
+
+    // A read after that save is taken.
+    rerender({
+      note: {
+        ...mockNote,
+        content: '<p>Later</p>',
+        updated_at: '2024-01-01T00:00:09Z',
+      },
+    });
+    expect(loads.map((load) => load.content)).toEqual([
+      mockNote.content,
+      '<p>Later</p>',
+    ]);
+  });
+
+  it('takes a note read again when nothing is unsaved', () => {
+    const { rerender } = renderHook(
+      ({ note }) => useNoteAutoSave('note-1', note, mockEditor as any),
+      { initialProps: { note: mockNote } },
+    );
+
+    rerender({ note: { ...mockNote, content: '<p>Added by Tali</p>' } });
+
+    expect(loads.map((load) => load.content)).toEqual([
+      mockNote.content,
+      '<p>Added by Tali</p>',
+    ]);
+  });
+
+  it('loads another note even with unsaved typing in the last one', () => {
+    const { rerender } = renderHook(
+      ({ note }) => useNoteAutoSave(note.note_id, note, mockEditor as any),
+      { initialProps: { note: mockNote } },
+    );
+    mockEditor.getHTML.mockReturnValue('<p>Typed</p>');
+    act(() => emitUpdate());
+
+    const other = { ...mockNote, note_id: 'note-2', content: '<p>Other</p>' };
+    rerender({ note: other });
+
+    expect(loads.map((load) => load.content)).toEqual([
+      mockNote.content,
+      '<p>Other</p>',
+    ]);
+  });
+
   it('updates status when editor content changes', () => {
     const { result } = renderHook(() =>
       useNoteAutoSave('note-1', mockNote, mockEditor as any),

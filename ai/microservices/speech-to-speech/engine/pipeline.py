@@ -19,6 +19,7 @@ from .models import STSModels, stream_ai_sentences, synthesize_tts_chunks
 from .personas import is_role_inversion_attempt, resolve_persona_id, voice_id_for
 from .reply_stream import prefetch, split_sentences
 from .role_guard import guard_recruiter_sentences, refusal_for_role_inversion
+from .turn_cancel import TurnCancels
 from .simulation_brief import SimulationBriefStore, build_messages_for_turn, build_messages_for_opening
 from .session_context import (
 	append_session_history,
@@ -99,12 +100,17 @@ def _persona_binding(interview_id: str | None) -> tuple[str, str]:
 ReplyChunkCallback = Callable[[int, str, list[bytes]], None]
 """Receives each spoken sentence of the reply: its index, text and WAV chunks."""
 
+TranscriptionCallback = Callable[..., None]
+"""Receives the candidate's text, and `merged=True` when it begins with the
+text of turns cancelled because the candidate went on speaking."""
+
 
 @dataclass
 class _Spoken:
 	text: str
 	audio_chunks: list[bytes]
 	ended: bool = False
+	cancelled: bool = False
 
 
 def _speak(
@@ -113,6 +119,7 @@ def _speak(
 	voice_id: str | None,
 	interview_id: str | None,
 	on_reply_chunk: ReplyChunkCallback | None,
+	turn_id: str | None = None,
 ) -> _Spoken:
 	"""
 	Synthesizes the reply sentence by sentence. With `on_reply_chunk`, each
@@ -122,24 +129,42 @@ def _speak(
 	The end of the interview stops the reply before the next sentence, or
 	drops the one just synthesized: `ended` is then set and the reply is
 	partial.
+
+	A cancel of the turn (see TurnCancels) stops the reply until its first
+	sentence leaves, never after: `cancelled` is then set and nothing was said.
 	"""
 	said: list[str] = []
 	collected: list[bytes] = []
 	stream = iter(sentences)
+
+	def stopped() -> _Spoken | None:
+		if _has_ended(interview_id):
+			return _Spoken(" ".join(said), collected, ended=True)
+		if not said and TurnCancels.is_cancelled(interview_id, turn_id):
+			return _Spoken("", [], cancelled=True)
+		return None
+
 	try:
 		while True:
-			# The interview may end while the LLM writes the next sentence.
-			if _has_ended(interview_id):
-				return _Spoken(" ".join(said), collected, ended=True)
+			# The interview may end, or the turn be cancelled, while the LLM
+			# writes the next sentence.
+			stop = stopped()
+			if stop:
+				return stop
 			sentence = next(stream, None)
 			if sentence is None:
 				break
-			if _has_ended(interview_id):
-				return _Spoken(" ".join(said), collected, ended=True)
+			stop = stopped()
+			if stop:
+				return stop
 			audio = list(synthesize_tts_chunks(models, sentence, voice_id))
 			# Or during the synthesis.
-			if _has_ended(interview_id):
-				return _Spoken(" ".join(said), collected, ended=True)
+			stop = stopped()
+			if stop:
+				return stop
+			# A cancel that comes from here on is refused.
+			if not said and not TurnCancels.start_reply(interview_id, turn_id):
+				return _Spoken("", [], cancelled=True)
 			if on_reply_chunk:
 				on_reply_chunk(len(said), sentence, audio)
 			else:
@@ -157,8 +182,16 @@ def _build_repeat_result(
 	voice_id: str | None = None,
 	phase: str | None = None,
 	on_reply_chunk: ReplyChunkCallback | None = None,
+	interview_id: str | None = None,
+	turn_id: str | None = None,
 ) -> STSResult:
-	spoken = _speak(models, [REPEAT_PROMPT], voice_id, None, on_reply_chunk)
+	spoken = _speak(
+		models, [REPEAT_PROMPT], voice_id, interview_id, on_reply_chunk, turn_id
+	)
+	if spoken.ended:
+		return _ignored_result()
+	if spoken.cancelled:
+		return _cancelled_result()
 	return STSResult(
 		transcription="",
 		ai_response=spoken.text,
@@ -182,6 +215,10 @@ class STSResult:
 	ahead of: no reply, no history, no phase. The reply to such a session_start
 	says `simulation_complete`, the reply to such audio does not. An answer cut
 	off by the end keeps its `transcription`, for the verbal analyzer only.
+
+	`cancelled` marks a turn the candidate went on speaking after (see
+	TurnCancels): no reply, no history, no phase, no transcription. Its text
+	opens the next turn.
 	"""
 	transcription: str
 	ai_response: str
@@ -189,6 +226,7 @@ class STSResult:
 	simulation_complete: bool = False
 	phase: str | None = None
 	ignored: bool = False
+	cancelled: bool = False
 
 
 def _has_ended(interview_id: str | None) -> bool:
@@ -201,27 +239,12 @@ def _ignored_result(transcription: str = "") -> STSResult:
 	)
 
 
-def process_sts_request(
-	models: STSModels,
-	audio_bytes: bytes,
-	interview_id: str | None = None,
-	on_transcription: Callable[[str], None] | None = None,
-	on_reply_chunk: ReplyChunkCallback | None = None,
-) -> STSResult:
-	"""
-	Processes a Speech-to-Speech request by transcribing the input audio, generating an AI response, and synthesizing the response into audio chunks.
+def _cancelled_result() -> STSResult:
+	return STSResult(transcription="", ai_response="", audio_chunks=[], cancelled=True)
 
-	`on_transcription` receives the candidate's text as soon as it is known to
-	be speech, before the reply is generated. It is not called on noise (the
-	"please repeat" turn) nor once the interview has ended.
 
-	`on_reply_chunk` receives each sentence of the reply with its audio while
-	the LLM writes the next one (see `_speak`). The result then carries the
-	whole text and no audio.
-	"""
-	if _has_ended(interview_id):
-		return _ignored_result()
-
+def _transcribe(models: STSModels, audio_bytes: bytes) -> str:
+	"""The candidate's words, without the segments taken for noise."""
 	audio_np = decode_audio_to_float32(audio_bytes)
 	segments, _info = models.whisper_model.transcribe(
 		audio_np,
@@ -254,23 +277,67 @@ def process_sts_request(
 		for segment in segments
 		if not _should_drop_segment(segment)
 	]
-	user_text = re.sub(r"\s+", " ", " ".join(kept)).strip()
+	return re.sub(r"\s+", " ", " ".join(kept)).strip()
 
-	is_speech = len(user_text) >= 2 and validate_transcription(user_text)[0]
+
+def process_sts_request(
+	models: STSModels,
+	audio_bytes: bytes,
+	interview_id: str | None = None,
+	on_transcription: TranscriptionCallback | None = None,
+	on_reply_chunk: ReplyChunkCallback | None = None,
+	turn_id: str | None = None,
+) -> STSResult:
+	"""
+	Processes a Speech-to-Speech request by transcribing the input audio, generating an AI response, and synthesizing the response into audio chunks.
+
+	`on_transcription` receives the candidate's text as soon as it is known to
+	be speech, before the reply is generated. It is not called on noise (the
+	"please repeat" turn) nor once the interview has ended.
+
+	`on_reply_chunk` receives each sentence of the reply with its audio while
+	the LLM writes the next one (see `_speak`). The result then carries the
+	whole text and no audio.
+
+	`turn_id` names the answer for TurnCancels. A turn cancelled before its
+	reply is heard keeps its text for the next turn, which begins with it:
+	the candidate went on speaking after a pause. Empty `audio_bytes` only
+	answer that kept text.
+	"""
+	if _has_ended(interview_id):
+		return _ignored_result()
+
+	heard = _transcribe(models, audio_bytes) if audio_bytes else ""
+	is_speech = len(heard) >= 2 and validate_transcription(heard)[0]
+	# What the candidate said before a pause, in turns cancelled since.
+	kept = TurnCancels.take_text(interview_id)
+	user_text = " ".join(part for part in (kept, heard if is_speech else "") if part)
 	# The interview may have ended during the transcription.
 	if _has_ended(interview_id):
-		return _ignored_result(user_text if is_speech else "")
+		return _ignored_result(user_text)
 
 	persona_id, voice_id = _persona_binding(interview_id)
 	# Noise must not create a flow, e.g. after the interview ended.
 	flow = InterviewFlowStore.peek(interview_id) if interview_id else None
 	current_phase = flow.phase if flow else None
 
-	if not is_speech:
-		return _build_repeat_result(models, voice_id, current_phase, on_reply_chunk)
+	if not user_text:
+		if TurnCancels.is_cancelled(interview_id, turn_id):
+			return _cancelled_result()
+		return _build_repeat_result(
+			models, voice_id, current_phase, on_reply_chunk, interview_id, turn_id
+		)
 
 	if on_transcription:
-		on_transcription(user_text)
+		if kept:
+			on_transcription(user_text, merged=True)
+		else:
+			on_transcription(user_text)
+
+	# Cancelled already, e.g. during the transcription: no LLM call.
+	if TurnCancels.is_cancelled(interview_id, turn_id):
+		TurnCancels.keep_text(interview_id, user_text)
+		return _cancelled_result()
 
 	history = fetch_session_history(interview_id) if interview_id else []
 	user_turn_count = count_user_turns(history) + 1
@@ -310,10 +377,13 @@ def process_sts_request(
 		sentences = prefetch(
 			guard_recruiter_sentences(stream_ai_sentences(models, messages), persona_id)
 		)
-	spoken = _speak(models, sentences, voice_id, interview_id, on_reply_chunk)
+	spoken = _speak(models, sentences, voice_id, interview_id, on_reply_chunk, turn_id)
 	# Or during the reply: no history, no phase.
 	if spoken.ended:
 		return _ignored_result(user_text)
+	if spoken.cancelled:
+		TurnCancels.keep_text(interview_id, user_text)
+		return _cancelled_result()
 	ai_response = spoken.text
 	audio_chunks = spoken.audio_chunks
 
