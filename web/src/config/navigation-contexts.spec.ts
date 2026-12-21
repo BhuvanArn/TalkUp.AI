@@ -18,13 +18,14 @@ describe('navigation-contexts', () => {
     });
 
     it('should contain all expected navigation items', () => {
-      expect(rootNavigationContext.items).toHaveLength(4);
+      expect(rootNavigationContext.items).toHaveLength(3);
 
       const labels = rootNavigationContext.items.map((item) =>
         tApp(item.labelKey),
       );
       expect(labels).toContain('Applications');
-      expect(labels).toContain('New application');
+      // A new application starts from the Applications page (backlog M1).
+      expect(labels).not.toContain('New application');
       expect(labels).toContain('Agenda');
       expect(labels).toContain('Notes');
       // Tali opens from "Ask Tali" above the nav, not from a nav item.
@@ -40,7 +41,7 @@ describe('navigation-contexts', () => {
     it('should have correct routes', () => {
       const routes = rootNavigationContext.items.map((item) => item.to);
       expect(routes).toContain('/applications');
-      expect(routes).toContain('/cv-analysis');
+      expect(routes).not.toContain('/cv-analysis');
       expect(routes).toContain('/agenda');
       expect(routes).toContain('/notes');
       expect(routes).not.toContain('/ai-chat');

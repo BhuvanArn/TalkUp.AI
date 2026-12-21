@@ -7,7 +7,7 @@ import { NavigationProps } from './types';
 /**
  * Root navigation section
  *
- * Shows the main navigation items: Applications, CV, Notes
+ * Shows the main navigation items: Applications, Calendar, Notes
  * In collapsed mode, shows icon-only squared buttons
  */
 export const RootNavigation = ({ isCollapsed = false }: NavigationProps) => {

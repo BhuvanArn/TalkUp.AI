@@ -3,6 +3,16 @@ import {
   STATUS_DOT_CLASS,
   STATUS_LABEL_KEYS,
 } from '@/components/molecules/application-card';
+import {
+  ApplicationTrack,
+  MiniTrack,
+} from '@/components/molecules/application-track';
+import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
+import {
+  TRACK_STEPS,
+  type TrackStep,
+  stepOf,
+} from '@/services/applications/next-step';
 import type {
   Application,
   ApplicationStatus,
@@ -18,7 +28,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '../../atoms/button';
@@ -219,6 +229,204 @@ const KanbanColumn = ({
   );
 };
 
+/** What an empty step says on a phone: no card to drop there. */
+const STEP_EMPTY_KEYS = {
+  sent: 'applications.board.tabEmpty.sent',
+  interview: 'applications.board.tabEmpty.interview',
+  answer: 'applications.board.tabEmpty.answer',
+} as const satisfies Record<TrackStep, ParseKeys<'app'>>;
+
+/** The step a phone opens on: interviews first, the next step to prepare. */
+const firstStep = (counts: Record<TrackStep, number>): TrackStep =>
+  counts.interview > 0
+    ? 'interview'
+    : (TRACK_STEPS.find((step) => counts[step] > 0) ?? 'sent');
+
+/** The answer step lists the offers, then the refusals, each under its name. */
+const ANSWER_STATUSES = ['accepted', 'rejected'] as const;
+
+/** The track's sticky band. White is the signed-in page surface on a
+ * phone, so the band matches the page it covers. */
+const STICKY_TRACK_CLASS =
+  'sticky top-0 z-10 -mx-6 border-b bg-white px-6 transition-colors duration-240 motion-reduce:transition-none'; // design-ok: bg-white is the signed-in page surface on a phone
+
+/** Cards of a step rise in one after the other, the first few only. */
+const STAGGER_MS = 60;
+const STAGGER_MAX = 5;
+
+/**
+ * Whether the element sits above the top of its scrolling `main`, so the
+ * track right under it is stuck. False where IntersectionObserver is missing.
+ */
+const useScrolledPast = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        setPast(
+          !entry.isIntersecting &&
+            entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0),
+        ),
+      { root: node.closest('main') },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, past] as const;
+};
+
+/**
+ * Phones (pistes m1-mobile-bis, B): the track of an application (sent,
+ * interview, answer) over the one list of the chosen step. The track sticks
+ * under the top bar, smaller, once the list scrolls. A card changes status
+ * from its menu: there is no other column on screen to drop it in.
+ */
+const PhoneTrack = ({
+  applications,
+  query,
+  isFiltered,
+  ...cardHandlers
+}: {
+  applications: Application[];
+  query?: string;
+  isFiltered?: boolean;
+  pendingIds: Set<string>;
+  onStatusChange: (applicationId: string, status: ApplicationStatus) => void;
+  onDelete: (applicationId: string) => void;
+  onInterviewAtChange: (
+    applicationId: string,
+    interviewAt: string | null,
+  ) => void;
+  onOpenTraining: (applicationId: string) => void;
+}) => {
+  const { t } = useTranslation('app');
+  const baseId = useId();
+  const panelId = `${baseId}-panel`;
+  const [sentinelRef, stuck] = useScrolledPast();
+  const counts = Object.fromEntries(
+    TRACK_STEPS.map((step) => [
+      step,
+      applications.filter((app) => stepOf(app.status) === step).length,
+    ]),
+  ) as Record<TrackStep, number>;
+  const answers = {
+    accepted: applications.filter((app) => app.status === 'accepted').length,
+    rejected: applications.filter((app) => app.status === 'rejected').length,
+  };
+  const [active, setActive] = useState<TrackStep>(() => firstStep(counts));
+  // Each new search or filter opens on a step it fills, so the hits are never
+  // one tap away. Between two changes every step stays selectable, empty ones
+  // included ("none here"): the selection always follows the arrows and taps.
+  const hitsKey = isFiltered
+    ? applications.map((app) => app.applicationId).join()
+    : null;
+  const [seenHitsKey, setSeenHitsKey] = useState(hitsKey);
+  if (hitsKey !== seenHitsKey) {
+    setSeenHitsKey(hitsKey);
+    if (hitsKey !== null) setActive(firstStep(counts));
+  }
+  const visible = applications.filter((app) => stepOf(app.status) === active);
+  const groups =
+    active === 'answer'
+      ? ANSWER_STATUSES.map((status) => ({
+          status,
+          apps: visible.filter((app) => app.status === status),
+        })).filter(({ apps }) => apps.length > 0)
+      : [{ status: null, apps: visible }];
+
+  let order = 0;
+  const card = (app: Application) => {
+    const delay = Math.min(order++, STAGGER_MAX) * STAGGER_MS;
+    return (
+      <div
+        key={app.applicationId}
+        style={{ animationDelay: `${delay}ms` }}
+        className="motion-safe:animate-[rise-in_320ms_ease-out_both]"
+      >
+        <ApplicationCard
+          application={app}
+          isPending={cardHandlers.pendingIds.has(app.applicationId)}
+          onStatusChange={cardHandlers.onStatusChange}
+          onDelete={cardHandlers.onDelete}
+          onInterviewAtChange={cardHandlers.onInterviewAtChange}
+          onOpenTraining={cardHandlers.onOpenTraining}
+          highlight={query}
+          aside={<MiniTrack status={app.status} />}
+          canDrag={false}
+        />
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div ref={sentinelRef} aria-hidden="true" />
+      {/* Stuck, the track spans the page and a hairline parts it from the
+          cards sliding under it. */}
+      <div
+        className={`${STICKY_TRACK_CLASS} ${
+          stuck ? 'border-border' : 'border-transparent'
+        }`}
+      >
+        <ApplicationTrack
+          counts={counts}
+          answers={answers}
+          active={active}
+          onChange={setActive}
+          baseId={baseId}
+          panelId={panelId}
+          compact={stuck}
+        />
+      </div>
+
+      <div
+        // A new step mounts a new list, so its cards rise in again.
+        key={active}
+        role="tabpanel"
+        id={panelId}
+        aria-labelledby={`${baseId}-tab-${active}`}
+        className="mt-3 flex flex-col gap-2.5"
+      >
+        {groups.map(({ status, apps }) =>
+          status ? (
+            <section
+              key={status}
+              aria-label={t(STATUS_LABEL_KEYS[status])}
+              className="flex flex-col gap-2.5"
+            >
+              <h3 className="text-button-s text-text-weak flex items-center gap-2 font-semibold">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${STATUS_DOT_CLASS[status]}`}
+                />
+                {t(STATUS_LABEL_KEYS[status])}
+                <span className="text-text-weaker font-normal tabular-nums">
+                  {apps.length}
+                </span>
+              </h3>
+              {apps.map(card)}
+            </section>
+          ) : (
+            apps.map(card)
+          ),
+        )}
+        {visible.length === 0 && (
+          <p className="border-border-strong text-body-s text-text-weak rounded-lg border-2 border-dashed p-3.5 text-center">
+            {t(
+              isFiltered
+                ? 'applications.board.noneHere'
+                : STEP_EMPTY_KEYS[active],
+            )}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+
 /**
  * 4-column status kanban. Drag & drop moves a card between columns
  * (status PATCH). A card drags from anywhere on it: with the mouse past 8px,
@@ -244,12 +452,22 @@ export const ApplicationsKanban = ({
   // card scrolls the page instead of grabbing the card. KeyboardSensor makes
   // the card header (a focusable role="button" from dnd-kit) operable via the
   // keyboard.
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const touchSensor = useSensor(TouchSensor, {
+    activationConstraint: { delay: 250, tolerance: 5 },
+  });
+  const mouseSensor = useSensor(MouseSensor, {
+    activationConstraint: { distance: 8 },
+  });
+  const keyboardSensor = useSensor(KeyboardSensor);
+  // On a phone the statuses are a track over one list: no column to drop a
+  // card in, so nothing picks it up (no press, no drag, no Space).
+  // Always three arguments: useSensors memoises on them, and their count must
+  // not change when the window crosses 768 px.
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 5 },
-    }),
-    useSensor(KeyboardSensor),
+    isPhone ? null : mouseSensor,
+    isPhone ? null : touchSensor,
+    isPhone ? null : keyboardSensor,
   );
 
   const isRejectedFolded =
@@ -269,8 +487,28 @@ export const ApplicationsKanban = ({
     }
   };
 
+  if (isPhone) {
+    return (
+      // Keyed apart from the board's: DndContext uses its sensors as effect
+      // dependencies, so their count must not change within an instance. It
+      // would warn and skip their setup (the touch listener for iOS).
+      <DndContext key="phone" sensors={sensors}>
+        <PhoneTrack
+          applications={applications}
+          query={query}
+          isFiltered={isFiltered}
+          pendingIds={pendingIds}
+          onStatusChange={onStatusChange}
+          onDelete={onDelete}
+          onInterviewAtChange={onInterviewAtChange}
+          onOpenTraining={onOpenTraining}
+        />
+      </DndContext>
+    );
+  }
+
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+    <DndContext key="board" sensors={sensors} onDragEnd={handleDragEnd}>
       {/* A folded Rejected column keeps a narrow strip on wide screens, so the
           three active columns get the room. */}
       <div

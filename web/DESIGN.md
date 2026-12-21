@@ -214,6 +214,19 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
 - Page scroll: every `<main>` of the shell takes `usePageScroll`. A new page opens at the top, Back returns to where the page was, a filter does not move it.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
+- From 768 to 1023 px the sidebar starts as its rail and folds again when the window narrows into that range; the user can unfold it. Widening past 1024 px gives back the state it had before, unless the user changed it.
+- No "New application" entry in the nav: the page's "Add a job offer" button leads there, and Applications stays lit on that page (`NavItem.activeAlsoOn`, `isNavItemCurrent`).
+
+### Phone shell (below 768 px, `PHONE_QUERY`, backlog M1)
+
+- No sidebar. A top bar (`mobile-nav/MobileTopBar`: logo, search, avatar) and a bottom tab bar (`mobile-nav/MobileTabBar`: the context's nav items, then Tali), `bg-surface-sidebar`, 56 px targets, safe-area padding. The current tab gets an `accent-weak` pill behind its filled icon.
+- Inside an application, its pages (Roadmap, Simulations, Analytics) are tabs under the top bar (`mobile-nav/ApplicationTabs`).
+- The org view switch and the "New" banner move into the avatar menu (`UserProfileSwitcher placement="down"`, `menuTop`).
+- The Tali tab opens the panel full screen; the bars behind it go `inert`.
+- A page may lend the tab bar one action (`useTabBarActionStore`), shown astride its top edge and cleared when the page leaves. Only Applications does ("Add a job offer"), once an application exists.
+- Applications on a phone: the board becomes a three-step track (Sent → Interview → Answer, `molecules/application-track`) over one list. Answer merges accepted and rejected and groups its cards by outcome: a departure from Figma M1's four status tabs, chosen in `docs/design/pistes/m1-mobile-bis`. No drag on phones; the view switch is hidden. Each card shows a mini track.
+- Above the list, while it is not filtered, a next-step card (`molecules/next-step-card`): the next interview within 14 days, otherwise the oldest application sent 7 or more days ago with no interview, otherwise nothing.
+- Motion (`rise-in`, `track-pop`, `indicator-in`, `bar-action-in` in `tailwind.css`) only behind `motion-safe:`.
 
 ### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
 
@@ -339,7 +352,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 
 ## 8. Responsive behavior
 
-Follow patterns already used in the app (TanStack Router layouts, existing breakpoints). Touch targets ≥ 44 px where possible. The mobile bottom nav and status tabs (Figma M1/M2) are not implemented yet (backlog).
+Follow patterns already used in the app (TanStack Router layouts, existing breakpoints). Touch targets ≥ 44 px where possible. Breakpoints for the shell: below 768 px the phone shell (§ Phone shell), 768–1023 px the sidebar starts as its rail, from 1024 px the full sidebar and Tali's pushing column.
 
 ---
 

@@ -581,6 +581,41 @@
   }
 }
 
+/* Phone applications list (pistes m1-mobile-bis, B): the next-step card and
+   the cards of a step rise into place, the chosen step of the track pops, the
+   tab bar's indicator grows from its centre and its action rises out of the
+   bar. All used only behind `motion-safe:`. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes track-pop {
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes indicator-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+}
+
+/* The button is centred on the bar's edge with Tailwind v4's -translate-x-1/2
+   -translate-y-1/2, which set the `translate` property: animate that one (and
+   `scale`), not `transform`, or the two add up and it comes in sideways. */
+@keyframes bar-action-in {
+  from {
+    opacity: 0;
+    translate: -50% 0;
+    scale: 0.9;
+  }
+}
+
 /* An object Tali changed (G2), while its conversation is open in Tali: an
    accent border, 2 px in all (the element's 1 px border turned accent and a
    1 px ring, or a 2 px ring for one with no border), without moving anything.

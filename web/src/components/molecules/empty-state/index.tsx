@@ -40,7 +40,7 @@ export const EmptyState = ({
   const Heading = `h${headingLevel}` as const;
 
   return (
-    <div className="flex flex-col items-center justify-center h-full py-16 px-4">
+    <div className="flex flex-col items-center justify-center min-h-full py-8 md:py-16 px-4">
       <div className="bg-neutral-weaker rounded-full p-6 mb-6">
         <Icon icon={icon} className="w-12 h-12 text-text-weaker" />
       </div>

@@ -1,7 +1,17 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-const hasMatchMedia = () =>
+/** Phones (below Tailwind `md`): bottom tab bar, status tabs (backlog M1). */
+export const PHONE_QUERY = '(width < 48rem)';
+
+export const hasMatchMedia = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+
+/**
+ * Whether a media query matches right now, for a one-off read such as a lazy
+ * initial state. Without `matchMedia` it returns `fallback`.
+ */
+export const matchesMedia = (query: string, fallback = false): boolean =>
+  hasMatchMedia() ? window.matchMedia(query).matches : fallback;
 
 /**
  * Whether a media query matches, kept in sync as the viewport changes.
@@ -20,7 +30,7 @@ export const useMediaQuery = (query: string, fallback = false): boolean => {
   );
   return useSyncExternalStore(
     subscribe,
-    () => (hasMatchMedia() ? window.matchMedia(query).matches : fallback),
+    () => matchesMedia(query, fallback),
     () => fallback,
   );
 };

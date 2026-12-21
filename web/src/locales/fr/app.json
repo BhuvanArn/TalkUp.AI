@@ -86,7 +86,14 @@
       "noneHere": "Aucune ici",
       "rejectedHidden_one": "{{count}} masquée : les refus restent à l’écart.",
       "rejectedHidden_other": "{{count}} masquées : les refus restent à l’écart.",
-      "show": "Afficher"
+      "show": "Afficher",
+      "tabCount_one": "{{count}} candidature",
+      "tabCount_other": "{{count}} candidatures",
+      "tabEmpty": {
+        "answer": "Aucune réponse pour l’instant. Les offres comme les refus arriveront ici.",
+        "interview": "Aucun entretien prévu. Passez une carte ici depuis son menu quand une date est fixée.",
+        "sent": "Aucune candidature envoyée. Lancez une nouvelle analyse pour en ajouter une."
+      }
     },
     "card": {
       "actions": "Actions sur la candidature",
@@ -135,7 +142,18 @@
     },
     "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
-    "new": "Nouvelle candidature",
+    "new": "Ajouter une offre",
+    "nextStep": {
+      "followUpHint_one": "Pas de nouvelles depuis {{count}} jour : une relance courte et polie peut faire avancer le dossier.",
+      "followUpHint_other": "Pas de nouvelles depuis {{count}} jours : une relance courte et polie peut faire avancer le dossier.",
+      "followUpTitle": "À relancer",
+      "inDays_one": "dans {{count}} jour",
+      "inDays_other": "dans {{count}} jours",
+      "interviewTitle": "Prochain entretien",
+      "open": "Ouvrir la candidature",
+      "today": "aujourd’hui",
+      "tomorrow": "demain"
+    },
     "results": {
       "bringsBack_one": "ramène 1 candidature : {{name}}",
       "bringsBack_other": "ramène {{count}} candidatures",
@@ -191,6 +209,19 @@
       "status": "Statut",
       "table": "Tableau",
       "view": "Affichage"
+    },
+    "track": {
+      "accepted_one": "{{count}} acceptée",
+      "accepted_other": "{{count}} acceptées",
+      "label": "Parcours des candidatures",
+      "position": "Étape {{step}} sur {{total}} : {{label}}",
+      "rejected_one": "{{count}} refusée",
+      "rejected_other": "{{count}} refusées",
+      "steps": {
+        "answer": "Réponse",
+        "interview": "Entretien",
+        "sent": "Envoyée"
+      }
     },
     "upcomingInterviews_one": "{{count}} entretien à venir",
     "upcomingInterviews_other": "{{count}} entretiens à venir"
@@ -700,7 +731,7 @@
       "offer": "Offre d’emploi"
     },
     "subtitle": "Ajoutez l’offre et votre CV : TalkUp les compare et prépare votre entraînement.",
-    "title": "Nouvelle candidature"
+    "title": "Ajouter une offre"
   },
   "diary": {
     "description": "Cette page présente le composant polyvalent `InputMolecule`, capable d’afficher différents types de champs avec libellés et textes d’aide.",
@@ -783,12 +814,24 @@
     "underline": "Souligné (Ctrl+U)",
     "undo": "Annuler"
   },
+  "mobileNav": {
+    "applicationLabel": "Pages de la candidature",
+    "label": "Navigation principale",
+    "search": {
+      "close": "Fermer la recherche",
+      "count_one": "{{count}} résultat sur {{total}}",
+      "count_other": "{{count}} résultats sur {{total}}",
+      "hint": "Tapez une entreprise, un intitulé de poste ou un nom.",
+      "label": "Rechercher une candidature",
+      "open": "Rechercher une candidature"
+    },
+    "tali": "Tali"
+  },
   "navigation": {
     "about": "À propos",
     "agenda": "Agenda",
     "analytics": "Analyses",
     "applications": "Candidatures",
-    "cvAnalysis": "Nouvelle candidature",
     "home": "Accueil",
     "invites": "Invitations",
     "login": "Connexion",

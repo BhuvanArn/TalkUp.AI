@@ -27,7 +27,6 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 | Item | Summary | Figma node |
 |---|---|---|
 | R2 Talking points under the roadmap | Talking points stacked under the path; title + "See more"; "Got it" and "Hide" per point with a hidden count (persisted). | 185:918, after 185:1379 |
-| M1 Mobile navigation and list | Bottom tab bar (Applications, CV, Agenda, Notes, Tali), 56 px targets; top bar with logo, search, avatar; status tabs instead of kanban columns. | 188:137, after 188:142 |
 | M2 Mobile simulations | Simulations are desktop-only on mobile: illustrated explainer + "Email me the link" + "Review my talking points". | 188:239, after 188:244 |
 | L3 Teasing landing | Separate "Is this offer made for you?" page: URL input, visible score with its explanation, key info blurred, one sign-up CTA. Open questions: CV without an account, AI cost per visitor. | 170:2406, after 170:2965 |
 
@@ -62,8 +61,6 @@ someone picks them up.
   modal shells; `molecules/menu` is dead code.
 - The delete-application confirmation (`ConfirmModal`) has no
   `role="dialog"` / `aria-modal` (found by the #209 smoke).
-- Below ~1024 px the 256 px sidebar stays open and crushes the content (see
-  M1 above).
 - Input radius (`rounded-sm`, 4 px) vs Figma 6-8 px.
 - Light `accent` `#2b70c9` used as small text on accent-tinted or
   `surface-raised` backgrounds drops to 4.1-4.4:1; #208 fixed the three

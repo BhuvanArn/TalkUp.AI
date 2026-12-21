@@ -1,5 +1,5 @@
-import { Highlight } from '@/components/atoms/highlight';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { ApplicationIdentity } from '@/components/molecules/application-identity';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { DateField } from '@/components/molecules/date-field';
 import {
@@ -11,7 +11,7 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
-import { applicationName, applicationSubtitle } from '@/utils/applicationName';
+import { applicationName } from '@/utils/applicationName';
 import { dateInputToIso, isoToDateInput } from '@/utils/date-input';
 import { useDraggable } from '@dnd-kit/core';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
@@ -19,7 +19,7 @@ import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
-import type { SyntheticEvent } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** `app` translation keys of the status labels, in board order. */
@@ -115,6 +115,12 @@ interface ApplicationCardProps {
   onOpenTraining: (applicationId: string) => void;
   /** Search text, marked in the company and role. */
   highlight?: string;
+  /** Shown at the end of the training link's row: the mini track on a
+   * phone. */
+  aside?: ReactNode;
+  /** False where there is no column to drop it in (the phone list): no drag
+   * handle, no "draggable" announcement, no extra tab stop. Default true. */
+  canDrag?: boolean;
 }
 
 /**
@@ -132,6 +138,8 @@ export const ApplicationCard = ({
   onInterviewAtChange,
   onOpenTraining,
   highlight,
+  aside,
+  canDrag = true,
 }: ApplicationCardProps) => {
   const { t } = useTranslation(['app', 'common']);
   const { dateFnsLocale } = useLocale();
@@ -151,7 +159,7 @@ export const ApplicationCard = ({
     isDragging,
   } = useDraggable({
     id: application.applicationId,
-    disabled: isPending,
+    disabled: isPending || !canDrag,
   });
 
   const style = transform
@@ -205,16 +213,18 @@ export const ApplicationCard = ({
       style={style}
       // The delete modal renders inside the card (no portal): while it is
       // open, the card neither drags nor shows its grab cursor and hover.
-      {...(isDeleteModalOpen ? {} : pressFromCardBody(listeners))}
+      {...(isDeleteModalOpen || !canDrag ? {} : pressFromCardBody(listeners))}
       data-testid="application-card"
       className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text [&_:is(input,textarea,[contenteditable])]:select-text ${
         isPending
           ? 'opacity-60'
           : isDeleteModalOpen
             ? ''
-            : isDragging
-              ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
-              : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
+            : !canDrag
+              ? 'group hover:border-border-strong'
+              : isDragging
+                ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
+                : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
       } ${tali.className}`}
     >
       {tali.change && (
@@ -230,40 +240,20 @@ export const ApplicationCard = ({
             cursor follows the card's, over the base role="button" pointer. */}
         <div
           ref={setActivatorNodeRef}
-          {...attributes}
+          {...(canDrag ? attributes : {})}
           className="bg-surface-raised border-border flex min-w-6 flex-1 cursor-[inherit] items-center gap-2.5 rounded-lg border p-2 focus-ring"
         >
-          <span
-            aria-hidden="true"
-            className="bg-surface-card text-primary text-body-s-strong flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display"
-          >
-            {(application.companyName ?? '?').charAt(0).toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="text-body-m text-text block truncate font-bold font-display">
-              <Highlight
-                text={
-                  applicationName(application) ??
-                  t('applications.card.unknownCompany')
-                }
-                query={highlight}
-              />
-            </span>
-            <span className="text-body-s text-text-idle block truncate">
-              <Highlight
-                text={applicationSubtitle(
-                  application,
-                  t('applications.card.unknownRole'),
-                )}
-                query={highlight}
-              />
-            </span>
-          </span>
-          <DragIcon
-            size={15}
-            aria-hidden="true"
-            className="text-text-weakest shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+          <ApplicationIdentity
+            application={application}
+            highlight={highlight}
           />
+          {canDrag && (
+            <DragIcon
+              size={15}
+              aria-hidden="true"
+              className="text-text-weakest shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+            />
+          )}
         </div>
 
         <div className="relative" ref={menuContainerRef}>
@@ -438,14 +428,15 @@ export const ApplicationCard = ({
         </span>
       </div>
 
-      <div className="border-border mt-2.5 border-t pt-2">
+      <div className="border-border mt-2.5 flex items-center justify-between gap-2 border-t pt-2">
         <button
           type="button"
           onClick={() => onOpenTraining(application.applicationId)}
-          className="text-body-s-strong text-accent hover:text-accent-hover cursor-pointer rounded-button focus-ring"
+          className="inline-flex min-h-6 items-center text-body-s-strong text-accent hover:text-accent-hover cursor-pointer rounded-button focus-ring"
         >
           {t('applications.card.resumeTraining')}
         </button>
+        {aside}
       </div>
     </div>
   );

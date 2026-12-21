@@ -2,17 +2,16 @@ import { Avatar } from '@/components/atoms/avatar';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import Logo from '@/components/molecules/logo';
-import NotificationBanner from '@/components/molecules/notification-banner';
 import { UserProfileSwitcher } from '@/components/molecules/user-profile-switcher';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { useGetMyOrganization } from '@/hooks/organization/useServices';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AskTali } from './AskTali';
 import { ContextNavigation } from './ContextNavigation';
+import { NewsBanner } from './NewsBanner';
 import { OrgViewFlip } from './OrgViewFlip';
 import { PublicNavigation } from './PublicNavigation';
 import { RootNavigation } from './RootNavigation';
@@ -33,7 +32,7 @@ const orgInitials = (name: string) =>
  * Features:
  * - Logo and branding
  * - Three-part navigation system:
- *   1. Root navigation (Applications, CV, Notes)
+ *   1. Root navigation (Applications, Agenda, Notes)
  *   2. Context navigation (Application-specific items with label)
  *   3. Account menu (Settings, docs, help, theme, logout) on the profile control
  * - Notification banner
@@ -55,7 +54,6 @@ const Sidebar = ({
   const { t } = useTranslation('app');
   const { isLoading, contextType } = useNavigation();
   const { isAuthenticated } = useAuth();
-  const [notificationVisible, setNotificationVisible] = useState(true);
 
   // In the organization view the brand color is remapped to emerald via the
   // `data-view="organization"` token override (see tailwind.css +
@@ -134,7 +132,7 @@ const Sidebar = ({
                 </div>
               )}
 
-              {/* Root navigation (Applications, CV, Notes) — hidden in the org
+              {/* Root navigation (Applications, Calendar, Notes) — hidden in the org
                   view, where the sidebar shows only the org sections. */}
               {!isOrgView && <RootNavigation isCollapsed={isCollapsed} />}
 
@@ -151,16 +149,7 @@ const Sidebar = ({
 
               {/* Notification Banner — inside the scroll region so it scrolls
                   away instead of pushing the profile off-screen. */}
-              {!isCollapsed && notificationVisible && (
-                <NotificationBanner
-                  badge={t('sidebar.banner.badge')}
-                  title={t('sidebar.banner.title')}
-                  description={t('sidebar.banner.description')}
-                  ctaText={t('sidebar.banner.cta')}
-                  ctaIcon="arrow-right-up"
-                  onDismiss={() => setNotificationVisible(false)}
-                />
-              )}
+              {!isCollapsed && <NewsBanner />}
             </div>
 
             {/* Bottom cluster: never shrinks, so the flip switch + profile stay

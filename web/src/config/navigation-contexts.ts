@@ -2,7 +2,9 @@ import { NavigationContext } from '@/types/navigation-context';
 
 /**
  * Root level navigation context
- * Shows main app sections: Applications, CV, Notes
+ * Shows main app sections: Applications, Agenda, Notes. A new application
+ * starts from the Applications page's button (backlog M1), so its page has no
+ * entry of its own: it lights up Applications instead.
  */
 export const rootNavigationContext: NavigationContext = {
   type: 'root',
@@ -13,13 +15,7 @@ export const rootNavigationContext: NavigationContext = {
       icon: 'applications',
       showInNav: true,
       order: 1,
-    },
-    {
-      to: '/cv-analysis',
-      labelKey: 'navigation.cvAnalysis',
-      icon: 'cv',
-      showInNav: true,
-      order: 2,
+      activeAlsoOn: ['/cv-analysis'],
     },
     {
       to: '/agenda',
@@ -33,7 +29,7 @@ export const rootNavigationContext: NavigationContext = {
       labelKey: 'navigation.notes',
       icon: 'notes',
       showInNav: true,
-      order: 3,
+      order: 4,
     },
   ],
 };

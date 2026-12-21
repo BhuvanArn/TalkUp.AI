@@ -31,7 +31,8 @@ vi.mock('@/components/molecules/nav-link', () => ({
 }));
 
 // Mock the organizeNavigation utility
-vi.mock('@/utils/navigation', () => ({
+vi.mock('@/utils/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/navigation')>()),
   organizeNavigation: vi.fn((items) => items),
 }));
 
