@@ -70,8 +70,9 @@ export const useTaliWelcome = (
     };
     // Wait for the applications rather than swap the suggestions under the
     // user's pointer once they arrive.
-    if (isPending)
+    if (isPending) {
       return { suggestions: [], context: pageContext, loading: true };
+    }
 
     const list = apps ?? [];
     const fromPage = pageContext?.applicationId

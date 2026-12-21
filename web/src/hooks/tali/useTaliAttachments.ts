@@ -146,8 +146,9 @@ export const useTaliAttachments = () => {
       }
       setIgnored(over);
       setFiles((list) => [...list, ...taken.map((x) => x.tile)]);
-      for (const { file, tile } of taken)
+      for (const { file, tile } of taken) {
         if (tile.state === 'uploading') void upload(tile.key, file);
+      }
     },
     [files, upload],
   );
@@ -161,10 +162,11 @@ export const useTaliAttachments = () => {
     (key: string) => {
       uploads.current.get(key)?.abort();
       const file = files.find((f) => f.key === key);
-      if (file?.attachment)
+      if (file?.attachment) {
         deleteTaliAttachment(file.attachment.attachmentId).catch(() => {
           // Never sent, the server deletes it within 24 h anyway.
         });
+      }
       setIgnored(0);
       setFiles((list) => list.filter((f) => f.key !== key));
     },

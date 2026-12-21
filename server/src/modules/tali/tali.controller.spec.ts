@@ -9,6 +9,7 @@ import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { FakeSseResponse } from "@src/test/utils/fake-sse-response";
 import { applyMockAccessTokenGuard } from "@src/test/utils/mock-guards";
 
+import { TaliActionsService } from "./actions/tali-actions.service";
 import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import { TaliContextSourcesService } from "./context/tali-context-sources.service";
 import { TaliConversationsService } from "./tali-conversations.service";
@@ -79,6 +80,14 @@ describe("TaliController", () => {
           useValue: {
             upload: jest.fn().mockResolvedValue({ items: [] }),
             remove: jest.fn().mockResolvedValue(undefined),
+          },
+        },
+        {
+          provide: TaliActionsService,
+          useValue: {
+            confirm: jest.fn(),
+            cancel: jest.fn(),
+            undo: jest.fn(),
           },
         },
       ],
@@ -246,6 +255,23 @@ describe("TaliController", () => {
     expect(attachments.remove).toHaveBeenCalledWith(USER, CONVERSATION);
   });
 
+  it.each([
+    ["confirmAction", "confirm"],
+    ["cancelAction", "cancel"],
+    ["undoAction", "undo"],
+  ] as const)("%s %ss an action of the caller", async (handler, method) => {
+    const actions = module.get(TaliActionsService) as unknown as Record<
+      string,
+      jest.Mock
+    >;
+    actions[method].mockResolvedValue({ actionId: CONVERSATION });
+
+    await expect(controller[handler](USER, CONVERSATION)).resolves.toEqual({
+      actionId: CONVERSATION,
+    });
+    expect(actions[method]).toHaveBeenCalledWith(USER, CONVERSATION);
+  });
+
   describe("guards and limits", () => {
     it("authenticates before it throttles, so the limit counts per user", () => {
       expect(Reflect.getMetadata(GUARDS_METADATA, TaliController)).toEqual([
@@ -266,6 +292,9 @@ describe("TaliController", () => {
       ["listContextSources", 30],
       ["uploadAttachments", undefined],
       ["deleteAttachment", undefined],
+      ["confirmAction", 20],
+      ["cancelAction", 20],
+      ["undoAction", 20],
     ] as const)("%s is limited to %s per minute", (handler, limit) => {
       const method = TaliController.prototype[handler];
 
@@ -368,6 +397,25 @@ describe("TaliController", () => {
         .expect(400);
       expect(attachments.remove).not.toHaveBeenCalled();
     });
+
+    it.each(["confirm", "cancel", "undo"] as const)(
+      "POST /tali/actions/:id/%s answers 200 with the action, and 400 for an id that is not a UUID",
+      async (verb) => {
+        const actions = module.get(TaliActionsService) as unknown as Record<
+          string,
+          jest.Mock
+        >;
+        actions[verb].mockResolvedValue({ actionId: CONVERSATION });
+
+        await request(app.getHttpServer())
+          .post(`/tali/actions/${CONVERSATION}/${verb}`)
+          .expect(200, { actionId: CONVERSATION });
+        await request(app.getHttpServer())
+          .post(`/tali/actions/42/${verb}`)
+          .expect(400);
+        expect(actions[verb]).toHaveBeenCalledTimes(1);
+      },
+    );
 
     it("DELETE /tali/history deletes the whole history", async () => {
       await request(app.getHttpServer()).delete("/tali/history").expect(204);

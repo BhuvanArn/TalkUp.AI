@@ -14,7 +14,11 @@ const emitAuthMock = vi.fn();
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => <div data-testid="outlet" />,
   createRootRoute: (opts: any) => ({ options: opts }),
-  useRouterState: ({ select }: any) => select(routerStateMock()),
+  useRouterState: ({ select }: any) => {
+    const state = routerStateMock();
+    // Every router location has a history state; the tests only name the path.
+    return select({ ...state, location: { state: {}, ...state.location } });
+  },
   Link: ({ children, to, ...rest }: any) => (
     <a href={to} {...rest}>
       {children}
@@ -336,6 +340,48 @@ describe('RootComponent not-found shell', () => {
   });
 });
 
+describe('RootComponent page scroll', () => {
+  const at = (pathname: string, key: string) =>
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname, state: { __TSR_key: key } },
+    });
+  const scrollMain = (top: number) => {
+    const main = screen.getByRole('main');
+    main.scrollTop = top;
+    fireEvent.scroll(main);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
+  });
+
+  it('opens a page at the top and finds its place again, through the interview too', () => {
+    at('/applications/1/roadmap', 'roadmap');
+    const { rerender } = render(<RootComponent />);
+    scrollMain(600);
+
+    at('/applications/1/simulations', 'interview');
+    rerender(<RootComponent />);
+    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+    expect(screen.getByRole('main').scrollTop).toBe(0);
+    scrollMain(40);
+
+    at('/applications/1/roadmap', 'roadmap');
+    rerender(<RootComponent />);
+    expect(screen.getByRole('main').scrollTop).toBe(600);
+
+    at('/agenda', 'agenda');
+    rerender(<RootComponent />);
+    expect(screen.getByRole('main').scrollTop).toBe(0);
+  });
+});
+
 describe('RootComponent with Tali open', () => {
   const appRoute = {
     matches: [{ status: 'success' }],
@@ -547,6 +593,27 @@ describe('RootComponent on a phone (backlog M1)', () => {
     expect(screen.getByTestId('tali-panel')).toBeInTheDocument();
     // The application tabs only show inside an application.
     expect(screen.queryByTestId('application-tabs')).not.toBeInTheDocument();
+  });
+
+  it('opens a page at the top and finds its place again', () => {
+    const at = (pathname: string, key: string) =>
+      routerStateMock.mockReturnValue({
+        matches: [{ status: 'success' }],
+        location: { pathname, state: { __TSR_key: key } },
+      });
+    at('/applications', 'phone-list');
+    const { rerender } = render(<RootComponent />);
+    const main = screen.getByRole('main');
+    main.scrollTop = 600;
+    fireEvent.scroll(main);
+
+    at('/agenda', 'phone-agenda');
+    rerender(<RootComponent />);
+    expect(screen.getByRole('main').scrollTop).toBe(0);
+
+    at('/applications', 'phone-list');
+    rerender(<RootComponent />);
+    expect(screen.getByRole('main').scrollTop).toBe(600);
   });
 
   it('puts the page out of reach while Tali covers it', () => {

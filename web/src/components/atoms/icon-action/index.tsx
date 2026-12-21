@@ -29,7 +29,7 @@ import { iconActionVariants } from './variants';
  *
  * // Edit button with custom color
  * <IconAction
- *   icon="edit"
+ *   icon="pencil"
  *   color="primary"
  *   size="sm"
  *   ariaLabel="Edit item"

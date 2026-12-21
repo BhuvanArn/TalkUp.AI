@@ -116,7 +116,7 @@ async function recognizeImage(worker: Worker, image: Buffer): Promise<string> {
     for (const paragraph of block.paragraphs) {
       for (const line of paragraph.lines) {
         if (line.confidence >= MIN_LINE_CONFIDENCE) {
-          text += line.text.trim() + "\n";
+          text += `${line.text.trim()}\n`;
         }
       }
     }

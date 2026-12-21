@@ -34,8 +34,9 @@ export const scrapeLinkedin = async (url: string): Promise<string> => {
       const jobIdMatch = url.match(
         /(?:jobs\/view\/|currentJobId=)(\d+)|-(\d{8,})(?:[/?#]|$)/,
       );
-      if (!jobIdMatch)
+      if (!jobIdMatch) {
         throw new Error("Could not extract LinkedIn job ID from URL");
+      }
 
       const jobId = jobIdMatch[1] ?? jobIdMatch[2];
       const guestApiUrl = `https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/${jobId}`;

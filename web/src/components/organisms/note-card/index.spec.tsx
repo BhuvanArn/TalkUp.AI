@@ -2,6 +2,8 @@ import { changeLanguage } from '@/i18n';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { PiBookmarkSimple, PiBookmarkSimpleFill } from 'react-icons/pi';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NoteCard } from './index';
@@ -95,13 +97,25 @@ describe('NoteCard', () => {
     expect(defaultProps.onClick).not.toHaveBeenCalled();
   });
 
-  it('shows filled bookmark icon when favorite', () => {
-    render(<NoteCard {...defaultProps} isFavorite={true} />);
-    const bookmarkBtn = screen.getByRole('button', {
-      name: /remove from favorites/i,
-    });
-    expect(bookmarkBtn).toBeInTheDocument();
-  });
+  it.each([
+    [true, /remove from favorites/i, PiBookmarkSimpleFill],
+    [false, /add to favorites/i, PiBookmarkSimple],
+  ])(
+    'fills the bookmark only when the note is a favourite (%s)',
+    (isFavorite, name, Glyph) => {
+      render(<NoteCard {...defaultProps} isFavorite={isFavorite} />);
+      const path = screen
+        .getByRole('button', { name })
+        .querySelector('svg path')
+        ?.getAttribute('d');
+      const expected = renderToStaticMarkup(<Glyph />).match(
+        / d="([^"]+)"/,
+      )?.[1];
+
+      expect(path).toBeDefined();
+      expect(path).toBe(expected);
+    },
+  );
 
   it('supports keyboard navigation', () => {
     render(<NoteCard {...defaultProps} />);

@@ -2,6 +2,10 @@ import { BaseInput } from '@/components/atoms/base-input';
 import { Button } from '@/components/atoms/button';
 import { FieldError } from '@/components/atoms/field-error';
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import {
+  TaliChangedTag,
+  useTaliChangedMark,
+} from '@/components/molecules/tali-changed-tag';
 import { useDismiss } from '@/hooks/ui/useDismiss';
 import { useRenameApplication } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
@@ -45,6 +49,12 @@ export const ApplicationTitle = ({
     : '';
   const customName = application?.customName?.trim() || null;
   const title = customName || offerTitle || fallback;
+  const tali = useTaliChangedMark(
+    'application',
+    application?.applicationId,
+    // The wrapper has no border of its own: a ring draws the 2 px.
+    'ring',
+  );
 
   useDismiss(rootRef, isOpen, (cause) => {
     if (rename.isPending) return;
@@ -61,7 +71,15 @@ export const ApplicationTitle = ({
         <BackIcon size={16} aria-hidden="true" />
         {t('applications.detail.back')}
       </Link>
-      <div ref={rootRef} className="relative flex min-w-0 items-center gap-2">
+      {tali.change && (
+        <TaliChangedTag kind="application" change={tali.change} />
+      )}
+      <div
+        ref={rootRef}
+        className={`relative flex min-w-0 items-center gap-2 rounded-button ${
+          tali.className ? `${tali.className} -ml-2 self-start pl-2` : ''
+        }`}
+      >
         <h1 className="text-h1 text-text-idle min-w-0 [overflow-wrap:anywhere]">
           {title}
         </h1>

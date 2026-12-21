@@ -14,6 +14,10 @@ export class RoadmapTopicDto {
 export class RoadmapTalkingPointDto {
   @ApiProperty() mission: string;
   @ApiProperty() angle: string;
+  @ApiProperty({ description: 'The candidate marked the point "Got it"' })
+  understood: boolean;
+  @ApiProperty({ description: "The candidate hid the point" })
+  hidden: boolean;
 }
 
 @ApiSchema({ name: "Roadmap" })
@@ -30,7 +34,18 @@ export class GetRoadmapDto {
     dto.summary = roadmap.summary;
     dto.topics = roadmap.topics;
     // Default for roadmaps cached before this field existed (no migration).
-    dto.talking_points = roadmap.talking_points ?? [];
+    // One point per mission (it names the point): roadmaps cached before
+    // generation dropped repeats may still hold two.
+    dto.talking_points = (roadmap.talking_points ?? [])
+      .filter(
+        (p, i, all) => all.findIndex((o) => o.mission === p.mission) === i,
+      )
+      .map((p) => ({
+        mission: p.mission,
+        angle: p.angle,
+        understood: p.understood ?? false,
+        hidden: p.hidden ?? false,
+      }));
     return dto;
   }
 }

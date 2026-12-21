@@ -96,6 +96,7 @@ docs {
   event: context.skipped  data: {"kind":"note","id":"…"}
   event: tool.start       data: {"callId":"…","tool":"get_application","labelKey":"tali.tool.readApplication","labelParams":{"company":"Qonto"}}
   event: tool.end         data: {"callId":"…","ok":true}
+  event: action           data: {"callId":"…","action":{"actionId":"…","type":"application.rename","status":"done",…}}
   event: text.delta       data: {"text":"Your CV covers "}
   event: message.end      data: {"status":"complete","usage":{"in":3120,"out":410}}
   event: error            data: {"code":"tali.upstream_error"}
@@ -115,6 +116,21 @@ docs {
     this conversation, 12 000 characters at a time; `labelParams`:
     `{"name"}`, the file's name). At most 4 rounds of tools, then
     the model must answer.
+  - `action`: a change Tali made or proposed with a write tool, only when the
+    server has `TALI_WRITE_TOOLS_ENABLED=true`. `action` is the receipt,
+    `{actionId, messageId, type, status, target, labelParams, createdAt,
+    expiresAt}`. An application renamed (`application.rename`), its status
+    or interview day changed (`application.set_status`,
+    `application.set_interview_day`), a note created or added to
+    (`note.create`, `note.append`) are `done` at once, undoable for 24 hours
+    (`undo action`), or `pending` like the agenda once the reply read a job
+    offer, a simulation debrief or a file. An agenda event to add or move (`agenda.create_event`,
+    `agenda.move_event`) is `pending` until `confirm action` or `cancel
+    action`, for 24 hours. `failed` when the change could not be made.
+    `target` is the object changed (`{kind, id}`, `kind` one of
+    `application`, `note`, `agenda_event`), null for a creation not done.
+    `labelParams` come from the database. At most 3 changes per reply; no
+    `tool.*` event and no `tool` message for a write.
   - `text.delta`: the next piece of the reply; concatenate them. Text written
     before a tool call stays; the text after it starts a new paragraph.
   - `message.end` closes a reply that ran to its end. `usage` counts tokens of

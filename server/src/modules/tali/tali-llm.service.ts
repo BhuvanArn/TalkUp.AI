@@ -94,8 +94,9 @@ export const describeProviderError = (error: unknown): string => {
   if (typeof body.type === "string") fields.push(`type=${body.type}`);
   const code =
     typeof body.code === "string" ? body.code : failure.providerError;
-  if (typeof code === "string")
+  if (typeof code === "string") {
     fields.push(`code=${code.replace(QUOTED, '"…"').slice(0, 60)}`);
+  }
   if (typeof body.message === "string") {
     const message = body.message
       .replace(QUOTED, '"…"')

@@ -1,6 +1,10 @@
 import { Bubble } from '@/components/atoms/bubble';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import {
+  TaliChangedTag,
+  useTaliChangedMark,
+} from '@/components/molecules/tali-changed-tag';
 import { formatRelativeDate } from '@/utils/time';
 import DOMPurify from 'dompurify';
 import { useState } from 'react';
@@ -62,6 +66,7 @@ export const NoteCard = ({
   const { t } = useTranslation('app');
   const [isHovered, setIsHovered] = useState(false);
   const [isBtnHovered, setIsBtnHovered] = useState(false);
+  const tali = useTaliChangedMark('note', id, 'ring');
 
   const handleBookmarkClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -81,7 +86,7 @@ export const NoteCard = ({
   return (
     <div
       tabIndex={0}
-      className={`bg-note-card ${!isBtnHovered ? 'hover:bg-note-card-hover' : ''} rounded-lg p-3 transition-all duration-200 cursor-pointer h-full flex flex-col gap-3`}
+      className={`bg-note-card ${!isBtnHovered ? 'hover:bg-note-card-hover' : ''} rounded-lg p-3 transition-all duration-200 cursor-pointer h-full flex flex-col gap-3 ${tali.className}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onClick={handleCardClick}
@@ -92,6 +97,9 @@ export const NoteCard = ({
         }
       }}
     >
+      {tali.change && (
+        <TaliChangedTag kind="note" change={tali.change} className="pl-1" />
+      )}
       <div className="flex items-center pl-1 justify-between gap-3">
         <div className="flex items-center gap-4">
           <Bubble size="sm" color={color} />
@@ -114,7 +122,8 @@ export const NoteCard = ({
           }
         >
           <Icon
-            icon={isFavorite ? 'bookmark-filled' : 'bookmark'}
+            icon="bookmark"
+            filled={isFavorite}
             className={`transition-colors ${
               isFavorite
                 ? 'text-accent'

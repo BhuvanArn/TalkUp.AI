@@ -833,7 +833,7 @@ describe("AuthService", () => {
 
       const promise = service
         .passwordResetRequest({ email: "test@example.com" })
-        .then(() => {
+        .finally(() => {
           settled = true;
         });
       await jest.advanceTimersByTimeAsync(119);

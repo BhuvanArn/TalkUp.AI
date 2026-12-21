@@ -1,3 +1,5 @@
+import { refreshTaliTarget } from '@/hooks/tali/useTaliActions';
+import { withTaliAction } from '@/services/tali/actions';
 import { TALI_KEYS } from '@/services/tali/hooks';
 import { createTaliConversation } from '@/services/tali/http';
 import {
@@ -189,12 +191,25 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
           case 'tool.end': {
             const readId = reads.get(event.data.callId);
             const { ok } = event.data;
-            if (readId)
+            if (readId) {
               patchMessage(id, readId, (m) => ({
                 ...m,
                 ok,
                 status: ok ? 'complete' : 'error',
               }));
+            }
+            break;
+          }
+          case 'action': {
+            // A change Tali made or proposed: its receipt goes under the
+            // answer, and what it changed is read again.
+            const { action } = event.data;
+            patch(id, (c) =>
+              withTaliAction(c, { ...action, messageId: answerId }),
+            );
+            if (action.status === 'done') {
+              refreshTaliTarget(queryClient, action);
+            }
             break;
           }
           case 'context.skipped':
@@ -229,15 +244,17 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
           apply(event);
         }
         // The connection closed without a last event (network, proxy).
-        if (!ended)
+        if (!ended) {
           patchMessage(id, answerId, (m) => ({ ...m, status: 'error' }));
+        }
         return true;
       } catch (error) {
         // Once the last event arrived, its status stands: Stop or a dropped
         // connection in the moment before the stream closes changes nothing.
         if (isAbort(error)) {
-          if (!ended)
+          if (!ended) {
             patchMessage(id, answerId, (m) => ({ ...m, status: 'stopped' }));
+          }
           return true;
         }
         if (error instanceof TaliHttpError) {
@@ -247,14 +264,16 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
             queryClient.removeQueries({
               queryKey: TALI_KEYS.conversation(id),
             });
-            if (useTaliStore.getState().conversationId === id)
+            if (useTaliStore.getState().conversationId === id) {
               setConversationId(null);
+            }
           }
           return false;
         }
         // The stream broke after it started (network): keep what arrived.
-        if (!ended)
+        if (!ended) {
           patchMessage(id, answerId, (m) => ({ ...m, status: 'error' }));
+        }
         return true;
       } finally {
         abortRef.current = null;
@@ -338,14 +357,16 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
           // The conversation this message created stays empty (the server
           // purges it within 24 h): back to the welcome, as before sending.
           queryClient.removeQueries({ queryKey: TALI_KEYS.conversation(id) });
-          if (useTaliStore.getState().conversationId === id)
+          if (useTaliStore.getState().conversationId === id) {
             setConversationId(null);
+          }
         } else if (
           !ok &&
           before &&
           queryClient.getQueryData(TALI_KEYS.conversation(id))
-        )
+        ) {
           queryClient.setQueryData(TALI_KEYS.conversation(id), before);
+        }
         return ok;
       } finally {
         busyRef.current = false;
@@ -386,8 +407,9 @@ export const useTaliStream = ({ onContextSkipped }: Options = {}) => {
         { answer: answer.messageId },
       );
       // Restored unless the conversation is gone (removed on `not_found`).
-      if (!ok && queryClient.getQueryData(TALI_KEYS.conversation(id)))
+      if (!ok && queryClient.getQueryData(TALI_KEYS.conversation(id))) {
         queryClient.setQueryData(TALI_KEYS.conversation(id), before);
+      }
     } finally {
       busyRef.current = false;
       setStreamingId(null);

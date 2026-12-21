@@ -1,9 +1,9 @@
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
+import { Icon } from '@/components/atoms/icon';
 import { Toggle } from '@/components/atoms/toggle';
 import { ConfirmModal } from '@/components/molecules/confirm-modal';
 import { cn } from '@/utils/cn';
-import { Laptop, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -158,9 +158,9 @@ export function SecuritySettings({
                     aria-hidden
                   >
                     {s.kind === 'mobile' ? (
-                      <Smartphone className="h-5 w-5" strokeWidth={1.75} />
+                      <Icon icon="device-mobile" size="md" />
                     ) : (
-                      <Laptop className="h-5 w-5" strokeWidth={1.75} />
+                      <Icon icon="laptop" size="md" />
                     )}
                   </div>
                   <div className="min-w-0">

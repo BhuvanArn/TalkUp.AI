@@ -41,7 +41,7 @@ Surface modes (from `taste.md`): most of TalkUp is **Operate** (app screens). La
 - Saira (headings, buttons) + Inter (body). Few type variants ("attention aux typos à ne pas avoir trop de variantes de typo différentes créé par l'IA").
 - Borders over shadows. Hairlines separate chrome; tint blocks don't.
 - Buttons 8 px radius, cards 12 px, round only for avatars, dots and badges.
-- Outline icons; the selected nav item uses the filled variant (backlog G1).
+- Phosphor icons, regular (outline); fill means selected: the nav item of the page you are on (backlog G1), a favourite note. See `web/DESIGN.md` § Icons.
 - Glossy soft-3D spot illustrations for emotional moments; glow under them in dark (backlog L1/L2).
 
 ## 4. Personas: Tali and Sophie

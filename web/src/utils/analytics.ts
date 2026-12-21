@@ -170,8 +170,9 @@ const readStoredVariant = (): HeroVariant | null => {
   if ((variant === 'a' || variant === 'b') && age < HERO_VARIANT_MAX_AGE_MS) {
     // A date in the future (clock moved back) keeps the variant; restart the
     // 13 months from now rather than switching the visitor to the other arm.
-    if (age < 0)
+    if (age < 0) {
       localStorage.setItem(HERO_VARIANT_KEY, `${variant}:${Date.now()}`);
+    }
     return variant;
   }
   // Expired or malformed (NaN age fails the check above): forget it.

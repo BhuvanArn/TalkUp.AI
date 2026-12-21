@@ -142,6 +142,12 @@ vi.mock('@/hooks/simulation', () => ({
     },
   })),
   useTimeLeft: vi.fn(() => 900),
+  useTurnResume: vi.fn(() => ({
+    isResuming: false,
+    onUtteranceSent: vi.fn(),
+    onSpeechConfirmed: vi.fn(),
+    keepShortUtterance: vi.fn(() => false),
+  })),
   useDeviceCheck: vi.fn(() => ({
     micState: 'granted',
     micStream: null,
