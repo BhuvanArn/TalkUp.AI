@@ -96,4 +96,17 @@ describe('MobileSearch', () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it('keeps searching the cached list when a refetch fails', () => {
+    query.result = {
+      data: [make('a1', 'Doctolib', 'interview')],
+      isError: true,
+    };
+    render(<MobileSearch onClose={vi.fn()} />);
+    fireEvent.change(screen.getByRole('searchbox', { hidden: true }), {
+      target: { value: 'doc' },
+    });
+    expect(screen.getByText('1 result out of 1')).toBeInTheDocument();
+    expect(screen.queryByText(/Couldn't load/)).not.toBeInTheDocument();
+  });
 });

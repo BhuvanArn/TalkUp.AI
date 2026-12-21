@@ -20,7 +20,11 @@ export const MobileSearch = ({ onClose }: { onClose: () => void }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  const { data: applications = [], isLoading, isError } = useApplications();
+  const { data, isLoading, isError } = useApplications();
+  const applications = data ?? [];
+  // A failed refetch keeps the cached list: search it rather than show the
+  // error over results.
+  const loadFailed = isError && !data;
 
   // No close() on unmount: leaving the page takes the dialog out of the top
   // layer, and a close() there would fire `close` (and onClose) after the
@@ -69,7 +73,7 @@ export const MobileSearch = ({ onClose }: { onClose: () => void }) => {
         <p aria-live="polite" className="text-body-s text-text-weaker">
           {isLoading
             ? t('common:status.loading')
-            : isError
+            : loadFailed
               ? t('applications.loadError')
               : q
                 ? t('mobileNav.search.count', {
