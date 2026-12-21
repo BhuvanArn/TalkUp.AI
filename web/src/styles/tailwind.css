@@ -71,16 +71,16 @@
   --color-note-card: #ecedf6;
   --color-note-card-hover: #dfe0e9;
 
-  /* The interview room: a dark stage in both themes, so entering the call
-     reads as changing rooms. Text on it is `on-media` (17:1) or
-     `stage-text-weak` (8.9:1); `stage-danger` (8.3:1, with `stage-on-danger`)
-     marks a muted device and the leave button. */
-  --color-stage: #111c31;
-  --color-stage-raised: #1f2e4d;
-  --color-stage-line: #2f3f63;
-  --color-stage-text-weak: #b4bdd0;
-  --color-stage-danger: #f4a093;
-  --color-stage-on-danger: #111c31;
+  /* Night: the deepest ground, dark in both themes. It carries the interview
+     room, so entering the call reads as changing rooms. Text on it is
+     `on-media` (17:1) or `night-text-weak` (9.0:1); `night-danger` (8.3:1, with
+     `night-on-danger`) marks a muted device and the leave button. */
+  --color-night: #111c31;
+  --color-night-raised: #1f2e4d;
+  --color-night-line: #2f3f63;
+  --color-night-text-weak: #b4bdd0;
+  --color-night-danger: #f4a093;
+  --color-night-on-danger: #111c31;
 
   /* Modal/dialog scrim (backdrop overlay). Non-inverting: stays literal
      black in both themes, unlike the theme-flipping `black` token — use
@@ -200,9 +200,9 @@
 
 /*
  * Dark Mode Colors — navy, not neutral grey (Figma G4 / L2, variables
- * dark/*). Elevation reads by lightness: surface (inset wells, cards)
- * #111c31 < sidebar #16223a < page #18253f < raised (columns) #1f2e4d <
- * selected #24345a. Accent and status colours turn pastel and carry dark
+ * dark/*). Elevation reads by lightness: night #0c1526 < surface (inset
+ * wells, cards) #111c31 < sidebar #16223a < page #18253f < raised (columns)
+ * #1f2e4d < selected #24345a. Accent and status colours turn pastel and carry dark
  * labels (`on-accent`). Contrast on the page background noted per tier.
  */
 .dark {
@@ -238,8 +238,8 @@
   --color-note-card: #1f2e4d;
   --color-note-card-hover: #24345a;
 
-  --color-stage: #0c1526;
-  --color-stage-raised: #18253f;
+  --color-night: #0c1526;
+  --color-night-raised: #18253f;
 
   /* 8.37:1 on accent */
   --color-on-accent: #111c31;
@@ -408,14 +408,14 @@
   }
 }
 
-/* `focus-ring` on the interview room's dark stage, where the accent ring is
-   too weak: `on-media` ring, offset on the stage. */
-@utility focus-ring-stage {
+/* `focus-ring` on a `night` ground, where the accent ring is too weak:
+   `on-media` ring, `night` offset. */
+@utility focus-ring-night {
   &:focus {
     outline: none;
   }
   &:focus-visible {
-    @apply ring-2 ring-on-media ring-offset-2 ring-offset-stage;
+    @apply ring-2 ring-on-media ring-offset-2 ring-offset-night;
   }
 }
 

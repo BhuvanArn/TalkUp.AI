@@ -128,7 +128,7 @@ const SimulationVideoArea = ({
 
   return (
     <>
-      <div className="bg-stage-raised rounded-card relative col-start-1 row-start-2 mx-4 min-h-0 overflow-hidden">
+      <div className="bg-night-raised rounded-card relative col-start-1 row-start-2 mx-4 min-h-0 overflow-hidden">
         <div
           className={cn(
             'rounded-card absolute inset-0 overflow-hidden',
@@ -154,7 +154,7 @@ const SimulationVideoArea = ({
         {showThinkingBadge ? (
           <p
             aria-hidden="true"
-            className="bg-stage text-on-media text-body-s rounded-button absolute top-4 left-4 z-20 flex items-center gap-2 px-2 py-1"
+            className="bg-night text-on-media text-body-s rounded-button absolute top-4 left-4 z-20 flex items-center gap-2 px-2 py-1"
           >
             <ThinkingDots />
             {t('simulations.room.preparingReply')}
@@ -178,7 +178,7 @@ const SimulationVideoArea = ({
 
         <div
           className={cn(
-            'bg-stage border-stage-line rounded-button absolute right-4 bottom-4 z-20 aspect-video w-52 max-w-2/5 overflow-hidden border',
+            'bg-night border-night-line rounded-button absolute right-4 bottom-4 z-20 aspect-video w-52 max-w-2/5 overflow-hidden border',
             isSpeaking && isMicActive && 'border-success border-2',
           )}
         >
@@ -193,11 +193,11 @@ const SimulationVideoArea = ({
             playsInline
           />
           {!isCameraActive ? (
-            <div className="text-stage-text-weak absolute inset-0 flex items-center justify-center">
+            <div className="text-night-text-weak absolute inset-0 flex items-center justify-center">
               <Icon icon="video-off" size="lg" aria-hidden="true" />
             </div>
           ) : null}
-          <span className="bg-stage text-on-media text-body-s rounded-button absolute bottom-2 left-2 flex items-center gap-1 px-2 py-0.5">
+          <span className="bg-night text-on-media text-body-s rounded-button absolute bottom-2 left-2 flex items-center gap-1 px-2 py-0.5">
             {!isMicActive ? (
               <Icon icon="mic-off" size="xs" aria-hidden="true" />
             ) : null}

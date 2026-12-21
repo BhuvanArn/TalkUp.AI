@@ -32,7 +32,7 @@ A technique is not a tell by itself; **the default applied regardless of subject
 |---|---|
 | Purple / indigo / violet accent or gradient (`tells.mjs:raw-palette`) | Project tokens only. TalkUp's accent is blue `accent`, navy `primary`. |
 | Gradients: gradient text (`gradient-text`), gradient buttons and washes (`gradient-bg`) | Flat surfaces. Emphasis from size, weight, space. The seminar removed the chatbot gradient. |
-| Coloured glows and aurora blobs (`glow-shadow`) | Depth from surface steps (light) or lightness (dark). TalkUp's dark glow is only for large titles and illustrations. |
+| Coloured glows and aurora blobs (`glow-shadow`) | Depth from surface steps (light) or lightness (dark). The few glows allowed are listed in `web/DESIGN.md`, section 6. |
 | Glassmorphism by default (`glass`) | Opaque surfaces. |
 | Five saturated colours at equal weight | One accent, neutrals, status colours only for status. |
 | Coloured left-border stripes on cards and callouts | Group with space and a heading; status as a labelled badge. |
