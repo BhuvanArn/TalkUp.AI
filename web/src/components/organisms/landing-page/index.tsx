@@ -244,18 +244,18 @@ const Hero = () => {
   );
 };
 
-/* Deep navy band: primary in light, the darker primary-weaker in dark so the
-   light text keeps > 7:1 contrast in both themes. */
+/* The one strong band of the page: primary in light, `night` in dark, where
+   the statement also glows (Figma L2). Text keeps > 7:1 in both themes. */
 const ProblemBand = () => {
   const { t } = useTranslation('landing');
   return (
     <section
-      className={`${SECTION} bg-primary text-background [.dark_&]:bg-primary-weaker [.dark_&]:text-text`}
+      className={`${SECTION} bg-primary text-background [.dark_&]:bg-night [.dark_&]:text-text`}
     >
       <div
         className={`${WRAP} grid items-start gap-12 md:grid-cols-[1fr_1.3fr]`}
       >
-        <p className="font-display text-[clamp(28px,4vw,40px)] font-bold leading-[1.08] text-balance">
+        <p className="font-display text-[clamp(28px,4vw,40px)] font-bold leading-[1.08] text-balance [.dark_&]:[text-shadow:0_0_12px_color-mix(in_srgb,var(--color-text)_25%,transparent)]">
           {t('problem.statement')}
         </p>
         <dl className="grid gap-[22px]">

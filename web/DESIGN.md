@@ -94,7 +94,7 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 
 ### Night (interview room)
 
-The deepest ground, dark in both themes. It carries the interview room, so entering the interview reads as changing rooms. Used by the simulation room and the briefing's camera preview.
+The deepest ground, dark in both themes. It carries the interview room, so entering the interview reads as changing rooms. Used by the simulation room, the briefing's camera preview and, in dark only, the landing's problem band.
 
 | Role | Token | Light | Dark | Notes |
 | --- | --- | --- | --- | --- |
@@ -317,7 +317,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 
 - **Light**: flat surfaces with borders; a light shadow only on menus, modals and dropdowns.
 - **Dark**: elevation by lightness steps (section 1); shadows do not read on navy.
-- **No offset shadows.** The hero mock of the landing sits on a soft `accent` halo with no offset (Figma L1). The dark landing glow (L2) is a proposal, see the backlog.
+- **No offset shadows.** The hero mock of the landing sits on a soft `accent` halo with no offset (Figma L1). In dark, the statement of the problem band glows (12 px, `text` at 25 %): the only text glow of the product, never on a button. Pistes and decision: `docs/design/pistes/landing-sombre/`.
 
 ---
 
