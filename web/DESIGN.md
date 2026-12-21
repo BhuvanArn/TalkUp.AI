@@ -317,7 +317,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 ### Don't
 
 - Don't hardcode hex where a token exists, or use the raw Tailwind palette (`gray-400`, …).
-- Don't use `dark:` to recolour something a semantic token already flips; keep it for what a token cannot express (a stroke width, an opacity). It follows the app's `.dark` class, never the computer's setting (`@custom-variant dark` in `tailwind.css`). When testing, set the OS theme opposite to the app's.
+- Don't reach for `dark:` first: semantic tokens already flip. Use it only when no single token gives the wanted result in both themes (a stroke width, an opacity, a different token per theme). It follows the app's `.dark` class, never the computer's setting (`@custom-variant dark` in `tailwind.css`); don't write `@media (prefers-color-scheme)`.
 - Don't use `text-white` as "white on a fill" (it flips in dark).
 - Don't fade disabled controls with `opacity-50`: use the disabled tokens.
 - Don't use green for anything but success, or accent for non-interactive labels.
