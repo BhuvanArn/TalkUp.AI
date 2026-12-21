@@ -285,11 +285,17 @@ const HowItWorks = () => {
         <h2 className={H2}>{t('howItWorks.title')}</h2>
         <p className={`${LEAD} mt-3`}>{t('howItWorks.lead')}</p>
         <ol className="mt-11 grid gap-y-8 lg:grid-cols-4 lg:gap-x-7">
-          {STEPS.map((step) => (
+          {STEPS.map((step, index) => (
             <li
               key={step.titleKey}
-              className="relative grid min-w-0 grid-cols-[72px_minmax(0,1fr)] gap-x-4 not-last:before:absolute not-last:before:top-20 not-last:before:-bottom-6 not-last:before:left-7.5 not-last:before:w-0.5 not-last:before:bg-border-strong lg:block lg:not-last:before:top-12 lg:not-last:before:-right-3.5 lg:not-last:before:bottom-auto lg:not-last:before:left-25 lg:not-last:before:h-0.5 lg:not-last:before:w-auto"
+              className="relative grid min-w-0 grid-cols-[72px_minmax(0,1fr)] gap-x-4 lg:block"
             >
+              {index < STEPS.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-20 -bottom-6 left-7.5 w-0.5 bg-border-strong lg:top-12 lg:-right-3.5 lg:bottom-auto lg:left-25 lg:h-0.5 lg:w-auto"
+                />
+              )}
               {/* The drawings carry their own margin: the pull lines their ink
                   up with the text. */}
               <Illustration
