@@ -122,7 +122,8 @@ export const NoteCard = ({
           }
         >
           <Icon
-            icon={isFavorite ? 'bookmark-filled' : 'bookmark'}
+            icon="bookmark"
+            filled={isFavorite}
             className={`transition-colors ${
               isFavorite
                 ? 'text-accent'

@@ -1,24 +1,4 @@
 import type { IconType } from 'react-icons';
-import {
-  FaBell,
-  FaCalendarAlt,
-  FaCheck,
-  FaCheckCircle,
-  FaCog,
-  FaComments,
-  FaDownload,
-  FaEdit,
-  FaHeart,
-  FaLinkedin,
-  FaLock,
-  FaSave,
-  FaSearch,
-  FaTag,
-  FaTrash,
-  FaUnlock,
-  FaUpload,
-  FaUser,
-} from 'react-icons/fa';
 import { FcGoogle } from 'react-icons/fc';
 import {
   PiAppleLogoFill,
@@ -29,8 +9,6 @@ import {
   PiArrowRight,
   PiArrowUp,
   PiArrowUpRight,
-  PiArrowsLeftRight,
-  PiBell,
   PiBookOpen,
   PiBookmarkSimple,
   PiBookmarkSimpleFill,
@@ -38,6 +16,7 @@ import {
   PiCalendar,
   PiCalendarFill,
   PiCalendarPlus,
+  PiCamera,
   PiCaretDoubleRight,
   PiCaretDown,
   PiCaretLeft,
@@ -47,9 +26,12 @@ import {
   PiChartDonutFill,
   PiChartLine,
   PiChatCircle,
+  PiChatsCircle,
   PiCheck,
+  PiCheckCircle,
   PiClock,
   PiCopy,
+  PiDeviceMobile,
   PiDotsThreeVertical,
   PiEnvelopeSimple,
   PiEnvelopeSimpleFill,
@@ -57,8 +39,10 @@ import {
   PiEyeSlash,
   PiFilePdf,
   PiFingerprint,
+  PiFloppyDisk,
   PiGear,
   PiGearFill,
+  PiGithubLogo,
   PiGlobe,
   PiHighlighter,
   PiHouse,
@@ -66,14 +50,16 @@ import {
   PiImage,
   PiInfo,
   PiInfoFill,
+  PiInstagramLogo,
+  PiLaptop,
   PiLink,
+  PiLinkedinLogo,
   PiListBullets,
   PiListChecks,
   PiListNumbers,
   PiLock,
   PiLockFill,
-  PiMagnifyingGlassMinus,
-  PiMagnifyingGlassPlus,
+  PiMagnifyingGlass,
   PiMicrophoneFill,
   PiMicrophoneSlashFill,
   PiMinus,
@@ -83,15 +69,12 @@ import {
   PiNote,
   PiNoteFill,
   PiNotePencil,
-  PiPaintBrushBroad,
   PiPalette,
   PiPaperPlaneTilt,
   PiPencilSimple,
-  PiPhoneFill,
   PiPhoneSlashFill,
   PiPlus,
   PiPower,
-  PiQuestion,
   PiReadCvLogo,
   PiReadCvLogoFill,
   PiSealWarning,
@@ -112,9 +95,7 @@ import {
   PiTextAlignLeft,
   PiTextAlignRight,
   PiTextB,
-  PiTextIndent,
   PiTextItalic,
-  PiTextOutdent,
   PiTextStrikethrough,
   PiTextTSlash,
   PiTextUnderline,
@@ -131,16 +112,12 @@ import {
 } from 'react-icons/pi';
 
 export const iconMap = {
-  // FontAwesome icons
-  user: FaUser,
-  cog: FaCog,
-  search: FaSearch,
+  // General icons
+  cog: PiGear,
+  search: PiMagnifyingGlass,
   link: PiLink,
-  bell: FaBell,
-  heart: FaHeart,
-  edit: FaEdit,
-  trash: FaTrash,
-  check: FaCheck,
+  trash: PiTrash,
+  check: PiCheck,
   times: PiX,
   'arrow-left': PiArrowLeft,
   'arrow-right': PiArrowRight,
@@ -149,22 +126,16 @@ export const iconMap = {
   'arrow-right-up': PiArrowUpRight,
   eye: PiEye,
   'eye-slash': PiEyeSlash,
-  lock: FaLock,
-  unlock: FaUnlock,
-  download: FaDownload,
-  upload: FaUpload,
-  chat: FaComments,
+  upload: PiUploadSimple,
+  chat: PiChatsCircle,
   send: PiPaperPlaneTilt,
-  help: PiQuestion,
   progression: PiChartLine,
-  schedule: FaCalendarAlt,
-  tag: FaTag,
-  save: FaSave,
+  schedule: PiCalendar,
+  save: PiFloppyDisk,
 
   // Sidebar icons
   'collapse-sidebar': PiSidebarSimple,
   'expand-sidebar': PiSidebar,
-  'open-sidebar': PiSidebar,
   applications: PiSquaresFour,
   'caret-down': PiCaretDown,
   'caret-right': PiCaretRight,
@@ -179,7 +150,6 @@ export const iconMap = {
   analytics: PiChartDonut,
   'app-notes': PiNotePencil,
   settings: PiGear,
-  'help-center': PiQuestion,
   documentation: PiBookOpen,
   power: PiPower,
   security: PiFingerprint,
@@ -194,7 +164,6 @@ export const iconMap = {
   organization: PiBuildings,
   members: PiUsersThree,
   invites: PiEnvelopeSimple,
-  'view-flip': PiArrowsLeftRight,
 
   // Global Icons
   plus: PiPlus,
@@ -205,7 +174,7 @@ export const iconMap = {
   info: PiInfo,
   warning: PiWarning,
   error: PiSealWarning,
-  'check-circle': FaCheckCircle,
+  'check-circle': PiCheckCircle,
   'more-vert': PiDotsThreeVertical,
 
   // Editor icons
@@ -220,14 +189,9 @@ export const iconMap = {
   'align-center': PiTextAlignCenter,
   'align-right': PiTextAlignRight,
   'align-justify': PiTextAlignJustify,
-  indent: PiTextIndent,
-  outdent: PiTextOutdent,
   undo: PiArrowCounterClockwise,
   redo: PiArrowClockwise,
   'remove-format': PiTextTSlash,
-  'paint-brush': PiPaintBrushBroad,
-  'search-plus': PiMagnifyingGlassPlus,
-  'search-minus': PiMagnifyingGlassMinus,
   'format-color-text': PiTextAa,
   palette: PiPalette,
   highlighter: PiHighlighter,
@@ -235,19 +199,15 @@ export const iconMap = {
   // SimulationArea icons
   speaker: PiSpeakerSimpleHighFill,
   'speaker-off': PiSpeakerSlashFill,
-  call: PiPhoneFill,
   'hang-up': PiPhoneSlashFill,
   'mic-on': PiMicrophoneFill,
   'mic-off': PiMicrophoneSlashFill,
   video: PiVideoCameraFill,
   'video-off': PiVideoCameraSlashFill,
-  notifications: PiBell,
 
   // Notes icons
   share: PiShare,
-  favorite: PiBookmarkSimple,
   bookmark: PiBookmarkSimple,
-  'bookmark-filled': PiBookmarkSimpleFill,
   clock: PiClock,
   delete: PiTrash,
   pencil: PiPencilSimple,
@@ -263,18 +223,27 @@ export const iconMap = {
   image: PiImage,
   'upload-file': PiUploadSimple,
 
-  // Miscellaneous icons
+  // Profile and security icons
+  camera: PiCamera,
+  laptop: PiLaptop,
+  'device-mobile': PiDeviceMobile,
+
+  // Brand logos. Google is the one icon outside Phosphor: its sign-in
+  // screens ask for the standard colour G (web/DESIGN.md, Icons).
   google: FcGoogle,
-  linkedin: FaLinkedin,
+  linkedin: PiLinkedinLogo,
+  github: PiGithubLogo,
+  instagram: PiInstagramLogo,
   apple: PiAppleLogoFill,
 } as const;
 
 export type IconName = keyof typeof iconMap;
 
 /**
- * Filled variants of the navigation icons. The sidebar shows the page you are
- * on with the filled form, in accent (backlog G1); every other item stays
- * outline. An icon without an entry here keeps its outline form when active.
+ * Filled variants, used with `<Icon filled />`. Fill means "selected": the
+ * sidebar shows the page you are on with the filled form, in accent (backlog
+ * G1), and a favourite note shows a filled bookmark. Every other icon stays
+ * outline. An icon without an entry here keeps its outline form.
  */
 export const filledIconMap: Partial<Record<IconName, IconType>> = {
   applications: PiSquaresFourFill,
@@ -291,4 +260,5 @@ export const filledIconMap: Partial<Record<IconName, IconType>> = {
   about: PiInfoFill,
   members: PiUsersThreeFill,
   invites: PiEnvelopeSimpleFill,
+  bookmark: PiBookmarkSimpleFill,
 };

@@ -61,8 +61,48 @@
     "unicorn/no-array-sort": "off",
     "unicorn/no-array-reverse": "off",
     // `export {}` is what makes a spec or a .d.ts a module.
-    "unicorn/require-module-specifiers": "off"
+    "unicorn/require-module-specifiers": "off",
+
+    // One icon family, through the Icon atom (web/DESIGN.md, Icons).
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "lucide-react",
+            "message": "Icons come from Phosphor through the Icon atom: add a key to atoms/icon/icon-map.ts (web/DESIGN.md, Icons)."
+          },
+          {
+            "name": "react-icons",
+            "message": "Icons come from Phosphor through the Icon atom: add a key to atoms/icon/icon-map.ts (web/DESIGN.md, Icons)."
+          }
+        ],
+        "patterns": [
+          {
+            "group": [
+              "react-icons/*",
+              "@phosphor-icons/*",
+              "@fortawesome/*",
+              "@heroicons/*"
+            ],
+            "message": "Icons come from Phosphor through the Icon atom: add a key to atoms/icon/icon-map.ts (web/DESIGN.md, Icons)."
+          }
+        ]
+      }
+    ]
   },
+  "overrides": [
+    {
+      "files": [
+        "src/components/atoms/icon/**",
+        "**/*.spec.ts",
+        "**/*.spec.tsx",
+        "**/*.test.ts",
+        "**/*.test.tsx"
+      ],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ],
   "env": {
     "browser": true,
     "es2020": true

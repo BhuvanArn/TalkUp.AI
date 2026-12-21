@@ -174,6 +174,15 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 `NavLink` is a single `<a>` styled through `Button asChild`: never nest a `<button>` inside a link.
 
+### Icons
+
+- One family: **Phosphor** (`react-icons/pi`), weight **regular** (outline) by default. No other icon library: no Font Awesome, no Lucide.
+- Name icons in `atoms/icon/icon-map.ts` and render them through `Icon` (or `iconMap.<name>` where a component takes an icon type); do not import a glyph in a feature component. Lint enforces it: `web/.oxlintrc.json` blocks `react-icons`, `lucide-react` and the other icon packages outside `atoms/icon/` and specs. Keep only the keys the app uses; add one when a screen needs it.
+- **Fill means selected**: the page you are on in the nav, a favourite note's bookmark. Use `<Icon icon="…" filled />`, with the filled glyph in `filledIconMap`; never a second `…-filled` key. Statuses stay outline: the coloured dot and the word carry them. The only other filled glyphs in `iconMap` are media controls (`mic-on`/`mic-off`, `video`/`video-off`, `speaker`/`speaker-off`, `hang-up`, Tali's `stop`) and the Apple logo (`apple`, the solid apple its guidelines ask for).
+- One glyph per idea: a calendar is `PiCalendar` everywhere (the Agenda nav item, the interview status), so the nav's filled form matches its outline.
+- Brand logos (GitHub, LinkedIn, Instagram) are Phosphor glyphs too, regular, in `currentColor`. The one exception is the Google G (`google`, from `react-icons/fc`): it stays in colour because connecting a Google account goes through Google's sign-in, whose branding asks for the standard G. Logos are exempt from contrast rules (WCAG 1.4.11); the label next to them carries the meaning.
+- Decided on 2026-12-20 (#336, `docs/design/pistes/icones-phosphor/`).
+
 ### Icon-only controls
 
 - Every icon-only button has an accessible name (`ariaLabel` on `IconAction`, `aria-label` on `Button`) and a hit area of at least 24×24 px (`IconAction` enforces `min-h-6 min-w-6`; WCAG 2.5.8).
@@ -200,7 +209,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 ### Navigation and shell
 
 - Sidebar: `bg-surface-sidebar border-r border-border`; selected item `bg-surface-sidebar-active`; hover is subtle.
-- Selected nav item: the icon switches to its filled variant in `accent` (`Icon filled`, `filledIconMap`); the label keeps `text-active`. Only the page you are on is filled: inside an application, its sub-page (Roadmap, Simulations…) is filled and Applications keeps only its pill (`fillActiveIcon`). 3.89:1 light, 6.03:1 dark on the active pill (≥ 3:1 for an icon). Nav icons are Phosphor, outline when idle.
+- Selected nav item: the icon switches to its filled variant in `accent` (`Icon filled`, `filledIconMap`); the label keeps `text-active`. Only the page you are on is filled: inside an application, its sub-page (Roadmap, Simulations…) is filled and Applications keeps only its pill (`fillActiveIcon`). 3.89:1 light, 6.03:1 dark on the active pill (≥ 3:1 for an icon). Nav icons are Phosphor, outline when idle (see Icons).
 - Integrations live in the profile settings (`/profile`, Integrations tab), never in the nav. A service that is not wired yet shows a neutral "Coming soon" badge, not a button that does nothing.
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
 - Page scroll: every `<main>` of the shell takes `usePageScroll`. A new page opens at the top, Back returns to where the page was, a filter does not move it.

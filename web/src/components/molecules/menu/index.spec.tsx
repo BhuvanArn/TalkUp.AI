@@ -30,7 +30,7 @@ describe('Menu', () => {
         type: 'button',
         label: 'Edit',
         onClick: onClickMock,
-        icon: 'edit',
+        icon: 'pencil',
       },
       { type: 'text', label: 'Details' },
       { type: 'text', label: 'Muted', variant: 'muted' },
