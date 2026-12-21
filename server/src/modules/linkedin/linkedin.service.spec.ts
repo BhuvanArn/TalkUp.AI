@@ -3,7 +3,7 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { JwtService } from "@nestjs/jwt";
 import { HttpService } from "@nestjs/axios";
 import { Repository } from "typeorm";
-import { InternalServerErrorException } from "@nestjs/common";
+import { InternalServerErrorException, Logger } from "@nestjs/common";
 import { AxiosResponse } from "axios";
 
 import { LinkedInService } from "./linkedin.service";
@@ -15,8 +15,6 @@ import {
 } from "@entities/user.entity";
 import { LinkedInProfile, LinkedInTokenDatas } from "@common/utils/types";
 import { AuthProvider } from "@common/enums/AuthProvider";
-
-import { Logger } from "@nestjs/common";
 
 describe("LinkedInService", () => {
   let service: LinkedInService;

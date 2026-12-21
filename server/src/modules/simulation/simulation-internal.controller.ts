@@ -1,6 +1,13 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  UseGuards,
+  UsePipes,
+} from "@nestjs/common";
 import { ApiExcludeController } from "@nestjs/swagger";
-import { UsePipes } from "@nestjs/common";
 
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { InternalApiKeyGuard } from "./guards/internal-api-key.guard";

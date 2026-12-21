@@ -23,6 +23,7 @@ from .queueService import StsQueueService
 from .settings import load_settings
 from .simulation_brief import SimulationBrief, SimulationBriefStore
 from .interview_flow import InterviewFlowStore
+from .turn_cancel import TurnCancels
 from .verbal_analyzer_client import analyze_transcription, finalize_session
 from .ws_auth import WsSessionClaims, authenticate_websocket, interview_id_allowed
 
@@ -50,6 +51,8 @@ class _TurnSender:
 	`sts_chunk`. The pipeline calls them from its worker thread, so each send
 	is scheduled on the event loop, in call order. `flush` waits for them: the
 	turn's final message (sts_result, silent result or warning) goes last.
+
+	Each message carries the turn's `turn_id`, when the web gave one.
 	"""
 
 	def __init__(
@@ -57,16 +60,20 @@ class _TurnSender:
 		websocket: WebSocket,
 		send_lock: asyncio.Lock,
 		request_id: int | None,
+		turn_id: str | None = None,
 	) -> None:
 		self._websocket = websocket
 		self._send_lock = send_lock
 		self._request_id = request_id
+		self._turn_id = turn_id
 		self._loop = asyncio.get_running_loop()
 		self._sends: list[concurrent.futures.Future] = []
 
 	def _send(self, payload: dict) -> None:
 		if self._request_id is not None:
 			payload["request_id"] = self._request_id
+		if self._turn_id:
+			payload["turn_id"] = self._turn_id
 		self._sends.append(
 			asyncio.run_coroutine_threadsafe(
 				_ws_send_json(self._websocket, self._send_lock, payload),
@@ -74,8 +81,12 @@ class _TurnSender:
 			),
 		)
 
-	def on_transcription(self, text: str) -> None:
-		self._send({"type": "transcription", "text": text})
+	def on_transcription(self, text: str, merged: bool = False) -> None:
+		"""`merged`: the text begins with a cancelled turn's, already shown."""
+		payload: dict = {"type": "transcription", "text": text}
+		if merged:
+			payload["merged"] = True
+		self._send(payload)
 
 	def on_reply_chunk(self, index: int, text: str, audio_chunks: list[bytes]) -> None:
 		self._send(
@@ -106,13 +117,16 @@ async def _send_silent_result(
 	request_id: int | None,
 	phase: str | None = None,
 	simulation_complete: bool = False,
+	turn_id: str | None = None,
+	cancelled: bool = False,
 ) -> None:
 	"""Answer a request with nothing to say.
 
 	The core waits for a reply to each request_id before sending the next one.
 	`simulation_complete` makes the web close the call: set it for a
 	session_start on an ended interview, never for late audio, or the web would
-	end the call twice.
+	end the call twice. `cancelled`: the candidate went on speaking, the next
+	turn answers.
 	"""
 	if request_id is None:
 		return
@@ -127,6 +141,10 @@ async def _send_silent_result(
 		payload["phase"] = phase
 	if simulation_complete:
 		payload["simulation_complete"] = True
+	if turn_id:
+		payload["turn_id"] = turn_id
+	if cancelled:
+		payload["cancelled"] = True
 	await _ws_send_json(websocket, send_lock, payload)
 
 
@@ -219,14 +237,27 @@ async def _process_stream_and_reply(
 	audio_bytes: bytes,
 	request_id: int | None = None,
 	interview_id: str | None = None,
+	turn_id: str | None = None,
 ) -> None:
 	"""Process one utterance and reply (responses stay in FIFO order per connection)."""
 	try:
 		if interview_id and InterviewFlowStore.is_ended(interview_id):
-			await _send_silent_result(websocket, send_lock, request_id)
+			await _send_silent_result(websocket, send_lock, request_id, turn_id=turn_id)
 			return
 
-		if len(audio_bytes) < MIN_AUDIO_BYTES:
+		if len(audio_bytes) < MIN_AUDIO_BYTES and TurnCancels.has_text(interview_id):
+			# The end of an answer cut by a pause: too short to hear, but the
+			# start of the answer still needs its reply.
+			audio_bytes = b""
+		elif len(audio_bytes) < MIN_AUDIO_BYTES and TurnCancels.is_cancelled(
+			interview_id, turn_id
+		):
+			# Taken back already: nothing to answer, nothing to warn about.
+			await _send_silent_result(
+				websocket, send_lock, request_id, turn_id=turn_id, cancelled=True
+			)
+			return
+		elif len(audio_bytes) < MIN_AUDIO_BYTES:
 			NOTIFIER.send_notification(
 				EnumMcs.MicroservicesNames.STS,
 				1,
@@ -240,22 +271,30 @@ async def _process_stream_and_reply(
 						"type": "error",
 						"text": "Audio trop court. Parlez un peu plus longtemps.",
 						"request_id": request_id,
+						**({"turn_id": turn_id} if turn_id else {}),
 					},
 				)
 			return
 
-		sender = _TurnSender(websocket, send_lock, request_id)
+		sender = _TurnSender(websocket, send_lock, request_id, turn_id)
 		try:
 			result = await queue_service.submit(
 				audio_bytes,
 				interview_id=interview_id,
 				on_transcription=sender.on_transcription,
 				on_reply_chunk=sender.on_reply_chunk,
+				turn_id=turn_id,
 			)
 		finally:
 			await sender.flush()
+		if result.cancelled:
+			# Its text opens the next turn, which is analyzed whole.
+			await _send_silent_result(
+				websocket, send_lock, request_id, turn_id=turn_id, cancelled=True
+			)
+			return
 		if result.ignored:
-			await _send_silent_result(websocket, send_lock, request_id)
+			await _send_silent_result(websocket, send_lock, request_id, turn_id=turn_id)
 			# An answer cut off by the end still counts in the verbal analysis.
 			if interview_id and result.transcription:
 				asyncio.create_task(
@@ -301,6 +340,8 @@ async def _process_stream_and_reply(
 				payload["phase"] = result.phase
 			if request_id is not None:
 				payload["request_id"] = request_id
+			if turn_id:
+				payload["turn_id"] = turn_id
 
 			await _ws_send_json(websocket, send_lock, payload)
 
@@ -327,6 +368,8 @@ async def _process_stream_and_reply(
 			payload["simulation_complete"] = True
 		if request_id is not None:
 			payload["request_id"] = request_id
+		if turn_id:
+			payload["turn_id"] = turn_id
 		await _ws_send_json(websocket, send_lock, payload)
 		return
 
@@ -343,6 +386,8 @@ async def _process_stream_and_reply(
 		# turn (and the web's "preparing a reply") would last until its timeout.
 		if request_id is not None:
 			warning["request_id"] = request_id
+		if turn_id:
+			warning["turn_id"] = turn_id
 		try:
 			await _ws_send_json(websocket, send_lock, warning)
 		except (WebSocketDisconnect, ConnectionClosed):
@@ -458,7 +503,9 @@ async def websocket_endpoint(websocket: WebSocket):
 	await websocket.accept()
 	NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 0, "Client connected to the STS service")
 	send_lock = asyncio.Lock()
-	audio_queue: asyncio.Queue[tuple[int | None, str | None, bytes] | None] = asyncio.Queue()
+	audio_queue: asyncio.Queue[
+		tuple[int | None, str | None, bytes, str | None] | None
+	] = asyncio.Queue()
 
 	async def audio_worker() -> None:
 		while True:
@@ -466,13 +513,14 @@ async def websocket_endpoint(websocket: WebSocket):
 			try:
 				if item is None:
 					return
-				request_id, interview_id, audio_bytes = item
+				request_id, interview_id, audio_bytes, turn_id = item
 				await _process_stream_and_reply(
 					websocket,
 					send_lock,
 					audio_bytes,
 					request_id,
 					interview_id,
+					turn_id,
 				)
 			finally:
 				audio_queue.task_done()
@@ -489,6 +537,7 @@ async def websocket_endpoint(websocket: WebSocket):
 			audio_bytes = b""
 			request_id: int | None = None
 			interview_id: str | None = None
+			turn_id: str | None = None
 
 			if message.get("type") == "websocket.receive" and message.get("text") is not None:
 				try:
@@ -509,6 +558,7 @@ async def websocket_endpoint(websocket: WebSocket):
 							continue
 						InterviewFlowStore.end(end_interview_id.strip())
 						SimulationBriefStore.clear(end_interview_id.strip())
+						TurnCancels.clear(end_interview_id.strip())
 						asyncio.create_task(
 							asyncio.to_thread(finalize_session, end_interview_id.strip()),
 						)
@@ -550,6 +600,28 @@ async def websocket_endpoint(websocket: WebSocket):
 						)
 					continue
 
+				if payload.get("type") == "turn_cancel":
+					# The candidate went on speaking after a pause. Handled here,
+					# not in the audio queue, so it reaches the turn in progress.
+					# No reply: the turn's own sts_result says if it was cancelled.
+					cancel_interview_id = payload.get("interview_id") or payload.get("stream_id")
+					cancel_turn_id = payload.get("turn_id")
+					if (
+						isinstance(cancel_interview_id, str)
+						and cancel_interview_id.strip()
+						and isinstance(cancel_turn_id, str)
+						and cancel_turn_id.strip()
+					):
+						if not interview_id_allowed(claims, cancel_interview_id):
+							await _ws_send_json(
+								websocket,
+								send_lock,
+								{"type": "error", "text": "interview_id does not match session token"},
+							)
+							continue
+						TurnCancels.cancel(cancel_interview_id.strip(), cancel_turn_id.strip())
+					continue
+
 				if payload.get("type") == "ping":
 					await _ws_send_json(
 						websocket,
@@ -569,6 +641,9 @@ async def websocket_endpoint(websocket: WebSocket):
 				if payload.get("type") == "stream_chunk":
 					request_id = payload.get("request_id")
 					interview_id = payload.get("interview_id")
+					raw_turn_id = payload.get("turn_id")
+					if isinstance(raw_turn_id, str):
+						turn_id = raw_turn_id.strip() or None
 					if isinstance(interview_id, str):
 						interview_id = interview_id.strip() or None
 					else:
@@ -620,7 +695,7 @@ async def websocket_endpoint(websocket: WebSocket):
 			if not audio_bytes:
 				continue
 
-			await audio_queue.put((request_id, interview_id, audio_bytes))
+			await audio_queue.put((request_id, interview_id, audio_bytes, turn_id))
 
 	except WebSocketDisconnect:
 		NOTIFIER.send_notification(EnumMcs.MicroservicesNames.STS, 1, "Client disconnected")

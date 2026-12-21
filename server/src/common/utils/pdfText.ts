@@ -38,7 +38,7 @@ export function loadPdfJs(): PdfJsModule {
 /** A folder of the pdfjs-dist package, as the URL with a trailing slash pdf.js wants. */
 export function pdfJsFolder(name: string): string {
   const root = dirname(require.resolve("pdfjs-dist/package.json"));
-  return join(root, name).split(sep).join("/") + "/";
+  return `${join(root, name).split(sep).join("/")}/`;
 }
 
 /**

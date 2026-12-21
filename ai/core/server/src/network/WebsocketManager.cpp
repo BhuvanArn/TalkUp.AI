@@ -13,14 +13,6 @@
 #include "WebsocketManager.hpp"
 #include "WsClientSession.hpp"
 
-#include <boost/beast/core.hpp>
-#include <boost/beast/http.hpp>
-#include <boost/beast/version.hpp>
-#include <boost/asio/ip/tcp.hpp>
-
-using tcp = boost::asio::ip::tcp;
-namespace http = boost::beast::http;
-
 talkup_network::WsManager::WsManager()
 {
     _type_handlers["ping"] = [this](const nlohmann::json& json,
@@ -38,6 +30,10 @@ talkup_network::WsManager::WsManager()
     _type_handlers["session_end"] = [this](const nlohmann::json& json,
         crow::websocket::connection& conn, std::shared_ptr<MicroservicesManager> microservices_manager) {
             handle_session_end(json, conn, microservices_manager);
+        };
+    _type_handlers["turn_cancel"] = [this](const nlohmann::json& json,
+        crow::websocket::connection& conn, std::shared_ptr<MicroservicesManager> microservices_manager) {
+            handle_turn_cancel(json, conn, microservices_manager);
         };
     _type_handlers["session_start"] = [this](const nlohmann::json& json,
         crow::websocket::connection& conn, std::shared_ptr<MicroservicesManager> microservices_manager) {
@@ -139,8 +135,8 @@ void talkup_network::WsManager::handle_stream_chunk(const nlohmann::json& json, 
                     return;
                 }
 
-                // Not the final answer: no transcript is saved here, the
-                // sts_result that follows carries the same texts.
+                // Not the final answer: relayed now, the sts_result that
+                // follows carries the same texts.
                 if (sts_type == "transcription" || sts_type == "sts_chunk") {
                     client_session->send_text(set_respond_json_format({
                         .type = sts_type,
@@ -183,83 +179,6 @@ void talkup_network::WsManager::handle_stream_chunk(const nlohmann::json& json, 
                         std::chrono::system_clock::now().time_since_epoch()).count(),
                     .data = sts_resp.dump()
                 }).dump());
-
-                try {
-                    std::string transcription;
-                    if (sts_resp.is_string()) {
-                        transcription = sts_resp.get<std::string>();
-                    } else if (sts_resp.contains("transcription") && sts_resp["transcription"].is_string()) {
-                        transcription = sts_resp["transcription"].get<std::string>();
-                    } else if (sts_resp.contains("text") && sts_resp["text"].is_string()) {
-                        transcription = sts_resp["text"].get<std::string>();
-                    } else if (sts_resp.contains("data") && sts_resp["data"].is_object() && sts_resp["data"].contains("text") && sts_resp["data"]["text"].is_string()) {
-                        transcription = sts_resp["data"]["text"].get<std::string>();
-                    }
-
-                    if (!transcription.empty()) {
-                        const char *backend_env = std::getenv("BACKEND_URL");
-                        if (backend_env && backend_env[0] != '\0') {
-                            std::string backend_base = std::string(backend_env);
-                            std::string target = "/ai/interviews/" + stream_id + "/transcripts";
-                            if (!backend_base.empty() && backend_base.back() == '/') backend_base.pop_back();
-                            std::string full_url = backend_base + target;
-
-                            nlohmann::json body;
-                            body["transcripts"] = nlohmann::json::array();
-                            body["transcripts"].push_back({{"content", transcription}, {"who_stated", "user"}});
-
-                            try {
-                                std::string u = full_url;
-                                const std::string http_prefix = "http://";
-                                if (u.rfind(http_prefix, 0) != 0) {
-                                    std::cerr << "[WsManager] Unsupported BACKEND_URL (only http://): " << full_url << std::endl;
-                                } else {
-                                    u.erase(0, http_prefix.size());
-                                    auto pos = u.find('/');
-                                    std::string hostport = (pos == std::string::npos) ? u : u.substr(0, pos);
-                                    std::string target_path = (pos == std::string::npos) ? "/" : u.substr(pos);
-
-                                    std::string host = hostport;
-                                    std::string port = "80";
-                                    auto colon = hostport.find(':');
-                                    if (colon != std::string::npos) {
-                                        host = hostport.substr(0, colon);
-                                        port = hostport.substr(colon + 1);
-                                    }
-
-                                    boost::asio::io_context ioc;
-                                    tcp::resolver resolver{ioc};
-                                    boost::beast::tcp_stream stream{ioc};
-                                    auto const results = resolver.resolve(host, port);
-                                    stream.connect(results);
-
-                                    http::request<http::string_body> req{http::verb::post, target_path, 11};
-                                    req.set(http::field::host, host);
-                                    req.set(http::field::user_agent, BOOST_BEAST_VERSION_STRING);
-                                    req.set(http::field::content_type, "application/json");
-                                    req.body() = body.dump();
-                                    req.prepare_payload();
-
-                                    http::write(stream, req);
-
-                                    boost::beast::flat_buffer buffer;
-                                    http::response<http::string_body> res;
-                                    http::read(stream, buffer, res);
-                                    std::cout << "[WsManager] Posted transcript to backend " << full_url << " status=" << res.result_int() << std::endl;
-
-                                    boost::system::error_code ec;
-                                    stream.socket().shutdown(tcp::socket::shutdown_both, ec);
-                                }
-                            } catch (const std::exception &e) {
-                                std::cerr << "[WsManager] Failed to POST transcript: " << e.what() << std::endl;
-                            }
-                        } else {
-                            std::cout << "[WsManager] BACKEND_URL not set; skipping transcript forward." << std::endl;
-                        }
-                    }
-                } catch (const std::exception &e) {
-                    std::cerr << "[WsManager] Error extracting transcription: " << e.what() << std::endl;
-                }
             },
             client_session);
     }
@@ -440,6 +359,25 @@ void talkup_network::WsManager::handle_session_end(const nlohmann::json& json,
         .timestamp = timestamp,
         .data = "session ended"
     }).dump());
+}
+
+void talkup_network::WsManager::handle_turn_cancel(const nlohmann::json& json,
+    crow::websocket::connection&, std::shared_ptr<MicroservicesManager> microservices_manager)
+{
+    // No reply: the turn's own sts_result says whether it was cancelled.
+    std::string interview_id = json.value("stream_id", "");
+    if (json.contains("interview_id") && json["interview_id"].is_string())
+        interview_id = json["interview_id"].get<std::string>();
+    std::string turn_id;
+    if (json.contains("turn_id") && json["turn_id"].is_string())
+        turn_id = json["turn_id"].get<std::string>();
+
+    // Turn ids are UUIDs: anything this long is not one of ours (#321).
+    constexpr std::size_t kMaxIdLength = 128;
+    if (interview_id.size() > kMaxIdLength || turn_id.size() > kMaxIdLength)
+        return;
+    if (microservices_manager && !interview_id.empty() && !turn_id.empty())
+        microservices_manager->send_turn_cancel_to_sts(interview_id, turn_id);
 }
 
 nlohmann::json talkup_network::WsManager::set_respond_json_format(const WebSocketConnectionInfo& info) const

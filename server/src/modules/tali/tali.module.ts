@@ -4,6 +4,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
 import { RedisModule } from "@common/redis/redis.module";
 
+import { tali_action } from "@entities/taliAction.entity";
 import { tali_attachment } from "@entities/taliAttachment.entity";
 import { tali_conversation } from "@entities/taliConversation.entity";
 import { tali_message } from "@entities/taliMessage.entity";
@@ -14,6 +15,7 @@ import { AiModule } from "../ai/ai.module";
 import { ApplicationsModule } from "../applications/applications.module";
 import { NotesModule } from "../notes/notes.module";
 import { UsersModule } from "../users/users.module";
+import { TaliActionsService } from "./actions/tali-actions.service";
 import { TaliAttachmentsService } from "./attachments/tali-attachments.service";
 import { TaliVisionService } from "./attachments/tali-vision.service";
 import { TaliContextSourcesService } from "./context/tali-context-sources.service";
@@ -34,6 +36,7 @@ import { TaliToolsService } from "./tools/tali-tools.service";
       tali_conversation,
       tali_message,
       tali_attachment,
+      tali_action,
       user,
     ]),
     RedisModule,
@@ -58,6 +61,7 @@ import { TaliToolsService } from "./tools/tali-tools.service";
     TaliRetentionCron,
     TaliAttachmentsService,
     TaliVisionService,
+    TaliActionsService,
     AccessTokenGuard,
   ],
 })

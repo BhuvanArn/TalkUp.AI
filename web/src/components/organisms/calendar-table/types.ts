@@ -12,6 +12,8 @@ export interface CalendarTableDayHeaderProps {
 }
 
 export interface CalendarTableEventItemProps {
+  /** The event's id: Tali's border when it changed it. */
+  id?: string;
   /** The primary label of the event (e.g., "Interview"). */
   title: string;
   /** The secondary information (e.g., "Amazon Web"). */

@@ -1,0 +1,1955 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Points à aborder sous le parcours</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-16. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-stage: #111c31;
+  --color-stage-raised: #1f2e4d;
+  --color-stage-line: #2f3f63;
+  --color-stage-text-weak: #b4bdd0;
+  --color-stage-danger: #f4a093;
+  --color-stage-on-danger: #111c31;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-stage: #0c1526;
+  --color-stage-raised: #18253f;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups (R1 base, from roadmap-r1) ---- */
+      .page {
+        width: 1184px;
+        padding: 44px 64px 32px;
+        background: var(--color-white);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      .page.phone {
+        width: 390px;
+        padding: 24px 16px;
+      }
+      .page h3.title {
+        margin: 0;
+      }
+      .head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 32px;
+        align-items: start;
+      }
+      .head .title {
+        grid-column: 1 / -1;
+        color: var(--color-text-idle);
+      }
+      .phone .head {
+        grid-template-columns: 1fr;
+      }
+      .phone .title {
+        font-size: var(--font-size-h3);
+      }
+      .summary {
+        max-width: 38rem;
+        margin: 0 0 16px;
+        color: var(--color-text-weak);
+      }
+      .pill {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: center;
+        padding: 8px 16px;
+        border-radius: var(--radius-button);
+        background: var(--color-accent-weaker);
+        color: var(--color-accent-hover);
+      }
+      .pill u {
+        text-underline-offset: 3px;
+      }
+      /* Score card */
+      .score {
+        position: relative;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        min-width: 248px;
+        padding: 16px 20px;
+        border: 1px solid var(--color-success-weak);
+        border-radius: var(--radius-card);
+        background: var(--color-success-weaker);
+      }
+      .score.mid {
+        border-color: var(--color-border);
+        background: var(--color-surface);
+      }
+      .score .what {
+        display: grid;
+        gap: 2px;
+      }
+      .score .label {
+        color: var(--color-text);
+      }
+      .score .how {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-accent-hover);
+        font: inherit;
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .dark .score .how {
+        color: var(--color-accent);
+      }
+      .score .why {
+        max-width: 16rem;
+        margin: 4px 0 0;
+        color: var(--color-text-weak);
+      }
+      .ring {
+        position: relative;
+        flex: none;
+        width: 64px;
+        height: 64px;
+      }
+      .ring svg {
+        width: 64px;
+        height: 64px;
+        transform: rotate(-90deg);
+      }
+      .ring .track {
+        stroke: var(--color-border-strong);
+      }
+      .ring .arc {
+        stroke: var(--color-success);
+      }
+      .ring.accent .arc {
+        stroke: var(--color-accent);
+      }
+      .ring .arc.stub {
+        stroke: var(--color-text-weakest);
+      }
+      .ring b {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 600 14px/1 var(--font-display);
+        font-variant-numeric: tabular-nums;
+        color: var(--color-text);
+        white-space: nowrap;
+      }
+      .pop {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 2;
+        width: 300px;
+        padding: 16px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-background);
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+      }
+      .dark .pop {
+        box-shadow: none;
+        border-color: var(--color-border-strong);
+      }
+      .pop p {
+        margin: 8px 0 0;
+        color: var(--color-text-weak);
+      }
+      /* Tabs */
+      .tabs {
+        display: flex;
+        gap: 4px;
+        margin: 24px 0 24px;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .tabs span {
+        padding: 12px 20px;
+        border-bottom: 2.5px solid transparent;
+        color: var(--color-text-weaker);
+      }
+      .tabs span.on {
+        border-color: var(--color-accent);
+        color: var(--color-text);
+      }
+      /* Grey track with white cards */
+      .trackbox {
+        padding: 24px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-raised);
+      }
+      .rail {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(232px, 1fr);
+        gap: 16px;
+        overflow-x: auto;
+      }
+      .rail.wrap {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+        gap: 24px 16px;
+      }
+      .col {
+        display: grid;
+        grid-template-rows: 32px auto;
+        gap: 16px;
+      }
+      .node {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .node::after {
+        content: "";
+        position: absolute;
+        left: 40px;
+        right: -12px;
+        top: 50%;
+        height: 2px;
+        background: var(--color-border-input);
+        transform: translateY(-50%);
+      }
+      .col.last .node::after {
+        display: none;
+      }
+      .dot {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+        font: 600 13px/1 var(--font-body);
+      }
+      .dot.goal {
+        background: var(--color-success-weak);
+        color: var(--color-success);
+        border: 2px solid var(--color-success);
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .card .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: var(--color-text-weaker);
+      }
+      .chip {
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+      .chip.HIGH {
+        background: var(--color-error-weak);
+        color: var(--color-error-active);
+      }
+      .chip.MED {
+        background: var(--color-warning-weak);
+        color: var(--color-warning-active);
+      }
+      .chip.LOW {
+        background: var(--color-success-weak);
+        color: var(--color-success-active);
+      }
+      .card h4 {
+        margin: 0;
+        color: var(--color-text);
+      }
+      .card p {
+        margin: 0;
+        color: var(--color-text-weak);
+      }
+      .card .gap {
+        color: var(--color-error);
+      }
+      .card .more {
+        color: var(--color-accent-hover);
+      }
+      .dark .card .more {
+        color: var(--color-accent);
+      }
+      .goalcard {
+        display: grid;
+        align-self: start;
+        align-content: start;
+        gap: 4px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-success-weaker);
+        border: 1px solid var(--color-success-weak);
+      }
+      .goalcard strong {
+        color: var(--color-success-active);
+        font: 600 16px/1.3 var(--font-display);
+      }
+      .dark .goalcard strong {
+        color: var(--color-success);
+      }
+      .goalcard span {
+        color: var(--color-text-weak);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-top: 24px;
+        padding: 16px;
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 24px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-button);
+        font: 500 14px/1 var(--font-display);
+      }
+      .btn.primary {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .btn.outline {
+        border-color: var(--color-accent);
+        color: var(--color-accent);
+      }
+      .btn.quiet {
+        border-color: var(--color-border-strong);
+        color: var(--color-text-weak);
+        padding: 0 16px;
+      }
+      .btn.quiet:first-of-type {
+        margin-left: auto;
+      }
+      /* Phone: vertical stepper */
+      .phone .trackbox {
+        padding: 16px;
+      }
+      .vlist {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .vlist li {
+        display: grid;
+        grid-template-columns: 32px 1fr;
+        gap: 12px;
+      }
+      .phone .score {
+        min-width: 0;
+        margin-top: 8px;
+      }
+      .phone .actions .btn {
+        flex: 1 1 100%;
+        justify-content: center;
+      }
+      .phone .actions .btn.quiet {
+        flex: 1 1 40%;
+        margin-left: 0;
+      }
+      /* States strip */
+      .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+        padding: 24px;
+        border-top: 1px solid var(--color-border);
+        background: var(--color-white);
+      }
+      .states figure {
+        margin: 0;
+      }
+      .states figcaption {
+        margin-top: 8px;
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      .canvas-note {
+        margin: 0;
+        padding: 12px 24px;
+        color: var(--color-text-weak);
+        font-size: 13px;
+        background: var(--color-white);
+        border-top: 1px solid var(--color-border);
+      }
+      .piste-canvas .label-row {
+        margin: 0;
+        padding: 12px 24px 0;
+        background: var(--color-white);
+        color: var(--color-text-weaker);
+        font-size: 13px;
+      }
+      /* ---- R2: talking points under the path ---- */
+      .ic { flex: none; }
+      .page .actions .btn .ic { width: 16px; height: 16px; }
+      .dot.goal .ic { width: 16px; height: 16px; }
+      .card .gap { margin-top: 2px; }
+      .tp {
+        display: grid;
+        gap: 16px;
+        margin-top: 32px;
+      }
+      .states .tp { margin-top: 0; }
+      .tp-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+      .tp-head h4 { margin: 0; color: var(--color-text); }
+      .tp-head .meta { margin: 4px 0 0; color: var(--color-text-weaker); font-variant-numeric: tabular-nums; }
+      .tp-head .sub { max-width: 34rem; margin: 4px 0 0; color: var(--color-text-weak); }
+      .linkbtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 32px;
+        padding: 0 4px;
+        border: 0;
+        border-radius: var(--radius-button);
+        background: none;
+        color: var(--color-accent-hover);
+        cursor: pointer;
+      }
+      .dark .linkbtn { color: var(--color-accent); }
+      .tp-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .tp-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tp-grid.one { grid-template-columns: 1fr; }
+      .tpcard {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 20px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .tpcard h5 { margin: 0; color: var(--color-text); }
+      .tpcard .angle { margin: 0; color: var(--color-text-weak); }
+      .more {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-accent-hover);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .dark .more { color: var(--color-accent); }
+      .tpact {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .act {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button);
+        background: var(--color-background);
+        color: var(--color-text-weak);
+        font: 500 13px/1 var(--font-display);
+        cursor: pointer;
+      }
+      .act.on {
+        border-color: var(--color-success-weak);
+        background: var(--color-success-weaker);
+        color: var(--color-success-active);
+      }
+      .tpcard.is-hidden h5,
+      .row.is-hidden .row-title { color: var(--color-text-weaker); }
+      .tpcard.is-hidden { background: var(--color-background); border-style: dashed; }
+      .hidden-sep {
+        grid-column: 1 / -1;
+        padding-top: 8px;
+        border-top: 1px solid var(--color-border);
+        color: var(--color-text-weaker);
+        list-style: none;
+      }
+      .tp-empty {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        padding: 20px;
+        border: 1px dashed var(--color-border-strong);
+        border-radius: var(--radius-card);
+        color: var(--color-text-weak);
+      }
+      .w-wide { flex: 1 1 100%; }
+      .w-mid { flex: 1 1 420px; max-width: 560px; }
+      .states .goalcard.solo { width: 260px; }
+      /* B: rows */
+      .tp-progress {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        color: var(--color-text);
+        font-variant-numeric: tabular-nums;
+      }
+      .meter {
+        display: block;
+        width: 120px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--color-border);
+        overflow: hidden;
+      }
+      .meter i { display: block; height: 100%; background: var(--color-success); }
+      .rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-surface-card);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr) auto;
+        gap: 16px;
+        align-items: start;
+        padding: 12px 16px;
+      }
+      .row + .row { border-top: 1px solid var(--color-border); }
+      .rows .hidden-sep { padding: 12px 16px 4px; }
+      .tick {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 2px solid var(--color-border-input);
+        border-radius: 999px;
+        background: var(--color-background);
+        color: var(--color-on-accent);
+        cursor: pointer;
+      }
+      .tick.on { border-color: var(--color-success); background: var(--color-success); }
+      .dark .tick.on { color: var(--color-white); }
+      .tick-ph { width: 32px; }
+      .row-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-text);
+        text-align: left;
+        cursor: pointer;
+      }
+      .row-title .ic { color: var(--color-text-weaker); }
+      .row .angle { margin: 4px 0 4px; color: var(--color-text-weak); }
+      .row .act { border-color: transparent; background: none; }
+      .goal-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        color: var(--color-success-active);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .dark .goal-link { color: var(--color-success); }
+      .phone .tick { width: 44px; height: 44px; }
+      .phone .row { grid-template-columns: 44px minmax(0, 1fr); }
+      .phone .row .act { grid-column: 2; justify-self: start; height: 44px; padding: 0; }
+      .phone .act { height: 44px; }
+      .phone .tp-progress .meter { width: 96px; }
+      /* C: Tali panel that pushes the page */
+      .shellc {
+        display: flex;
+        width: 1184px;
+        background: var(--color-surface-sidebar);
+      }
+      .page.narrowp {
+        width: 752px;
+        padding: 44px 40px 32px;
+        margin: 8px 0;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+      }
+      .head.narrow { grid-template-columns: 1fr; }
+      .head.narrow .title { font-size: var(--font-size-h3); }
+      .narrowp .rail { grid-auto-columns: 200px; }
+      .narrowp .actions .btn.quiet:first-of-type { margin-left: 0; }
+      .tpcard.focus { border: 2px solid var(--color-accent); padding: 19px; }
+      .tali {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        border-radius: 30%;
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .tali svg { width: 100%; height: 100%; }
+      .act.tali-act { border-color: var(--color-accent); color: var(--color-accent-hover); }
+      .dark .act.tali-act { color: var(--color-accent); }
+      .tpanel {
+        display: flex;
+        flex-direction: column;
+        width: 432px;
+        min-height: 100%;
+        padding: 16px;
+        gap: 16px;
+        background: var(--color-surface-sidebar);
+      }
+      .tp-top { display: flex; align-items: center; gap: 8px; color: var(--color-text); }
+      .hide-t { margin-left: auto; color: var(--color-text-weaker); }
+      .tp-chat { display: grid; gap: 12px; align-content: start; flex: 1; }
+      .tp-chat .u {
+        justify-self: end;
+        max-width: 85%;
+        padding: 10px 14px;
+        border-radius: var(--radius-card);
+        background: var(--color-accent-weaker);
+        color: var(--color-text);
+      }
+      .tp-chat .t { color: var(--color-text); }
+      .tp-chat .t p { margin: 0 0 8px; }
+      .tp-chat .t ol { margin: 0 0 8px; padding-left: 20px; color: var(--color-text-weak); }
+      .receipt {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border: 1px solid var(--color-success-weak);
+        border-radius: var(--radius-button);
+        background: var(--color-success-weaker);
+        color: var(--color-success-active);
+      }
+      .receipt .undo {
+        margin-left: auto;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-accent-hover);
+        font: inherit;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+      }
+      .dark .receipt .undo { color: var(--color-accent); }
+      .composer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 72px;
+        padding: 12px;
+        border: 1px solid var(--color-border-input);
+        border-radius: var(--radius-card);
+        background: var(--color-background);
+        color: var(--color-text-weaker);
+      }
+      .sendb {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+      }
+      .page .trackbox { margin-top: 24px; }
+      .btn.quiet.push { margin-left: auto; }
+      .narrowp .btn.quiet.push { margin-left: 0; }
+      .quiet-acts { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
+      .quiet-acts .act:not(.on) { border-color: transparent; background: none; padding: 0 8px; }
+      .more, .receipt .undo, .goal-link { display: inline-flex; align-items: center; min-height: 24px; }
+      .tpcard.focus { padding: 20px; outline: 1px solid var(--color-accent); outline-offset: -2px; }
+      .tp-chat .u { padding: 12px 16px; }
+      .brief p, .decision p, .decision li { max-width: 36rem; }
+
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Points à aborder sous le parcours</h1>
+        <p class="meta">Pistes de design du 2026-12-16</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> Operate. Page « Feuille de route » d’une candidature.</p>
+        <p><strong>Utilisateur :</strong> une candidate qui passe un entretien chez Qonto dans 10 jours et veut savoir quoi dire, pas seulement quoi réviser.</p>
+        <p><strong>Tâche principale :</strong> repérer les points à aborder, lire le détail de celui qui l’intéresse, garder ceux qui lui servent.</p>
+        <p><strong>Le concept, remis en question :</strong> un onglet cache des points que la candidate doit garder en tête jusqu’à l’entretien. Elle n’a pas besoin de lire quatre paragraphes, mais de savoir ce qu’elle sait déjà raconter et ce qu’il lui reste : « Compris » doit-il être une simple case, ou le fruit d’une préparation ?</p>
+        <p><strong>Registre Figma :</strong> R2 (185:918, après 185:1379), Maquette. « Compris » et « Masquer » sont persistés : il faut du serveur (B+F). Sans accès au Figma, lu dans research-seminar-lessons.md.</p>
+        <p><strong>Ce que montrent les captures :</strong> les points sont dans un second onglet, en cartes lavande avec tout le texte. Sous le parcours, la page reste vide. À 390 px, la sidebar écrase la page (M1, hors sujet ici).</p>
+      </section>
+
+      <!-- Phase 0 captures (capture.mjs). Delete the block if the screen does not exist yet. -->
+      <section class="avant" aria-label="Avant">
+        <figure><img src="avant-light-1440-chemin.png" alt="Feuille de route actuelle, onglet Parcours, clair, 1440 px" /><figcaption>Aujourd’hui, onglet « Parcours », clair, 1440 px (API simulée, mêmes données que les pistes)</figcaption></figure>
+        <figure><img src="avant-light-1440-points.png" alt="Feuille de route actuelle, onglet Points à aborder, clair, 1440 px" /><figcaption>Aujourd’hui, onglet « Points à aborder », clair, 1440 px</figcaption></figure>
+        <figure><img src="avant-dark-1440-points.png" alt="Onglet Points à aborder, sombre, 1440 px" /><figcaption>Aujourd’hui, sombre, 1440 px</figcaption></figure>
+        <figure><img src="avant-light-390-points.png" alt="Onglet Points à aborder, clair, 390 px" /><figcaption>Aujourd’hui, clair, 390 px</figcaption></figure>
+      </section>
+
+      <div class="pistes">
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : le Figma R2, des cartes qu’on trie</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>La candidate voit ses points à aborder sans changer d’onglet, lit le détail seulement quand elle le veut, et range ce qui ne lui sert pas.</dd></div>
+              <div><dt>Idée forte</dt><dd>L’onglet disparaît : trois cartes blanches à bordure sous le parcours, le titre seul, « Voir plus », puis « Compris » et « Masquer » sur chaque carte.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Google Agenda, « Masquer » une suggestion : l’élément sort de la vue mais reste récupérable. On prend le compteur de masqués et le retour possible. On laisse la disparition sans trace.</li><li>Notion, blocs repliables : titre seul, détail au clic. On prend le titre seul et le lien explicite. On laisse le triangle sans libellé.</li><li>Séminaire R2 et principes 19 et 20 (empiler plutôt qu’un onglet, trier ce que l’IA produit). Références non revérifiées en ligne cette fois.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Divulgation progressive : le titre d’abord, la phrase sur demande. Contrôle de l’utilisateur (Nielsen 3) : masquer se défait. Région commune : une carte, un point.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Cartes sur la page blanche : surface-card + border (1,37:1 en clair), comme le Figma. Titre text 15,38:1 ; phrase text-weak 11,35:1 en clair, 10,98:1 en sombre.</li><li>« Voir plus » en accent-hover : 7,56:1 en clair, accent 8,37:1 en sombre, cible de 24 px de haut. « Compris » et « Masquer » : 32 px de haut, libellé text-weak, bordure border-strong.</li><li>« Compris » activé : fond success-weaker, texte success-active, 8,31:1 en clair, 10,68:1 en sombre. Le libellé et aria-pressed portent l’état, pas la couleur seule.</li><li>Grille : 3 colonnes de 341 px, 16 px d’écart, 24 px de marge interne ; 32 px entre la barre d’actions du parcours et la section. 390 px : une colonne.</li><li>États montrés : déplié, compris, masqués ouverts (atténués, « Réafficher »), tout masqué, 390 px.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>La page devient plus haute que l’écran : à 900 px, les cartes commencent sous la ligne de flottaison, il faut défiler.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>R2 (185:918, après 185:1379). Le Figma met des icônes seules sur « Compris » et « Masquer » : ici elles ont leur libellé (règle de la skill). Le rond-point de l’état « compris » n’est pas dans le Figma.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <p class="label-row"><span data-lang="fr">1440 px, zone de contenu (sans la sidebar) : un point compris, un déplié, un masqué</span><span data-lang="en">1440 px, content area (sidebar left out): one point got, one open, one hidden</span></p>
+            
+  <div class="page">
+    
+  <div class="head">
+    <h3 class="title text-h1"><span lang="fr">Ingénieur logiciel backend (Go) chez Qonto</span></h3>
+    <div>
+      <p class="summary text-body-m"><span lang="fr">Votre profil correspond à 74 % aux attentes du poste. Concentrez-vous sur les points à renforcer avant l’entretien.</span></p>
+      <span class="pill text-body-s"><span class="text-body-m"><span data-lang="fr">Entretien le 17 déc. 2026</span><span data-lang="en">Interview on 17 Dec 2026</span></span><span>• <span data-lang="fr">10 jours restants</span><span data-lang="en">10 days left</span></span><span>• <span data-lang="fr">≈2 sujets/semaine</span><span data-lang="en">≈2 topics/week</span></span><u><span data-lang="fr">Modifier</span><span data-lang="en">Edit</span></u></span>
+    </div>
+    <div class="score">
+      <span class="ring" role="img" aria-label="74 %"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc" cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="120.9 163.4"/></svg><b>74&nbsp;%</b></span>
+      <div class="what"><span class="label text-h6"><span data-lang="fr">Bonne correspondance</span><span data-lang="en">Strong match</span></span><span class="how text-body-s"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></span></div>
+    </div>
+  </div>
+    
+  <div class="trackbox"><div class="rail">
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">1</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 1</span><span data-lang="en">Step 1</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Go avancé</span></h4>
+    <p class="text-body-s"><span lang="fr">Compétence centrale du poste : concurrence, goroutines et profilage en production.</span></p>
+    
+  </article></div>
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">2</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 2</span><span data-lang="en">Step 2</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Conception d’architecture</span></h4>
+    <p class="text-body-s"><span lang="fr">Attendu lors des entretiens techniques : découper un service de paiement et justifier ses choix.</span></p>
+    <span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span>
+  </article></div>
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">3</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 3</span><span data-lang="en">Step 3</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Présentation de parcours</span></h4>
+    <p class="text-body-s"><span lang="fr">Question d’ouverture classique.</span></p>
+    
+  </article></div>
+    <div class="col last"><div class="node"><span class="dot goal" aria-hidden="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+      <div class="goalcard"><strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong><span class="text-body-s"><span data-lang="fr">le 17 déc. 2026</span><span data-lang="en">on 17 Dec 2026</span></span></div></div>
+  </div>
+  <div class="actions">
+    <span class="btn primary"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start simulation</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <span class="btn outline"><span data-lang="fr">Mes notes</span><span data-lang="en">My notes</span></span>
+    <span class="btn quiet push"><span data-lang="fr">Sources</span><span data-lang="en">Sources</span></span>
+    <span class="btn quiet"><span data-lang="fr">Régénérer</span><span data-lang="en">Regenerate</span></span>
+  </div></div>
+    <section class="tp" aria-label="Points à aborder">
+      
+  <div class="tp-head">
+    <div>
+      <h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4>
+      <p class="text-body-s meta"><span data-lang="fr">3 à aborder en entretien · 1 masqué</span><span data-lang="en">3 to bring to your interview · 1 hidden</span></p>
+      <p class="text-body-s sub"><span data-lang="fr">Tirés des missions du poste, rapprochés de votre expérience.</span><span data-lang="en">From the role’s responsibilities, matched to your experience.</span></p>
+    </div>
+    <button type="button" class="linkbtn text-button-m" aria-expanded="false"><span data-lang="fr">Afficher les masqués (1)</span><span data-lang="en">Show hidden (1)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+      <ul class="tp-grid">
+        
+  <li class="tpcard done">
+    <h5 class="text-h6"><span lang="fr">Concevoir et développer de nouvelles fonctionnalités de paiement</span></h5>
+    
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act on" aria-pressed="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+    </div>
+  </li>
+        
+  <li class="tpcard">
+    <h5 class="text-h6"><span lang="fr">Assurer la fiabilité des services en production</span></h5>
+    <p class="text-body-s angle" id="a3"><span lang="fr">Vous avez mis en place des alertes Grafana sur votre projet de fin d’études : partez de là pour parler d’astreinte et de SLO.</span></p>
+    <button type="button" class="more text-body-s" aria-expanded="true" aria-controls="a3"><span data-lang="fr">Voir moins</span><span data-lang="en">See less</span></button>
+    <div class="tpact">
+      <button type="button" class="act" aria-pressed="false"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+    </div>
+  </li>
+        
+  <li class="tpcard">
+    <h5 class="text-h6"><span lang="fr">Faire évoluer le schéma PostgreSQL sans interruption</span></h5>
+    
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act" aria-pressed="false"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+    </div>
+  </li>
+      </ul>
+    </section>
+  </div>
+  <div class="states">
+    <figure class="w-wide">
+      <section class="tp">
+  <div class="tp-head">
+    <div>
+      <h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4>
+      <p class="text-body-s meta"><span data-lang="fr">3 à aborder en entretien · 1 masqué</span><span data-lang="en">3 to bring to your interview · 1 hidden</span></p>
+      <p class="text-body-s sub"><span data-lang="fr">Tirés des missions du poste, rapprochés de votre expérience.</span><span data-lang="en">From the role’s responsibilities, matched to your experience.</span></p>
+    </div>
+    <button type="button" class="linkbtn text-button-m" aria-expanded="true"><span data-lang="fr">Afficher les masqués (1)</span><span data-lang="en">Show hidden (1)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+  </div>
+        <ul class="tp-grid"><li class="hidden-sep text-label-s"><span data-lang="fr">Masqués</span><span data-lang="en">Hidden</span></li>
+  <li class="tpcard is-hidden">
+    <h5 class="text-h6"><span lang="fr">Travailler avec une équipe produit</span></h5>
+    
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-lang="fr">Réafficher</span><span data-lang="en">Show again</span></button>
+    </div>
+  </li></ul>
+      </section>
+      <figcaption><span data-lang="fr">« Afficher les masqués » ouvert : les points masqués passent sous les autres, atténués, avec « Réafficher ».</span><span data-lang="en">“Show hidden” open: hidden points come after the others, dimmed, with “Show again”.</span></figcaption>
+    </figure>
+    <figure class="w-mid">
+      <section class="tp">
+        <div class="tp-head"><div><h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4><p class="text-body-s meta"><span data-lang="fr">4 masqués</span><span data-lang="en">4 hidden</span></p></div></div>
+        <div class="tp-empty text-body-m"><span data-lang="fr">Vous avez masqué les 4 points.</span><span data-lang="en">You hid all 4 points.</span> <button type="button" class="linkbtn text-button-m" aria-expanded="false"><span data-lang="fr">Afficher les masqués (4)</span><span data-lang="en">Show hidden (4)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      </section>
+      <figcaption><span data-lang="fr">Tout est masqué : la section reste, une ligne et le lien.</span><span data-lang="en">All hidden: the section stays, one line and the link.</span></figcaption>
+    </figure>
+    <figure>
+      <div class="page phone"><section class="tp">
+  <div class="tp-head">
+    <div>
+      <h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4>
+      <p class="text-body-s meta"><span data-lang="fr">3 à aborder en entretien · 1 masqué</span><span data-lang="en">3 to bring to your interview · 1 hidden</span></p>
+      <p class="text-body-s sub"><span data-lang="fr">Tirés des missions du poste, rapprochés de votre expérience.</span><span data-lang="en">From the role’s responsibilities, matched to your experience.</span></p>
+    </div>
+    <button type="button" class="linkbtn text-button-m" aria-expanded="false"><span data-lang="fr">Afficher les masqués (1)</span><span data-lang="en">Show hidden (1)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+        <ul class="tp-grid one">
+  <li class="tpcard done">
+    <h5 class="text-h6"><span lang="fr">Concevoir et développer de nouvelles fonctionnalités de paiement</span></h5>
+    
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act on" aria-pressed="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+    </div>
+  </li>
+  <li class="tpcard">
+    <h5 class="text-h6"><span lang="fr">Assurer la fiabilité des services en production</span></h5>
+    <p class="text-body-s angle" id="ap3"><span lang="fr">Vous avez mis en place des alertes Grafana sur votre projet de fin d’études : partez de là pour parler d’astreinte et de SLO.</span></p>
+    <button type="button" class="more text-body-s" aria-expanded="true" aria-controls="ap3"><span data-lang="fr">Voir moins</span><span data-lang="en">See less</span></button>
+    <div class="tpact">
+      <button type="button" class="act" aria-pressed="false"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+    </div>
+  </li>
+  <li class="tpcard">
+    <h5 class="text-h6"><span lang="fr">Faire évoluer le schéma PostgreSQL sans interruption</span></h5>
+    
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act" aria-pressed="false"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+    </div>
+  </li></ul></section></div>
+      <figcaption><span data-lang="fr">390 px : une carte par ligne (la nav mobile est M1).</span><span data-lang="en">390 px: one card per row (mobile nav is M1).</span></figcaption>
+    </figure>
+  </div>
+          </div>
+        </section>
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : une liste à cocher qui mène au « Prêt »</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>La candidate traite les points comme ce qu’il lui reste à préparer, et voit en arrivant au bout du parcours combien elle en sait raconter.</dd></div>
+              <div><dt>Idée forte</dt><dd>La carte « Prêt pour l’entretien » du parcours compte les points compris (« 1 sur 3 ») et renvoie à la liste en dessous.</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Todoist, liste de tâches : une case à gauche, le titre, le détail replié. On prend la case et la ligne dense. On laisse les dates et priorités, déjà portées par le parcours.</li><li>Duolingo, objectif du jour : la progression vit sur le but, pas dans un tableau à part. On prend le lien entre l’effort et le but. On laisse la série et la gamification.</li><li>Séminaire R2 (principe 20) et loi du gradient d’objectif. Références non revérifiées en ligne cette fois.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Gradient d’objectif : « 1 sur 3 » sur la carte d’arrivée. Proximité : la case est collée à son titre. Divulgation progressive : chevron sur le titre.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Liste dans un cadre border, lignes séparées par un filet ; ligne de 56 px repliée, cible de la case 32 px (44 px à 390).</li><li>Case cochée : fond success, coche on-accent ; vide : border-input 3,16:1 en clair, 3,78:1 en sombre (≥ 3:1 pour un contrôle).</li><li>Jauge de 4 px en success sur border, avec le texte « Compris : 1 sur 3 » à côté : la jauge ne porte jamais seule l’information.</li><li>Le point masqué sort du total (« 1 sur 3 », pas « 1 sur 4 »).</li><li>États montrés : déplié, tout compris avec masqués ouverts, carte d’arrivée à 3 sur 3, 390 px.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>La case donne un air de devoir à faire, et « compris » devient un score que l’on peut cocher sans avoir rien préparé.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>S’écarte du Figma R2 : une liste au lieu de trois cartes, une case au lieu de l’icône ✓, et la carte d’arrivée du parcours change. Demande l’accord de la designer.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <p class="label-row"><span data-lang="fr">1440 px, zone de contenu : un point compris, un déplié, un masqué, la carte d’arrivée compte</span><span data-lang="en">1440 px, content area: one point got, one open, one hidden, the goal card counts</span></p>
+            
+  <div class="page">
+    
+  <div class="head">
+    <h3 class="title text-h1"><span lang="fr">Ingénieur logiciel backend (Go) chez Qonto</span></h3>
+    <div>
+      <p class="summary text-body-m"><span lang="fr">Votre profil correspond à 74 % aux attentes du poste. Concentrez-vous sur les points à renforcer avant l’entretien.</span></p>
+      <span class="pill text-body-s"><span class="text-body-m"><span data-lang="fr">Entretien le 17 déc. 2026</span><span data-lang="en">Interview on 17 Dec 2026</span></span><span>• <span data-lang="fr">10 jours restants</span><span data-lang="en">10 days left</span></span><span>• <span data-lang="fr">≈2 sujets/semaine</span><span data-lang="en">≈2 topics/week</span></span><u><span data-lang="fr">Modifier</span><span data-lang="en">Edit</span></u></span>
+    </div>
+    <div class="score">
+      <span class="ring" role="img" aria-label="74 %"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc" cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="120.9 163.4"/></svg><b>74&nbsp;%</b></span>
+      <div class="what"><span class="label text-h6"><span data-lang="fr">Bonne correspondance</span><span data-lang="en">Strong match</span></span><span class="how text-body-s"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></span></div>
+    </div>
+  </div>
+    
+  <div class="trackbox"><div class="rail">
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">1</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 1</span><span data-lang="en">Step 1</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Go avancé</span></h4>
+    <p class="text-body-s"><span lang="fr">Compétence centrale du poste : concurrence, goroutines et profilage en production.</span></p>
+    
+  </article></div>
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">2</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 2</span><span data-lang="en">Step 2</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Conception d’architecture</span></h4>
+    <p class="text-body-s"><span lang="fr">Attendu lors des entretiens techniques : découper un service de paiement et justifier ses choix.</span></p>
+    <span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span>
+  </article></div>
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">3</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 3</span><span data-lang="en">Step 3</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Présentation de parcours</span></h4>
+    <p class="text-body-s"><span lang="fr">Question d’ouverture classique.</span></p>
+    
+  </article></div>
+    <div class="col last"><div class="node"><span class="dot goal" aria-hidden="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+      <div class="goalcard"><strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong><span class="text-body-s"><span data-lang="fr">le 17 déc. 2026</span><span data-lang="en">on 17 Dec 2026</span></span><a class="goal-link text-body-s" href="#points"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span data-lang="fr">Points à aborder : 1 sur 3</span><span data-lang="en">Talking points: 1 of 3</span></a></div></div>
+  </div>
+  <div class="actions">
+    <span class="btn primary"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start simulation</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <span class="btn outline"><span data-lang="fr">Mes notes</span><span data-lang="en">My notes</span></span>
+    <span class="btn quiet push"><span data-lang="fr">Sources</span><span data-lang="en">Sources</span></span>
+    <span class="btn quiet"><span data-lang="fr">Régénérer</span><span data-lang="en">Regenerate</span></span>
+  </div></div>
+    <section class="tp" aria-label="Points à aborder">
+      
+  <div class="tp-head" id="points">
+    <div>
+      <h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4>
+      <p class="text-body-s sub"><span data-lang="fr">Tirés des missions du poste, rapprochés de votre expérience. Cochez ceux que vous savez raconter.</span><span data-lang="en">From the role’s responsibilities, matched to your experience. Tick the ones you can tell.</span></p>
+    </div>
+    <div class="tp-progress">
+      <span class="text-body-s-strong"><span data-lang="fr">Compris : 1 sur 3</span><span data-lang="en">Got it: 1 of 3</span></span>
+      <span class="meter" role="img" aria-label="1 / 3"><i style="width:33.33333333333333%"></i></span>
+      <button type="button" class="linkbtn text-button-m" aria-expanded="false"><span data-lang="fr">Afficher les masqués (1)</span><span data-lang="en">Show hidden (1)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+  </div>
+      <ul class="rows">
+        
+  <li class="row done">
+    <button type="button" class="tick on" aria-pressed="true" aria-label="Compris : Concevoir et développer de nouvelles fonctionnalités de paiement"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="false"><span lang="fr">Concevoir et développer de nouvelles fonctionnalités de paiement</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li>
+        
+  <li class="row">
+    <button type="button" class="tick" aria-pressed="false" aria-label="Compris : Assurer la fiabilité des services en production"></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="true" aria-controls="b3"><span lang="fr">Assurer la fiabilité des services en production</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <p class="text-body-s angle" id="b3"><span lang="fr">Vous avez mis en place des alertes Grafana sur votre projet de fin d’études : partez de là pour parler d’astreinte et de SLO.</span></p>
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li>
+        
+  <li class="row">
+    <button type="button" class="tick" aria-pressed="false" aria-label="Compris : Faire évoluer le schéma PostgreSQL sans interruption"></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="false"><span lang="fr">Faire évoluer le schéma PostgreSQL sans interruption</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li>
+      </ul>
+    </section>
+  </div>
+  <div class="states">
+    <figure class="w-wide">
+      <section class="tp">
+  <div class="tp-head" id="points">
+    <div>
+      <h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4>
+      <p class="text-body-s sub"><span data-lang="fr">Tirés des missions du poste, rapprochés de votre expérience. Cochez ceux que vous savez raconter.</span><span data-lang="en">From the role’s responsibilities, matched to your experience. Tick the ones you can tell.</span></p>
+    </div>
+    <div class="tp-progress">
+      <span class="text-body-s-strong"><span data-lang="fr">Les 3 sont compris</span><span data-lang="en">All 3 got</span></span>
+      <span class="meter" role="img" aria-label="3 / 3"><i style="width:100%"></i></span>
+      <button type="button" class="linkbtn text-button-m" aria-expanded="true"><span data-lang="fr">Afficher les masqués (1)</span><span data-lang="en">Show hidden (1)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+    </div>
+  </div>
+        <ul class="rows">
+  <li class="row done">
+    <button type="button" class="tick on" aria-pressed="true" aria-label="Compris : Concevoir et développer de nouvelles fonctionnalités de paiement"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="false"><span lang="fr">Concevoir et développer de nouvelles fonctionnalités de paiement</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li>
+  <li class="row done">
+    <button type="button" class="tick on" aria-pressed="true" aria-label="Compris : Assurer la fiabilité des services en production"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="false"><span lang="fr">Assurer la fiabilité des services en production</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li>
+  <li class="row done">
+    <button type="button" class="tick on" aria-pressed="true" aria-label="Compris : Faire évoluer le schéma PostgreSQL sans interruption"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="false"><span lang="fr">Faire évoluer le schéma PostgreSQL sans interruption</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li><li class="hidden-sep text-label-s"><span data-lang="fr">Masqués</span><span data-lang="en">Hidden</span></li>
+  <li class="row is-hidden">
+    <span class="tick-ph"></span>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="false"><span lang="fr">Travailler avec une équipe produit</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-lang="fr">Réafficher</span><span data-lang="en">Show again</span></button>
+  </li></ul>
+      </section>
+      <figcaption><span data-lang="fr">Tout est compris, masqués ouverts : le point masqué ne compte pas dans le total.</span><span data-lang="en">All got, hidden open: the hidden point is left out of the count.</span></figcaption>
+    </figure>
+    <figure>
+      <div class="goalcard solo"><strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong><span class="text-body-s"><span data-lang="fr">le 17 déc. 2026</span><span data-lang="en">on 17 Dec 2026</span></span><a class="goal-link text-body-s" href="#points"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span data-lang="fr">Points à aborder : 3 sur 3</span><span data-lang="en">Talking points: 3 of 3</span></a></div>
+      <figcaption><span data-lang="fr">La carte d’arrivée du parcours, une fois les 3 points compris.</span><span data-lang="en">The path’s goal card once all 3 points are got.</span></figcaption>
+    </figure>
+    <figure>
+      <div class="page phone"><section class="tp">
+  <div class="tp-head" id="points">
+    <div>
+      <h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4>
+      <p class="text-body-s sub"><span data-lang="fr">Tirés des missions du poste, rapprochés de votre expérience. Cochez ceux que vous savez raconter.</span><span data-lang="en">From the role’s responsibilities, matched to your experience. Tick the ones you can tell.</span></p>
+    </div>
+    <div class="tp-progress">
+      <span class="text-body-s-strong"><span data-lang="fr">Compris : 1 sur 3</span><span data-lang="en">Got it: 1 of 3</span></span>
+      <span class="meter" role="img" aria-label="1 / 3"><i style="width:33.33333333333333%"></i></span>
+      <button type="button" class="linkbtn text-button-m" aria-expanded="false"><span data-lang="fr">Afficher les masqués (1)</span><span data-lang="en">Show hidden (1)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+  </div>
+        <ul class="rows">
+  <li class="row done">
+    <button type="button" class="tick on" aria-pressed="true" aria-label="Compris : Concevoir et développer de nouvelles fonctionnalités de paiement"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="false"><span lang="fr">Concevoir et développer de nouvelles fonctionnalités de paiement</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li>
+  <li class="row">
+    <button type="button" class="tick" aria-pressed="false" aria-label="Compris : Assurer la fiabilité des services en production"></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="true" aria-controls="bp3"><span lang="fr">Assurer la fiabilité des services en production</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <p class="text-body-s angle" id="bp3"><span lang="fr">Vous avez mis en place des alertes Grafana sur votre projet de fin d’études : partez de là pour parler d’astreinte et de SLO.</span></p>
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li>
+  <li class="row">
+    <button type="button" class="tick" aria-pressed="false" aria-label="Compris : Faire évoluer le schéma PostgreSQL sans interruption"></button>
+    <div class="row-body">
+      <button type="button" class="row-title text-h6" aria-expanded="false"><span lang="fr">Faire évoluer le schéma PostgreSQL sans interruption</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      
+    </div>
+    <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button>
+  </li></ul></section></div>
+      <figcaption><span data-lang="fr">390 px : la liste garde sa forme, cibles de 44 px (la nav mobile est M1).</span><span data-lang="en">390 px: the list keeps its shape, 44 px targets (mobile nav is M1).</span></figcaption>
+    </figure>
+  </div>
+          </div>
+        </section>
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : préparer chaque point avec Tali</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>La candidate ne se contente pas de lire un point : elle le répète avec Tali, qui le marque compris quand elle sait le raconter.</dd></div>
+              <div><dt>Idée forte</dt><dd>« Préparer avec Tali » sur chaque carte ouvre le panneau avec le point déjà posé, et Tali coche le point avec un reçu « Annuler ».</dd></div>
+              <div><dt>Références</dt><dd><ul><li>Grammarly, suggestions : chaque remarque mène à une action sur place. On prend l’action liée à l’élément. On laisse la note globale.</li><li>Linear, agent dans une issue : l’agent travaille sur l’objet ouvert et laisse une trace annulable. On prend le reçu et l’objet mis en évidence. On laisse l’autonomie complète.</li><li>Séminaire G2 (reçus d’action, objet surligné) et R2. Références non revérifiées en ligne cette fois.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Fitts : l’action « Préparer » est sur la carte, là où l’attention se trouve. Mémoire de travail : le point est déjà écrit dans le message. Contrôle : « Annuler » sur le reçu.</dd></div>
+              <div><dt>États et mesures</dt><dd><ul><li>Panneau Tali de 432 px qui pousse la page (DESIGN.md) : la page passe à 752 px, les cartes à 2 colonnes, le parcours défile à l’horizontale comme aujourd’hui.</li><li>Carte travaillée avec Tali : contour accent de 2 px (4,93:1 en clair, 8,37:1 en sombre), retiré à la fermeture du panneau.</li><li>Reçu : success-active sur success-weaker, 8,31:1 ; « Annuler » en accent-hover, 7,56:1.</li><li>Trois actions par carte : « Préparer avec Tali » (32 px, bordure accent) sur sa ligne, « Compris » et « Masquer » sans bordure en dessous.</li><li>États montrés : panneau ouvert sur un point, réponse de la candidate, reçu avec « Annuler », 390 px.</li></ul></dd></div>
+              <div><dt>Compromis</dt><dd>Dépend des reçus d’action de Tali (G2, pas encore construits) et d’un outil serveur pour cocher un point : c’est le plus long à livrer.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Reprend R2 (cartes, « Voir plus », compris, masqués) et ajoute une action et le reçu G2, absents du Figma R2. Demande l’accord de la designer.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas">
+            <p class="label-row"><span data-lang="fr">1440 px, contenu + panneau Tali ouvert sur le point PostgreSQL</span><span data-lang="en">1440 px, content + Tali panel open on the PostgreSQL point</span></p>
+            
+  <div class="shellc">
+    <div class="page narrowp">
+      
+  <div class="head narrow">
+    <h3 class="title text-h1"><span lang="fr">Ingénieur logiciel backend (Go) chez Qonto</span></h3>
+    <div>
+      <p class="summary text-body-m"><span lang="fr">Votre profil correspond à 74 % aux attentes du poste. Concentrez-vous sur les points à renforcer avant l’entretien.</span></p>
+      <span class="pill text-body-s"><span class="text-body-m"><span data-lang="fr">Entretien le 17 déc. 2026</span><span data-lang="en">Interview on 17 Dec 2026</span></span><span>• <span data-lang="fr">10 jours restants</span><span data-lang="en">10 days left</span></span><span>• <span data-lang="fr">≈2 sujets/semaine</span><span data-lang="en">≈2 topics/week</span></span><u><span data-lang="fr">Modifier</span><span data-lang="en">Edit</span></u></span>
+    </div>
+    <div class="score">
+      <span class="ring" role="img" aria-label="74 %"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="track" cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle class="arc" cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="120.9 163.4"/></svg><b>74&nbsp;%</b></span>
+      <div class="what"><span class="label text-h6"><span data-lang="fr">Bonne correspondance</span><span data-lang="en">Strong match</span></span><span class="how text-body-s"><span data-lang="fr">Comment est-il calculé ?</span><span data-lang="en">How is it calculated?</span></span></div>
+    </div>
+  </div>
+      
+  <div class="trackbox"><div class="rail">
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">1</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 1</span><span data-lang="en">Step 1</span></span><span class="chip text-label-s HIGH"><span data-lang="fr">Haute</span><span data-lang="en">High</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Go avancé</span></h4>
+    <p class="text-body-s"><span lang="fr">Compétence centrale du poste : concurrence, goroutines et profilage en production.</span></p>
+    
+  </article></div>
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">2</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 2</span><span data-lang="en">Step 2</span></span><span class="chip text-label-s MED"><span data-lang="fr">Moyenne</span><span data-lang="en">Medium</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Conception d’architecture</span></h4>
+    <p class="text-body-s"><span lang="fr">Attendu lors des entretiens techniques : découper un service de paiement et justifier ses choix.</span></p>
+    <span class="gap text-body-s"><span data-lang="fr">Lacune à combler</span><span data-lang="en">Gap to close</span></span>
+  </article></div>
+    
+  <div class="col"><div class="node"><span class="dot" aria-hidden="true">3</span></div>
+  <article class="card">
+    <div class="top"><span class="text-label-s"><span data-lang="fr">Étape 3</span><span data-lang="en">Step 3</span></span><span class="chip text-label-s LOW"><span data-lang="fr">Basse</span><span data-lang="en">Low</span></span></div>
+    <h4 class="text-h6"><span lang="fr">Présentation de parcours</span></h4>
+    <p class="text-body-s"><span lang="fr">Question d’ouverture classique.</span></p>
+    
+  </article></div>
+    <div class="col last"><div class="node"><span class="dot goal" aria-hidden="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+      <div class="goalcard"><strong><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></strong><span class="text-body-s"><span data-lang="fr">le 17 déc. 2026</span><span data-lang="en">on 17 Dec 2026</span></span></div></div>
+  </div>
+  <div class="actions">
+    <span class="btn primary"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start simulation</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <span class="btn outline"><span data-lang="fr">Mes notes</span><span data-lang="en">My notes</span></span>
+    <span class="btn quiet push"><span data-lang="fr">Sources</span><span data-lang="en">Sources</span></span>
+    <span class="btn quiet"><span data-lang="fr">Régénérer</span><span data-lang="en">Regenerate</span></span>
+  </div></div>
+      <section class="tp" aria-label="Points à aborder">
+        
+  <div class="tp-head">
+    <div>
+      <h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4>
+      <p class="text-body-s meta"><span data-lang="fr">3 à aborder en entretien · 1 masqué</span><span data-lang="en">3 to bring to your interview · 1 hidden</span></p>
+      <p class="text-body-s sub"><span data-lang="fr">Tirés des missions du poste, rapprochés de votre expérience.</span><span data-lang="en">From the role’s responsibilities, matched to your experience.</span></p>
+    </div>
+    <button type="button" class="linkbtn text-button-m" aria-expanded="false"><span data-lang="fr">Afficher les masqués (1)</span><span data-lang="en">Show hidden (1)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+        <ul class="tp-grid two">
+          
+  <li class="tpcard done">
+    <h5 class="text-h6"><span lang="fr">Concevoir et développer de nouvelles fonctionnalités de paiement</span></h5>
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act tali-act"><span class="tali" style="width:18px;height:18px" aria-hidden="true"><svg viewBox="0 0 28 28" width="18" height="18"><circle cx="10" cy="11.5" r="1.6" fill="currentColor"/><circle cx="18" cy="11.5" r="1.6" fill="currentColor"/><path d="M9.5 16.5c2.4 2.4 6.6 2.4 9 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span data-lang="fr">Préparer avec Tali</span><span data-lang="en">Prepare with Tali</span></button>
+      <span class="quiet-acts"><button type="button" class="act on" aria-pressed="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button></span>
+    </div>
+  </li>
+          
+  <li class="tpcard">
+    <h5 class="text-h6"><span lang="fr">Assurer la fiabilité des services en production</span></h5>
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act tali-act"><span class="tali" style="width:18px;height:18px" aria-hidden="true"><svg viewBox="0 0 28 28" width="18" height="18"><circle cx="10" cy="11.5" r="1.6" fill="currentColor"/><circle cx="18" cy="11.5" r="1.6" fill="currentColor"/><path d="M9.5 16.5c2.4 2.4 6.6 2.4 9 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span data-lang="fr">Préparer avec Tali</span><span data-lang="en">Prepare with Tali</span></button>
+      <span class="quiet-acts"><button type="button" class="act" aria-pressed="false"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button></span>
+    </div>
+  </li>
+          
+  <li class="tpcard done focus">
+    <h5 class="text-h6"><span lang="fr">Faire évoluer le schéma PostgreSQL sans interruption</span></h5>
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act tali-act"><span class="tali" style="width:18px;height:18px" aria-hidden="true"><svg viewBox="0 0 28 28" width="18" height="18"><circle cx="10" cy="11.5" r="1.6" fill="currentColor"/><circle cx="18" cy="11.5" r="1.6" fill="currentColor"/><path d="M9.5 16.5c2.4 2.4 6.6 2.4 9 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span data-lang="fr">Préparer avec Tali</span><span data-lang="en">Prepare with Tali</span></button>
+      <span class="quiet-acts"><button type="button" class="act on" aria-pressed="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button></span>
+    </div>
+  </li>
+        </ul>
+      </section>
+    </div>
+    
+  <aside class="tpanel" aria-label="Tali">
+    <div class="tp-top"><span class="tali" style="width:28px;height:28px" aria-hidden="true"><svg viewBox="0 0 28 28" width="28" height="28"><circle cx="10" cy="11.5" r="1.6" fill="currentColor"/><circle cx="18" cy="11.5" r="1.6" fill="currentColor"/><path d="M9.5 16.5c2.4 2.4 6.6 2.4 9 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><strong class="text-h6">Tali</strong><span class="hide-t" aria-label="Masquer Tali"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7l5 5-5 5M13 7l5 5-5 5"/></svg></span></div>
+    <div class="tp-chat">
+      <div class="u text-body-m"><span data-lang="fr">Aide-moi à préparer ce point : « Faire évoluer le schéma PostgreSQL sans interruption ».</span><span data-lang="en">Help me prepare this point: “Faire évoluer le schéma PostgreSQL sans interruption”.</span></div>
+      <div class="t text-body-m">
+        <p><span data-lang="fr">Votre CV parle de MongoDB, pas de PostgreSQL. Préparez un exemple en trois temps :</span><span data-lang="en">Your CV mentions MongoDB, not PostgreSQL. Prepare an example in three steps:</span></p>
+        <ol><li><span data-lang="fr">la situation : un champ à ajouter sur une table très lue ;</span><span data-lang="en">the situation: a field to add on a heavily read table;</span></li><li><span data-lang="fr">la méthode : colonne nullable, remplissage par lots, puis contrainte ;</span><span data-lang="en">the method: nullable column, backfill in batches, then the constraint;</span></li><li><span data-lang="fr">le résultat : aucune coupure, et comment vous l’avez vérifié.</span><span data-lang="en">the result: no downtime, and how you checked it.</span></li></ol>
+        <p><span data-lang="fr">Racontez-le-moi en deux minutes, je vous dis ce qui manque.</span><span data-lang="en">Tell it to me in two minutes, I’ll say what is missing.</span></p>
+      </div>
+      <div class="u text-body-m"><span data-lang="fr">Sur mon projet de fin d’études, on a ajouté un statut aux commandes : colonne vide, remplissage la nuit par lots de 10 000, puis NOT NULL. Aucune coupure, vérifié avec un comptage avant et après.</span><span data-lang="en">On my final-year project we added a status to orders: empty column, backfilled at night in batches of 10,000, then NOT NULL. No downtime, checked with a count before and after.</span></div>
+      <div class="t text-body-m"><p><span data-lang="fr">Clair et concret. Ajoutez le temps que ça a pris, on vous le demandera. Je marque ce point compris.</span><span data-lang="en">Clear and concrete. Add how long it took, you will be asked. I’m marking this point as got.</span></p></div>
+      <div class="receipt text-body-s"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><span data-lang="fr">« Faire évoluer le schéma PostgreSQL… » marqué compris</span><span data-lang="en">“Faire évoluer le schéma PostgreSQL…” marked as got</span></span><button type="button" class="undo"><span data-lang="fr">Annuler</span><span data-lang="en">Undo</span></button></div>
+    </div>
+    <div class="composer text-body-m"><span><span data-lang="fr">Écrire à Tali…</span><span data-lang="en">Write to Tali…</span></span><span class="sendb"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div>
+  </aside>
+  </div>
+  <div class="states">
+    <figure>
+      <div class="page phone"><section class="tp">
+  <div class="tp-head">
+    <div>
+      <h4 class="text-h5"><span data-lang="fr">Points à aborder</span><span data-lang="en">Talking points</span></h4>
+      <p class="text-body-s meta"><span data-lang="fr">3 à aborder en entretien · 1 masqué</span><span data-lang="en">3 to bring to your interview · 1 hidden</span></p>
+      <p class="text-body-s sub"><span data-lang="fr">Tirés des missions du poste, rapprochés de votre expérience.</span><span data-lang="en">From the role’s responsibilities, matched to your experience.</span></p>
+    </div>
+    <button type="button" class="linkbtn text-button-m" aria-expanded="false"><span data-lang="fr">Afficher les masqués (1)</span><span data-lang="en">Show hidden (1)</span> <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+        <ul class="tp-grid one">
+  <li class="tpcard">
+    <h5 class="text-h6"><span lang="fr">Assurer la fiabilité des services en production</span></h5>
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act tali-act"><span class="tali" style="width:18px;height:18px" aria-hidden="true"><svg viewBox="0 0 28 28" width="18" height="18"><circle cx="10" cy="11.5" r="1.6" fill="currentColor"/><circle cx="18" cy="11.5" r="1.6" fill="currentColor"/><path d="M9.5 16.5c2.4 2.4 6.6 2.4 9 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span data-lang="fr">Préparer avec Tali</span><span data-lang="en">Prepare with Tali</span></button>
+      <span class="quiet-acts"><button type="button" class="act" aria-pressed="false"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button></span>
+    </div>
+  </li>
+  <li class="tpcard">
+    <h5 class="text-h6"><span lang="fr">Faire évoluer le schéma PostgreSQL sans interruption</span></h5>
+    <button type="button" class="more text-body-s" aria-expanded="false"><span data-lang="fr">Voir plus</span><span data-lang="en">See more</span></button>
+    <div class="tpact">
+      <button type="button" class="act tali-act"><span class="tali" style="width:18px;height:18px" aria-hidden="true"><svg viewBox="0 0 28 28" width="18" height="18"><circle cx="10" cy="11.5" r="1.6" fill="currentColor"/><circle cx="18" cy="11.5" r="1.6" fill="currentColor"/><path d="M9.5 16.5c2.4 2.4 6.6 2.4 9 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span data-lang="fr">Préparer avec Tali</span><span data-lang="en">Prepare with Tali</span></button>
+      <span class="quiet-acts"><button type="button" class="act" aria-pressed="false"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-lang="fr">Compris</span><span data-lang="en">Got it</span></button>
+      <button type="button" class="act"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.6 3.6M6.4 6.4C4.3 7.8 2.8 9.9 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.6-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span data-lang="fr">Masquer</span><span data-lang="en">Hide</span></button></span>
+    </div>
+  </li></ul></section></div>
+      <figcaption><span data-lang="fr">390 px : « Préparer avec Tali » ouvre Tali en plein écran (M1).</span><span data-lang="en">390 px: “Prepare with Tali” opens Tali full screen (M1).</span></figcaption>
+    </figure>
+  </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>La piste A : c’est la décision validée au séminaire, elle retire l’onglet et donne le tri demandé, et elle tient en une PR (une colonne sur la candidature, une route, la section). La carte d’arrivée de B (« 1 sur 3 ») peut s’y ajouter plus tard sans rien défaire ; C viendra quand Tali saura agir (G2).</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Régénérer la feuille de route change les points. On garde « compris » et « masqué » pour un point dont la mission n’a pas changé (clé = texte de la mission), ou on repart de zéro ?</li>
+          <li>Tali lit aujourd’hui tous les points (chat-context.ts) : doit-il ignorer les points masqués ?</li>
+          <li>Un point « compris » reste-t-il à sa place, ou passe-t-il après les autres ?</li>
+          <li>Il n’y a pas d’issue pour R2 : j’en ouvre une (« Roadmap : points à aborder sous le parcours, compris et masqués ») pour nommer la branche et la PR ?</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <!-- Filled after the human answers: chosen piste (or mix), date, who, what changes before implementation. -->
+        <p><strong>16 déc. 2026, Bhuvan (issue #305) :</strong> la piste A, plus un accès à Tali venu de la C, mais discret. Pas de gros bouton par carte, ni de clic sur la carte qui ouvrirait Tali : un clic sur la carte ou sur « Voir plus » déplie l’angle, et sous l’angle un lien « Préparer avec Tali » ouvre Tali avec la question déjà écrite, à envoyer. Tali ne coche pas lui-même « Compris » : ça attendra G2.</p>
+        <ul>
+          <li>Régénérer disparaît de l’en-tête : personne ne s’en servait. La relance reste quand la génération a échoué ou revient vide.</li>
+          <li>Les marques sont rangées sur chaque point de la feuille de route, et une relance garde celles des points dont la mission n’a pas changé.</li>
+          <li>Tali ignore les points masqués ; il voit les points « compris », signalés comme prêts.</li>
+          <li>Un point « compris » reste à sa place (pas de carte qui bouge sous le pointeur) ; il prend la coche verte.</li>
+        </ul>
+        <h3>Après</h3>
+        <div class="avant">
+          <figure><img src="apres-light-1440-fr.png" alt="Points à aborder sous le parcours, clair, 1440 px" /><figcaption>Livré, clair, 1440 px (API simulée) : un point « compris », un masqué</figcaption></figure>
+          <figure><img src="apres-dark-1440-fr.png" alt="Points à aborder sous le parcours, sombre, 1440 px" /><figcaption>Livré, sombre, 1440 px</figcaption></figure>
+          <figure><img src="apres-light-1440-en.png" alt="Talking points under the path, English, a card open" /><figcaption>Anglais, une carte dépliée</figcaption></figure>
+          <figure><img src="apres-light-1440-masques.png" alt="Points masqués affichés sous les autres" /><figcaption>« Afficher les masqués » ouvert</figcaption></figure>
+          <figure><img src="apres-light-1440-tali.png" alt="Tali ouvert avec la question sur le point écrite" /><figcaption>« Préparer avec Tali » : la question attend dans le champ</figcaption></figure>
+          <figure><img src="apres-dark-390-en.png" alt="Talking points, sombre, 390 px" /><figcaption>390 px : la barre latérale écrase encore la page (M1, hors périmètre)</figcaption></figure>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

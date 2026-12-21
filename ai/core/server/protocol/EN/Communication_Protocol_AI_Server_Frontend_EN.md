@@ -103,7 +103,7 @@ During a simulation, one audio `stream_chunk` gets these messages, always in thi
 2. `sts_chunk`, once per sentence of the reply (see 4.7).
 3. `sts_result` (or `error`): the end of the recruiter's reply. Its `transcription` field repeats the same text: the Frontend does not add it a second time.
 
-`transcription` is **not** sent when Whisper heard only noise (the reply is then "could you repeat?") nor once the interview has ended. An empty `sts_result` may follow a `transcription` when the interview ends during the reply. Only the `sts_result` saves the transcript on the backend.
+`transcription` is **not** sent when Whisper heard only noise (the reply is then "could you repeat?") nor once the interview has ended. An empty `sts_result` may follow a `transcription` when the interview ends during the reply. The STS microservice saves the turn on the backend once the reply ends; the AI Server saves nothing.
 
 The STS microservice sends `{"type": "transcription", "request_id": 7, "text": "..."}` to the AI Server, which relays it as below, `data` holding that JSON serialised (as for `sts_result`):
 
@@ -134,7 +134,32 @@ The recruiter starts speaking at her first sentence: the STS microservice stream
 - The greeting (`session_start`) is sent the same way, without `transcription`.
 - When the LLM fails, or the recruiter-role check stops the reply, between two sentences, the turn ends with a normal `sts_result` whose `response` is what was said. When the speech synthesis fails, it ends with an `error` after the `sts_chunk` already sent: what was said stays said, but the backend does not save it. An interview ended during the reply gets an empty `sts_result`.
 
-The AI Server relays an `sts_chunk` like a `transcription`, with `format: "audio"`. Only the `sts_result` saves the transcript on the backend.
+The AI Server relays an `sts_chunk` like a `transcription`, with `format: "audio"`. The STS microservice saves the turn on the backend once the reply ends; the AI Server saves nothing.
+
+## 4.8 A candidate who goes on after a pause — `turn_id` and `turn_cancel`
+
+The candidate's turn ends after a silence (1.1 s). A longer pause, to breathe or think, sends the start of the answer alone. If the candidate speaks again before the reply is heard, the Frontend takes that turn back and the STS answers both parts as one turn.
+
+- Each audio `stream_chunk` carries a `turn_id` (a random id the Frontend gives each answer). The AI Server passes it to the STS, which repeats it in every message of that turn: `transcription`, `sts_chunk`, `sts_result`, and the `error` that ends it.
+- While no `sts_chunk` of a turn has arrived, the candidate speaking again (200 ms of voice) makes the Frontend send:
+
+```json
+{
+  "key": "exemple_key",
+  "type": "turn_cancel",
+  "stream_id": "abc123",
+  "interview_id": "abc123",
+  "turn_id": "6f1c…",
+  "format": "text",
+  "timestamp": 1739592334,
+  "data": "{}"
+}
+```
+
+- `turn_cancel` gets no reply. The AI Server sends it to the STS within about 250 ms, even during the reply in progress. Ids over 128 characters are ignored. The STS accepts it only while no sentence of that reply has left: a reply is heard whole or not at all.
+- A cancelled turn ends with an empty `sts_result` carrying `"cancelled": true` and its `turn_id`. Its `transcription` may have been sent before; nothing is saved on the backend and the turn is not analysed.
+- The next turn begins with the cancelled text: its `transcription` carries the whole answer and `"merged": true`, and the Frontend replaces the candidate's last text with it. When that next turn is only noise or too short to hear, the STS answers the kept text alone.
+- When a reply starts anyway (the cancel came too late) while a later answer has already been sent, the Frontend cancels that later answer too: the recruiter never answers twice, and its text opens the candidate's next answer.
 
 ---
 

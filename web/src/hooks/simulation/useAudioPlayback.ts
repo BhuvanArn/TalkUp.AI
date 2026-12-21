@@ -39,6 +39,11 @@ export interface AiTranscript {
 export interface CandidateTurn {
   id: number;
   text: string;
+  /**
+   * The text begins with the candidate's previous one, whose reply was
+   * cancelled when they went on speaking (#321): it replaces that one.
+   */
+  merged?: boolean;
 }
 
 /** The recruiter's reply that grows sentence by sentence while she speaks. */
@@ -145,12 +150,14 @@ function asOuterPacket(
 }
 
 /** Text of a `transcription` packet, or null when it carries none. */
-function earlyTranscriptionText(data: unknown): string | null {
+function earlyTranscription(
+  data: unknown,
+): { text: string; merged: boolean } | null {
   if (typeof data !== 'string') return null;
   try {
-    const inner = JSON.parse(data) as { text?: unknown };
+    const inner = JSON.parse(data) as { text?: unknown; merged?: unknown };
     return typeof inner.text === 'string' && inner.text.trim()
-      ? inner.text
+      ? { text: inner.text, merged: inner.merged === true }
       : null;
   } catch {
     return null;
@@ -599,12 +606,17 @@ export function useAudioPlayback({
     if (!packet) return;
 
     if (packet.type === 'transcription') {
-      const text = earlyTranscriptionText(packet.data);
-      if (!text) return;
+      const early = earlyTranscription(packet.data);
+      if (!early) return;
+      const { text, merged } = early;
       earlyTranscriptionRef.current = text;
       stalledRef.current = null;
       candidateTurnIdRef.current += 1;
-      setCandidateTurn({ id: candidateTurnIdRef.current, text });
+      setCandidateTurn({
+        id: candidateTurnIdRef.current,
+        text,
+        ...(merged ? { merged: true } : {}),
+      });
       setIsRecruiterThinking(true);
       return;
     }

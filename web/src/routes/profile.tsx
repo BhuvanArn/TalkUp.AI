@@ -1,5 +1,6 @@
 import { Avatar } from '@/components/atoms/avatar';
 import { Button } from '@/components/atoms/button';
+import { Icon } from '@/components/atoms/icon';
 import {
   UnsavedChangesCta,
   type UnsavedChangesCtaAnchorRect,
@@ -32,7 +33,6 @@ import { resizeImageFileToJpegDataUrl } from '@/utils/resizeImageToJpegDataUrl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
-import { Camera, Image as ImageIcon, Trash2 } from 'lucide-react';
 import {
   type CSSProperties,
   type ChangeEvent,
@@ -653,7 +653,11 @@ function Profile() {
                     data-testid="avatar-camera-button"
                     aria-label={t('profile.avatar.change')}
                   >
-                    <Camera size={13} strokeWidth={2.5} />
+                    <Icon
+                      icon="camera"
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    />
                   </Button>
 
                   {showAvatarMenu && (
@@ -677,7 +681,12 @@ function Profile() {
                           queueMicrotask(() => openAvatarFilePicker());
                         }}
                       >
-                        <ImageIcon size={14} /> {t('profile.avatar.choose')}
+                        <Icon
+                          icon="image"
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />{' '}
+                        {t('profile.avatar.choose')}
                       </Button>
                       <Button
                         type="button"
@@ -695,7 +704,12 @@ function Profile() {
                           queueMicrotask(() => openAvatarFilePicker('user'));
                         }}
                       >
-                        <Camera size={14} /> {t('profile.avatar.take')}
+                        <Icon
+                          icon="camera"
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />{' '}
+                        {t('profile.avatar.take')}
                       </Button>
                       <div className="my-1 h-px bg-border" />
                       <Button
@@ -713,7 +727,12 @@ function Profile() {
                           setShowAvatarMenu(false);
                         }}
                       >
-                        <Trash2 size={14} /> {t('profile.avatar.remove')}
+                        <Icon
+                          icon="delete"
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />{' '}
+                        {t('profile.avatar.remove')}
                       </Button>
                     </div>
                   )}

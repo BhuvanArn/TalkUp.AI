@@ -396,9 +396,6 @@ describe('SimulationAnalytics', () => {
     expect(lines[1]).not.toHaveClass('border-l-2');
     expect(within(panel).getByText('Marc Bernard')).toBeInTheDocument();
     expect(within(panel).getByText('You')).toBeInTheDocument();
-    expect(
-      within(panel).queryByText('Only your answers were recorded.'),
-    ).not.toBeInTheDocument();
   });
 
   it.each([
@@ -407,16 +404,6 @@ describe('SimulationAnalytics', () => {
     [
       { data: { transcripts: [] } },
       'Nothing was transcribed during this simulation.',
-    ],
-    [
-      {
-        data: {
-          transcripts: [
-            { transcript_id: 't', content: 'Oui.', who_stated: 'user' },
-          ],
-        },
-      },
-      'Only your answers were recorded.',
     ],
   ])('covers the transcript state %#', async (state, text) => {
     mockInterview(state);
