@@ -259,17 +259,22 @@ export const UserProfileSwitcher = ({
             {menuTop && (
               <>
                 {/* A tap on one of its controls (the organization switch, the
-                    banner's link) also closes the menu; closing the banner
-                    (`data-dismiss`) does not. */}
+                    banner's link) also closes the menu. Closing the banner
+                    (`data-dismiss`) does not: the banner goes, and focus,
+                    which would fall to the page with it, moves to the
+                    first item. */}
                 {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- delegates from its buttons and links, which are focusable */}
                 <div
                   className="flex flex-col gap-1 p-1"
                   onClick={(event) => {
                     const target = event.target as Element;
-                    if (
-                      target.closest('a, button') &&
-                      !target.closest('[data-dismiss]')
-                    ) {
+                    if (target.closest('[data-dismiss]')) {
+                      requestAnimationFrame(() =>
+                        rootRef.current
+                          ?.querySelector<HTMLElement>('[role="menuitem"]')
+                          ?.focus(),
+                      );
+                    } else if (target.closest('a, button')) {
                       closeMenu();
                     }
                   }}

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { UserProfileSwitcher } from './index';
@@ -78,7 +84,7 @@ describe('UserProfileSwitcher', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('stays open when a banner in it is closed', () => {
+  it('stays open when a banner in it is closed', async () => {
     render(
       <UserProfileSwitcher
         isCollapsed={false}
@@ -95,5 +101,9 @@ describe('UserProfileSwitcher', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Close banner' }));
     expect(screen.getByRole('menu')).toBeInTheDocument();
+    // The banner leaves: focus goes to the first item, not to the page.
+    await waitFor(() =>
+      expect(screen.getAllByRole('menuitem')[0]).toHaveFocus(),
+    );
   });
 });
