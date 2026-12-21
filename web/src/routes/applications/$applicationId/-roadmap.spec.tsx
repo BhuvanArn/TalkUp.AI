@@ -209,8 +209,11 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     } as unknown as ReturnType<typeof useRoadmap>);
     renderWithProviders(<RouterProvider router={router} />);
     expect(
-      await screen.findByText(/analyze an offer first/i),
+      await screen.findByRole('heading', { name: 'No path yet' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Create an application' }),
+    ).toHaveAttribute('href', '/cv-analysis');
     expect(screen.queryByTestId('roadmap-score-card')).toBeNull();
   });
 
@@ -229,7 +232,7 @@ describe('ApplicationRoadmap (roadmap page)', () => {
       await screen.findByText(/couldn't build a path from this offer yet/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/analyze an offer first/i),
+      screen.queryByRole('heading', { name: 'No path yet' }),
     ).not.toBeInTheDocument();
   });
 

@@ -101,7 +101,7 @@ export function SimulationAnalytics({
     return (
       <Frame>
         <EmptyState
-          icon="simulations"
+          illustration="micro"
           headingLevel={1}
           title={t('simulationAnalytics.empty.title')}
           description={t('simulationAnalytics.empty.body')}

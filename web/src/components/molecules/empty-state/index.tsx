@@ -1,26 +1,26 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import { Illustration } from '@/components/atoms/illustration';
 
 import { EmptyStateProps } from './types';
 
 /**
- * EmptyState component — displays a centered empty-state UI with an icon, title,
+ * EmptyState component — displays a centered empty-state UI with an illustration, title,
  * description and an optional action button.
  *
  * @param props : EmptyStateProps - Component props
  *
- * @default props.icon 'notes'
- *
  * @remarks
  * - Content is centered both vertically and horizontally and constrained for readable line length.
- * - When `actionLabel` and `onAction` are present, a contained accent Button is displayed, with a "plus" icon
- *   unless `actionCreates` is false (an action that only changes the view must not look like a creation).
+ * - When `actionLabel` and `onAction` are present, a contained accent Button with a "plus" icon is displayed. With
+ *   `actionCreates` false it is outlined and has no icon: an action that only changes the view (showing everything
+ *   again after a filter) must not look like a creation.
  *
  * @returns A React element representing the empty state.
  *
  * @example
  * <EmptyState
- *   icon="inbox"
+ *   illustration="note"
  *   title="No items"
  *   description="You don't have any items yet. Create your first item to get started."
  *   actionLabel="Create item"
@@ -28,7 +28,7 @@ import { EmptyStateProps } from './types';
  * />
  */
 export const EmptyState = ({
-  icon = 'notes',
+  illustration,
   title,
   description,
   actionLabel,
@@ -40,9 +40,9 @@ export const EmptyState = ({
   const Heading = `h${headingLevel}` as const;
 
   return (
-    <div className="flex flex-col items-center justify-center h-full py-16 px-4">
-      <div className="bg-neutral-weaker rounded-full p-6 mb-6">
-        <Icon icon={icon} className="w-12 h-12 text-text-weaker" />
+    <div className="flex flex-col items-center justify-center min-h-full py-8 md:py-16 px-4">
+      <div className="mb-6">
+        <Illustration name={illustration} />
       </div>
       <Heading className="text-h2 text-text-idle font-semibold mb-2 text-center">
         {title}
@@ -51,7 +51,11 @@ export const EmptyState = ({
         {description}
       </p>
       {actionLabel && onAction && (
-        <Button variant="contained" color="accent" onClick={onAction}>
+        <Button
+          variant={actionCreates ? 'contained' : 'outlined'}
+          color={actionCreates ? 'accent' : 'neutral'}
+          onClick={onAction}
+        >
           {actionCreates && <Icon icon="plus" />}
           {actionLabel}
         </Button>
