@@ -66,7 +66,7 @@ export const RULES = [
     id: "gradient-bg",
     re: /\bbg-(?:gradient-to|linear-to|radial|conic)-|\bbg-brand-gradient\b|linear-gradient\(/,
     instead:
-      "Flat surfaces (DESIGN.md). The seminar removed the chatbot gradient. If depth is needed, use surface steps or the dark-mode glow token.",
+      "Flat surfaces (DESIGN.md). The seminar removed the chatbot gradient. If depth is needed, use surface steps.",
   },
   {
     id: "pill-button",

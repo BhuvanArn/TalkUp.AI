@@ -101,7 +101,7 @@ The deepest ground, dark in both themes. It carries the interview room, so enter
 | Ground | `--color-night` (`bg-night`) | `#111c31` | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1 |
 | Tile and control on it | `--color-night-raised` | `#1f2e4d` | `#18253f` | |
 | Hairlines, upcoming steps | `--color-night-line` | `#2f3f63` | `#2f3f63` | Decorative |
-| Secondary text on it | `--color-night-text-weak` | `#b4bdd0` | `#b4bdd0` | 8.9:1 on the light value |
+| Secondary text on it | `--color-night-text-weak` | `#b4bdd0` | `#b4bdd0` | 9.0:1 on the light value |
 | Muted device, leave | `--color-night-danger` / `--color-night-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light value |
 
 Focusable controls on `night` take the **`focus-ring-night`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `night` offset, because the accent ring is too weak there. A device that is off is `night-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
@@ -317,7 +317,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 
 - **Light**: flat surfaces with borders; a light shadow only on menus, modals and dropdowns.
 - **Dark**: elevation by lightness steps (section 1); shadows do not read on navy.
-- **No offset shadows.** The hero mock of the landing sits on a soft `accent` halo with no offset (Figma L1). In dark, the statement of the problem band glows (12 px, `text` at 25 %): the only text glow of the product, never on a button. Pistes and decision: `docs/design/pistes/landing-sombre/`.
+- **No offset shadows.** The hero mock of the landing sits on a soft `accent` halo with no offset (Figma L1). In dark, the statement of the problem band glows (12 px, `text` at 25 %): the only text glow of the product, never on a button. The `micro` drawing carries its own glow in dark. Pistes and decision: `docs/design/pistes/landing-sombre/`.
 
 ---
 
