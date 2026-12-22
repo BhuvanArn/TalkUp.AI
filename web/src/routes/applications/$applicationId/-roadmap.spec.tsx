@@ -392,7 +392,13 @@ describe('ApplicationRoadmap (roadmap page)', () => {
 
   it('counts the simulations already done', async () => {
     vi.mocked(useApplicationSimulations).mockReturnValue({
-      data: [{}, {}],
+      data: [
+        { analysis: { answers: [] }, durationSeconds: 30 },
+        { analysis: null, durationSeconds: 600 },
+        // Opened, then closed: not a rehearsal.
+        { analysis: null, durationSeconds: 5 },
+        { analysis: null, durationSeconds: null },
+      ],
     } as unknown as ReturnType<typeof useApplicationSimulations>);
     renderWithProviders(<RouterProvider router={router} />);
     expect(await screen.findByText(/2 simulations done/)).toBeInTheDocument();

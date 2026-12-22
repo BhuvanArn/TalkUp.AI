@@ -221,11 +221,60 @@ describe('RoadmapPath', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/regenerate/i);
   });
 
-  it('says a mark was not saved', async () => {
+  it('says on the step that its mark was not saved', async () => {
     await renderPath({ saveFailed: true });
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Couldn’t save that change. Try again.',
+    fireEvent.click(screen.getByRole('button', { name: 'I’m ready' }));
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Couldn’t save that change. Try again.');
+    expect(alert.closest('li')).toContainElement(toggle('Kubernetes'));
+  });
+
+  it('keeps open a step to work on again', async () => {
+    await renderPath({
+      roadmap: {
+        ...roadmap,
+        topics: [step('A'), step('B'), step('C', { ready: true })],
+      },
+    });
+    fireEvent.click(toggle('C'));
+    fireEvent.click(screen.getByRole('button', { name: /work on it again/i }));
+    expect(toggle('C')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('C')).toHaveFocus();
+  });
+
+  it('goes to the step to do now once the path is completed', async () => {
+    const bare = {
+      ...roadmap,
+      topics: [step('A', { actions: [], question: '' })],
+    };
+    const path = (value: Roadmap) => (
+      <RoadmapPath
+        applicationId="app-1"
+        interviewAt={null}
+        simulationsDone={0}
+        onAskTali={vi.fn()}
+        onUpdate={vi.fn()}
+        onTopicChange={vi.fn()}
+        roadmap={value}
+      />
     );
+    let complete = () => {};
+    const Completed = () => {
+      const [value, setValue] = useState(bare);
+      complete = () => setValue({ ...roadmap, topics: [step('A')] });
+      return path(value);
+    };
+    const router = createRouter({
+      routeTree: createRootRoute({ component: Completed }),
+      history: createMemoryHistory(),
+    });
+    await act(async () => {
+      await router.load();
+    });
+    render(<RouterProvider router={router} />);
+    (await screen.findByRole('button', { name: /complete the path/i })).focus();
+    act(() => complete());
+    expect(toggle('A')).toHaveFocus();
   });
 
   it('dates the interview', async () => {

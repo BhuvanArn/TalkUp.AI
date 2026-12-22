@@ -1,4 +1,4 @@
-import type { RoadmapTopic } from './types';
+import type { RoadmapTopic, SimulationSummary } from './types';
 
 /**
  * How many steps come before the first simulation: enough to walk in with the
@@ -38,7 +38,22 @@ export const currentPosition = (
   return { kind: 'arrived' };
 };
 
-/** A roadmap written before the steps said how to work on them. */
+/** Shorter than this and with no analyzed answer, a simulation was only opened. */
+const MIN_SIMULATION_SECONDS = 60;
+
+/**
+ * The simulations that count as a rehearsal. The room marks a simulation
+ * completed however it is left, so one opened and closed is listed too: it
+ * must not tick this stop of the path. The length counts for one whose
+ * analysis is missing.
+ */
+export const countSimulations = (simulations: SimulationSummary[]) =>
+  simulations.filter(
+    ({ analysis, durationSeconds }) =>
+      analysis !== null || (durationSeconds ?? 0) >= MIN_SIMULATION_SECONDS,
+  ).length;
+
+/** No step says how to work on it: an older roadmap, or a poor answer of the AI. */
 export const lacksGuidance = (topics: RoadmapTopic[]) =>
   topics.length > 0 &&
   topics.every((topic) => topic.actions.length === 0 && !topic.question);

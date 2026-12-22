@@ -18,6 +18,7 @@ import {
   useUpdateRoadmapTopic,
   useUpdateTalkingPoint,
 } from '@/services/applications/hooks';
+import { countSimulations } from '@/services/applications/roadmap-path';
 import type {
   RoadmapTalkingPoint,
   RoadmapTopic,
@@ -88,7 +89,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     (item) => item.applicationId === applicationId,
   );
   const { data: roadmap, isLoading } = useRoadmap(applicationId);
-  // Only offered when the generation failed, came back empty, or predates the
+  // Only offered when the generation failed, came back empty, or lacks the
   // how-to of the steps: a complete roadmap is not rebuilt from the page
   // (backlog R2).
   const regenerate = useRegenerateRoadmap(applicationId);
@@ -318,7 +319,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
               applicationId={applicationId}
               roadmap={roadmap}
               interviewAt={application?.interviewAt ?? null}
-              simulationsDone={simulations?.length ?? 0}
+              simulationsDone={countSimulations(simulations ?? [])}
               onTopicChange={(change) => updateTopic.mutate(change)}
               onAskTali={askAboutStep}
               saveFailed={updateTopic.saveFailed}

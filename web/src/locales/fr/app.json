@@ -1078,7 +1078,7 @@
     },
     "update": {
       "action": "Compléter le parcours",
-      "text": "Ce parcours a été écrit avant les conseils pratiques. Complétez-le pour savoir comment travailler chaque étape."
+      "text": "Il manque encore les conseils pratiques à ce parcours. Complétez-le pour savoir comment travailler chaque étape."
     }
   },
   "sidebar": {

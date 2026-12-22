@@ -1078,7 +1078,7 @@
     },
     "update": {
       "action": "Complete the path",
-      "text": "This path was written before the practical advice. Complete it to see how to work on each step."
+      "text": "This path does not have its practical advice yet. Complete it to see how to work on each step."
     }
   },
   "sidebar": {

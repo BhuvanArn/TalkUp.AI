@@ -295,6 +295,39 @@ describe('roadmap hooks', () => {
     });
   });
 
+  it('takes back a mark that was not saved, even when the reload fails too', async () => {
+    const full: Roadmap = {
+      ...roadmap,
+      talking_points: [
+        { mission: 'Pipeline', angle: 'a', understood: true, hidden: false },
+      ],
+    };
+    queryClient.setQueryData(['roadmap', 'app-1'], full);
+    mockedAxios.patch.mockRejectedValue(new Error('down'));
+    mockedAxios.get.mockRejectedValue(new Error('down'));
+    const { result } = renderHook(
+      () => ({
+        point: useUpdateTalkingPoint('app-1'),
+        step: useUpdateRoadmapTopic('app-1'),
+        page: useRoadmap('app-1'),
+      }),
+      { wrapper },
+    );
+
+    act(() =>
+      result.current.step.mutate({
+        title: 'Kubernetes fundamentals',
+        ready: true,
+      }),
+    );
+    await waitFor(() => expect(result.current.step.saveFailed).toBe(true));
+    act(() =>
+      result.current.point.mutate({ mission: 'Pipeline', hidden: true }),
+    );
+    await waitFor(() => expect(result.current.point.saveFailed).toBe(true));
+    expect(result.current.page.data).toEqual(full);
+  });
+
   it('marks a step at once, and queues it behind a talking point', async () => {
     const full: Roadmap = {
       ...roadmap,

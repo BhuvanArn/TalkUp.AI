@@ -220,8 +220,8 @@ export const useRegenerateRoadmap = (applicationId: string) => {
 
 /**
  * A mark the candidate leaves on the roadmap (a step, a talking point). The
- * page changes at once; a failure reloads the roadmap, so it shows what was
- * saved. The server rewrites the whole roadmap for each mark, so all the marks
+ * page changes at once; a failure takes that one change back, then reloads the
+ * roadmap, so it shows what was saved. The server rewrites the whole roadmap for each mark, so all the marks
  * of one application run one after another (`scope`): two quick clicks must
  * not overwrite each other, whichever part of the page they are on.
  */
@@ -230,9 +230,12 @@ const useRoadmapMark = <TChange>(
   {
     save,
     apply,
+    undo,
   }: {
     save: (applicationId: string, change: TChange) => Promise<Roadmap>;
     apply: (roadmap: Roadmap, change: TChange) => Roadmap;
+    /** The change that puts back what `change` replaces in this roadmap. */
+    undo: (roadmap: Roadmap, change: TChange) => TChange;
   },
 ) => {
   const queryClient = useQueryClient();
@@ -252,9 +255,18 @@ const useRoadmapMark = <TChange>(
       if (previous) {
         queryClient.setQueryData<Roadmap>(queryKey, apply(previous, change));
       }
+      return previous && undo(previous, change);
     },
-    onError: () => {
+    onError: (_error, _change, undoing) => {
       setSaveFailed(true);
+      // Not left to the reload below, which may fail too. Only this change:
+      // the others still queued stay on the page.
+      if (undoing) {
+        queryClient.setQueryData<Roadmap>(
+          queryKey,
+          (now) => now && apply(now, undoing),
+        );
+      }
       // A later change still queued answers with what the server saved; a
       // reload now would only undo it on screen in the meantime.
       if (queryClient.isMutating({ mutationKey }) === 1) {
@@ -288,6 +300,18 @@ export const useUpdateTalkingPoint = (applicationId: string) =>
           : point,
       ),
     }),
+    undo: (roadmap, { mission, ...marks }) => {
+      const before = roadmap.talking_points.find(
+        (point) => point.mission === mission,
+      );
+      return {
+        mission,
+        ...(marks.understood !== undefined && {
+          understood: before?.understood,
+        }),
+        ...(marks.hidden !== undefined && { hidden: before?.hidden }),
+      };
+    },
   });
 
 /** Marks a step of the path ready, or not ready any more. */
@@ -301,6 +325,11 @@ export const useUpdateRoadmapTopic = (applicationId: string) =>
           ? { ...topic, ready: change.ready }
           : topic,
       ),
+    }),
+    undo: (roadmap, { title }) => ({
+      title,
+      ready:
+        roadmap.topics.find((topic) => topic.title === title)?.ready ?? false,
     }),
   });
 

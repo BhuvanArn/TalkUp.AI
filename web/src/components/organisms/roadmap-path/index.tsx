@@ -279,7 +279,7 @@ interface RoadmapPathProps {
   onAskTali: (topic: RoadmapTopic) => void;
   /** The last mark could not be saved. */
   saveFailed?: boolean;
-  /** Rewrites the path, offered on one that predates the how-to. */
+  /** Rewrites the path, offered on one that lacks the how-to. */
   onUpdate: () => void;
   updating?: boolean;
   updateFailed?: boolean;
@@ -322,8 +322,11 @@ export const RoadmapPath = ({
     position.kind === 'step' && position.title === topic.title;
 
   // The step to do now is open until the user says otherwise; the others are
-  // closed until they do. Marking a step forgets that choice for it.
+  // closed until they do. Marking a step ready forgets that choice for it; one
+  // to work on again stays open.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
+  // The step marked last: a mark that could not be saved is told there.
+  const [lastMarked, setLastMarked] = useState<string | null>(null);
 
   // The button that marks a step ready closes with it: the focus goes to what
   // to do next, or to the step's title when it was marked out of turn. It
@@ -354,12 +357,28 @@ export const RoadmapPath = ({
     );
   }, [topics, simulationsDone]);
 
+  // Completing the path takes its button away: a focus lost with it goes to
+  // the step to do now, which has just received its advice.
+  const incomplete = lacksGuidance(topics);
+  const wasIncomplete = useRef(incomplete);
+  useEffect(() => {
+    if (
+      wasIncomplete.current &&
+      !incomplete &&
+      document.activeElement === document.body
+    ) {
+      focusOn(currentPosition(topics, simulationsDone));
+    }
+    wasIncomplete.current = incomplete;
+  }, [incomplete, topics, simulationsDone]);
+
   const mark = (topic: RoadmapTopic, ready: boolean) => {
     refocus.current = { title: topic.title, ready, wasNow: isNow(topic) };
+    setLastMarked(topic.title);
     setChosen((was) => {
       const rest = { ...was };
       delete rest[topic.title];
-      return rest;
+      return ready ? rest : { ...rest, [topic.title]: true };
     });
     onTopicChange({ title: topic.title, ready });
   };
@@ -389,6 +408,14 @@ export const RoadmapPath = ({
             onReady={(ready) => mark(topic, ready)}
             onAskTali={() => onAskTali(topic)}
           />
+          {saveFailed && lastMarked === topic.title && (
+            <p
+              role="alert"
+              className="text-body-s text-error px-4 pt-2 sm:px-5"
+            >
+              {t('roadmap.step.saveError')}
+            </p>
+          )}
         </Stop>
       );
     });
@@ -430,13 +457,7 @@ export const RoadmapPath = ({
         {toolbar}
       </div>
 
-      {saveFailed && (
-        <p role="alert" className="text-body-s text-error">
-          {t('roadmap.step.saveError')}
-        </p>
-      )}
-
-      {lacksGuidance(topics) && (
+      {incomplete && (
         <div className="border-border-strong rounded-card flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-dashed px-4 py-3.5 sm:px-5">
           <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1">
             <p className="text-body-m text-text max-w-[68ch]">
