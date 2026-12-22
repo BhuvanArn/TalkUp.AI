@@ -1,5 +1,4 @@
-import { DataSource } from "typeorm";
-import type { EntityTarget, ObjectLiteral } from "typeorm";
+import { DataSource, type EntityTarget, type ObjectLiteral } from "typeorm";
 import { RawSqlResultsToEntityTransformer } from "typeorm/query-builder/transformer/RawSqlResultsToEntityTransformer";
 
 import { agenda_event } from "./agenda.entity";
