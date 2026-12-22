@@ -586,13 +586,30 @@ describe("AiService", () => {
       } as any;
       jest.spyOn(service, "getInterviewById").mockResolvedValueOnce(existing);
       mockAiInterviewRepo.save.mockResolvedValueOnce(existing);
+      mockCapacity.releaseSlot.mockResolvedValueOnce(false);
 
       await service.cancelInterview("i1", "user-1");
 
       expect(mockCapacity.removeFromQueue).toHaveBeenCalledWith("i1");
-      expect(mockCapacity.releaseSlot).not.toHaveBeenCalled();
+      expect(mockPromotion.promoteNextFromQueue).not.toHaveBeenCalled();
       expect(existing.status).toBe(AiInterviewStatus.CANCELLED);
       expect(existing.ended_at).toBeInstanceOf(Date);
+    });
+
+    it("gives back the slot of a queued interview that is being promoted", async () => {
+      const existing = {
+        ...mockInterview,
+        status: AiInterviewStatus.QUEUED,
+      } as any;
+      jest.spyOn(service, "getInterviewById").mockResolvedValueOnce(existing);
+      mockAiInterviewRepo.save.mockResolvedValueOnce(existing);
+      mockCapacity.releaseSlot.mockResolvedValueOnce(true);
+
+      await service.cancelInterview("i1", "user-1");
+
+      expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("i1", "user-1");
+      expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
+      expect(existing.status).toBe(AiInterviewStatus.CANCELLED);
     });
 
     it("releases slot and promotes next when interview is active", async () => {
@@ -602,6 +619,7 @@ describe("AiService", () => {
       } as any;
       jest.spyOn(service, "getInterviewById").mockResolvedValueOnce(existing);
       mockAiInterviewRepo.save.mockResolvedValueOnce(existing);
+      mockCapacity.releaseSlot.mockResolvedValueOnce(true);
 
       await service.cancelInterview("i1", "user-1");
 

@@ -267,10 +267,10 @@ export class AiService {
 
     if (interview.status === AiInterviewStatus.QUEUED) {
       await this.capacity.removeFromQueue(interviewId);
-    } else {
-      await this.capacity.releaseSlot(interviewId, userId);
-      await this.promotion.promoteNextFromQueue();
     }
+    // A queued simulation can hold a slot too: its status only changes once the
+    // promotion has prepared it.
+    const freedSlot = await this.capacity.releaseSlot(interviewId, userId);
 
     await this.context.deleteContext(interviewId);
     await this.promotion.clearReady(interviewId);
@@ -278,6 +278,8 @@ export class AiService {
     interview.status = AiInterviewStatus.CANCELLED;
     interview.ended_at = new Date();
     await this.aiInterviewRepository.save(interview);
+
+    if (freedSlot) await this.promotion.promoteNextFromQueue();
 
     return true;
   }
