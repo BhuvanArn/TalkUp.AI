@@ -1,0 +1,165 @@
+import { Button } from '@/components/atoms/button';
+import { iconMap } from '@/components/atoms/icon/icon-map';
+import { TaliAvatar } from '@/components/atoms/tali-avatar';
+import type { RoadmapTopic } from '@/services/applications/types';
+import { useId } from 'react';
+import type { Ref } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const CaretIcon = iconMap['caret-down'];
+const ReadyIcon = iconMap.check;
+const NotReadyIcon = iconMap.undo;
+
+interface RoadmapStepProps {
+  topic: RoadmapTopic;
+  /** The step to do now: outlined, and the only one with a filled button. */
+  current: boolean;
+  open: boolean;
+  onToggle: () => void;
+  onReady: (ready: boolean) => void;
+  /** Opens Tali with the step's question, ready to send. */
+  onAskTali: () => void;
+  /** The title's button, to move the focus to this step. */
+  toggleRef?: Ref<HTMLButtonElement>;
+}
+
+/**
+ * One step of the preparation path. Closed, it is its title and what sets it
+ * apart (to do now, ready, missing from the CV). Open, it says why the step
+ * matters, how to work on it and what the recruiter could ask, then offers to
+ * rehearse it with Tali. The full text always shows: nothing is cut.
+ */
+export const RoadmapStep = ({
+  topic,
+  current,
+  open,
+  onToggle,
+  onReady,
+  onAskTali,
+  toggleRef,
+}: RoadmapStepProps) => {
+  const { t } = useTranslation('app');
+  const id = useId();
+  const panelId = `${id}-panel`;
+  const titleId = `${id}-title`;
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      className={`bg-surface-card rounded-card @container border ${
+        current ? 'border-accent' : 'border-transparent'
+      }`}
+    >
+      <h3>
+        <button
+          ref={toggleRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className="focus-ring rounded-card flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3.5 text-left sm:px-5"
+        >
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            <span
+              id={titleId}
+              className={`text-h6 min-w-0 break-words ${
+                topic.ready ? 'text-text-weak' : 'text-text'
+              }`}
+            >
+              {topic.title}
+            </span>
+            {current && (
+              <span className="text-label-s bg-accent-weak text-accent-hover rounded-button px-2 py-0.5">
+                {t('roadmap.step.now')}
+              </span>
+            )}
+            {topic.ready ? (
+              <span className="text-body-s text-success-active">
+                {t('roadmap.step.ready')}
+              </span>
+            ) : (
+              topic.gap && (
+                <span className="text-body-s text-text-weak">
+                  {t('roadmap.step.gap')}
+                </span>
+              )
+            )}
+          </span>
+          <CaretIcon
+            size={16}
+            aria-hidden="true"
+            className={`text-text-weak mt-1.5 shrink-0 transition-transform ${
+              open ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+      </h3>
+
+      <div id={panelId} hidden={!open}>
+        {open && (
+          <div className="flex flex-col gap-5 px-4 pb-5 sm:px-5">
+            {topic.rationale && (
+              <p className="text-body-m text-text-weak max-w-[68ch]">
+                {topic.rationale}
+              </p>
+            )}
+            {(topic.actions.length > 0 || topic.question) && (
+              <div className="grid items-start gap-5 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                {topic.actions.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <h4 className="text-body-m text-text font-semibold">
+                      {t('roadmap.step.howTo')}
+                    </h4>
+                    <ul className="text-body-m text-text marker:text-text-weaker flex list-disc flex-col gap-1.5 pl-5">
+                      {topic.actions.map((action) => (
+                        <li key={action}>{action}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {topic.question && (
+                  <div className="border-border bg-surface rounded-button flex flex-col gap-2 border p-4">
+                    <h4 className="text-body-m text-text font-semibold">
+                      {t('roadmap.step.question')}
+                    </h4>
+                    <p className="text-body-m text-text">{topic.question}</p>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Button
+                color="accent"
+                variant={current ? 'contained' : 'outlined'}
+                className={current ? undefined : 'border'}
+                aria-describedby={titleId}
+                onClick={onAskTali}
+              >
+                <TaliAvatar size={24} />
+                {t('roadmap.step.askTali')}
+              </Button>
+              <Button
+                variant="outlined"
+                color="neutral"
+                className="border-border-strong text-text hover:border-accent hover:text-accent hover:bg-background border"
+                aria-describedby={titleId}
+                onClick={() => onReady(!topic.ready)}
+              >
+                {topic.ready ? (
+                  <NotReadyIcon size={16} aria-hidden="true" />
+                ) : (
+                  <ReadyIcon size={16} aria-hidden="true" />
+                )}
+                {topic.ready
+                  ? t('roadmap.step.markNotReady')
+                  : t('roadmap.step.markReady')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+};
+
+export default RoadmapStep;

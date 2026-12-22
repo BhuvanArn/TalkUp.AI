@@ -1,0 +1,542 @@
+import { Button } from '@/components/atoms/button';
+import { iconMap } from '@/components/atoms/icon/icon-map';
+import { RoadmapStep } from '@/components/molecules/roadmap-step';
+import { useLocale } from '@/hooks/i18n/useLocale';
+import {
+  type PathPosition,
+  currentPosition,
+  lacksGuidance,
+  splitSteps,
+} from '@/services/applications/roadmap-path';
+import type {
+  Roadmap,
+  RoadmapStrength,
+  RoadmapTopic,
+  RoadmapTopicChange,
+} from '@/services/applications/types';
+import { Link } from '@tanstack/react-router';
+import { format, isValid } from 'date-fns';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const CheckIcon = iconMap.check;
+const SimulationIcon = iconMap.simulations;
+const InterviewIcon = iconMap.schedule;
+const CaretIcon = iconMap['caret-down'];
+
+/** Loading phrases, one per waiting card: what will land in each step. */
+const LOADING_STEP_KEYS = [
+  'roadmap.loadingSteps.gaps',
+  'roadmap.loadingSteps.order',
+  'roadmap.loadingSteps.prepare',
+] as const;
+
+/** Delay between two dots lighting up while the path is built. */
+const LOADING_DOT_DELAY_S = 0.6;
+
+type DotTone = 'todo' | 'now' | 'done' | 'waiting';
+
+const DOT_TONES: Record<DotTone, string> = {
+  todo: 'border-border-input bg-surface-card text-text-weak',
+  now: 'border-accent bg-accent text-on-accent',
+  done: 'border-success bg-success-weak text-success-active',
+  waiting:
+    'border-border bg-surface-card text-text-weakest motion-safe:animate-[rail-dot-wait_2.4s_ease-in-out_infinite]',
+};
+
+/**
+ * One stop of the path: an optional label over it, its dot on the line and
+ * its card beside the dot. The line runs down to the next stop. The dot is
+ * decorative: the card says in words what its colour shows.
+ */
+const Stop = ({
+  tone,
+  dot,
+  waitIndex = 0,
+  label,
+  last = false,
+  children,
+}: {
+  tone: DotTone;
+  dot: ReactNode;
+  waitIndex?: number;
+  label?: string;
+  last?: boolean;
+  children: ReactNode;
+}) => (
+  <li className="relative grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 sm:gap-x-4">
+    {label && (
+      <h2 className="text-button-m text-text-weak col-start-2 pt-3 pb-2 font-semibold">
+        {label}
+      </h2>
+    )}
+    <div className="relative col-start-1 pt-2.5">
+      <span
+        aria-hidden="true"
+        data-rail-dot={tone}
+        style={
+          tone === 'waiting'
+            ? { animationDelay: `${waitIndex * LOADING_DOT_DELAY_S}s` }
+            : undefined
+        }
+        className={`text-label-s relative flex h-8 w-8 items-center justify-center rounded-full border font-semibold ${DOT_TONES[tone]}`}
+      >
+        {dot}
+      </span>
+      {!last && (
+        <span
+          aria-hidden="true"
+          className="bg-border-input absolute top-12.5 -bottom-3 left-[15px] w-0.5"
+        />
+      )}
+    </div>
+    <div className="col-start-2 min-w-0">{children}</div>
+  </li>
+);
+
+/** The grey track the white cards sit on (Figma R1). */
+const Track = ({ children }: { children: ReactNode }) => (
+  <div className="bg-surface-raised rounded-card flex flex-col gap-4 p-3 sm:p-5 lg:p-6">
+    {children}
+  </div>
+);
+
+/** Last stop: the interview itself, with its date once it is known. */
+const InterviewStop = ({
+  interviewAt,
+  arrived = false,
+  children,
+}: {
+  interviewAt: string | null;
+  arrived?: boolean;
+  children?: ReactNode;
+}) => {
+  const { t } = useTranslation('app');
+  const { dateFnsLocale } = useLocale();
+  // An unparsable date falls back to the "set the date" line: format() would
+  // throw a RangeError and take the whole page down.
+  const date = interviewAt ? new Date(interviewAt) : null;
+  const when =
+    date && isValid(date)
+      ? t('roadmap.interview.date', {
+          date: format(date, 'EEEE d MMMM', { locale: dateFnsLocale }),
+        })
+      : t('roadmap.interview.noDate');
+  return (
+    <Stop
+      last
+      tone={arrived ? 'done' : 'todo'}
+      dot={arrived ? <CheckIcon size={16} /> : <InterviewIcon size={16} />}
+    >
+      <div
+        className={`rounded-card flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border px-4 py-3.5 sm:px-5 ${
+          arrived
+            ? 'border-success-weak bg-success-weaker'
+            : 'bg-surface-card border-transparent'
+        }`}
+      >
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-h6 text-text">
+            {arrived
+              ? t('roadmap.interview.readyTitle')
+              : t('roadmap.interview.title')}
+          </h2>
+          <p className="text-body-s text-text-weak">{when}</p>
+        </div>
+        {children}
+      </div>
+    </Stop>
+  );
+};
+
+/**
+ * The path while the AI builds it: the same track, dots lighting up one after
+ * the other, and dashed cards saying what each step will hold. The interview
+ * is real already. The page marks the region busy and announces the status.
+ */
+export const RoadmapPathLoading = ({
+  interviewAt,
+}: {
+  interviewAt: string | null;
+}) => {
+  const { t } = useTranslation('app');
+  return (
+    <Track>
+      <ol data-testid="roadmap-path-loading" className="flex flex-col gap-3">
+        {LOADING_STEP_KEYS.map((key, index) => (
+          <Stop key={key} tone="waiting" dot={index + 1} waitIndex={index}>
+            <div className="border-border-strong rounded-card border border-dashed px-4 py-3.5 sm:px-5">
+              <p className="text-body-m text-text-weak">{t(key)}</p>
+            </div>
+          </Stop>
+        ))}
+        <InterviewStop interviewAt={interviewAt} />
+      </ol>
+    </Track>
+  );
+};
+
+/** First stop, already behind the candidate: what their CV brings. */
+const StrengthsCard = ({ strengths }: { strengths: RoadmapStrength[] }) => {
+  const { t } = useTranslation('app');
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div className="bg-surface-card rounded-card border border-transparent">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+          className="focus-ring rounded-card flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3.5 text-left sm:px-5"
+        >
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="text-h6 text-text">
+              {t('roadmap.strengths.title', { count: strengths.length })}
+            </span>
+            {!open && (
+              <span className="text-body-s text-text-weak flex flex-wrap gap-x-4 gap-y-1">
+                {strengths.map((strength) => (
+                  <span
+                    key={strength.title}
+                    className="flex min-w-0 items-start gap-1.5"
+                  >
+                    <CheckIcon
+                      size={14}
+                      aria-hidden="true"
+                      className="text-success mt-0.5 shrink-0"
+                    />
+                    {strength.title}
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+          <CaretIcon
+            size={16}
+            aria-hidden="true"
+            className={`text-text-weak mt-1.5 shrink-0 transition-transform ${
+              open ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+      </h2>
+      <div id={panelId} hidden={!open}>
+        {open && (
+          <ul className="flex flex-col gap-3 px-4 pb-5 sm:px-5">
+            {strengths.map((strength) => (
+              <li key={strength.title} className="max-w-[68ch]">
+                <p className="text-body-m text-text font-semibold">
+                  {strength.title}
+                </p>
+                <p className="text-body-m text-text-weak">
+                  {strength.evidence}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/** One segment per step, in the path's order. The heading says it in words. */
+const Progress = ({
+  topics,
+  position,
+}: {
+  topics: RoadmapTopic[];
+  position: PathPosition;
+}) => (
+  <div aria-hidden="true" className="flex max-w-md gap-1">
+    {topics.map((topic) => {
+      const now = position.kind === 'step' && position.title === topic.title;
+      return (
+        <span
+          key={topic.title}
+          className={`h-1.5 flex-1 rounded-full ${
+            topic.ready ? 'bg-success' : now ? 'bg-accent' : 'bg-border-strong'
+          }`}
+        />
+      );
+    })}
+  </div>
+);
+
+interface RoadmapPathProps {
+  applicationId: string;
+  roadmap: Roadmap;
+  /** ISO string or null, for the last stop only. */
+  interviewAt: string | null;
+  /** Simulations that took place for this application. */
+  simulationsDone: number;
+  onTopicChange: (change: RoadmapTopicChange) => void;
+  /** Opens Tali with the step's question, ready to send. */
+  onAskTali: (topic: RoadmapTopic) => void;
+  /** The last mark could not be saved. */
+  saveFailed?: boolean;
+  /** Rewrites the path, offered on one that predates the how-to. */
+  onUpdate: () => void;
+  updating?: boolean;
+  updateFailed?: boolean;
+  /** Moves to the talking points, when the page has some. */
+  onShowTalkingPoints?: () => void;
+  /** Quiet page actions (notes, sources), at the top right of the track. */
+  toolbar?: ReactNode;
+}
+
+/**
+ * The preparation path (pistes roadmap-prochaine-etape, B): one straight line
+ * down a grey track, from what the CV already brings to the interview. Two
+ * priorities first, then a simulation, then the other steps. One stop is "to
+ * do now": it is open, outlined, and holds the only filled button. Marking a
+ * step ready closes it and opens the next one. Nothing is locked, and nothing
+ * scrolls sideways.
+ */
+export const RoadmapPath = ({
+  applicationId,
+  roadmap,
+  interviewAt,
+  simulationsDone,
+  onTopicChange,
+  onAskTali,
+  saveFailed = false,
+  onUpdate,
+  updating = false,
+  updateFailed = false,
+  onShowTalkingPoints,
+  toolbar,
+}: RoadmapPathProps) => {
+  const { t } = useTranslation('app');
+  const { topics, strengths } = roadmap;
+  const { priorities, others } = splitSteps(topics);
+  const position = currentPosition(topics, simulationsDone);
+  const readyCount = topics.filter((topic) => topic.ready).length;
+  const simulationIsNow = position.kind === 'simulation';
+  const isNow = (topic: RoadmapTopic) =>
+    position.kind === 'step' && position.title === topic.title;
+
+  // The step to do now is open until the user says otherwise; the others are
+  // closed until they do. Marking a step forgets that choice for it.
+  const [chosen, setChosen] = useState<Record<string, boolean>>({});
+
+  // The button that marks a step ready closes with it: the focus goes to what
+  // to do next, or to the step's title when it was marked out of turn. It
+  // waits for the mark to show: the page gets the new roadmap a moment later.
+  const toggles = useRef(new Map<string, HTMLButtonElement>());
+  const simulationRef = useRef<HTMLHeadingElement>(null);
+  const progressRef = useRef<HTMLHeadingElement>(null);
+  const refocus = useRef<{
+    title: string;
+    ready: boolean;
+    wasNow: boolean;
+  } | null>(null);
+  useEffect(() => {
+    const asked = refocus.current;
+    if (!asked) return;
+    const marked = topics.find((topic) => topic.title === asked.title);
+    if (marked?.ready !== asked.ready) return;
+    refocus.current = null;
+    const next = currentPosition(topics, simulationsDone);
+    if (!asked.wasNow || !asked.ready) {
+      toggles.current.get(asked.title)?.focus();
+    } else if (next.kind === 'step') {
+      toggles.current.get(next.title)?.focus();
+    } else if (next.kind === 'simulation') {
+      simulationRef.current?.focus();
+    } else {
+      progressRef.current?.focus();
+    }
+  }, [topics, simulationsDone]);
+
+  const mark = (topic: RoadmapTopic, ready: boolean) => {
+    refocus.current = { title: topic.title, ready, wasNow: isNow(topic) };
+    setChosen((was) => {
+      const rest = { ...was };
+      delete rest[topic.title];
+      return rest;
+    });
+    onTopicChange({ title: topic.title, ready });
+  };
+
+  const renderSteps = (steps: RoadmapTopic[], from: number, label: string) =>
+    steps.map((topic, index) => {
+      const now = isNow(topic);
+      const open = chosen[topic.title] ?? now;
+      return (
+        <Stop
+          key={topic.title}
+          label={index === 0 ? label : undefined}
+          tone={topic.ready ? 'done' : now ? 'now' : 'todo'}
+          dot={topic.ready ? <CheckIcon size={16} /> : from + index + 1}
+        >
+          <RoadmapStep
+            topic={topic}
+            current={now}
+            open={open}
+            toggleRef={(node) => {
+              if (node) toggles.current.set(topic.title, node);
+              else toggles.current.delete(topic.title);
+            }}
+            onToggle={() =>
+              setChosen((was) => ({ ...was, [topic.title]: !open }))
+            }
+            onReady={(ready) => mark(topic, ready)}
+            onAskTali={() => onAskTali(topic)}
+          />
+        </Stop>
+      );
+    });
+
+  return (
+    <Track>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2">
+          <h2
+            ref={progressRef}
+            tabIndex={-1}
+            aria-live="polite"
+            className="text-h6 text-text tabular-nums focus:outline-none"
+          >
+            {readyCount === 0
+              ? t('roadmap.progressStart', { count: topics.length })
+              : t('roadmap.progress', {
+                  count: readyCount,
+                  total: topics.length,
+                })}
+          </h2>
+          <Progress topics={topics} position={position} />
+        </div>
+        {toolbar}
+      </div>
+
+      {saveFailed && (
+        <p role="alert" className="text-body-s text-error">
+          {t('roadmap.step.saveError')}
+        </p>
+      )}
+
+      {lacksGuidance(topics) && (
+        <div className="border-border-strong rounded-card flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-dashed px-4 py-3.5 sm:px-5">
+          <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1">
+            <p className="text-body-m text-text max-w-[68ch]">
+              {t('roadmap.update.text')}
+            </p>
+            {updateFailed && (
+              <p role="alert" className="text-body-s text-error">
+                {t('roadmap.regenerateError')}
+              </p>
+            )}
+          </div>
+          <Button
+            variant="outlined"
+            color="accent"
+            className="border"
+            loading={updating}
+            onClick={onUpdate}
+          >
+            {t('roadmap.update.action')}
+          </Button>
+        </div>
+      )}
+
+      <ol data-testid="roadmap-path" className="flex flex-col gap-3">
+        {strengths.length > 0 && (
+          <Stop tone="done" dot={<CheckIcon size={16} />}>
+            <StrengthsCard strengths={strengths} />
+          </Stop>
+        )}
+
+        {renderSteps(
+          priorities,
+          0,
+          t('roadmap.phase.first', { count: priorities.length }),
+        )}
+
+        <Stop
+          label={t('roadmap.phase.simulation')}
+          tone={simulationsDone > 0 ? 'done' : simulationIsNow ? 'now' : 'todo'}
+          dot={
+            simulationsDone > 0 ? (
+              <CheckIcon size={16} />
+            ) : (
+              <SimulationIcon size={16} />
+            )
+          }
+        >
+          <div
+            className={`bg-surface-card rounded-card flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border px-4 py-3.5 sm:px-5 ${
+              simulationIsNow ? 'border-accent' : 'border-transparent'
+            }`}
+          >
+            <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h3
+                  ref={simulationRef}
+                  tabIndex={-1}
+                  className="text-h6 text-text focus:outline-none"
+                >
+                  {t('roadmap.simulation.title')}
+                </h3>
+                {simulationIsNow && (
+                  <span className="text-label-s bg-accent-weak text-accent-hover rounded-button px-2 py-0.5">
+                    {t('roadmap.step.now')}
+                  </span>
+                )}
+              </div>
+              <p className="text-body-s text-text-weak max-w-[68ch]">
+                {simulationsDone > 0
+                  ? t('roadmap.simulation.done', { count: simulationsDone })
+                  : t('roadmap.simulation.hint')}
+              </p>
+              {simulationsDone > 0 && (
+                <Link
+                  to="/applications/$applicationId/analytics"
+                  params={{ applicationId }}
+                  className="focus-ring rounded-button text-body-s text-accent-hover inline-flex min-h-6 items-center self-start underline underline-offset-[3px]"
+                >
+                  {t('roadmap.simulation.results')}
+                </Link>
+              )}
+            </div>
+            <Button
+              asChild
+              color="accent"
+              variant={simulationIsNow ? 'contained' : 'outlined'}
+              className={`w-full sm:w-auto ${simulationIsNow ? '' : 'border'}`}
+            >
+              <Link
+                to="/applications/$applicationId/simulations"
+                params={{ applicationId }}
+              >
+                {t('roadmap.startSimulation')}
+              </Link>
+            </Button>
+          </div>
+        </Stop>
+
+        {renderSteps(others, priorities.length, t('roadmap.phase.others'))}
+
+        <InterviewStop
+          interviewAt={interviewAt}
+          arrived={position.kind === 'arrived'}
+        >
+          {onShowTalkingPoints && (
+            <button
+              type="button"
+              onClick={onShowTalkingPoints}
+              className="focus-ring rounded-button text-body-s text-accent-hover inline-flex min-h-6 cursor-pointer items-center underline underline-offset-[3px]"
+            >
+              {t('roadmap.interview.talkingPoints')}
+            </button>
+          )}
+        </InterviewStop>
+      </ol>
+    </Track>
+  );
+};
+
+export default RoadmapPath;

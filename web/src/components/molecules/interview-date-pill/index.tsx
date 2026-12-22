@@ -13,7 +13,7 @@ interface InterviewDatePillProps {
   applicationId: string;
   /** ISO string, null until scheduled (application.interviewAt). */
   interviewAt: string | null;
-  /** Number of roadmap topics — used to suggest a preparation pace. */
+  /** Steps of the path left to prepare, to suggest a pace; 0 hides it. */
   topicsCount: number;
 }
 

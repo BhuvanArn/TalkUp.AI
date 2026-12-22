@@ -137,8 +137,8 @@
       "daysLeft_one": "{{count}} jour restant",
       "daysLeft_other": "{{count}} jours restants",
       "edit": "Modifier",
-      "pace_one": "≈{{count}} sujet/semaine",
-      "pace_other": "≈{{count}} sujets/semaine"
+      "pace_one": "≈{{count}} étape/semaine",
+      "pace_other": "≈{{count}} étapes/semaine"
     },
     "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
@@ -973,6 +973,13 @@
     },
     "emptyWithOffer": "Impossible de créer un parcours à partir de cette offre pour l’instant : essayez « Régénérer ».",
     "goToCvAnalysis": "Créer une candidature",
+    "interview": {
+      "date": "C’est le {{date}}.",
+      "noDate": "Fixez la date de l’entretien pour savoir combien d’étapes faire par semaine.",
+      "readyTitle": "Tout est prêt pour votre entretien",
+      "talkingPoints": "Relire vos points à aborder",
+      "title": "Votre entretien"
+    },
     "loadError": "Impossible de charger votre parcours de préparation.",
     "loading": "Création de votre parcours de préparation…",
     "loadingSteps": {
@@ -982,11 +989,16 @@
     },
     "loadingSummary": "Nous construisons votre parcours de préparation à partir de votre CV et de l’offre de {{company}}.",
     "myNotes": "Mes notes",
-    "priority": {
-      "high": "HAUTE",
-      "low": "BASSE",
-      "med": "MOYENNE"
+    "phase": {
+      "first_one": "D’abord, votre priorité",
+      "first_other": "D’abord, vos {{count}} priorités",
+      "others": "Ensuite, pour aller plus loin",
+      "simulation": "Puis, testez-vous"
     },
+    "progressStart_one": "{{count}} étape à préparer",
+    "progressStart_other": "{{count}} étapes à préparer",
+    "progress_one": "{{count}} étape prête sur {{total}}",
+    "progress_other": "{{count}} étapes prêtes sur {{total}}",
     "regenerate": "Régénérer",
     "regenerateError": "Impossible de régénérer : réessayez dans une minute.",
     "regenerating": "Régénération…",
@@ -1000,6 +1012,13 @@
       "strong": "Bonne correspondance",
       "value": "Score de compatibilité {{score}} %",
       "weak": "Correspondance faible"
+    },
+    "simulation": {
+      "done_one": "{{count}} simulation faite. Refaites-en une dès que vous avez avancé.",
+      "done_other": "{{count}} simulations faites. Refaites-en une dès que vous avez avancé.",
+      "hint": "Un recruteur vous interroge sur ce poste. Pas besoin d’avoir tout préparé : vous verrez ce qu’il vous reste à travailler.",
+      "results": "Voir vos résultats",
+      "title": "Un entretien blanc avec le recruteur"
     },
     "sources": "Sources",
     "sourcesModal": {
@@ -1018,6 +1037,23 @@
       "title": "Sources utilisées"
     },
     "startSimulation": "Lancer la simulation",
+    "step": {
+      "askTali": "Préparer avec Tali",
+      "askTaliPrompt": "Aide-moi à préparer l’étape « {{title}} » pour mon entretien.",
+      "askTaliQuestion": "Pose-moi cette question comme le ferait un recruteur, puis aide-moi à améliorer ma réponse : « {{question}} »",
+      "gap": "Demandé par l’offre, absent de votre CV",
+      "howTo": "Comment la travailler",
+      "markNotReady": "À retravailler",
+      "markReady": "C’est prêt",
+      "now": "À faire maintenant",
+      "question": "On pourrait vous demander",
+      "ready": "Prête",
+      "saveError": "La modification n’a pas été enregistrée. Réessayez."
+    },
+    "strengths": {
+      "title_one": "Votre atout pour ce poste",
+      "title_other": "Vos {{count}} atouts pour ce poste"
+    },
     "talkingPoints": {
       "allHidden_one": "Vous avez masqué le seul point.",
       "allHidden_other": "Vous avez masqué les {{count}} points.",
@@ -1039,16 +1075,9 @@
       "toBring_other": "{{count}} à aborder en entretien",
       "understood": "Compris"
     },
-    "timeline": {
-      "goalDate": "le {{date}}",
-      "goalNoDate": "Fixez la date d’entretien pour planifier vos semaines.",
-      "goalTitle": "Prêt pour l’entretien"
-    },
-    "topic": {
-      "details": "Détails : {{title}}",
-      "gap": "Lacune à combler",
-      "readMore": "Lire la suite",
-      "step": "Étape {{step}}"
+    "update": {
+      "action": "Compléter le parcours",
+      "text": "Ce parcours a été écrit avant les conseils pratiques. Complétez-le pour savoir comment travailler chaque étape."
     }
   },
   "sidebar": {

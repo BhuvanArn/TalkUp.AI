@@ -1,6 +1,5 @@
 import { MatchGauge } from '@/components/atoms/match-gauge';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
-import { PRIORITY_STYLES } from '@/components/molecules/roadmap-topic-card';
 import type { RoadmapTopic } from '@/services/applications/types';
 import type { ParseKeys } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +29,14 @@ const PATH: PathItem[] = [
     priority: 'LOW',
   },
 ];
+
+// `-active` text shades keep the small labels above 4.5:1 on their weak
+// backgrounds in both themes (the base status tokens fall short).
+const PRIORITY_STYLES = {
+  HIGH: 'bg-error-weak text-error-active',
+  MED: 'bg-warning-weak text-warning-active',
+  LOW: 'bg-success-weak text-success-active',
+} as const;
 
 const PRIORITY_KEYS = {
   HIGH: 'roadmapMock.priority.high',

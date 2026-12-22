@@ -7,9 +7,15 @@ import axiosInstance from '../axiosInstance';
 import {
   useRegenerateRoadmap,
   useRoadmap,
+  useUpdateRoadmapTopic,
   useUpdateTalkingPoint,
 } from './hooks';
-import { fetchRoadmap, regenerateRoadmap, updateTalkingPoint } from './http';
+import {
+  fetchRoadmap,
+  regenerateRoadmap,
+  updateRoadmapTopic,
+  updateTalkingPoint,
+} from './http';
 import type { Roadmap } from './types';
 
 vi.mock('../axiosInstance', () => ({
@@ -31,8 +37,12 @@ const roadmap: Roadmap = {
       priority: 'HIGH',
       rationale: 'Required by the offer, absent from the CV.',
       gap: true,
+      actions: ['Deploy one service on a local cluster.'],
+      question: 'What happens when a pod dies?',
+      ready: false,
     },
   ],
+  strengths: [],
   talking_points: [],
 };
 
@@ -49,6 +59,35 @@ describe('roadmap http', () => {
     );
   });
 
+  it('fills what an older server does not send yet', async () => {
+    mockedAxios.get.mockResolvedValue({
+      data: {
+        match_score: 62,
+        summary: 'Close the Kubernetes gap.',
+        topics: [
+          { title: 'Kubernetes', priority: 'HIGH', rationale: 'r', gap: true },
+        ],
+      },
+    });
+    await expect(fetchRoadmap('app-1')).resolves.toEqual({
+      match_score: 62,
+      summary: 'Close the Kubernetes gap.',
+      topics: [
+        {
+          title: 'Kubernetes',
+          priority: 'HIGH',
+          rationale: 'r',
+          gap: true,
+          actions: [],
+          question: '',
+          ready: false,
+        },
+      ],
+      strengths: [],
+      talking_points: [],
+    });
+  });
+
   it('POSTs a roadmap regeneration', async () => {
     mockedAxios.post.mockResolvedValue({ data: roadmap });
     await expect(regenerateRoadmap('app-1')).resolves.toEqual(roadmap);
@@ -63,6 +102,16 @@ describe('roadmap http', () => {
     await expect(updateTalkingPoint('app-1', change)).resolves.toEqual(roadmap);
     expect(mockedAxios.patch).toHaveBeenCalledWith(
       '/v1/api/applications/app-1/roadmap/talking-points',
+      change,
+    );
+  });
+
+  it('PATCHes the mark of a step', async () => {
+    mockedAxios.patch.mockResolvedValue({ data: roadmap });
+    const change = { title: 'Kubernetes fundamentals', ready: true };
+    await expect(updateRoadmapTopic('app-1', change)).resolves.toEqual(roadmap);
+    expect(mockedAxios.patch).toHaveBeenCalledWith(
+      '/v1/api/applications/app-1/roadmap/topics',
       change,
     );
   });
@@ -244,5 +293,55 @@ describe('roadmap hooks', () => {
         queryKey: ['roadmap', 'app-1'],
       });
     });
+  });
+
+  it('marks a step at once, and queues it behind a talking point', async () => {
+    const full: Roadmap = {
+      ...roadmap,
+      talking_points: [
+        { mission: 'Pipeline', angle: 'a', understood: false, hidden: false },
+      ],
+    };
+    queryClient.setQueryData(['roadmap', 'app-1'], full);
+    const answers: ((value: unknown) => void)[] = [];
+    mockedAxios.patch.mockImplementation(
+      () => new Promise((resolve) => answers.push(resolve)),
+    );
+    const { result } = renderHook(
+      () => ({
+        point: useUpdateTalkingPoint('app-1'),
+        step: useUpdateRoadmapTopic('app-1'),
+      }),
+      { wrapper },
+    );
+    const cached = () =>
+      queryClient.getQueryData<Roadmap>(['roadmap', 'app-1']);
+
+    act(() => {
+      result.current.point.mutate({ mission: 'Pipeline', understood: true });
+      result.current.step.mutate({
+        title: 'Kubernetes fundamentals',
+        ready: true,
+      });
+    });
+    await waitFor(() => expect(cached()?.topics[0].ready).toBe(true));
+    // The server rewrites the whole roadmap: one mark at a time.
+    expect(mockedAxios.patch).toHaveBeenCalledTimes(1);
+
+    // The point's answer does not know the step yet: it must not undo it.
+    const pointSaved = {
+      ...full,
+      talking_points: [{ ...full.talking_points[0], understood: true }],
+    };
+    await act(async () => answers[0]({ data: pointSaved }));
+    expect(cached()?.topics[0].ready).toBe(true);
+
+    await waitFor(() => expect(mockedAxios.patch).toHaveBeenCalledTimes(2));
+    const allSaved = {
+      ...pointSaved,
+      topics: [{ ...full.topics[0], ready: true }],
+    };
+    await act(async () => answers[1]({ data: allSaved }));
+    await waitFor(() => expect(cached()).toEqual(allSaved));
   });
 });

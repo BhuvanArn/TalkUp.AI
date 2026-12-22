@@ -24,7 +24,7 @@ describe('InterviewDatePill', () => {
     localStorage.clear();
   });
 
-  it('uses the singular for one day left and one topic a week', () => {
+  it('uses the singular for one day left and one step a week', () => {
     render(
       <InterviewDatePill
         applicationId="app-1"
@@ -33,7 +33,7 @@ describe('InterviewDatePill', () => {
       />,
     );
     expect(screen.getByText(/1 day left/)).toBeInTheDocument();
-    expect(screen.getByText(/≈1 topic\/week/)).toBeInTheDocument();
+    expect(screen.getByText(/≈1 step\/week/)).toBeInTheDocument();
   });
 
   it('renders the date, countdown and pace in French', async () => {
@@ -47,7 +47,7 @@ describe('InterviewDatePill', () => {
     );
     expect(screen.getByText('Entretien le 26 juil. 2026')).toBeInTheDocument();
     expect(screen.getByText(/14 jours restants/)).toBeInTheDocument();
-    expect(screen.getByText(/2 sujets\/semaine/)).toBeInTheDocument();
+    expect(screen.getByText(/2 étapes\/semaine/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Entretien le/ }));
     expect(
       screen.getByRole('textbox', { name: 'Date d’entretien' }),
@@ -64,7 +64,7 @@ describe('InterviewDatePill', () => {
     );
     expect(screen.getByText(/26 Jul 2026/)).toBeInTheDocument();
     expect(screen.getByText(/14 days left/)).toBeInTheDocument();
-    expect(screen.getByText(/2 topics\/week/)).toBeInTheDocument();
+    expect(screen.getByText(/2 steps\/week/)).toBeInTheDocument();
   });
 
   it('lets the user edit an already-set date', () => {

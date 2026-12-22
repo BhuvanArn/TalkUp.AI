@@ -137,8 +137,8 @@
       "daysLeft_one": "{{count}} day left",
       "daysLeft_other": "{{count}} days left",
       "edit": "Edit",
-      "pace_one": "≈{{count}} topic/week",
-      "pace_other": "≈{{count}} topics/week"
+      "pace_one": "≈{{count}} step/week",
+      "pace_other": "≈{{count}} steps/week"
     },
     "jobAtCompany": "{{jobTitle}} at {{companyName}}",
     "loadError": "Couldn't load your applications. Please try again in a moment.",
@@ -973,6 +973,13 @@
     },
     "emptyWithOffer": "Couldn't build a path from this offer yet — try Regenerate.",
     "goToCvAnalysis": "Create an application",
+    "interview": {
+      "date": "It’s on {{date}}.",
+      "noDate": "Set the interview date to see how many steps to do per week.",
+      "readyTitle": "You are ready for your interview",
+      "talkingPoints": "Go over your talking points",
+      "title": "Your interview"
+    },
     "loadError": "Could not load your preparation path.",
     "loading": "Building your preparation path…",
     "loadingSteps": {
@@ -982,11 +989,16 @@
     },
     "loadingSummary": "We are building your preparation path from your CV and the {{company}} offer.",
     "myNotes": "My notes",
-    "priority": {
-      "high": "HIGH",
-      "low": "LOW",
-      "med": "MED"
+    "phase": {
+      "first_one": "First, your priority",
+      "first_other": "First, your {{count}} priorities",
+      "others": "After that, to go further",
+      "simulation": "Then, test yourself"
     },
+    "progressStart_one": "{{count}} step to prepare",
+    "progressStart_other": "{{count}} steps to prepare",
+    "progress_one": "{{count}} of {{total}} steps ready",
+    "progress_other": "{{count}} of {{total}} steps ready",
     "regenerate": "Regenerate",
     "regenerateError": "Couldn't regenerate — try again in a minute.",
     "regenerating": "Regenerating…",
@@ -1000,6 +1012,13 @@
       "strong": "Strong match",
       "value": "Match score {{score}}%",
       "weak": "Weak match"
+    },
+    "simulation": {
+      "done_one": "{{count}} simulation done. Do another one once you have made progress.",
+      "done_other": "{{count}} simulations done. Do another one once you have made progress.",
+      "hint": "A recruiter interviews you for this job. No need to have prepared everything: you will see what is left to work on.",
+      "results": "See your results",
+      "title": "A mock interview with the recruiter"
     },
     "sources": "Sources",
     "sourcesModal": {
@@ -1018,6 +1037,23 @@
       "title": "Sources used"
     },
     "startSimulation": "Start simulation",
+    "step": {
+      "askTali": "Prepare with Tali",
+      "askTaliPrompt": "Help me prepare the step \"{{title}}\" for my interview.",
+      "askTaliQuestion": "Ask me this question the way a recruiter would, then help me improve my answer: \"{{question}}\"",
+      "gap": "In the offer, missing from your CV",
+      "howTo": "How to work on it",
+      "markNotReady": "Work on it again",
+      "markReady": "I’m ready",
+      "now": "Do this now",
+      "question": "You could be asked",
+      "ready": "Ready",
+      "saveError": "Couldn’t save that change. Try again."
+    },
+    "strengths": {
+      "title_one": "Your strength for this job",
+      "title_other": "Your {{count}} strengths for this job"
+    },
     "talkingPoints": {
       "allHidden_one": "You hid the only point.",
       "allHidden_other": "You hid all {{count}} points.",
@@ -1039,16 +1075,9 @@
       "toBring_other": "{{count}} to bring to your interview",
       "understood": "Got it"
     },
-    "timeline": {
-      "goalDate": "on {{date}}",
-      "goalNoDate": "Set the interview date to plan your weeks.",
-      "goalTitle": "Ready for the interview"
-    },
-    "topic": {
-      "details": "{{title}} details",
-      "gap": "Gap to close",
-      "readMore": "Read more",
-      "step": "Step {{step}}"
+    "update": {
+      "action": "Complete the path",
+      "text": "This path was written before the practical advice. Complete it to see how to work on each step."
     }
   },
   "sidebar": {

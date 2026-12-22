@@ -11,6 +11,7 @@ import {
   updateApplicationInterviewAt,
   updateApplicationName,
   updateApplicationStatus,
+  updateRoadmapTopic,
   updateTalkingPoint,
 } from './http';
 import type {
@@ -18,6 +19,7 @@ import type {
   ApplicationStatus,
   CreateApplicationInput,
   Roadmap,
+  RoadmapTopicChange,
   TalkingPointChange,
 } from './types';
 
@@ -217,41 +219,38 @@ export const useRegenerateRoadmap = (applicationId: string) => {
 };
 
 /**
- * Marks a talking point "Got it" or hidden (backlog R2). The card changes at
- * once; a failure reloads the roadmap, so the card shows what was saved. The
- * server rewrites the whole roadmap for each change, so the changes of one
- * application run one after another (`scope`): two quick clicks must not
- * overwrite each other.
+ * A mark the candidate leaves on the roadmap (a step, a talking point). The
+ * page changes at once; a failure reloads the roadmap, so it shows what was
+ * saved. The server rewrites the whole roadmap for each mark, so all the marks
+ * of one application run one after another (`scope`): two quick clicks must
+ * not overwrite each other, whichever part of the page they are on.
  */
-export const useUpdateTalkingPoint = (applicationId: string) => {
+const useRoadmapMark = <TChange>(
+  applicationId: string,
+  {
+    save,
+    apply,
+  }: {
+    save: (applicationId: string, change: TChange) => Promise<Roadmap>;
+    apply: (roadmap: Roadmap, change: TChange) => Roadmap;
+  },
+) => {
   const queryClient = useQueryClient();
   const queryKey = ['roadmap', applicationId];
-  const mutationKey = ['talking-point', applicationId];
+  const mutationKey = ['roadmap-mark', applicationId];
   // Set by any failed change, not only the last one (the mutation's own
   // `isError` follows the last call only); cleared by the next change.
   const [saveFailed, setSaveFailed] = useState(false);
   const mutation = useMutation({
     mutationKey,
-    scope: { id: `talking-points-${applicationId}` },
-    mutationFn: (change: TalkingPointChange) =>
-      updateTalkingPoint(applicationId, change),
+    scope: { id: `roadmap-marks-${applicationId}` },
+    mutationFn: (change: TChange) => save(applicationId, change),
     onMutate: async (change) => {
       setSaveFailed(false);
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Roadmap>(queryKey);
       if (previous) {
-        queryClient.setQueryData<Roadmap>(queryKey, {
-          ...previous,
-          talking_points: previous.talking_points.map((point) =>
-            point.mission === change.mission
-              ? {
-                  ...point,
-                  understood: change.understood ?? point.understood,
-                  hidden: change.hidden ?? point.hidden,
-                }
-              : point,
-          ),
-        });
+        queryClient.setQueryData<Roadmap>(queryKey, apply(previous, change));
       }
     },
     onError: () => {
@@ -263,7 +262,7 @@ export const useUpdateTalkingPoint = (applicationId: string) => {
       }
     },
     onSuccess: (roadmap) => {
-      // A later change still queued already shows on the cards: the answer to
+      // A later change still queued already shows on the page: the answer to
       // this one, which does not have it yet, must not undo it.
       if (queryClient.isMutating({ mutationKey }) === 1) {
         queryClient.setQueryData(queryKey, roadmap);
@@ -272,6 +271,38 @@ export const useUpdateTalkingPoint = (applicationId: string) => {
   });
   return { ...mutation, saveFailed };
 };
+
+/** Marks a talking point "Got it" or hidden (backlog R2). */
+export const useUpdateTalkingPoint = (applicationId: string) =>
+  useRoadmapMark<TalkingPointChange>(applicationId, {
+    save: updateTalkingPoint,
+    apply: (roadmap, change) => ({
+      ...roadmap,
+      talking_points: roadmap.talking_points.map((point) =>
+        point.mission === change.mission
+          ? {
+              ...point,
+              understood: change.understood ?? point.understood,
+              hidden: change.hidden ?? point.hidden,
+            }
+          : point,
+      ),
+    }),
+  });
+
+/** Marks a step of the path ready, or not ready any more. */
+export const useUpdateRoadmapTopic = (applicationId: string) =>
+  useRoadmapMark<RoadmapTopicChange>(applicationId, {
+    save: updateRoadmapTopic,
+    apply: (roadmap, change) => ({
+      ...roadmap,
+      topics: roadmap.topics.map((topic) =>
+        topic.title === change.title
+          ? { ...topic, ready: change.ready }
+          : topic,
+      ),
+    }),
+  });
 
 /**
  * The application's simulations, newest first. No automatic retry: a 404

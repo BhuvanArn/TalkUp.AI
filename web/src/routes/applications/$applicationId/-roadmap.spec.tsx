@@ -1,8 +1,10 @@
 import { AuthProvider } from '@/contexts/AuthContext';
 import {
+  useApplicationSimulations,
   useApplications,
   useRegenerateRoadmap,
   useRoadmap,
+  useUpdateRoadmapTopic,
   useUpdateTalkingPoint,
 } from '@/services/applications/hooks';
 import useTaliStore from '@/stores/useTaliStore';
@@ -32,6 +34,8 @@ vi.mock('@/services/users/http', () => ({
 
 vi.mock('@/services/applications/hooks', () => ({
   useApplications: vi.fn(),
+  useApplicationSimulations: vi.fn(),
+  useUpdateRoadmapTopic: vi.fn(),
   useRoadmap: vi.fn(),
   useRegenerateRoadmap: vi.fn(),
   useUpdateTalkingPoint: vi.fn(),
@@ -73,12 +77,18 @@ const roadmap = {
       priority: 'HIGH' as const,
       rationale: 'Required by the offer, absent from the CV.',
       gap: true,
+      actions: ['Deploy one service on a local cluster.'],
+      question: 'What happens when a pod dies?',
+      ready: false,
     },
   ],
+  strengths: [{ title: 'Linux', evidence: 'Six years of operations.' }],
+  talking_points: [],
 };
 
 const mockRegenerate = vi.fn();
 const mockUpdateTalkingPoint = vi.fn();
+const mockUpdateTopic = vi.fn();
 
 const withPoints = {
   ...roadmap,
@@ -134,6 +144,13 @@ describe('ApplicationRoadmap (roadmap page)', () => {
       mutate: mockUpdateTalkingPoint,
       saveFailed: false,
     } as unknown as ReturnType<typeof useUpdateTalkingPoint>);
+    vi.mocked(useUpdateRoadmapTopic).mockReturnValue({
+      mutate: mockUpdateTopic,
+      saveFailed: false,
+    } as unknown as ReturnType<typeof useUpdateRoadmapTopic>);
+    vi.mocked(useApplicationSimulations).mockReturnValue({
+      data: [],
+    } as unknown as ReturnType<typeof useApplicationSimulations>);
     useTaliStore.setState({ isOpen: false, draft: '' });
 
     await act(async () => {
@@ -141,7 +158,7 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     });
   });
 
-  it('renders heading, summary, timeline and gauge in the ready state', async () => {
+  it('renders heading, summary, path and gauge in the ready state', async () => {
     renderWithProviders(<RouterProvider router={router} />);
     expect(
       await screen.findByRole('heading', { name: /SRE at Datadog/i }),
@@ -181,18 +198,13 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     expect(
       within(screen.getByTestId('roadmap-score-card')).getByText('Scoring…'),
     ).not.toHaveAttribute('aria-hidden');
-    expect(screen.getByTestId('roadmap-timeline-loading')).toHaveTextContent(
+    expect(screen.getByTestId('roadmap-path-loading')).toHaveTextContent(
       'The gaps between your CV and the offer',
     );
-    expect(screen.getByText('Ready for the interview')).toBeInTheDocument();
-    // No path yet: nothing to simulate or source; notes stay open.
-    expect(
-      screen.getByRole('button', { name: /start simulation/i }),
-    ).toBeDisabled();
+    expect(screen.getByText('Your interview')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /regenerate/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /my notes/i })).toBeEnabled();
   });
 
   it('renders the error state and retries via regenerate', async () => {
@@ -333,13 +345,61 @@ describe('ApplicationRoadmap (roadmap page)', () => {
 
     renderWithProviders(<RouterProvider router={router} />);
     fireEvent.click(await screen.findByRole('button', { name: /see more/i }));
-    fireEvent.click(screen.getByRole('button', { name: /prepare with tali/i }));
+    const section = screen.getByRole('region', { name: /talking points/i });
+    fireEvent.click(
+      within(section).getByRole('button', { name: /prepare with tali/i }),
+    );
 
     const { isOpen, draft } = useTaliStore.getState();
     expect(isOpen).toBe(true);
     expect(draft).toBe(
       'My own question\n\nHelp me prepare this talking point for my interview: "Own the deployment pipeline".',
     );
+  });
+
+  it('opens Tali with the likely question of the step', async () => {
+    renderWithProviders(<RouterProvider router={router} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /prepare with tali/i }),
+    );
+
+    const { isOpen, draft } = useTaliStore.getState();
+    expect(isOpen).toBe(true);
+    expect(draft).toContain('Kubernetes fundamentals');
+    expect(draft).toContain('What happens when a pod dies?');
+  });
+
+  it('saves the step marked ready', async () => {
+    renderWithProviders(<RouterProvider router={router} />);
+    fireEvent.click(await screen.findByRole('button', { name: /i’m ready/i }));
+    expect(mockUpdateTopic).toHaveBeenCalledWith({
+      title: 'Kubernetes fundamentals',
+      ready: true,
+    });
+  });
+
+  it('counts the simulations already done', async () => {
+    vi.mocked(useApplicationSimulations).mockReturnValue({
+      data: [{}, {}],
+    } as unknown as ReturnType<typeof useApplicationSimulations>);
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(await screen.findByText(/2 simulations done/)).toBeInTheDocument();
+  });
+
+  it('completes a path written before the how-to', async () => {
+    vi.mocked(useRoadmap).mockReturnValue({
+      data: {
+        ...roadmap,
+        topics: [{ ...roadmap.topics[0], actions: [], question: '' }],
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useRoadmap>);
+    renderWithProviders(<RouterProvider router={router} />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /complete the path/i }),
+    );
+    expect(mockRegenerate).toHaveBeenCalled();
   });
 
   it('shows the Sources button when the application is loaded', async () => {
