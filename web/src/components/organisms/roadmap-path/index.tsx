@@ -1,6 +1,6 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
-import { RoadmapStep } from '@/components/molecules/roadmap-step';
+import { NowBadge, RoadmapStep } from '@/components/molecules/roadmap-step';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import {
   type PathPosition,
@@ -14,6 +14,7 @@ import type {
   RoadmapTopic,
   RoadmapTopicChange,
 } from '@/services/applications/types';
+import { frenchSpacing } from '@/utils/frenchSpacing';
 import { Link } from '@tanstack/react-router';
 import { format, isValid } from 'date-fns';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -208,7 +209,7 @@ const StrengthsCard = ({ strengths }: { strengths: RoadmapStrength[] }) => {
                       aria-hidden="true"
                       className="text-success mt-0.5 shrink-0"
                     />
-                    {strength.title}
+                    {frenchSpacing(strength.title)}
                   </span>
                 ))}
               </span>
@@ -229,10 +230,10 @@ const StrengthsCard = ({ strengths }: { strengths: RoadmapStrength[] }) => {
             {strengths.map((strength) => (
               <li key={strength.title} className="max-w-[68ch]">
                 <p className="text-body-m text-text font-semibold">
-                  {strength.title}
+                  {frenchSpacing(strength.title)}
                 </p>
                 <p className="text-body-m text-text-weak">
-                  {strength.evidence}
+                  {frenchSpacing(strength.evidence)}
                 </p>
               </li>
             ))}
@@ -292,9 +293,10 @@ interface RoadmapPathProps {
  * The preparation path (pistes roadmap-prochaine-etape, B): one straight line
  * down a grey track, from what the CV already brings to the interview. Two
  * priorities first, then a simulation, then the other steps. One stop is "to
- * do now": it is open, outlined, and holds the only filled button. Marking a
- * step ready closes it and opens the next one. Nothing is locked, and nothing
- * scrolls sideways.
+ * do now": it is open, outlined, and holds the only filled button. The header
+ * names it and leads to it: on a phone, or further down the path, it is below
+ * the screen. Marking a step ready closes it and opens the next one. Nothing
+ * is locked, and nothing scrolls sideways.
  */
 export const RoadmapPath = ({
   applicationId,
@@ -334,22 +336,22 @@ export const RoadmapPath = ({
     ready: boolean;
     wasNow: boolean;
   } | null>(null);
+  const focusOn = (target: PathPosition) => {
+    if (target.kind === 'step') toggles.current.get(target.title)?.focus();
+    else if (target.kind === 'simulation') simulationRef.current?.focus();
+    else progressRef.current?.focus();
+  };
   useEffect(() => {
     const asked = refocus.current;
     if (!asked) return;
     const marked = topics.find((topic) => topic.title === asked.title);
     if (marked?.ready !== asked.ready) return;
     refocus.current = null;
-    const next = currentPosition(topics, simulationsDone);
-    if (!asked.wasNow || !asked.ready) {
-      toggles.current.get(asked.title)?.focus();
-    } else if (next.kind === 'step') {
-      toggles.current.get(next.title)?.focus();
-    } else if (next.kind === 'simulation') {
-      simulationRef.current?.focus();
-    } else {
-      progressRef.current?.focus();
-    }
+    focusOn(
+      asked.wasNow && asked.ready
+        ? currentPosition(topics, simulationsDone)
+        : { kind: 'step', title: asked.title },
+    );
   }, [topics, simulationsDone]);
 
   const mark = (topic: RoadmapTopic, ready: boolean) => {
@@ -408,6 +410,21 @@ export const RoadmapPath = ({
                   total: topics.length,
                 })}
           </h2>
+          {position.kind !== 'arrived' && (
+            <button
+              type="button"
+              onClick={() => focusOn(position)}
+              className="focus-ring rounded-button text-body-m text-accent-hover min-h-6 max-w-full cursor-pointer self-start text-left break-words underline underline-offset-[3px]"
+            >
+              {t('roadmap.next', {
+                title: frenchSpacing(
+                  position.kind === 'step'
+                    ? position.title
+                    : t('roadmap.simulation.title'),
+                ),
+              })}
+            </button>
+          )}
           <Progress topics={topics} position={position} />
         </div>
         {toolbar}
@@ -481,11 +498,7 @@ export const RoadmapPath = ({
                 >
                   {t('roadmap.simulation.title')}
                 </h3>
-                {simulationIsNow && (
-                  <span className="text-label-s bg-accent-weak text-accent-hover rounded-button px-2 py-0.5">
-                    {t('roadmap.step.now')}
-                  </span>
-                )}
+                {simulationIsNow && <NowBadge />}
               </div>
               <p className="text-body-s text-text-weak max-w-[68ch]">
                 {simulationsDone > 0

@@ -2,6 +2,7 @@ import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
 import type { RoadmapTopic } from '@/services/applications/types';
+import { frenchSpacing } from '@/utils/frenchSpacing';
 import { useId } from 'react';
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,16 @@ interface RoadmapStepProps {
   /** The title's button, to move the focus to this step. */
   toggleRef?: Ref<HTMLButtonElement>;
 }
+
+/** The badge of the one stop to do now: a step, or the simulation. */
+export const NowBadge = () => {
+  const { t } = useTranslation('app');
+  return (
+    <span className="text-label-s bg-accent-weak text-accent-hover rounded-button px-2 py-0.5">
+      {t('roadmap.step.now')}
+    </span>
+  );
+};
 
 /**
  * One step of the preparation path. Closed, it is its title and what sets it
@@ -66,13 +77,9 @@ export const RoadmapStep = ({
                 topic.ready ? 'text-text-weak' : 'text-text'
               }`}
             >
-              {topic.title}
+              {frenchSpacing(topic.title)}
             </span>
-            {current && (
-              <span className="text-label-s bg-accent-weak text-accent-hover rounded-button px-2 py-0.5">
-                {t('roadmap.step.now')}
-              </span>
-            )}
+            {current && <NowBadge />}
             {topic.ready ? (
               <span className="text-body-s text-success-active">
                 {t('roadmap.step.ready')}
@@ -100,7 +107,7 @@ export const RoadmapStep = ({
           <div className="flex flex-col gap-5 px-4 pb-5 sm:px-5">
             {topic.rationale && (
               <p className="text-body-m text-text-weak max-w-[68ch]">
-                {topic.rationale}
+                {frenchSpacing(topic.rationale)}
               </p>
             )}
             {(topic.actions.length > 0 || topic.question) && (
@@ -112,7 +119,7 @@ export const RoadmapStep = ({
                     </h4>
                     <ul className="text-body-m text-text marker:text-text-weaker flex list-disc flex-col gap-1.5 pl-5">
                       {topic.actions.map((action) => (
-                        <li key={action}>{action}</li>
+                        <li key={action}>{frenchSpacing(action)}</li>
                       ))}
                     </ul>
                   </div>
@@ -122,7 +129,9 @@ export const RoadmapStep = ({
                     <h4 className="text-body-m text-text font-semibold">
                       {t('roadmap.step.question')}
                     </h4>
-                    <p className="text-body-m text-text">{topic.question}</p>
+                    <p className="text-body-m text-text">
+                      {frenchSpacing(topic.question)}
+                    </p>
                   </div>
                 )}
               </div>

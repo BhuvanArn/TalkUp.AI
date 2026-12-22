@@ -85,7 +85,7 @@ describe('RoadmapPath', () => {
     expect(headings).toEqual([
       expect.stringMatching(/^Kubernetes/),
       expect.stringMatching(/^Kafka/),
-      'A mock interview with the recruiter',
+      'A simulation with the recruiter',
       expect.stringMatching(/^Terraform/),
     ]);
     const groups = within(screen.getByTestId('roadmap-path'))
@@ -106,6 +106,23 @@ describe('RoadmapPath', () => {
     expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getAllByText('Do this now')).toHaveLength(1);
     expect(screen.getByText('3 steps to prepare')).toBeInTheDocument();
+  });
+
+  it('names the step to do now in the header, and leads to it', async () => {
+    await renderPath();
+    fireEvent.click(screen.getByRole('button', { name: 'Now: Kubernetes' }));
+    expect(toggle('Kubernetes')).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'I’m ready' }));
+    fireEvent.click(screen.getByRole('button', { name: 'I’m ready' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Now: A simulation with the recruiter',
+      }),
+    );
+    expect(
+      screen.getByRole('heading', { name: 'A simulation with the recruiter' }),
+    ).toHaveFocus();
   });
 
   it('opens a step out of turn: nothing is locked', async () => {
@@ -141,7 +158,7 @@ describe('RoadmapPath', () => {
     fireEvent.click(screen.getByRole('button', { name: 'I’m ready' }));
     expect(
       screen.getByRole('heading', {
-        name: 'A mock interview with the recruiter',
+        name: 'A simulation with the recruiter',
       }),
     ).toHaveFocus();
     expect(
@@ -175,6 +192,9 @@ describe('RoadmapPath', () => {
       screen.getByRole('heading', { name: 'You are ready for your interview' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Do this now')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Now:/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows what each strength rests on', async () => {

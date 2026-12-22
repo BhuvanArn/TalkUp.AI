@@ -378,6 +378,18 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     });
   });
 
+  it('waits for the simulations before saying what to do now', async () => {
+    vi.mocked(useApplicationSimulations).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+    } as unknown as ReturnType<typeof useApplicationSimulations>);
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(
+      await screen.findByTestId('roadmap-path-loading'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('roadmap-path')).not.toBeInTheDocument();
+  });
+
   it('counts the simulations already done', async () => {
     vi.mocked(useApplicationSimulations).mockReturnValue({
       data: [{}, {}],

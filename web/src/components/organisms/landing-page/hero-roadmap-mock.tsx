@@ -67,9 +67,9 @@ const MockButton = ({
 /**
  * Static picture of the roadmap screen for one application. Purely visual:
  * exposed as a single image so its fake tabs and buttons are never focusable
- * or announced as controls. The gauge and priority chips are the app's own
- * (`MatchGauge`, `PRIORITY_STYLES`) so the picture follows the product; the
- * timeline layout is simplified to fit the hero. A soft halo sits behind it
+ * or announced as controls. The gauge is the app's own (`MatchGauge`); the
+ * path is drawn here, simplified to fit the hero, and still has the priority
+ * chips the real one dropped (#358). A soft halo sits behind it
  * (Figma L1), and Tali comments on it in a card of its own, as real text.
  */
 const HeroRoadmapMock = () => {

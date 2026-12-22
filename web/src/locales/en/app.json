@@ -989,6 +989,7 @@
     },
     "loadingSummary": "We are building your preparation path from your CV and the {{company}} offer.",
     "myNotes": "My notes",
+    "next": "Now: {{title}}",
     "phase": {
       "first_one": "First, your priority",
       "first_other": "First, your {{count}} priorities",
@@ -1018,7 +1019,7 @@
       "done_other": "{{count}} simulations done. Do another one once you have made progress.",
       "hint": "A recruiter interviews you for this job. No need to have prepared everything: you will see what is left to work on.",
       "results": "See your results",
-      "title": "A mock interview with the recruiter"
+      "title": "A simulation with the recruiter"
     },
     "sources": "Sources",
     "sourcesModal": {

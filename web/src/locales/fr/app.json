@@ -989,6 +989,7 @@
     },
     "loadingSummary": "Nous construisons votre parcours de préparation à partir de votre CV et de l’offre de {{company}}.",
     "myNotes": "Mes notes",
+    "next": "Maintenant : {{title}}",
     "phase": {
       "first_one": "D’abord, votre priorité",
       "first_other": "D’abord, vos {{count}} priorités",
@@ -1018,7 +1019,7 @@
       "done_other": "{{count}} simulations faites. Refaites-en une dès que vous avez avancé.",
       "hint": "Un recruteur vous interroge sur ce poste. Pas besoin d’avoir tout préparé : vous verrez ce qu’il vous reste à travailler.",
       "results": "Voir vos résultats",
-      "title": "Un entretien blanc avec le recruteur"
+      "title": "Une simulation avec le recruteur"
     },
     "sources": "Sources",
     "sourcesModal": {

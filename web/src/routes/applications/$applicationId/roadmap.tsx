@@ -24,6 +24,7 @@ import type {
 } from '@/services/applications/types';
 import useTaliStore from '@/stores/useTaliStore';
 import { createAuthGuard } from '@/utils/auth.guards';
+import { frenchSpacing } from '@/utils/frenchSpacing';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -93,9 +94,10 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const regenerate = useRegenerateRoadmap(applicationId);
   const updateTalkingPoint = useUpdateTalkingPoint(applicationId);
   const updateTopic = useUpdateRoadmapTopic(applicationId);
-  // Only counted: while it loads, or if it fails, the path reads as before the
-  // first simulation.
-  const { data: simulations } = useApplicationSimulations(applicationId);
+  // Only counted. The page waits for it, or "to do now" would point at the
+  // simulation, then jump; if it fails, the path reads as before the first one.
+  const { data: simulations, isLoading: simulationsLoading } =
+    useApplicationSimulations(applicationId);
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
   // Ghost-reopen guard: if the application drops out of the cache while the
@@ -112,7 +114,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     />
   );
 
-  if (isLoading) {
+  if (isLoading || simulationsLoading) {
     // The finished page's layout, with what is already known shown for real
     // (title, interview pill, goal card, notes) and the AI's work shown on the
     // score ring and the path itself. Same state for a cached roadmap: it
@@ -179,9 +181,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
 
   const isEmpty = roadmap.topics.length === 0 && !roadmap.summary;
   const hasOfferButEmpty = isEmpty && Boolean(application?.offerDetails);
-  // `?? []` guards roadmaps cached before talking_points existed (field absent
-  // on the wire). The server gives the marks their default.
-  const talkingPoints = roadmap.talking_points ?? [];
+  const talkingPoints = roadmap.talking_points;
 
   const stepsLeft = roadmap.topics.filter((topic) => !topic.ready).length;
 
@@ -247,7 +247,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
               <div className="flex min-w-0 flex-[1_1_22rem] flex-col items-start gap-4">
                 {roadmap.summary && (
                   <p className="text-body-m text-text-weak max-w-[38rem]">
-                    {roadmap.summary}
+                    {frenchSpacing(roadmap.summary)}
                   </p>
                 )}
                 <InterviewDatePill
