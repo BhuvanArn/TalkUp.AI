@@ -20,6 +20,8 @@ interface RoadmapStepProps {
   onReady: (ready: boolean) => void;
   /** Opens Tali with the step's question, ready to send. */
   onAskTali: () => void;
+  /** Said under the title, in view whatever the length of the step. */
+  error?: string;
   /** The title's button, to move the focus to this step. */
   toggleRef?: Ref<HTMLButtonElement>;
 }
@@ -47,6 +49,7 @@ export const RoadmapStep = ({
   onToggle,
   onReady,
   onAskTali,
+  error,
   toggleRef,
 }: RoadmapStepProps) => {
   const { t } = useTranslation('app');
@@ -101,6 +104,12 @@ export const RoadmapStep = ({
           />
         </button>
       </h3>
+
+      {error && (
+        <p role="alert" className="text-body-s text-error px-4 pb-3 sm:px-5">
+          {error}
+        </p>
+      )}
 
       <div id={panelId} hidden={!open}>
         {open && (

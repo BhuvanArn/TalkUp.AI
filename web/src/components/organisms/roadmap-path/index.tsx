@@ -18,7 +18,7 @@ import { frenchSpacing } from '@/utils/frenchSpacing';
 import { Link } from '@tanstack/react-router';
 import { format, isValid } from 'date-fns';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const CheckIcon = iconMap.check;
@@ -97,8 +97,17 @@ const Stop = ({
 );
 
 /** The grey track the white cards sit on (Figma R1). */
-const Track = ({ children }: { children: ReactNode }) => (
-  <div className="bg-surface-raised rounded-card flex flex-col gap-4 p-3 sm:p-5 lg:p-6">
+const Track = ({
+  children,
+  ref,
+}: {
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}) => (
+  <div
+    ref={ref}
+    className="bg-surface-raised rounded-card flex flex-col gap-4 p-3 sm:p-5 lg:p-6"
+  >
     {children}
   </div>
 );
@@ -372,6 +381,32 @@ export const RoadmapPath = ({
     wasIncomplete.current = incomplete;
   }, [incomplete, topics, simulationsDone]);
 
+  // The same button when completing failed: it was disabled meanwhile, which
+  // drops the focus.
+  const updateRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (updateFailed && document.activeElement === document.body) {
+      updateRef.current?.focus();
+    }
+  }, [updateFailed]);
+
+  // A mark that failed: the page has moved on to the next stop, so it comes
+  // back to the step that says so, unless the user left the path meanwhile.
+  const trackRef = useRef<HTMLDivElement>(null);
+  const hadFailed = useRef(saveFailed);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (
+      saveFailed &&
+      !hadFailed.current &&
+      lastMarked &&
+      (active === document.body || trackRef.current?.contains(active))
+    ) {
+      toggles.current.get(lastMarked)?.focus();
+    }
+    hadFailed.current = saveFailed;
+  }, [saveFailed, lastMarked]);
+
   const mark = (topic: RoadmapTopic, ready: boolean) => {
     refocus.current = { title: topic.title, ready, wasNow: isNow(topic) };
     setLastMarked(topic.title);
@@ -407,21 +442,18 @@ export const RoadmapPath = ({
             }
             onReady={(ready) => mark(topic, ready)}
             onAskTali={() => onAskTali(topic)}
+            error={
+              saveFailed && lastMarked === topic.title
+                ? t('roadmap.step.saveError')
+                : undefined
+            }
           />
-          {saveFailed && lastMarked === topic.title && (
-            <p
-              role="alert"
-              className="text-body-s text-error px-4 pt-2 sm:px-5"
-            >
-              {t('roadmap.step.saveError')}
-            </p>
-          )}
         </Stop>
       );
     });
 
   return (
-    <Track>
+    <Track ref={trackRef}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2">
           <h2
@@ -440,7 +472,13 @@ export const RoadmapPath = ({
           {position.kind !== 'arrived' && (
             <button
               type="button"
-              onClick={() => focusOn(position)}
+              onClick={() => {
+                if (position.kind === 'step') {
+                  const { title } = position;
+                  setChosen((was) => ({ ...was, [title]: true }));
+                }
+                focusOn(position);
+              }}
               className="focus-ring rounded-button text-body-m text-accent-hover min-h-6 max-w-full cursor-pointer self-start text-left break-words underline underline-offset-[3px]"
             >
               {t('roadmap.next', {
@@ -470,6 +508,7 @@ export const RoadmapPath = ({
             )}
           </div>
           <Button
+            ref={updateRef}
             variant="outlined"
             color="accent"
             className="border"

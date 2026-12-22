@@ -6,7 +6,7 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RoadmapPath, RoadmapPathLoading } from './index';
@@ -61,15 +61,19 @@ const Page = (props: Partial<PathProps>) => {
   );
 };
 
-const renderPath = async (props: Partial<PathProps> = {}) => {
+const renderRoot = async (component: () => ReactNode) => {
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <Page {...props} /> }),
+    routeTree: createRootRoute({ component }),
     history: createMemoryHistory(),
   });
   await act(async () => {
     await router.load();
   });
   render(<RouterProvider router={router} />);
+};
+
+const renderPath = async (props: Partial<PathProps> = {}) => {
+  await renderRoot(() => <Page {...props} />);
   await screen.findByTestId('roadmap-path');
 };
 
@@ -110,8 +114,11 @@ describe('RoadmapPath', () => {
 
   it('names the step to do now in the header, and leads to it', async () => {
     await renderPath();
+    // Even when the step was closed by hand.
+    fireEvent.click(toggle('Kubernetes'));
     fireEvent.click(screen.getByRole('button', { name: 'Now: Kubernetes' }));
     expect(toggle('Kubernetes')).toHaveFocus();
+    expect(toggle('Kubernetes')).toHaveAttribute('aria-expanded', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: 'I’m ready' }));
     fireEvent.click(screen.getByRole('button', { name: 'I’m ready' }));
@@ -221,12 +228,44 @@ describe('RoadmapPath', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/regenerate/i);
   });
 
-  it('says on the step that its mark was not saved', async () => {
-    await renderPath({ saveFailed: true });
-    fireEvent.click(screen.getByRole('button', { name: 'I’m ready' }));
+  it('comes back to the step whose mark was not saved, and says so there', async () => {
+    let fail = () => {};
+    const Failing = () => {
+      const [saveFailed, setSaveFailed] = useState(false);
+      fail = () => setSaveFailed(true);
+      return <Page saveFailed={saveFailed} />;
+    };
+    await renderRoot(Failing);
+    fireEvent.click(await screen.findByRole('button', { name: 'I’m ready' }));
+    expect(toggle('Kafka')).toHaveFocus();
+    act(() => fail());
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Couldn’t save that change. Try again.');
-    expect(alert.closest('li')).toContainElement(toggle('Kubernetes'));
+    expect(alert.closest('article')).toContainElement(toggle('Kubernetes'));
+    expect(toggle('Kubernetes')).toHaveFocus();
+  });
+
+  it('gives the focus back to the button when completing fails', async () => {
+    const bare = {
+      ...roadmap,
+      topics: [step('A', { actions: [], question: '' })],
+    };
+    let set: (state: Partial<PathProps>) => void = () => {};
+    const Failing = () => {
+      const [state, setState] = useState<Partial<PathProps>>({});
+      set = setState;
+      return <Page roadmap={bare} {...state} />;
+    };
+    await renderRoot(Failing);
+    const button = await screen.findByRole('button', {
+      name: /complete the path/i,
+    });
+    act(() => button.focus());
+    act(() => set({ updating: true }));
+    // What a browser does with a focused button that gets disabled.
+    act(() => button.blur());
+    act(() => set({ updating: false, updateFailed: true }));
+    expect(button).toHaveFocus();
   });
 
   it('keeps open a step to work on again', async () => {
@@ -264,14 +303,7 @@ describe('RoadmapPath', () => {
       complete = () => setValue({ ...roadmap, topics: [step('A')] });
       return path(value);
     };
-    const router = createRouter({
-      routeTree: createRootRoute({ component: Completed }),
-      history: createMemoryHistory(),
-    });
-    await act(async () => {
-      await router.load();
-    });
-    render(<RouterProvider router={router} />);
+    await renderRoot(Completed);
     (await screen.findByRole('button', { name: /complete the path/i })).focus();
     act(() => complete());
     expect(toggle('A')).toHaveFocus();
