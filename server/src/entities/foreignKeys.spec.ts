@@ -114,4 +114,21 @@ describe("foreign keys read without their relation", () => {
       ).toEqual(fks);
     },
   );
+
+  it("ai_verbal_analysis: one analysis per interview", () => {
+    const { indices } = dataSource.getMetadata(ai_verbal_analysis);
+    expect(
+      indices.map((index) => ({
+        name: index.name,
+        columns: index.columns.map((column) => column.databaseName),
+        unique: index.isUnique,
+      })),
+    ).toEqual([
+      {
+        name: "UQ_ai_verbal_analysis_interview_id",
+        columns: ["interview_id"],
+        unique: true,
+      },
+    ]);
+  });
 });
