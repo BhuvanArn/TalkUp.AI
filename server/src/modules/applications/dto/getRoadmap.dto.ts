@@ -8,6 +8,26 @@ export class RoadmapTopicDto {
   priority: "HIGH" | "MED" | "LOW";
   @ApiProperty() rationale: string;
   @ApiProperty() gap: boolean;
+  @ApiProperty({
+    type: [String],
+    description:
+      "How to work on the step; empty on roadmaps written before the field existed",
+  })
+  actions: string[];
+  @ApiProperty({
+    description:
+      "A question the recruiter could ask; empty on roadmaps written before the field existed",
+  })
+  question: string;
+  @ApiProperty({ description: "The candidate marked the step ready" })
+  ready: boolean;
+}
+
+@ApiSchema({ name: "RoadmapStrength" })
+export class RoadmapStrengthDto {
+  @ApiProperty() title: string;
+  @ApiProperty({ description: "The fact in the CV that proves it" })
+  evidence: string;
 }
 
 @ApiSchema({ name: "RoadmapTalkingPoint" })
@@ -24,6 +44,11 @@ export class RoadmapTalkingPointDto {
 export class GetRoadmapDto {
   @ApiProperty({ minimum: 0, maximum: 100 }) match_score: number;
   @ApiProperty() summary: string;
+  @ApiProperty({
+    type: [RoadmapStrengthDto],
+    description: "What the CV already brings to this job, 3 at most",
+  })
+  strengths: RoadmapStrengthDto[];
   @ApiProperty({ type: [RoadmapTopicDto] }) topics: RoadmapTopicDto[];
   @ApiProperty({ type: [RoadmapTalkingPointDto] })
   talking_points: RoadmapTalkingPointDto[];
@@ -32,7 +57,19 @@ export class GetRoadmapDto {
     const dto = new GetRoadmapDto();
     dto.match_score = roadmap.match_score;
     dto.summary = roadmap.summary;
-    dto.topics = roadmap.topics;
+    dto.strengths = roadmap.strengths ?? [];
+    // One step per title (it names the step): older roadmaps may repeat one.
+    dto.topics = (roadmap.topics ?? [])
+      .filter((t, i, all) => all.findIndex((o) => o.title === t.title) === i)
+      .map((t) => ({
+        title: t.title,
+        priority: t.priority,
+        rationale: t.rationale,
+        gap: t.gap,
+        actions: t.actions ?? [],
+        question: t.question ?? "",
+        ready: t.ready ?? false,
+      }));
     // Default for roadmaps cached before this field existed (no migration).
     // One point per mission (it names the point): roadmaps cached before
     // generation dropped repeats may still hold two.

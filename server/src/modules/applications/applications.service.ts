@@ -68,14 +68,19 @@ interface FailedRoadmap {
  * the user back to the right step. */
 export type CreateApplicationField = "offer" | "cv";
 
+/** Steps of the roadmap from the most to the least pressing. */
+const ROADMAP_PRIORITIES: RoadmapTopic["priority"][] = ["HIGH", "MED", "LOW"];
+const MAX_ROADMAP_STRENGTHS = 3;
+const MAX_ROADMAP_ACTIONS = 3;
+
 /**
  * The roadmap's text is shown as is: it must be in the reader's language, not
  * the offer's or the CV's (the beta found English talking points in the
  * French interface). French addresses the reader with "vous", as the app does.
  */
 const ROADMAP_LANGUAGE_RULE: Record<Language, string> = {
-  en: 'Language: write every "summary", "title", "rationale", "mission" and "angle" in English, whatever the language of the offer and the CV.',
-  fr: 'Language: write every "summary", "title", "rationale", "mission" and "angle" in French, whatever the language of the offer and the CV; address the reader formally with "vous" and "votre" (never "tu"). The JSON keys and the "priority" values stay in English.',
+  en: 'Language: write every "summary", "title", "evidence", "rationale", "actions" item, "question", "mission" and "angle" in English, whatever the language of the offer and the CV.',
+  fr: 'Language: write every "summary", "title", "evidence", "rationale", "actions" item, "question", "mission" and "angle" in French, whatever the language of the offer and the CV; address the reader formally with "vous" and "votre" (never "tu"). The JSON keys and the "priority" values stay in English.',
 };
 
 export interface CreateApplicationInput {
@@ -696,23 +701,55 @@ export class ApplicationsService {
     }
     if (change.understood !== undefined) point.understood = change.understood;
     if (change.hidden !== undefined) point.hidden = change.hidden;
-    // Keep updated_at: the list is sorted by it, and ticking a point is not a
-    // change to the application itself.
-    await this.applicationRepo.update({ application_id: applicationId }, {
-      roadmap: row.roadmap,
-      updated_at: () => "updated_at",
-    } as QueryDeepPartialEntity<application>);
-    return row.roadmap;
+    return this.saveRoadmapMarks(applicationId, row.roadmap);
   }
 
   /**
-   * A new roadmap keeps the marks of the points it has in common with the old
-   * one, matched by mission: a retry must not undo what the candidate ticked.
+   * Marks one step of the roadmap ready, or not ready any more. The step is
+   * found by its title, for the same reason a talking point is by its mission.
    */
-  private keepTalkingPointMarks(
+  async updateTopic(
+    userId: string,
+    applicationId: string,
+    change: { title: string; ready: boolean },
+  ): Promise<RoadmapExtraction> {
+    const row = await this.findOwnedRaw(userId, applicationId);
+    const topic = row.roadmap?.topics?.find((t) => t.title === change.title);
+    if (!row.roadmap || !topic) {
+      throw new NotFoundException("Roadmap step not found.");
+    }
+    topic.ready = change.ready;
+    return this.saveRoadmapMarks(applicationId, row.roadmap);
+  }
+
+  private async saveRoadmapMarks(
+    applicationId: string,
+    roadmap: RoadmapExtraction,
+  ): Promise<RoadmapExtraction> {
+    // Keep updated_at: the list is sorted by it, and ticking a step or a point
+    // is not a change to the application itself.
+    await this.applicationRepo.update({ application_id: applicationId }, {
+      roadmap,
+      updated_at: () => "updated_at",
+    } as QueryDeepPartialEntity<application>);
+    return roadmap;
+  }
+
+  /**
+   * A new roadmap keeps the marks of the steps and points it has in common
+   * with the old one, matched by title and by mission: a retry must not undo
+   * what the candidate ticked.
+   */
+  private keepMarks(
     roadmap: RoadmapExtraction,
     previous: RoadmapExtraction | null,
   ): RoadmapExtraction {
+    const readyTitles = new Set(
+      (previous?.topics ?? []).filter((t) => t.ready).map((t) => t.title),
+    );
+    for (const topic of roadmap.topics) {
+      if (readyTitles.has(topic.title)) topic.ready = true;
+    }
     const marks = new Map(
       (previous?.talking_points ?? []).map((p) => [p.mission, p]),
     );
@@ -779,7 +816,13 @@ export class ApplicationsService {
 
   /** Valid-but-empty roadmap; fresh object each time so callers cannot share state. */
   private emptyRoadmap(): RoadmapExtraction {
-    return { match_score: 0, summary: "", topics: [], talking_points: [] };
+    return {
+      match_score: 0,
+      summary: "",
+      strengths: [],
+      topics: [],
+      talking_points: [],
+    };
   }
 
   private async generateAndSaveRoadmap(
@@ -790,10 +833,7 @@ export class ApplicationsService {
     const raw = await extractWithGroq<RoadmapExtraction>(
       this.buildRoadmapPrompt(row.offer_details, row.cv_details, language),
     );
-    const roadmap = this.keepTalkingPointMarks(
-      this.normalizeRoadmap(raw),
-      row.roadmap,
-    );
+    const roadmap = this.keepMarks(this.normalizeRoadmap(raw), row.roadmap);
     // Built from a CV that has since been replaced, or for a removed row.
     if (!isCurrent()) return roadmap;
     // Write the roadmap column only: the row was read before the LLM call,
@@ -821,14 +861,29 @@ export class ApplicationsService {
         ? Math.min(100, Math.max(0, Math.round(score)))
         : 0,
       summary: typeof raw.summary === "string" ? raw.summary : "",
-      topics: Array.isArray(raw.topics)
-        ? (raw.topics as unknown[])
-            .filter(
-              (topic): topic is Record<string, unknown> =>
-                typeof topic === "object" && topic !== null,
-            )
-            .map((topic) => this.normalizeRoadmapTopic(topic))
-        : [],
+      strengths: this.objectsOf(raw.strengths)
+        .map((s) => ({
+          title: this.textOf(s.title),
+          evidence: this.textOf(s.evidence),
+        }))
+        .filter((s) => s.title !== "" && s.evidence !== "")
+        .slice(0, MAX_ROADMAP_STRENGTHS),
+      topics: this.objectsOf(raw.topics)
+        .map((topic) => this.normalizeRoadmapTopic(topic))
+        // The title names a step (its mark, the PATCH route): none without
+        // one, and the first of two with the same.
+        .filter(
+          (topic, i, all) =>
+            topic.title !== "" &&
+            all.findIndex((o) => o.title === topic.title) === i,
+        )
+        // The page calls the first two "your priorities": the order must
+        // follow the priorities. The sort keeps the LLM's order within one.
+        .sort(
+          (a, b) =>
+            ROADMAP_PRIORITIES.indexOf(a.priority) -
+            ROADMAP_PRIORITIES.indexOf(b.priority),
+        ),
       talking_points: Array.isArray(raw.talking_points)
         ? (raw.talking_points as unknown[])
             .filter(
@@ -848,16 +903,45 @@ export class ApplicationsService {
     };
   }
 
+  /** The objects of an LLM-provided list, whatever else it holds. */
+  private objectsOf(list: unknown): Record<string, unknown>[] {
+    return Array.isArray(list)
+      ? (list as unknown[]).filter(
+          (item): item is Record<string, unknown> =>
+            typeof item === "object" && item !== null,
+        )
+      : [];
+  }
+
+  /**
+   * An LLM-provided text, trimmed; anything else counts as missing. The space
+   * French puts before "?" or inside « » is made unbreakable: otherwise the
+   * mark can end up alone on a line.
+   */
+  private textOf(value: unknown): string {
+    return typeof value === "string"
+      ? value
+          .trim()
+          .replace(/ ([?!:;»])/g, "\u00a0$1")
+          .replace(/« /g, "«\u00a0")
+      : "";
+  }
+
   /** Defensive shape-fixing on a single LLM-provided topic entry. */
   private normalizeRoadmapTopic(t: Record<string, unknown>): RoadmapTopic {
     return {
-      title: String(t?.title ?? ""),
-      rationale: String(t?.rationale ?? ""),
+      title: String(t?.title ?? "").trim(),
+      rationale: this.textOf(t?.rationale),
       priority:
         t?.priority === "HIGH" || t?.priority === "MED" || t?.priority === "LOW"
           ? t.priority
           : "LOW",
       gap: Boolean(t?.gap),
+      actions: (Array.isArray(t?.actions) ? (t.actions as unknown[]) : [])
+        .map((action) => this.textOf(action))
+        .filter(Boolean)
+        .slice(0, MAX_ROADMAP_ACTIONS),
+      question: this.textOf(t?.question),
     };
   }
 
@@ -881,12 +965,20 @@ export class ApplicationsService {
       {
         "match_score": 0,
         "summary": "string",
+        "strengths": [
+          {
+            "title": "string",
+            "evidence": "string"
+          }
+        ],
         "topics": [
           {
             "title": "string",
             "priority": "HIGH",
             "rationale": "string",
-            "gap": true
+            "gap": true,
+            "actions": ["string"],
+            "question": "string"
           }
         ],
         "talking_points": [
@@ -899,16 +991,19 @@ export class ApplicationsService {
 
       Rules:
       - Always return valid JSON, even if the offer or the CV is missing or incomplete
-      - Voice: address the reader in the SECOND PERSON ("you", "your") in every "summary", "rationale" and "angle". Never write "the candidate", "the candidate's CV", "the applicant", or any third-person reference to the reader — say "you" and "your CV" instead.
+      - Voice: address the reader in the SECOND PERSON ("you", "your") in every "summary", "evidence", "rationale", "actions" item and "angle". Never write "the candidate", "the candidate's CV", "the applicant", or any third-person reference to the reader — say "you" and "your CV" instead.
       - "match_score" is an integer from 0 to 100 estimating how well your CV matches the offer; use 0 when there is not enough data
       - "summary" is one short sentence describing your readiness for this offer (e.g. "You're well-prepared for this role, with a few areas to sharpen.")
-      - "topics" is the ordered preparation plan (most important first, 3 to 8 items); each topic is one subject to revise or practice before the interview
+      - "strengths" are the 2 or 3 things in your CV that matter most for THIS offer. "title" is short (at most 8 words); "evidence" is ONE sentence that names the concrete fact in YOUR CV and the need of the offer it answers. Never invent or embellish a fact; return fewer items, or [], rather than a vague one
+      - "topics" is the ordered preparation plan (most important first, 3 to 8 items); each topic is one subject to revise or practice before the interview. The first two are what you should work on if you only have one evening. "title" is short (at most 8 words) and starts with a verb
       - "rationale" is one short sentence, addressed to you, explaining why this topic matters (e.g. "The offer requires GraphQL, which your CV doesn't mention yet.")
       - "priority" is exactly one of "HIGH", "MED", "LOW": "HIGH" for topics the offer requires and your CV lacks, "MED" for topics to strengthen, "LOW" for topics to refresh
       - "gap" is true when the offer requires the topic and your CV shows no evidence of it
+      - "actions" are 2 or 3 things to DO to get ready on the topic before the interview, each one sentence that starts with a verb and can be done in under an hour (e.g. "Write down one slow query you fixed, with the time before and after."). Tie them to your CV or to the offer. Never write "learn X", "practise more" or "read the documentation" alone
+      - "question" is the ONE question a recruiter for this job would most likely ask on the topic, in the recruiter's own words, open-ended (never answerable by yes or no)
       - "talking_points" are forward-looking interview talking points drawn from the offer's "missions" (the responsibilities you would take on if hired), most important first, 3 to 5 items. For each, "mission" restates one responsibility from the offer, and "angle" is ONE short sentence, addressed to you, on how you would approach or assess that responsibility — and it MUST explicitly draw on a concrete skill or experience from YOUR CV (e.g. mission "Maintain legacy C services", angle "You've stabilised code with characterization tests before, so you'd start by mapping the C modules and adding tests around them."). Do NOT invent missions the offer does not mention. If the offer lists no missions (or there is no offer), return "talking_points": []
       - ${ROADMAP_LANGUAGE_RULE[language]}
-      - If one input is null, build the plan from the other; if both are null, return {"match_score": 0, "summary": "", "topics": [], "talking_points": []}
+      - If one input is null, build the plan from the other; if both are null, return {"match_score": 0, "summary": "", "strengths": [], "topics": [], "talking_points": []}
 
       JOB OFFER:
       ${JSON.stringify(offer)}

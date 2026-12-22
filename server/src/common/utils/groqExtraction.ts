@@ -81,6 +81,21 @@ export interface RoadmapTopic {
   priority: "HIGH" | "MED" | "LOW";
   rationale: string;
   gap: boolean;
+  /**
+   * How to work on the step: two or three things to do before the interview.
+   * Absent on roadmaps written before the field existed, like `question`.
+   */
+  actions?: string[];
+  /** A question the recruiter could ask on this step. */
+  question?: string;
+  /** Set by the candidate, never by the LLM. Absent means false. */
+  ready?: boolean;
+}
+
+/** Something the CV already brings to the job, with its proof in the CV. */
+export interface RoadmapStrength {
+  title: string;
+  evidence: string;
 }
 
 /**
@@ -104,6 +119,8 @@ export interface RoadmapTalkingPoint {
 export interface RoadmapExtraction {
   match_score: number;
   summary: string;
+  /** Absent on roadmaps written before the field existed. */
+  strengths?: RoadmapStrength[];
   topics: RoadmapTopic[];
   /** Forward-looking talking points; empty when the offer lists no missions. */
   talking_points: RoadmapTalkingPoint[];
