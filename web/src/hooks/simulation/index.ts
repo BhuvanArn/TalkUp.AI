@@ -23,6 +23,7 @@ export type {
   AiSpeechTurn,
   AiTranscript,
   AudioPlaybackMode,
+  CandidateTurn,
   UseAudioPlaybackProps,
   UseAudioPlaybackReturn,
 } from './useAudioPlayback';
@@ -37,6 +38,9 @@ export { useDeviceCheck } from './useDeviceCheck';
 export type { MicState } from './useDeviceCheck';
 
 export { useTimeLeft } from './useTimeLeft';
+
+export { useTurnResume } from './useTurnResume';
+export type { UseTurnResumeProps, UseTurnResumeReturn } from './useTurnResume';
 
 export { useVerbalAnalysis } from './useVerbalAnalysis';
 export type {

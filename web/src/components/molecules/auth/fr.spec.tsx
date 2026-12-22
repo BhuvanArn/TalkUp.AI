@@ -1,5 +1,4 @@
 import AuthPageShell from '@/components/molecules/auth-page-shell';
-import ConvincingBanner from '@/components/molecules/convincing-banner';
 import * as services from '@/hooks/auth/useServices';
 import {
   act,
@@ -546,7 +545,7 @@ describe('auth flows in French', () => {
     });
   });
 
-  describe('AuthPageShell and ConvincingBanner', () => {
+  describe('AuthPageShell and its side panel', () => {
     it('render in French', () => {
       render(
         <AuthPageShell>
@@ -558,24 +557,10 @@ describe('auth flows in French', () => {
         screen.getByRole('link', { name: 'Retour à l’accueil' }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole('heading', { name: 'Nos utilisateurs nous adorent' }),
+        screen.getByRole('heading', { name: 'Préparez le prochain entretien' }),
       ).toBeInTheDocument();
       expect(
-        screen.getByText(`Florent a récemment laissé cet avis 5${SP}étoiles`),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: 'Afficher l’avis 3' }),
-      ).toBeInTheDocument();
-    });
-
-    it('formats the rating with French decimals', () => {
-      render(<ConvincingBanner />);
-
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Afficher l’avis 3' }),
-      );
-      expect(
-        screen.getByText(`Agathe a récemment laissé cet avis 4,5${SP}étoiles`),
+        screen.getByText('Votre CV comparé à l’offre'),
       ).toBeInTheDocument();
     });
   });

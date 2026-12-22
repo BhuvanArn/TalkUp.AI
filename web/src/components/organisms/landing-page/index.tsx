@@ -1,4 +1,8 @@
 import { Button } from '@/components/atoms/button';
+import {
+  Illustration,
+  type IllustrationName,
+} from '@/components/atoms/illustration';
 import LandingFooter from '@/components/organisms/landing-footer';
 import LandingNav from '@/components/organisms/landing-nav';
 import { useAuthStatus } from '@/hooks/auth/useServices';
@@ -48,26 +52,31 @@ const PROBLEMS: { termKey: LandingKey; detailKey: LandingKey }[] = [
 ];
 
 const STEPS: {
+  illustration: IllustrationName;
   titleKey: LandingKey;
   bodyKey: LandingKey;
   whereKey: LandingKey;
 }[] = [
   {
+    illustration: 'cv',
     titleKey: 'howItWorks.analyze.title',
     bodyKey: 'howItWorks.analyze.body',
     whereKey: 'howItWorks.analyze.where',
   },
   {
+    illustration: 'path',
     titleKey: 'howItWorks.prepare.title',
     bodyKey: 'howItWorks.prepare.body',
     whereKey: 'howItWorks.prepare.where',
   },
   {
+    illustration: 'micro',
     titleKey: 'howItWorks.rehearse.title',
     bodyKey: 'howItWorks.rehearse.body',
     whereKey: 'howItWorks.rehearse.where',
   },
   {
+    illustration: 'chart',
     titleKey: 'howItWorks.adjust.title',
     bodyKey: 'howItWorks.adjust.body',
     whereKey: 'howItWorks.adjust.where',
@@ -235,18 +244,18 @@ const Hero = () => {
   );
 };
 
-/* Deep navy band: primary in light, the darker primary-weaker in dark so the
-   light text keeps > 7:1 contrast in both themes. */
+/* The one strong band of the page: primary in light, `night` in dark, where
+   the statement also glows (Figma L2). Text keeps > 7:1 in both themes. */
 const ProblemBand = () => {
   const { t } = useTranslation('landing');
   return (
     <section
-      className={`${SECTION} bg-primary text-background [.dark_&]:bg-primary-weaker [.dark_&]:text-text`}
+      className={`${SECTION} bg-primary text-background [.dark_&]:bg-night [.dark_&]:text-text`}
     >
       <div
         className={`${WRAP} grid items-start gap-12 md:grid-cols-[1fr_1.3fr]`}
       >
-        <p className="font-display text-[clamp(28px,4vw,40px)] font-bold leading-[1.08] text-balance">
+        <p className="font-display text-[clamp(28px,4vw,40px)] font-bold leading-[1.08] text-balance [.dark_&]:text-shadow-[0_0_12px_var(--color-text)] [.dark_&]:text-shadow-text/25">
           {t('problem.statement')}
         </p>
         <dl className="grid gap-[22px]">
@@ -266,6 +275,8 @@ const ProblemBand = () => {
   );
 };
 
+/* The four steps read as one path, like the roadmap in the app: a line links
+   the drawings, down the page up to lg, then across it. */
 const HowItWorks = () => {
   const { t } = useTranslation('landing');
   return (
@@ -273,27 +284,37 @@ const HowItWorks = () => {
       <div className={WRAP}>
         <h2 className={H2}>{t('howItWorks.title')}</h2>
         <p className={`${LEAD} mt-3`}>{t('howItWorks.lead')}</p>
-        <ol className="mt-11 grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-11 grid gap-y-8 lg:grid-cols-4 lg:gap-x-7">
           {STEPS.map((step, index) => (
             <li
               key={step.titleKey}
-              className="min-w-0 border-t-2 border-border pt-4"
+              className="relative grid min-w-0 grid-cols-[72px_minmax(0,1fr)] gap-x-4 lg:block"
             >
-              <span
-                aria-hidden="true"
-                className="font-display text-h1 font-extrabold leading-none tabular-nums text-accent"
-              >
-                {index + 1}
-              </span>
-              <h3 className="mt-3 font-display text-h6 font-semibold leading-tight text-text">
-                {t(step.titleKey)}
-              </h3>
-              <p className="mt-2 text-body-l text-text-weaker">
-                {t(step.bodyKey)}
-              </p>
-              <p className="mt-3 text-body-m text-text-weaker">
-                {t(step.whereKey)}
-              </p>
+              {index < STEPS.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-20 -bottom-6 left-7.5 w-0.5 bg-border-strong lg:top-12 lg:-right-3.5 lg:bottom-auto lg:left-25 lg:h-0.5 lg:w-auto"
+                />
+              )}
+              {/* The drawings carry their own margin: the pull lines their ink
+                  up with the left edge of the step. The square box keeps
+                  the four titles level, although the dark mic is taller. */}
+              <Illustration
+                name={step.illustration}
+                size={96}
+                className="-ml-1.5 size-18 lg:-ml-2.5 lg:size-24"
+              />
+              <div className="pt-5 lg:pt-4">
+                <h3 className="font-display text-h6 font-semibold leading-tight text-text">
+                  {t(step.titleKey)}
+                </h3>
+                <p className="mt-2 text-body-l text-text-weaker">
+                  {t(step.bodyKey)}
+                </p>
+                <p className="mt-3 text-body-m text-text-weaker">
+                  {t(step.whereKey)}
+                </p>
+              </div>
             </li>
           ))}
         </ol>

@@ -1,5 +1,5 @@
 import NavLink from '@/components/molecules/nav-link';
-import { organizeNavigation } from '@/utils/navigation';
+import { isNavItemCurrent, organizeNavigation } from '@/utils/navigation';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -26,6 +26,7 @@ export const NavMenu = ({
   items,
   className = '',
   isCollapsed = false,
+  fillActiveIcon = true,
 }: NavMenuProps & { isCollapsed?: boolean }) => {
   const { t } = useTranslation('app');
   const currentPath = useRouterState().location.pathname;
@@ -41,9 +42,8 @@ export const NavMenu = ({
               to={item.to}
               label={t(item.labelKey)}
               icon={item.icon}
-              isActive={
-                currentPath === item.to || currentPath.startsWith(`${item.to}/`)
-              }
+              isActive={isNavItemCurrent(item, currentPath)}
+              fillActiveIcon={fillActiveIcon}
               isCollapsed={isCollapsed}
             />
           </li>

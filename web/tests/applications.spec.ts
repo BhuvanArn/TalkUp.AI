@@ -58,13 +58,12 @@ test.describe('applications kanban', () => {
     await expect(
       page.getByRole('link', { name: 'Create my first application' }),
     ).toBeVisible();
-    // The page's "+ New application" button only appears once an application
-    // exists; the empty state's own CTA is the sole entry point. Scoped to
-    // <main>: the sidebar entry to the same page has the same name.
+    // The page's "+ Add a job offer" button only appears once an application
+    // exists; the empty state's own CTA is the sole entry point.
     await expect(
       page
         .getByRole('main')
-        .getByRole('link', { name: 'New application', exact: true }),
+        .getByRole('link', { name: 'Add a job offer', exact: true }),
     ).toHaveCount(0);
   });
 
@@ -89,7 +88,7 @@ test.describe('applications kanban', () => {
     await expect(
       page
         .getByRole('main')
-        .getByRole('link', { name: 'New application', exact: true }),
+        .getByRole('link', { name: 'Add a job offer', exact: true }),
     ).toBeVisible();
 
     await page.getByLabel('Application actions').click();

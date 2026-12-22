@@ -1,4 +1,5 @@
 import { MatchGauge } from '@/components/atoms/match-gauge';
+import { TaliAvatar } from '@/components/atoms/tali-avatar';
 import { PRIORITY_STYLES } from '@/components/molecules/roadmap-topic-card';
 import type { RoadmapTopic } from '@/services/applications/types';
 import type { ParseKeys } from 'i18next';
@@ -61,89 +62,103 @@ const MockButton = ({
  * exposed as a single image so its fake tabs and buttons are never focusable
  * or announced as controls. The gauge and priority chips are the app's own
  * (`MatchGauge`, `PRIORITY_STYLES`) so the picture follows the product; the
- * timeline layout is simplified to fit the hero.
+ * timeline layout is simplified to fit the hero. A soft halo sits behind it
+ * (Figma L1), and Tali comments on it in a card of its own, as real text.
  */
 const HeroRoadmapMock = () => {
   const { t } = useTranslation('landing');
   return (
-    <div
-      role="img"
-      aria-label={t('roadmapMock.label')}
-      className="min-w-0 overflow-hidden rounded-2xl border border-border bg-background shadow-[0_18px_40px_-24px_color-mix(in_srgb,var(--color-primary)_35%,transparent)]"
-    >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-5 py-[18px]">
-        <div className="min-w-0">
-          <div className="text-body-m text-text-weaker">
-            {t('roadmapMock.company')}
+    <div className="grid min-w-0 gap-4">
+      <div
+        role="img"
+        aria-label={t('roadmapMock.label')}
+        className="min-w-0 overflow-hidden rounded-2xl border border-border bg-background shadow-[0_0_80px_color-mix(in_srgb,var(--color-accent)_28%,transparent)] [.dark_&]:shadow-[0_0_80px_color-mix(in_srgb,var(--color-accent)_20%,transparent)]"
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border px-5 py-[18px]">
+          <div className="min-w-0">
+            <div className="text-body-m text-text-weaker">
+              {t('roadmapMock.company')}
+            </div>
+            <div className="mt-0.5 font-display text-h6 font-semibold leading-tight text-text">
+              {t('roadmapMock.role')}
+            </div>
+            <span className="mt-2.5 inline-flex flex-wrap gap-x-2 gap-y-1 rounded-full bg-accent-weak px-2.5 py-[5px] text-body-s tabular-nums text-accent-active">
+              <span>{t('roadmapMock.interviewDate')}</span>
+              <span>{t('roadmapMock.daysLeft')}</span>
+              <span>{t('roadmapMock.pace')}</span>
+            </span>
           </div>
-          <div className="mt-0.5 font-display text-h6 font-semibold leading-tight text-text">
-            {t('roadmapMock.role')}
+          <div className="flex-none">
+            <MatchGauge score={MATCH_SCORE} />
           </div>
-          <span className="mt-2.5 inline-flex flex-wrap gap-x-2 gap-y-1 rounded-full bg-accent-weak px-2.5 py-[5px] text-body-s tabular-nums text-accent-active">
-            <span>{t('roadmapMock.interviewDate')}</span>
-            <span>{t('roadmapMock.daysLeft')}</span>
-            <span>{t('roadmapMock.pace')}</span>
+        </div>
+
+        <div className="flex gap-[18px] border-b border-border px-5 text-body-m">
+          <span className="py-2.5 font-medium text-text shadow-[inset_0_-2px_0_var(--color-accent)]">
+            {t('roadmapMock.pathTab')}
+          </span>
+          <span className="py-2.5 text-text-weaker">
+            {t('roadmapMock.talkingPointsTab')}
           </span>
         </div>
-        <div className="flex-none">
-          <MatchGauge score={MATCH_SCORE} />
-        </div>
-      </div>
 
-      <div className="flex gap-[18px] border-b border-border px-5 text-body-m">
-        <span className="py-2.5 font-medium text-text shadow-[inset_0_-2px_0_var(--color-accent)]">
-          {t('roadmapMock.pathTab')}
-        </span>
-        <span className="py-2.5 text-text-weaker">
-          {t('roadmapMock.talkingPointsTab')}
-        </span>
-      </div>
-
-      <div className="px-5 pt-1.5 pb-2">
-        {PATH.map((item, index) => (
-          <div
-            key={item.titleKey}
-            className="relative grid grid-cols-[14px_minmax(0,1fr)] gap-3.5 py-3"
-          >
-            <span
-              className={`absolute left-1.5 w-0.5 bg-border ${
-                index === 0 ? 'top-[18px] bottom-0' : 'inset-y-0'
-              }`}
-            />
-            <span className="relative mt-1 size-3.5 rounded-full border-2 border-border-strong bg-background" />
-            <div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-body-l font-medium text-text">
-                {t(item.titleKey)}
-                <span
-                  className={`rounded px-1.5 py-[3px] text-body-s font-semibold leading-none ${PRIORITY_STYLES[item.priority]}`}
-                >
-                  {t(PRIORITY_KEYS[item.priority])}
-                </span>
-                {item.gap && (
-                  <span className="rounded border border-border px-1.5 py-0.5 text-body-s leading-none text-text-weaker">
-                    {t('roadmapMock.gap')}
+        <div className="px-5 pt-1.5 pb-2">
+          {PATH.map((item, index) => (
+            <div
+              key={item.titleKey}
+              className="relative grid grid-cols-[14px_minmax(0,1fr)] gap-3.5 py-3"
+            >
+              <span
+                className={`absolute left-1.5 w-0.5 bg-border ${
+                  index === 0 ? 'top-[18px] bottom-0' : 'inset-y-0'
+                }`}
+              />
+              <span className="relative mt-1 size-3.5 rounded-full border-2 border-border-strong bg-background" />
+              <div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-body-l font-medium text-text">
+                  {t(item.titleKey)}
+                  <span
+                    className={`rounded px-1.5 py-[3px] text-body-s font-semibold leading-none ${PRIORITY_STYLES[item.priority]}`}
+                  >
+                    {t(PRIORITY_KEYS[item.priority])}
                   </span>
-                )}
-              </div>
-              <div className="mt-0.5 text-body-m text-text-weaker">
-                {t(item.detailKey)}
+                  {item.gap && (
+                    <span className="rounded border border-border px-1.5 py-0.5 text-body-s leading-none text-text-weaker">
+                      {t('roadmapMock.gap')}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-0.5 text-body-m text-text-weaker">
+                  {t(item.detailKey)}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-        <div className="relative grid grid-cols-[14px_minmax(0,1fr)] gap-3.5 py-3">
-          <span className="absolute inset-y-0 left-1.5 w-0.5 bg-border" />
-          <span className="relative mt-1 size-3.5 rounded-full border-2 border-text bg-text" />
-          <div className="text-body-l font-medium text-text">
-            {t('roadmapMock.jobReady')}
+          ))}
+          <div className="relative grid grid-cols-[14px_minmax(0,1fr)] gap-3.5 py-3">
+            <span className="absolute inset-y-0 left-1.5 w-0.5 bg-border" />
+            <span className="relative mt-1 size-3.5 rounded-full border-2 border-text bg-text" />
+            <div className="text-body-l font-medium text-text">
+              {t('roadmapMock.jobReady')}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="flex flex-wrap gap-2 border-t border-border bg-surface px-5 py-3.5">
-        <MockButton primary>{t('roadmapMock.startSimulation')}</MockButton>
-        <MockButton>{t('roadmapMock.notes')}</MockButton>
-        <MockButton>{t('roadmapMock.sources')}</MockButton>
+        <div className="flex flex-wrap gap-2 border-t border-border bg-surface px-5 py-3.5">
+          <MockButton primary>{t('roadmapMock.startSimulation')}</MockButton>
+          <MockButton>{t('roadmapMock.notes')}</MockButton>
+          <MockButton>{t('roadmapMock.sources')}</MockButton>
+        </div>
+      </div>
+      <div className="flex items-center gap-3 rounded-card border border-border bg-background p-4">
+        <TaliAvatar size={32} state="sourire" />
+        <div className="min-w-0">
+          <p className="font-display text-body-m font-semibold text-text">
+            {t('taliCard.name')}
+          </p>
+          <p className="text-body-m text-text-weaker">
+            {t('taliCard.comment')}
+          </p>
+        </div>
       </div>
     </div>
   );

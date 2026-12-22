@@ -72,6 +72,8 @@ declare module '@met4citizen/talkinghead' {
     readonly isRunning: boolean;
     readonly isSpeaking: boolean;
     readonly isAudioPlaying: boolean;
+    /** Items waiting to be spoken; `{ break: ms }` is a pause between them. */
+    readonly speechQueue: Array<{ break?: number }>;
 
     showAvatar(options: ShowAvatarOptions): Promise<void>;
     speakAudio(data: SpeakAudioData, options?: SpeakAudioOptions): void;

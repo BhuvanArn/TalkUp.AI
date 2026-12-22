@@ -14,7 +14,11 @@ const emitAuthMock = vi.fn();
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => <div data-testid="outlet" />,
   createRootRoute: (opts: any) => ({ options: opts }),
-  useRouterState: ({ select }: any) => select(routerStateMock()),
+  useRouterState: ({ select }: any) => {
+    const state = routerStateMock();
+    // Every router location has a history state; the tests only name the path.
+    return select({ ...state, location: { state: {}, ...state.location } });
+  },
   Link: ({ children, to, ...rest }: any) => (
     <a href={to} {...rest}>
       {children}
@@ -77,6 +81,21 @@ vi.mock('@/utils/authEmitter', () => ({
 
 vi.mock('@/contexts/NavigationContext', () => ({
   NavigationProvider: ({ children }: any) => <>{children}</>,
+  useNavigation: () => ({ contextType: 'root' }),
+}));
+
+vi.mock('@/components/organisms/mobile-nav/MobileTopBar', () => ({
+  MobileTopBar: () => <header data-testid="mobile-top-bar" />,
+}));
+
+vi.mock('@/components/organisms/mobile-nav/MobileTabBar', () => ({
+  MobileTabBar: ({ withTali }: { withTali: boolean }) => (
+    <nav data-testid="mobile-tab-bar" data-with-tali={String(withTali)} />
+  ),
+}));
+
+vi.mock('@/components/organisms/mobile-nav/ApplicationTabs', () => ({
+  ApplicationTabs: () => <nav data-testid="application-tabs" />,
 }));
 
 vi.mock('./-not-found', () => ({
@@ -321,21 +340,68 @@ describe('RootComponent not-found shell', () => {
   });
 });
 
+describe('RootComponent page scroll', () => {
+  const at = (pathname: string, key: string) =>
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname, state: { __TSR_key: key } },
+    });
+  const scrollMain = (top: number) => {
+    const main = screen.getByRole('main');
+    main.scrollTop = top;
+    fireEvent.scroll(main);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
+  });
+
+  it('opens a page at the top and finds its place again, through the interview too', () => {
+    at('/applications/1/roadmap', 'roadmap');
+    const { rerender } = render(<RootComponent />);
+    scrollMain(600);
+
+    at('/applications/1/simulations', 'interview');
+    rerender(<RootComponent />);
+    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+    expect(screen.getByRole('main').scrollTop).toBe(0);
+    scrollMain(40);
+
+    at('/applications/1/roadmap', 'roadmap');
+    rerender(<RootComponent />);
+    expect(screen.getByRole('main').scrollTop).toBe(600);
+
+    at('/agenda', 'agenda');
+    rerender(<RootComponent />);
+    expect(screen.getByRole('main').scrollTop).toBe(0);
+  });
+});
+
 describe('RootComponent with Tali open', () => {
   const appRoute = {
     matches: [{ status: 'success' }],
     location: { pathname: '/applications' },
   };
-  // A viewport that can cross 1024 px: `resize` fires the change listeners.
+  // A viewport that can cross 1024 px (and 768 px, `phone`): `resize` fires
+  // the change listeners.
   let wideNow = true;
+  let phoneNow = false;
   const listeners = new Set<() => void>();
-  const matchMediaAt = (wide: boolean) => {
+  const matchMediaAt = (wide: boolean, phone = false) => {
     wideNow = wide;
+    phoneNow = phone;
     return vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
           get matches() {
-            return query.includes('min-width') ? wideNow : false;
+            if (query.includes('min-width')) return wideNow;
+            if (query.includes('48rem')) return phoneNow;
+            return false;
           },
           media: query,
           addEventListener: (_: string, cb: () => void) => listeners.add(cb),
@@ -344,9 +410,10 @@ describe('RootComponent with Tali open', () => {
         }) as unknown as MediaQueryList,
     );
   };
-  const resize = (wide: boolean) =>
+  const resize = (wide: boolean, phone = false) =>
     act(() => {
       wideNow = wide;
+      phoneNow = phone;
       listeners.forEach((cb) => cb());
     });
 
@@ -395,12 +462,74 @@ describe('RootComponent with Tali open', () => {
     expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
   });
 
+  it('starts as the icon rail below 1024 px, and the user can unfold it', () => {
+    matchMediaAt(false);
+    render(<RootComponent />);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'toggle nav' }));
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+  });
+
+  it('folds the nav into its rail when the window narrows below 1024 px', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    resize(false);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+  });
+
+  it('unfolds the nav again when the window widens past 1024 px', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    resize(false);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+    resize(true);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+  });
+
+  it('opens a nav that started as a rail once the window widens', () => {
+    matchMediaAt(false);
+    render(<RootComponent />);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+    resize(true);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+  });
+
+  it('keeps a rail the user chose below 1024 px when the window widens', () => {
+    matchMediaAt(true);
+    render(<RootComponent />);
+    resize(false);
+    fireEvent.click(screen.getByRole('button', { name: 'toggle nav' }));
+    fireEvent.click(screen.getByRole('button', { name: 'toggle nav' }));
+    resize(true);
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+  });
+
+  // A phone turned sideways crosses 768 px: the page and Tali keep their
+  // state (a half-filled form, a conversation) instead of mounting again.
+  it('keeps the page and Tali mounted across 768 px', () => {
+    matchMediaAt(false);
+    render(<RootComponent />);
+    const outlet = screen.getByTestId('outlet');
+    const tali = screen.getByTestId('tali-panel');
+
+    resize(false, true);
+    expect(screen.getByTestId('mobile-tab-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('outlet')).toBe(outlet);
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+
+    resize(false, false);
+    expect(screen.getByTestId('sidebar')).toBeInTheDocument();
+    expect(screen.getByTestId('outlet')).toBe(outlet);
+    expect(screen.getByTestId('tali-panel')).toBe(tali);
+  });
+
   it('leaves the nav alone below 1024 px, and puts the page out of reach behind Tali', () => {
     matchMediaAt(false);
     render(<RootComponent />);
     act(() => useTaliStore.getState().open());
     expect(shell()).not.toHaveAttribute('data-tali');
-    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
     expect(sidebar()).toHaveAttribute('data-inert', 'true');
     expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
 
@@ -417,11 +546,80 @@ describe('RootComponent with Tali open', () => {
 
     resize(false);
     expect(shell()).not.toHaveAttribute('data-tali');
-    expect(sidebar()).toHaveAttribute('data-collapsed', 'false');
+    // Below 1024 px the rail wins over the nav's state from before Tali.
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
 
     resize(true);
     expect(shell()).toHaveAttribute('data-tali', 'open');
     expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
+  });
+});
+
+describe('RootComponent on a phone (backlog M1)', () => {
+  beforeEach(() => {
+    routerStateMock.mockReturnValue({
+      matches: [{ status: 'success' }],
+      location: { pathname: '/applications' },
+    });
+    useAuthMock.mockReturnValue({ isAuthenticated: true });
+    useAuthStatusMock.mockReturnValue({
+      data: { isAuthenticated: true },
+      isLoading: false,
+    });
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: !query.includes('min-width'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  });
+  afterEach(() => {
+    act(() => useTaliStore.setState({ isOpen: false }));
+    vi.mocked(window.matchMedia).mockRestore?.();
+  });
+
+  it('swaps the sidebar for a top bar and a bottom tab bar with Tali', () => {
+    render(<RootComponent />);
+    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mobile-top-bar')).toBeInTheDocument();
+    expect(screen.getByTestId('mobile-tab-bar')).toHaveAttribute(
+      'data-with-tali',
+      'true',
+    );
+    expect(screen.getByTestId('outlet')).toBeInTheDocument();
+    expect(screen.getByTestId('tali-panel')).toBeInTheDocument();
+    // The application tabs only show inside an application.
+    expect(screen.queryByTestId('application-tabs')).not.toBeInTheDocument();
+  });
+
+  it('opens a page at the top and finds its place again', () => {
+    const at = (pathname: string, key: string) =>
+      routerStateMock.mockReturnValue({
+        matches: [{ status: 'success' }],
+        location: { pathname, state: { __TSR_key: key } },
+      });
+    at('/applications', 'phone-list');
+    const { rerender } = render(<RootComponent />);
+    const main = screen.getByRole('main');
+    main.scrollTop = 600;
+    fireEvent.scroll(main);
+
+    at('/agenda', 'phone-agenda');
+    rerender(<RootComponent />);
+    expect(screen.getByRole('main').scrollTop).toBe(0);
+
+    at('/applications', 'phone-list');
+    rerender(<RootComponent />);
+    expect(screen.getByRole('main').scrollTop).toBe(600);
+  });
+
+  it('puts the page out of reach while Tali covers it', () => {
+    render(<RootComponent />);
+    act(() => useTaliStore.getState().open());
+    expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
   });
 });
 

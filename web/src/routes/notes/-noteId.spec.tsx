@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { PiBookmarkSimple, PiBookmarkSimpleFill } from 'react-icons/pi';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NotePage } from './$noteId';
@@ -59,6 +61,31 @@ vi.mock('@/services/notes/http', () => ({
   updateNote: mocks.updateNote,
   deleteNote: vi.fn(),
 }));
+
+describe('note page favourite', () => {
+  const bookmarkPath = () =>
+    screen
+      .getByTitle(/favorites/i)
+      .querySelector('svg path')
+      ?.getAttribute('d');
+  const glyphPath = (Glyph: typeof PiBookmarkSimple) =>
+    renderToStaticMarkup(<Glyph />).match(/ d="([^"]+)"/)?.[1];
+
+  it('shows a filled bookmark on a favourite note', () => {
+    note.is_favorite = true;
+    try {
+      render(<NotePage />);
+      expect(bookmarkPath()).toBe(glyphPath(PiBookmarkSimpleFill));
+    } finally {
+      note.is_favorite = false;
+    }
+  });
+
+  it('shows an outline bookmark otherwise', () => {
+    render(<NotePage />);
+    expect(bookmarkPath()).toBe(glyphPath(PiBookmarkSimple));
+  });
+});
 
 describe('note page title', () => {
   beforeEach(() => {

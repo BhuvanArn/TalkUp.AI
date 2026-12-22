@@ -59,7 +59,6 @@ export function RecruiterAvatarPanel({
     return (
       <RecruiterAvatarFallback
         isAiSpeaking={isAiSpeaking}
-        isAwaitingAiResponse={isAwaitingAiResponse}
         recruiterName={recruiterName}
         recruiterRole={recruiterRole}
         portraitUrl={portraitUrl}

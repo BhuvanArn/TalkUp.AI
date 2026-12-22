@@ -31,7 +31,6 @@ import { AiService } from "./ai.service";
 import { CreateAiInterviewDto } from "./dto/createAiInterview.dto";
 import { PutAiInterviewDto } from "./dto/putAiInterview.dto";
 import { GetInterviewsQueryDto } from "./dto/getInterviewsQuery.dto";
-import { CreateAiTranscriptsDto } from "./dto/createAiTranscripts.dto";
 import { CreateAiInterviewResponseDto } from "./dto/createAiInterviewResponse.dto";
 import { InterviewSessionDto } from "./dto/interviewSession.dto";
 
@@ -89,7 +88,7 @@ export class AiController {
 
   @ApiOkResponse({
     description:
-      "A single AI interview with its transcripts in order: both voices when they were stored, else the candidate's lines.",
+      "A single AI interview with its transcripts: the stored turns, both voices in order.",
   })
   @ApiBadRequestResponse({
     description: "Badly formatted parameter.",
@@ -163,28 +162,5 @@ export class AiController {
   @Get("interviews/:id/verbal-analysis")
   async getVerbalAnalysis(@Param("id") id: string, @UserId() userId: string) {
     return this.aiService.getVerbalAnalysis(id, userId);
-  }
-
-  @ApiCreatedResponse({
-    description: "Transcripts have been added to the interview.",
-  })
-  @ApiBadRequestResponse({
-    description: "Badly formatted parameter.",
-  })
-  @ApiNotFoundResponse({
-    description: "AI interview not found.",
-  })
-  @UsePipes(new PostValidationPipe())
-  @Post("interviews/:id/transcripts")
-  async addTranscripts(
-    @Param("id") interviewId: string,
-    @Body() createTranscriptsDto: CreateAiTranscriptsDto,
-    @UserId() userId: string,
-  ) {
-    return this.aiService.addTranscripts(
-      interviewId,
-      createTranscriptsDto,
-      userId,
-    );
   }
 }

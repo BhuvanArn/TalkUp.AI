@@ -24,7 +24,7 @@ describe('IconAction Component', () => {
     });
 
     it('renders with default size (md)', () => {
-      render(<IconAction icon="edit" ariaLabel="Edit" />);
+      render(<IconAction icon="pencil" ariaLabel="Edit" />);
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       expect(buttonElement).toBeInTheDocument();
     });
@@ -54,7 +54,7 @@ describe('IconAction Component', () => {
     });
 
     it('renders with sm size', () => {
-      render(<IconAction icon="edit" size="sm" ariaLabel="Edit" />);
+      render(<IconAction icon="pencil" size="sm" ariaLabel="Edit" />);
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       expect(buttonElement).toBeInTheDocument();
     });
@@ -114,25 +114,27 @@ describe('IconAction Component', () => {
     });
 
     it('renders with text color', () => {
-      render(<IconAction icon="edit" color="text" ariaLabel="Edit" />);
+      render(<IconAction icon="pencil" color="text" ariaLabel="Edit" />);
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       expect(buttonElement).toBeInTheDocument();
     });
 
     it('renders with text-idle color', () => {
-      render(<IconAction icon="edit" color="text-idle" ariaLabel="Edit" />);
+      render(<IconAction icon="pencil" color="text-idle" ariaLabel="Edit" />);
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       expect(buttonElement).toBeInTheDocument();
     });
 
     it('renders with text-weak color', () => {
-      render(<IconAction icon="edit" color="text-weak" ariaLabel="Edit" />);
+      render(<IconAction icon="pencil" color="text-weak" ariaLabel="Edit" />);
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       expect(buttonElement).toBeInTheDocument();
     });
 
     it('renders with text-weakest color', () => {
-      render(<IconAction icon="edit" color="text-weakest" ariaLabel="Edit" />);
+      render(
+        <IconAction icon="pencil" color="text-weakest" ariaLabel="Edit" />,
+      );
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       expect(buttonElement).toBeInTheDocument();
     });
@@ -172,7 +174,9 @@ describe('IconAction Component', () => {
   describe('Event Handling', () => {
     it('calls onClick when button is clicked', () => {
       const handleClick = vi.fn();
-      render(<IconAction icon="edit" onClick={handleClick} ariaLabel="Edit" />);
+      render(
+        <IconAction icon="pencil" onClick={handleClick} ariaLabel="Edit" />,
+      );
       const buttonElement = screen.getByRole('button', { name: 'Edit' });
       fireEvent.click(buttonElement);
       expect(handleClick).toHaveBeenCalledTimes(1);
@@ -205,7 +209,7 @@ describe('IconAction Component', () => {
    */
   describe('Accessibility', () => {
     it('has proper role attribute', () => {
-      render(<IconAction icon="edit" ariaLabel="Edit item" />);
+      render(<IconAction icon="pencil" ariaLabel="Edit item" />);
       const buttonElement = screen.getByRole('button', { name: 'Edit item' });
       expect(buttonElement).toBeInTheDocument();
     });

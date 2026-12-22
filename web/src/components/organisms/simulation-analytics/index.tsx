@@ -17,9 +17,17 @@ import { SimulationList } from './simulation-list';
 const COLUMNS =
   'grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18.75rem]';
 
-function Frame({ children }: { children: ReactNode }) {
+function Frame({
+  children,
+  centered = false,
+}: {
+  children: ReactNode;
+  centered?: boolean;
+}) {
   return (
-    <div className="bg-surface min-h-full w-full min-w-0 px-4 py-8 sm:px-8">
+    <div
+      className={`bg-surface min-h-full w-full min-w-0 px-4 py-8 sm:px-8 ${centered ? 'flex flex-col justify-center' : ''}`}
+    >
       {children}
     </div>
   );
@@ -99,9 +107,9 @@ export function SimulationAnalytics({
 
   if (simulations.length === 0) {
     return (
-      <Frame>
+      <Frame centered>
         <EmptyState
-          icon="simulations"
+          illustration="micro"
           headingLevel={1}
           title={t('simulationAnalytics.empty.title')}
           description={t('simulationAnalytics.empty.body')}

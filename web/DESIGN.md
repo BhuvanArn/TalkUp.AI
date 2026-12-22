@@ -13,7 +13,7 @@ TalkUp is a career and interview preparation product (applications, CV analysis,
 ## 1. Visual theme and atmosphere
 
 - **Light canvas**: white page (`--color-background`) with cool-tinted surfaces (`--color-surface` `#f8f9ff`, `--color-surface-raised` `#ecedf6`).
-- **Dark canvas**: tinted brand navy, never neutral black. Elevation reads by lightness: inset cards `#111c31` < sidebar `#16223a` < page `#18253f` < raised columns `#1f2e4d` < selected `#24345a`.
+- **Dark canvas**: tinted brand navy, never neutral black. Elevation reads by lightness: night `#0c1526` < inset cards `#111c31` < sidebar `#16223a` < page `#18253f` < raised columns `#1f2e4d` < selected `#24345a`.
 - **Accent**: interactive blue `#2b70c9` in light; pastel `#8fb8f4` with **dark labels** in dark ("pastel fill, dark text beats saturated fill, white text").
 - **Status colours** go pastel in dark (mint `#8fdba4`, butter `#f2d488`, salmon `#f4a093`).
 - **Depth**: borders and surface steps, not shadows. Chrome is separated with hairlines, not tint blocks (the light sidebar is the page surface plus a 1 px right border).
@@ -92,19 +92,19 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 
 `--color-status-sent` is the candidate accent blue and is **not** remapped in the organization view, so a sent application does not turn the same green as an accepted one. The applications board uses it for the sent column too. Never signal status by colour alone (add an icon or a label). The collapsed sidebar rail is the exception decided on 2026-12-04: the 32×16 control is the status colour, and the status word lives in its accessible name, because the control has no room for the word. On the expanded row, the company name can truncate; its `title` is the name alone, so a hover does not glue the status word back onto it.
 
-### Interview room (stage)
+### Night
 
-A dark stage in both themes: entering the interview reads as changing rooms. Used only by the simulation room and the briefing's camera preview.
+The deepest ground, dark in both themes. It carries the interview room, so entering the interview reads as changing rooms. Used by the simulation room, the briefing's camera preview and, in dark only, the landing's problem band.
 
 | Role | Token | Light | Dark | Notes |
 | --- | --- | --- | --- | --- |
-| Stage | `--color-stage` (`bg-stage`) | `#111c31` | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1 |
-| Tile and control on the stage | `--color-stage-raised` | `#1f2e4d` | `#18253f` | |
-| Hairlines, upcoming steps | `--color-stage-line` | `#2f3f63` | `#2f3f63` | Decorative |
-| Secondary text on the stage | `--color-stage-text-weak` | `#b4bdd0` | `#b4bdd0` | 8.9:1 on the light stage |
-| Muted device, leave | `--color-stage-danger` / `--color-stage-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light stage |
+| Ground | `--color-night` (`bg-night`) | `#111c31` | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1 |
+| Tile and control on it | `--color-night-raised` | `#1f2e4d` | `#18253f` | |
+| Hairlines, upcoming steps | `--color-night-line` | `#2f3f63` | `#2f3f63` | Decorative |
+| Secondary text on it | `--color-night-text-weak` | `#b4bdd0` | `#b4bdd0` | 9.0:1 on the light value |
+| Muted device, leave | `--color-night-danger` / `--color-night-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light value |
 
-Focusable controls on the stage take the **`focus-ring-stage`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `stage` offset, because the accent ring is too weak there. A device that is off is `stage-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
+Focusable controls on `night` take the **`focus-ring-night`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `night` offset, because the accent ring is too weak there. A device that is off is `night-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
 
 ### Organization view
 
@@ -174,6 +174,15 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 `NavLink` is a single `<a>` styled through `Button asChild`: never nest a `<button>` inside a link.
 
+### Icons
+
+- One family: **Phosphor** (`react-icons/pi`), weight **regular** (outline) by default. No other icon library: no Font Awesome, no Lucide.
+- Name icons in `atoms/icon/icon-map.ts` and render them through `Icon` (or `iconMap.<name>` where a component takes an icon type); do not import a glyph in a feature component. Lint enforces it: `web/.oxlintrc.json` blocks `react-icons`, `lucide-react` and the other icon packages outside `atoms/icon/` and specs. Keep only the keys the app uses; add one when a screen needs it.
+- **Fill means selected**: the page you are on in the nav, a favourite note's bookmark. Use `<Icon icon="…" filled />`, with the filled glyph in `filledIconMap`; never a second `…-filled` key. Statuses stay outline: the coloured dot and the word carry them. The only other filled glyphs in `iconMap` are media controls (`mic-on`/`mic-off`, `video`/`video-off`, `speaker`/`speaker-off`, `hang-up`, Tali's `stop`) and the Apple logo (`apple`, the solid apple its guidelines ask for).
+- One glyph per idea: a calendar is `PiCalendar` everywhere (the Agenda nav item, the interview status), so the nav's filled form matches its outline.
+- Brand logos (GitHub, LinkedIn, Instagram) are Phosphor glyphs too, regular, in `currentColor`. The one exception is the Google G (`google`, from `react-icons/fc`): it stays in colour because connecting a Google account goes through Google's sign-in, whose branding asks for the standard G. Logos are exempt from contrast rules (WCAG 1.4.11); the label next to them carries the meaning.
+- Decided on 2026-12-20 (#336, `docs/design/pistes/icones-phosphor/`).
+
 ### Icon-only controls
 
 - Every icon-only button has an accessible name (`ariaLabel` on `IconAction`, `aria-label` on `Button`) and a hit area of at least 24×24 px (`IconAction` enforces `min-h-6 min-w-6`; WCAG 2.5.8).
@@ -200,16 +209,32 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 ### Navigation and shell
 
 - Sidebar: `bg-surface-sidebar border-r border-border`; selected item `bg-surface-sidebar-active`; hover is subtle.
-- The selected nav icon switching to its filled variant is a Figma decision not implemented yet (backlog).
+- Selected nav item: the icon switches to its filled variant in `accent` (`Icon filled`, `filledIconMap`); the label keeps `text-active`. Only the page you are on is filled: inside an application, its sub-page (Roadmap, Simulations…) is filled and Applications keeps only its pill (`fillActiveIcon`). 3.89:1 light, 6.03:1 dark on the active pill (≥ 3:1 for an icon). Nav icons are Phosphor, outline when idle (see Icons).
+- Integrations live in the profile settings (`/profile`, Integrations tab), never in the nav. A service that is not wired yet shows a neutral "Coming soon" badge, not a button that does nothing.
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
+- Page scroll: every `<main>` of the shell takes `usePageScroll`. A new page opens at the top, Back returns to where the page was, a filter does not move it.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
+- From 768 to 1023 px the sidebar starts as its rail and folds again when the window narrows into that range; the user can unfold it. Widening past 1024 px gives back the state it had before, unless the user changed it.
+- No "New application" entry in the nav: the page's "Add a job offer" button leads there, and Applications stays lit on that page (`NavItem.activeAlsoOn`, `isNavItemCurrent`).
+
+### Phone shell (below 768 px, `PHONE_QUERY`, backlog M1)
+
+- No sidebar. A top bar (`mobile-nav/MobileTopBar`: logo, search, avatar) and a bottom tab bar (`mobile-nav/MobileTabBar`: the context's nav items, then Tali), `bg-surface-sidebar`, 56 px targets, safe-area padding. The current tab gets an `accent-weak` pill behind its filled icon.
+- Inside an application, its pages (Roadmap, Simulations, Analytics) are tabs under the top bar (`mobile-nav/ApplicationTabs`).
+- The org view switch and the "New" banner move into the avatar menu (`UserProfileSwitcher placement="down"`, `menuTop`).
+- The Tali tab opens the panel full screen; the bars behind it go `inert`.
+- A page may lend the tab bar one action (`useTabBarActionStore`), shown astride its top edge and cleared when the page leaves. Only Applications does ("Add a job offer"), once an application exists.
+- Applications on a phone: the board becomes a three-step track (Sent → Interview → Answer, `molecules/application-track`) over one list. Answer merges accepted and rejected and groups its cards by outcome: a departure from Figma M1's four status tabs, chosen in `docs/design/pistes/m1-mobile-bis`. No drag on phones; the view switch is hidden. Each card shows a mini track.
+- Above the list, while it is not filtered, a next-step card (`molecules/next-step-card`): the next interview within 14 days, otherwise the oldest application sent 7 or more days ago with no interview, otherwise nothing.
+- Motion (`rise-in`, `track-pop`, `indicator-in`, `bar-action-in` in `tailwind.css`) only behind `motion-safe:`.
 
 ### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
 
 - The simulation routes have no sidebar and no Tali: the briefing and the room take the whole window (`h-dvh`).
 - Briefing: three numbered cards (microphone, optional camera, how it goes) beside the recruiter card. The start button waits for the microphone.
-- Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `stage-danger`; "Leave" is labelled and alone on the right.
+- Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `night-danger`; "Leave" is labelled and alone on the right.
 - Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).
+- The candidate's answer shows in the transcript as soon as it is transcribed. Until the reply arrives, a "Preparing a reply…" line holds its place, and the same chip sits at the top left of the video when the transcript is not open; one `role="status"` region announces the wait (decision: `docs/design/pistes/simulation-recruteur-reflechit/`).
 - Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.
 - Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
 - `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.
@@ -255,6 +280,15 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Below an ended answer: Copy and Try again (28 px `text` icon buttons, Try again on the last answer only), then the time. "Answer stopped." in `text-weaker` after Stop; an error in `text-error`.
 - The conversation stays pinned to its bottom while it was there, as an answer streams and as the field grows; scrolled up, it stays put.
 
+### Tali's receipts (`organisms/tali/TaliActionReceipts`, lot 7)
+
+- What an answer changed (`docs/design/pistes/tali-recus/`, piste A with one card per object from C): under the answer's text, one card per object (`rounded-card`, `border-border`, 12 / 16 px padding, 8 px between cards, `background` while something is left to do, transparent once settled), one row per change, each with its own buttons. Two changes to one application (name and interview date) share its card.
+- A row: a 16 px state icon and a 14 px semibold title, then the detail in 14 px `text-weak` and a 12 px `text-weaker` line. Done: check and title in `success` ("Application renamed"), Undo for 24 h. Pending: `accent` arrow, a question ("Rename the application?", "Add to your agenda?"), "Pending until tomorrow 2:32 PM." (today, tomorrow or a date, in the user's language), Confirm (`accent`) and Cancel (`outlined neutral`), plus Edit on an event. Cancelled, expired, failed and undone: `text-weak` title with its icon (times, clock, warning in `error`, undo) and one line saying what happened; no buttons, no retry. Past its 24 h, a done change says so instead of Undo; an Undo refused because the user changed the object since keeps the change and says why, in `warning`.
+- In French, Cancel and Undo both read « Annuler »; their accessible names differ (« Refuser … », « Annuler … »), as do Confirm's, from the action ("Confirm adding to your agenda").
+- "View" (link style, 13–14 px semibold `text-link`) opens the object: the application's roadmap, the note, the agenda on the event's week. Beside Tali from `lg`; below, it closes Tali and the object keeps its border on that page. Buttons are 32 px, 40 px on a phone. After a decision, focus goes to the row's title.
+- Edit on a proposed event opens the agenda's own form (`event-modal`, rendered into `body` from Tali's panel), filled with Tali's proposal, without Delete. Saved, the event goes through the agenda and Tali's proposal is cancelled ("Saved with your changes"); closed, nothing changes. The form has no "all day": an all-day proposal opens at 9:00–10:00.
+- In the page, an object Tali changed (application card, table row and title, note card and page, agenda event) gets an accent border while Tali is open on that conversation: `tali-changed` (its 1 px border turned `accent` and a 1 px ring), `tali-changed-ring` (2 px ring, no border) or `tali-changed-inset` (rows, clipped boxes), with « Modifiée par Tali » / "Changed by Tali" ("Created by", "Added by") in 12 px semibold `text-link` with a pencil, so colour is not the only cue. A ring widens and fades once in 600 ms when it appears, not under reduced motion. Not on a pending change; gone on Undo, a new conversation or closing Tali.
+
 ### Tali's conversations (`organisms/tali/TaliResume`, `TaliConversationList`)
 
 - The welcome offers « Reprendre une conversation » / "Continue a conversation": the three most recent, as rows (not buttons like the suggestions), and "All history". No section without a conversation.
@@ -270,6 +304,17 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Decorative (`aria-hidden`): the text around it names Tali. Its name is `TALI_NAME`, not a locale key.
 - At most one avatar per screen moves on its own (`idle`); the others only react to a state change. Under reduced motion it changes face without moving.
 - Pistes and decision: `docs/design/pistes/tali-avatar-accueil/`.
+
+### Illustrations (`atoms/illustration`, `molecules/empty-state`)
+
+- For emotional moments: an empty screen, a blocker, a success, the four steps of the landing, the side panel of the auth pages. Controls (upload, delete, filter) keep an `Icon`.
+- Drawings of the Figma kit in `web/src/assets/illustrations/`, 120 px on a page, 96 px in a card, 160 px on the side panel of the auth pages (`bubbles`). They keep their own colours (they are pictures, not UI), and are decorative (`alt=""`): the title next to them carries the meaning.
+- One drawing serves both themes. Two exceptions: `micro` has a dark version with a glow, and `cv` gets a thin edge in light, where its white sheet is lost on white.
+- On the landing, the drawings replace the 1-4 numerals of the four steps. A line links them, because the order matters: down the page below `lg` (72 px drawings), across it above (96 px).
+- "Nothing yet" and "nothing matches" take different drawings (`note`, `note-search`) in the same layout, so nothing moves when a filter changes. The button follows: contained accent to create, outlined neutral to go back to the full list (`actionCreates={false}`).
+- Two states stay without a drawing on purpose: the applications search or filter with no match (it lists what each filter costs, over a board or a table), and a roadmap whose generation failed (a retry, not a beginning).
+- `note-search` and `path` are not in the Figma file: they were drawn with the kit's shapes and colours. `path` replaces the kit's hill and flag, which read as a golf course.
+- Pistes and decisions: `docs/design/pistes/kit-illustrations/`, `docs/design/pistes/landing-illustree/` (landing), `docs/design/pistes/connexion-illustration/` (auth pages).
 
 ### Atomic design
 
@@ -291,7 +336,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 
 - **Light**: flat surfaces with borders; a light shadow only on menus, modals and dropdowns.
 - **Dark**: elevation by lightness steps (section 1); shadows do not read on navy.
-- **No offset shadows.** The landing glow / halo treatment (Figma L1/L2) is a proposal, see the backlog.
+- **No offset shadows.** The hero mock of the landing sits on a soft `accent` halo with no offset (Figma L1). In dark, the statement of the problem band glows (12 px, `text` at 25 %): the only text glow of the product, never on a button. The `micro` drawing carries its own glow in dark. Pistes and decision: `docs/design/pistes/landing-sombre/`.
 
 ---
 
@@ -307,6 +352,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 ### Don't
 
 - Don't hardcode hex where a token exists, or use the raw Tailwind palette (`gray-400`, …).
+- Don't reach for `dark:` first: semantic tokens already flip. Use it only when no single token gives the wanted result in both themes (a stroke width, an opacity, a different token per theme). It follows the app's `.dark` class, never the computer's setting (`@custom-variant dark` in `tailwind.css`); don't write `@media (prefers-color-scheme)`.
 - Don't use `text-white` as "white on a fill" (it flips in dark).
 - Don't fade disabled controls with `opacity-50`: use the disabled tokens.
 - Don't use green for anything but success, or accent for non-interactive labels.
@@ -317,7 +363,7 @@ Shared UI lives under `src/components/` in **atoms → molecules → organisms**
 
 ## 8. Responsive behavior
 
-Follow patterns already used in the app (TanStack Router layouts, existing breakpoints). Touch targets ≥ 44 px where possible. The mobile bottom nav and status tabs (Figma M1/M2) are not implemented yet (backlog).
+Follow patterns already used in the app (TanStack Router layouts, existing breakpoints). Touch targets ≥ 44 px where possible. Breakpoints for the shell: below 768 px the phone shell (§ Phone shell), 768–1023 px the sidebar starts as its rail, from 1024 px the full sidebar and Tali's pushing column.
 
 ---
 

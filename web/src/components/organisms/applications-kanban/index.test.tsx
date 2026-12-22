@@ -140,6 +140,183 @@ describe('ApplicationsKanban', () => {
   });
 });
 
+describe('ApplicationsKanban on a phone (backlog M1)', () => {
+  const phone = () =>
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('48rem'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  afterEach(() => vi.mocked(window.matchMedia).mockRestore?.());
+
+  const renderPhone = (applications: Application[], isFiltered = false) =>
+    render(
+      <ApplicationsKanban
+        applications={applications}
+        isFiltered={isFiltered}
+        pendingIds={new Set()}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+
+  it('shows the track of three steps over one list, interviews first', () => {
+    phone();
+    renderPhone([
+      make('a1', 'sent'),
+      make('a2', 'interview'),
+      make('a3', 'interview'),
+    ]);
+    expect(screen.queryByTestId('kanban-column-sent')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('tablist', { name: 'Application track' }),
+    ).toBeInTheDocument();
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(3);
+    const interview = screen.getByRole('tab', { name: /Interview/ });
+    expect(interview).toHaveAttribute('aria-selected', 'true');
+    expect(interview).toHaveAccessibleName('Interview 2 applications');
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveTextContent('Co a2');
+    expect(panel).not.toHaveTextContent('Co a1');
+  });
+
+  it('marks where each card is on the track', () => {
+    phone();
+    renderPhone([make('a1', 'interview')]);
+    expect(
+      screen.getByRole('img', { name: 'Step 2 of 3: Interview' }),
+    ).toBeInTheDocument();
+  });
+
+  it('switches steps on click and with the arrow keys', () => {
+    phone();
+    renderPhone([make('a1', 'sent'), make('a2', 'interview')]);
+    fireEvent.click(screen.getByRole('tab', { name: /Sent/ }));
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Co a1');
+
+    const sent = screen.getByRole('tab', { name: /Sent/ });
+    fireEvent.keyDown(sent, { key: 'ArrowLeft' });
+    const answer = screen.getByRole('tab', { name: /Answer/ });
+    expect(answer).toHaveAttribute('aria-selected', 'true');
+    expect(answer).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('No answer yet.');
+  });
+
+  it('lists the offers, then the refusals, under the answer step', () => {
+    phone();
+    renderPhone([
+      make('r1', 'rejected'),
+      make('w1', 'accepted'),
+      make('r2', 'rejected'),
+    ]);
+    const answer = screen.getByRole('tab', { name: /Answer/ });
+    expect(answer).toHaveAttribute('aria-selected', 'true');
+    expect(answer).toHaveTextContent('1 accepted2 rejected');
+    const groups = screen.getAllByRole('region');
+    expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+      'Accepted',
+      'Rejected',
+    ]);
+    expect(groups[1]).toHaveTextContent('Co r1');
+    expect(groups[1]).toHaveTextContent('Co r2');
+  });
+
+  it('opens a search on the first step it fills', () => {
+    phone();
+    renderPhone([make('a1', 'accepted')], true);
+    expect(screen.getByRole('tab', { name: /Answer/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  // Focus and selection move together, empty steps included.
+  it('lets a search select an empty step, and reopens on a filled one when it changes', () => {
+    phone();
+    const { rerender } = renderPhone([make('a1', 'sent')], true);
+    fireEvent.keyDown(screen.getByRole('tab', { name: /Sent/ }), {
+      key: 'ArrowRight',
+    });
+    const interview = screen.getByRole('tab', { name: /Interview/ });
+    expect(interview).toHaveAttribute('aria-selected', 'true');
+    expect(interview).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('None here');
+
+    rerender(
+      <ApplicationsKanban
+        applications={[make('a2', 'accepted')]}
+        isFiltered
+        pendingIds={new Set()}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    expect(screen.getByRole('tab', { name: /Answer/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  // A phone turned sideways: the board's touch sensor must still be set up.
+  it('sets up touch drag when the window widens past 768 px', () => {
+    let isPhone = true;
+    const listeners = new Set<() => void>();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          get matches() {
+            return isPhone && query.includes('48rem');
+          },
+          media: query,
+          addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+          removeEventListener: (_: string, cb: () => void) =>
+            listeners.delete(cb),
+        }) as unknown as MediaQueryList,
+    );
+    const addListener = vi.spyOn(window, 'addEventListener');
+    const touchSetups = () =>
+      addListener.mock.calls.filter(([type]) => type === 'touchmove');
+    renderPhone([make('a1', 'sent')]);
+    expect(touchSetups()).toHaveLength(0);
+
+    act(() => {
+      isPhone = false;
+      listeners.forEach((cb) => cb());
+    });
+    expect(screen.getByTestId('kanban-column-sent')).toBeInTheDocument();
+    expect(touchSetups()).not.toHaveLength(0);
+    addListener.mockRestore();
+  });
+
+  it('offers no drag on a phone, where there is no column to drop in', () => {
+    // Wide, the card header announces its drag...
+    const wide = renderPhone([make('a1', 'sent')]);
+    expect(
+      wide.container.querySelector('[aria-roledescription="draggable"]'),
+    ).not.toBeNull();
+    wide.unmount();
+
+    // ...not on a phone.
+    phone();
+    const { container } = renderPhone([make('a1', 'sent')]);
+    expect(
+      container.querySelector('[aria-roledescription="draggable"]'),
+    ).toBeNull();
+    expect(screen.getByTestId('application-card')).not.toHaveClass(
+      'cursor-grab',
+    );
+  });
+});
+
 // #284: the whole card drags, past a threshold, while its own controls and the
 // keyboard keep working. jsdom has no layout, so these check that a drag starts
 // (dnd-kit sets aria-pressed on the card header), not where it lands; the e2e

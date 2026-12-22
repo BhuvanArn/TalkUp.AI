@@ -66,6 +66,8 @@ export function RecruiterAvatar3D({
   const loadGenerationRef = useRef(0);
   const objectUrlRef = useRef<string | null>(null);
   const lastSpeechTurnIdRef = useRef<number | null>(null);
+  /** Sentences of a reply decode one after the other, in order. */
+  const speechQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [initState, setInitState] = useState<InitState>('idle');
   const [loadProgress, setLoadProgress] = useState(0);
   const { t } = useTranslation('app');
@@ -234,7 +236,8 @@ export function RecruiterAvatar3D({
           await head.audioCtx.resume();
         }
 
-        head.stopSpeaking();
+        // A next sentence of the same reply queues after the one speaking.
+        if (!turn.continues) head.stopSpeaking();
 
         const audioBuffer = await decodeAudioChunks(
           head.audioCtx,
@@ -248,6 +251,13 @@ export function RecruiterAvatar3D({
           durationMs,
         );
 
+        // The sentence before it left a 300 ms break in TalkingHead's queue:
+        // drop it, the voice goes on without a pause.
+        const pending = head.speechQueue;
+        if (turn.continues && pending.at(-1)?.break !== undefined) {
+          pending.pop();
+        }
+
         head.speakAudio(
           {
             audio: audioBuffer,
@@ -255,7 +265,8 @@ export function RecruiterAvatar3D({
             wtimes,
             wdurations,
           },
-          { lipsyncLang: 'fr' },
+          // A next sentence follows on: no pause, no gesture before it.
+          { lipsyncLang: 'fr', isRaw: turn.continues === true },
         );
       } catch {
         // Visual-only failure — audio still plays via useAudioPlayback.
@@ -273,7 +284,10 @@ export function RecruiterAvatar3D({
     if (lastSpeechTurnIdRef.current === speechTurn.id) return;
 
     lastSpeechTurnIdRef.current = speechTurn.id;
-    void playSpeechTurn(speechTurn);
+    const turn = speechTurn;
+    speechQueueRef.current = speechQueueRef.current.then(() =>
+      playSpeechTurn(turn),
+    );
   }, [speechTurn, playSpeechTurn, initState]);
 
   useEffect(() => {

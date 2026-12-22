@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connexion : l’illustration et le panneau de droite</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-21. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-stage: #111c31;
+  --color-stage-raised: #1f2e4d;
+  --color-stage-line: #2f3f63;
+  --color-stage-text-weak: #b4bdd0;
+  --color-stage-danger: #f4a093;
+  --color-stage-on-danger: #111c31;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-stage: #0c1526;
+  --color-stage-raised: #18253f;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+:root, :host { --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; --spacing: 0.25rem; --container-xs: 20rem; --container-md: 28rem; --container-lg: 32rem; --container-2xl: 42rem; --container-3xl: 48rem; --container-6xl: 72rem; --container-7xl: 80rem; --text-xs: 0.75rem; --text-xs--line-height: calc(1 / 0.75); --text-sm: 0.875rem; --text-sm--line-height: calc(1.25 / 0.875); --text-base: 1rem; --text-base--line-height: calc(1.5 / 1); --text-lg: 1.125rem; --text-lg--line-height: calc(1.75 / 1.125); --text-xl: 1.25rem; --text-xl--line-height: calc(1.75 / 1.25); --text-2xl: 1.5rem; --text-2xl--line-height: calc(2 / 1.5); --text-3xl: 1.875rem; --text-3xl--line-height: calc(2.25 / 1.875); --font-weight-normal: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700; --font-weight-extrabold: 800; --tracking-wide: 0.025em; --tracking-wider: 0.05em; --tracking-widest: 0.1em; --leading-tight: 1.25; --leading-snug: 1.375; --leading-relaxed: 1.625; --radius-xs: 0.125rem; --radius-sm: 0.25rem; --radius-md: 0.375rem; --radius-lg: 0.5rem; --radius-xl: 0.75rem; --radius-2xl: 1rem; --radius-3xl: 1.5rem; --drop-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.15); --ease-out: cubic-bezier(0, 0, 0.2, 1); --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1); --animate-spin: spin 1s linear infinite; --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; --blur-sm: 8px; --blur-md: 12px; --aspect-video: 16 / 9; --default-transition-duration: 150ms; --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); --default-font-family: var(--font-sans); --default-mono-font-family: var(--font-mono); --font-display: 'Saira', sans-serif; --font-body: 'Inter', sans-serif; --radius-button: 0.5rem; --radius-card: 0.75rem; --font-size-h1: 40px; --font-size-h2: 32px; --font-size-h3: 28px; --font-size-h4: 24px; --font-size-h5: 20px; --font-size-h6: 18px; --font-size-body-xl: 18px; --font-size-body-l: 16px; --font-size-body-m: 14px; --font-size-body-s: 12px; }
+:where(.mock) *,:where(.mock) ::after,:where(.mock) ::before,:where(.mock) ::backdrop,:where(.mock) ::file-selector-button{ box-sizing: border-box; margin: 0px; padding: 0px; border: 0px solid; }
+:where(.mock) hr{ height: 0px; color: inherit; border-top-width: 1px; }
+:where(.mock) abbr:where([title]){ text-decoration: underline dotted; }
+:where(.mock) h1,:where(.mock) h2,:where(.mock) h3,:where(.mock) h4,:where(.mock) h5,:where(.mock) h6{ font-size: inherit; font-weight: inherit; }
+:where(.mock) a{ color: inherit; text-decoration: inherit; }
+:where(.mock) b,:where(.mock) strong{ font-weight: bolder; }
+:where(.mock) code,:where(.mock) kbd,:where(.mock) samp,:where(.mock) pre{ font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace); font-feature-settings: var(--default-mono-font-feature-settings, normal); font-variation-settings: var(--default-mono-font-variation-settings, normal); font-size: 1em; }
+:where(.mock) small{ font-size: 80%; }
+:where(.mock) sub,:where(.mock) sup{ font-size: 75%; line-height: 0; position: relative; vertical-align: baseline; }
+:where(.mock) sub{ bottom: -0.25em; }
+:where(.mock) sup{ top: -0.5em; }
+:where(.mock) table{ text-indent: 0px; border-color: inherit; border-collapse: collapse; }
+:where(.mock) progress{ vertical-align: baseline; }
+:where(.mock) summary{ display: list-item; }
+:where(.mock) ol,:where(.mock) ul,:where(.mock) menu{ list-style: none; }
+:where(.mock) img,:where(.mock) svg,:where(.mock) video,:where(.mock) canvas,:where(.mock) audio,:where(.mock) iframe,:where(.mock) embed,:where(.mock) object{ display: block; vertical-align: middle; }
+:where(.mock) img,:where(.mock) video{ max-width: 100%; height: auto; }
+:where(.mock) button,:where(.mock) input,:where(.mock) select,:where(.mock) optgroup,:where(.mock) textarea,:where(.mock) ::file-selector-button{ font: inherit; letter-spacing: inherit; color: inherit; border-radius: 0px; background-color: transparent; opacity: 1; }
+:where(.mock) :where(select:is([multiple],:where(.mock) [size])) optgroup{ font-weight: bolder; }
+:where(.mock) :where(select:is([multiple],:where(.mock) [size])) optgroup option{ padding-inline-start: 20px; }
+:where(.mock) ::file-selector-button{ margin-inline-end: 4px; }
+:where(.mock) ::placeholder{ opacity: 1; }
+:where(.mock) ::placeholder{ color: currentcolor; @supports (color: color-mix(in lab, red, red)) { color: color-mix(in oklab, currentcolor, transparent); } }
+:where(.mock) textarea{ resize: vertical; }
+:where(.mock) ::-webkit-search-decoration{ appearance: none; }
+:where(.mock) ::-webkit-date-and-time-value{ min-height: 1lh; text-align: inherit; }
+:where(.mock) ::-webkit-datetime-edit{ display: inline-flex; }
+:where(.mock) ::-webkit-datetime-edit-fields-wrapper{ padding: 0px; }
+:where(.mock) ::-webkit-datetime-edit,:where(.mock) ::-webkit-datetime-edit-year-field,:where(.mock) ::-webkit-datetime-edit-month-field,:where(.mock) ::-webkit-datetime-edit-day-field,:where(.mock) ::-webkit-datetime-edit-hour-field,:where(.mock) ::-webkit-datetime-edit-minute-field,:where(.mock) ::-webkit-datetime-edit-second-field,:where(.mock) ::-webkit-datetime-edit-millisecond-field,:where(.mock) ::-webkit-datetime-edit-meridiem-field{ padding-block: 0px; }
+:where(.mock) ::-webkit-calendar-picker-indicator{ line-height: 1; }
+:where(.mock) button,:where(.mock) input:where([type="button"],:where(.mock) [type="reset"],:where(.mock) [type="submit"]),:where(.mock) ::file-selector-button{ appearance: button; }
+:where(.mock) ::-webkit-inner-spin-button,:where(.mock) ::-webkit-outer-spin-button{ height: auto; }
+:where(.mock) [hidden]:where(:not([hidden="until-found"])){ display: none !important; }
+.mock .absolute { position: absolute; }
+.mock .relative { position: relative; }
+.mock .inset-y-0 { inset-block: calc(var(--spacing) * 0); }
+.mock .top-6 { top: calc(var(--spacing) * 6); }
+.mock .right-0 { right: calc(var(--spacing) * 0); }
+.mock .left-6 { left: calc(var(--spacing) * 6); }
+.mock .mt-2 { margin-top: calc(var(--spacing) * 2); }
+.mock .mt-4 { margin-top: calc(var(--spacing) * 4); }
+.mock .mb-2 { margin-bottom: calc(var(--spacing) * 2); }
+.mock .flex { display: flex; }
+.mock .grid { display: grid; }
+.mock .hidden { display: none; }
+.mock .inline-flex { display: inline-flex; }
+.mock .size-9 { width: calc(var(--spacing) * 9); height: calc(var(--spacing) * 9); }
+.mock .h-1\.5 { height: calc(var(--spacing) * 1.5); }
+.mock .h-4 { height: calc(var(--spacing) * 4); }
+.mock .h-5 { height: calc(var(--spacing) * 5); }
+.mock .h-6 { height: calc(var(--spacing) * 6); }
+.mock .h-8 { height: calc(var(--spacing) * 8); }
+.mock .h-10 { height: calc(var(--spacing) * 10); }
+.mock .min-h-\[66px\] { min-height: 66px; }
+.mock .w-4 { width: calc(var(--spacing) * 4); }
+.mock .w-5 { width: calc(var(--spacing) * 5); }
+.mock .w-12 { width: calc(var(--spacing) * 12); }
+.mock .w-full { width: 100%; }
+.mock .max-w-3xl { max-width: var(--container-3xl); }
+.mock .max-w-96 { max-width: calc(var(--spacing) * 96); }
+.mock .max-w-\[420px\] { max-width: 420px; }
+.mock .shrink-0 { flex-shrink: 0; }
+.mock .cursor-pointer { cursor: pointer; }
+.mock .flex-col { flex-direction: column; }
+.mock .flex-row { flex-direction: row; }
+.mock .items-center { align-items: center; }
+.mock .items-start { align-items: flex-start; }
+.mock .justify-center { justify-content: center; }
+.mock .justify-start { justify-content: flex-start; }
+.mock .gap-1 { gap: calc(var(--spacing) * 1); }
+.mock .gap-2 { gap: calc(var(--spacing) * 2); }
+.mock .gap-3 { gap: calc(var(--spacing) * 3); }
+.mock .gap-4 { gap: calc(var(--spacing) * 4); }
+.mock .gap-6 { gap: calc(var(--spacing) * 6); }
+.mock .gap-8 { gap: calc(var(--spacing) * 8); }
+.mock .overflow-hidden { overflow: hidden; }
+.mock .rounded-button { border-radius: var(--radius-button); }
+.mock .rounded-card { border-radius: var(--radius-card); }
+.mock .rounded-full { border-radius: calc(infinity * 1px); }
+.mock .rounded-sm { border-radius: var(--radius-sm); }
+.mock .border { border-style: var(--tw-border-style); border-width: 1px; }
+.mock .border-border-input { border-color: var(--color-border-input); }
+.mock .border-on-accent\/20 { border-color: color-mix(in srgb, rgb(255, 255, 255) 20%, transparent); @supports (color: color-mix(in lab, red, red)) { border-color: color-mix(in oklab, var(--color-on-accent) 20%, transparent); } }
+.mock .border-on-accent\/30 { border-color: color-mix(in srgb, rgb(255, 255, 255) 30%, transparent); @supports (color: color-mix(in lab, red, red)) { border-color: color-mix(in oklab, var(--color-on-accent) 30%, transparent); } }
+.mock .border-transparent { border-color: transparent; }
+.mock .bg-accent { background-color: var(--color-accent); }
+.mock .bg-accent-hover\/50 { background-color: color-mix(in srgb, rgb(32, 84, 151), transparent); @supports (color: color-mix(in lab, red, red)) { background-color: color-mix(in oklab, var(--color-accent-hover) 50%, transparent); } }
+.mock .bg-on-accent { background-color: var(--color-on-accent); }
+.mock .bg-on-accent\/20 { background-color: color-mix(in srgb, rgb(255, 255, 255) 20%, transparent); @supports (color: color-mix(in lab, red, red)) { background-color: color-mix(in oklab, var(--color-on-accent) 20%, transparent); } }
+.mock .bg-on-accent\/50 { background-color: color-mix(in srgb, rgb(255, 255, 255), transparent); @supports (color: color-mix(in lab, red, red)) { background-color: color-mix(in oklab, var(--color-on-accent) 50%, transparent); } }
+.mock .fill-primary { fill: var(--color-primary); }
+.mock .p-2 { padding: calc(var(--spacing) * 2); }
+.mock .p-4 { padding: calc(var(--spacing) * 4); }
+.mock .px-3 { padding-inline: calc(var(--spacing) * 3); }
+.mock .px-4 { padding-inline: calc(var(--spacing) * 4); }
+.mock .py-2 { padding-block: calc(var(--spacing) * 2); }
+.mock .py-12 { padding-block: calc(var(--spacing) * 12); }
+.mock .pt-20 { padding-top: calc(var(--spacing) * 20); }
+.mock .pr-10 { padding-right: calc(var(--spacing) * 10); }
+.mock .pb-8 { padding-bottom: calc(var(--spacing) * 8); }
+.mock .text-center { text-align: center; }
+.mock .font-bold { --tw-font-weight: var(--font-weight-bold); font-weight: var(--font-weight-bold); }
+.mock .font-normal { --tw-font-weight: var(--font-weight-normal); font-weight: var(--font-weight-normal); }
+.mock .tracking-widest { --tw-tracking: var(--tracking-widest); letter-spacing: var(--tracking-widest); }
+.mock .text-idle { color: var(--color-text-idle); }
+.mock .text-inherit { color: inherit; }
+.mock .text-on-accent { color: var(--color-on-accent); }
+.mock .text-primary { color: var(--color-primary); }
+.mock .text-text-weak { color: var(--color-text-weak); }
+.mock .text-text-weaker { color: var(--color-text-weaker); }
+.mock .italic { font-style: italic; }
+.mock .underline { text-decoration-line: underline; }
+.mock .focus-ring { &:focus { outline: none; } &:focus-visible { --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor); box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); --tw-ring-color: var(--color-accent); --tw-ring-offset-width: 2px; --tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color); --tw-ring-offset-color: var(--color-background); } }
+.mock .transition-all { transition-property: all; transition-timing-function: var(--tw-ease, var(--default-transition-timing-function)); transition-duration: var(--tw-duration, var(--default-transition-duration)); }
+.mock .transition-colors { transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to; transition-timing-function: var(--tw-ease, var(--default-transition-timing-function)); transition-duration: var(--tw-duration, var(--default-transition-duration)); }
+.mock .duration-200 { --tw-duration: 200ms; transition-duration: 200ms; }
+.mock .duration-300 { --tw-duration: 300ms; transition-duration: 300ms; }
+.mock .ease-in-out { --tw-ease: var(--ease-in-out); transition-timing-function: var(--ease-in-out); }
+.mock .group-hover\:bg-on-accent\/70 { &:is(:where(.group):hover *) { @media (hover: hover) { background-color: color-mix(in srgb, rgb(255, 255, 255) 70%, transparent); @supports (color: color-mix(in lab, red, red)) { background-color: color-mix(in oklab, var(--color-on-accent) 70%, transparent); } } } }
+.mock .placeholder\:text-text-weakest { &::placeholder { color: var(--color-text-weakest); } }
+.mock .hover\:bg-accent-hover { &:hover { @media (hover: hover) { background-color: var(--color-accent-hover); } } }
+.mock .hover\:text-accent { &:hover { @media (hover: hover) { color: var(--color-accent); } } }
+.mock .hover\:text-active { &:hover { @media (hover: hover) { color: var(--color-text-active); } } }
+.mock .hover\:text-text { &:hover { @media (hover: hover) { color: var(--color-text); } } }
+.mock .focus\:border-transparent { &:focus { border-color: transparent; } }
+.mock .focus\:ring-2 { &:focus { --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor); box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); } }
+.mock .focus\:ring-accent { &:focus { --tw-ring-color: var(--color-accent); } }
+.mock .focus\:outline-none { &:focus { --tw-outline-style: none; outline-style: none; } }
+.mock .focus-visible\:ring-2 { &:focus-visible { --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor); box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); } }
+.mock .focus-visible\:ring-on-accent { &:focus-visible { --tw-ring-color: var(--color-on-accent); } }
+.mock .focus-visible\:ring-offset-2 { &:focus-visible { --tw-ring-offset-width: 2px; --tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color); } }
+.mock .focus-visible\:ring-offset-accent { &:focus-visible { --tw-ring-offset-color: var(--color-accent); } }
+.mock .active\:bg-accent-active { &:active { background-color: var(--color-accent-active); } }
+.mock .disabled\:cursor-not-allowed { &:disabled { cursor: not-allowed; } }
+.mock .disabled\:bg-disabled { &:disabled { background-color: var(--color-disabled); } }
+.mock .disabled\:text-text-disabled { &:disabled { color: var(--color-text-disabled); } }
+.mock .md\:flex { @media (width >= 48rem) { display: flex; } }
+.mock .md\:grid-cols-2 { @media (width >= 48rem) { grid-template-columns: repeat(2, minmax(0px, 1fr)); } }
+.mock .lg\:mt-1 { @media (width >= 64rem) { margin-top: calc(var(--spacing) * 1); } }
+.mock .lg\:grid-cols-\[minmax\(0\,1fr\)_512px\] { @media (width >= 64rem) { grid-template-columns: minmax(0px, 1fr) 512px; } }
+.mock .lg\:flex-row { @media (width >= 64rem) { flex-direction: row; } }
+.mock .lg\:items-center { @media (width >= 64rem) { align-items: center; } }
+.mock .lg\:gap-4 { @media (width >= 64rem) { gap: calc(var(--spacing) * 4); } }
+:where(.mock) button:not(:disabled),:where(.mock) [role="button"]:not([aria-disabled="true"]),:where(.mock) label[for],:where(.mock) select:not(:disabled),:where(.mock) summary,:where(.mock) input[type="button"]:not(:disabled),:where(.mock) input[type="submit"]:not(:disabled),:where(.mock) input[type="reset"]:not(:disabled),:where(.mock) input[type="checkbox"]:not(:disabled),:where(.mock) input[type="radio"]:not(:disabled),:where(.mock) input[type="file"]:not(:disabled),:where(.mock) input[type="color"]:not(:disabled){ cursor: pointer; }
+:where(.mock) button:disabled,:where(.mock) [role="button"][aria-disabled="true"],:where(.mock) select:disabled,:where(.mock) input:disabled{ cursor: not-allowed; }
+.mock .text-h2 { font-family: var(--font-display); font-size: var(--font-size-h2); font-weight: var(--tw-font-weight, 700); line-height: 1.2; }
+.mock .text-h3 { font-family: var(--font-display); font-size: var(--font-size-h3); font-weight: var(--tw-font-weight, 700); line-height: 1.25; }
+.mock .text-h4 { font-family: var(--font-display); font-size: var(--font-size-h4); font-weight: var(--tw-font-weight, 700); line-height: 1.3; }
+.mock .text-body-xl-strong { font-family: var(--font-body); font-size: var(--font-size-body-xl); font-weight: var(--tw-font-weight, 700); line-height: 1.5; }
+.mock .text-body-l { font-family: var(--font-body); font-size: var(--font-size-body-l); font-weight: var(--tw-font-weight, 400); line-height: 1.5; }
+.mock .text-body-m { font-family: var(--font-body); font-size: var(--font-size-body-m); font-weight: var(--tw-font-weight, 400); line-height: 1.5; }
+.mock .text-label-m { font-family: var(--font-body); font-size: var(--font-size-body-m); font-weight: var(--tw-font-weight, 400); line-height: 1.5; }
+.mock .text-button-m { font-family: var(--font-display); font-size: var(--font-size-body-m); font-weight: var(--tw-font-weight, 400); line-height: 1.5; }
+@property --tw-border-spacing-x { syntax: "<length>"; inherits: false; initial-value: 0; }
+@property --tw-border-spacing-y { syntax: "<length>"; inherits: false; initial-value: 0; }
+@property --tw-translate-x { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-translate-y { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-translate-z { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-scale-x { syntax: "*"; inherits: false; initial-value: 1; }
+@property --tw-scale-y { syntax: "*"; inherits: false; initial-value: 1; }
+@property --tw-scale-z { syntax: "*"; inherits: false; initial-value: 1; }
+@property --tw-rotate-x { syntax: "*"; inherits: false; }
+@property --tw-rotate-y { syntax: "*"; inherits: false; }
+@property --tw-rotate-z { syntax: "*"; inherits: false; }
+@property --tw-skew-x { syntax: "*"; inherits: false; }
+@property --tw-skew-y { syntax: "*"; inherits: false; }
+@property --tw-space-y-reverse { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-space-x-reverse { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-divide-y-reverse { syntax: "*"; inherits: false; initial-value: 0; }
+@property --tw-border-style { syntax: "*"; inherits: false; initial-value: solid; }
+@property --tw-gradient-position { syntax: "*"; inherits: false; }
+@property --tw-gradient-from { syntax: "<color>"; inherits: false; initial-value: #0000; }
+@property --tw-gradient-via { syntax: "<color>"; inherits: false; initial-value: #0000; }
+@property --tw-gradient-to { syntax: "<color>"; inherits: false; initial-value: #0000; }
+@property --tw-gradient-stops { syntax: "*"; inherits: false; }
+@property --tw-gradient-via-stops { syntax: "*"; inherits: false; }
+@property --tw-gradient-from-position { syntax: "<length-percentage>"; inherits: false; initial-value: 0%; }
+@property --tw-gradient-via-position { syntax: "<length-percentage>"; inherits: false; initial-value: 50%; }
+@property --tw-gradient-to-position { syntax: "<length-percentage>"; inherits: false; initial-value: 100%; }
+@property --tw-leading { syntax: "*"; inherits: false; }
+@property --tw-font-weight { syntax: "*"; inherits: false; }
+@property --tw-tracking { syntax: "*"; inherits: false; }
+@property --tw-ordinal { syntax: "*"; inherits: false; }
+@property --tw-slashed-zero { syntax: "*"; inherits: false; }
+@property --tw-numeric-figure { syntax: "*"; inherits: false; }
+@property --tw-numeric-spacing { syntax: "*"; inherits: false; }
+@property --tw-numeric-fraction { syntax: "*"; inherits: false; }
+@property --tw-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-shadow-color { syntax: "*"; inherits: false; }
+@property --tw-shadow-alpha { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --tw-inset-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-inset-shadow-color { syntax: "*"; inherits: false; }
+@property --tw-inset-shadow-alpha { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --tw-ring-color { syntax: "*"; inherits: false; }
+@property --tw-ring-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-inset-ring-color { syntax: "*"; inherits: false; }
+@property --tw-inset-ring-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-ring-inset { syntax: "*"; inherits: false; }
+@property --tw-ring-offset-width { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --tw-ring-offset-color { syntax: "*"; inherits: false; initial-value: #fff; }
+@property --tw-ring-offset-shadow { syntax: "*"; inherits: false; initial-value: 0 0 #0000; }
+@property --tw-outline-style { syntax: "*"; inherits: false; initial-value: solid; }
+@property --tw-blur { syntax: "*"; inherits: false; }
+@property --tw-brightness { syntax: "*"; inherits: false; }
+@property --tw-contrast { syntax: "*"; inherits: false; }
+@property --tw-grayscale { syntax: "*"; inherits: false; }
+@property --tw-hue-rotate { syntax: "*"; inherits: false; }
+@property --tw-invert { syntax: "*"; inherits: false; }
+@property --tw-opacity { syntax: "*"; inherits: false; }
+@property --tw-saturate { syntax: "*"; inherits: false; }
+@property --tw-sepia { syntax: "*"; inherits: false; }
+@property --tw-drop-shadow { syntax: "*"; inherits: false; }
+@property --tw-drop-shadow-color { syntax: "*"; inherits: false; }
+@property --tw-drop-shadow-alpha { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --tw-drop-shadow-size { syntax: "*"; inherits: false; }
+@property --tw-backdrop-blur { syntax: "*"; inherits: false; }
+@property --tw-backdrop-brightness { syntax: "*"; inherits: false; }
+@property --tw-backdrop-contrast { syntax: "*"; inherits: false; }
+@property --tw-backdrop-grayscale { syntax: "*"; inherits: false; }
+@property --tw-backdrop-hue-rotate { syntax: "*"; inherits: false; }
+@property --tw-backdrop-invert { syntax: "*"; inherits: false; }
+@property --tw-backdrop-opacity { syntax: "*"; inherits: false; }
+@property --tw-backdrop-saturate { syntax: "*"; inherits: false; }
+@property --tw-backdrop-sepia { syntax: "*"; inherits: false; }
+@property --tw-duration { syntax: "*"; inherits: false; }
+@property --tw-ease { syntax: "*"; inherits: false; }
+
+.mock{background:var(--color-background);color:var(--color-text);font-family:var(--font-body);line-height:1.5;overflow-x:clip}
+.mock a,.mock button{cursor:default}
+.mock a:not([class*="text-"]){color:inherit}
+.piste-canvas{padding:0;overflow:clip}
+.shots{display:flex;flex-wrap:wrap;gap:24px;margin:0;align-items:flex-start}
+.shots figure{margin:0;width:min(100%,390px)}
+.shots img{display:block;width:100%;height:auto;border:1px solid var(--color-border);border-radius:12px}
+.shots figcaption{margin-top:4px;font-size:13px;color:var(--color-text-weak)}
+.avant img{max-height:420px;object-fit:cover;object-position:top}
+
+.mock .h-900{min-height:900px}
+.mock .bub{width:160px;height:160px;max-width:none}
+.mock .col{position:relative;z-index:1;width:100%}
+.mock .sq{position:absolute;width:384px;height:384px;border-radius:12px;background:color-mix(in srgb,var(--color-on-accent) 5%,transparent);transform:rotate(55deg)}
+.mock .s1{top:-20px;right:20px}.mock .s2{bottom:-20px;left:-20px}
+.mock .card{width:100%;max-width:420px;border-width:1px;border-style:solid;border-radius:var(--radius-card);text-align:left;color:var(--color-on-accent);margin-top:16px;list-style:none;padding:4px 16px}
+.mock .card li{padding:12px 0}
+.mock .card li+li{border-top:1px solid color-mix(in srgb,var(--color-on-accent) 20%,transparent)}
+.mock .card .t{font-size:16px;font-weight:600}
+.mock .card .s{font-size:14px}
+.mock .talk{width:100%;max-width:420px;margin-top:16px;display:grid;gap:12px;text-align:left}
+.mock .b1,.mock .b2{position:relative;width:86%;padding:12px 16px;border-radius:16px;font-size:16px;color:var(--p-ink)}
+.mock .b1{background:var(--p-sophie);border-bottom-left-radius:4px}
+.mock .b2{background:var(--p-you);justify-self:end;border-bottom-right-radius:4px}
+.mock .b1 b,.mock .b2 b{display:block;font-size:14px;font-weight:600}
+.mock .tip{margin-top:4px;padding:12px 16px}
+/* Tokens proposés, piste C : bulles du dessin, identiques dans les deux thèmes */
+:root{--p-sophie:#dce9fb;--p-you:#fbdcc8;--p-ink:#24242d}
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Connexion : l’illustration et le panneau de droite</h1>
+        <p class="meta">Pistes de design du 2026-12-21</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> vitrine posée à côté d’un outil : le formulaire reste la tâche.</p>
+        <p><strong>Utilisateur :</strong> une personne qui revient préparer un entretien, ou qui crée son compte ; souvent étudiante, souvent un peu stressée.</p>
+        <p><strong>Tâche principale :</strong> se connecter ou s’inscrire. Le panneau ne doit ni gêner ni mentir.</p>
+        <p><strong>Le concept, remis en question :</strong> le Figma pose le dessin au-dessus de « Nos utilisateurs nous adorent ». Or ces trois avis sont inventés (issue #188), et diffuser de faux avis est une pratique commerciale trompeuse (<a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044563107">article L121-4, 28° du code de la consommation</a>). Choisir le dessin, c’est donc aussi choisir ce qu’il annonce.</p>
+        <p><strong>Registre Figma :</strong> A1/A2, dessin <code>illu/bubbles</code> (166:41). Le panneau est commun à la connexion, l’inscription, le mot de passe et la vérification de l’e-mail. Il est masqué sous 768 px : rien ne change sur téléphone.</p>
+      </section>
+
+      <!-- Phase 0 captures (capture.mjs). Delete the block if the screen does not exist yet. -->
+      <section class="avant" aria-label="Avant"><figure><img src="avant-light-1440.png" alt="Écran actuel : clair, 1440 px" /><figcaption>Aujourd’hui, clair, 1440 px</figcaption></figure><figure><img src="avant-dark-1440.png" alt="Écran actuel : sombre, 1440 px" /><figcaption>Aujourd’hui, sombre, 1440 px</figcaption></figure></section>
+
+      <div class="pistes"><section class="piste" data-piste="A" aria-labelledby="piste-A-title"><div class="piste-meta"><h2 id="piste-A-title">Piste A : le Figma, tel quel</h2><dl><div><dt>Intention</dt><dd>Rassurer par l’avis des autres, avec un dessin qui dit « conversation ».</dd></div>
+<div><dt>Idée forte</dt><dd>Le dessin des bulles, 160 px, au-dessus du titre.</dd></div>
+<div><dt>Références</dt><dd><ul><li><a href="https://yoodli.ai/">Yoodli</a> : une note sourcée (4,8 sur G2). On retient qu’un avis se vérifie ; c’est ce qui nous manque.</li></ul></dd></div>
+<div><dt>Lois UX</dt><dd>Preuve sociale : elle ne marche que si elle est vraie, et se retourne contre nous sinon.</dd></div>
+<div><dt>États et mesures</dt><dd><ul><li>Texte sur le panneau : 4,9:1 en clair, 8,4:1 en sombre.</li><li>Carrousel : barres cliquables de 48 × 24 px, arrêté si l’on demande moins d’animations.</li></ul></dd></div>
+<div><dt>Compromis</dt><dd>Garde trois avis inventés, qui citent Microsoft et Amazon. À ne livrer que si de vrais avis, recueillis avec accord, les remplacent.</dd></div>
+<div><dt>Écarts Figma ↔ code</dt><dd>Aucun : c’est A1/A2. L’issue #188 reste ouverte.</dd></div></dl></div><div class="piste-canvas"><div class="mock" lang="fr" data-lang="fr"><div class="grid h-900 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]"><div class="relative flex flex-col items-center justify-center w-full h-900 px-4 pt-20 pb-8 gap-8"><a class="absolute top-6 left-6 inline-flex items-center gap-1 text-body-m text-text-weak hover:text-accent transition-colors"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-4 h-4 text-inherit" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg>Retour à l’accueil</a><a aria-label="Accueil TalkUp"><div class="flex items-center justify-start flex-row gap-3 h-8"><svg class="fill-primary" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 78 75" xmlns="http://www.w3.org/2000/svg"><path d="M0 0.228027H19.7982C19.226 9.5941 26.3244 17.7565 35.9565 18.8082L38.5759 19.0942V37.7639L36.5265 37.7991C30.4232 37.9041 24.4363 36.1753 19.39 32.8508L19.7499 40.8218C19.782 41.532 19.9013 42.236 20.1053 42.9189C22.4482 50.7606 29.9718 56.0774 38.4018 55.8487L38.5759 55.844C48.0075 56.0682 56.1234 49.4323 57.4715 40.3939L57.8638 37.7639H77.1517C77.1517 58.2773 59.8704 74.9067 38.6776 74.9067C17.3728 74.9067 0 58.1893 0 37.5674V0.228027Z"></path></svg><span class="text-primary text-h4">TALKUP</span></div></a><div class="flex flex-col w-full gap-6 max-w-96"><header class="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4"><h2 class="text-h3 text-idle">Connexion</h2><p class="text-body-l text-idle lg:mt-1">Accédez à votre compte</p></header><div class="flex flex-col gap-4"><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Adresse e-mail</label><input placeholder="vous@exemple.com" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled" type="email" value=""></div></div><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Mot de passe</label><div class="relative"><input placeholder="Votre mot de passe" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled w-full pr-10" type="password" value=""><button type="button" aria-pressed="false" aria-label="Afficher le mot de passe" class="absolute inset-y-0 right-0 flex items-center px-3 text-text-weaker hover:text-text focus:outline-none focus:ring-2 focus:ring-accent rounded-sm"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg></button></div></div></div><a class="text-idle text-label-m underline hover:text-active cursor-pointer">Mot de passe oublié ?</a><button class="inline-flex items-center justify-center gap-2 rounded-button cursor-pointer transition-all duration-200 ease-in-out focus-ring border-transparent h-10 px-4 py-2 text-button-m bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-active mt-4" aria-disabled="false" aria-busy="false" type="submit"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"></path></svg>Se connecter</button><p class="text-idle text-label-m">Vous n’avez pas de compte ? <a class="underline hover:text-active cursor-pointer">Créez-en un</a></p></div></div></div><div class="bg-accent hidden md:flex justify-center items-center py-12 px-4 overflow-hidden relative"><div class="max-w-3xl text-center flex flex-col items-center gap-4"><img alt="" class="bub" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgdmlld0JveD0iMCAwIDI0MCAyNDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik0xMjAgMjI0QzE1OS43NjUgMjI0IDE5MiAyMTkuNTIzIDE5MiAyMTRDMTkyIDIwOC40NzcgMTU5Ljc2NSAyMDQgMTIwIDIwNEM4MC4yMzU1IDIwNCA0OCAyMDguNDc3IDQ4IDIxNEM0OCAyMTkuNTIzIDgwLjIzNTUgMjI0IDEyMCAyMjRaIiBmaWxsPSIjMjk0NTdBIiBmaWxsLW9wYWNpdHk9IjAuMTQiLz4KPHBhdGggZD0iTTMyIDcyQzMyIDYzLjUxMzEgMzUuMzcxNCA1NS4zNzM3IDQxLjM3MjYgNDkuMzcyNkM0Ny4zNzM3IDQzLjM3MTQgNTUuNTEzMSA0MCA2NCA0MEgxMzZDMTQ0LjQ4NyA0MCAxNTIuNjI2IDQzLjM3MTQgMTU4LjYyNyA0OS4zNzI2QzE2NC42MjkgNTUuMzczNyAxNjggNjMuNTEzMSAxNjggNzJWOTZDMTY4IDEwNC40ODcgMTY0LjYyOSAxMTIuNjI2IDE1OC42MjcgMTE4LjYyN0MxNTIuNjI2IDEyNC42MjkgMTQ0LjQ4NyAxMjggMTM2IDEyOEg4OEw1NiAxNTJWMTI2QzQ5LjI5MTMgMTI0LjI3MSA0My4zMjQ3IDEyMC40MTIgMzguOTk2OSAxMTUuMDAyQzM0LjY2OTIgMTA5LjU5MyAzMi4yMTM5IDEwMi45MjUgMzIgOTZWNzJaIiBmaWxsPSJ1cmwoI3BhaW50MF9saW5lYXJfMTY2XzQxKSIvPgo8cGF0aCBkPSJNNzIgOTJDNzYuNDE4MyA5MiA4MCA4OC40MTgzIDgwIDg0QzgwIDc5LjU4MTcgNzYuNDE4MyA3NiA3MiA3NkM2Ny41ODE3IDc2IDY0IDc5LjU4MTcgNjQgODRDNjQgODguNDE4MyA2Ny41ODE3IDkyIDcyIDkyWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwMCA5MkMxMDQuNDE4IDkyIDEwOCA4OC40MTgzIDEwOCA4NEMxMDggNzkuNTgxNyAxMDQuNDE4IDc2IDEwMCA3NkM5NS41ODE3IDc2IDkyIDc5LjU4MTcgOTIgODRDOTIgODguNDE4MyA5NS41ODE3IDkyIDEwMCA5MloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMjggOTJDMTMyLjQxOCA5MiAxMzYgODguNDE4MyAxMzYgODRDMTM2IDc5LjU4MTcgMTMyLjQxOCA3NiAxMjggNzZDMTIzLjU4MiA3NiAxMjAgNzkuNTgxNyAxMjAgODRDMTIwIDg4LjQxODMgMTIzLjU4MiA5MiAxMjggOTJaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNOTYgMTM2Qzk2IDEyOS42MzUgOTguNTI4NiAxMjMuNTMgMTAzLjAyOSAxMTkuMDI5QzEwNy41MyAxMTQuNTI5IDExMy42MzUgMTEyIDEyMCAxMTJIMTg0QzE5MC4zNjUgMTEyIDE5Ni40NyAxMTQuNTI5IDIwMC45NzEgMTE5LjAyOUMyMDUuNDcxIDEyMy41MyAyMDggMTI5LjYzNSAyMDggMTM2VjE1MkMyMDggMTU4LjM2NSAyMDUuNDcxIDE2NC40NyAyMDAuOTcxIDE2OC45NzFDMTk2LjQ3IDE3My40NzEgMTkwLjM2NSAxNzYgMTg0IDE3NlYxOThMMTU2IDE3NkgxMjBDMTEzLjYzNSAxNzYgMTA3LjUzIDE3My40NzEgMTAzLjAyOSAxNjguOTcxQzk4LjUyODYgMTY0LjQ3IDk2IDE1OC4zNjUgOTYgMTUyVjEzNloiIGZpbGw9InVybCgjcGFpbnQxX2xpbmVhcl8xNjZfNDEpIi8+CjxwYXRoIGQ9Ik0xMjggMTQ0SDE3NiIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZT0id2hpdGUiLz4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQwX2xpbmVhcl8xNjZfNDEiIHgxPSIzMiIgeTE9IjQwIiB4Mj0iMTQxLjkyMiIgeTI9IjE3My40NzYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0RDRTlGQiIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4RkI4RjQiLz4KPC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJwYWludDFfbGluZWFyXzE2Nl80MSIgeDE9Ijk2IiB5MT0iMTEyIiB4Mj0iMTc5LjA4NCIgeTI9IjIyMC4yMDMiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0ZCRENDOCIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNEEwOTMiLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8L3N2Zz4K"><h2 class="text-h2 text-on-accent font-bold mb-2">Nos utilisateurs nous adorent</h2><p class="text-body-l text-on-accent">Florent a récemment laissé cet avis 5 étoiles</p><figure class="bg-accent-hover/50 border-on-accent/30 flex w-full max-w-[420px] flex-col gap-3 rounded-card border p-4"><p class="text-body-xl-strong text-on-accent tracking-widest" role="img" aria-label="5&nbsp;étoiles sur 5">★★★★★</p><blockquote class="text-body-m italic text-on-accent min-h-[66px]">« TalkUp a complètement transformé ma façon de passer des entretiens. Les retours de l’IA sont incroyablement détaillés et m’ont aidé à décrocher le poste de mes rêves chez Microsoft. Je le recommande vivement ! »</blockquote><hr class="border-on-accent/20"><figcaption class="flex items-center gap-2"><span aria-hidden="true" class="bg-on-accent/20 text-on-accent text-button-m font-bold flex size-9 shrink-0 items-center justify-center rounded-full">F</span><span class="text-body-m text-on-accent font-bold">Florent</span></figcaption></figure><div class="flex gap-4 justify-center mt-2"><button type="button" class="group flex h-6 w-12 cursor-pointer items-center rounded-button focus:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-accent" aria-label="Afficher l’avis 1"><span class="h-1.5 w-full rounded-full transition-colors duration-300 bg-on-accent"></span></button><button type="button" class="group flex h-6 w-12 cursor-pointer items-center rounded-button focus:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-accent" aria-label="Afficher l’avis 2"><span class="h-1.5 w-full rounded-full transition-colors duration-300 bg-on-accent/50 group-hover:bg-on-accent/70"></span></button><button type="button" class="group flex h-6 w-12 cursor-pointer items-center rounded-button focus:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-accent" aria-label="Afficher l’avis 3"><span class="h-1.5 w-full rounded-full transition-colors duration-300 bg-on-accent/50 group-hover:bg-on-accent/70"></span></button></div></div><div class="sq s1"></div><div class="sq s2"></div></div></div></div><div class="mock" lang="en" data-lang="en"><div class="grid h-900 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]"><div class="relative flex flex-col items-center justify-center w-full h-900 px-4 pt-20 pb-8 gap-8"><a class="absolute top-6 left-6 inline-flex items-center gap-1 text-body-m text-text-weak hover:text-accent transition-colors"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-4 h-4 text-inherit" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg>Back to home</a><a aria-label="TalkUp home"><div class="flex items-center justify-start flex-row gap-3 h-8"><svg class="fill-primary" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 78 75" xmlns="http://www.w3.org/2000/svg"><path d="M0 0.228027H19.7982C19.226 9.5941 26.3244 17.7565 35.9565 18.8082L38.5759 19.0942V37.7639L36.5265 37.7991C30.4232 37.9041 24.4363 36.1753 19.39 32.8508L19.7499 40.8218C19.782 41.532 19.9013 42.236 20.1053 42.9189C22.4482 50.7606 29.9718 56.0774 38.4018 55.8487L38.5759 55.844C48.0075 56.0682 56.1234 49.4323 57.4715 40.3939L57.8638 37.7639H77.1517C77.1517 58.2773 59.8704 74.9067 38.6776 74.9067C17.3728 74.9067 0 58.1893 0 37.5674V0.228027Z"></path></svg><span class="text-primary text-h4">TALKUP</span></div></a><div class="flex flex-col w-full gap-6 max-w-96"><header class="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4"><h2 class="text-h3 text-idle">Login</h2><p class="text-body-l text-idle lg:mt-1">Get back to your account</p></header><div class="flex flex-col gap-4"><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Email</label><input placeholder="you@example.com" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled" type="email" value=""></div></div><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Password</label><div class="relative"><input placeholder="Your password" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled w-full pr-10" type="password" value=""><button type="button" aria-pressed="false" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-text-weaker hover:text-text focus:outline-none focus:ring-2 focus:ring-accent rounded-sm"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg></button></div></div></div><a class="text-idle text-label-m underline hover:text-active cursor-pointer">Forgot your password?</a><button class="inline-flex items-center justify-center gap-2 rounded-button cursor-pointer transition-all duration-200 ease-in-out focus-ring border-transparent h-10 px-4 py-2 text-button-m bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-active mt-4" aria-disabled="false" aria-busy="false" type="submit"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"></path></svg>Log In</button><p class="text-idle text-label-m">You do not have an account? <a class="underline hover:text-active cursor-pointer">Create one</a></p></div></div></div><div class="bg-accent hidden md:flex justify-center items-center py-12 px-4 overflow-hidden relative"><div class="max-w-3xl text-center flex flex-col items-center gap-4"><img alt="" class="bub" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgdmlld0JveD0iMCAwIDI0MCAyNDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik0xMjAgMjI0QzE1OS43NjUgMjI0IDE5MiAyMTkuNTIzIDE5MiAyMTRDMTkyIDIwOC40NzcgMTU5Ljc2NSAyMDQgMTIwIDIwNEM4MC4yMzU1IDIwNCA0OCAyMDguNDc3IDQ4IDIxNEM0OCAyMTkuNTIzIDgwLjIzNTUgMjI0IDEyMCAyMjRaIiBmaWxsPSIjMjk0NTdBIiBmaWxsLW9wYWNpdHk9IjAuMTQiLz4KPHBhdGggZD0iTTMyIDcyQzMyIDYzLjUxMzEgMzUuMzcxNCA1NS4zNzM3IDQxLjM3MjYgNDkuMzcyNkM0Ny4zNzM3IDQzLjM3MTQgNTUuNTEzMSA0MCA2NCA0MEgxMzZDMTQ0LjQ4NyA0MCAxNTIuNjI2IDQzLjM3MTQgMTU4LjYyNyA0OS4zNzI2QzE2NC42MjkgNTUuMzczNyAxNjggNjMuNTEzMSAxNjggNzJWOTZDMTY4IDEwNC40ODcgMTY0LjYyOSAxMTIuNjI2IDE1OC42MjcgMTE4LjYyN0MxNTIuNjI2IDEyNC42MjkgMTQ0LjQ4NyAxMjggMTM2IDEyOEg4OEw1NiAxNTJWMTI2QzQ5LjI5MTMgMTI0LjI3MSA0My4zMjQ3IDEyMC40MTIgMzguOTk2OSAxMTUuMDAyQzM0LjY2OTIgMTA5LjU5MyAzMi4yMTM5IDEwMi45MjUgMzIgOTZWNzJaIiBmaWxsPSJ1cmwoI3BhaW50MF9saW5lYXJfMTY2XzQxKSIvPgo8cGF0aCBkPSJNNzIgOTJDNzYuNDE4MyA5MiA4MCA4OC40MTgzIDgwIDg0QzgwIDc5LjU4MTcgNzYuNDE4MyA3NiA3MiA3NkM2Ny41ODE3IDc2IDY0IDc5LjU4MTcgNjQgODRDNjQgODguNDE4MyA2Ny41ODE3IDkyIDcyIDkyWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwMCA5MkMxMDQuNDE4IDkyIDEwOCA4OC40MTgzIDEwOCA4NEMxMDggNzkuNTgxNyAxMDQuNDE4IDc2IDEwMCA3NkM5NS41ODE3IDc2IDkyIDc5LjU4MTcgOTIgODRDOTIgODguNDE4MyA5NS41ODE3IDkyIDEwMCA5MloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMjggOTJDMTMyLjQxOCA5MiAxMzYgODguNDE4MyAxMzYgODRDMTM2IDc5LjU4MTcgMTMyLjQxOCA3NiAxMjggNzZDMTIzLjU4MiA3NiAxMjAgNzkuNTgxNyAxMjAgODRDMTIwIDg4LjQxODMgMTIzLjU4MiA5MiAxMjggOTJaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNOTYgMTM2Qzk2IDEyOS42MzUgOTguNTI4NiAxMjMuNTMgMTAzLjAyOSAxMTkuMDI5QzEwNy41MyAxMTQuNTI5IDExMy42MzUgMTEyIDEyMCAxMTJIMTg0QzE5MC4zNjUgMTEyIDE5Ni40NyAxMTQuNTI5IDIwMC45NzEgMTE5LjAyOUMyMDUuNDcxIDEyMy41MyAyMDggMTI5LjYzNSAyMDggMTM2VjE1MkMyMDggMTU4LjM2NSAyMDUuNDcxIDE2NC40NyAyMDAuOTcxIDE2OC45NzFDMTk2LjQ3IDE3My40NzEgMTkwLjM2NSAxNzYgMTg0IDE3NlYxOThMMTU2IDE3NkgxMjBDMTEzLjYzNSAxNzYgMTA3LjUzIDE3My40NzEgMTAzLjAyOSAxNjguOTcxQzk4LjUyODYgMTY0LjQ3IDk2IDE1OC4zNjUgOTYgMTUyVjEzNloiIGZpbGw9InVybCgjcGFpbnQxX2xpbmVhcl8xNjZfNDEpIi8+CjxwYXRoIGQ9Ik0xMjggMTQ0SDE3NiIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZT0id2hpdGUiLz4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQwX2xpbmVhcl8xNjZfNDEiIHgxPSIzMiIgeTE9IjQwIiB4Mj0iMTQxLjkyMiIgeTI9IjE3My40NzYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0RDRTlGQiIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4RkI4RjQiLz4KPC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJwYWludDFfbGluZWFyXzE2Nl80MSIgeDE9Ijk2IiB5MT0iMTEyIiB4Mj0iMTc5LjA4NCIgeTI9IjIyMC4yMDMiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0ZCRENDOCIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNEEwOTMiLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8L3N2Zz4K"><h2 class="text-h2 text-on-accent font-bold mb-2">Our users love us</h2><p class="text-body-l text-on-accent">Florent recently published this 5 stars review</p><figure class="bg-accent-hover/50 border-on-accent/30 flex w-full max-w-[420px] flex-col gap-3 rounded-card border p-4"><p class="text-body-xl-strong text-on-accent tracking-widest" role="img" aria-label="5 out of 5 stars">★★★★★</p><blockquote class="text-body-m italic text-on-accent min-h-[66px]">"TalkUp completely transformed my interview skills. The AI feedback is incredibly detailed and helped me land my dream job at Microsoft. Highly recommend!"</blockquote><hr class="border-on-accent/20"><figcaption class="flex items-center gap-2"><span aria-hidden="true" class="bg-on-accent/20 text-on-accent text-button-m font-bold flex size-9 shrink-0 items-center justify-center rounded-full">F</span><span class="text-body-m text-on-accent font-bold">Florent</span></figcaption></figure><div class="flex gap-4 justify-center mt-2"><button type="button" class="group flex h-6 w-12 cursor-pointer items-center rounded-button focus:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-accent" aria-label="Go to slide 1"><span class="h-1.5 w-full rounded-full transition-colors duration-300 bg-on-accent"></span></button><button type="button" class="group flex h-6 w-12 cursor-pointer items-center rounded-button focus:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-accent" aria-label="Go to slide 2"><span class="h-1.5 w-full rounded-full transition-colors duration-300 bg-on-accent/50 group-hover:bg-on-accent/70"></span></button><button type="button" class="group flex h-6 w-12 cursor-pointer items-center rounded-button focus:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-accent" aria-label="Go to slide 3"><span class="h-1.5 w-full rounded-full transition-colors duration-300 bg-on-accent/50 group-hover:bg-on-accent/70"></span></button></div></div><div class="sq s1"></div><div class="sq s2"></div></div></div></div></div></section>
+<section class="piste" data-piste="B" aria-labelledby="piste-B-title"><div class="piste-meta"><h2 id="piste-B-title">Piste B : ce que TalkUp fait pour vous</h2><dl><div><dt>Intention</dt><dd>Dire en trois faits ce qui attend la personne une fois entrée.</dd></div>
+<div><dt>Idée forte</dt><dd>Le même dessin et la même carte à contour que le Figma, avec un contenu vrai.</dd></div>
+<div><dt>Références</dt><dd><ul><li><a href="https://admin.typeform.com/signup">Typeform, inscription</a> : un panneau qui montre le produit dans une carte à contour, sans avis. On garde la carte centrée, on laisse le carrousel.</li></ul></dd></div>
+<div><dt>Lois UX</dt><dd>Proximité : un titre et sa phrase par ligne, un filet entre les lignes. Trois éléments, lus d’un coup.</dd></div>
+<div><dt>États et mesures</dt><dd><ul><li>Texte dans la carte : 6,1:1 en clair, 9,1:1 en sombre.</li><li>Aucune animation, aucun contrôle : seul le formulaire demande une action.</li><li>Tient de 768 à 1440 px, en français et en anglais.</li></ul></dd></div>
+<div><dt>Compromis</dt><dd>Moins émotionnel qu’un vrai témoignage. La carte pourra accueillir de vrais avis plus tard.</dd></div>
+<div><dt>Écarts Figma ↔ code</dt><dd>Remplace le carrousel et retire les deux carrés tournants (dette notée au registre). Ferme #188.</dd></div></dl></div><div class="piste-canvas"><div class="mock" lang="fr" data-lang="fr"><div class="grid h-900 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]"><div class="relative flex flex-col items-center justify-center w-full h-900 px-4 pt-20 pb-8 gap-8"><a class="absolute top-6 left-6 inline-flex items-center gap-1 text-body-m text-text-weak hover:text-accent transition-colors"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-4 h-4 text-inherit" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg>Retour à l’accueil</a><a aria-label="Accueil TalkUp"><div class="flex items-center justify-start flex-row gap-3 h-8"><svg class="fill-primary" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 78 75" xmlns="http://www.w3.org/2000/svg"><path d="M0 0.228027H19.7982C19.226 9.5941 26.3244 17.7565 35.9565 18.8082L38.5759 19.0942V37.7639L36.5265 37.7991C30.4232 37.9041 24.4363 36.1753 19.39 32.8508L19.7499 40.8218C19.782 41.532 19.9013 42.236 20.1053 42.9189C22.4482 50.7606 29.9718 56.0774 38.4018 55.8487L38.5759 55.844C48.0075 56.0682 56.1234 49.4323 57.4715 40.3939L57.8638 37.7639H77.1517C77.1517 58.2773 59.8704 74.9067 38.6776 74.9067C17.3728 74.9067 0 58.1893 0 37.5674V0.228027Z"></path></svg><span class="text-primary text-h4">TALKUP</span></div></a><div class="flex flex-col w-full gap-6 max-w-96"><header class="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4"><h2 class="text-h3 text-idle">Connexion</h2><p class="text-body-l text-idle lg:mt-1">Accédez à votre compte</p></header><div class="flex flex-col gap-4"><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Adresse e-mail</label><input placeholder="vous@exemple.com" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled" type="email" value=""></div></div><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Mot de passe</label><div class="relative"><input placeholder="Votre mot de passe" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled w-full pr-10" type="password" value=""><button type="button" aria-pressed="false" aria-label="Afficher le mot de passe" class="absolute inset-y-0 right-0 flex items-center px-3 text-text-weaker hover:text-text focus:outline-none focus:ring-2 focus:ring-accent rounded-sm"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg></button></div></div></div><a class="text-idle text-label-m underline hover:text-active cursor-pointer">Mot de passe oublié ?</a><button class="inline-flex items-center justify-center gap-2 rounded-button cursor-pointer transition-all duration-200 ease-in-out focus-ring border-transparent h-10 px-4 py-2 text-button-m bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-active mt-4" aria-disabled="false" aria-busy="false" type="submit"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"></path></svg>Se connecter</button><p class="text-idle text-label-m">Vous n’avez pas de compte ? <a class="underline hover:text-active cursor-pointer">Créez-en un</a></p></div></div></div><div class="bg-accent hidden md:flex justify-center items-center py-12 px-4 overflow-hidden relative"><div class="col max-w-3xl text-center flex flex-col items-center gap-4"><img alt="" class="bub" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgdmlld0JveD0iMCAwIDI0MCAyNDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik0xMjAgMjI0QzE1OS43NjUgMjI0IDE5MiAyMTkuNTIzIDE5MiAyMTRDMTkyIDIwOC40NzcgMTU5Ljc2NSAyMDQgMTIwIDIwNEM4MC4yMzU1IDIwNCA0OCAyMDguNDc3IDQ4IDIxNEM0OCAyMTkuNTIzIDgwLjIzNTUgMjI0IDEyMCAyMjRaIiBmaWxsPSIjMjk0NTdBIiBmaWxsLW9wYWNpdHk9IjAuMTQiLz4KPHBhdGggZD0iTTMyIDcyQzMyIDYzLjUxMzEgMzUuMzcxNCA1NS4zNzM3IDQxLjM3MjYgNDkuMzcyNkM0Ny4zNzM3IDQzLjM3MTQgNTUuNTEzMSA0MCA2NCA0MEgxMzZDMTQ0LjQ4NyA0MCAxNTIuNjI2IDQzLjM3MTQgMTU4LjYyNyA0OS4zNzI2QzE2NC42MjkgNTUuMzczNyAxNjggNjMuNTEzMSAxNjggNzJWOTZDMTY4IDEwNC40ODcgMTY0LjYyOSAxMTIuNjI2IDE1OC42MjcgMTE4LjYyN0MxNTIuNjI2IDEyNC42MjkgMTQ0LjQ4NyAxMjggMTM2IDEyOEg4OEw1NiAxNTJWMTI2QzQ5LjI5MTMgMTI0LjI3MSA0My4zMjQ3IDEyMC40MTIgMzguOTk2OSAxMTUuMDAyQzM0LjY2OTIgMTA5LjU5MyAzMi4yMTM5IDEwMi45MjUgMzIgOTZWNzJaIiBmaWxsPSJ1cmwoI3BhaW50MF9saW5lYXJfMTY2XzQxKSIvPgo8cGF0aCBkPSJNNzIgOTJDNzYuNDE4MyA5MiA4MCA4OC40MTgzIDgwIDg0QzgwIDc5LjU4MTcgNzYuNDE4MyA3NiA3MiA3NkM2Ny41ODE3IDc2IDY0IDc5LjU4MTcgNjQgODRDNjQgODguNDE4MyA2Ny41ODE3IDkyIDcyIDkyWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwMCA5MkMxMDQuNDE4IDkyIDEwOCA4OC40MTgzIDEwOCA4NEMxMDggNzkuNTgxNyAxMDQuNDE4IDc2IDEwMCA3NkM5NS41ODE3IDc2IDkyIDc5LjU4MTcgOTIgODRDOTIgODguNDE4MyA5NS41ODE3IDkyIDEwMCA5MloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMjggOTJDMTMyLjQxOCA5MiAxMzYgODguNDE4MyAxMzYgODRDMTM2IDc5LjU4MTcgMTMyLjQxOCA3NiAxMjggNzZDMTIzLjU4MiA3NiAxMjAgNzkuNTgxNyAxMjAgODRDMTIwIDg4LjQxODMgMTIzLjU4MiA5MiAxMjggOTJaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNOTYgMTM2Qzk2IDEyOS42MzUgOTguNTI4NiAxMjMuNTMgMTAzLjAyOSAxMTkuMDI5QzEwNy41MyAxMTQuNTI5IDExMy42MzUgMTEyIDEyMCAxMTJIMTg0QzE5MC4zNjUgMTEyIDE5Ni40NyAxMTQuNTI5IDIwMC45NzEgMTE5LjAyOUMyMDUuNDcxIDEyMy41MyAyMDggMTI5LjYzNSAyMDggMTM2VjE1MkMyMDggMTU4LjM2NSAyMDUuNDcxIDE2NC40NyAyMDAuOTcxIDE2OC45NzFDMTk2LjQ3IDE3My40NzEgMTkwLjM2NSAxNzYgMTg0IDE3NlYxOThMMTU2IDE3NkgxMjBDMTEzLjYzNSAxNzYgMTA3LjUzIDE3My40NzEgMTAzLjAyOSAxNjguOTcxQzk4LjUyODYgMTY0LjQ3IDk2IDE1OC4zNjUgOTYgMTUyVjEzNloiIGZpbGw9InVybCgjcGFpbnQxX2xpbmVhcl8xNjZfNDEpIi8+CjxwYXRoIGQ9Ik0xMjggMTQ0SDE3NiIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZT0id2hpdGUiLz4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQwX2xpbmVhcl8xNjZfNDEiIHgxPSIzMiIgeTE9IjQwIiB4Mj0iMTQxLjkyMiIgeTI9IjE3My40NzYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0RDRTlGQiIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4RkI4RjQiLz4KPC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJwYWludDFfbGluZWFyXzE2Nl80MSIgeDE9Ijk2IiB5MT0iMTEyIiB4Mj0iMTc5LjA4NCIgeTI9IjIyMC4yMDMiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0ZCRENDOCIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNEEwOTMiLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8L3N2Zz4K"><h2 class="text-h2 text-on-accent font-bold">Préparez le prochain entretien</h2><p class="text-body-l text-on-accent">Chaque candidature a sa propre préparation.</p><ul class="card bg-accent-hover/50 border-on-accent/30"><li><p class="t">Votre CV comparé à l’offre</p><p class="s">Un score de compatibilité, expliqué, et vos lacunes signalées.</p></li><li><p class="t">Un parcours classé par priorité</p><p class="s">Les sujets à travailler avant la date de l’entretien.</p></li><li><p class="t">Un entretien à voix haute</p><p class="s">Sophie, la recruteuse IA, vous interroge et rebondit sur vos réponses.</p></li></ul></div></div></div></div><div class="mock" lang="en" data-lang="en"><div class="grid h-900 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]"><div class="relative flex flex-col items-center justify-center w-full h-900 px-4 pt-20 pb-8 gap-8"><a class="absolute top-6 left-6 inline-flex items-center gap-1 text-body-m text-text-weak hover:text-accent transition-colors"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-4 h-4 text-inherit" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg>Back to home</a><a aria-label="TalkUp home"><div class="flex items-center justify-start flex-row gap-3 h-8"><svg class="fill-primary" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 78 75" xmlns="http://www.w3.org/2000/svg"><path d="M0 0.228027H19.7982C19.226 9.5941 26.3244 17.7565 35.9565 18.8082L38.5759 19.0942V37.7639L36.5265 37.7991C30.4232 37.9041 24.4363 36.1753 19.39 32.8508L19.7499 40.8218C19.782 41.532 19.9013 42.236 20.1053 42.9189C22.4482 50.7606 29.9718 56.0774 38.4018 55.8487L38.5759 55.844C48.0075 56.0682 56.1234 49.4323 57.4715 40.3939L57.8638 37.7639H77.1517C77.1517 58.2773 59.8704 74.9067 38.6776 74.9067C17.3728 74.9067 0 58.1893 0 37.5674V0.228027Z"></path></svg><span class="text-primary text-h4">TALKUP</span></div></a><div class="flex flex-col w-full gap-6 max-w-96"><header class="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4"><h2 class="text-h3 text-idle">Login</h2><p class="text-body-l text-idle lg:mt-1">Get back to your account</p></header><div class="flex flex-col gap-4"><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Email</label><input placeholder="you@example.com" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled" type="email" value=""></div></div><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Password</label><div class="relative"><input placeholder="Your password" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled w-full pr-10" type="password" value=""><button type="button" aria-pressed="false" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-text-weaker hover:text-text focus:outline-none focus:ring-2 focus:ring-accent rounded-sm"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg></button></div></div></div><a class="text-idle text-label-m underline hover:text-active cursor-pointer">Forgot your password?</a><button class="inline-flex items-center justify-center gap-2 rounded-button cursor-pointer transition-all duration-200 ease-in-out focus-ring border-transparent h-10 px-4 py-2 text-button-m bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-active mt-4" aria-disabled="false" aria-busy="false" type="submit"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"></path></svg>Log In</button><p class="text-idle text-label-m">You do not have an account? <a class="underline hover:text-active cursor-pointer">Create one</a></p></div></div></div><div class="bg-accent hidden md:flex justify-center items-center py-12 px-4 overflow-hidden relative"><div class="col max-w-3xl text-center flex flex-col items-center gap-4"><img alt="" class="bub" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQwIiBoZWlnaHQ9IjI0MCIgdmlld0JveD0iMCAwIDI0MCAyNDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxwYXRoIGQ9Ik0xMjAgMjI0QzE1OS43NjUgMjI0IDE5MiAyMTkuNTIzIDE5MiAyMTRDMTkyIDIwOC40NzcgMTU5Ljc2NSAyMDQgMTIwIDIwNEM4MC4yMzU1IDIwNCA0OCAyMDguNDc3IDQ4IDIxNEM0OCAyMTkuNTIzIDgwLjIzNTUgMjI0IDEyMCAyMjRaIiBmaWxsPSIjMjk0NTdBIiBmaWxsLW9wYWNpdHk9IjAuMTQiLz4KPHBhdGggZD0iTTMyIDcyQzMyIDYzLjUxMzEgMzUuMzcxNCA1NS4zNzM3IDQxLjM3MjYgNDkuMzcyNkM0Ny4zNzM3IDQzLjM3MTQgNTUuNTEzMSA0MCA2NCA0MEgxMzZDMTQ0LjQ4NyA0MCAxNTIuNjI2IDQzLjM3MTQgMTU4LjYyNyA0OS4zNzI2QzE2NC42MjkgNTUuMzczNyAxNjggNjMuNTEzMSAxNjggNzJWOTZDMTY4IDEwNC40ODcgMTY0LjYyOSAxMTIuNjI2IDE1OC42MjcgMTE4LjYyN0MxNTIuNjI2IDEyNC42MjkgMTQ0LjQ4NyAxMjggMTM2IDEyOEg4OEw1NiAxNTJWMTI2QzQ5LjI5MTMgMTI0LjI3MSA0My4zMjQ3IDEyMC40MTIgMzguOTk2OSAxMTUuMDAyQzM0LjY2OTIgMTA5LjU5MyAzMi4yMTM5IDEwMi45MjUgMzIgOTZWNzJaIiBmaWxsPSJ1cmwoI3BhaW50MF9saW5lYXJfMTY2XzQxKSIvPgo8cGF0aCBkPSJNNzIgOTJDNzYuNDE4MyA5MiA4MCA4OC40MTgzIDgwIDg0QzgwIDc5LjU4MTcgNzYuNDE4MyA3NiA3MiA3NkM2Ny41ODE3IDc2IDY0IDc5LjU4MTcgNjQgODRDNjQgODguNDE4MyA2Ny41ODE3IDkyIDcyIDkyWiIgZmlsbD0id2hpdGUiLz4KPHBhdGggZD0iTTEwMCA5MkMxMDQuNDE4IDkyIDEwOCA4OC40MTgzIDEwOCA4NEMxMDggNzkuNTgxNyAxMDQuNDE4IDc2IDEwMCA3NkM5NS41ODE3IDc2IDkyIDc5LjU4MTcgOTIgODRDOTIgODguNDE4MyA5NS41ODE3IDkyIDEwMCA5MloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMjggOTJDMTMyLjQxOCA5MiAxMzYgODguNDE4MyAxMzYgODRDMTM2IDc5LjU4MTcgMTMyLjQxOCA3NiAxMjggNzZDMTIzLjU4MiA3NiAxMjAgNzkuNTgxNyAxMjAgODRDMTIwIDg4LjQxODMgMTIzLjU4MiA5MiAxMjggOTJaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNOTYgMTM2Qzk2IDEyOS42MzUgOTguNTI4NiAxMjMuNTMgMTAzLjAyOSAxMTkuMDI5QzEwNy41MyAxMTQuNTI5IDExMy42MzUgMTEyIDEyMCAxMTJIMTg0QzE5MC4zNjUgMTEyIDE5Ni40NyAxMTQuNTI5IDIwMC45NzEgMTE5LjAyOUMyMDUuNDcxIDEyMy41MyAyMDggMTI5LjYzNSAyMDggMTM2VjE1MkMyMDggMTU4LjM2NSAyMDUuNDcxIDE2NC40NyAyMDAuOTcxIDE2OC45NzFDMTk2LjQ3IDE3My40NzEgMTkwLjM2NSAxNzYgMTg0IDE3NlYxOThMMTU2IDE3NkgxMjBDMTEzLjYzNSAxNzYgMTA3LjUzIDE3My40NzEgMTAzLjAyOSAxNjguOTcxQzk4LjUyODYgMTY0LjQ3IDk2IDE1OC4zNjUgOTYgMTUyVjEzNloiIGZpbGw9InVybCgjcGFpbnQxX2xpbmVhcl8xNjZfNDEpIi8+CjxwYXRoIGQ9Ik0xMjggMTQ0SDE3NiIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZT0id2hpdGUiLz4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQwX2xpbmVhcl8xNjZfNDEiIHgxPSIzMiIgeTE9IjQwIiB4Mj0iMTQxLjkyMiIgeTI9IjE3My40NzYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0RDRTlGQiIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4RkI4RjQiLz4KPC9saW5lYXJHcmFkaWVudD4KPGxpbmVhckdyYWRpZW50IGlkPSJwYWludDFfbGluZWFyXzE2Nl80MSIgeDE9Ijk2IiB5MT0iMTEyIiB4Mj0iMTc5LjA4NCIgeTI9IjIyMC4yMDMiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KPHN0b3Agc3RvcC1jb2xvcj0iI0ZCRENDOCIvPgo8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNGNEEwOTMiLz4KPC9saW5lYXJHcmFkaWVudD4KPC9kZWZzPgo8L3N2Zz4K"><h2 class="text-h2 text-on-accent font-bold">Prepare your next interview</h2><p class="text-body-l text-on-accent">Each application gets its own preparation.</p><ul class="card bg-accent-hover/50 border-on-accent/30"><li><p class="t">Your CV compared with the offer</p><p class="s">A match score, explained, with your gaps flagged.</p></li><li><p class="t">A path ranked by priority</p><p class="s">The topics to work on before the interview date.</p></li><li><p class="t">An interview out loud</p><p class="s">Sophie, the AI recruiter, asks questions and follows up on your answers.</p></li></ul></div></div></div></div></div></section>
+<section class="piste" data-piste="C" aria-labelledby="piste-C-title"><div class="piste-meta"><h2 id="piste-C-title">Piste C : la conversation</h2><dl><div><dt>Intention</dt><dd>Montrer l’expérience elle-même : une question, une réponse, un conseil.</dd></div>
+<div><dt>Idée forte</dt><dd>Les deux bulles du dessin deviennent réelles et portent un échange.</dd></div>
+<div><dt>Références</dt><dd><ul><li><a href="https://admin.typeform.com/signup">Typeform, inscription</a> : le produit plutôt que des promesses.</li><li>La landing : le panneau « Analyse verbale » contient déjà cet échange.</li></ul></dd></div>
+<div><dt>Lois UX</dt><dd>Continuité : la landing et la connexion racontent la même scène.</dd></div>
+<div><dt>États et mesures</dt><dd><ul><li>Texte dans les bulles : 12,5:1 (Sophie) et 11,8:1 (vous), dans les deux thèmes.</li><li>Largeur des bulles : 86 % de la colonne, 12 px entre elles.</li></ul></dd></div>
+<div><dt>Compromis</dt><dd>Plus à lire à côté d’un formulaire. L’échange reste en français dans la version anglaise, car les simulations n’existent qu’en français.</dd></div>
+<div><dt>Écarts Figma ↔ code</dt><dd>Le dessin n’est plus une image. Deux tokens à créer, les mêmes en clair et en sombre : <code>bubble-recruiter</code> #dce9fb et <code>bubble-candidate</code> #fbdcc8. Ferme #188.</dd></div></dl></div><div class="piste-canvas"><div class="mock" lang="fr" data-lang="fr"><div class="grid h-900 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]"><div class="relative flex flex-col items-center justify-center w-full h-900 px-4 pt-20 pb-8 gap-8"><a class="absolute top-6 left-6 inline-flex items-center gap-1 text-body-m text-text-weak hover:text-accent transition-colors"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-4 h-4 text-inherit" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg>Retour à l’accueil</a><a aria-label="Accueil TalkUp"><div class="flex items-center justify-start flex-row gap-3 h-8"><svg class="fill-primary" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 78 75" xmlns="http://www.w3.org/2000/svg"><path d="M0 0.228027H19.7982C19.226 9.5941 26.3244 17.7565 35.9565 18.8082L38.5759 19.0942V37.7639L36.5265 37.7991C30.4232 37.9041 24.4363 36.1753 19.39 32.8508L19.7499 40.8218C19.782 41.532 19.9013 42.236 20.1053 42.9189C22.4482 50.7606 29.9718 56.0774 38.4018 55.8487L38.5759 55.844C48.0075 56.0682 56.1234 49.4323 57.4715 40.3939L57.8638 37.7639H77.1517C77.1517 58.2773 59.8704 74.9067 38.6776 74.9067C17.3728 74.9067 0 58.1893 0 37.5674V0.228027Z"></path></svg><span class="text-primary text-h4">TALKUP</span></div></a><div class="flex flex-col w-full gap-6 max-w-96"><header class="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4"><h2 class="text-h3 text-idle">Connexion</h2><p class="text-body-l text-idle lg:mt-1">Accédez à votre compte</p></header><div class="flex flex-col gap-4"><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Adresse e-mail</label><input placeholder="vous@exemple.com" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled" type="email" value=""></div></div><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Mot de passe</label><div class="relative"><input placeholder="Votre mot de passe" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled w-full pr-10" type="password" value=""><button type="button" aria-pressed="false" aria-label="Afficher le mot de passe" class="absolute inset-y-0 right-0 flex items-center px-3 text-text-weaker hover:text-text focus:outline-none focus:ring-2 focus:ring-accent rounded-sm"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg></button></div></div></div><a class="text-idle text-label-m underline hover:text-active cursor-pointer">Mot de passe oublié ?</a><button class="inline-flex items-center justify-center gap-2 rounded-button cursor-pointer transition-all duration-200 ease-in-out focus-ring border-transparent h-10 px-4 py-2 text-button-m bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-active mt-4" aria-disabled="false" aria-busy="false" type="submit"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"></path></svg>Se connecter</button><p class="text-idle text-label-m">Vous n’avez pas de compte ? <a class="underline hover:text-active cursor-pointer">Créez-en un</a></p></div></div></div><div class="bg-accent hidden md:flex justify-center items-center py-12 px-4 overflow-hidden relative"><div class="col max-w-3xl text-center flex flex-col items-center gap-4"><h2 class="text-h2 text-on-accent font-bold">Entraînez-vous à voix haute</h2><p class="text-body-l text-on-accent">Un échange avec Sophie, la recruteuse IA.</p><div class="talk"><div class="b1"><b>Sophie</b><p>Parlez-moi d’une erreur que vous avez commise en projet.</p></div><div class="b2"><b>Vous</b><p>Alors en fait, sur mon projet de fin d’année, du coup l’API tombait…</p></div><div class="card tip bg-accent-hover/50 border-on-accent/30"><p class="t">Conseil en direct</p><p class="s">Marquez une courte pause au lieu de dire « euh » ou « genre ».</p></div></div></div></div></div></div><div class="mock" lang="en" data-lang="en"><div class="grid h-900 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_512px]"><div class="relative flex flex-col items-center justify-center w-full h-900 px-4 pt-20 pb-8 gap-8"><a class="absolute top-6 left-6 inline-flex items-center gap-1 text-body-m text-text-weak hover:text-accent transition-colors"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-4 h-4 text-inherit" aria-hidden="true" focusable="false" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg>Back to home</a><a aria-label="TalkUp home"><div class="flex items-center justify-start flex-row gap-3 h-8"><svg class="fill-primary" width="32" height="32" aria-hidden="true" focusable="false" viewBox="0 0 78 75" xmlns="http://www.w3.org/2000/svg"><path d="M0 0.228027H19.7982C19.226 9.5941 26.3244 17.7565 35.9565 18.8082L38.5759 19.0942V37.7639L36.5265 37.7991C30.4232 37.9041 24.4363 36.1753 19.39 32.8508L19.7499 40.8218C19.782 41.532 19.9013 42.236 20.1053 42.9189C22.4482 50.7606 29.9718 56.0774 38.4018 55.8487L38.5759 55.844C48.0075 56.0682 56.1234 49.4323 57.4715 40.3939L57.8638 37.7639H77.1517C77.1517 58.2773 59.8704 74.9067 38.6776 74.9067C17.3728 74.9067 0 58.1893 0 37.5674V0.228027Z"></path></svg><span class="text-primary text-h4">TALKUP</span></div></a><div class="flex flex-col w-full gap-6 max-w-96"><header class="flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4"><h2 class="text-h3 text-idle">Login</h2><p class="text-body-l text-idle lg:mt-1">Get back to your account</p></header><div class="flex flex-col gap-4"><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Email</label><input placeholder="you@example.com" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled" type="email" value=""></div></div><div class="flex flex-col gap-2"><div class="flex flex-col gap-2"><label class="text-label-m text-text-weak">Password</label><div class="relative"><input placeholder="Your password" class="p-2 text-body-m font-normal transition-colors duration-200 ease-in-out border rounded-sm border-border-input placeholder:text-text-weakest focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-disabled w-full pr-10" type="password" value=""><button type="button" aria-pressed="false" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-text-weaker hover:text-text focus:outline-none focus:ring-2 focus:ring-accent rounded-sm"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg></button></div></div></div><a class="text-idle text-label-m underline hover:text-active cursor-pointer">Forgot your password?</a><button class="inline-flex items-center justify-center gap-2 rounded-button cursor-pointer transition-all duration-200 ease-in-out focus-ring border-transparent h-10 px-4 py-2 text-button-m bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-active mt-4" aria-disabled="false" aria-busy="false" type="submit"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256" class="w-5 h-5 text-inherit" height="1em" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"></path></svg>Log In</button><p class="text-idle text-label-m">You do not have an account? <a class="underline hover:text-active cursor-pointer">Create one</a></p></div></div></div><div class="bg-accent hidden md:flex justify-center items-center py-12 px-4 overflow-hidden relative"><div class="col max-w-3xl text-center flex flex-col items-center gap-4"><h2 class="text-h2 text-on-accent font-bold">Practise out loud</h2><p class="text-body-l text-on-accent">An exchange with Sophie, the AI recruiter.</p><div class="talk"><div class="b1"><b>Sophie</b><p><span lang="fr">Parlez-moi d’une erreur que vous avez commise en projet.</span></p></div><div class="b2"><b>You</b><p><span lang="fr">Alors en fait, sur mon projet de fin d’année, du coup l’API tombait…</span></p></div><div class="card tip bg-accent-hover/50 border-on-accent/30"><p class="t">Live tip</p><p class="s">Pause briefly instead of saying “euh” or “genre”.</p></div></div></div></div></div></div></div></section></div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3><p>Piste B. Elle garde ce que le séminaire a validé (le dessin, la carte à contour, la composition centrée), remplace les faux avis par des faits et ferme l’issue #188 dans la même PR. La piste C est plus marquante, mais demande deux couleurs de plus et se lit moins vite sur « Mot de passe oublié ».</p>
+        <h3>Questions bloquantes</h3>
+        <!-- What the team must answer before building (data, back end, product), one per line. -->
+        <ul>
+          <li>Les témoignages : on les retire (B ou C), ou avez-vous de vrais avis, avec accord écrit, pour faire vivre la piste A ?</li>
+<li>Le titre de la piste B, « Préparez le prochain entretien », convient-il aussi à l’inscription d’une école ? Sinon, cette page garde un texte à part.</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <!-- Filled after the human answers: chosen piste (or mix), date, who, what changes before implementation. -->
+        <p>Piste B, choisie par Bhuvan le 21/12/2026. Il n’y a pas de vrais avis à montrer : le carrousel part, et l’issue #188 se ferme avec cette PR. Le titre reste le même sur toutes les pages de connexion, inscription d’une école comprise ; ce dernier point reste à confirmer.</p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

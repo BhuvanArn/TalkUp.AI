@@ -86,7 +86,14 @@
       "noneHere": "Aucune ici",
       "rejectedHidden_one": "{{count}} masquée : les refus restent à l’écart.",
       "rejectedHidden_other": "{{count}} masquées : les refus restent à l’écart.",
-      "show": "Afficher"
+      "show": "Afficher",
+      "tabCount_one": "{{count}} candidature",
+      "tabCount_other": "{{count}} candidatures",
+      "tabEmpty": {
+        "answer": "Aucune réponse pour l’instant. Les offres comme les refus arriveront ici.",
+        "interview": "Aucun entretien prévu. Passez une carte ici depuis son menu quand une date est fixée.",
+        "sent": "Aucune candidature envoyée. Lancez une nouvelle analyse pour en ajouter une."
+      }
     },
     "card": {
       "actions": "Actions sur la candidature",
@@ -135,7 +142,18 @@
     },
     "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
-    "new": "Nouvelle candidature",
+    "new": "Ajouter une offre",
+    "nextStep": {
+      "followUpHint_one": "Pas de nouvelles depuis {{count}} jour : une relance courte et polie peut faire avancer le dossier.",
+      "followUpHint_other": "Pas de nouvelles depuis {{count}} jours : une relance courte et polie peut faire avancer le dossier.",
+      "followUpTitle": "À relancer",
+      "inDays_one": "dans {{count}} jour",
+      "inDays_other": "dans {{count}} jours",
+      "interviewTitle": "Prochain entretien",
+      "open": "Ouvrir la candidature",
+      "today": "aujourd’hui",
+      "tomorrow": "demain"
+    },
     "results": {
       "bringsBack_one": "ramène 1 candidature : {{name}}",
       "bringsBack_other": "ramène {{count}} candidatures",
@@ -192,6 +210,19 @@
       "table": "Tableau",
       "view": "Affichage"
     },
+    "track": {
+      "accepted_one": "{{count}} acceptée",
+      "accepted_other": "{{count}} acceptées",
+      "label": "Parcours des candidatures",
+      "position": "Étape {{step}} sur {{total}} : {{label}}",
+      "rejected_one": "{{count}} refusée",
+      "rejected_other": "{{count}} refusées",
+      "steps": {
+        "answer": "Réponse",
+        "interview": "Entretien",
+        "sent": "Envoyée"
+      }
+    },
     "upcomingInterviews_one": "{{count}} entretien à venir",
     "upcomingInterviews_other": "{{count}} entretiens à venir"
   },
@@ -233,7 +264,8 @@
       "truncated": "La réponse a été coupée : demandez la suite, ou réessayez.",
       "unavailable": "Tali n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
       "upstream": "La réponse de Tali a été interrompue. Réessayez.",
-      "attachmentGone": "Un de vos fichiers n’est plus disponible. Votre question est de retour dans le champ : retirez les fichiers signalés, puis importez-les de nouveau."
+      "attachmentGone": "Un de vos fichiers n’est plus disponible. Votre question est de retour dans le champ : retirez les fichiers signalés, puis importez-les de nouveau.",
+      "hasActions": "Cette réponse a fait un changement toujours en place : annulez-le d’abord sous la réponse, puis réessayez."
     },
     "history": {
       "answering": "Tali répond…",
@@ -476,6 +508,122 @@
         "gone": "Fichier plus disponible : retirez-le, puis importez-le de nouveau.",
         "rateLimited": "Trop de fichiers d’un coup : attendez une minute, puis réessayez."
       }
+    },
+    "actions": {
+      "list": "Ce que Tali a changé",
+      "confirm": "Confirmer",
+      "cancel": "Annuler",
+      "undo": "Annuler",
+      "edit": "Modifier",
+      "view": "Voir",
+      "confirmLabel": "Confirmer {{what}}",
+      "cancelLabel": "Refuser {{what}}",
+      "undoLabel": "Annuler {{what}}",
+      "viewApplication": "Voir la candidature {{name}}",
+      "viewNote": "Voir la note « {{title}} »",
+      "viewEvent": "Voir l’événement dans l’agenda",
+      "pendingUntil": {
+        "today": "En attente jusqu’à aujourd’hui {{time}}.",
+        "tomorrow": "En attente jusqu’à demain {{time}}.",
+        "date": "En attente jusqu’au {{date}}, {{time}}."
+      },
+      "cancelled": "Vous avez refusé : rien n’a changé.",
+      "failedMeta": "Rien n’a été modifié.",
+      "expired": "Proposition expirée",
+      "expiredMeta": "Rien n’a été fait. Redemandez à Tali si vous en avez encore besoin.",
+      "late": "Le délai d’annulation de 24 h est passé.",
+      "stale": "Modifié depuis : annuler effacerait votre changement.",
+      "editedByUser": "Enregistré avec vos modifications",
+      "when": "{{date}}, {{start}} – {{end}}",
+      "at": "{{date}}, {{time}}",
+      "allDay": "{{date}}, toute la journée",
+      "errors": {
+        "notFound": "Ce changement n’existe plus.",
+        "conflict": "Ce changement a déjà été traité, peut-être dans un autre onglet.",
+        "unavailable": "Les changements de Tali sont indisponibles pour le moment. Réessayez dans quelques minutes.",
+        "generic": "Ça n’a pas marché. Réessayez.",
+        "edit": "L’événement n’a pas pu être enregistré. Rien n’a changé.",
+        "editCancel": "Votre événement est enregistré, mais la proposition de Tali n’a pas pu être retirée. Ne la confirmez pas."
+      },
+      "types": {
+        "applicationRename": {
+          "what": "le renommage de la candidature",
+          "done": "Candidature renommée",
+          "pending": "Renommer la candidature ?",
+          "cancelled": "Pas renommée",
+          "undone": "Renommage annulé",
+          "failed": "Le renommage a échoué",
+          "detail": "« {{from}} » → « {{to}} »",
+          "detailOffer": "« {{from}} » → le titre de l’offre"
+        },
+        "applicationSetStatus": {
+          "what": "le changement de statut",
+          "done": "Statut modifié",
+          "pending": "Changer le statut ?",
+          "cancelled": "Statut inchangé",
+          "undone": "Changement de statut annulé",
+          "failed": "Le changement de statut a échoué",
+          "detail": "{{name}} : {{from}} → {{to}}"
+        },
+        "applicationSetInterviewDay": {
+          "what": "la date d’entretien",
+          "done": "Date d’entretien fixée",
+          "pending": "Fixer la date d’entretien ?",
+          "doneClear": "Date d’entretien retirée",
+          "pendingClear": "Retirer la date d’entretien ?",
+          "cancelled": "Date d’entretien inchangée",
+          "undone": "Date d’entretien annulée",
+          "failed": "La date d’entretien n’a pas pu être changée",
+          "detail": "{{name}} : {{day}}",
+          "detailClear": "{{name}} : plus de date d’entretien"
+        },
+        "noteCreate": {
+          "what": "la nouvelle note",
+          "done": "Note créée",
+          "pending": "Créer une note ?",
+          "cancelled": "Pas de note créée",
+          "undone": "Note supprimée",
+          "failed": "La note n’a pas pu être créée",
+          "detail": "« {{title}} »",
+          "detailApplication": "« {{title}} », sur la candidature {{name}}"
+        },
+        "noteAppend": {
+          "what": "l’ajout à la note",
+          "done": "Note complétée",
+          "pending": "Compléter la note ?",
+          "cancelled": "Rien n’a été ajouté",
+          "undone": "Ajout annulé",
+          "failed": "L’ajout à la note a échoué",
+          "detail": "« {{title}} »"
+        },
+        "agendaCreateEvent": {
+          "what": "l’ajout à l’agenda",
+          "editLabel": "Modifier l’événement avant de l’ajouter",
+          "done": "Ajouté à l’agenda",
+          "pending": "Ajouter à l’agenda ?",
+          "cancelled": "Pas ajouté à l’agenda",
+          "undone": "Retiré de l’agenda",
+          "failed": "L’ajout à l’agenda a échoué",
+          "detail": "{{title}}, {{when}}"
+        },
+        "agendaMoveEvent": {
+          "what": "le déplacement de l’événement",
+          "editLabel": "Modifier l’événement avant de le déplacer",
+          "done": "Événement déplacé",
+          "pending": "Déplacer l’événement ?",
+          "cancelled": "Événement non déplacé",
+          "undone": "Déplacement annulé",
+          "failed": "Le déplacement a échoué",
+          "detail": "{{title}} : {{from}} → {{when}}"
+        }
+      }
+    },
+    "changed": {
+      "application": "Modifiée par Tali",
+      "note": "Modifiée par Tali",
+      "noteCreated": "Créée par Tali",
+      "event": "Modifié par Tali",
+      "eventCreated": "Ajouté par Tali"
     }
   },
   "cv": {
@@ -583,7 +731,7 @@
       "offer": "Offre d’emploi"
     },
     "subtitle": "Ajoutez l’offre et votre CV : TalkUp les compare et prépare votre entraînement.",
-    "title": "Nouvelle candidature"
+    "title": "Ajouter une offre"
   },
   "diary": {
     "description": "Cette page présente le composant polyvalent `InputMolecule`, capable d’afficher différents types de champs avec libellés et textes d’aide.",
@@ -666,23 +814,31 @@
     "underline": "Souligné (Ctrl+U)",
     "undo": "Annuler"
   },
+  "mobileNav": {
+    "applicationLabel": "Pages de la candidature",
+    "label": "Navigation principale",
+    "search": {
+      "close": "Fermer la recherche",
+      "count_one": "{{count}} résultat sur {{total}}",
+      "count_other": "{{count}} résultats sur {{total}}",
+      "hint": "Tapez une entreprise, un intitulé de poste ou un nom.",
+      "label": "Rechercher une candidature",
+      "open": "Rechercher une candidature"
+    },
+    "tali": "Tali"
+  },
   "navigation": {
     "about": "À propos",
     "agenda": "Agenda",
     "analytics": "Analyses",
     "applications": "Candidatures",
-    "billing": "Facturation",
-    "cvAnalysis": "Nouvelle candidature",
     "home": "Accueil",
-    "integrations": "Intégrations",
     "invites": "Invitations",
     "login": "Connexion",
     "members": "Membres",
     "notes": "Notes",
-    "profile": "Profil",
     "register": "Inscription",
     "roadmap": "Feuille de route",
-    "security": "Sécurité",
     "settings": "Paramètres",
     "simulations": "Simulations"
   },
@@ -807,12 +963,14 @@
       }
     },
     "speaking": "Parle…",
-    "thinking": "Réfléchit…",
     "unavailable": "Avatar 3D indisponible"
   },
   "roadmap": {
     "defaultHeading": "Parcours de préparation",
-    "emptyNoOffer": "Pas encore de parcours de préparation. Analysez d’abord une offre.",
+    "emptyNoOffer": {
+      "title": "Pas encore de parcours",
+      "body": "Analysez une offre : TalkUp en tire votre parcours de préparation."
+    },
     "emptyWithOffer": "Impossible de créer un parcours à partir de cette offre pour l’instant : essayez « Régénérer ».",
     "goToCvAnalysis": "Créer une candidature",
     "loadError": "Impossible de charger votre parcours de préparation.",
@@ -860,14 +1018,26 @@
       "title": "Sources utilisées"
     },
     "startSimulation": "Lancer la simulation",
-    "tabs": {
-      "label": "Vues de la feuille de route",
-      "path": "Parcours de préparation",
-      "talking": "Points à aborder en entretien"
-    },
     "talkingPoints": {
-      "description": "Des points à aborder tirés des missions du poste et rapprochés de votre expérience.",
-      "title": "À aborder pendant votre entretien"
+      "allHidden_one": "Vous avez masqué le seul point.",
+      "allHidden_other": "Vous avez masqué les {{count}} points.",
+      "askTali": "Préparer avec Tali",
+      "askTaliPrompt": "Aide-moi à préparer ce point pour mon entretien : « {{mission}} ».",
+      "collapseHidden": "Replier les masqués ({{count}})",
+      "description": "Tirés des missions du poste, rapprochés de votre expérience.",
+      "hiddenCount_one": "{{count}} masqué",
+      "hiddenCount_other": "{{count}} masqués",
+      "hiddenHeading": "Masqués",
+      "hide": "Masquer",
+      "saveError": "La modification n’a pas été enregistrée. Réessayez.",
+      "seeLess": "Voir moins",
+      "seeMore": "Voir plus",
+      "showAgain": "Réafficher",
+      "showHidden": "Afficher les masqués ({{count}})",
+      "title": "Points à aborder",
+      "toBring_one": "{{count}} à aborder en entretien",
+      "toBring_other": "{{count}} à aborder en entretien",
+      "understood": "Compris"
     },
     "timeline": {
       "goalDate": "le {{date}}",
@@ -893,9 +1063,6 @@
     },
     "collapse": "Réduire la barre latérale",
     "expand": "Développer la barre latérale",
-    "googleIntegration": "Intégration Google",
-    "linkIntegrations": "Connecter des comptes",
-    "linkedinIntegration": "Intégration LinkedIn",
     "loading": "Chargement…",
     "orgView": "Vue organisation",
     "picker": {
@@ -960,8 +1127,7 @@
       "loading": "Chargement de la transcription…",
       "error": "La transcription n’a pas pu être chargée.",
       "empty": "Rien n’a été transcrit pendant cette simulation.",
-      "you": "Vous",
-      "onlyYou": "Seules vos réponses ont été enregistrées."
+      "you": "Vous"
     },
     "empty": {
       "title": "Aucune simulation pour l’instant",
@@ -1052,6 +1218,8 @@
       "timeUp": "Temps écoulé, {{name}} conclut",
       "connecting": "Connexion avec {{name}}…",
       "selfView": "Votre caméra",
+      "preparingReply": "Prépare sa réponse…",
+      "recruiterThinking": "{{name}} prépare sa réponse",
       "panel": "Panneau de l’entretien",
       "closePanel": "Fermer le panneau",
       "tabs": {

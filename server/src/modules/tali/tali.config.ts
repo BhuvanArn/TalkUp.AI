@@ -165,3 +165,30 @@ export const TALI_ATTACHMENT_ORPHAN_TTL_HOURS = 24;
 export function getTaliVisionModel(): string | null {
   return process.env.GROQ_VISION_MODEL?.trim() || null;
 }
+
+/**
+ * Whether Tali is offered its write tools (rename an application, add a note,
+ * an agenda event…). Off unless `TALI_WRITE_TOOLS_ENABLED` is `true`: a write
+ * must never happen before the web shows its receipt (#237, slice 4).
+ */
+export function isTaliWriteToolsEnabled(): boolean {
+  return process.env.TALI_WRITE_TOOLS_ENABLED?.trim().toLowerCase() === "true";
+}
+
+/** Writes Tali may make or propose in one reply; the next ones are refused. */
+export const TALI_MAX_ACTIONS_PER_MESSAGE = 3;
+
+/** How long a pending action waits for the user, and a done one can be undone. */
+export const TALI_ACTION_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Longest title Tali gives a note or an agenda event. */
+export const TALI_ACTION_TITLE_MAX_CHARS = 120;
+
+/** Longest text Tali writes into a note at once (plain text, before HTML). */
+export const TALI_NOTE_TEXT_MAX_CHARS = 8000;
+
+/** Longest agenda event Tali adds: a day. */
+export const TALI_EVENT_MAX_MINUTES = 24 * 60;
+
+/** Length of an agenda event when Tali is not told. */
+export const TALI_EVENT_DEFAULT_MINUTES = 60;

@@ -254,7 +254,7 @@ describe("CreateUserDto", () => {
     });
 
     it("should fail validation for password too long", async () => {
-      dto.password = "A1@" + "b".repeat(50);
+      dto.password = `A1@${"b".repeat(50)}`;
 
       const errors = await validate(dto);
 
@@ -341,7 +341,7 @@ describe("CreateUserDto", () => {
     it("should handle maximum valid lengths", async () => {
       dto.username = "a".repeat(20);
       dto.email = "user@example.com";
-      dto.password = "A1@" + "b".repeat(46);
+      dto.password = `A1@${"b".repeat(46)}`;
 
       const errors = await validate(dto);
       expect(errors).toHaveLength(0);

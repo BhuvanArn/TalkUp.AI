@@ -21,14 +21,29 @@ describe("TaliMessagesService", () => {
     findOne: jest.Mock;
     createQueryBuilder: jest.Mock;
   };
-  let deletion: { delete: jest.Mock; where: jest.Mock; execute: jest.Mock };
+  let deletion: {
+    delete: jest.Mock;
+    select: jest.Mock;
+    where: jest.Mock;
+    execute: jest.Mock;
+    getRawMany: jest.Mock;
+  };
   let conversations: { setTitle: jest.Mock; touch: jest.Mock };
+  let actions: {
+    hasDone: jest.Mock;
+    cancelPending: jest.Mock;
+    historyNotes: jest.Mock;
+  };
 
   beforeEach(() => {
     deletion = {
       delete: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
       where: jest.fn().mockReturnThis(),
       execute: jest.fn().mockResolvedValue({ affected: 2 }),
+      getRawMany: jest
+        .fn()
+        .mockResolvedValue([{ message_id: "m6" }, { message_id: "m7" }]),
     };
     messageRepo = {
       create: jest.fn((value) => value),
@@ -42,7 +57,16 @@ describe("TaliMessagesService", () => {
       setTitle: jest.fn().mockResolvedValue(undefined),
       touch: jest.fn().mockResolvedValue(undefined),
     };
-    service = new TaliMessagesService(messageRepo as any, conversations as any);
+    actions = {
+      hasDone: jest.fn().mockResolvedValue(false),
+      cancelPending: jest.fn().mockResolvedValue(undefined),
+      historyNotes: jest.fn().mockResolvedValue(new Map()),
+    };
+    service = new TaliMessagesService(
+      messageRepo as any,
+      conversations as any,
+      actions as any,
+    );
     jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
   });
 
@@ -204,6 +228,11 @@ describe("TaliMessagesService", () => {
         lastUser,
       );
 
+      // The replies to delete are checked for changes still in effect, their
+      // pending actions cancelled, then checked again.
+      expect(actions.hasDone).toHaveBeenCalledTimes(2);
+      expect(actions.hasDone).toHaveBeenCalledWith(["m6", "m7"]);
+      expect(actions.cancelPending).toHaveBeenCalledWith(["m6", "m7"]);
       expect(deletion.delete).toHaveBeenCalledTimes(1);
       // A row comparison on the conversation's order: a message of the same
       // millisecond is dropped only when its id sorts after.
@@ -214,9 +243,80 @@ describe("TaliMessagesService", () => {
       expect(deletion.execute).toHaveBeenCalledTimes(1);
       expect(messageRepo.find).not.toHaveBeenCalled();
     });
+
+    it("refuses with tali.has_actions, deleting nothing, when a reply made a change still in effect", async () => {
+      messageRepo.findOne.mockResolvedValue(lastUser);
+      actions.hasDone.mockResolvedValue(true);
+
+      await expect(
+        service.rewindToLastUserMessage(CONVERSATION),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: { code: TALI_ERROR.HAS_ACTIONS },
+      });
+      expect(deletion.delete).not.toHaveBeenCalled();
+      expect(actions.cancelPending).not.toHaveBeenCalled();
+    });
+
+    it("refuses with tali.has_actions when a Confirm from another tab won the race", async () => {
+      messageRepo.findOne.mockResolvedValue(lastUser);
+      // Confirmed between the first check and the cancel.
+      actions.hasDone.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+      await expect(
+        service.rewindToLastUserMessage(CONVERSATION),
+      ).rejects.toMatchObject({
+        response: { code: TALI_ERROR.HAS_ACTIONS },
+      });
+      expect(actions.cancelPending).toHaveBeenCalledWith(["m6", "m7"]);
+      expect(deletion.delete).not.toHaveBeenCalled();
+    });
   });
 
   describe("loadHistory", () => {
+    it("follows a reply that made changes with where they stand now", async () => {
+      messageRepo.find.mockResolvedValue([
+        { message_id: "m2", role: "assistant", content: "Done." },
+        { message_id: "m1", role: "user", content: "Rename it" },
+      ]);
+      actions.historyNotes.mockResolvedValue(
+        new Map([
+          ["m2", "1. application.rename: done, then undone by the user"],
+        ]),
+      );
+
+      await expect(service.loadHistory(CONVERSATION, [])).resolves.toEqual([
+        { role: "user", content: "Rename it" },
+        { role: "assistant", content: "Done." },
+        {
+          role: "system",
+          content: "1. application.rename: done, then undone by the user",
+        },
+      ]);
+      expect(actions.historyNotes).toHaveBeenCalledWith(CONVERSATION);
+    });
+
+    it("keeps the changes of a reply that ended in error, without its text", async () => {
+      messageRepo.find.mockResolvedValue([
+        {
+          message_id: "m3",
+          role: "assistant",
+          status: "error",
+          content: "Half an answer",
+        },
+        { message_id: "m2", role: "assistant", status: "error", content: "" },
+        { message_id: "m1", role: "user", content: "Add a note" },
+      ]);
+      actions.historyNotes.mockResolvedValue(
+        new Map([["m3", "1. note.create: done"]]),
+      );
+
+      await expect(service.loadHistory(CONVERSATION, [])).resolves.toEqual([
+        { role: "user", content: "Add a note" },
+        { role: "system", content: "1. note.create: done" },
+      ]);
+    });
+
     it("returns the earlier messages oldest first, without the turn being answered", async () => {
       // Newest first, as the repository returns them.
       messageRepo.find.mockResolvedValue([
@@ -235,7 +335,8 @@ describe("TaliMessagesService", () => {
       expect(where.conversation_id).toBe(CONVERSATION);
       expect(where.role.value).toEqual(["user", "assistant"]);
       // Replies in error never come back to the model.
-      expect(where.status.value).toEqual(["complete", "stopped"]);
+      // Replies in error are read for their changes only.
+      expect(where.status.value).toEqual(["complete", "stopped", "error"]);
       expect(order).toEqual({ created_at: "DESC", message_id: "DESC" });
       expect(take).toBe(80);
       expect(history).toEqual([

@@ -53,6 +53,9 @@ export const NotificationBanner = ({
             icon="times"
             size="xs"
             onClick={onDismiss}
+            // Marks it for containers that close on a tap of their controls (the
+            // phone account menu): closing the banner is not leaving the menu.
+            data-dismiss=""
             ariaLabel={t('notificationBanner.dismiss')}
           />
         )}

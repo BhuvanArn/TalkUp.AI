@@ -25,9 +25,11 @@ import {
   useRecruiterAvatarCapability,
   useSimulationWebSocket,
   useTimeLeft,
+  useTurnResume,
   useVerbalAnalysis,
 } from '@/hooks/simulation';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
+import { useWordReveal } from '@/hooks/simulation/useWordReveal';
 import { cn } from '@/utils/cn';
 import {
   type CallContext,
@@ -50,6 +52,12 @@ import { useTranslation } from 'react-i18next';
 import { ReadyState } from 'react-use-websocket';
 
 const CONNECTION_TOAST_ID = 'sim-connection';
+
+/**
+ * A transcript turn. `liveId` is set on the recruiter's reply that arrives
+ * sentence by sentence: the `LiveReply` id whose next sentences grow it.
+ */
+type TranscriptTurn = TranscriptionProps & { liveId?: number };
 
 export interface SimulationWorkspaceProps {
   /** The call to run, as picked on the briefing or restored after a reload. */
@@ -94,9 +102,7 @@ export function SimulationWorkspace({
     useState<RecruiterAvatarMode | null>(null);
   const [avatarRuntimeFallbackReason, setAvatarRuntimeFallbackReason] =
     useState<RecruiterFallbackReasonKey | null>(null);
-  const [transcriptions, setTranscriptions] = useState<TranscriptionProps[]>(
-    [],
-  );
+  const [transcriptions, setTranscriptions] = useState<TranscriptTurn[]>([]);
   const panelId = useId();
   const panelOpenerRef = useRef<HTMLElement | null>(null);
   const packetsSentRef = useRef(0);
@@ -280,14 +286,56 @@ export function SimulationWorkspace({
   const {
     isAiSpeaking,
     transcript,
+    candidateTurn,
+    liveReply,
+    isRecruiterThinking,
     speechTurn,
     simulationComplete,
     phase: reportedPhase,
+    speechReveal,
+    getAudioTime,
   } = useAudioPlayback({
     message: lastJsonMessage,
     interviewID,
     muted: !isSpeakerOn,
+    connected: readyState === ReadyState.OPEN,
   });
+
+  // The candidate took their answer back by speaking again after a pause:
+  // its reply is cancelled and the rest of the answer is answered with it.
+  const sendTurnCancel = useCallback((turnId: string) => {
+    if (readyStateRef.current !== ReadyState.OPEN || !interviewIDRef.current) {
+      return;
+    }
+    sendJsonMessageRef.current({
+      type: 'turn_cancel',
+      key: import.meta.env.VITE_WEBSOCKET_KEY,
+      interview_id: interviewIDRef.current,
+      stream_id: interviewIDRef.current,
+      turn_id: turnId,
+      format: 'text',
+      data: '{}',
+      timestamp: Date.now(),
+    });
+  }, []);
+
+  const { isResuming, onUtteranceSent, onSpeechConfirmed, keepShortUtterance } =
+    useTurnResume({
+      message: lastJsonMessage,
+      interviewID,
+      connected: readyState === ReadyState.OPEN,
+      sendCancel: sendTurnCancel,
+    });
+
+  // A wait left over from a call that ended is not shown, nor one the
+  // candidate cancelled by going on.
+  const isRecruiterWaiting = isRecruiterThinking && isCallActive && !isResuming;
+
+  // Once the call is over, every turn shows in full.
+  const reveal = useWordReveal(
+    isCallActive ? speechReveal : null,
+    getAudioTime,
+  );
 
   useEffect(() => {
     if (!reportedPhase) return;
@@ -325,10 +373,47 @@ export function SimulationWorkspace({
   // language switch, which would replay the last turn and the toasts. Turns
   // keep only `isIA` (the speaker is translated at render) and the toasts
   // translate with `i18next.t` when they fire.
+  // The candidate's text comes before the reply: show it right away.
+  useEffect(() => {
+    if (!candidateTurn) return;
+    const turn: TranscriptTurn = { isIA: false, text: candidateTurn.text };
+    if (candidateTurn.merged) {
+      // The rest of an answer cut by a pause: it completes the text already
+      // shown, which counted as the answer.
+      setTranscriptions((prev) => {
+        const last = prev[prev.length - 1];
+        if (!last || last.isIA) return [...prev, turn];
+        return [...prev.slice(0, -1), turn];
+      });
+      return;
+    }
+    setTranscriptions((prev) => [...prev, turn]);
+    setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
+  }, [candidateTurn]);
+
+  // The recruiter's reply shows from its first sentence and grows with the
+  // next ones, in place.
+  useEffect(() => {
+    if (!liveReply) return;
+    setTranscriptions((prev) => {
+      const index = prev.findIndex((turn) => turn.liveId === liveReply.id);
+      const turn: TranscriptTurn = {
+        isIA: true,
+        text: liveReply.text,
+        liveId: liveReply.id,
+      };
+      if (index < 0) return [...prev, turn];
+      if (prev[index].text === liveReply.text) return prev;
+      const next = [...prev];
+      next[index] = turn;
+      return next;
+    });
+  }, [liveReply]);
+
   useEffect(() => {
     if (!transcript) return;
     const turns: TranscriptionProps[] = [];
-    if (transcript.transcription) {
+    if (transcript.transcription && !transcript.transcriptionShownEarly) {
       turns.push({ isIA: false, text: transcript.transcription });
       setContext((prev) => ({ ...prev, answers: prev.answers + 1 }));
     }
@@ -396,6 +481,9 @@ export function SimulationWorkspace({
     interviewID,
     onAudioPacket: handleAudioPacket,
     isActive: isCallActive && readyState === ReadyState.OPEN && !isAiSpeaking,
+    onSpeechConfirmed,
+    onUtteranceSent,
+    keepShortUtterance,
   });
 
   useEffect(() => {
@@ -406,10 +494,10 @@ export function SimulationWorkspace({
   }, [packetsSent]);
 
   useEffect(() => {
-    if (isAiSpeaking) {
+    if (isAiSpeaking || isResuming) {
       setIsAwaitingAiResponse(false);
     }
-  }, [isAiSpeaking]);
+  }, [isAiSpeaking, isResuming]);
 
   useEffect(() => {
     if (!isCallActive) {
@@ -497,7 +585,7 @@ export function SimulationWorkspace({
   return (
     <div
       className={cn(
-        'bg-stage text-on-media relative grid h-full min-h-[32rem] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] text-left',
+        'bg-night text-on-media relative grid h-full min-h-[32rem] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] text-left',
         openTab && 'lg:grid-cols-[minmax(0,1fr)_22.5rem]',
       )}
     >
@@ -518,6 +606,7 @@ export function SimulationWorkspace({
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingAiResponse}
+        isRecruiterThinking={isRecruiterWaiting}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}
@@ -550,6 +639,8 @@ export function SimulationWorkspace({
             <SimulationTranscriptionArea
               transcriptions={transcriptions}
               recruiterName={persona.name}
+              isRecruiterThinking={isRecruiterWaiting}
+              reveal={reveal}
             />
           ),
           notes: (

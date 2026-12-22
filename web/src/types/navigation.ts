@@ -15,6 +15,8 @@ export interface NavItem {
   showInNav?: boolean;
   /** Order for sorting (lower numbers appear first) */
   order?: number;
+  /** Other paths that light this item up, e.g. a page reached from it */
+  activeAlsoOn?: string[];
   /** Children navigation items for nested menus */
   children?: NavItem[];
 }

@@ -1,9 +1,4 @@
 {
-  "settingsPages": {
-    "billing": "Billing",
-    "integrations": "Integrations",
-    "security": "Security"
-  },
   "profile": {
     "title": "Profile",
     "loading": "Loading profile…",
@@ -14,6 +9,7 @@
       "general": "General",
       "appearance": "Appearance",
       "notifications": "Notifications",
+      "integrations": "Integrations",
       "security": "Security",
       "organization": "Organization"
     },
@@ -132,6 +128,14 @@
   },
   "notifSettings": {
     "toggleLabel": "{{label}} notifications"
+  },
+  "integrationsSettings": {
+    "description": "Connect TalkUp to the tools you already use.",
+    "comingSoon": "Coming soon",
+    "linkedin": {
+      "name": "LinkedIn",
+      "description": "Import your profile to prefill your CV."
+    }
   },
   "securitySettings": {
     "password": {

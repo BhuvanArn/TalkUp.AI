@@ -268,6 +268,35 @@ describe('Notes Route', () => {
       const showAll = screen.getByRole('button', { name: 'Show all notes' });
       expect(showAll.querySelector('svg')).toBeNull();
     });
+
+    it('illustrates "no notes" and "no match" with different drawings', async () => {
+      const user = userEvent.setup();
+      const list = (notes: typeof typedNotes) => ({
+        notes,
+        isLoading: false,
+        error: null,
+        setError: vi.fn(),
+        addNote: mockAddNote,
+        updateNoteInList: mockUpdateNoteInList,
+        revertNoteInList: mockRevertNoteInList,
+      });
+      const drawing = () => screen.getByRole('presentation');
+
+      (useNotesList as any).mockReturnValue(list([]));
+      const { unmount } = render(<Notes />);
+      const nothingYet = drawing().getAttribute('src');
+      unmount();
+
+      (useNotesList as any).mockReturnValue(
+        list(typedNotes.filter((n) => n.note_id !== 'g')),
+      );
+      render(<Notes />);
+      await user.click(screen.getByRole('button', { name: 'General' }));
+
+      expect(nothingYet).toBeTruthy();
+      expect(drawing().getAttribute('src')).toBeTruthy();
+      expect(drawing().getAttribute('src')).not.toBe(nothingYet);
+    });
   });
 
   describe('application scope', () => {

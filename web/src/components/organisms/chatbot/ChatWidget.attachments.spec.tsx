@@ -64,6 +64,11 @@ vi.mock('@/services/tali/stream', async (importActual) => ({
 
 vi.mock('@tanstack/react-router', async (importActual) => ({
   ...(await importActual<typeof import('@tanstack/react-router')>()),
+  useRouterState: ({
+    select,
+  }: {
+    select: (s: { location: { pathname: string } }) => unknown;
+  }) => select({ location: { pathname: '/applications' } }),
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
     <a href={to}>{children}</a>
   ),
@@ -74,6 +79,7 @@ vi.mock('@/hooks/ui/useChatContext', () => ({
 }));
 
 vi.mock('@/services/applications/hooks', () => ({
+  APPLICATIONS_QUERY_KEY: ['applications'],
   useApplications: vi.fn(() => ({ data: [] })),
 }));
 

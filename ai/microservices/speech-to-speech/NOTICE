@@ -1,0 +1,37 @@
+Pocket TTS voice attribution
+=============================
+
+The speech-to-speech service synthesizes recruiter audio with Kyutai Pocket TTS
+and catalog prompts from https://huggingface.co/kyutai/tts-voices.
+
+estelle
+    Kyutai recording, used for Sophie Martin.
+    License: CC0 1.0 Universal (public domain).
+
+javert
+    Kyutai catalog voice (voice-donations/Butter.wav), used for Marc Bernard.
+    License: CC0 1.0 Universal (public domain).
+    https://unmute.sh/voice-donation
+
+charles
+    Voice from the CSTR VCTK Corpus, speaker p254, file
+    vctk/p254_023_enhanced.wav, redistributed via kyutai/tts-voices.
+    Used for Louis Moreau. The recording itself is unchanged; the image only
+    stores the Pocket TTS voice state exported from that prompt.
+
+    Corpus: CSTR VCTK Corpus: English Multi-speaker Corpus for CSTR Voice
+    Cloning Toolkit (version 0.92).
+    Copyright (c) 2019 Junichi Yamagishi, Christophe Veaux, Kirsten MacDonald.
+    Centre for Speech Technology Research (CSTR), University of Edinburgh.
+    https://datashare.ed.ac.uk/handle/10283/3443
+    https://doi.org/10.7488/ds/2645
+
+    License: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+    https://creativecommons.org/licenses/by/4.0/
+
+    Please cite: Christophe Veaux, Junichi Yamagishi, Kirsten MacDonald,
+    "CSTR VCTK Corpus: English Multi-speaker Corpus for CSTR Voice Cloning
+    Toolkit", The Centre for Speech Technology Research (CSTR),
+    University of Edinburgh.
+
+The catalog voice "jean" (EARS dataset, CC-BY-NC 4.0) is not used.

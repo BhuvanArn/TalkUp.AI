@@ -131,7 +131,7 @@ describe('CV analysis page (C3, three steps)', () => {
   it('starts on the job offer step with Next disabled', async () => {
     await renderPage();
     expect(
-      screen.getByRole('heading', { name: 'New application' }),
+      screen.getByRole('heading', { name: 'Add a job offer' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Job offer link')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
@@ -825,7 +825,7 @@ describe('CV analysis page (C3, three steps)', () => {
     await act(() => changeLanguage('fr'));
     await renderPage();
     expect(
-      screen.getByRole('heading', { name: 'Nouvelle candidature' }),
+      screen.getByRole('heading', { name: 'Ajouter une offre' }),
     ).toBeInTheDocument();
     const field = screen.getByLabelText('Lien de l’offre d’emploi');
     fireEvent.change(field, { target: { value: 'pas-un-lien' } });

@@ -1,0 +1,34 @@
+meta {
+  name: updateTalkingPoint
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{host}}/applications/{{applicationId}}/roadmap/talking-points
+  body: json
+  auth: inherit
+}
+
+# "mission" names the point, as the roadmap gives it. Send "understood"
+# ("Got it") and/or "hidden"; a mark left out keeps its value.
+body:json {
+  {
+    "mission": "Own the deployment pipeline",
+    "understood": true,
+    "hidden": false
+  }
+}
+
+docs {
+  Response: the roadmap, same shape as getRoadmap. Each talking point carries "understood" and "hidden" (false when never set).
+
+  The marks survive a regenerate for the points whose mission is unchanged. Tali leaves hidden points out of its context and sees the ready ones as such.
+
+  422 when "mission" is missing. 400 when it is empty or a mark is not a boolean. 404 when the application, its roadmap or the point is not found.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

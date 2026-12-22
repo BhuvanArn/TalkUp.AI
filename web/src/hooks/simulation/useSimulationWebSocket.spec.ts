@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { useEffect } from 'react';
 import { ReadyState } from 'react-use-websocket';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,8 +13,6 @@ const mockSendMessage = vi.fn();
 const mockSendJsonMessage = vi.fn();
 const mockGetWebSocket = vi.fn();
 let mockReadyState = ReadyState.UNINSTANTIATED;
-let mockLastMessage: MessageEvent | null = null;
-let mockLastJsonMessage: any = null;
 let mockOnOpen: (() => void) | undefined;
 let mockOnClose: ((event: CloseEvent) => void) | undefined;
 let mockOnMessage: ((event: MessageEvent) => void) | undefined;
@@ -33,8 +32,6 @@ vi.mock('react-use-websocket', () => ({
     return {
       sendMessage: mockSendMessage,
       sendJsonMessage: mockSendJsonMessage,
-      lastMessage: mockLastMessage,
-      lastJsonMessage: mockLastJsonMessage,
       readyState: mockReadyState,
       getWebSocket: mockGetWebSocket,
     };
@@ -51,8 +48,6 @@ vi.mock('react-use-websocket', () => ({
 describe('useSimulationWebSocket', () => {
   beforeEach(() => {
     mockReadyState = ReadyState.UNINSTANTIATED;
-    mockLastMessage = null;
-    mockLastJsonMessage = null;
     mockSendMessage.mockClear();
     mockSendJsonMessage.mockClear();
     mockGetWebSocket.mockClear();
@@ -274,20 +269,48 @@ describe('useSimulationWebSocket', () => {
   describe('Message State', () => {
     it('should expose lastMessage', () => {
       const testMessage = new MessageEvent('message', { data: 'test' });
-      mockLastMessage = testMessage;
-
       const { result } = renderHook(() => useSimulationWebSocket());
+
+      act(() => mockOnMessage?.(testMessage));
 
       expect(result.current.lastMessage).toBe(testMessage);
     });
 
     it('should expose lastJsonMessage', () => {
       const testJson = { type: 'test', data: 'value' };
-      mockLastJsonMessage = testJson;
-
       const { result } = renderHook(() => useSimulationWebSocket());
 
-      expect(result.current.lastJsonMessage).toBe(testJson);
+      act(() =>
+        mockOnMessage?.(
+          new MessageEvent('message', { data: JSON.stringify(testJson) }),
+        ),
+      );
+
+      expect(result.current.lastJsonMessage).toEqual(testJson);
+    });
+
+    it('gives an unparsable message as an empty object', () => {
+      const { result } = renderHook(() => useSimulationWebSocket());
+
+      act(() => mockOnMessage?.(new MessageEvent('message', { data: 'x{' })));
+
+      expect(result.current.lastJsonMessage).toEqual({});
+    });
+
+    it('renders every message when two arrive together', () => {
+      const seen: unknown[] = [];
+      renderHook(() => {
+        const { lastJsonMessage } = useSimulationWebSocket();
+        useEffect(() => {
+          if (lastJsonMessage) seen.push(lastJsonMessage);
+        }, [lastJsonMessage]);
+      });
+
+      // Two frames handled in one task, as the socket can deliver them.
+      mockOnMessage?.(new MessageEvent('message', { data: '{"n":1}' }));
+      mockOnMessage?.(new MessageEvent('message', { data: '{"n":2}' }));
+
+      expect(seen).toEqual([{ n: 1 }, { n: 2 }]);
     });
   });
 

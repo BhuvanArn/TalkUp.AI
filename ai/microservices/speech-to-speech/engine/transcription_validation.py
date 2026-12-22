@@ -40,12 +40,33 @@ REPEAT_PROMPT = (
 	"Pourriez-vous reformuler ou répéter, s'il vous plaît ?"
 )
 
+# Sentence previously passed to Whisper as ``initial_prompt``. On noise the
+# model echoes it verbatim, or a fragment of it. It is no longer sent to the
+# decoder; transcriptions that are this sentence are still dropped.
+_WHISPER_PROMPT_ECHO = (
+	"Transcription d'un entretien d'embauche professionnel en francais."
+)
+_PROMPT_ECHO_MIN_WORDS = 3
+
+
+def _fold_apostrophes(text: str) -> str:
+	return (
+		text.replace("\u2019", "'")
+		.replace("\u2018", "'")
+		.replace("\u02bc", "'")
+	)
+
 
 def normalize_for_match(text: str) -> str:
+	text = _fold_apostrophes(text)
 	decomposed = unicodedata.normalize("NFKD", text).lower().strip()
 	stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
 	cleaned = re.sub(r"[^a-z0-9'\- .]", "", stripped)
 	return cleaned.strip(" .")
+
+
+_PROMPT_ECHO_NORMALIZED = normalize_for_match(_WHISPER_PROMPT_ECHO)
+_PROMPT_ECHO_PREFIX = _PROMPT_ECHO_NORMALIZED.split()[:_PROMPT_ECHO_MIN_WORDS]
 
 
 def contains_hallucination_pattern(text: str) -> bool:
@@ -63,8 +84,18 @@ def contains_hallucination_pattern(text: str) -> bool:
 	return any(sub in cleaned for sub in _HALLUCINATION_SUBSTRINGS)
 
 
+def is_prompt_echo(text: str) -> bool:
+	"""True quand Whisper recopie son ancien initial_prompt (phrase entière ou début)."""
+	cleaned = normalize_for_match(text)
+	if not cleaned:
+		return False
+	if _PROMPT_ECHO_NORMALIZED in cleaned:
+		return True
+	return cleaned.split()[:_PROMPT_ECHO_MIN_WORDS] == _PROMPT_ECHO_PREFIX
+
+
 def is_obvious_hallucination(text: str) -> bool:
-	return contains_hallucination_pattern(text)
+	return contains_hallucination_pattern(text) or is_prompt_echo(text)
 
 
 def validate_transcription(text: str) -> tuple[bool, str]:

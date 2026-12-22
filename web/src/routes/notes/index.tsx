@@ -146,7 +146,7 @@ export function Notes() {
   };
 
   return (
-    <div className="grid grid-rows-[auto_1fr] px-4 sm:px-8 md:px-16 pt-11 gap-6 h-screen w-full min-w-0">
+    <div className="grid grid-rows-[auto_minmax(16rem,1fr)] px-4 sm:px-8 md:px-16 pt-11 gap-6 h-full w-full min-w-0">
       <div className="w-full min-w-0 flex flex-col justify-center gap-4">
         <div className="flex justify-between items-center w-full min-w-0 flex-wrap gap-4">
           <div className="flex items-center gap-4">
@@ -234,7 +234,7 @@ export function Notes() {
           </div>
         ) : notes.length === 0 ? (
           <EmptyState
-            icon="notes"
+            illustration="note"
             title={t('notes.empty.title')}
             description={t('notes.empty.description')}
             actionLabel={t('notes.empty.cta')}
@@ -242,7 +242,7 @@ export function Notes() {
           />
         ) : visibleNotes.length === 0 ? (
           <EmptyState
-            icon="notes"
+            illustration="note-search"
             title={t('notes.emptyFilter.title')}
             description={t('notes.emptyFilter.description')}
             actionLabel={t('notes.emptyFilter.cta')}

@@ -36,7 +36,7 @@ export default function SimulationStepTrack({
             aria-hidden="true"
             className={cn(
               'h-1 rounded-full',
-              index <= current ? 'bg-on-media' : 'bg-stage-line',
+              index <= current ? 'bg-on-media' : 'bg-night-line',
             )}
           />
           <span
@@ -44,7 +44,7 @@ export default function SimulationStepTrack({
               'text-body-s truncate',
               index === current
                 ? 'text-on-media font-semibold'
-                : 'text-stage-text-weak max-lg:sr-only',
+                : 'text-night-text-weak max-lg:sr-only',
             )}
           >
             {t(INTERVIEW_PHASE_LABEL_KEYS[id])}

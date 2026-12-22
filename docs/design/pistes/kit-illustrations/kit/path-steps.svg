@@ -1,0 +1,34 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M30 100H78C90 100 98 93 98 83C98 73 90 66 78 66H42C30 66 22 59 22 49C22 39 30 32 42 32H70" transform="translate(0 4)" stroke="#8FA6DB" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M30 100H78C90 100 98 93 98 83C98 73 90 66 78 66H42C30 66 22 59 22 49C22 39 30 32 42 32H70" stroke="url(#st_r)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M30 100H78C90 100 98 93 98 83C98 73 90 66 78 66H42C30 66 22 59 22 49C22 39 30 32 42 32H70" stroke="white" stroke-width="2.500" stroke-linecap="round" stroke-dasharray="6 7"/>
+<circle cx="26" cy="100" r="14" fill="#2E9E63"/>
+<circle cx="26" cy="97" r="14" fill="url(#st_g)"/>
+<path d="M20 97L24.5 101.5L32.5 92.5" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="50" cy="68" r="14" fill="#2E9E63"/>
+<circle cx="50" cy="65" r="14" fill="url(#st_g2)"/>
+<path d="M44 65L48.5 69.5L56.5 60.5" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M66 12H98C104.600 12 110 17.400 110 24V34C110 40.600 104.600 46 98 46H86L74 56V46H66C59.400 46 54 40.600 54 34V24C54 17.400 59.400 12 66 12Z" transform="translate(0 3)" fill="#2A5DB8"/>
+<path d="M66 12H98C104.600 12 110 17.400 110 24V34C110 40.600 104.600 46 98 46H86L74 56V46H66C59.400 46 54 40.600 54 34V24C54 17.400 59.400 12 66 12Z" fill="url(#st_b)"/>
+<circle cx="70" cy="29" r="3.500" fill="white"/>
+<circle cx="82" cy="29" r="3.500" fill="white"/>
+<circle cx="94" cy="29" r="3.500" fill="white"/>
+<defs>
+<linearGradient id="st_r" x1="22" y1="32" x2="98" y2="100" gradientUnits="userSpaceOnUse">
+<stop stop-color="#DCE6FF"/>
+<stop offset="1" stop-color="#B4C6F2"/>
+</linearGradient>
+<linearGradient id="st_g" x1="14" y1="85" x2="38" y2="109" gradientUnits="userSpaceOnUse">
+<stop stop-color="#8FEBB4"/>
+<stop offset="1" stop-color="#3DBD7D"/>
+</linearGradient>
+<linearGradient id="st_g2" x1="38" y1="53" x2="62" y2="77" gradientUnits="userSpaceOnUse">
+<stop stop-color="#8FEBB4"/>
+<stop offset="1" stop-color="#3DBD7D"/>
+</linearGradient>
+<linearGradient id="st_b" x1="56" y1="12" x2="106" y2="52" gradientUnits="userSpaceOnUse">
+<stop stop-color="#9CC5FF"/>
+<stop offset="1" stop-color="#3B7BE0"/>
+</linearGradient>
+</defs>
+</svg>

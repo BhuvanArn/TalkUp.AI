@@ -106,7 +106,7 @@ Every interactive element, every time:
 
 - Neutral-dominant; accent ≈ 10 % of the surface: primary action, selection, focus. One filled primary action per region.
 - Semantic colours mean one thing: success green, warning amber, error red, info blue. Always with text or an icon.
-- Dark (TalkUp): navy surfaces, elevation by lightness, pastel fills with dark labels (`text-on-accent`), no shadows, glow only on large titles and illustrations. Re-measure every pair in dark: borders often fall under 3:1.
+- Dark (TalkUp): navy surfaces, elevation by lightness, pastel fills with dark labels (`text-on-accent`), no shadows, and only the glows listed in `web/DESIGN.md`, section 6. Re-measure every pair in dark: borders often fall under 3:1.
 - Organization view remaps brand tokens to a dark emerald: check it on persistent UI.
 - Never use `text-white` / `bg-white` as "white on a fill": they flip in dark. Use `text-on-accent`, `text-on-media`.
 
