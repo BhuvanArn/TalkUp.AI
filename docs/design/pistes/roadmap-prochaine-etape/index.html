@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parcours de préparation : dire quoi faire maintenant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-22. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-night: #111c31;
+  --color-night-raised: #1f2e4d;
+  --color-night-line: #2f3f63;
+  --color-night-text-weak: #b4bdd0;
+  --color-night-danger: #f4a093;
+  --color-night-on-danger: #111c31;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-night: #0c1526;
+  --color-night-raised: #18253f;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ---- Mockups of this page ---- */
+      .m { padding: 32px 48px; color: var(--color-text); font-size: 14px; line-height: 1.5; }
+      .m h3, .m h4, .m h5 { margin: 0; font-family: var(--font-display); font-weight: 500; line-height: 1.3; text-wrap: balance; }
+      .m h3 { font-size: 36px; font-weight: 700; } .m h4 { font-size: 20px; } .m h5 { font-size: 18px; }
+      .m p { margin: 0; text-wrap: pretty; } .m ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+      .m .weak { color: var(--color-text-weak); } .m .small { font-size: 13px; }
+      .m .head { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+      .m .head > div:first-child { flex: 1 1 360px; display: grid; gap: 8px; }
+      .m .score { display: flex; gap: 12px; align-items: center; padding: 12px 20px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); }
+      .m .score b { font: 600 20px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+      .m .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--color-border-strong); font: 500 15px/1 var(--font-display); background: var(--color-background); color: var(--color-text); cursor: pointer; }
+      .m .btn.go { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+      .m .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+      .m .tag { font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 8px; }
+      .m .tag.now { background: var(--color-accent-weak); color: var(--color-accent-hover); }
+      .m .tag.ok { background: var(--color-success-weak); color: var(--color-success-active); }
+      .m .track { background: var(--color-surface-raised); border-radius: 12px; padding: 24px; }
+      .m .path { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+      .m .path > li { position: relative; display: grid; grid-template-columns: 32px minmax(0,1fr); gap: 16px; }
+      .m .path > li:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 40px; bottom: -4px; width: 2px; background: var(--color-border-input); }
+      .m .dot { width: 32px; height: 32px; margin-top: 12px; border-radius: 50%; display: grid; place-items: center; font: 600 14px/1 var(--font-display); background: var(--color-surface-card); color: var(--color-text-weak); border: 1px solid var(--color-border-input); position: relative; }
+      .m .path > li:not(:last-child) .dot { box-shadow: 0 0 0 4px var(--color-surface-raised); }
+      .m .dot.now { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); }
+      .m .dot.ok { background: var(--color-success-weak); color: var(--color-success-active); border-color: var(--color-success); }
+      .m .card { background: var(--color-surface-card); border-radius: 12px; padding: 16px 20px; border: 1px solid transparent; }
+      .m .card.now { border-color: var(--color-accent); padding: 20px; }
+      .m .line { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+      .m .line .caret { flex: none; color: var(--color-text-weak); }
+      .m .part { padding: 12px 0 0 48px; font: 600 14px/1.4 var(--font-display); color: var(--color-text-weak); }
+      .m .open { display: grid; gap: 16px; margin-top: 12px; }
+      .m .open strong { display: block; margin-bottom: 4px; font-size: 14px; }
+      .m .ask { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 12px 16px; }
+      .m .cols { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 32px; align-items: start; }
+      .m .plain { list-style: none; padding: 0; margin: 0; display: grid; border: 1px solid var(--color-border); border-radius: 12px; }
+      .m .plain > li { padding: 16px 20px; } .m .plain > li + li { border-top: 1px solid var(--color-border); }
+      .m .side { display: grid; gap: 24px; }
+      .m .focus { max-width: 720px; margin: 0 auto; display: grid; gap: 24px; }
+      .m .bars { display: flex; gap: 6px; } .m .bars i { flex: 1; height: 6px; border-radius: 3px; background: var(--color-border-strong); } .m .bars i.on { background: var(--color-success); } .m .bars i.cur { background: var(--color-accent); }
+      @media (max-width: 720px) { .m { padding: 24px 16px; } .m h3 { font-size: 28px; } .m .cols { grid-template-columns: minmax(0,1fr); } .m .track { padding: 16px 12px; } .m .path > li { gap: 10px; } .m .part { padding-left: 42px; } .m .btn { width: 100%; justify-content: center; } }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Parcours de préparation : dire quoi faire maintenant</h1>
+        <p class="meta">Pistes de design du 2026-12-22</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> Operate, avec une seule prise de position : la simulation fait partie du chemin.</p>
+        <p><strong>Utilisateur :</strong> Un candidat inquiet, souvent à quelques jours de l’entretien, sur téléphone ou ordinateur.</p>
+        <p><strong>Tâche principale :</strong> Savoir quoi faire maintenant pour cet entretien, et comment le faire.</p>
+        <p><strong>Le concept, remis en question :</strong> Une feuille de route qui se lit ne prépare à rien ; il faut un parcours qui se fait. Les tests l’ont montré : on ne savait ni par où commencer, ni si la simulation venait avant ou après.</p>
+        <p><strong>Registre Figma :</strong> Aucun élément restant ; R1 et R2 sont déjà dans le code.</p>
+      </section>
+
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-light-1440.png" alt="Écran actuel, clair, 1440 px" />
+          <figcaption>Aujourd'hui, clair, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-1440.png" alt="Écran actuel, sombre, 1440 px" />
+          <figcaption>Aujourd'hui, sombre, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-light-390.png" alt="Écran actuel, clair, 390 px" />
+          <figcaption>Aujourd'hui, clair, 390 px</figcaption>
+        </figure>
+      </section>
+
+      <div class="pistes">
+        
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : une liste qui s’ouvre, et ce qui aide à côté</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Montrer toutes les étapes d’un coup d’œil et ouvrir celle à faire maintenant.</dd></div>
+              <div><dt>Idée forte</dt><dd>L’étape en cours est déjà ouverte, avec son mode d’emploi.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://mobbin.com/screens/0af2955a-31b2-422a-b977-e575c7501e29">Coursera</a> : la ligne à reprendre porte le seul bouton.</li><li><a href="https://mobbin.com/screens/7b39c80c-6c6b-4f44-ab76-15cec54520ab">HoneyBook</a> : la liste à gauche, l’aide à droite.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Jakob (la liste à cocher est connue de tous) et Von Restorff (un seul bouton plein).</dd></div>
+              <div><dt>États et mesures</dt><dd>Cibles de 40 px, un seul bouton accent, états repliés et ouvert montrés, atouts et simulation passent dessous à 390 px.</dd></div>
+              <div><dt>Compromis</dt><dd>La simulation reste sur le côté, donc on ne sait toujours pas quand la faire.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Abandonne la piste grise de R1 (nœud du séminaire), à faire valider par la designer.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="m"><div class="head"><div><h3><span data-lang="fr">Ingénieure logicielle backend chez Qonto</span><span data-lang="en">Backend software engineer at Qonto</span></h3><p class="weak"><span data-lang="fr">Votre profil couvre l’essentiel du poste. Il vous reste surtout à préparer PostgreSQL et la conformité des paiements.</span><span data-lang="en">Your profile covers most of the role. PostgreSQL and payment compliance are what is left to prepare.</span></p><p class="small weak"><span data-lang="fr">Entretien le 31 déc. 2026, dans 9 jours</span><span data-lang="en">Interview on 31 Dec 2026, in 9 days</span></p></div><div class="score"><b>68 %</b><span><span data-lang="fr">Correspondance partielle</span><span data-lang="en">Partial match</span></span></div></div><div class="cols"><ul class="plain">
+<li><div class="line"><h5><span data-lang="fr">Optimiser des requêtes PostgreSQL</span><span data-lang="en">Tune PostgreSQL queries</span></h5><span class="tag now"><span data-lang="fr">À faire maintenant</span><span data-lang="en">Do this now</span></span></div><div class="open"><p class="weak"><span data-lang="fr">L’offre demande de faire évoluer un schéma de paiements à fort volume, et votre CV cite PostgreSQL sans exemple précis.</span><span data-lang="en">The offer asks you to evolve a high-volume payments schema, and your CV mentions PostgreSQL without a concrete example.</span></p><div><strong><span data-lang="fr">Comment la travailler</span><span data-lang="en">How to work on it</span></strong><ul><li><span data-lang="fr">Choisissez une requête lente que vous avez corrigée et notez le temps avant et après.</span><span data-lang="en">Pick one slow query you fixed and write down the time before and after.</span></li><li><span data-lang="fr">Révisez EXPLAIN ANALYZE, les index composés et le verrouillage pendant une migration.</span><span data-lang="en">Review EXPLAIN ANALYZE, composite indexes and locking during a migration.</span></li><li><span data-lang="fr">Préparez une phrase honnête sur ce que vous n’avez pas encore fait en production.</span><span data-lang="en">Prepare one honest sentence about what you have not done in production yet.</span></li></ul></div><div class="ask"><strong><span data-lang="fr">On pourrait vous demander</span><span data-lang="en">You could be asked</span></strong><p><span data-lang="fr">Racontez-moi une requête lente que vous avez dû corriger. Comment avez-vous trouvé la cause ?</span><span data-lang="en">Tell me about a slow query you had to fix. How did you find the cause?</span></p></div><div class="row"><button type="button" class="btn go"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="var(--color-on-accent)"/><circle cx="7" cy="9" r="1.3" fill="var(--color-accent)"/><circle cx="13" cy="9" r="1.3" fill="var(--color-accent)"/><path d="M6.5 12.5c1.8 2 5.200 2 7 0" stroke="var(--color-accent)" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><span data-lang="fr">Préparer avec Tali</span><span data-lang="en">Prepare with Tali</span></button><button type="button" class="btn"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-lang="fr">Je suis prêt</span><span data-lang="en">I’m ready</span></button></div></div></li>
+<li><div class="line"><h5><span data-lang="fr">Expliquer la conformité des paiements (PCI DSS, DSP2)</span><span data-lang="en">Explain payment compliance (PCI DSS, PSD2)</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></li><li><div class="line"><h5><span data-lang="fr">Présenter un incident que vous avez géré</span><span data-lang="en">Tell the story of an incident you handled</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></li><li><div class="line"><h5><span data-lang="fr">Architecture événementielle avec Kafka</span><span data-lang="en">Event-driven architecture with Kafka</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></li><li><div class="line"><h5><span data-lang="fr">Parler de Qonto et de ses clients</span><span data-lang="en">Talk about Qonto and its customers</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></li></ul>
+<div class="side"><div><h4><span data-lang="fr">Vos atouts</span><span data-lang="en">Your strengths</span></h4><ul class="weak" style="margin-top:8px"><li><span data-lang="fr">Des API en production avec NestJS</span><span data-lang="en">NestJS APIs in production</span></li><li><span data-lang="fr">Des tests automatisés dès le départ</span><span data-lang="en">Automated tests from day one</span></li><li><span data-lang="fr">L’anglais au quotidien</span><span data-lang="en">English every day</span></li></ul></div><div><h4><span data-lang="fr">Vous entraîner</span><span data-lang="en">Practise</span></h4><p class="weak" style="margin:8px 0 12px"><span data-lang="fr">Le recruteur vous interroge sur ce poste.</span><span data-lang="en">The recruiter asks you about this job.</span></p><button type="button" class="btn"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start the simulation</span></button></div></div></div></div></div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : le chemin complet, simulation comprise</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Dire dans quel ordre avancer : deux priorités, une simulation, puis le reste.</dd></div>
+              <div><dt>Idée forte</dt><dd>La simulation est une étape du chemin, placée juste après les deux priorités.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://mobbin.com/screens/d5e25ee0-a30a-4bbe-bc78-e2fb213e811d">Graphite</a> : une seule étape ouverte, les autres repliées.</li><li><a href="https://mobbin.com/screens/85936c1f-5eda-474d-8648-3d083a286049">Mailchimp</a> : l’action se lance depuis l’étape.</li><li><a href="https://mobbin.com/screens/7baac688-9b35-4fc1-bbfd-f8bf8803a8f5">Duolingo</a> : un seul point du chemin dit « commencer ».</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Goal-gradient (les atouts comptent comme un premier point acquis), Hick (une étape ouverte à la fois) et uniform connectedness (une seule ligne).</dd></div>
+              <div><dt>États et mesures</dt><dd>Points de 32 px, cibles de 40 px, un seul contour accent, états acquis, en cours, à venir et arrivée montrés, aucune ligne horizontale.</dd></div>
+              <div><dt>Compromis</dt><dd>La page est plus longue que l’écran ; l’étape à faire reste visible sans défiler.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>R1 : garde la ligne droite et les cartes blanches sur piste grise, passe de l’horizontale à la verticale ; à montrer à la designer.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="m"><div class="head"><div><h3><span data-lang="fr">Ingénieure logicielle backend chez Qonto</span><span data-lang="en">Backend software engineer at Qonto</span></h3><p class="weak"><span data-lang="fr">Votre profil couvre l’essentiel du poste. Il vous reste surtout à préparer PostgreSQL et la conformité des paiements.</span><span data-lang="en">Your profile covers most of the role. PostgreSQL and payment compliance are what is left to prepare.</span></p><p class="small weak"><span data-lang="fr">Entretien le 31 déc. 2026, dans 9 jours</span><span data-lang="en">Interview on 31 Dec 2026, in 9 days</span></p></div><div class="score"><b>68 %</b><span><span data-lang="fr">Correspondance partielle</span><span data-lang="en">Partial match</span></span></div></div><div class="track"><ol class="path">
+<li><span class="dot ok"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="card"><div class="line"><h5><span data-lang="fr">Vos 3 atouts pour ce poste</span><span data-lang="en">Your 3 strengths for this job</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="weak small" style="margin-top:4px"><span data-lang="fr">Des API en production avec NestJS, des tests automatisés dès le départ, l’anglais au quotidien</span><span data-lang="en">NestJS APIs in production, automated tests from day one, English every day</span></p></div></li>
+<li class="part" style="display:block"><span data-lang="fr">D’abord, vos deux priorités</span><span data-lang="en">First, your two priorities</span></li>
+<li><span class="dot now">1</span><div class="card now"><div class="line"><h4><span data-lang="fr">Optimiser des requêtes PostgreSQL</span><span data-lang="en">Tune PostgreSQL queries</span></h4><span class="tag now"><span data-lang="fr">À faire maintenant</span><span data-lang="en">Do this now</span></span></div><div class="open"><p class="weak"><span data-lang="fr">L’offre demande de faire évoluer un schéma de paiements à fort volume, et votre CV cite PostgreSQL sans exemple précis.</span><span data-lang="en">The offer asks you to evolve a high-volume payments schema, and your CV mentions PostgreSQL without a concrete example.</span></p><div><strong><span data-lang="fr">Comment la travailler</span><span data-lang="en">How to work on it</span></strong><ul><li><span data-lang="fr">Choisissez une requête lente que vous avez corrigée et notez le temps avant et après.</span><span data-lang="en">Pick one slow query you fixed and write down the time before and after.</span></li><li><span data-lang="fr">Révisez EXPLAIN ANALYZE, les index composés et le verrouillage pendant une migration.</span><span data-lang="en">Review EXPLAIN ANALYZE, composite indexes and locking during a migration.</span></li><li><span data-lang="fr">Préparez une phrase honnête sur ce que vous n’avez pas encore fait en production.</span><span data-lang="en">Prepare one honest sentence about what you have not done in production yet.</span></li></ul></div><div class="ask"><strong><span data-lang="fr">On pourrait vous demander</span><span data-lang="en">You could be asked</span></strong><p><span data-lang="fr">Racontez-moi une requête lente que vous avez dû corriger. Comment avez-vous trouvé la cause ?</span><span data-lang="en">Tell me about a slow query you had to fix. How did you find the cause?</span></p></div><div class="row"><button type="button" class="btn go"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="var(--color-on-accent)"/><circle cx="7" cy="9" r="1.3" fill="var(--color-accent)"/><circle cx="13" cy="9" r="1.3" fill="var(--color-accent)"/><path d="M6.5 12.5c1.8 2 5.200 2 7 0" stroke="var(--color-accent)" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><span data-lang="fr">Préparer avec Tali</span><span data-lang="en">Prepare with Tali</span></button><button type="button" class="btn"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-lang="fr">Je suis prêt</span><span data-lang="en">I’m ready</span></button></div></div></div></li>
+<li><span class="dot">2</span><div class="card"><div class="line"><h5><span data-lang="fr">Expliquer la conformité des paiements (PCI DSS, DSP2)</span><span data-lang="en">Explain payment compliance (PCI DSS, PSD2)</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></li>
+<li class="part" style="display:block"><span data-lang="fr">Puis, testez-vous</span><span data-lang="en">Then, test yourself</span></li>
+<li><span class="dot"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.500v9l7-4.500z" fill="currentColor"/></svg></span><div class="card"><div class="line" style="flex-wrap:wrap"><div style="flex:1 1 280px"><h5><span data-lang="fr">Une simulation avec le recruteur</span><span data-lang="en">A simulation with the recruiter</span></h5><p class="weak small" style="margin-top:4px"><span data-lang="fr">Pas besoin d’avoir tout fini : elle montre ce qu’il vous reste à travailler.</span><span data-lang="en">No need to have finished everything: it shows what is left to work on.</span></p></div><button type="button" class="btn"><span data-lang="fr">Lancer la simulation</span><span data-lang="en">Start the simulation</span></button></div></div></li>
+<li class="part" style="display:block"><span data-lang="fr">Ensuite, s’il vous reste du temps</span><span data-lang="en">After that, if you have time left</span></li>
+<li><span class="dot">3</span><div class="card"><div class="line"><h5><span data-lang="fr">Présenter un incident que vous avez géré</span><span data-lang="en">Tell the story of an incident you handled</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></li><li><span class="dot">4</span><div class="card"><div class="line"><h5><span data-lang="fr">Architecture événementielle avec Kafka</span><span data-lang="en">Event-driven architecture with Kafka</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></li><li><span class="dot">5</span><div class="card"><div class="line"><h5><span data-lang="fr">Parler de Qonto et de ses clients</span><span data-lang="en">Talk about Qonto and its customers</span></h5><svg class="caret" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></li>
+<li><span class="dot ok"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="card" style="background:var(--color-success-weaker);border-color:var(--color-success-weak)"><h5><span data-lang="fr">Prêt pour l’entretien</span><span data-lang="en">Ready for the interview</span></h5><p class="weak small"><span data-lang="fr">le 31 déc. 2026</span><span data-lang="en">on 31 Dec 2026</span></p></div></li>
+</ol></div></div></div>
+        </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : une étape à la fois, plein écran</h2>
+            <dl>
+              <div><dt>Intention</dt><dd>Supprimer le choix : la page n’affiche que l’étape du jour.</dd></div>
+              <div><dt>Idée forte</dt><dd>Tout le reste disparaît.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://mobbin.com/screens/45ede6ec-1ebd-498f-9a48-2636087f1be4">Brilliant</a> : une leçon et un bouton.</li><li><a href="https://mobbin.com/screens/99101067-5ad3-414f-8489-cdba0a27b2e5">Canva</a> : « continuer » reprend là où on s’est arrêté.</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Charge cognitive et flow (rien d’autre à l’écran).</dd></div>
+              <div><dt>États et mesures</dt><dd>Mesure de 720 px, cibles de 40 px, progression en 6 segments.</dd></div>
+              <div><dt>Compromis</dt><dd>On perd la vue d’ensemble, et on ne peut pas choisir son sujet à la veille d’un entretien.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>S’éloigne de R1 et de R2 (tout empiler, rien cacher).</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="m"><div class="focus"><div class="line"><span class="weak"><span data-lang="fr">Étape 1 sur 6</span><span data-lang="en">Step 1 of 6</span></span><span class="weak"><span data-lang="fr">Entretien dans 9 jours</span><span data-lang="en">Interview in 9 days</span></span></div><div class="bars"><i class="cur"></i><i></i><i></i><i></i><i></i><i></i></div>
+<div><h3><span data-lang="fr">Optimiser des requêtes PostgreSQL</span><span data-lang="en">Tune PostgreSQL queries</span></h3></div><div class="open"><p class="weak"><span data-lang="fr">L’offre demande de faire évoluer un schéma de paiements à fort volume, et votre CV cite PostgreSQL sans exemple précis.</span><span data-lang="en">The offer asks you to evolve a high-volume payments schema, and your CV mentions PostgreSQL without a concrete example.</span></p><div><strong><span data-lang="fr">Comment la travailler</span><span data-lang="en">How to work on it</span></strong><ul><li><span data-lang="fr">Choisissez une requête lente que vous avez corrigée et notez le temps avant et après.</span><span data-lang="en">Pick one slow query you fixed and write down the time before and after.</span></li><li><span data-lang="fr">Révisez EXPLAIN ANALYZE, les index composés et le verrouillage pendant une migration.</span><span data-lang="en">Review EXPLAIN ANALYZE, composite indexes and locking during a migration.</span></li><li><span data-lang="fr">Préparez une phrase honnête sur ce que vous n’avez pas encore fait en production.</span><span data-lang="en">Prepare one honest sentence about what you have not done in production yet.</span></li></ul></div><div class="ask"><strong><span data-lang="fr">On pourrait vous demander</span><span data-lang="en">You could be asked</span></strong><p><span data-lang="fr">Racontez-moi une requête lente que vous avez dû corriger. Comment avez-vous trouvé la cause ?</span><span data-lang="en">Tell me about a slow query you had to fix. How did you find the cause?</span></p></div><div class="row"><button type="button" class="btn go"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="6" fill="var(--color-on-accent)"/><circle cx="7" cy="9" r="1.3" fill="var(--color-accent)"/><circle cx="13" cy="9" r="1.3" fill="var(--color-accent)"/><path d="M6.5 12.5c1.8 2 5.200 2 7 0" stroke="var(--color-accent)" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><span data-lang="fr">Préparer avec Tali</span><span data-lang="en">Prepare with Tali</span></button><button type="button" class="btn"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-lang="fr">Je suis prêt</span><span data-lang="en">I’m ready</span></button></div></div><div class="line"><button type="button" class="btn"><span data-lang="fr">Voir toutes les étapes</span><span data-lang="en">See all steps</span></button><button type="button" class="btn"><span data-lang="fr">Passer cette étape</span><span data-lang="en">Skip this step</span></button></div></div></div></div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste B. C’est la seule qui répond aux trois questions des tests : par où commencer, quand faire la simulation, et ce qui vient après.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Le parcours doit porter deux champs de plus par étape (comment la travailler, une question probable) et les atouts : les parcours déjà enregistrés s’affichent sans.</li>
+          <li>Le passage de l’horizontale à la verticale s’écarte de R1 : la designer est-elle d’accord ?</li>
+        </ul>
+        <h3>Choix de l'équipe</h3>
+        <p>Piste B, le 22/12/2026. Choix fait par Claude : Bhuvan lui a confié les décisions de design pour cette nuit. À revoir par l’équipe, tout reste modifiable.</p>
+        <p>Repris de A : l’étape en cours est déjà ouverte à l’arrivée. Repris de C : la progression en segments.</p>
+        <p>Écarts à la réalisation : le bouton dit « C’est prêt », parce que c’est l’étape qui est prête, pas la personne. Le dernier arrêt dit « Votre entretien » et ne passe au vert qu’une fois tout fait : le montrer vert d’avance promettait un résultat.</p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>
