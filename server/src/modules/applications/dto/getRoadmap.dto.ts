@@ -1,5 +1,8 @@
 import { ApiProperty, ApiSchema } from "@nestjs/swagger";
-import { RoadmapExtraction } from "@common/utils/groqExtraction";
+import {
+  byRoadmapPriority,
+  RoadmapExtraction,
+} from "@common/utils/groqExtraction";
 
 @ApiSchema({ name: "RoadmapTopic" })
 export class RoadmapTopicDto {
@@ -58,9 +61,14 @@ export class GetRoadmapDto {
     dto.match_score = roadmap.match_score;
     dto.summary = roadmap.summary;
     dto.strengths = roadmap.strengths ?? [];
-    // One step per title (it names the step): older roadmaps may repeat one.
+    // As generation does now, for older roadmaps: one step per title (it names
+    // the step), none without one, the most pressing first.
     dto.topics = (roadmap.topics ?? [])
-      .filter((t, i, all) => all.findIndex((o) => o.title === t.title) === i)
+      .filter(
+        (t, i, all) =>
+          t.title !== "" && all.findIndex((o) => o.title === t.title) === i,
+      )
+      .sort(byRoadmapPriority)
       .map((t) => ({
         title: t.title,
         priority: t.priority,

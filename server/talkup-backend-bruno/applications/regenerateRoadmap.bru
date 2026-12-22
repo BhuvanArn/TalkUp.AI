@@ -31,5 +31,9 @@ docs {
   The candidate's marks are kept: "ready" on a step whose title is unchanged
   (see updateTopic), "understood" and "hidden" on a point whose mission is
   unchanged (see updateTalkingPoint). The model is asked to reuse the existing
-  titles and missions; a mark is lost with a step it drops or rewords.
+  titles and missions; a mark is lost with a step it drops, rewords or
+  translates.
+
+  A roadmap that already has steps is replaced only by one that says how to work
+  on them: otherwise 500, and the stored one is kept.
 }

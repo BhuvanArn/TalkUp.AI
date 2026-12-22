@@ -1,6 +1,8 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
 } from "@nestjs/common";
@@ -19,6 +21,7 @@ import {
   RoadmapExtraction,
   RoadmapTalkingPoint,
   RoadmapTopic,
+  byRoadmapPriority,
   extractWithGroq,
   isCvExtractionEmpty,
 } from "../../common/utils/groqExtraction";
@@ -42,6 +45,7 @@ import {
 } from "../../common/utils/urlGuard";
 import { upsertByUser } from "../../common/utils/upsertByUser";
 import { DEFAULT_LANGUAGE, Language } from "@common/i18n/language";
+import { foldText } from "@common/utils/foldText";
 import { toCvSnapshot } from "./cv-snapshot";
 
 /**
@@ -68,10 +72,19 @@ interface FailedRoadmap {
  * the user back to the right step. */
 export type CreateApplicationField = "offer" | "cv";
 
-/** Steps of the roadmap from the most to the least pressing. */
-const ROADMAP_PRIORITIES: RoadmapTopic["priority"][] = ["HIGH", "MED", "LOW"];
+// What the prompt asks for, enforced: the model may return more.
 const MAX_ROADMAP_STRENGTHS = 3;
 const MAX_ROADMAP_ACTIONS = 3;
+const MAX_ROADMAP_TOPICS = 8;
+/** Below the limit of the PATCH routes, which name a step or a point. */
+const MAX_ROADMAP_NAME_CHARS = 500;
+
+/** A step's title or a point's mission, compared as a reader would. */
+const nameKey = (name: string): string =>
+  foldText(name)
+    .replace(/\s+/g, " ")
+    .replace(/[\s.!?:;…]+$/, "")
+    .trim();
 
 /**
  * The roadmap's text is shown as is: it must be in the reader's language, not
@@ -267,6 +280,8 @@ export class ApplicationsService {
       const changes: Partial<application> = { cv_details: cvSnapshot };
       if (!isDeepStrictEqual(row.cv_details, cvSnapshot)) {
         changes.roadmap = null;
+        // Before the write: one still running must not land after it.
+        this.forgetRoadmap(row.application_id);
       }
       if (interviewAt !== undefined) {
         changes.interview_at = interviewAt ? new Date(interviewAt) : null;
@@ -759,23 +774,26 @@ export class ApplicationsService {
   /**
    * A new roadmap keeps the marks of the steps and points it has in common
    * with the old one, matched by title and by mission: a retry must not undo
-   * what the candidate ticked. The prompt asks the LLM to reuse those names.
+   * what the candidate ticked. The prompt asks the LLM to reuse those names;
+   * a change of case, accent or punctuation is forgiven, not a rewording.
    */
   private keepMarks(
     roadmap: RoadmapExtraction,
     previous: RoadmapExtraction | null,
   ): RoadmapExtraction {
     const readyTitles = new Set(
-      (previous?.topics ?? []).filter((t) => t.ready).map((t) => t.title),
+      (previous?.topics ?? [])
+        .filter((t) => t.ready)
+        .map((t) => nameKey(t.title)),
     );
     for (const topic of roadmap.topics) {
-      if (readyTitles.has(topic.title)) topic.ready = true;
+      if (readyTitles.has(nameKey(topic.title))) topic.ready = true;
     }
     const marks = new Map(
-      (previous?.talking_points ?? []).map((p) => [p.mission, p]),
+      (previous?.talking_points ?? []).map((p) => [nameKey(p.mission), p]),
     );
     for (const point of roadmap.talking_points) {
-      const old = marks.get(point.mission);
+      const old = marks.get(nameKey(point.mission));
       if (old?.understood) point.understood = true;
       if (old?.hidden) point.hidden = true;
     }
@@ -867,10 +885,36 @@ export class ApplicationsService {
     row.roadmap = await this.changeRoadmap(
       row.user_id,
       row.application_id,
-      (previous) => this.keepMarks(roadmap, previous),
+      (previous) => {
+        // The CV can be replaced while this waits for the row.
+        if (!isCurrent()) {
+          throw new ConflictException("The application changed meanwhile.");
+        }
+        this.assertWorthReplacing(roadmap, previous);
+        return this.keepMarks(roadmap, previous);
+      },
     );
     this.logger.log(`Roadmap generated for application ${row.application_id}`);
     return row.roadmap;
+  }
+
+  /**
+   * A roadmap already there gives way only to one that says how to work on its
+   * steps. A model that answers with nothing usable would otherwise erase the
+   * candidate's steps and marks.
+   */
+  private assertWorthReplacing(
+    roadmap: RoadmapExtraction,
+    previous: RoadmapExtraction | null,
+  ): void {
+    const hasAdvice = roadmap.topics.some(
+      (topic) => topic.actions?.length || topic.question,
+    );
+    if (previous?.topics?.length && !hasAdvice) {
+      throw new InternalServerErrorException(
+        "The new roadmap has no usable step. The previous one is kept.",
+      );
+    }
   }
 
   /** Defensive shape-fixing on LLM output: clamp the score, default the rest. */
@@ -889,7 +933,12 @@ export class ApplicationsService {
           title: this.textOf(s.title),
           evidence: this.textOf(s.evidence),
         }))
-        .filter((s) => s.title !== "" && s.evidence !== "")
+        .filter(
+          (s, i, all) =>
+            s.title !== "" &&
+            s.evidence !== "" &&
+            all.findIndex((o) => o.title === s.title) === i,
+        )
         .slice(0, MAX_ROADMAP_STRENGTHS),
       topics: this.objectsOf(raw.topics)
         .map((topic) => this.normalizeRoadmapTopic(topic))
@@ -900,13 +949,8 @@ export class ApplicationsService {
             topic.title !== "" &&
             all.findIndex((o) => o.title === topic.title) === i,
         )
-        // The page calls the first two "your priorities": the order must
-        // follow the priorities. The sort keeps the LLM's order within one.
-        .sort(
-          (a, b) =>
-            ROADMAP_PRIORITIES.indexOf(a.priority) -
-            ROADMAP_PRIORITIES.indexOf(b.priority),
-        ),
+        .sort(byRoadmapPriority)
+        .slice(0, MAX_ROADMAP_TOPICS),
       talking_points: Array.isArray(raw.talking_points)
         ? (raw.talking_points as unknown[])
             .filter(
@@ -941,10 +985,16 @@ export class ApplicationsService {
     return typeof value === "string" ? value.trim() : "";
   }
 
+  /** The name of a step or a point: a text or a number, cut to a sane length. */
+  private nameOf(value: unknown): string {
+    const text = typeof value === "number" ? String(value) : this.textOf(value);
+    return text.slice(0, MAX_ROADMAP_NAME_CHARS).trim();
+  }
+
   /** Defensive shape-fixing on a single LLM-provided topic entry. */
   private normalizeRoadmapTopic(t: Record<string, unknown>): RoadmapTopic {
     return {
-      title: String(t?.title ?? "").trim(),
+      title: this.nameOf(t?.title),
       rationale: this.textOf(t?.rationale),
       priority:
         t?.priority === "HIGH" || t?.priority === "MED" || t?.priority === "LOW"
@@ -953,7 +1003,7 @@ export class ApplicationsService {
       gap: Boolean(t?.gap),
       actions: (Array.isArray(t?.actions) ? (t.actions as unknown[]) : [])
         .map((action) => this.textOf(action))
-        .filter(Boolean)
+        .filter((action, i, all) => action && all.indexOf(action) === i)
         .slice(0, MAX_ROADMAP_ACTIONS),
       question: this.textOf(t?.question),
     };
@@ -964,7 +1014,7 @@ export class ApplicationsService {
     t: Record<string, unknown>,
   ): RoadmapTalkingPoint {
     return {
-      mission: String(t?.mission ?? "").trim(),
+      mission: this.nameOf(t?.mission),
       angle: String(t?.angle ?? "").trim(),
     };
   }

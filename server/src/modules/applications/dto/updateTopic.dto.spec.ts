@@ -14,6 +14,9 @@ describe("UpdateTopicDto", () => {
 
   it("needs both, and a mark that is a boolean", async () => {
     expect(await invalidFields({ title: "", ready: true })).toEqual(["title"]);
+    expect(
+      await invalidFields({ title: "x".repeat(2001), ready: true }),
+    ).toEqual(["title"]);
     expect(await invalidFields({ title: "SQL" })).toEqual(["ready"]);
     expect(await invalidFields({ title: "SQL", ready: "yes" })).toEqual([
       "ready",

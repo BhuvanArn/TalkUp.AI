@@ -92,6 +92,17 @@ export interface RoadmapTopic {
   ready?: boolean;
 }
 
+const ROADMAP_PRIORITIES: RoadmapTopic["priority"][] = ["HIGH", "MED", "LOW"];
+
+/**
+ * Sorts the steps from the most to the least pressing. The page calls the
+ * first two "your priorities", so the order must follow the priorities. A sort
+ * keeps the order of two steps of the same one.
+ */
+export const byRoadmapPriority = (a: RoadmapTopic, b: RoadmapTopic): number =>
+  ROADMAP_PRIORITIES.indexOf(a.priority) -
+  ROADMAP_PRIORITIES.indexOf(b.priority);
+
 /** Something the CV already brings to the job, with its proof in the CV. */
 export interface RoadmapStrength {
   title: string;

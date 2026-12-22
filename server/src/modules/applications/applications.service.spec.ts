@@ -64,6 +64,7 @@ const validRoadmapResponse = JSON.stringify({
       priority: "HIGH",
       rationale: "Required by the offer, absent from the CV.",
       gap: true,
+      question: "What happens when a pod dies?",
     },
   ],
   talking_points: [
@@ -1990,7 +1991,7 @@ describe("ApplicationsService", () => {
           match_score: 10,
           summary: "stale",
           topics: [
-            { title: "SQL", ready: true },
+            { title: "Préparer l'oral.", ready: true },
             { title: "Gone", ready: true },
             { title: "Kafka" },
           ],
@@ -2004,7 +2005,8 @@ describe("ApplicationsService", () => {
             message: {
               content: JSON.stringify({
                 topics: [
-                  { title: "SQL", priority: "HIGH" },
+                  // Same step: only its typography changed.
+                  { title: "Préparer l’oral", priority: "HIGH", question: "q" },
                   { title: "Kafka", priority: "HIGH" },
                 ],
               }),
@@ -2016,7 +2018,7 @@ describe("ApplicationsService", () => {
       const result = await service.regenerateRoadmap("u1", "a1");
 
       expect(result.topics.map((t) => [t.title, t.ready])).toEqual([
-        ["SQL", true],
+        ["Préparer l’oral", true],
         ["Kafka", undefined],
       ]);
     });
@@ -2047,6 +2049,100 @@ describe("ApplicationsService", () => {
       expect(prompt).toContain("Tenir l'astreinte");
     });
 
+    it.each([
+      ["nothing usable", {}],
+      ["steps without advice", { topics: [{ title: "SQL" }] }],
+    ])(
+      "keeps the roadmap when the LLM answers with %s",
+      async (_case, answer) => {
+        const row = {
+          application_id: "a1",
+          user_id: "u1",
+          offer_details: { job_title: "SRE" },
+          cv_details: null,
+          roadmap: {
+            match_score: 10,
+            summary: "stale",
+            topics: [{ title: "SQL", ready: true }],
+            talking_points: [],
+          },
+        } as unknown as application;
+        applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+        mockGroqCreate.mockResolvedValue({
+          choices: [{ message: { content: JSON.stringify(answer) } }],
+        });
+
+        await expect(
+          service.regenerateRoadmap("u1", "a1"),
+        ).rejects.toBeInstanceOf(InternalServerErrorException);
+        expect(applicationRepo.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it("does not write over an application changed while it waits for the row", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: null,
+      } as unknown as application;
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValueOnce(row)
+        .mockImplementationOnce(async () => {
+          service["forgetRoadmap"]("a1");
+          return row;
+        });
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: validRoadmapResponse } }],
+      });
+
+      await expect(service.regenerateRoadmap("u1", "a1")).rejects.toThrow(
+        "changed meanwhile",
+      );
+      expect(applicationRepo.update).not.toHaveBeenCalled();
+      expect(service["failedRoadmaps"].size).toBe(0);
+    });
+
+    it("bounds what the LLM returns", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: null,
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      const strength = { title: "SQL", evidence: "e" };
+      const topics = [
+        { title: { fr: "SQL" }, priority: "HIGH" },
+        { title: "x".repeat(3000), priority: "HIGH", actions: ["a", "a", "b"] },
+        ...Array.from({ length: 20 }, (_, i) => ({ title: `Step ${i}` })),
+      ];
+      mockGroqCreate.mockResolvedValue({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                strengths: [strength, strength],
+                topics,
+              }),
+            },
+          },
+        ],
+      });
+
+      const result = await service.regenerateRoadmap("u1", "a1");
+
+      expect(result.strengths).toEqual([strength]);
+      expect(result.topics).toHaveLength(8);
+      expect(result.topics[0]).toMatchObject({
+        title: "x".repeat(500),
+        actions: ["a", "b"],
+      });
+    });
+
     it("keeps a mark made while the new roadmap was being written", async () => {
       const roadmapWith = (topic: object) => ({
         match_score: 10,
@@ -2071,7 +2167,11 @@ describe("ApplicationsService", () => {
       mockGroqCreate.mockResolvedValue({
         choices: [
           {
-            message: { content: JSON.stringify(roadmapWith({ title: "SQL" })) },
+            message: {
+              content: JSON.stringify(
+                roadmapWith({ title: "SQL", question: "q" }),
+              ),
+            },
           },
         ],
       });
@@ -2178,6 +2278,10 @@ describe("ApplicationsService", () => {
       });
 
       expect(result.topics.map((t) => t.ready)).toEqual([true, true]);
+      expect(applicationRepo.findOne).toHaveBeenCalledWith({
+        where: { application_id: "a1", user_id: "u1" },
+        lock: { mode: "pessimistic_write" },
+      });
       expect(applicationRepo.update).toHaveBeenCalledWith(
         { application_id: "a1" },
         { roadmap: result, updated_at: expect.any(Function) },
