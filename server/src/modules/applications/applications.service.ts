@@ -692,16 +692,17 @@ export class ApplicationsService {
     applicationId: string,
     change: { mission: string; understood?: boolean; hidden?: boolean },
   ): Promise<RoadmapExtraction> {
-    const row = await this.findOwnedRaw(userId, applicationId);
-    const point = row.roadmap?.talking_points?.find(
-      (p) => p.mission === change.mission,
-    );
-    if (!row.roadmap || !point) {
-      throw new NotFoundException("Talking point not found.");
-    }
-    if (change.understood !== undefined) point.understood = change.understood;
-    if (change.hidden !== undefined) point.hidden = change.hidden;
-    return this.saveRoadmapMarks(applicationId, row.roadmap);
+    return this.changeRoadmap(userId, applicationId, (roadmap) => {
+      const point = roadmap?.talking_points?.find(
+        (p) => p.mission === change.mission,
+      );
+      if (!roadmap || !point) {
+        throw new NotFoundException("Talking point not found.");
+      }
+      if (change.understood !== undefined) point.understood = change.understood;
+      if (change.hidden !== undefined) point.hidden = change.hidden;
+      return roadmap;
+    });
   }
 
   /**
@@ -713,32 +714,52 @@ export class ApplicationsService {
     applicationId: string,
     change: { title: string; ready: boolean },
   ): Promise<RoadmapExtraction> {
-    const row = await this.findOwnedRaw(userId, applicationId);
-    const topic = row.roadmap?.topics?.find((t) => t.title === change.title);
-    if (!row.roadmap || !topic) {
-      throw new NotFoundException("Roadmap step not found.");
-    }
-    topic.ready = change.ready;
-    return this.saveRoadmapMarks(applicationId, row.roadmap);
+    return this.changeRoadmap(userId, applicationId, (roadmap) => {
+      const topic = roadmap?.topics?.find((t) => t.title === change.title);
+      if (!roadmap || !topic) {
+        throw new NotFoundException("Roadmap step not found.");
+      }
+      topic.ready = change.ready;
+      return roadmap;
+    });
   }
 
-  private async saveRoadmapMarks(
+  /**
+   * Rewrites the roadmap from what the row holds at that moment. It is one JSON
+   * column, written whole: the row is locked from the read to the write, so
+   * two marks at once, or a mark while a new roadmap lands, cannot erase one
+   * another. `change` gets null when there is no roadmap, or no such row for
+   * this user.
+   *
+   * Only this column is written: a full save would put back a status or a date
+   * changed meanwhile. updated_at is kept (TypeORM would set it to now): the
+   * list is sorted by it, and neither a mark nor a score landing is a change
+   * the user made to the application itself.
+   */
+  private changeRoadmap(
+    userId: string,
     applicationId: string,
-    roadmap: RoadmapExtraction,
+    change: (roadmap: RoadmapExtraction | null) => RoadmapExtraction,
   ): Promise<RoadmapExtraction> {
-    // Keep updated_at: the list is sorted by it, and ticking a step or a point
-    // is not a change to the application itself.
-    await this.applicationRepo.update({ application_id: applicationId }, {
-      roadmap,
-      updated_at: () => "updated_at",
-    } as QueryDeepPartialEntity<application>);
-    return roadmap;
+    return this.applicationRepo.manager.transaction(async (manager) => {
+      const repo = manager.getRepository(application);
+      const row = await repo.findOne({
+        where: { application_id: applicationId, user_id: userId },
+        lock: { mode: "pessimistic_write" },
+      });
+      const roadmap = change(row?.roadmap ?? null);
+      await repo.update({ application_id: applicationId }, {
+        roadmap,
+        updated_at: () => "updated_at",
+      } as QueryDeepPartialEntity<application>);
+      return roadmap;
+    });
   }
 
   /**
    * A new roadmap keeps the marks of the steps and points it has in common
    * with the old one, matched by title and by mission: a retry must not undo
-   * what the candidate ticked.
+   * what the candidate ticked. The prompt asks the LLM to reuse those names.
    */
   private keepMarks(
     roadmap: RoadmapExtraction,
@@ -831,21 +852,23 @@ export class ApplicationsService {
     language: Language,
   ): Promise<RoadmapExtraction> {
     const raw = await extractWithGroq<RoadmapExtraction>(
-      this.buildRoadmapPrompt(row.offer_details, row.cv_details, language),
+      this.buildRoadmapPrompt(
+        row.offer_details,
+        row.cv_details,
+        language,
+        row.roadmap,
+      ),
     );
-    const roadmap = this.keepMarks(this.normalizeRoadmap(raw), row.roadmap);
+    const roadmap = this.normalizeRoadmap(raw);
     // Built from a CV that has since been replaced, or for a removed row.
-    if (!isCurrent()) return roadmap;
-    // Write the roadmap column only: the row was read before the LLM call,
-    // which now often runs in the background right after creation, and a full
-    // save would put back a status or date the user changed meanwhile. Keep
-    // updated_at: a score landing is not something the user did, and the list
-    // is sorted by it (TypeORM would otherwise set it to now).
-    await this.applicationRepo.update({ application_id: row.application_id }, {
-      roadmap,
-      updated_at: () => "updated_at",
-    } as QueryDeepPartialEntity<application>);
-    row.roadmap = roadmap;
+    if (!isCurrent()) return this.keepMarks(roadmap, row.roadmap);
+    // The marks come from the row as it is now, not as it was before the LLM
+    // call: the candidate can tick a step while the new roadmap is written.
+    row.roadmap = await this.changeRoadmap(
+      row.user_id,
+      row.application_id,
+      (previous) => this.keepMarks(roadmap, previous),
+    );
     this.logger.log(`Roadmap generated for application ${row.application_id}`);
     return row.roadmap;
   }
@@ -913,18 +936,9 @@ export class ApplicationsService {
       : [];
   }
 
-  /**
-   * An LLM-provided text, trimmed; anything else counts as missing. The space
-   * French puts before "?" or inside « » is made unbreakable: otherwise the
-   * mark can end up alone on a line.
-   */
+  /** An LLM-provided text, trimmed; anything else counts as missing. */
   private textOf(value: unknown): string {
-    return typeof value === "string"
-      ? value
-          .trim()
-          .replace(/ ([?!:;»])/g, "\u00a0$1")
-          .replace(/« /g, "«\u00a0")
-      : "";
+    return typeof value === "string" ? value.trim() : "";
   }
 
   /** Defensive shape-fixing on a single LLM-provided topic entry. */
@@ -960,7 +974,16 @@ export class ApplicationsService {
     offer: application["offer_details"],
     cv: application["cv_details"],
     language: Language,
+    previous: RoadmapExtraction | null,
   ): string {
+    // A step and a point are known by their name, and the candidate's marks
+    // hang on it: a reworded name would lose them (see keepMarks).
+    const existing = {
+      titles: (previous?.topics ?? []).map((topic) => topic.title),
+      missions: (previous?.talking_points ?? []).map((point) => point.mission),
+    };
+    const hasExisting =
+      existing.titles.length > 0 || existing.missions.length > 0;
     return `You are a career-preparation coach speaking DIRECTLY to the candidate, who is the reader. Compare the JOB OFFER and the reader's CV below and return ONLY a valid JSON object (no markdown, no backticks, no comments) with exactly this structure:
       {
         "match_score": 0,
@@ -1002,14 +1025,26 @@ export class ApplicationsService {
       - "actions" are 2 or 3 things to DO to get ready on the topic before the interview, each one sentence that starts with a verb and can be done in under an hour (e.g. "Write down one slow query you fixed, with the time before and after."). Tie them to your CV or to the offer. Never write "learn X", "practise more" or "read the documentation" alone
       - "question" is the ONE question a recruiter for this job would most likely ask on the topic, in the recruiter's own words, open-ended (never answerable by yes or no)
       - "talking_points" are forward-looking interview talking points drawn from the offer's "missions" (the responsibilities you would take on if hired), most important first, 3 to 5 items. For each, "mission" restates one responsibility from the offer, and "angle" is ONE short sentence, addressed to you, on how you would approach or assess that responsibility — and it MUST explicitly draw on a concrete skill or experience from YOUR CV (e.g. mission "Maintain legacy C services", angle "You've stabilised code with characterization tests before, so you'd start by mapping the C modules and adding tests around them."). Do NOT invent missions the offer does not mention. If the offer lists no missions (or there is no offer), return "talking_points": []
-      - ${ROADMAP_LANGUAGE_RULE[language]}
+      - ${ROADMAP_LANGUAGE_RULE[language]}${
+        hasExisting
+          ? `
+      - The reader already uses the EXISTING PLAN below and has marked parts of it as done. When a topic or a mission of it still belongs in the plan, keep it and copy its "title" or its "mission" character for character, even when it is longer or worded differently than the rules above ask. Change the wording only to put it in the language required above`
+          : ""
+      }
       - If one input is null, build the plan from the other; if both are null, return {"match_score": 0, "summary": "", "strengths": [], "topics": [], "talking_points": []}
 
       JOB OFFER:
       ${JSON.stringify(offer)}
 
       YOUR CV:
-      ${JSON.stringify(cv)}`;
+      ${JSON.stringify(cv)}${
+        hasExisting
+          ? `
+
+      EXISTING PLAN:
+      ${JSON.stringify(existing)}`
+          : ""
+      }`;
   }
 
   /**
