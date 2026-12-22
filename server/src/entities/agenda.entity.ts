@@ -18,9 +18,13 @@ export class agenda_event {
   @PrimaryGeneratedColumn("uuid")
   event_id: string;
 
-  @ManyToOne(() => user, (user) => user.user_id, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "user_id" })
+  // A plain @Column next to its relation, see ai_interview.user_id (#242).
+  @Column({ type: "uuid", nullable: true })
   user_id: string;
+
+  @ManyToOne(() => user, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user?: user;
 
   @Column({ nullable: false })
   title: string;

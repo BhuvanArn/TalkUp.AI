@@ -246,6 +246,25 @@ describe("SimulationPromotionService", () => {
       );
     });
 
+    it("carries the user to the slot, the context and the WebSocket token", async () => {
+      await service.promoteNextFromQueue();
+
+      expect(mockCapacity.tryAcquireSlot).toHaveBeenCalledWith(
+        "queued-1",
+        "user-1",
+      );
+      expect(mockContext.storeContext).toHaveBeenCalledWith(
+        "queued-1",
+        "user-1",
+        "SYSTEM",
+        expect.anything(),
+      );
+      expect(mockWsToken.buildEntrypoint).toHaveBeenCalledWith(
+        "queued-1",
+        "user-1",
+      );
+    });
+
     it("rolls back, marks EXPIRED and continues when prepare fails", async () => {
       mockCapacity.dequeueNext
         .mockResolvedValueOnce("queued-1")

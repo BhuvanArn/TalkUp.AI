@@ -31,9 +31,13 @@ export class ai_simulation_turn {
   @PrimaryGeneratedColumn("uuid")
   turn_id: string;
 
+  // A plain @Column next to its relation, see ai_interview.user_id (#242).
+  @Column({ type: "uuid", nullable: true })
+  interview_id: string;
+
   @ManyToOne(() => ai_interview, { onDelete: "CASCADE" })
   @JoinColumn({ name: "interview_id" })
-  interview_id: string;
+  interview?: ai_interview;
 
   @Column({ type: "enum", enum: AiTranscriptStated })
   role: AiTranscriptStated;

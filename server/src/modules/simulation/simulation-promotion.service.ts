@@ -60,7 +60,7 @@ export class SimulationPromotionService {
     interview: ai_interview,
     dto: SimulationPromptInput,
   ): Promise<ReadySessionPayload> {
-    const userId = interview.user_id as string;
+    const userId = interview.user_id;
     const systemPrompt = this.context.buildSystemPrompt(dto);
     const persona = this.context.resolveSessionPersona(dto);
     await this.context.storeContext(
@@ -114,7 +114,7 @@ export class SimulationPromotionService {
 
       const acquired = await this.capacity.tryAcquireSlot(
         nextId,
-        interview.user_id as string,
+        interview.user_id,
       );
 
       if (!acquired.acquired) {
@@ -134,7 +134,7 @@ export class SimulationPromotionService {
         this.logger.error(
           `Failed to promote interview ${nextId}: ${(err as Error).message}`,
         );
-        await this.rollbackPreparedSession(nextId, interview.user_id as string);
+        await this.rollbackPreparedSession(nextId, interview.user_id);
         await this.interviewRepo.update(
           { interview_id: nextId },
           { status: AiInterviewStatus.EXPIRED },
