@@ -173,6 +173,23 @@ describe('useNoteActions', () => {
     consoleError.mockRestore();
   });
 
+  it('takes the time of the change from the server (#377)', async () => {
+    const updated_at = '2026-12-23T10:00:00.000Z';
+    mocks.updateNote.mockResolvedValueOnce({ updated_at });
+    mockSetNote.mockClear();
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+
+    await act(() => result.current.handleColorChange('green'));
+
+    expect(mockSetNote).toHaveBeenCalledWith({
+      ...mockNote,
+      color: 'green',
+      updated_at,
+    });
+  });
+
   it('ignores Escape while the title is saving', async () => {
     let resolveSave: () => void = () => {};
     mocks.updateNote.mockClear();

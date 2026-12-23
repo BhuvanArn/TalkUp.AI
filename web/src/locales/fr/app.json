@@ -882,6 +882,7 @@
       "editTitle": "Renommer la note",
       "lastUpdated": "Modifiée le {{date}}",
       "loading": "Chargement de la note…",
+      "leaveUnsaved": "Vos dernières modifications ne sont pas enregistrées. Pour quitter la note quand même, revenez en arrière une deuxième fois.",
       "saveTitle": "Enregistrer le titre",
       "share": "Partager la note",
       "shareLabel": "Partager",
@@ -889,7 +890,7 @@
       "titleSaveError": "Le titre n’a pas été enregistré. Réessayez.",
       "shared": "Partagée",
       "notFound": {
-        "title": "Cette note est introuvable",
+        "title": "Cette note ne s’ouvre pas",
         "description": "Elle a peut-être été supprimée, ou la connexion a coupé."
       }
     },

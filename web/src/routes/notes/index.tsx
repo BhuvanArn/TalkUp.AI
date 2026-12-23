@@ -140,7 +140,12 @@ export function Notes() {
       const newNote = await createNewNote(applicationId);
       if (newNote) {
         addNote(newNote);
-        navigateToNote(newNote.note_id);
+        // Back to a list that shows it: not filtered on another kind.
+        const isShown = search.kind === getNoteKind(newNote);
+        navigateToNote(newNote.note_id, {
+          applicationId,
+          kind: isShown ? search.kind : undefined,
+        });
       }
     } catch {
       setError('notes.errors.create');

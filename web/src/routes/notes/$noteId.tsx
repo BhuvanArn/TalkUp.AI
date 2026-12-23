@@ -12,6 +12,7 @@ import {
 import { EditorToolbar } from '@/components/organisms/editor-toolbar';
 import NoteShareDialog from '@/components/organisms/note-share-dialog';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import { useLeaveNote } from '@/hooks/notes/useLeaveNote';
 import { useNoteActions } from '@/hooks/notes/useNoteActions';
 import { useNoteAutoSave } from '@/hooks/notes/useNoteAutoSave';
 import { useNoteData } from '@/hooks/notes/useNoteData';
@@ -90,6 +91,7 @@ export function NotePage() {
   const {
     isEditing,
     isSavingTitle,
+    titleSave,
     editedTitle,
     setEditedTitle,
     showDeleteModal,
@@ -123,16 +125,39 @@ export function NotePage() {
     wasEditing.current = isEditing;
   }, [isEditing]);
 
+  // Same for the bubble: the focus was on the colour that closed the picker.
+  const bubbleRef = useRef<HTMLButtonElement>(null);
+  const wasPickingColor = useRef(false);
+  useEffect(() => {
+    if (
+      wasPickingColor.current &&
+      !showColorPicker &&
+      (!document.activeElement || document.activeElement === document.body)
+    ) {
+      bubbleRef.current?.focus();
+    }
+    wasPickingColor.current = showColorPicker;
+  }, [showColorPicker]);
+
   const { saveStatus, savedAt, hasUnsavedChanges, saveNow } = useNoteAutoSave(
     noteId,
     note,
     editorData.editor,
   );
+  const { leave, mustSave, isHeld } = useLeaveNote({
+    saveStatus,
+    hasUnsavedChanges,
+    saveNow,
+    isEditingTitle: isEditing,
+    titleSave,
+    onLeave: navigateToNotesList,
+  });
 
   const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const handleKeyDown = async (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Composing (Japanese, Chinese): Escape cancels the word, not the note.
+      if (e.key !== 'Escape' || e.isComposing) return;
       const target = e.target as Element;
       // Beside the note (Tali, a dialog), Escape is theirs.
       if (target !== document.body && !pageRef.current?.contains(target)) {
@@ -144,10 +169,7 @@ export function NotePage() {
       if (isShareOpen || isEditing || showDeleteModal || showColorPicker) {
         return;
       }
-      if (hasUnsavedChanges.current) {
-        await saveNow();
-      }
-      navigateToNotesList();
+      void leave();
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -155,15 +177,7 @@ export function NotePage() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [
-    isEditing,
-    isShareOpen,
-    showDeleteModal,
-    showColorPicker,
-    navigateToNotesList,
-    hasUnsavedChanges,
-    saveNow,
-  ]);
+  }, [isEditing, isShareOpen, showDeleteModal, showColorPicker, leave]);
 
   const handleToggleFavorite = async () => {
     if (!note) return;
@@ -181,13 +195,12 @@ export function NotePage() {
   };
 
   // Saved before leaving, like Escape: the list would show the previous text.
-  const handleBack = async (e: MouseEvent) => {
+  const handleBack = (e: MouseEvent) => {
     const opensApart =
       e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
-    if (opensApart || !hasUnsavedChanges.current) return;
+    if (opensApart || !mustSave()) return;
     e.preventDefault();
-    await saveNow();
-    navigateToNotesList();
+    void leave();
   };
   const back = <BackLink search={search} onClick={handleBack} />;
 
@@ -297,6 +310,7 @@ export function NotePage() {
         <div className="flex w-full min-w-0 items-center gap-3 md:gap-4">
           <div className="relative flex shrink-0">
             <button
+              ref={bubbleRef}
               type="button"
               onClick={() => setShowColorPicker(!showColorPicker)}
               className="focus-ring cursor-pointer rounded-full transition-opacity hover:opacity-80"
@@ -385,6 +399,11 @@ export function NotePage() {
             })}
           </span>
         </div>
+        {isHeld && (
+          <p className="text-body-m text-error" role="alert">
+            {t('notes.editor.leaveUnsaved')}
+          </p>
+        )}
         {tali.change && <TaliChangedTag kind="note" change={tali.change} />}
       </div>
       {/* One sheet: the page scrolls, the tools stay in reach. On a phone it

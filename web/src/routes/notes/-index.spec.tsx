@@ -33,8 +33,11 @@ vi.mock('@tanstack/react-router', () => ({
       ),
     useNavigate: () => mockNavigate,
   }),
-  Link: ({ children, to, params: _params, ...rest }: any) => (
-    <a href={to} {...rest}>
+  Link: ({ children, to, params, ...rest }: any) => (
+    <a
+      href={to.replace('$applicationId', params?.applicationId ?? '')}
+      {...rest}
+    >
       {children}
     </a>
   ),
@@ -157,7 +160,7 @@ describe('Notes Route', () => {
     expect(mockCreateNewNote).toHaveBeenCalled();
     await waitFor(() => {
       expect(mockAddNote).toHaveBeenCalledWith(newNote);
-      expect(mockNavigateToNote).toHaveBeenCalledWith('3');
+      expect(mockNavigateToNote).toHaveBeenCalledWith('3', {});
     });
   });
 
@@ -336,7 +339,7 @@ describe('Notes Route', () => {
       );
       expect(
         screen.getByRole('link', { name: 'Back to the application' }),
-      ).toHaveAttribute('href', '/applications/$applicationId/roadmap');
+      ).toHaveAttribute('href', '/applications/app-1/roadmap');
     });
 
     it('keeps the chosen kind in the address, for the way back from a note', async () => {
@@ -409,6 +412,27 @@ describe('Notes Route', () => {
       await user.click(screen.getByTitle('Add new note'));
       expect(mockCreateNewNote).toHaveBeenCalledWith('app-1');
     });
+
+    it.each([
+      ['simulation', undefined],
+      ['application', 'application'],
+    ])(
+      'opens a new note from the %s filter with a way back that shows it',
+      async (kind, kept) => {
+        const user = userEvent.setup();
+        mockSearch = { applicationId: 'app-1', kind };
+        mockCreateNewNote.mockResolvedValue({
+          note_id: 'x',
+          application_id: 'app-1',
+        });
+        render(<Notes />);
+        await user.click(screen.getByTitle('Add new note'));
+        expect(mockNavigateToNote).toHaveBeenCalledWith('x', {
+          applicationId: 'app-1',
+          kind: kept,
+        });
+      },
+    );
 
     it('hides the General chip in application scope (it can never match)', () => {
       render(<Notes />);

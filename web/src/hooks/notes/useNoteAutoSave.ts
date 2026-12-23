@@ -163,8 +163,9 @@ export const useNoteAutoSave = (
     };
   }, [note, editor, noteId]);
 
-  const saveNow = async () => {
-    if (!note || !editor) return;
+  /** Saves before leaving. Gives whether everything typed is stored. */
+  const saveNow = async (): Promise<boolean> => {
+    if (!note || !editor) return true;
 
     try {
       // After the save already out, which carries an older text.
@@ -181,8 +182,11 @@ export const useNoteAutoSave = (
       lastSavedContent.current = content;
       if (editor.getHTML() === content) hasUnsavedChanges.current = false;
       setSaveStatus('saved');
+      return true;
     } catch (err) {
       console.error('Error saving note before exit:', err);
+      setSaveStatus('error');
+      return false;
     } finally {
       savePromiseRef.current = null;
     }

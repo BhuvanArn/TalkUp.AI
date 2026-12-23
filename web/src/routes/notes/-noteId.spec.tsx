@@ -1,16 +1,16 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PiBookmarkSimple, PiBookmarkSimpleFill } from 'react-icons/pi';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { NotePage } from './$noteId';
+import { NotePage, Route } from './$noteId';
 
 const mocks = vi.hoisted(() => ({
   updateNote: vi.fn(),
   setNote: vi.fn(),
-  saveNow: vi.fn(),
+  saveNow: vi.fn(async () => true),
   unsaved: { current: false },
   navigateToNotesList: vi.fn(),
   useNoteNavigation: vi.fn(),
@@ -32,12 +32,18 @@ const note = {
 };
 
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => () => ({
+  createFileRoute: () => (options: object) => ({
+    options,
     useParams: () => ({ noteId: 'n1' }),
     useSearch: () => search,
   }),
-  Link: ({ children, to, onClick }: ComponentProps<'a'> & { to: string }) => (
-    <a href={to} onClick={onClick}>
+  Link: ({
+    children,
+    to,
+    search,
+    onClick,
+  }: ComponentProps<'a'> & { to: string; search: Record<string, string> }) => (
+    <a href={`${to}?${new URLSearchParams(search)}`} onClick={onClick}>
       {children}
     </a>
   ),
@@ -240,6 +246,20 @@ describe('note page: sharing and going back (#377)', () => {
     expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
   });
 
+  it('reads that list from the address, and starts afresh for another note', () => {
+    // `remountDeps`: without it, what is typed in a note could be saved in the
+    // next one.
+    const { remountDeps, validateSearch } = Route.options as unknown as {
+      remountDeps: (from: { params: { noteId: string } }) => unknown;
+      validateSearch: (search: object) => object;
+    };
+
+    expect(remountDeps({ params: { noteId: 'n2' } })).toBe('n2');
+    expect(validateSearch({ applicationId: 'app-1', kind: 'x' })).toEqual({
+      applicationId: 'app-1',
+    });
+  });
+
   it('leaves on Escape from the text too', async () => {
     const user = userEvent.setup();
     render(<NotePage />);
@@ -264,16 +284,52 @@ describe('note page: sharing and going back (#377)', () => {
     expect(
       screen.queryByRole('button', { name: /select blue/i }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Change note color' }),
+    ).toHaveFocus();
 
     await user.click(screen.getByRole('textbox', { name: 'beside' }));
     await user.keyboard('{Escape}');
     expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
   });
 
+  it('lets Escape cancel a word being composed', () => {
+    render(<NotePage />);
+    fireEvent.keyDown(document.body, { key: 'Escape', isComposing: true });
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+  });
+
+  it('says so instead of leaving when the text cannot be saved', async () => {
+    mocks.saveNow.mockResolvedValueOnce(false);
+    mocks.unsaved.current = true;
+    mocks.autoSave = { saveStatus: 'error', savedAt: undefined };
+    const user = userEvent.setup();
+    render(<NotePage />);
+
+    await user.click(screen.getByRole('link', { name: 'My Notes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not saved/);
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('link', { name: 'My Notes' }));
+    expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the list in another tab without leaving the note', () => {
+    mocks.unsaved.current = true;
+    render(<NotePage />);
+
+    const isFollowed = fireEvent.click(
+      screen.getByRole('link', { name: 'My Notes' }),
+      { ctrlKey: true },
+    );
+    expect(isFollowed).toBe(true);
+    expect(mocks.saveNow).not.toHaveBeenCalled();
+  });
+
   it('saves what was just typed before going back', async () => {
-    let save: () => void = () => undefined;
-    mocks.saveNow.mockReturnValue(
-      new Promise<void>((resolve) => {
+    let save: (isSaved: boolean) => void = () => undefined;
+    mocks.saveNow.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
         save = resolve;
       }),
     );
@@ -285,7 +341,7 @@ describe('note page: sharing and going back (#377)', () => {
     expect(mocks.saveNow).toHaveBeenCalledTimes(1);
     expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
 
-    save();
+    save(true);
     await waitFor(() =>
       expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1),
     );
@@ -304,7 +360,7 @@ describe('note page: sharing and going back (#377)', () => {
 
     expect(
       screen.getByRole('link', { name: 'Notes for the application' }),
-    ).toHaveAttribute('href', '/notes');
+    ).toHaveAttribute('href', '/notes?applicationId=app-1&kind=application');
     // Escape too.
     expect(mocks.useNoteNavigation).toHaveBeenCalledWith(search);
   });
@@ -326,7 +382,7 @@ describe('note page: sharing and going back (#377)', () => {
     render(<NotePage />);
 
     expect(
-      screen.getByRole('heading', { name: 'This note could not be found' }),
+      screen.getByRole('heading', { name: 'This note can’t be opened' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'My Notes' })).toBeInTheDocument();
   });

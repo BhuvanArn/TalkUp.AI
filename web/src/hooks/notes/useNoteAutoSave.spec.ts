@@ -380,6 +380,28 @@ describe('useNoteAutoSave', () => {
     consoleSpy.mockRestore();
   });
 
+  it('says that the save before leaving failed, and keeps the text unsaved (#377)', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(updateNote).mockRejectedValue(new Error('offline'));
+    const { result, unmount } = renderHook(() =>
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
+    );
+    mockEditor.getHTML.mockReturnValue('<p>Typed</p>');
+    act(() => emitUpdate());
+
+    let isSaved: boolean | undefined;
+    await act(async () => {
+      isSaved = await result.current.saveNow();
+    });
+
+    expect(isSaved).toBe(false);
+    expect(result.current.saveStatus).toBe('error');
+    expect(result.current.hasUnsavedChanges.current).toBe(true);
+    unmount();
+    await vi.advanceTimersByTimeAsync(0);
+    consoleSpy.mockRestore();
+  });
+
   it('saves after the save already out, and not again on leaving (#377)', async () => {
     let answerFirst: () => void = () => undefined;
     vi.mocked(updateNote)
@@ -400,7 +422,7 @@ describe('useNoteAutoSave', () => {
 
     mockEditor.getHTML.mockReturnValue('<p>Second</p>');
     act(() => emitUpdate());
-    let leaving: Promise<void> | undefined;
+    let leaving: Promise<boolean> | undefined;
     act(() => {
       leaving = result.current.saveNow();
     });

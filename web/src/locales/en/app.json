@@ -882,6 +882,7 @@
       "editTitle": "Edit note name",
       "lastUpdated": "Changed on {{date}}",
       "loading": "Loading note...",
+      "leaveUnsaved": "Your last changes are not saved. To leave the note anyway, go back once more.",
       "saveTitle": "Save title",
       "share": "Share note",
       "shareLabel": "Share",
@@ -889,7 +890,7 @@
       "titleSaveError": "The title wasn’t saved. Try again.",
       "shared": "Shared",
       "notFound": {
-        "title": "This note could not be found",
+        "title": "This note can’t be opened",
         "description": "It may have been deleted, or the connection dropped."
       }
     },

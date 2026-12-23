@@ -8,8 +8,13 @@ import { useRouter } from '@tanstack/react-router';
 export const useNoteNavigation = (search: NotesSearch = {}) => {
   const router = useRouter();
 
-  const navigateToNote = (noteId: string) => {
-    router.navigate({ to: '/notes/$noteId', params: { noteId }, search });
+  /** `from`: the list to go back to, when it is not this one. */
+  const navigateToNote = (noteId: string, from = search) => {
+    router.navigate({
+      to: '/notes/$noteId',
+      params: { noteId },
+      search: from,
+    });
   };
 
   const navigateToNotesList = () => {
