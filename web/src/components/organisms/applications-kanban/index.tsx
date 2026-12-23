@@ -527,6 +527,9 @@ export const ApplicationsKanban = ({
   });
   const keyboardSensor = useSensor(KeyboardSensor, {
     coordinateGetter: toNextColumn,
+    // At once: during dnd-kit's smooth scroll, the card is over the wrong
+    // column, and a quick Space would drop it there.
+    scrollBehavior: 'auto',
   });
   // On a phone the statuses are a track over one list: no column to drop a
   // card in, so nothing picks it up (no press, no drag, no Space).

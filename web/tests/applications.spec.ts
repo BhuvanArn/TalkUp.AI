@@ -195,9 +195,13 @@ test.describe('applications kanban', () => {
       ).toBeAttached();
       await expect(handle).toBeInViewport({ ratio: 1 });
     }
+    // Up to the first row and dropped as fast as a hand can: a scroll still
+    // running would leave the card over the row below.
+    await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(50);
     await page.keyboard.press('Space');
     const name = page
-      .getByTestId('kanban-column-accepted')
+      .getByTestId('kanban-column-interview')
       .getByRole('button', { name: /^Company 8/ });
     await expect(name).toBeFocused();
     await expect(name).toBeInViewport();
