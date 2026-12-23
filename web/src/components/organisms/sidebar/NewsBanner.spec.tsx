@@ -73,7 +73,7 @@ describe('NewsBanner', () => {
       .mockImplementation(() => {
         throw new DOMException('full', 'QuotaExceededError');
       });
-    // jsdom reports the error of the handler on the window.
+    // React reports the error of the handler on the window.
     const onError = vi.fn((event: Event) => event.preventDefault());
     window.addEventListener('error', onError);
     try {
