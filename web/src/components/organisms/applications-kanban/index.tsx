@@ -17,11 +17,15 @@ import type {
   Application,
   ApplicationStatus,
 } from '@/services/applications/types';
+import { applicationName } from '@/utils/applicationName';
 import {
+  Active,
   DndContext,
   DragEndEvent,
+  KeyboardCoordinateGetter,
   KeyboardSensor,
   MouseSensor,
+  Over,
   TouchSensor,
   useDroppable,
   useSensor,
@@ -122,7 +126,7 @@ const KanbanColumn = ({
   onOpenTraining: (applicationId: string) => void;
 }) => {
   const { t } = useTranslation('app');
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const { setNodeRef, isOver, active } = useDroppable({ id: status });
   const toggleRef = useRef<HTMLButtonElement>(null);
   const canFold = collapsed !== undefined && applications.length > 0;
   const isFolded = canFold && collapsed;
@@ -221,12 +225,40 @@ const KanbanColumn = ({
         ))}
 
       {applications.length === 0 && (
-        <p className="border-border-strong text-body-s text-text-weakest rounded-lg border-2 border-dashed p-3.5 text-center">
+        // A drop zone only while a card is in the air; at rest, a plain line.
+        <p
+          className={`text-body-s text-text-weak ${
+            active
+              ? 'border-border-strong rounded-lg border-2 border-dashed p-3.5 text-center'
+              : ''
+          }`}
+        >
           {t(isFiltered ? 'applications.board.noneHere' : emptyHintKey)}
         </p>
       )}
     </section>
   );
+};
+
+const NEXT_KEYS = ['ArrowRight', 'ArrowDown'];
+const PREVIOUS_KEYS = ['ArrowLeft', 'ArrowUp'];
+
+/**
+ * Keyboard drag goes a column per arrow, not dnd-kit's 25 px, which took a
+ * dozen presses. The card lands just inside the column, under its header.
+ */
+const toNextColumn: KeyboardCoordinateGetter = (event, { context }) => {
+  const step = NEXT_KEYS.includes(event.code)
+    ? 1
+    : PREVIOUS_KEYS.includes(event.code)
+      ? -1
+      : 0;
+  if (step === 0) return;
+  event.preventDefault();
+  const from = COLUMNS.findIndex(({ status }) => status === context.over?.id);
+  const target = COLUMNS[from + step];
+  const rect = from >= 0 && target && context.droppableRects.get(target.status);
+  return rect ? { x: rect.left + 12, y: rect.top + 40 } : undefined;
 };
 
 /** What an empty step says on a phone: no card to drop there. */
@@ -414,7 +446,7 @@ const PhoneTrack = ({
           ),
         )}
         {visible.length === 0 && (
-          <p className="border-border-strong text-body-s text-text-weak rounded-lg border-2 border-dashed p-3.5 text-center">
+          <p className="text-body-s text-text-weak py-3.5 text-center">
             {t(
               isFiltered
                 ? 'applications.board.noneHere'
@@ -431,8 +463,8 @@ const PhoneTrack = ({
  * 4-column status kanban. Drag & drop moves a card between columns
  * (status PATCH). A card drags from anywhere on it: with the mouse past 8px,
  * with a finger after a 250ms press (a quick swipe still scrolls the stacked
- * columns on mobile). Keyboard drag (Space or Enter on the card header to pick
- * up, arrows to move, Space to drop, Esc to cancel) works via the
+ * columns on mobile). Keyboard drag (Space or Enter on the card's handle to
+ * pick up, an arrow per column, Space to drop, Esc to cancel) works via the
  * KeyboardSensor. The card ▾ menu remains as an explicit fallback.
  */
 export const ApplicationsKanban = ({
@@ -447,11 +479,11 @@ export const ApplicationsKanban = ({
   rejectedCollapsed,
   onRejectedCollapsedChange,
 }: ApplicationsKanbanProps) => {
+  const { t } = useTranslation('app');
   // Mouse: an 8px activation distance, so a click on the card stays a click.
   // Touch: a 250ms press with 5px of tolerance, so a swipe that starts on a
   // card scrolls the page instead of grabbing the card. KeyboardSensor makes
-  // the card header (a focusable role="button" from dnd-kit) operable via the
-  // keyboard.
+  // the card's handle operable via the keyboard.
   const isPhone = useMediaQuery(PHONE_QUERY);
   const touchSensor = useSensor(TouchSensor, {
     activationConstraint: { delay: 250, tolerance: 5 },
@@ -459,7 +491,9 @@ export const ApplicationsKanban = ({
   const mouseSensor = useSensor(MouseSensor, {
     activationConstraint: { distance: 8 },
   });
-  const keyboardSensor = useSensor(KeyboardSensor);
+  const keyboardSensor = useSensor(KeyboardSensor, {
+    coordinateGetter: toNextColumn,
+  });
   // On a phone the statuses are a track over one list: no column to drop a
   // card in, so nothing picks it up (no press, no drag, no Space).
   // Always three arguments: useSensors memoises on them, and their count must
@@ -487,6 +521,23 @@ export const ApplicationsKanban = ({
     }
   };
 
+  // dnd-kit speaks English and reads ids out: name the application and the
+  // column instead, in the user's language.
+  const announce = (
+    key: 'picked' | 'over' | 'outside' | 'dropped' | 'cancelled',
+    { active, over }: { active: Active; over?: Over | null },
+  ) => {
+    const application = applications.find(
+      (app) => app.applicationId === active.id,
+    );
+    return t(`applications.board.drag.${key}`, {
+      name:
+        (application && applicationName(application)) ??
+        t('applications.card.unknownCompany'),
+      column: over ? t(STATUS_LABEL_KEYS[over.id as ApplicationStatus]) : '',
+    });
+  };
+
   if (isPhone) {
     return (
       // Keyed apart from the board's: DndContext uses its sensors as effect
@@ -508,7 +559,24 @@ export const ApplicationsKanban = ({
   }
 
   return (
-    <DndContext key="board" sensors={sensors} onDragEnd={handleDragEnd}>
+    <DndContext
+      key="board"
+      sensors={sensors}
+      accessibility={{
+        screenReaderInstructions: {
+          draggable: t('applications.board.drag.instructions'),
+        },
+        announcements: {
+          onDragStart: (event) => announce('picked', event),
+          onDragOver: (event) =>
+            announce(event.over ? 'over' : 'outside', event),
+          onDragEnd: (event) =>
+            announce(event.over ? 'dropped' : 'cancelled', event),
+          onDragCancel: (event) => announce('cancelled', event),
+        },
+      }}
+      onDragEnd={handleDragEnd}
+    >
       {/* A folded Rejected column keeps a narrow strip on wide screens, so the
           three active columns get the room. */}
       <div

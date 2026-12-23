@@ -7,7 +7,7 @@ import {
 } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
 import useTabBarActionStore from '@/stores/useTabBarActionStore';
-import { render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -162,6 +162,71 @@ describe('ApplicationsPage', () => {
     expect(localStorage.getItem('talkup.applications.rejectedCollapsed')).toBe(
       null,
     );
+  });
+
+  describe('moving a card to the interview step', () => {
+    const status = { mutate: vi.fn(), isPending: false, variables: undefined };
+    const date = { mutate: vi.fn(), isPending: false, variables: undefined };
+    const move = async (to: string) => {
+      const user = userEvent.setup();
+      (useUpdateApplicationStatus as any).mockReturnValue(status);
+      (useUpdateApplicationInterviewAt as any).mockReturnValue(date);
+      render(<ApplicationsPage />);
+      const card = screen.getAllByTestId('application-card')[0];
+      await user.click(
+        within(card).getByRole('button', { name: 'Application actions' }),
+      );
+      await user.click(within(card).getByRole('menuitem', { name: to }));
+      return user;
+    };
+
+    it('asks for the date, saves it, and gives the focus back to the card', async () => {
+      const user = await move('Interview');
+      expect(status.mutate.mock.calls[0][0]).toEqual({
+        applicationId: '1',
+        status: 'interview',
+      });
+      const dialog = screen.getByRole('dialog', {
+        name: 'When is the interview?',
+      });
+      expect(dialog).toHaveTextContent('Qonto');
+      await user.keyboard('08012027{Enter}');
+      expect(date.mutate).toHaveBeenCalledExactlyOnceWith({
+        applicationId: '1',
+        interviewAt: new Date(2027, 7, 1, 12).toISOString(),
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(
+        screen.getByRole('button', { name: /^Qonto\s*Data engineer$/ }),
+      ).toHaveFocus();
+    });
+
+    it('lets the date wait', async () => {
+      const user = await move('Interview');
+      await user.click(
+        screen.getByRole('button', { name: 'I don’t know yet' }),
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(date.mutate).not.toHaveBeenCalled();
+    });
+
+    it('stops asking when the move is refused', async () => {
+      await move('Interview');
+      act(() => status.mutate.mock.calls[0][1].onError());
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('does not ask for another step, nor when the date is known', async () => {
+      await move('Accepted');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      cleanup();
+      (useApplications as any).mockReturnValue({
+        data: [{ ...THREE[0], interviewAt: '2027-01-12T11:00:00.000Z' }],
+      });
+      await move('Interview');
+      expect(status.mutate).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });
 

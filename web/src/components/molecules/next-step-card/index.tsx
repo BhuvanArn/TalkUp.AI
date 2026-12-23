@@ -21,8 +21,8 @@ interface NextStepCardProps {
 
 /**
  * The top of the applications list on a phone (pistes m1-mobile-bis, B): what
- * to do now. The closest interview, with how soon it is and the way back into
- * its training; or, with none coming, the application waiting longest for an
+ * to do now. The closest interview, with how soon it is and the way to its
+ * roadmap; or, with none coming, the application waiting longest for an
  * answer, as a nudge to follow up.
  */
 export const NextStepCard = ({ step, onOpen }: NextStepCardProps) => {
@@ -92,7 +92,7 @@ export const NextStepCard = ({ step, onOpen }: NextStepCardProps) => {
         onClick={() => onOpen(application.applicationId)}
       >
         {isInterview
-          ? t('applications.card.resumeTraining')
+          ? t('applications.card.openRoadmap')
           : t('applications.nextStep.open')}
       </Button>
     </section>

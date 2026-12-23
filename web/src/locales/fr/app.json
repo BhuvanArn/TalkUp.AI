@@ -76,6 +76,16 @@
   },
   "applications": {
     "board": {
+      "drag": {
+        "cancelled": "{{name}} : retour à sa place.",
+        "dropped": "{{name}} : carte déposée, colonne {{column}}.",
+        "handle": "Déplacer {{name}}",
+        "instructions": "Espace pour prendre la carte, une flèche pour changer de colonne, Espace pour la déposer, Échap pour annuler.",
+        "outside": "{{name}} : hors des colonnes.",
+        "over": "{{name}} : colonne {{column}}.",
+        "picked": "{{name}} : carte prise.",
+        "role": "carte à déplacer"
+      },
       "emptyHints": {
         "accepted": "Déposez une carte ici quand c’est gagné 🎉",
         "interview": "Déposez une carte ici quand un entretien est prévu",
@@ -102,7 +112,7 @@
       "interviewOn": "Entretien le {{date}}",
       "moveTo": "Déplacer vers",
       "noInterview": "Aucun entretien prévu",
-      "resumeTraining": "Reprendre l’entraînement",
+      "openRoadmap": "Ouvrir le parcours",
       "sentAgo": "Envoyée {{distance}}",
       "unknownCompany": "Entreprise inconnue",
       "unknownRole": "Poste non précisé"
@@ -130,6 +140,12 @@
       "cta": "Créer ma première candidature",
       "description": "Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.",
       "title": "Aucune candidature pour l’instant"
+    },
+    "interviewDialog": {
+      "save": "Enregistrer la date",
+      "skip": "Je ne la connais pas encore",
+      "title": "Quand a lieu l’entretien ?",
+      "why": "TalkUp compte les jours restants et rythme votre préparation. Vous pourrez ajouter ou changer la date plus tard, sur la carte."
     },
     "interviewPill": {
       "add": "Ajouter une date d’entretien",

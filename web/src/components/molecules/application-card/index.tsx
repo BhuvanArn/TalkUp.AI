@@ -15,12 +15,13 @@ import { applicationName } from '@/utils/applicationName';
 import { dateInputToIso, isoToDateInput } from '@/utils/date-input';
 import { useDraggable } from '@dnd-kit/core';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
-import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { InterviewDateLine } from './interview-date-line';
 
 /** `app` translation keys of the status labels, in board order. */
 export const STATUS_LABEL_KEYS: Record<ApplicationStatus, ParseKeys<'app'>> = {
@@ -57,22 +58,32 @@ const STATUS_ICONS: Record<
 
 const CalendarIcon = iconMap.schedule;
 const SentIcon = iconMap.send;
-const DragIcon = iconMap.applications;
+const DragIcon = iconMap['drag-handle'];
 const ChevronIcon = iconMap['caret-down'];
 const TrashIcon = iconMap.delete;
 
 /** Parts of the card that keep their own press: the menu (its trigger, items
- * and date field, and its calendar once PR 292 lands) and the training link. The
+ * and date field), the calendars, the date button and the roadmap link. The
  * delete modal is handled apart: the card does not drag while it is open. */
 const OWN_PRESS_SELECTOR =
-  'button, a, input, select, textarea, label, [role="menu"]';
+  'button, a, input, select, textarea, label, [role="menu"], [role="dialog"]';
+
+/** Buttons that also pick the card up: the name, which opens the application
+ * on a click and drags past the threshold, and the handle. */
+const DRAG_SURFACE = { 'data-drag-surface': '' };
+const DRAG_SURFACE_SELECTOR = '[data-drag-surface]';
+
+/** Id of the card's name button, so that the focus can go back to the card
+ * once a dialog about it closes, whichever column it is now in. */
+export const applicationCardId = (applicationId: string) =>
+  `application-card-${applicationId}`;
 
 /**
  * The whole card is the pointer drag surface (issue 284), so the sensors' press
  * listeners sit on the card and skip presses that start on a part with its own
  * press, or outside the card's DOM (a portal, whose events bubble through
  * React). Keyboard listeners pass through: dnd-kit only starts a keyboard drag
- * from the activator node (the focusable header).
+ * from the activator node (the handle).
  */
 const pressFromCardBody = (
   listeners: DraggableSyntheticListeners,
@@ -95,7 +106,8 @@ const pressFromCardBody = (
             const card = event.currentTarget;
             const target = event.target;
             if (!(target instanceof Element) || !card.contains(target)) return;
-            if (target.closest(OWN_PRESS_SELECTOR)) return;
+            const own = target.closest(OWN_PRESS_SELECTOR);
+            if (own && !own.matches(DRAG_SURFACE_SELECTOR)) return;
             handler(event);
           },
     ]),
@@ -115,20 +127,21 @@ interface ApplicationCardProps {
   onOpenTraining: (applicationId: string) => void;
   /** Search text, marked in the company and role. */
   highlight?: string;
-  /** Shown at the end of the training link's row: the mini track on a
-   * phone. */
+  /** Shown at the end of the roadmap link's row, where the board has its drag
+   * handle: the mini track on a phone. */
   aside?: ReactNode;
   /** False where there is no column to drop it in (the phone list): no drag
-   * handle, no "draggable" announcement, no extra tab stop. Default true. */
+   * handle, so no extra tab stop. Default true. */
   canDrag?: boolean;
 }
 
 /**
- * Kanban card for one job application. A clearly bounded header (company + role)
- * is the keyboard drag handle; a pointer drags the whole card, past a small
- * threshold so a click stays a click. Below it sit the applied date, an
- * interview-date row, the training link, and a ▾ menu (status fallback, set
- * interview date, delete with inline confirm).
+ * Kanban card for one job application. A clearly bounded header (company +
+ * role) opens it. A pointer drags the whole card, header included, past a small
+ * threshold so a click stays a click; the keyboard drags it from the handle at
+ * the bottom. Between them sit the interview date, a button to set it, the sent
+ * date and the roadmap link. The ▾ menu holds the status fallback, the
+ * interview date and the deletion.
  */
 export const ApplicationCard = ({
   application,
@@ -160,6 +173,7 @@ export const ApplicationCard = ({
   } = useDraggable({
     id: application.applicationId,
     disabled: isPending || !canDrag,
+    attributes: { roleDescription: t('applications.board.drag.role') },
   });
 
   const style = transform
@@ -221,10 +235,10 @@ export const ApplicationCard = ({
           : isDeleteModalOpen
             ? ''
             : !canDrag
-              ? 'group hover:border-border-strong'
+              ? 'hover:border-border-strong'
               : isDragging
-                ? 'group z-10 cursor-grabbing border-border-strong shadow-lg'
-                : 'group hover:border-border-strong cursor-grab active:cursor-grabbing'
+                ? 'z-10 cursor-grabbing border-border-strong shadow-lg'
+                : 'hover:border-border-strong cursor-grab active:cursor-grabbing'
       } ${tali.className}`}
     >
       {tali.change && (
@@ -235,26 +249,22 @@ export const ApplicationCard = ({
         />
       )}
       <div className="flex items-start justify-between gap-2">
-        {/* Bounded header: the keyboard handle (Space or Enter picks the card
-            up). The pointer drags the whole card; see pressFromCardBody. Its
-            cursor follows the card's, over the base role="button" pointer. */}
-        <div
-          ref={setActivatorNodeRef}
-          {...(canDrag ? attributes : {})}
-          className="bg-surface-raised border-border flex min-w-6 flex-1 cursor-[inherit] items-center gap-2.5 rounded-lg border p-2 focus-ring"
+        {/* Bounded header: opens the application. dnd-kit swallows the click
+            that ends a drag, so dragging by the name opens nothing. */}
+        <button
+          id={applicationCardId(application.applicationId)}
+          type="button"
+          {...DRAG_SURFACE}
+          onClick={() => onOpenTraining(application.applicationId)}
+          className={`bg-surface-raised border-border hover:border-border-strong flex min-w-6 flex-1 items-center gap-2.5 rounded-lg border p-2 text-left transition-colors focus-ring ${
+            isDragging ? 'cursor-grabbing' : 'cursor-pointer'
+          }`}
         >
           <ApplicationIdentity
             application={application}
             highlight={highlight}
           />
-          {canDrag && (
-            <DragIcon
-              size={15}
-              aria-hidden="true"
-              className="text-text-weakest shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-            />
-          )}
-        </div>
+        </button>
 
         <div className="relative" ref={menuContainerRef}>
           <button
@@ -385,34 +395,18 @@ export const ApplicationCard = ({
         onCancel={() => setIsDeleteModalOpen(false)}
       />
 
-      {/* Interview status: an explicit scheduled/not-scheduled line, most useful
-          in the Interview column but shown whenever a date is set. */}
-      <div className="mt-2.5 flex items-center gap-1.5">
-        <CalendarIcon
-          size={14}
-          aria-hidden="true"
-          className={
-            application.interviewAt ? 'text-accent' : 'text-text-weakest'
-          }
-        />
-        {application.interviewAt ? (
-          <span className="text-body-s text-text-weak">
-            {t('applications.card.interviewOn', {
-              date: format(new Date(application.interviewAt), 'd MMM yyyy', {
-                locale: dateFnsLocale,
-              }),
-            })}
-          </span>
-        ) : (
-          <span className="text-body-s text-text-weakest">
-            {t('applications.card.noInterview')}
-          </span>
-        )}
-      </div>
+      <InterviewDateLine
+        interviewAt={application.interviewAt}
+        isExpected={application.status === 'interview'}
+        disabled={isPending}
+        onChange={(interviewAt) =>
+          onInterviewAtChange(application.applicationId, interviewAt)
+        }
+      />
 
       {/* Sent date: a fact like the interview line, so it sits with it. Beside
           the action it wrapped to two lines in a column. */}
-      <div className="mt-1 flex items-center gap-1.5">
+      <div className="mt-0.5 flex items-center gap-1.5">
         <SentIcon
           size={14}
           aria-hidden="true"
@@ -434,9 +428,27 @@ export const ApplicationCard = ({
           onClick={() => onOpenTraining(application.applicationId)}
           className="inline-flex min-h-6 items-center text-body-s-strong text-accent hover:text-accent-hover cursor-pointer rounded-button focus-ring"
         >
-          {t('applications.card.resumeTraining')}
+          {t('applications.card.openRoadmap')}
         </button>
         {aside}
+        {canDrag && (
+          <button
+            ref={setActivatorNodeRef}
+            {...attributes}
+            type="button"
+            {...DRAG_SURFACE}
+            aria-label={t('applications.board.drag.handle', {
+              name:
+                applicationName(application) ??
+                t('applications.card.unknownCompany'),
+            })}
+            className={`text-text-weaker hover:text-text inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors focus-ring ${
+              isDragging ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
+          >
+            <DragIcon size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
   );

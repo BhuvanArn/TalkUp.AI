@@ -10,8 +10,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApplicationCard } from './index';
 
-// useDraggable needs a DndContext ancestor.
-const wrap = (ui: ReactNode) => render(<DndContext>{ui}</DndContext>);
+// useDraggable needs a DndContext ancestor. No sensors: the default ones start a
+// drag on any press, which the board's thresholds avoid.
+const wrap = (ui: ReactNode) =>
+  render(<DndContext sensors={[]}>{ui}</DndContext>);
 
 const app: Application = {
   applicationId: 'a1',
@@ -32,7 +34,7 @@ const app: Application = {
 const noop = () => undefined;
 
 describe('ApplicationCard', () => {
-  it('renders company, job title and training link', () => {
+  it('renders company, job title and roadmap link', () => {
     wrap(
       <ApplicationCard
         application={app}
@@ -45,7 +47,9 @@ describe('ApplicationCard', () => {
     );
     expect(screen.getByText('Datadog Paris')).toBeInTheDocument();
     expect(screen.getByText('SRE Junior')).toBeInTheDocument();
-    expect(screen.getByText('Resume training')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Open the roadmap' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps the company in sight once the application is renamed', () => {
@@ -223,6 +227,99 @@ describe('ApplicationCard', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('opens the application from its name, by mouse and by keyboard', async () => {
+    const user = userEvent.setup();
+    const onOpenTraining = vi.fn();
+    wrap(
+      <ApplicationCard
+        application={app}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={onOpenTraining}
+      />,
+    );
+    const name = screen.getByRole('button', {
+      name: /^Datadog Paris\s*SRE Junior$/,
+    });
+    await user.click(name);
+    expect(onOpenTraining).toHaveBeenLastCalledWith('a1');
+    name.focus();
+    await user.keyboard('{Enter}');
+    expect(onOpenTraining).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks for the missing date at the interview step, on the card', async () => {
+    const user = userEvent.setup();
+    const onInterviewAtChange = vi.fn();
+    wrap(
+      <ApplicationCard
+        application={{ ...app, status: 'interview' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={onInterviewAtChange}
+        onOpenTraining={noop}
+      />,
+    );
+    expect(screen.queryByText('No interview scheduled')).toBeNull();
+    const add = screen.getByRole('button', { name: 'Add interview date' });
+    await user.click(add);
+    await user.type(
+      screen.getByRole('textbox', { name: 'Interview date' }),
+      '08012027{Enter}',
+    );
+    expect(onInterviewAtChange).toHaveBeenCalledExactlyOnceWith(
+      'a1',
+      new Date(2027, 7, 1, 12).toISOString(),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(add).toHaveFocus();
+  });
+
+  it('only states that nothing is planned before the interview step', () => {
+    wrap(
+      <ApplicationCard
+        application={app}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    expect(screen.getByText('No interview scheduled')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Add interview date' }),
+    ).toBeNull();
+  });
+
+  it('changes a saved date from the card', async () => {
+    const user = userEvent.setup();
+    const onInterviewAtChange = vi.fn();
+    wrap(
+      <ApplicationCard
+        application={{ ...app, interviewAt: '2027-03-10T12:00:00.000Z' }}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={onInterviewAtChange}
+        onOpenTraining={noop}
+      />,
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Interview on 10 Mar 2027' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Thursday, March 18th, 2027' }),
+    );
+    expect(onInterviewAtChange).toHaveBeenCalledWith(
+      'a1',
+      new Date(2027, 2, 18, 12).toISOString(),
+    );
+  });
+
   it('requires a confirmation modal to delete', () => {
     const onDelete = vi.fn();
     wrap(
@@ -282,6 +379,6 @@ describe('ApplicationCard in French', () => {
     );
     expect(screen.getByText('Entretien le 26 juil. 2026')).toBeInTheDocument();
     expect(screen.getByText(/^Envoyée il y a /)).toBeInTheDocument();
-    expect(screen.getByText('Reprendre l’entraînement')).toBeInTheDocument();
+    expect(screen.getByText('Ouvrir le parcours')).toBeInTheDocument();
   });
 });

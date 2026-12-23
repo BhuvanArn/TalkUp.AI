@@ -76,6 +76,16 @@
   },
   "applications": {
     "board": {
+      "drag": {
+        "cancelled": "{{name}} put back where it was.",
+        "dropped": "{{name}} dropped in {{column}}.",
+        "handle": "Move {{name}}",
+        "instructions": "Press Space to pick the card up, an arrow to go to another column, Space again to drop it, Escape to cancel.",
+        "outside": "{{name}} is outside the columns.",
+        "over": "{{name}} is over {{column}}.",
+        "picked": "{{name}} picked up.",
+        "role": "draggable card"
+      },
       "emptyHints": {
         "accepted": "Drop a card here when it's a win 🎉",
         "interview": "Drop a card here when an interview is scheduled",
@@ -102,7 +112,7 @@
       "interviewOn": "Interview on {{date}}",
       "moveTo": "Move to",
       "noInterview": "No interview scheduled",
-      "resumeTraining": "Resume training",
+      "openRoadmap": "Open the roadmap",
       "sentAgo": "Sent {{distance}}",
       "unknownCompany": "Unknown company",
       "unknownRole": "Role not specified"
@@ -130,6 +140,12 @@
       "cta": "Create my first application",
       "description": "Import your CV and a job offer that interests you, and TalkUp creates your application with a tailored training path.",
       "title": "No applications yet"
+    },
+    "interviewDialog": {
+      "save": "Save the date",
+      "skip": "I don’t know yet",
+      "title": "When is the interview?",
+      "why": "TalkUp counts the days left and paces your preparation. You can add or change the date later on the card."
     },
     "interviewPill": {
       "add": "Add interview date",

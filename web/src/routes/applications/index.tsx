@@ -1,10 +1,12 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { Illustration } from '@/components/atoms/illustration';
+import { applicationCardId } from '@/components/molecules/application-card';
 import { ApplicationsToolbar } from '@/components/molecules/applications-toolbar';
 import { NextStepCard } from '@/components/molecules/next-step-card';
 import { ApplicationsKanban } from '@/components/organisms/applications-kanban';
 import { ApplicationsTable } from '@/components/organisms/applications-table';
+import { InterviewDateDialog } from '@/components/organisms/interview-date-dialog';
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import {
   DEFAULT_SORT,
@@ -26,6 +28,7 @@ import {
   useUpdateApplicationStatus,
 } from '@/services/applications/hooks';
 import { pickNextStep } from '@/services/applications/next-step';
+import type { ApplicationStatus } from '@/services/applications/types';
 import useTabBarActionStore from '@/stores/useTabBarActionStore';
 import { applicationName } from '@/utils/applicationName';
 import { createAuthGuard } from '@/utils/auth.guards';
@@ -83,6 +86,9 @@ export function ApplicationsPage() {
   const updateStatus = useUpdateApplicationStatus();
   const updateInterviewAt = useUpdateApplicationInterviewAt();
   const deleteApplication = useDeleteApplication();
+  // The application that has just moved to the interview step without a date.
+  // Asked here, not in the card: on a phone the card leaves the list it was in.
+  const [askingDateOf, setAskingDateOf] = useState<string | null>(null);
   // A phone shows the statuses as tabs over one list (backlog M1): no table.
   const isPhone = useMediaQuery(PHONE_QUERY);
   const view = isPhone ? 'board' : (search.view ?? 'board');
@@ -107,6 +113,18 @@ export function ApplicationsPage() {
     });
   };
 
+  const changeStatus = (applicationId: string, status: ApplicationStatus) => {
+    updateStatus.mutate(
+      { applicationId, status },
+      // The card goes back to where it was: no interview, no date to ask.
+      { onError: () => setAskingDateOf(null) },
+    );
+    const moved = applications?.find((a) => a.applicationId === applicationId);
+    if (status === 'interview' && !moved?.interviewAt) {
+      setAskingDateOf(applicationId);
+    }
+  };
+
   const interviewCount =
     applications?.filter((app) => app.status === 'interview').length ?? 0;
 
@@ -114,6 +132,7 @@ export function ApplicationsPage() {
   const isEmpty = Boolean(applications && applications.length === 0);
 
   const all = applications ?? [];
+  const askingDate = all.find((a) => a.applicationId === askingDateOf);
   const showFilters = all.length >= MIN_APPLICATIONS_FOR_FILTERS;
   // Under the threshold the toolbar has no search or filters, so a stale URL
   // must not narrow the list either.
@@ -413,9 +432,7 @@ export function ApplicationsPage() {
             }
             onRejectedCollapsedChange={changeRejectedCollapsed}
             pendingIds={pendingIds}
-            onStatusChange={(applicationId, status) =>
-              updateStatus.mutate({ applicationId, status })
-            }
+            onStatusChange={changeStatus}
             onDelete={(applicationId) =>
               deleteApplication.mutate(applicationId)
             }
@@ -425,6 +442,29 @@ export function ApplicationsPage() {
             onOpenTraining={openTraining}
           />
         )}
+
+      {askingDate && (
+        <InterviewDateDialog
+          application={askingDate}
+          onSave={(interviewAt) => {
+            updateInterviewAt.mutate({
+              applicationId: askingDate.applicationId,
+              interviewAt,
+            });
+            setAskingDateOf(null);
+          }}
+          onSkip={() => setAskingDateOf(null)}
+          returnFocus={() =>
+            document.getElementById(
+              applicationCardId(askingDate.applicationId),
+            ) ??
+            // On a phone the card is now under another step.
+            document.querySelector<HTMLElement>(
+              '[role="tab"][aria-selected="true"]',
+            )
+          }
+        />
+      )}
     </div>
   );
 }

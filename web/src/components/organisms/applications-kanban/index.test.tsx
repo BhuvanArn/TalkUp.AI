@@ -301,7 +301,7 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
     // Wide, the card header announces its drag...
     const wide = renderPhone([make('a1', 'sent')]);
     expect(
-      wide.container.querySelector('[aria-roledescription="draggable"]'),
+      wide.container.querySelector('[aria-roledescription="draggable card"]'),
     ).not.toBeNull();
     wide.unmount();
 
@@ -309,7 +309,7 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
     phone();
     const { container } = renderPhone([make('a1', 'sent')]);
     expect(
-      container.querySelector('[aria-roledescription="draggable"]'),
+      container.querySelector('[aria-roledescription="draggable card"]'),
     ).toBeNull();
     expect(screen.getByTestId('application-card')).not.toHaveClass(
       'cursor-grab',
@@ -319,7 +319,7 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
 
 // #284: the whole card drags, past a threshold, while its own controls and the
 // keyboard keep working. jsdom has no layout, so these check that a drag starts
-// (dnd-kit sets aria-pressed on the card header), not where it lands; the e2e
+// (dnd-kit sets aria-pressed on the card's handle), not where it lands; the e2e
 // suite drops a card in another column.
 describe('ApplicationsKanban card drag', () => {
   // After a drag, dnd-kit swallows clicks on the document for 50ms (so the
@@ -342,7 +342,8 @@ describe('ApplicationsKanban card drag', () => {
     );
     return {
       card: screen.getByTestId('application-card'),
-      handle: screen.getByRole('button', { name: /Co a1/ }),
+      handle: screen.getByRole('button', { name: 'Move Co a1' }),
+      name: screen.getByRole('button', { name: /^Co a1/ }),
       onOpenTraining,
     };
   };
@@ -365,14 +366,49 @@ describe('ApplicationsKanban card drag', () => {
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('keeps a click with a slight move a click, and the training link opens', () => {
+  it('drags from the name, and the release does not open the application', () => {
+    const { handle, name, onOpenTraining } = renderBoard();
+    pressAndMove(name, 40);
+    expect(handle).toHaveAttribute('aria-pressed', 'true');
+    act(release);
+    fireEvent.click(name);
+    expect(onOpenTraining).not.toHaveBeenCalled();
+  });
+
+  it('opens the application from its name on a click with a slight move', () => {
+    const { handle, name, onOpenTraining } = renderBoard();
+    pressAndMove(name, 4);
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    act(release);
+    fireEvent.click(name);
+    expect(onOpenTraining).toHaveBeenCalledWith('a1');
+  });
+
+  it('frames the empty columns only while a card is in the air', () => {
+    const { card } = renderBoard();
+    const hint = screen.getByText("Drop a card here when it's a win 🎉");
+    expect(hint).not.toHaveClass('border-dashed');
+    pressAndMove(card, 40);
+    expect(hint).toHaveClass('border-dashed');
+    act(release);
+    expect(hint).not.toHaveClass('border-dashed');
+  });
+
+  it('says the application, not its id, when it is picked up', () => {
+    const { card } = renderBoard();
+    pressAndMove(card, 40);
+    expect(screen.getByRole('status')).toHaveTextContent('Co a1 picked up.');
+    act(release);
+  });
+
+  it('keeps a click with a slight move a click, and the roadmap link opens', () => {
     const { card, handle, onOpenTraining } = renderBoard();
     pressAndMove(card, 4);
     // Checked while the button is still down, under the 8px threshold.
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
     act(release);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resume training' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the roadmap' }));
     expect(onOpenTraining).toHaveBeenCalledWith('a1');
   });
 
@@ -418,19 +454,24 @@ describe('ApplicationsKanban card drag', () => {
     }
   });
 
-  it('never drags from the training link', () => {
+  it('never drags from the roadmap link', () => {
     const { handle } = renderBoard();
-    pressAndMove(screen.getByRole('button', { name: 'Resume training' }), 40);
+    pressAndMove(screen.getByRole('button', { name: 'Open the roadmap' }), 40);
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
     act(release);
   });
 
-  it('picks the card up from the keyboard on its header only', async () => {
-    const { handle } = renderBoard();
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Resume training' }), {
-      code: 'Space',
-      key: ' ',
-    });
+  it('picks the card up from the keyboard on its handle only', async () => {
+    const { handle, name } = renderBoard();
+    fireEvent.keyDown(name, { code: 'Space', key: ' ' });
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(
+      screen.getByRole('button', { name: 'Open the roadmap' }),
+      {
+        code: 'Space',
+        key: ' ',
+      },
+    );
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
 
     handle.focus();

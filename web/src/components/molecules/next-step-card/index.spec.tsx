@@ -34,7 +34,7 @@ describe('NextStepCard', () => {
     ).toHaveTextContent('Qonto');
     expect(screen.getByText('in 2 days')).toBeInTheDocument();
     expect(screen.getByText('Tuesday 22 December')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Resume training' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the roadmap' }));
     expect(onOpen).toHaveBeenCalledWith('q1');
   });
 

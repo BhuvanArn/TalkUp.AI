@@ -12,8 +12,8 @@ interface ApplicationIdentityProps {
 /**
  * Who an application is with: the company's monogram, its name, then the role
  * and place. Shared by the board card and the next-step card, so both read the
- * same. Lay it out inside a flex row: the monogram keeps its size, the text
- * truncates.
+ * same. Lay it out inside a flex row: the monogram keeps its size, the name
+ * takes up to two lines, the role is cut on one.
  */
 export const ApplicationIdentity = ({
   application,
@@ -30,7 +30,7 @@ export const ApplicationIdentity = ({
         {(application.companyName ?? '?').charAt(0).toUpperCase()}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="text-body-m text-text font-display block truncate font-bold">
+        <span className="text-body-m text-text font-display line-clamp-2 font-bold break-words">
           <Highlight
             text={
               applicationName(application) ??
