@@ -150,6 +150,10 @@ export class AiService {
       }
 
       const enqueued = await this.capacity.enqueue(newInterview.interview_id);
+      // A slot may have been freed since the attempt above, or sit free beside a
+      // full queue. Not awaited: it can go to somebody who waited longer, whose
+      // session takes seconds to prepare.
+      this.promotion.fillFreeSlotsInBackground();
       if (!enqueued.ok) {
         await this.aiInterviewRepository.delete({
           interview_id: newInterview.interview_id,
@@ -158,10 +162,6 @@ export class AiService {
           "Simulation queue is full. Please try again later.",
         );
       }
-
-      // A slot may have been freed since the attempt above. Not awaited: it can go
-      // to somebody who waited longer, whose session takes seconds to prepare.
-      this.promotion.fillFreeSlotsInBackground();
 
       const queuePosition = await this.capacity.getQueuePosition(
         newInterview.interview_id,
