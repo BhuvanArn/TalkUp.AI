@@ -208,7 +208,7 @@ export default function SimulationBriefing({
                 size="sm"
                 loading={micState === 'requesting'}
                 onClick={() => void requestMic()}
-                className="shrink-0"
+                className="shrink-0 max-lg:min-h-11"
               >
                 {isBlocked
                   ? t('simulations.briefing.mic.retry')
@@ -240,7 +240,7 @@ export default function SimulationBriefing({
                 variant="outlined"
                 color="neutral"
                 size="sm"
-                className="mt-3"
+                className="mt-3 max-lg:min-h-11"
                 onClick={() => void toggleCamera()}
               >
                 <Icon
@@ -312,6 +312,7 @@ export default function SimulationBriefing({
           variant="outlined"
           color="neutral"
           size="md"
+          className="max-lg:min-h-11"
           onClick={onChangeRecruiter}
         >
           {t('recruiter.personas.change')}

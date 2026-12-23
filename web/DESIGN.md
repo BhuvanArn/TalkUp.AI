@@ -234,7 +234,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Choosing the recruiter: four equal cards, the random one last (one row from `lg`, two columns from `sm`, one below).
 - Briefing: three numbered cards (microphone, optional camera, how it goes) beside the recruiter card. The start button waits for the microphone.
 - Microphone card: one line says whether the candidate is heard ("We hear you well.") or, after 6 s of silence, what to check, in `text-warning`. It never blocks the start. Under the level, the name of the microphone in use, as a select when there are several; the choice is kept on the browser and used by the room (decision: `docs/design/pistes/simulation-preparer-salle/`).
-- Below `lg`, the main action of these two pages stays at the bottom of the screen (`atoms/sticky-action`), and the page scrolls with a matching `scroll-padding` so the bar never hides the focus.
+- Below `lg`, the main action of these two pages stays at the bottom of the screen (`atoms/sticky-action`), and the page scrolls with a matching `scroll-padding` so the bar never hides the focus. Each step opens at its top, and its buttons are at least 44 px high.
 - The 3D recruiter (5 to 14 MB) downloads as soon as a recruiter is chosen, while the candidate prepares; the room joins that download. Nothing is downloaded early with `Save-Data` or without WebGL.
 - Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `night-danger`; "Leave" is labelled and alone on the right.
 - Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).

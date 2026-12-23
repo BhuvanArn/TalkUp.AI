@@ -11,13 +11,13 @@ import {
   readResumableCall,
 } from '@/utils/simulation/callContext';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const BackIcon = iconMap['arrow-left'];
 
 const BACK_CLASS =
-  'text-button-m text-text-weak hover:text-text focus-ring rounded-button inline-flex items-center gap-2 px-2 py-1 transition-colors';
+  'text-button-m text-text-weak hover:text-text focus-ring rounded-button inline-flex items-center gap-2 px-2 py-1 transition-colors max-lg:min-h-11';
 
 interface SimulationFlowProps {
   applicationId: string;
@@ -54,6 +54,17 @@ export default function SimulationFlow({
     recruiterId ? getRecruiterAvatar(recruiterId).modelUrl : null,
   );
 
+  // The recruiter page and the briefing share one URL, so the shell keeps the
+  // scroll of the first: on a phone, the microphone check opened off screen.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const shownPersonaId = useRef(personaId);
+  useLayoutEffect(() => {
+    if (shownPersonaId.current === personaId) return;
+    shownPersonaId.current = personaId;
+    const main = pageRef.current?.closest('main');
+    if (main) main.scrollTop = 0;
+  }, [personaId]);
+
   if (session) {
     return (
       <SimulationWorkspace
@@ -79,7 +90,7 @@ export default function SimulationFlow({
   }
 
   return (
-    <div className="bg-surface flex min-h-full flex-col">
+    <div ref={pageRef} className="bg-surface flex min-h-full flex-col">
       <header className="bg-background border-border flex h-14 shrink-0 items-center justify-between gap-4 border-b px-4 lg:px-6">
         <Logo />
         <Link

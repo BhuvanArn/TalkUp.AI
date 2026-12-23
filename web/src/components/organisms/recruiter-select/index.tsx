@@ -121,7 +121,7 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
 
       <StickyAction className="flex flex-col items-center gap-2">
         <Button
-          className="max-lg:w-full"
+          className="max-lg:min-h-11 max-lg:w-full"
           type="button"
           variant="contained"
           color="accent"

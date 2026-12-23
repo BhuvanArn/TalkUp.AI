@@ -340,6 +340,32 @@ describe('Simulation flow', () => {
     expect(mockHandleStreamToggle).not.toHaveBeenCalled();
   });
 
+  it('opens each step at its top, both ways', async () => {
+    renderWithProviders(
+      <main>
+        <RouterProvider router={router} />
+      </main>,
+    );
+    const main = screen.getByRole('main');
+    const confirm = await screen.findByRole('button', {
+      name: /use this recruiter/i,
+    });
+
+    main.scrollTop = 400;
+    fireEvent.click(screen.getByRole('radio', { name: /Marc Bernard/i }));
+    expect(main.scrollTop).toBe(400);
+    fireEvent.click(confirm);
+    const change = await screen.findByRole('button', {
+      name: 'Change recruiter',
+    });
+    expect(main.scrollTop).toBe(0);
+
+    main.scrollTop = 400;
+    fireEvent.click(change);
+    await screen.findByRole('radio', { name: /Marc Bernard/i });
+    expect(main.scrollTop).toBe(0);
+  });
+
   it('goes back to the recruiter page from the briefing', async () => {
     await openBriefing();
 
