@@ -332,7 +332,7 @@ export const RoadmapPath = ({
 
   // The step to do now is open until the user says otherwise; the others are
   // closed until they do. Marking a step ready forgets that choice for it; one
-  // to work on again stays open.
+  // to work on again, or whose mark failed, is open: its button is there.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
 
   // The button that marks a step ready closes with it: the focus goes to what
@@ -422,7 +422,8 @@ export const RoadmapPath = ({
   const renderSteps = (steps: RoadmapTopic[], from: number, label: string) =>
     steps.map((topic, index) => {
       const now = isNow(topic);
-      const open = chosen[topic.title] ?? now;
+      const failed = failedTitles.includes(topic.title);
+      const open = chosen[topic.title] ?? (now || failed);
       return (
         <Stop
           key={topic.title}
@@ -443,11 +444,7 @@ export const RoadmapPath = ({
             }
             onReady={(ready) => mark(topic, ready)}
             onAskTali={() => onAskTali(topic)}
-            error={
-              failedTitles.includes(topic.title)
-                ? t('roadmap.step.saveError')
-                : undefined
-            }
+            error={failed ? t('roadmap.step.saveError') : undefined}
           />
         </Stop>
       );

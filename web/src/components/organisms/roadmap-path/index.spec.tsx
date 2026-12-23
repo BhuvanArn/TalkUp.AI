@@ -245,6 +245,11 @@ describe('RoadmapPath', () => {
     expect(toggle('Kubernetes')).toHaveFocus();
   });
 
+  it('opens a step whose mark failed out of turn: its button is there', async () => {
+    await renderPath({ failedTitles: ['Terraform'] });
+    expect(toggle('Terraform')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('gives the focus back to the button when completing fails', async () => {
     const bare = {
       ...roadmap,
