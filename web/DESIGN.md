@@ -206,6 +206,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Dark: cards inside a raised column are inset wells (`bg-surface-card` → `#111c31`) with a `border` hairline.
 - Exception, step cards on a grey track (roadmap path, Figma R1): `bg-surface-card` on `bg-surface-raised`, no hairline; the surface step separates them, like the board columns.
 - A path (reference: `organisms/roadmap-path`, #358) runs straight down, never sideways: dots on one line, a card per stop. One stop is "to do now", the only one with an `accent` outline, its body open and the filled button. Done stops get a green dot with a check and say "Ready" in words. Nothing is locked: every stop opens. When a mark closes the button that made it, the focus goes to the next thing to do.
+- What a simulation showed on a step (reference: `molecules/roadmap-step/practice-verdict`, #359) sits inside that step: `success-weaker` or `warning-weaker`, the verdict in words, the candidate's own words, then one piece of advice. The AI never moves a mark: when a verdict contradicts one, the step says so and offers both answers. The step that went badly becomes the one to do now; the full list of verdicts lives on the simulation's analysis (`simulation-analytics/path-card`).
 
 ### Navigation and shell
 
