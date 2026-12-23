@@ -25,7 +25,11 @@ import { cn } from '@/utils/cn';
 import { httpErrorKind } from '@/utils/error';
 import { isAllowedJobUrl } from '@/utils/validators';
 import { useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  useNavigate,
+  useSearch,
+} from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -38,6 +42,14 @@ const CheckIcon = iconMap.check;
 const BackIcon = iconMap['arrow-left'];
 const WarningIcon = iconMap.warning;
 
+/** How the user gives the job offer: one of the three, chosen first. */
+type OfferMode = 'link' | 'text' | 'pdf';
+const OFFER_MODES: readonly OfferMode[] = ['link', 'text', 'pdf'];
+
+export interface CvAnalysisSearch {
+  offer?: OfferMode;
+}
+
 /**
  * @route /cv-analysis
  * @description Compatibility analysis (seminar items C1 and C3): three steps
@@ -48,16 +60,16 @@ const WarningIcon = iconMap.warning;
  * NOTE: This page handles user CVs (PII), so the auth guard is mandatory.
  */
 export const Route = createFileRoute('/cv-analysis')({
+  // The form of the offer to start on, for a link that names it (NewsBanner).
+  validateSearch: (search: Record<string, unknown>): CvAnalysisSearch => ({
+    offer: OFFER_MODES.find((mode) => mode === search.offer),
+  }),
   beforeLoad: createAuthGuard('/cv-analysis'),
   component: CVAnalysisPage,
 });
 
 /** Which CV the analysis uses: the one saved on the profile, or a new PDF. */
 type CvChoice = 'saved' | 'new';
-
-/** How the user gives the job offer: one of the three, chosen first. */
-type OfferMode = 'link' | 'text' | 'pdf';
-const OFFER_MODES: readonly OfferMode[] = ['link', 'text', 'pdf'];
 
 /**
  * Why the analysis could not start when no single input is at fault, from
@@ -93,6 +105,7 @@ export function CVAnalysisPage() {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
   const navigate = useNavigate();
+  const { offer: askedMode = 'link' } = useSearch({ strict: false });
   const queryClient = useQueryClient();
   const createApplicationMutation = useCreateApplication();
   const cvStatus = useMyCvStatus();
@@ -105,7 +118,7 @@ export function CVAnalysisPage() {
   );
   const [jobUrl, setJobUrl] = useState('');
   const [urlTouched, setUrlTouched] = useState(false);
-  const [offerMode, setOfferMode] = useState<OfferMode>('link');
+  const [offerMode, setOfferMode] = useState<OfferMode>(askedMode);
   const [offerText, setOfferText] = useState('');
   const [offerFile, setOfferFile] = useState<File | null>(null);
   // The input the server could not read. It only counts while that input is
@@ -746,14 +759,14 @@ const CheckRow = ({
   // its first line only, so the helper is not read twice.
   <label
     htmlFor={id}
-    className="border-border hover:border-border-strong bg-surface rounded-card flex cursor-pointer items-start gap-3 border px-5 py-4 transition-colors"
+    className="border-border hover:border-border-strong hover:bg-surface-hover bg-surface rounded-card flex cursor-pointer items-start gap-3 border px-5 py-4 transition-colors"
   >
     <CheckboxInput
       id={id}
       name={id}
       checked={checked}
       onChange={(event) => onChange(event.target.checked)}
-      className="h-5 w-5 shrink-0 cursor-pointer"
+      className="accent-accent focus:ring-offset-surface h-5 w-5 shrink-0 cursor-pointer focus:ring-offset-2"
       aria-labelledby={`${id}-label`}
       aria-describedby={`${id}-helper`}
     />

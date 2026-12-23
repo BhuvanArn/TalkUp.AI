@@ -1,5 +1,5 @@
 import useNewsBannerStore from '@/stores/useNewsBannerStore';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,7 +30,10 @@ describe('NewsBanner', () => {
     const user = userEvent.setup();
     const { unmount } = render(<NewsBanner />);
     await user.click(screen.getByRole('button', { name: 'Try it' }));
-    expect(navigate).toHaveBeenCalledWith({ to: '/cv-analysis' });
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/cv-analysis',
+      search: { offer: 'text' },
+    });
     expect(screen.queryByText(title)).toBeNull();
     unmount();
     render(<NewsBanner />);
@@ -45,9 +48,11 @@ describe('NewsBanner', () => {
     );
     expect(screen.queryByText(title)).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
-    expect(localStorage.getItem('news-banner')).toContain('offer-as-text');
+    expect(localStorage.getItem('talkup.newsBanner')).toContain(
+      'offer-as-text',
+    );
 
-    useNewsBannerStore.setState({ seen: 'an-older-news' });
+    act(() => useNewsBannerStore.setState({ seen: 'an-older-news' }));
     rerender(<NewsBanner />);
     expect(screen.getByText(title)).toBeInTheDocument();
   });

@@ -19,7 +19,7 @@ const useNewsBannerStore = create<NewsBannerStore>()(
       seen: null,
       markSeen: (news) => set({ seen: news }),
     }),
-    { name: 'news-banner' },
+    { name: 'talkup.newsBanner' },
   ),
 );
 

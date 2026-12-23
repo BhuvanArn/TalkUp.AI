@@ -34,7 +34,7 @@ export const NewsBanner = () => {
       ctaIcon="arrow-right"
       onCtaClick={() => {
         markSeen(NEWS);
-        navigate({ to: DESTINATION });
+        navigate({ to: DESTINATION, search: { offer: 'text' } });
       }}
       onDismiss={() => markSeen(NEWS)}
     />
