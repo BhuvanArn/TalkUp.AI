@@ -81,6 +81,22 @@ describe('InterviewDateDialog', () => {
     );
   });
 
+  it('never saves on Enter a date that was erased, whole or in part', async () => {
+    const { user, onSave, field, save } = setup();
+    await user.keyboard('08012027');
+    await user.clear(field);
+    await user.keyboard('{Enter}');
+    expect(onSave).not.toHaveBeenCalled();
+    expect(save).toBeDisabled();
+
+    // Half erased, the date comes back on screen first; a second Enter saves it.
+    await user.keyboard('08012027{Backspace}{Backspace}{Enter}');
+    expect(onSave).not.toHaveBeenCalled();
+    expect(field).toHaveValue('08/01/2027');
+    await user.keyboard('{Enter}');
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
   it('skips with its button and with Escape, but Escape first closes the calendar', async () => {
     const { user, onSave, onSkip } = setup();
     await user.click(

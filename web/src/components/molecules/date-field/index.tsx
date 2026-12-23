@@ -47,8 +47,9 @@ interface DateFieldProps {
   onValidityChange?: (valid: boolean) => void;
   /** Focus the field on mount. */
   focusOnMount?: boolean;
-  /** Enter in the field (the form is not submitted when this is set). */
-  onEnter?: () => void;
+  /** Enter in the field (the form is not submitted when this is set), with the
+   * day it held: `''` when it was empty or half typed. */
+  onEnter?: (day: string) => void;
   className?: string;
 }
 
@@ -146,8 +147,7 @@ export const DateField = ({
               // A refused date keeps the field, its error and the focus: the
               // compact panel must not close on it without a word.
               if (error) return;
-              leave();
-              onEnter();
+              onEnter(leave());
             }
           }}
           className={cn(

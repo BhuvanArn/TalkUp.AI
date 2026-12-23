@@ -59,8 +59,8 @@ export const InterviewDateDialog = ({
     };
   }, []);
 
-  const save = () => {
-    if (canSave) onSave(dateInputToIso(day));
+  const save = (date: string) => {
+    if (date) onSave(dateInputToIso(date));
   };
 
   return createPortal(
@@ -95,6 +95,8 @@ export const InterviewDateDialog = ({
             value={day}
             onChange={setDay}
             onValidityChange={(valid) => setIsRefused(!valid)}
+            // The day read from the field, not `day`: a date just erased, or
+            // half erased, must not be saved.
             onEnter={save}
           />
         </div>
@@ -114,7 +116,7 @@ export const InterviewDateDialog = ({
             type="button"
             color="accent"
             disabled={!canSave}
-            onClick={save}
+            onClick={() => save(day)}
           >
             {t('applications.interviewDialog.save')}
           </Button>

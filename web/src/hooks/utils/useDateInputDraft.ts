@@ -20,7 +20,8 @@ import { useState } from 'react';
  *   left empty.
  * @returns `text` and `change` for the input, `error` once the typed date is
  *   complete but refused, and `leave` for its blur: a date left half typed
- *   goes back to the saved one, so it never erases it.
+ *   goes back to the saved one, so it never erases it. It returns the day that
+ *   was typed in full, `''` for an empty or half-typed field.
  */
 export const useDateInputDraft = (
   value: string,
@@ -46,16 +47,21 @@ export const useDateInputDraft = (
     }
   };
 
-  const leave = () => {
+  const leave = (): string => {
     // Emptied on purpose: cleared, but only on leaving, so selecting the
     // text to type over it does not erase the saved date on the way.
     if (text === '') {
       if (value !== '') onChange('');
-      return;
+      return '';
     }
     const parsed = parseDay(text, order);
-    if (parsed === null) setText(formatDay(value, order));
-    else if ('day' in parsed) setText(formatDay(parsed.day, order));
+    if (parsed === null) {
+      setText(formatDay(value, order));
+    } else if ('day' in parsed) {
+      setText(formatDay(parsed.day, order));
+      return parsed.day;
+    }
+    return '';
   };
 
   return { text, error, change, leave };
