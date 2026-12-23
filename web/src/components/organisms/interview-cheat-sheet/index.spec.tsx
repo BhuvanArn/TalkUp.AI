@@ -70,10 +70,10 @@ const setPoints = (points: unknown[]) =>
 const section = (name: string) =>
   screen.getByRole('heading', { name }).closest('details')!;
 
-function renderSheet(props = {}) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function renderSheet(props = {}, client = newClient()) {
   const ui = (over = {}) => (
     <QueryClientProvider client={client}>
       <InterviewCheatSheet
@@ -207,19 +207,42 @@ describe('InterviewCheatSheet', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps the rest of the tab when a stored offer has an odd shape', async () => {
+  it('keeps what it can read of an offer stored with an odd shape', async () => {
+    setApplication({
+      ...application,
+      cvDetails: null,
+      offerDetails: {
+        missions: [{ title: 'Payments' }, 'Run the schema', null],
+        required_skills: 'Go, Rust',
+      },
+    });
+    renderSheet();
+
+    await screen.findByText('The job offer');
+    const offer = within(section('The job offer'));
+    expect(
+      offer
+        .getAllByRole('listitem', { hidden: true })
+        .map((el) => el.innerHTML),
+    ).toEqual(['Run the schema']);
+    expect(offer.getByText('Go, Rust')).toBeInTheDocument();
+  });
+
+  it('keeps the rest of the tab when the CV cannot be read', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     setApplication({
       ...application,
-      cvDetails: { ...application.cvDetails, technical_skills: 'NestJS' },
-      offerDetails: { missions: [{ title: 'Payments' }] },
+      cvDetails: {
+        ...application.cvDetails,
+        experiences: [{ title: 'Developer', description: { text: 'API' } }],
+      },
     });
     renderSheet();
 
     expect(
       await screen.findByText('Some of your prep could not be loaded.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Your CV')).toBeInTheDocument();
+    expect(screen.getByText('The job offer')).toBeInTheDocument();
   });
 
   it('asks for nothing before it is opened, then keeps what it shows', async () => {
@@ -244,6 +267,25 @@ describe('InterviewCheatSheet', () => {
       expect(fetchRoadmap).not.toHaveBeenCalled();
     },
   );
+
+  it('does not offer to try again a path the roadmap page could not get', async () => {
+    const client = newClient();
+    await client
+      .fetchQuery({
+        queryKey: ['roadmap', 'a1'],
+        queryFn: () => Promise.reject(new Error('generation')),
+      })
+      .catch(() => {});
+    setApplication({ ...application, matchScoreStatus: 'failed' });
+    renderSheet({}, client);
+
+    await screen.findByText('Your CV');
+    await waitFor(() =>
+      expect(screen.queryByText('Loading your prep…')).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(fetchRoadmap).not.toHaveBeenCalled();
+  });
 
   it.each([
     ['notes', getUserNotes, 'Your CV'],
