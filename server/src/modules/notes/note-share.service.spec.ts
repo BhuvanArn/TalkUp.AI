@@ -29,15 +29,20 @@ describe("NoteShareService", () => {
   beforeEach(async () => {
     rows = new Map();
     let values: { note_id: string; token: string };
+    let ignoresDuplicates = false;
     const builder = {
       insert: () => builder,
       values: (row: typeof values) => {
         values = row;
         return builder;
       },
-      orIgnore: () => builder,
+      orIgnore: () => {
+        ignoresDuplicates = true;
+        return builder;
+      },
       execute: jest.fn(async () => {
         if (!rows.has(values.note_id)) rows.set(values.note_id, values.token);
+        else if (!ignoresDuplicates) throw new Error("duplicate key");
       }),
     };
     shares = {
@@ -119,6 +124,11 @@ describe("NoteShareService", () => {
         title: "Questions",
         content: "",
         updated_at,
+      });
+      // The note comes with the link only when asked for.
+      expect(shares.findOne).toHaveBeenCalledWith({
+        where: { token: TOKEN },
+        relations: { note: true },
       });
     });
 
