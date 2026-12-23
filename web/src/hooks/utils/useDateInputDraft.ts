@@ -18,6 +18,8 @@ import { useState } from 'react';
  * @param order - The parts' order for the active language.
  * @param onChange - Called with a new complete day, or `''` when the field is
  *   left empty.
+ * @param isFormDraft - The value is a form's own, not saved yet: nothing to go
+ *   back to. A half-typed date stays on screen and counts as no date (`''`).
  * @returns `text` and `change` for the input, `error` once the typed date is
  *   complete but refused, and `leave` for its blur: a date left half typed
  *   goes back to the saved one, so it never erases it. It returns the day that
@@ -27,6 +29,7 @@ export const useDateInputDraft = (
   value: string,
   order: DayOrder,
   onChange: (day: string) => void,
+  isFormDraft = false,
 ) => {
   const [text, setText] = useState(() => formatDay(value, order));
   const [error, setError] = useState<'year' | 'invalid' | null>(null);
@@ -45,6 +48,11 @@ export const useDateInputDraft = (
     if (parsed && 'day' in parsed && parsed.day !== value) {
       onChange(parsed.day);
     }
+    if (isFormDraft && parsed === null && value !== '') {
+      // Its own change: the text being typed must not follow it.
+      setLast(`|${order}`);
+      onChange('');
+    }
   };
 
   const leave = (): string => {
@@ -56,7 +64,7 @@ export const useDateInputDraft = (
     }
     const parsed = parseDay(text, order);
     if (parsed === null) {
-      setText(formatDay(value, order));
+      if (!isFormDraft) setText(formatDay(value, order));
     } else if ('day' in parsed) {
       setText(formatDay(parsed.day, order));
       return parsed.day;

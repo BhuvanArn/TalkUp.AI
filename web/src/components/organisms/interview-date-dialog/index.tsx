@@ -71,7 +71,7 @@ export const InterviewDateDialog = ({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="bg-background border-border rounded-card w-full max-w-md border p-6 text-left shadow-xl"
+        className="bg-background border-border rounded-card max-h-full w-full max-w-md overflow-y-auto border p-6 text-left shadow-xl"
       >
         <h2 id={titleId} className="text-h5 text-text">
           {t('applications.interviewDialog.title')}
@@ -94,9 +94,8 @@ export const InterviewDateDialog = ({
             id={fieldId}
             value={day}
             onChange={setDay}
+            isFormDraft
             onValidityChange={(valid) => setIsRefused(!valid)}
-            // The day read from the field, not `day`: a date just erased, or
-            // half erased, must not be saved.
             onEnter={save}
           />
         </div>

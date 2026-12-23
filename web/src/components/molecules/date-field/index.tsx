@@ -45,6 +45,10 @@ interface DateFieldProps {
    * screen and never reported through `onChange`, so a form must block its
    * submit while this is false. */
   onValidityChange?: (valid: boolean) => void;
+  /** The value belongs to a form not sent yet, not to a saved date: a half-typed
+   * date stays on screen and is reported as `''`, instead of going back to the
+   * last whole one, which the form would then save. */
+  isFormDraft?: boolean;
   /** Focus the field on mount. */
   focusOnMount?: boolean;
   /** Enter in the field (the form is not submitted when this is set), with the
@@ -71,6 +75,7 @@ export const DateField = ({
   'aria-describedby': describedBy,
   size = 'lg',
   calendar = true,
+  isFormDraft,
   focusOnMount,
   onValidityChange,
   onEnter,
@@ -83,6 +88,7 @@ export const DateField = ({
     value,
     order,
     onChange,
+    isFormDraft,
   );
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
