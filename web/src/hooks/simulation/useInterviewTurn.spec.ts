@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useAudioPlayback } from './useAudioPlayback';
 import {
   LATE_AFTER_MS,
   STUCK_AFTER_MS,
@@ -9,10 +10,12 @@ import {
 } from './useInterviewTurn';
 
 const greeting = { type: 'sts_chunk', data: '{}' };
+const timeout = { type: 'error', data: '{"error":"Read timeout"}' };
 
 const live: UseInterviewTurnProps = {
   message: null,
   connection: 'open',
+  hasStarted: false,
   isAiSpeaking: false,
   isAwaitingReply: false,
   isRecruiterThinking: false,
@@ -111,7 +114,7 @@ describe('useInterviewTurn (#320)', () => {
     expect(result.current.turn).toBe('candidate');
   });
 
-  it('keeps the floor closed until the greeting comes or fails', () => {
+  it('keeps the floor closed when the greeting does not come', () => {
     const { result, set } = setup();
 
     wait(LATE_AFTER_MS);
@@ -128,7 +131,44 @@ describe('useInterviewTurn (#320)', () => {
     });
 
     // The core gives up after two minutes.
-    set({ message: { type: 'error', data: '{}' } });
+    set({ message: timeout });
+    expect(result.current).toEqual({
+      turn: 'arrivingStuck',
+      hasArrived: false,
+      isFloorOpen: false,
+    });
+    // It came all the same.
+    set({ message: greeting });
+    expect(result.current).toEqual({
+      turn: 'candidate',
+      hasArrived: true,
+      isFloorOpen: true,
+    });
+  });
+
+  it('says at once that the service is down', () => {
+    const { result, set } = setup();
+
+    set({
+      message: {
+        type: 'error',
+        data: '{"error":"STS connection not available"}',
+      },
+    });
+
+    expect(result.current.turn).toBe('arrivingStuck');
+  });
+
+  it('gives the floor when only the voice of the greeting failed', () => {
+    const { result, set } = setup();
+
+    set({
+      message: {
+        type: 'error',
+        data: '{"type":"warning","text":"Erreur temporaire lors de l\'accueil. Vous pouvez commencer a parler."}',
+      },
+    });
+
     expect(result.current).toEqual({
       turn: 'candidate',
       hasArrived: true,
@@ -147,6 +187,7 @@ describe('useInterviewTurn (#320)', () => {
   it('waits again after a lost connection, whatever the last message was', () => {
     const { result, set } = setup({ message: greeting });
     expect(result.current.turn).toBe('candidate');
+    set({ hasStarted: true });
 
     const back = {
       turn: 'reconnecting',
@@ -164,6 +205,52 @@ describe('useInterviewTurn (#320)', () => {
       hasArrived: true,
       isFloorOpen: true,
     });
+  });
+
+  it('resumes an interview under way, even without an answer', () => {
+    // After a page reload.
+    const { result, set } = setup({ hasStarted: true });
+    expect(result.current.turn).toBe('reconnecting');
+
+    wait(STUCK_AFTER_MS);
+    expect(result.current.turn).toBe('reconnectingLate');
+    set({ message: timeout });
+    expect(result.current).toEqual({
+      turn: 'candidate',
+      hasArrived: true,
+      isFloorOpen: true,
+    });
+  });
+
+  it('never opens the floor between the arrival and the first words', () => {
+    vi.stubGlobal('AudioContext', function AudioContextStub() {
+      return {
+        state: 'running',
+        currentTime: 0,
+        destination: {},
+        createGain: () => ({ gain: { value: 1 }, connect: vi.fn() }),
+        decodeAudioData: () => new Promise(() => {}),
+      };
+    });
+    const seen: string[] = [];
+    const { rerender } = renderHook(
+      ({ message }: { message: unknown }) => {
+        const playback = useAudioPlayback({ message });
+        const { turn } = useInterviewTurn({ ...live, ...playback, message });
+        seen.push(turn);
+      },
+      { initialProps: { message: null as unknown } },
+    );
+
+    rerender({
+      message: {
+        type: 'sts_chunk',
+        data: '{"index":0,"text":"Bonjour.","audio_chunks":["QUFB"]}',
+      },
+    });
+
+    expect([...new Set(seen)]).toEqual(['arriving', 'recruiter']);
+    vi.unstubAllGlobals();
   });
 
   it('says a connection that never opened, and one that is lost for good', () => {

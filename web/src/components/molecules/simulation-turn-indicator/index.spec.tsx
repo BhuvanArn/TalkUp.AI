@@ -21,11 +21,20 @@ const indicator = (
 describe('SimulationTurnIndicator (#320)', () => {
   it.each<[InterviewTurn, string]>([
     ['arriving', 'Sophie will be with you in a moment'],
+    ['arrivingLate', 'Sophie is taking longer than usual to join'],
+    [
+      'arrivingStuck',
+      'Sophie is not joining. Leave, then start the interview again.',
+    ],
     ['recruiter', 'Sophie is speaking, you’re next'],
     ['candidate', 'Your turn, we’re listening'],
     ['preparing', 'Sophie is preparing a reply. You can still add something.'],
     ['late', 'Sophie is taking longer than usual. We’re still listening.'],
     ['reconnecting', 'Reconnecting…'],
+    [
+      'reconnectingLate',
+      'Resuming takes a while. Wait, or leave: your earlier answers are saved.',
+    ],
     ['disconnected', 'Connection lost. Leave, then start the interview again.'],
   ])('announces the turn %s', (turn, text) => {
     render(indicator(turn));
@@ -72,9 +81,11 @@ describe('SimulationTurnIndicator (#320)', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('says nothing before the call', () => {
+  it('says nothing before the call, from a region already in the page', () => {
     render(indicator(null));
 
+    expect(screen.getByRole('status')).toBeVisible();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(screen.queryByText(/./)).not.toBeInTheDocument();
   });
 

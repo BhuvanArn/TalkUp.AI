@@ -1233,6 +1233,7 @@
         "stuck": "Still no reply. Repeat your last sentence, or leave: your earlier answers are saved.",
         "stuckMuted": "Still no reply, and your microphone is off",
         "reconnecting": "Reconnecting…",
+        "reconnectingLate": "Resuming takes a while. Wait, or leave: your earlier answers are saved.",
         "disconnected": "Connection lost. Leave, then start the interview again."
       },
       "panel": "Interview panel",

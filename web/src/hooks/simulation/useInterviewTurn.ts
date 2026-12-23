@@ -1,3 +1,7 @@
+import {
+  SIMULATION_ERROR_KEYS,
+  describeSocketPacket,
+} from '@/utils/simulation/simulation-errors';
 import { useEffect, useRef, useState } from 'react';
 
 /** Who has the floor, and what is being waited for when nobody does. */
@@ -11,6 +15,7 @@ export type InterviewTurn =
   | 'late'
   | 'stuck'
   | 'reconnecting'
+  | 'reconnectingLate'
   | 'disconnected';
 
 /**
@@ -24,8 +29,21 @@ export const LATE_AFTER_MS = 15_000;
 /** After this long, the candidate is told what they can do about it. */
 export const STUCK_AFTER_MS = 40_000;
 
-/** What ends the wait for the greeting: its first words, or its failure. */
-const ARRIVAL_TYPES = new Set(['sts_chunk', 'sts_result', 'error']);
+/** `failed`: the service said that no greeting will come. */
+type Arrival = 'waiting' | 'failed' | 'arrived';
+
+/** What a message says of the recruiter's arrival, null for nothing. */
+function arrivalFrom(message: unknown, hasStarted: boolean): Arrival | null {
+  const { type } = message as { type?: unknown };
+  if (type === 'sts_chunk' || type === 'sts_result') return 'arrived';
+  if (type !== 'error') return null;
+  // Under way, the interview goes on without an answer to session_start. New,
+  // it only starts if the STS says that the candidate can speak all the same.
+  return hasStarted ||
+    describeSocketPacket(message) === SIMULATION_ERROR_KEYS.greetingFailed
+    ? 'arrived'
+    : 'failed';
+}
 
 type Delay = 'none' | 'late' | 'stuck';
 
@@ -52,6 +70,8 @@ export interface UseInterviewTurnProps {
   message: unknown;
   /** The socket of the live call. */
   connection: CallConnection;
+  /** The recruiter came once already, maybe before a page reload. */
+  hasStarted: boolean;
   isAiSpeaking: boolean;
   /** An answer left and its reply has neither started nor failed. */
   isAwaitingReply: boolean;
@@ -62,8 +82,8 @@ export interface UseInterviewTurnProps {
 export interface UseInterviewTurnReturn {
   turn: InterviewTurn;
   /**
-   * The recruiter came, or the core said the greeting failed (it gives up on
-   * it after two minutes). The interview runs from there.
+   * The recruiter came on this connection, or their greeting was lost but the
+   * interview can go on. The time left runs from the first time.
    */
   hasArrived: boolean;
   /**
@@ -81,31 +101,29 @@ export interface UseInterviewTurnReturn {
 export function useInterviewTurn({
   message,
   connection,
+  hasStarted,
   isAiSpeaking,
   isAwaitingReply,
   isRecruiterThinking,
 }: UseInterviewTurnProps): UseInterviewTurnReturn {
   const connected = connection === 'open';
-  const [hasArrived, setHasArrived] = useState(false);
-  /** Kept across a lost connection: the recruiter is back, not coming. */
-  const [hasMet, setHasMet] = useState(false);
+  const [arrival, setArrival] = useState<Arrival>('waiting');
+  const hasArrived = arrival === 'arrived';
   const lastHandledRef = useRef<unknown>(null);
 
   // Every new socket sends session_start again, and gets an answer to it: the
   // greeting, or an empty result once it was said.
   useEffect(() => {
-    if (!connected) setHasArrived(false);
+    if (!connected) setArrival('waiting');
   }, [connected]);
 
   useEffect(() => {
     if (!message || message === lastHandledRef.current) return;
     lastHandledRef.current = message;
-    const { type } = message as { type?: unknown };
-    if (connected && typeof type === 'string' && ARRIVAL_TYPES.has(type)) {
-      setHasArrived(true);
-      setHasMet(true);
-    }
-  }, [message, connected]);
+    if (!connected) return;
+    const next = arrivalFrom(message, hasStarted);
+    if (next) setArrival((prev) => (prev === 'arrived' ? prev : next));
+  }, [message, connected, hasStarted]);
 
   const isArriving = connected && !hasArrived && !isAiSpeaking;
   const isWaiting =
@@ -115,12 +133,13 @@ export function useInterviewTurn({
   const pickTurn = (): InterviewTurn => {
     if (connection === 'gone') return 'disconnected';
     if (connection === 'retrying') return 'reconnecting';
-    const coming = hasMet ? 'reconnecting' : 'arriving';
+    const coming = hasStarted ? 'reconnecting' : 'arriving';
     if (!connected) return coming;
     if (isAiSpeaking) return 'recruiter';
     if (isArriving) {
-      if (delay === 'late') return 'arrivingLate';
-      return delay === 'stuck' ? 'arrivingStuck' : coming;
+      if (hasStarted) return delay === 'none' ? coming : 'reconnectingLate';
+      if (arrival === 'failed' || delay === 'stuck') return 'arrivingStuck';
+      return delay === 'late' ? 'arrivingLate' : coming;
     }
     if (isWaiting && delay !== 'none') return delay;
     return isRecruiterThinking ? 'preparing' : 'candidate';

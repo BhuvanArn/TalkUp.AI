@@ -87,20 +87,20 @@ export default function SimulationTurnIndicator({
       <div
         className={cn(
           'text-body-m rounded-button flex min-h-10 max-w-full items-center gap-2 px-4 py-2',
-          !turn && 'invisible',
           isMuted && 'bg-night-danger text-night-on-danger',
           isListening && 'bg-on-media text-night font-semibold',
-          !isMuted && !isListening && 'bg-night-raised text-on-media',
+          turn && !isMuted && !isListening && 'bg-night-raised text-on-media',
         )}
       >
         {isListening ? (
           <VoiceBars level={level} />
         ) : icon ? (
           <Icon icon={icon} size="sm" aria-hidden="true" className="shrink-0" />
-        ) : (
+        ) : turn ? (
           <ThinkingDots className="shrink-0" />
-        )}
-        {/* Announced once per change; the level of the voice is not. */}
+        ) : null}
+        {/* Announced once per change; the level of the voice is not. In the
+            page from the start, empty, for the first turn to be announced. */}
         <p role="status" className="min-w-0">
           {textKey
             ? t(`simulations.room.turn.${textKey}`, { name: recruiterName })

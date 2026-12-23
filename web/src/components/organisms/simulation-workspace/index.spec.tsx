@@ -61,6 +61,8 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }));
 
+const callHolder = vi.hoisted(() => ({ isActive: false, readyState: 3 }));
+
 const turnHolder = vi.hoisted(() => ({
   hasArrived: false,
   startedAt: null as number | null,
@@ -90,7 +92,7 @@ vi.mock('@/hooks/simulation', () => ({
       sendSessionStart: vi.fn(),
       lastMessage: null,
       lastJsonMessage: packetHolder.packet,
-      readyState: 3,
+      readyState: callHolder.readyState,
       connect: vi.fn(),
       disconnect: vi.fn(),
     };
@@ -117,7 +119,7 @@ vi.mock('@/hooks/simulation', () => ({
     error: null,
   }),
   useInterviewSession: () => ({
-    isCallActive: false,
+    isCallActive: callHolder.isActive,
     isQueued: false,
     queuePosition: 0,
     inputUrl: '',
@@ -142,11 +144,15 @@ vi.mock('@/hooks/simulation', () => ({
   }),
 }));
 
-const videoArea = vi.hoisted(() => ({ onMediaError: () => {} }));
+const videoArea = vi.hoisted(() => ({
+  onMediaError: () => {},
+  turn: null as string | null,
+}));
 
 vi.mock('@/components/organisms/simulation-video-area', () => ({
-  default: (props: { onMediaError: () => void }) => {
+  default: (props: { onMediaError: () => void; turn: string | null }) => {
     videoArea.onMediaError = props.onMediaError;
+    videoArea.turn = props.turn;
     return null;
   },
 }));
@@ -155,7 +161,7 @@ vi.mock('@/components/molecules/notes-editor/notes-editor', () => ({
   default: () => null,
 }));
 
-const workspace = () => (
+const workspace = (call: { startedAt?: number; answers?: number } = {}) => (
   <SimulationWorkspace
     call={{
       applicationId: 'a1',
@@ -164,6 +170,7 @@ const workspace = () => (
       startedAt: null,
       phase: 'presentation',
       answers: 0,
+      ...call,
     }}
     title="Interview"
     onExit={vi.fn()}
@@ -192,6 +199,41 @@ describe('SimulationWorkspace', () => {
     rerender(workspace());
 
     expect(turnHolder.startedAt).toEqual(expect.any(Number));
+  });
+
+  it('starts the time again with the greeting, never after an answer (#320)', () => {
+    playbackHolder.transcript = null;
+    turnHolder.hasArrived = true;
+
+    const { unmount } = render(workspace({ startedAt: 1, answers: 0 }));
+    expect(turnHolder.startedAt).toBeGreaterThan(1);
+    unmount();
+
+    render(workspace({ startedAt: 1, answers: 1 }));
+    expect(turnHolder.startedAt).toBe(1);
+  });
+
+  it('empties the turn line while the call is being closed (#320)', async () => {
+    transcriptHolder.complete = false;
+    blocker.status = 'blocked';
+    callHolder.isActive = true;
+    callHolder.readyState = 1;
+    renderWorkspace();
+    expect(turnHolder.connection).toBe('open');
+    expect(videoArea.turn).toBe('candidate');
+
+    // The server takes its time to end the interview.
+    mockHandleStreamToggle.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Leave the interview' }),
+      );
+    });
+
+    expect(videoArea.turn).toBeNull();
+    callHolder.isActive = false;
+    callHolder.readyState = 3;
+    blocker.status = 'idle';
   });
 
   it('grows the reply in one turn as its sentences arrive', () => {
@@ -465,7 +507,7 @@ describe('SimulationWorkspace', () => {
         key: 'secret-key',
         data: 'something odd',
       };
-      renderWorkspace();
+      render(workspace({ startedAt: 1, answers: 1 }));
       expect(toast.error).toHaveBeenCalledWith(
         i18next.t('app:simulations.errors.unknown'),
       );
@@ -477,6 +519,24 @@ describe('SimulationWorkspace', () => {
       expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret/);
       packetHolder.packet = errorPacket;
       warn.mockRestore();
+    });
+
+    it('does not ask for an answer again before the recruiter came (#320)', () => {
+      transcriptHolder.complete = false;
+      turnHolder.hasArrived = false;
+      packetHolder.packet = {
+        type: 'error',
+        data: '{"type":"error","error":"Read timeout"}',
+      };
+      const { unmount } = renderWorkspace();
+      expect(toast.error).not.toHaveBeenCalled();
+      unmount();
+
+      render(workspace({ startedAt: 1, answers: 1 }));
+      expect(toast.error).toHaveBeenCalledWith(
+        i18next.t('app:simulations.errors.timeout'),
+      );
+      packetHolder.packet = errorPacket;
     });
 
     it('raises no toast when the server closes the call, which is over', () => {

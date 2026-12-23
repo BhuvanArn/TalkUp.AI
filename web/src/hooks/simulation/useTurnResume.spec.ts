@@ -136,6 +136,7 @@ describe('useTurnResume (#321)', () => {
     act(() => result.current.onUtteranceSent('a'));
     act(() => result.current.onUtteranceSent('b'));
     receive(packet('error', { error: 'Read timeout' }));
+    expect(result.current.isAwaitingReply).toBe(true);
     act(() => result.current.onSpeechConfirmed());
 
     expect(sendCancel.mock.calls).toEqual([['b']]);
@@ -157,7 +158,9 @@ describe('useTurnResume (#321)', () => {
     act(() => result.current.onUtteranceSent('a'));
     act(() => result.current.onSpeechConfirmed());
     act(() => result.current.onUtteranceSent('b'));
+    expect(result.current.isAwaitingReply).toBe(true);
     rerender({ message: null, connected: false, interviewID: 'int-1' });
+    expect(result.current.isAwaitingReply).toBe(false);
     rerender({ message: null, connected: true, interviewID: 'int-1' });
     sendCancel.mockClear();
     act(() => result.current.onSpeechConfirmed());

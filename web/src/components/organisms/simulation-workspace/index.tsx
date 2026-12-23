@@ -55,6 +55,13 @@ import { ReadyState } from 'react-use-websocket';
 
 const CONNECTION_TOAST_ID = 'sim-connection';
 
+/** Errors that ask the candidate to give their answer again. */
+const ANSWER_ERROR_KEYS: ReadonlySet<SimulationErrorKey> = new Set([
+  SIMULATION_ERROR_KEYS.timeout,
+  SIMULATION_ERROR_KEYS.serviceUnavailable,
+  SIMULATION_ERROR_KEYS.unknown,
+]);
+
 /**
  * A transcript turn. `liveId` is set on the recruiter's reply that arrives
  * sentence by sentence: the `LiveReply` id whose next sentences grow it.
@@ -99,6 +106,8 @@ export function SimulationWorkspace({
   const [openTab, setOpenTab] = useState<PanelTab | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  /** The call is being closed: its socket is down, on purpose. */
+  const [isOver, setIsOver] = useState(false);
   const [avatarModeOverride, setAvatarModeOverride] =
     useState<RecruiterAvatarMode | null>(null);
   const [avatarRuntimeFallbackReason, setAvatarRuntimeFallbackReason] =
@@ -348,17 +357,21 @@ export function SimulationWorkspace({
   const { turn, hasArrived, isFloorOpen } = useInterviewTurn({
     message: lastJsonMessage,
     connection,
+    hasStarted: context.startedAt !== null,
     isAiSpeaking,
     isAwaitingReply,
     isRecruiterThinking: isRecruiterWaiting,
   });
 
   // The time left runs from the greeting, like the interview's own clock on
-  // the server: the connection does not eat into the fifteen minutes.
+  // the server: the connection does not eat into the fifteen minutes. Until
+  // the first answer, a reconnection plays the greeting and starts it again.
   useEffect(() => {
     if (!hasArrived) return;
     setContext((prev) =>
-      prev.startedAt === null ? { ...prev, startedAt: Date.now() } : prev,
+      prev.startedAt === null || prev.answers === 0
+        ? { ...prev, startedAt: Date.now() }
+        : prev,
     );
   }, [hasArrived]);
 
@@ -467,6 +480,7 @@ export function SimulationWorkspace({
 
   const endCall = async () => {
     endedRef.current = true;
+    setIsOver(true);
     toast.dismiss(CONNECTION_TOAST_ID);
     clearCallContext();
     await handleStreamToggle(false);
@@ -496,7 +510,12 @@ export function SimulationWorkspace({
         texts: collectTexts(packet),
       });
     }
+    // Before the recruiter came, these would ask for an answer again when none
+    // was given: the turn line says what to do.
+    if (context.startedAt === null && ANSWER_ERROR_KEYS.has(key)) return;
     toast.error(i18next.t(key));
+    // Read when the message comes: a later start does not replay the toast.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastJsonMessage]);
 
   const {
@@ -617,7 +636,7 @@ export function SimulationWorkspace({
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingReply}
-        turn={isCallActive ? turn : null}
+        turn={isCallActive && !isOver ? turn : null}
         isFloorOpen={isFloorOpen}
         speechTurn={speechTurn}
         recruiterName={persona.name}

@@ -1233,6 +1233,7 @@
         "stuck": "Toujours pas de réponse. Répétez votre dernière phrase, ou quittez : vos réponses précédentes sont gardées.",
         "stuckMuted": "Toujours pas de réponse, et votre micro est coupé",
         "reconnecting": "Reconnexion en cours…",
+        "reconnectingLate": "La reprise prend du temps. Patientez, ou quittez : vos réponses précédentes sont gardées.",
         "disconnected": "Connexion perdue. Quittez, puis relancez l’entretien."
       },
       "panel": "Panneau de l’entretien",
