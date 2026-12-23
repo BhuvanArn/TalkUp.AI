@@ -10,6 +10,7 @@ import {
   dayOrderFor,
   dayPattern,
   dayToDate,
+  formatDay,
 } from '@/utils/date-input';
 import { format } from 'date-fns';
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
@@ -199,7 +200,9 @@ export const DateField = ({
               value={value}
               focusOnMount
               onSelect={(day) => {
-                if (day !== value) onChange(day);
+                // As if typed: the pick replaces a refused text, even when it
+                // is the day already held.
+                change(formatDay(day, order));
                 close(true);
               }}
             />
