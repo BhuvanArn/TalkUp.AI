@@ -1,8 +1,12 @@
+import { Logger } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
-import { LessThan } from "typeorm";
+import { In, IsNull, LessThan, Not } from "typeorm";
 
-import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
+import {
+  ACTIVE_SIMULATION_STATUSES,
+  AiInterviewStatus,
+} from "@common/enums/AiInterviewStatus";
 import { AiTranscriptStated } from "@common/enums/AiTranscriptStated";
 import * as groq from "@common/utils/groqExtraction";
 import { ai_interview } from "@entities/aiInterview.entity";
@@ -42,7 +46,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 describe("PracticeReviewService", () => {
   let service: PracticeReviewService;
-  const repo = { findOne: jest.fn(), update: jest.fn() };
+  const repo = { find: jest.fn(), update: jest.fn() };
   const applications = { findOwnedRaw: jest.fn(), savePractice: jest.fn() };
   const turns = { list: jest.fn() };
 
@@ -128,7 +132,7 @@ describe("PracticeReviewService", () => {
     const marked = { path_reviewed_at: expect.any(Date) };
     expect(repo.update).toHaveBeenNthCalledWith(
       1,
-      { interview_id: "i1" },
+      { interview_id: In(["i1"]) },
       marked,
     );
     expect(repo.update).toHaveBeenNthCalledWith(
@@ -155,6 +159,8 @@ describe("PracticeReviewService", () => {
   it.each([
     ["words the candidate did not say", { quote: "je maîtrise Kafka" }],
     ["the recruiter's words", { quote: "Et Kafka ?" }],
+    ["pieces of two answers", { quote: "j'ai ajouté … un peu" }],
+    ["pieces in another order", { quote: "un peu … je connais" }],
     ["half a word", { quote: "connais un pe" }],
     ["no quote", { quote: "…" }],
     ["an unknown step", { step: 9 }],
@@ -201,6 +207,27 @@ describe("PracticeReviewService", () => {
     expect(saved()[0].practice.verdict).toBe("solid");
   });
 
+  it("leaves the simulations before one that touched no step", async () => {
+    extract.mockResolvedValue({ steps: [] });
+    await run();
+    expect(repo.update).toHaveBeenCalledTimes(1);
+    expect(repo.update.mock.calls[0][0]).toEqual({
+      interview_id: In(["i1"]),
+    });
+  });
+
+  it("never logs what was said, even when the review fails", async () => {
+    const logs = (["log", "warn", "error"] as const).map((level) =>
+      jest.spyOn(Logger.prototype, level).mockImplementation(),
+    );
+    extract.mockRejectedValue(new TypeError("je connais un peu"));
+    await run();
+    const written = JSON.stringify(logs.flatMap((log) => log.mock.calls));
+    expect(written).toContain("TypeError");
+    expect(written).not.toContain("je connais");
+    logs.forEach((log) => log.mockRestore());
+  });
+
   it.each([[{ steps: "none" }], [{}], [null]])(
     "survives an answer of another shape (%j)",
     async (reply) => {
@@ -217,7 +244,7 @@ describe("PracticeReviewService", () => {
     expect(extract).not.toHaveBeenCalled();
     expect(repo.update).toHaveBeenCalledTimes(1);
     expect(repo.update).toHaveBeenCalledWith(
-      { interview_id: "i1" },
+      { interview_id: In(["i1"]) },
       { path_reviewed_at: expect.any(Date) },
     );
   });
@@ -259,15 +286,62 @@ describe("PracticeReviewService", () => {
   describe("catchUp", () => {
     it("reviews the last ended simulation left behind", async () => {
       extract.mockResolvedValue({ steps: [] });
-      repo.findOne.mockResolvedValue(interview());
+      repo.find.mockResolvedValue([interview()]);
       await service.catchUp("u1", "a1", "en");
       expect(service.isRunning("i1")).toBe(true);
       await settle();
       expect(extract.mock.calls[0][0]).toContain('"feedback" in English');
     });
 
+    it("looks only at the user's ended simulations of the application left unread", async () => {
+      repo.find.mockResolvedValue([]);
+      await service.catchUp("u1", "a1", "en");
+      expect(repo.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            user_id: "u1",
+            application_id: "a1",
+            status: Not(In(ACTIVE_SIMULATION_STATUSES)),
+            path_reviewed_at: IsNull(),
+          },
+          order: { created_at: "DESC" },
+        }),
+      );
+    });
+
+    it("settles at once those without an answer, and reviews the first that has one", async () => {
+      extract.mockResolvedValue({ steps: [] });
+      repo.find.mockResolvedValue(
+        ["i4", "i3", "i2", "i1"].map((id) => interview({ interview_id: id })),
+      );
+      turns.list.mockImplementation((id: string) =>
+        Promise.resolve(id === "i2" ? [candidate("Oui.")] : []),
+      );
+      await service.catchUp("u1", "a1", "en");
+      expect(repo.update).toHaveBeenCalledWith(
+        { interview_id: In(["i4", "i3"]) },
+        { path_reviewed_at: expect.any(Date) },
+      );
+      expect(
+        ["i4", "i3", "i2", "i1"].filter((id) => service.isRunning(id)),
+      ).toEqual(["i2"]);
+      await settle();
+    });
+
+    it("starts no other review while one of them runs", async () => {
+      extract.mockResolvedValue({ steps: [] });
+      service.reviewInBackground(interview(), "u1", "en");
+      repo.find.mockResolvedValue([
+        interview({ interview_id: "i2" }),
+        interview(),
+      ]);
+      await service.catchUp("u1", "a1", "en");
+      expect(service.isRunning("i2")).toBe(false);
+      await settle();
+    });
+
     it("does nothing when none is left", async () => {
-      repo.findOne.mockResolvedValue(null);
+      repo.find.mockResolvedValue([]);
       await service.catchUp("u1", "a1", "en");
       expect(turns.list).not.toHaveBeenCalled();
     });
@@ -279,7 +353,7 @@ describe("PracticeReviewService", () => {
       "starts nothing with %s: the page would wait forever",
       async (_n, roadmap) => {
         applications.findOwnedRaw.mockResolvedValue({ roadmap });
-        repo.findOne.mockResolvedValue(interview());
+        repo.find.mockResolvedValue([interview()]);
         await service.catchUp("u1", "a1", "en");
         expect(service.isRunning("i1")).toBe(false);
         await settle();
@@ -289,7 +363,7 @@ describe("PracticeReviewService", () => {
 
     it("tries a failed review again, but not at once", async () => {
       extract.mockRejectedValue(new Error("429"));
-      repo.findOne.mockResolvedValue(interview());
+      repo.find.mockResolvedValue([interview()]);
       const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
 
       await service.catchUp("u1", "a1", "en");

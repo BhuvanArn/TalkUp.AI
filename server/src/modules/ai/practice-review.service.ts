@@ -24,6 +24,9 @@ export const FAILED_REVIEW_RETRY_MS = 10 * 60_000;
 /** A whole fifteen-minute interview fits; past it, the oldest lines go. */
 export const MAX_REVIEW_TRANSCRIPT_CHARS = 16_000;
 
+/** Ended simulations one read looks through; the next read takes the rest. */
+const MAX_CAUGHT_UP = 20;
+
 const MAX_QUOTE_CHARS = 240;
 const MAX_FEEDBACK_CHARS = 400;
 
@@ -95,13 +98,17 @@ export class PracticeReviewService {
       .finally(() => this.running.delete(id));
   }
 
-  /** Reviews the application's last ended simulation if it was not. */
+  /**
+   * Reviews the application's last ended simulation that was not, among those
+   * with an answer. The ones without are settled here, all at once: one per
+   * read, each would show as being read, for nothing.
+   */
   async catchUp(
     userId: string,
     applicationId: string,
     language: Language,
   ): Promise<void> {
-    const latest = await this.interviewRepo.findOne({
+    const waiting = await this.interviewRepo.find({
       where: {
         user_id: userId,
         application_id: applicationId,
@@ -109,10 +116,14 @@ export class PracticeReviewService {
         path_reviewed_at: IsNull(),
       },
       order: { created_at: "DESC" },
+      take: MAX_CAUGHT_UP,
     });
-    if (!latest) return;
-    const failedAt = this.failedAt.get(latest.interview_id);
-    if (failedAt && Date.now() - failedAt < FAILED_REVIEW_RETRY_MS) return;
+    if (
+      waiting.length === 0 ||
+      waiting.some(({ interview_id }) => this.isRunning(interview_id))
+    ) {
+      return;
+    }
     // Nothing to match it to. Started anyway, it would show as running at each
     // read, and a page that reads again while one runs would never stop.
     const { roadmap } = await this.applications.findOwnedRaw(
@@ -120,7 +131,19 @@ export class PracticeReviewService {
       applicationId,
     );
     if (!roadmap?.topics?.length) return;
-    this.reviewInBackground(latest, userId, language);
+
+    const unanswered: string[] = [];
+    for (const interview of waiting) {
+      const id = interview.interview_id;
+      const failedAt = this.failedAt.get(id);
+      if (failedAt && Date.now() - failedAt < FAILED_REVIEW_RETRY_MS) break;
+      if (answersOf(await this.turns.list(id)).length > 0) {
+        this.reviewInBackground(interview, userId, language);
+        break;
+      }
+      unanswered.push(id);
+    }
+    if (unanswered.length > 0) await this.markReviewed(unanswered);
   }
 
   private async review(
@@ -138,14 +161,11 @@ export class PracticeReviewService {
     if (steps.length === 0) return;
 
     const lines = await this.turns.list(interview.interview_id);
-    const said = lines
-      .filter((line) => line.role === AiTranscriptStated.User)
-      .map((line) => line.content)
-      .filter((content) => content.trim() !== "");
+    const said = answersOf(lines);
     if (said.length === 0) {
       // Opened then closed: it says nothing of the steps, nor of the
       // simulations before it.
-      await this.markReviewed(interview.interview_id);
+      await this.markReviewed([interview.interview_id]);
       return;
     }
 
@@ -159,35 +179,45 @@ export class PracticeReviewService {
     if (verdicts.length > 0) {
       await this.applications.savePractice(userId, applicationId, verdicts);
     }
-    await this.markReviewed(interview.interview_id);
-    // The simulations before it too: this one says more about today, and each
-    // one left behind would cost a call on a later read.
-    await this.interviewRepo.update(
-      {
-        user_id: userId,
-        application_id: applicationId,
-        status: Not(In(ACTIVE_SIMULATION_STATUSES)),
-        path_reviewed_at: IsNull(),
-        created_at: LessThan(interview.created_at),
-      },
-      { path_reviewed_at: new Date() },
-    );
+    await this.markReviewed([interview.interview_id]);
+    if (verdicts.length > 0) {
+      // The simulations before it too: this one says more about today, and
+      // each one left behind would cost a call on a later read. One that
+      // touched no step says nothing: the one before it still counts.
+      await this.interviewRepo.update(
+        {
+          user_id: userId,
+          application_id: applicationId,
+          status: Not(In(ACTIVE_SIMULATION_STATUSES)),
+          path_reviewed_at: IsNull(),
+          created_at: LessThan(interview.created_at),
+        },
+        { path_reviewed_at: new Date() },
+      );
+    }
     this.logger.log(
       `Path reviewed after interview ${interview.interview_id}: ${verdicts.length} step(s) touched`,
     );
   }
 
   /**
-   * By its id and never by its date: Postgres keeps microseconds that a Date
-   * loses, so the row's own `created_at` compares as later than itself.
+   * By id and never by date: Postgres keeps microseconds that a Date loses, so
+   * a row's own `created_at` compares as later than itself.
    */
-  private async markReviewed(interviewId: string): Promise<void> {
+  private async markReviewed(interviewIds: string[]): Promise<void> {
     await this.interviewRepo.update(
-      { interview_id: interviewId },
+      { interview_id: In(interviewIds) },
       { path_reviewed_at: new Date() },
     );
   }
 }
+
+/** What the candidate said, line by line. */
+const answersOf = (lines: ai_simulation_turn[]): string[] =>
+  lines
+    .filter(({ role }) => role === AiTranscriptStated.User)
+    .map(({ content }) => content)
+    .filter((content) => content.trim() !== "");
 
 /** Letters and digits only, so punctuation never hides a quote. */
 const speechKey = (text: string): string =>
@@ -195,16 +225,28 @@ const speechKey = (text: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-/** The candidate really said it; the model may shorten a quote with "…". */
+/**
+ * The candidate really said it. The model may shorten a quote with "…", but
+ * within one line and in its order: pieces of two answers put together can say
+ * the opposite of both.
+ */
 const wasSaid = (quote: string, said: string[]): boolean => {
   const parts = quote
     .split(/…|\.{3}/)
     .map(speechKey)
     .filter(Boolean);
-  const spoken = said.map((line) => ` ${speechKey(line)} `);
   return (
     parts.length > 0 &&
-    parts.every((part) => spoken.some((line) => line.includes(` ${part} `)))
+    said.some((line) => {
+      const spoken = ` ${speechKey(line)} `;
+      let from = 0;
+      return parts.every((part) => {
+        const at = spoken.indexOf(` ${part} `, from);
+        // The space that ends a part may open the next one.
+        from = at + part.length + 1;
+        return at !== -1;
+      });
+    })
   );
 };
 

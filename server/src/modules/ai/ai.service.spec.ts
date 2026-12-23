@@ -574,6 +574,7 @@ describe("AiService", () => {
       expect(await service.cancelInterview("i1", "user-1")).toBe(true);
       expect(mockCapacity.releaseSlot).not.toHaveBeenCalled();
       expect(mockAiInterviewRepo.save).not.toHaveBeenCalled();
+      expect(mockReviewInBackground).not.toHaveBeenCalled();
     });
 
     it("is a no-op (returns true) when already completed", async () => {
@@ -610,10 +611,15 @@ describe("AiService", () => {
       jest.spyOn(service, "getInterviewById").mockResolvedValueOnce(existing);
       mockAiInterviewRepo.save.mockResolvedValueOnce(existing);
 
-      await service.cancelInterview("i1", "user-1");
+      await service.cancelInterview("i1", "user-1", "fr");
 
       expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("i1", "user-1");
       expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
+      expect(mockReviewInBackground).toHaveBeenCalledWith(
+        existing,
+        "user-1",
+        "fr",
+      );
       expect(mockContext.deleteContext).toHaveBeenCalledWith("i1");
       expect(mockPromotion.clearReady).toHaveBeenCalledWith("i1");
     });

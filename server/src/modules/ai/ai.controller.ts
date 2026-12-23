@@ -112,10 +112,17 @@ export class AiController {
     return this.aiService.getInterviewSession(id, userId);
   }
 
-  @ApiOkResponse({ description: "Interview cancelled and slot released." })
+  @ApiOkResponse({
+    description:
+      "Interview cancelled and slot released. Its answers, if any, are matched to the steps of the preparation path in the background, as when it is completed.",
+  })
   @Post("interviews/:id/cancel")
-  async cancelInterview(@Param("id") id: string, @UserId() userId: string) {
-    return this.aiService.cancelInterview(id, userId);
+  async cancelInterview(
+    @Param("id") id: string,
+    @UserId() userId: string,
+    @RequestLanguage() language: Language,
+  ) {
+    return this.aiService.cancelInterview(id, userId, language);
   }
 
   @ApiOkResponse({

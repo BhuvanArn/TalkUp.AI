@@ -2362,8 +2362,12 @@ describe("ApplicationsService", () => {
     });
 
     it("keeps what a newer simulation showed, and replaces an older one", async () => {
-      const newer = practice({ date: "2026-06-20T10:00:00.000Z" });
+      const newer = practice({
+        interview_id: "i3",
+        date: "2026-06-20T10:00:00.000Z",
+      });
       const older = practice({
+        interview_id: "i1",
         date: "2026-06-01T10:00:00.000Z",
         answered: true,
       });
@@ -2381,6 +2385,19 @@ describe("ApplicationsService", () => {
 
       expect(written()[0].practice).toEqual(newer);
       expect(written()[1].practice).toEqual(practice());
+    });
+
+    it("keeps the candidate's answer when the same simulation is read twice", async () => {
+      const answered = practice({ answered: true });
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValue(rowWith([{ title: "SQL", practice: answered }]));
+
+      await service.savePractice("u1", "a1", [
+        { title: "SQL", practice: practice() },
+      ]);
+
+      expect(written()[0].practice).toEqual(answered);
     });
 
     it("writes nothing when the roadmap is gone", async () => {

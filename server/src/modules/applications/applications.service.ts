@@ -744,7 +744,8 @@ export class ApplicationsService {
   /**
    * Writes on the steps what a simulation showed about them. A step rewritten
    * meanwhile under another name is left out, and an older simulation never
-   * replaces what a newer one showed. The candidate's own marks do not move.
+   * replaces what a newer one showed. Nor does the same one, read twice: the
+   * candidate may have answered it since. Their own marks do not move.
    */
   async savePractice(
     userId: string,
@@ -757,7 +758,13 @@ export class ApplicationsService {
         const topic = roadmap.topics.find(
           (t) => nameKey(t.title) === nameKey(title),
         );
-        if (topic && !(topic.practice && topic.practice.date > practice.date)) {
+        const shown = topic?.practice;
+        if (
+          topic &&
+          (!shown ||
+            (shown.date <= practice.date &&
+              shown.interview_id !== practice.interview_id))
+        ) {
           topic.practice = practice;
         }
       }

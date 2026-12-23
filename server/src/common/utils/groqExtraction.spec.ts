@@ -1,4 +1,4 @@
-import { InternalServerErrorException } from "@nestjs/common";
+import { InternalServerErrorException, Logger } from "@nestjs/common";
 
 jest.mock("groq-sdk", () => ({
   __esModule: true,
@@ -118,6 +118,17 @@ describe("extractWithGroq", () => {
     await expect(extractWithGroq("prompt")).rejects.toBeInstanceOf(
       InternalServerErrorException,
     );
+  });
+
+  it("keeps an unparsable reply out of the logs", async () => {
+    const error = jest.spyOn(Logger.prototype, "error").mockImplementation();
+    mockGroqCreate.mockResolvedValue({
+      choices: [{ message: { content: "Voici mes mots" } }],
+    });
+    await expect(extractWithGroq("prompt")).rejects.toThrow("Failed to parse");
+    expect(error.mock.calls.flat().join(" ")).toMatch(/SyntaxError/);
+    expect(error.mock.calls.flat().join(" ")).not.toContain("Voici");
+    error.mockRestore();
   });
 
   it("throws InternalServerErrorException on unparsable JSON", async () => {

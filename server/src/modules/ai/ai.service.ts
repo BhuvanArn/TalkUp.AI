@@ -258,7 +258,11 @@ export class AiService {
     return { ok: true };
   }
 
-  async cancelInterview(interviewId: string, userId: string): Promise<true> {
+  async cancelInterview(
+    interviewId: string,
+    userId: string,
+    language: Language = DEFAULT_LANGUAGE,
+  ): Promise<true> {
     const interview = await this.getInterviewById(interviewId, userId);
 
     if (
@@ -282,6 +286,8 @@ export class AiService {
     interview.status = AiInterviewStatus.CANCELLED;
     interview.ended_at = new Date();
     await this.aiInterviewRepository.save(interview);
+    // Cut short, but its answers count.
+    this.practiceReview.reviewInBackground(interview, userId, language);
 
     return true;
   }

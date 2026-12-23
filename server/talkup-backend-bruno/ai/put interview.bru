@@ -39,6 +39,7 @@ docs {
   Ending a simulation ("status": "completed" or "cancelled") that belongs to an
   application also starts matching its answers to the steps of the preparation
   path, in the background: the answer does not wait for it. Follow it with
-  "pathReviewPending" in getSimulations. The feedback is written in the
+  "pathReviewPending" in getSimulations. POST /ai/interviews/:id/cancel starts
+  it too. The feedback is written in the
   request's Accept-Language (fr or en, default en).
 }
