@@ -377,7 +377,7 @@ describe("SimulationPromotionService", () => {
       const stopped = jest.fn();
 
       service.fillFreeSlotsInBackground();
-      const stopping = service.beforeApplicationShutdown().then(stopped);
+      const stopping = service.onApplicationShutdown().then(stopped);
       await new Promise(setImmediate);
       expect(stopped).not.toHaveBeenCalled();
 

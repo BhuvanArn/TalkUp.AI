@@ -1,10 +1,10 @@
 import {
-  BeforeApplicationShutdown,
   ConflictException,
   Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
+  OnApplicationShutdown,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { HttpService } from "@nestjs/axios";
@@ -40,7 +40,7 @@ export type ReadySessionPayload = {
 };
 
 @Injectable()
-export class SimulationPromotionService implements BeforeApplicationShutdown {
+export class SimulationPromotionService implements OnApplicationShutdown {
   private readonly logger = new Logger(SimulationPromotionService.name);
   private readonly aiServerUrl = process.env.AI_SERVER_URL ?? "";
   private readonly backgroundFills = new Set<Promise<void>>();
@@ -143,9 +143,11 @@ export class SimulationPromotionService implements BeforeApplicationShutdown {
 
   /**
    * A promotion cut short leaves the person out of the queue without a session,
-   * and their slot taken until the sweep expires it.
+   * and their slot taken until the sweep expires it. It has to be this hook: the
+   * requests that end while the server stops start promotions too, and only here
+   * are they all over. TypeORM closes its connection after it.
    */
-  async beforeApplicationShutdown(): Promise<void> {
+  async onApplicationShutdown(): Promise<void> {
     await Promise.all(this.backgroundFills);
   }
 
