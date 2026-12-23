@@ -183,13 +183,11 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
                     isDanger: true,
                   },
                 ]}
-                onConfirm={(action) => {
-                  if (action === 'change') return create.mutateAsync(true);
-                  // A change that failed before is not the news once sharing
-                  // stops.
-                  create.reset();
-                  return remove.mutateAsync();
-                }}
+                onConfirm={(action) =>
+                  action === 'change'
+                    ? create.mutateAsync(true)
+                    : remove.mutateAsync()
+                }
                 onDone={onSwitch}
               />
             </div>

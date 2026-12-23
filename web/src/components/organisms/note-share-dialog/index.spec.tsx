@@ -3,7 +3,7 @@ import {
   deleteNoteShare,
   getNoteShare,
 } from '@/services/notes/share';
-import { copyNote } from '@/utils/noteClipboard';
+import { copyRichText } from '@/utils/clipboard';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +16,7 @@ vi.mock('@/services/notes/share', async (original) => ({
   createNoteShare: vi.fn(),
   deleteNoteShare: vi.fn(),
 }));
-vi.mock('@/utils/noteClipboard', () => ({ copyNote: vi.fn() }));
+vi.mock('@/utils/clipboard', () => ({ copyRichText: vi.fn() }));
 
 const onClose = vi.fn();
 const copy = { html: '<h1>Qonto</h1>', text: 'Qonto' };
@@ -46,7 +46,7 @@ describe('NoteShareDialog (#377)', () => {
     vi.mocked(getNoteShare).mockResolvedValue({ token: 'first' });
     vi.mocked(createNoteShare).mockResolvedValue({ token: 'second' });
     vi.mocked(deleteNoteShare).mockResolvedValue();
-    vi.mocked(copyNote).mockResolvedValue();
+    vi.mocked(copyRichText).mockResolvedValue();
   });
   afterEach(() => {
     Reflect.deleteProperty(navigator, 'share');
@@ -111,6 +111,22 @@ describe('NoteShareDialog (#377)', () => {
     expect(deleteNoteShare).toHaveBeenCalledWith('n1');
   });
 
+  it('forgets a creation whose answer was lost once sharing stops', async () => {
+    // Created on the server: the read asked by the failure finds the link.
+    vi.mocked(getNoteShare)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue({ token: 'first' });
+    vi.mocked(createNoteShare).mockRejectedValue(new Error('timeout'));
+    open();
+
+    fireEvent.click(await button('Create the link'));
+    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Stop sharing'));
+
+    expect(await button('Create the link')).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('copies the note, shared or not, and says it', async () => {
     vi.mocked(getNoteShare).mockResolvedValue(null);
     open();
@@ -118,11 +134,11 @@ describe('NoteShareDialog (#377)', () => {
     fireEvent.click(await button('Copy the note'));
 
     expect(await screen.findByText(/^Note copied/)).toBeVisible();
-    expect(copyNote).toHaveBeenCalledWith(copy);
+    expect(copyRichText).toHaveBeenCalledWith(copy);
   });
 
   it('says that the copy failed', async () => {
-    vi.mocked(copyNote).mockRejectedValue(new Error('denied'));
+    vi.mocked(copyRichText).mockRejectedValue(new Error('denied'));
     open();
 
     fireEvent.click(await button('Copy the note'));
@@ -138,6 +154,6 @@ describe('NoteShareDialog (#377)', () => {
       /That didn’t work/,
     );
     fireEvent.click(await button('Copy the note'));
-    await waitFor(() => expect(copyNote).toHaveBeenCalled());
+    await waitFor(() => expect(copyRichText).toHaveBeenCalled());
   });
 });

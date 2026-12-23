@@ -48,6 +48,11 @@ export function useShareLink<T>(
   const remove = useMutation({
     ...change,
     mutationFn: () => source.remove(),
+    onMutate: () => {
+      // A change that failed before is not the news once sharing stops.
+      create.reset();
+      return change.onMutate();
+    },
     onSuccess: () => store(null),
   });
 
