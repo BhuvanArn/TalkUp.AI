@@ -29,6 +29,14 @@ body:json {
   }
 }
 
+docs {
+  Edits an AI interview.
+
+  status: once the simulation is over (completed, cancelled or expired), the
+  only status still accepted is "completed"; any other one is a 409. The other
+  fields can be sent alone at any time.
+}
+
 settings {
   encodeUrl: true
   timeout: 0

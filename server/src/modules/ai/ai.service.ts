@@ -16,7 +16,6 @@ import { ai_interview } from "@entities/aiInterview.entity";
 import {
   ACTIVE_SIMULATION_STATUSES,
   AiInterviewStatus,
-  STARTED_SIMULATION_STATUSES,
 } from "@common/enums/AiInterviewStatus";
 
 import { resolvePersona } from "../simulation/recruiter-personas";
@@ -39,8 +38,8 @@ import { buildSimulationContextFromApplication } from "../simulation/simulation-
 import { InterviewReadService } from "./interview-read.service";
 
 /**
- * How long a started simulation may go without its Redis slot before it counts
- * as lost: enough for a start running at the same time to finish.
+ * How long a simulation may go without a slot nor a place in the queue before it
+ * counts as lost: enough for a start running at the same time to finish.
  */
 const LOST_SIMULATION_GRACE_MS = 60_000;
 
@@ -194,24 +193,30 @@ export class AiService {
   }
 
   /**
-   * A running simulation keeps a key in Redis for its user. Without that key, a
-   * simulation still marked as started has no slot and nobody in it, and the
-   * periodic sweep, which reads the slots, never sees it: it would block its
-   * user for good (#365).
+   * To call only when the user has no slot key in Redis. A simulation still
+   * marked as active is then either waiting in the queue or lost: nobody is in
+   * it, and the periodic sweep, which reads the slots, never sees it. It would
+   * block its user for good (#365).
    */
   private async expireLostSimulations(userId: string): Promise<void> {
-    const { affected } = await this.aiInterviewRepository.update(
-      {
-        user_id: userId,
-        status: In(STARTED_SIMULATION_STATUSES),
-        updated_at: LessThan(new Date(Date.now() - LOST_SIMULATION_GRACE_MS)),
-      },
-      { status: AiInterviewStatus.EXPIRED, ended_at: new Date() },
-    );
-    if (affected) {
-      this.logger.warn(
-        `Expired ${affected} simulation(s) without a slot for user ${userId}`,
+    const stale = {
+      user_id: userId,
+      status: In(ACTIVE_SIMULATION_STATUSES),
+      updated_at: LessThan(new Date(Date.now() - LOST_SIMULATION_GRACE_MS)),
+    };
+
+    const candidates = await this.aiInterviewRepository.find({ where: stale });
+
+    for (const { interview_id } of candidates) {
+      if ((await this.capacity.getQueuePosition(interview_id)) > 0) continue;
+
+      const { affected } = await this.aiInterviewRepository.update(
+        { ...stale, interview_id },
+        { status: AiInterviewStatus.EXPIRED, ended_at: new Date() },
       );
+      if (affected) {
+        this.logger.warn(`Expired lost simulation ${interview_id}`);
+      }
     }
   }
 
@@ -334,7 +339,9 @@ export class AiService {
     const completes =
       status === AiInterviewStatus.COMPLETED &&
       interview.status !== AiInterviewStatus.COMPLETED;
-    const reopens = ACTIVE_SIMULATION_STATUSES.includes(status);
+    // "completed" is the only status an ended simulation still takes: someone
+    // whose computer went to sleep past the slot timeout does finish theirs.
+    const needsActive = !!status && status !== AiInterviewStatus.COMPLETED;
 
     let affected: number | undefined;
     try {
@@ -343,7 +350,7 @@ export class AiService {
       ({ affected } = await this.aiInterviewRepository.update(
         {
           interview_id: interviewId,
-          ...(reopens && { status: In(ACTIVE_SIMULATION_STATUSES) }),
+          ...(needsActive && { status: In(ACTIVE_SIMULATION_STATUSES) }),
         },
         {
           type,
@@ -364,7 +371,7 @@ export class AiService {
       );
     }
 
-    if (reopens && !affected) {
+    if (needsActive && !affected) {
       throw new ConflictException("The simulation is already over.");
     }
 
