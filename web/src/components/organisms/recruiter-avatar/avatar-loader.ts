@@ -56,7 +56,9 @@ async function fetchAvatarBlob(
   if (onProgress) preload.listeners.add(onProgress);
   try {
     return await preload.blob;
-  } catch {
+  } catch (error) {
+    // Stopped because the page was left: nobody waits for the model any more.
+    if ((error as DOMException).name === 'AbortError') throw error;
     return downloadAvatar(url, onProgress);
   } finally {
     if (onProgress) preload.listeners.delete(onProgress);

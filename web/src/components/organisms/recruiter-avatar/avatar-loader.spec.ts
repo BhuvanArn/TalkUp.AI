@@ -128,7 +128,26 @@ describe('preloadAvatar', () => {
     drop();
     expect(signal?.aborted).toBe(true);
 
-    preloadAvatar(URL_A)();
+    // Forgotten too: the next room downloads for itself.
+    void fetchAvatarBlob(URL_A);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('downloads nothing more when the room is left meanwhile', async () => {
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('left', 'AbortError')),
+          );
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const drop = preloadAvatar(URL_A);
+    const blob = fetchAvatarBlob(URL_A);
+
+    drop();
+    await expect(blob).rejects.toThrow('left');
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });
