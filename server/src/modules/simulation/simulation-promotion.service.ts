@@ -4,6 +4,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  OnApplicationShutdown,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { HttpService } from "@nestjs/axios";
@@ -39,9 +40,11 @@ export type ReadySessionPayload = {
 };
 
 @Injectable()
-export class SimulationPromotionService {
+export class SimulationPromotionService implements OnApplicationShutdown {
   private readonly logger = new Logger(SimulationPromotionService.name);
   private readonly aiServerUrl = process.env.AI_SERVER_URL ?? "";
+  private readonly backgroundFills = new Set<Promise<void>>();
+  private stopping = false;
 
   constructor(
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
@@ -113,26 +116,66 @@ export class SimulationPromotionService {
     return JSON.parse(raw) as ReadySessionPayload;
   }
 
+  /**
+   * Give every free slot to the queue. A slot freed and a person queued at the
+   * same instant each run a promotion after their own write: the later one sees
+   * both, so no slot stays free while somebody waits (#364).
+   */
+  async fillFreeSlots(): Promise<void> {
+    while (await this.promoteNextFromQueue());
+  }
+
+  /**
+   * For whoever frees a slot or enters the queue: preparing a session takes
+   * several seconds when the AI server is slow, and nobody must wait for somebody
+   * else's. After a failure, the periodic sweep fills the slots.
+   */
+  fillFreeSlotsInBackground(): void {
+    const fill = this.fillFreeSlots()
+      .catch((error: Error) =>
+        this.logger.error(
+          `Failed to give the free slots to the queue: ${error.message}`,
+          error.stack,
+        ),
+      )
+      .finally(() => this.backgroundFills.delete(fill));
+    this.backgroundFills.add(fill);
+  }
+
+  /**
+   * A promotion cut short leaves the person out of the queue without a session,
+   * and their slot taken until the sweep expires it. So the preparations in
+   * progress end, and whoever still waits keeps their place for the next server.
+   * In this hook because the HTTP server is closed by then: the requests answered
+   * during the shutdown start promotions too. TypeORM closes after it.
+   */
+  async onApplicationShutdown(): Promise<void> {
+    this.stopping = true;
+    await Promise.all(this.backgroundFills);
+  }
+
   async promoteNextFromQueue(): Promise<string | null> {
-    while (true) {
-      const nextId = await this.capacity.dequeueNext();
+    while (!this.stopping) {
+      const nextId = await this.capacity.peekQueue();
       if (!nextId) return null;
 
       const interview = await this.interviewRepo.findOne({
         where: { interview_id: nextId, status: AiInterviewStatus.QUEUED },
       });
 
-      if (!interview) continue;
+      if (!interview) {
+        await this.capacity.removeFromQueue(nextId);
+        continue;
+      }
 
-      const acquired = await this.capacity.tryAcquireSlot(
+      const slot = await this.capacity.tryAcquireSlotFromQueue(
         nextId,
         interview.user_id,
       );
 
-      if (!acquired.acquired) {
-        // No free slot right now: put this interview back at the FRONT so the
-        // earliest waiter keeps its place instead of being demoted to the tail.
-        await this.capacity.requeueFront(nextId);
+      if (!slot.acquired) {
+        // Another promotion took this interview, or it was cancelled.
+        if (slot.reason === "queue_moved") continue;
         return null;
       }
 
@@ -155,6 +198,7 @@ export class SimulationPromotionService {
         continue;
       }
     }
+    return null;
   }
 
   async clearReady(interviewId: string): Promise<void> {

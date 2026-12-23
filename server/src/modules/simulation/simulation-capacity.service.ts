@@ -15,13 +15,28 @@ export type CapacitySnapshot = {
 
 export type AcquireSlotResult =
   | { acquired: true }
-  | { acquired: false; reason: "capacity" | "queue_full" };
+  | { acquired: false; reason: "capacity" | "queue_moved" };
 
+// The queue is read in the same script as the slot, so that nothing can happen
+// in between (#364). From the queue, the interview leaves it only when it takes
+// a slot. Directly, it takes one only when nobody waits: whoever arrives as a
+// slot is freed does not overtake the queue.
 const ACQUIRE_SLOT_LUA = `
+local fromQueue = ARGV[6] == '1'
+local head = redis.call('LINDEX', KEYS[5], 0)
+if fromQueue and head ~= ARGV[4] then
+  return -1
+end
+if head and not fromQueue then
+  return 0
+end
 local max = tonumber(ARGV[1])
 local count = tonumber(redis.call('GET', KEYS[1]) or '0')
 if count >= max then
   return 0
+end
+if fromQueue then
+  redis.call('LPOP', KEYS[5])
 end
 redis.call('INCR', KEYS[1])
 redis.call('HSET', KEYS[2], 'userId', ARGV[2], 'startedAt', ARGV[3], 'lastHeartbeat', ARGV[3])
@@ -73,32 +88,60 @@ export class SimulationCapacityService {
     };
   }
 
+  /**
+   * Take a slot for an interview that is not in the queue. Refused when no slot
+   * is free, and also when somebody waits.
+   */
   async tryAcquireSlot(
     interviewId: string,
     userId: string,
+  ): Promise<AcquireSlotResult> {
+    return this.acquire(interviewId, userId, false);
+  }
+
+  /**
+   * Move the head of the queue to a slot. Without a free slot the queue stays as
+   * it is; "queue_moved" means that `interviewId` is not its head any more.
+   */
+  async tryAcquireSlotFromQueue(
+    interviewId: string,
+    userId: string,
+  ): Promise<AcquireSlotResult> {
+    return this.acquire(interviewId, userId, true);
+  }
+
+  private async acquire(
+    interviewId: string,
+    userId: string,
+    fromQueue: boolean,
   ): Promise<AcquireSlotResult> {
     const { maxConcurrent, slotTtlSec } = loadSimulationConfig();
     const now = Math.floor(Date.now() / 1000).toString();
 
     const acquired = (await this.redis.eval(
       ACQUIRE_SLOT_LUA,
-      4,
+      5,
       SimRedisKeys.activeCount,
       SimRedisKeys.active(interviewId),
       SimRedisKeys.activeSet,
       SimRedisKeys.userActive(userId),
+      SimRedisKeys.queue,
       maxConcurrent.toString(),
       userId,
       now,
       interviewId,
       slotTtlSec.toString(),
+      fromQueue ? "1" : "0",
     )) as number;
 
     if (acquired === 1) {
       return { acquired: true };
     }
 
-    return { acquired: false, reason: "capacity" };
+    return {
+      acquired: false,
+      reason: acquired === -1 ? "queue_moved" : "capacity",
+    };
   }
 
   async enqueue(interviewId: string): Promise<{ ok: true } | { ok: false }> {
@@ -118,16 +161,6 @@ export class SimulationCapacityService {
     );
 
     return { ok: true };
-  }
-
-  /**
-   * Put an interview back at the FRONT of the queue. Used when a dequeued
-   * head-of-queue interview cannot be promoted right now (no free slot): it
-   * must keep its position rather than be demoted to the tail by `enqueue`.
-   * Preserves the existing `queuedAt` marker so wait-time ordering is intact.
-   */
-  async requeueFront(interviewId: string): Promise<void> {
-    await this.redis.lpush(SimRedisKeys.queue, interviewId);
   }
 
   async getQueuePosition(interviewId: string): Promise<number> {
@@ -170,8 +203,9 @@ export class SimulationCapacityService {
     await this.redis.expire(SimRedisKeys.userActive(userId), slotTtlSec);
   }
 
-  async dequeueNext(): Promise<string | null> {
-    return this.redis.lpop(SimRedisKeys.queue);
+  /** The interview whose turn comes next. It stays in the queue. */
+  async peekQueue(): Promise<string | null> {
+    return this.redis.lindex(SimRedisKeys.queue, 0);
   }
 
   async getUserActiveInterviewId(userId: string): Promise<string | null> {
