@@ -551,7 +551,10 @@ describe("AiService", () => {
       expect(mockAiInterviewRepo.delete).toHaveBeenCalledWith({
         interview_id: "new-id",
       });
-      expect(mockPromotion.fillFreeSlotsInBackground).toHaveBeenCalled();
+      const [filled] =
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
+      const [deleted] = mockAiInterviewRepo.delete.mock.invocationCallOrder;
+      expect(filled).toBeLessThan(deleted);
     });
   });
 

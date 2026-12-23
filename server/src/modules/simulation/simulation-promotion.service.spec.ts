@@ -385,5 +385,22 @@ describe("SimulationPromotionService", () => {
       await stopping;
       expect(stopped).toHaveBeenCalled();
     });
+
+    it("ends the preparation in progress at the shutdown and leaves the others in the queue", async () => {
+      let failInit!: (error: Error) => void;
+      mockHttp.axiosRef.post.mockReturnValueOnce(
+        new Promise((_, reject) => (failInit = reject)),
+      );
+
+      service.fillFreeSlotsInBackground();
+      await new Promise(setImmediate);
+      const stopping = service.onApplicationShutdown();
+      service.fillFreeSlotsInBackground();
+      failInit(new Error("AI down"));
+      await stopping;
+
+      expect(mockCapacity.releaseSlot).toHaveBeenCalledTimes(1);
+      expect(mockCapacity.peekQueue).toHaveBeenCalledTimes(1);
+    });
   });
 });

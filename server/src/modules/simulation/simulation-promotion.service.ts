@@ -44,6 +44,7 @@ export class SimulationPromotionService implements OnApplicationShutdown {
   private readonly logger = new Logger(SimulationPromotionService.name);
   private readonly aiServerUrl = process.env.AI_SERVER_URL ?? "";
   private readonly backgroundFills = new Set<Promise<void>>();
+  private stopping = false;
 
   constructor(
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
@@ -143,16 +144,18 @@ export class SimulationPromotionService implements OnApplicationShutdown {
 
   /**
    * A promotion cut short leaves the person out of the queue without a session,
-   * and their slot taken until the sweep expires it. It has to be this hook: the
-   * requests that end while the server stops start promotions too, and only here
-   * are they all over. TypeORM closes its connection after it.
+   * and their slot taken until the sweep expires it. So the preparations in
+   * progress end, and whoever still waits keeps their place for the next server.
+   * In this hook because the HTTP server is closed by then: the requests answered
+   * during the shutdown start promotions too. TypeORM closes after it.
    */
   async onApplicationShutdown(): Promise<void> {
+    this.stopping = true;
     await Promise.all(this.backgroundFills);
   }
 
   async promoteNextFromQueue(): Promise<string | null> {
-    while (true) {
+    while (!this.stopping) {
       const nextId = await this.capacity.peekQueue();
       if (!nextId) return null;
 
@@ -195,6 +198,7 @@ export class SimulationPromotionService implements OnApplicationShutdown {
         continue;
       }
     }
+    return null;
   }
 
   async clearReady(interviewId: string): Promise<void> {
