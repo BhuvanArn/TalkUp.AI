@@ -355,6 +355,23 @@ describe('roadmap hooks', () => {
     ]);
   });
 
+  it('forgets a failed mark once a later one of the same step is saved', async () => {
+    queryClient.setQueryData(['roadmap', 'app-1'], roadmap);
+    mockedAxios.patch
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValueOnce({ data: roadmap });
+    const { result } = renderHook(() => useUpdateRoadmapTopic('app-1'), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate({ title: roadmap.topics[0].title, ready: true });
+      result.current.mutate({ title: roadmap.topics[0].title, ready: false });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.failed).toEqual([]);
+  });
+
   it('marks a step at once, and queues it behind a talking point', async () => {
     const full: Roadmap = {
       ...roadmap,
