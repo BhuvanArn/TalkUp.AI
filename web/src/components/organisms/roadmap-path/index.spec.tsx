@@ -231,9 +231,9 @@ describe('RoadmapPath', () => {
   it('comes back to the step whose mark was not saved, and says so there', async () => {
     let fail = () => {};
     const Failing = () => {
-      const [saveFailed, setSaveFailed] = useState(false);
-      fail = () => setSaveFailed(true);
-      return <Page saveFailed={saveFailed} />;
+      const [failedTitles, setFailedTitles] = useState<string[]>([]);
+      fail = () => setFailedTitles(['Kubernetes']);
+      return <Page failedTitles={failedTitles} />;
     };
     await renderRoot(Failing);
     fireEvent.click(await screen.findByRole('button', { name: 'I’m ready' }));

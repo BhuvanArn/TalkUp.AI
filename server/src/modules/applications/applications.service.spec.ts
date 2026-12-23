@@ -1107,7 +1107,13 @@ describe("ApplicationsService", () => {
         const resolvers = deferGroq();
         const stale = service.getRoadmap("u1", "a1");
         cvRepo.findOne = jest.fn().mockResolvedValue(cv("new role"));
+        // Stale before the row changes, or it could still be written after.
+        const running: boolean[] = [];
+        applicationRepo.update = jest.fn(async () => {
+          running.push(service["generationTokens"].has("a1"));
+        }) as unknown as Repository<application>["update"];
         await service.create("u1", { url: "https://example.com/job" });
+        expect(running).toEqual([false]);
         expect(mockGroqCreate).toHaveBeenCalledTimes(2);
 
         // The old one lands first: not written, and it frees nothing.

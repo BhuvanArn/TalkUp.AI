@@ -286,8 +286,8 @@ interface RoadmapPathProps {
   onTopicChange: (change: RoadmapTopicChange) => void;
   /** Opens Tali with the step's question, ready to send. */
   onAskTali: (topic: RoadmapTopic) => void;
-  /** The last mark could not be saved. */
-  saveFailed?: boolean;
+  /** The steps whose last mark could not be saved. */
+  failedTitles?: string[];
   /** Rewrites the path, offered on one that lacks the how-to. */
   onUpdate: () => void;
   updating?: boolean;
@@ -314,7 +314,7 @@ export const RoadmapPath = ({
   simulationsDone,
   onTopicChange,
   onAskTali,
-  saveFailed = false,
+  failedTitles = [],
   onUpdate,
   updating = false,
   updateFailed = false,
@@ -334,8 +334,6 @@ export const RoadmapPath = ({
   // closed until they do. Marking a step ready forgets that choice for it; one
   // to work on again stays open.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
-  // The step marked last: a mark that could not be saved is told there.
-  const [lastMarked, setLastMarked] = useState<string | null>(null);
 
   // The button that marks a step ready closes with it: the focus goes to what
   // to do next, or to the step's title when it was marked out of turn. It
@@ -348,10 +346,14 @@ export const RoadmapPath = ({
     ready: boolean;
     wasNow: boolean;
   } | null>(null);
-  const focusOn = (target: PathPosition) => {
-    if (target.kind === 'step') toggles.current.get(target.title)?.focus();
-    else if (target.kind === 'simulation') simulationRef.current?.focus();
-    else progressRef.current?.focus();
+  const focusOn = (target: PathPosition, options?: FocusOptions) => {
+    const element =
+      target.kind === 'step'
+        ? toggles.current.get(target.title)
+        : target.kind === 'simulation'
+          ? simulationRef.current
+          : progressRef.current;
+    element?.focus(options);
   };
   useEffect(() => {
     const asked = refocus.current;
@@ -367,7 +369,8 @@ export const RoadmapPath = ({
   }, [topics, simulationsDone]);
 
   // Completing the path takes its button away: a focus lost with it goes to
-  // the step to do now, which has just received its advice.
+  // the step to do now, which has just received its advice. The page does not
+  // scroll: the AI takes a while, and the user may be reading further down.
   const incomplete = lacksGuidance(topics);
   const wasIncomplete = useRef(incomplete);
   useEffect(() => {
@@ -376,7 +379,9 @@ export const RoadmapPath = ({
       !incomplete &&
       document.activeElement === document.body
     ) {
-      focusOn(currentPosition(topics, simulationsDone));
+      focusOn(currentPosition(topics, simulationsDone), {
+        preventScroll: true,
+      });
     }
     wasIncomplete.current = incomplete;
   }, [incomplete, topics, simulationsDone]);
@@ -386,30 +391,26 @@ export const RoadmapPath = ({
   const updateRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (updateFailed && document.activeElement === document.body) {
-      updateRef.current?.focus();
+      updateRef.current?.focus({ preventScroll: true });
     }
   }, [updateFailed]);
 
   // A mark that failed: the page has moved on to the next stop, so it comes
   // back to the step that says so, unless the user left the path meanwhile.
   const trackRef = useRef<HTMLDivElement>(null);
-  const hadFailed = useRef(saveFailed);
+  const firstFailed = failedTitles[0];
   useEffect(() => {
     const active = document.activeElement;
     if (
-      saveFailed &&
-      !hadFailed.current &&
-      lastMarked &&
+      firstFailed &&
       (active === document.body || trackRef.current?.contains(active))
     ) {
-      toggles.current.get(lastMarked)?.focus();
+      toggles.current.get(firstFailed)?.focus();
     }
-    hadFailed.current = saveFailed;
-  }, [saveFailed, lastMarked]);
+  }, [firstFailed]);
 
   const mark = (topic: RoadmapTopic, ready: boolean) => {
     refocus.current = { title: topic.title, ready, wasNow: isNow(topic) };
-    setLastMarked(topic.title);
     setChosen((was) => {
       const rest = { ...was };
       delete rest[topic.title];
@@ -443,7 +444,7 @@ export const RoadmapPath = ({
             onReady={(ready) => mark(topic, ready)}
             onAskTali={() => onAskTali(topic)}
             error={
-              saveFailed && lastMarked === topic.title
+              failedTitles.includes(topic.title)
                 ? t('roadmap.step.saveError')
                 : undefined
             }

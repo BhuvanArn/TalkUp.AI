@@ -328,6 +328,33 @@ describe('roadmap hooks', () => {
     expect(result.current.page.data).toEqual(full);
   });
 
+  it('says which mark failed when another one is queued behind it', async () => {
+    const [first] = roadmap.topics;
+    const two = { ...roadmap, topics: [first, { ...first, title: 'Kafka' }] };
+    queryClient.setQueryData(['roadmap', 'app-1'], two);
+    const saved = {
+      ...two,
+      topics: [first, { ...two.topics[1], ready: true }],
+    };
+    mockedAxios.patch
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValueOnce({ data: saved });
+    const { result } = renderHook(() => useUpdateRoadmapTopic('app-1'), {
+      wrapper,
+    });
+
+    act(() => {
+      result.current.mutate({ title: first.title, ready: true });
+      result.current.mutate({ title: 'Kafka', ready: true });
+    });
+    await waitFor(() =>
+      expect(queryClient.getQueryData(['roadmap', 'app-1'])).toEqual(saved),
+    );
+    expect(result.current.failed).toEqual([
+      { title: first.title, ready: true },
+    ]);
+  });
+
   it('marks a step at once, and queues it behind a talking point', async () => {
     const full: Roadmap = {
       ...roadmap,

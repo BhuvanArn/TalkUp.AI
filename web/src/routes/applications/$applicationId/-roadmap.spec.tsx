@@ -146,7 +146,7 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     } as unknown as ReturnType<typeof useUpdateTalkingPoint>);
     vi.mocked(useUpdateRoadmapTopic).mockReturnValue({
       mutate: mockUpdateTopic,
-      saveFailed: false,
+      failed: [],
     } as unknown as ReturnType<typeof useUpdateRoadmapTopic>);
     vi.mocked(useApplicationSimulations).mockReturnValue({
       data: [],

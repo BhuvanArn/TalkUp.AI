@@ -322,7 +322,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
               simulationsDone={countSimulations(simulations ?? [])}
               onTopicChange={(change) => updateTopic.mutate(change)}
               onAskTali={askAboutStep}
-              saveFailed={updateTopic.saveFailed}
+              failedTitles={updateTopic.failed.map(({ title }) => title)}
               onUpdate={() => regenerate.mutate()}
               updating={regenerate.isPending}
               updateFailed={regenerate.isError}

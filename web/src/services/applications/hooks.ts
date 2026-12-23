@@ -221,9 +221,10 @@ export const useRegenerateRoadmap = (applicationId: string) => {
 /**
  * A mark the candidate leaves on the roadmap (a step, a talking point). The
  * page changes at once; a failure takes that one change back, then reloads the
- * roadmap, so it shows what was saved. The server rewrites the whole roadmap for each mark, so all the marks
- * of one application run one after another (`scope`): two quick clicks must
- * not overwrite each other, whichever part of the page they are on.
+ * roadmap, so it shows what was saved. The server rewrites the whole roadmap
+ * for each mark, so all the marks of one application run one after another
+ * (`scope`): two quick clicks must not overwrite each other, whichever part of
+ * the page they are on.
  */
 const useRoadmapMark = <TChange>(
   applicationId: string,
@@ -241,15 +242,15 @@ const useRoadmapMark = <TChange>(
   const queryClient = useQueryClient();
   const queryKey = ['roadmap', applicationId];
   const mutationKey = ['roadmap-mark', applicationId];
-  // Set by any failed change, not only the last one (the mutation's own
-  // `isError` follows the last call only); cleared by the next change.
-  const [saveFailed, setSaveFailed] = useState(false);
+  // Every failed change, not only the last one (the mutation's own `isError`
+  // follows the last call only); cleared by the next change.
+  const [failed, setFailed] = useState<TChange[]>([]);
   const mutation = useMutation({
     mutationKey,
     scope: { id: `roadmap-marks-${applicationId}` },
     mutationFn: (change: TChange) => save(applicationId, change),
     onMutate: async (change) => {
-      setSaveFailed(false);
+      setFailed([]);
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Roadmap>(queryKey);
       if (previous) {
@@ -257,8 +258,8 @@ const useRoadmapMark = <TChange>(
       }
       return previous && undo(previous, change);
     },
-    onError: (_error, _change, undoing) => {
-      setSaveFailed(true);
+    onError: (_error, change, undoing) => {
+      setFailed((was) => [...was, change]);
       // Not left to the reload below, which may fail too. Only this change:
       // the others still queued stay on the page.
       if (undoing) {
@@ -281,7 +282,7 @@ const useRoadmapMark = <TChange>(
       }
     },
   });
-  return { ...mutation, saveFailed };
+  return { ...mutation, failed, saveFailed: failed.length > 0 };
 };
 
 /** Marks a talking point "Got it" or hidden (backlog R2). */

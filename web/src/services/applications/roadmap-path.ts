@@ -45,7 +45,8 @@ const MIN_SIMULATION_SECONDS = 60;
  * The simulations that count as a rehearsal. The room marks a simulation
  * completed however it is left, so one opened and closed is listed too: it
  * must not tick this stop of the path. The length counts for one whose
- * analysis is missing.
+ * analysis is missing; it includes a wait in the queue, so it may be long for
+ * one barely started.
  */
 export const countSimulations = (simulations: SimulationSummary[]) =>
   simulations.filter(
