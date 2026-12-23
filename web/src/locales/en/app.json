@@ -169,6 +169,10 @@
       "today": "today",
       "tomorrow": "tomorrow"
     },
+    "notSaved": {
+      "date": "The interview date of {{name}} wasn’t saved. Please try again.",
+      "status": "The status of {{name}} wasn’t saved. Please try again."
+    },
     "results": {
       "bringsBack_one": "brings back 1 application: {{name}}",
       "bringsBack_other": "brings back {{count}} applications",

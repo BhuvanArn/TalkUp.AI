@@ -55,12 +55,16 @@ export const InterviewDateLine = ({
       <button
         ref={buttonRef}
         type="button"
-        disabled={disabled}
+        // Not `disabled`: saving the date is what makes the card pending, and
+        // the focus that comes back here would be lost.
+        aria-disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
+        onClick={() => {
+          if (!disabled) setOpen((was) => !was);
+        }}
         className={cn(
-          'rounded-button inline-flex min-h-6 cursor-pointer items-center gap-1.5 text-left focus-ring disabled:cursor-not-allowed',
+          'rounded-button inline-flex min-h-6 cursor-pointer items-center gap-1.5 text-left focus-ring aria-disabled:cursor-not-allowed',
           interviewAt
             ? 'text-body-s text-text-weak hover:text-text'
             : 'text-body-s-strong text-accent hover:text-accent-hover',

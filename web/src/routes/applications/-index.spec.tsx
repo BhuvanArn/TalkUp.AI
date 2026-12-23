@@ -9,9 +9,12 @@ import type { Application } from '@/services/applications/types';
 import useTabBarActionStore from '@/stores/useTabBarActionStore';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApplicationsPage } from './index';
+
+vi.mock('react-hot-toast', () => ({ default: { error: vi.fn() } }));
 
 // The page reads its search from the URL and writes it back through navigate;
 // stub that router surface so it renders outside a RouterProvider.
@@ -191,7 +194,9 @@ describe('ApplicationsPage', () => {
       });
       expect(dialog).toHaveTextContent('Qonto');
       await user.keyboard('08012027{Enter}');
-      expect(date.mutate).toHaveBeenCalledExactlyOnceWith({
+      expect(date.mutate).toHaveBeenCalledOnce();
+      const [saved, { onError }] = date.mutate.mock.calls[0];
+      expect(saved).toEqual({
         applicationId: '1',
         interviewAt: new Date(2027, 7, 1, 12).toISOString(),
       });
@@ -199,6 +204,10 @@ describe('ApplicationsPage', () => {
       expect(
         screen.getByRole('button', { name: /^Qonto\s*Data engineer$/ }),
       ).toHaveFocus();
+      onError();
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        'The interview date of Qonto wasn’t saved. Please try again.',
+      );
     });
 
     it('lets the date wait', async () => {
@@ -210,10 +219,27 @@ describe('ApplicationsPage', () => {
       expect(date.mutate).not.toHaveBeenCalled();
     });
 
-    it('stops asking when the move is refused', async () => {
+    it('stops asking when the move is refused, and says so', async () => {
       await move('Interview');
       act(() => status.mutate.mock.calls[0][1].onError());
       expect(screen.queryByRole('dialog')).toBeNull();
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        'The status of Qonto wasn’t saved. Please try again.',
+      );
+    });
+
+    it('gives the focus to the title when a filter hides the moved card', async () => {
+      mockSearch = { status: 'sent' };
+      const moved = THREE.map((a) => ({ ...a, status: 'interview' as const }));
+      status.mutate.mockImplementationOnce(() =>
+        (useApplications as any).mockReturnValue({ data: moved }),
+      );
+      const user = await move('Interview');
+      expect(screen.queryByTestId('application-card')).toBeNull();
+      await user.keyboard('{Escape}');
+      expect(
+        screen.getByRole('heading', { name: 'Applications' }),
+      ).toHaveFocus();
     });
 
     it('does not ask for another step, nor when the date is known', async () => {

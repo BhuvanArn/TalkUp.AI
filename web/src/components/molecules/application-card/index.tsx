@@ -180,6 +180,13 @@ export const ApplicationCard = ({
     ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
     : undefined;
 
+  // dnd-kit swallows the click of a drop, but not the release that comes after
+  // Escape has already cancelled the drag: that press was still a drag.
+  const pressDraggedRef = useRef(false);
+  useEffect(() => {
+    if (isDragging) pressDraggedRef.current = true;
+  }, [isDragging]);
+
   const closeMenu = () => {
     setIsMenuOpen(false);
   };
@@ -228,6 +235,9 @@ export const ApplicationCard = ({
       // The delete modal renders inside the card (no portal): while it is
       // open, the card neither drags nor shows its grab cursor and hover.
       {...(isDeleteModalOpen || !canDrag ? {} : pressFromCardBody(listeners))}
+      onPointerDownCapture={() => {
+        pressDraggedRef.current = false;
+      }}
       data-testid="application-card"
       className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text [&_:is(input,textarea,[contenteditable])]:select-text ${
         isPending
@@ -249,13 +259,16 @@ export const ApplicationCard = ({
         />
       )}
       <div className="flex items-start justify-between gap-2">
-        {/* Bounded header: opens the application. dnd-kit swallows the click
-            that ends a drag, so dragging by the name opens nothing. */}
+        {/* Bounded header: opens the application, unless the press was a drag.
+            A click from the keyboard has no press (`detail` is 0). */}
         <button
           id={applicationCardId(application.applicationId)}
           type="button"
           {...DRAG_SURFACE}
-          onClick={() => onOpenTraining(application.applicationId)}
+          onClick={(event) => {
+            if (event.detail > 0 && pressDraggedRef.current) return;
+            onOpenTraining(application.applicationId);
+          }}
           className={`bg-surface-raised border-border hover:border-border-strong flex min-w-6 flex-1 items-center gap-2.5 rounded-lg border p-2 text-left transition-colors focus-ring ${
             isDragging ? 'cursor-grabbing' : 'cursor-pointer'
           }`}

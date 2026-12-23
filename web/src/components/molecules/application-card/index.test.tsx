@@ -5,7 +5,7 @@ import { DndContext } from '@dnd-kit/core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApplicationCard } from './index';
@@ -276,6 +276,31 @@ describe('ApplicationCard', () => {
     );
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(add).toHaveFocus();
+  });
+
+  it('keeps the focus on the date button while the date is being saved', async () => {
+    const user = userEvent.setup();
+    const Card = () => {
+      const [isPending, setIsPending] = useState(false);
+      return (
+        <ApplicationCard
+          application={{ ...app, status: 'interview' }}
+          isPending={isPending}
+          onStatusChange={noop}
+          onDelete={noop}
+          onInterviewAtChange={() => setIsPending(true)}
+          onOpenTraining={noop}
+        />
+      );
+    };
+    wrap(<Card />);
+    const add = screen.getByRole('button', { name: 'Add interview date' });
+    await user.click(add);
+    await user.keyboard('08012027{Enter}');
+    expect(add).toHaveFocus();
+    // Frozen all the same.
+    await user.click(add);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('only states that nothing is planned before the interview step', () => {

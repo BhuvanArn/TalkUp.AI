@@ -169,6 +169,10 @@
       "today": "aujourd’hui",
       "tomorrow": "demain"
     },
+    "notSaved": {
+      "date": "La date d’entretien de {{name}} n’a pas été enregistrée. Réessayez.",
+      "status": "Le statut de {{name}} n’a pas été enregistré. Réessayez."
+    },
     "results": {
       "bringsBack_one": "ramène 1 candidature : {{name}}",
       "bringsBack_other": "ramène {{count}} candidatures",
