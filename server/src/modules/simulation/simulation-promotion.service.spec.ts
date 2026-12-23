@@ -1,6 +1,7 @@
 import {
   ConflictException,
   InternalServerErrorException,
+  Logger,
 } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
@@ -345,6 +346,23 @@ describe("SimulationPromotionService", () => {
         .mockResolvedValueOnce(null);
 
       expect(await service.fillFreeSlots()).toEqual(["queued-1", "queued-2"]);
+    });
+  });
+
+  describe("fillFreeSlotsInBackground", () => {
+    it("logs a failure instead of leaving a rejected promise", async () => {
+      const logged = jest
+        .spyOn(Logger.prototype, "error")
+        .mockImplementation(() => undefined);
+      mockCapacity.peekQueue.mockRejectedValueOnce(new Error("redis down"));
+
+      service.fillFreeSlotsInBackground();
+      await new Promise(setImmediate);
+
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining("redis down"),
+        expect.any(String),
+      );
     });
   });
 });

@@ -136,7 +136,7 @@ export class AiController {
   })
   @ApiConflictResponse({
     description:
-      "The simulation is over: it cannot go back to a running status.",
+      'The simulation is over: its status can only become "completed".',
   })
   @ApiUnprocessableEntityResponse({
     description: "Missing parameter in request.",

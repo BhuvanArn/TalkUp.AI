@@ -125,6 +125,20 @@ export class SimulationPromotionService {
     return promoted;
   }
 
+  /**
+   * For whoever frees a slot: preparing the next person's session takes several
+   * seconds when the AI server is slow, and the one who leaves must not wait for
+   * it. After a failure, the periodic sweep fills the slots.
+   */
+  fillFreeSlotsInBackground(): void {
+    this.fillFreeSlots().catch((error: Error) =>
+      this.logger.error(
+        `Failed to give the free slots to the queue: ${error.message}`,
+        error.stack,
+      ),
+    );
+  }
+
   async promoteNextFromQueue(): Promise<string | null> {
     while (true) {
       const nextId = await this.capacity.peekQueue();

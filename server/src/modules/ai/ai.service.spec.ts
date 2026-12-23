@@ -51,7 +51,7 @@ describe("AiService", () => {
       findOne: jest.fn(),
       create: jest.fn((dto) => ({ interview_id: "new-id", ...dto })),
       save: jest.fn(),
-      find: jest.fn(),
+      find: jest.fn().mockResolvedValue([]),
       findAndCount: jest.fn(),
       delete: jest.fn(),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
@@ -80,7 +80,7 @@ describe("AiService", () => {
         .fn()
         .mockResolvedValue({ entrypoint: "ws://test/ws?token=abc" }),
       getReadyPayload: jest.fn(),
-      promoteNextFromQueue: jest.fn(),
+      fillFreeSlotsInBackground: jest.fn(),
       fillFreeSlots: jest.fn().mockResolvedValue([]),
       clearReady: jest.fn(),
       rollbackPreparedSession: jest.fn(),
@@ -434,7 +434,7 @@ describe("AiService", () => {
         { interview_id: "new-id", status: AiInterviewStatus.QUEUED },
         { status: AiInterviewStatus.EXPIRED },
       );
-      expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
+      expect(mockPromotion.fillFreeSlotsInBackground).toHaveBeenCalled();
     });
 
     it("throws ConflictException when interview already exists", async () => {
@@ -463,9 +463,16 @@ describe("AiService", () => {
       expect(mockAiInterviewRepo.findOne).not.toHaveBeenCalled();
     });
 
-    it("expires a started simulation that lost its slot before looking for a running one", async () => {
+    it("expires a simulation without slot nor place in the queue before looking for a running one", async () => {
       jest.useFakeTimers({ now: new Date("2026-12-23T10:00:00Z") });
       try {
+        mockAiInterviewRepo.find.mockResolvedValueOnce([
+          { interview_id: "lost" },
+          { interview_id: "waiting" },
+        ]);
+        mockCapacity.getQueuePosition.mockImplementation(async (id: string) =>
+          id === "waiting" ? 1 : 0,
+        );
         mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
 
         await service.createInterview(
@@ -476,20 +483,60 @@ describe("AiService", () => {
         jest.useRealTimers();
       }
 
+      const stale = {
+        user_id: "user-1",
+        status: In(ACTIVE_SIMULATION_STATUSES),
+        updated_at: LessThan(new Date("2026-12-23T09:59:00Z")),
+      };
+      expect(mockAiInterviewRepo.find).toHaveBeenCalledWith({ where: stale });
+      expect(mockAiInterviewRepo.update).toHaveBeenCalledTimes(1);
       expect(mockAiInterviewRepo.update).toHaveBeenCalledWith(
-        {
-          user_id: "user-1",
-          status: In([AiInterviewStatus.ASKED, AiInterviewStatus.IN_PROGRESS]),
-          updated_at: LessThan(new Date("2026-12-23T09:59:00Z")),
-        },
-        {
-          status: AiInterviewStatus.EXPIRED,
-          ended_at: new Date("2026-12-23T10:00:00Z"),
-        },
+        { ...stale, interview_id: "lost" },
+        { status: AiInterviewStatus.EXPIRED },
       );
       const [expired] = mockAiInterviewRepo.update.mock.invocationCallOrder;
       const [looked] = mockAiInterviewRepo.findOne.mock.invocationCallOrder;
       expect(expired).toBeLessThan(looked);
+    });
+
+    it("gives back the slot that a lost simulation still holds", async () => {
+      mockAiInterviewRepo.find.mockResolvedValueOnce([
+        { interview_id: "lost" },
+      ]);
+      mockCapacity.getQueuePosition.mockResolvedValueOnce(0);
+      mockCapacity.releaseSlot.mockResolvedValueOnce(true);
+
+      await service.createInterview(
+        { type: "x", language: "fr", applicationId: "app-1" } as any,
+        "user-1",
+      );
+
+      expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("lost", "user-1");
+      const [promoted] =
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
+      const [acquired] = mockCapacity.tryAcquireSlot.mock.invocationCallOrder;
+      expect(promoted).toBeLessThan(acquired);
+    });
+
+    it("leaves alone a simulation whose turn comes during the check", async () => {
+      mockAiInterviewRepo.find.mockResolvedValueOnce([
+        { interview_id: "promoted" },
+      ]);
+      mockCapacity.getQueuePosition.mockResolvedValueOnce(0);
+      mockCapacity.getUserActiveInterviewId
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce("promoted");
+      mockAiInterviewRepo.findOne.mockResolvedValueOnce(mockInterview);
+
+      await expect(
+        service.createInterview(
+          { type: "x", language: "fr", applicationId: "app-1" } as any,
+          "user-1",
+        ),
+      ).rejects.toThrow(ConflictException);
+
+      expect(mockAiInterviewRepo.update).not.toHaveBeenCalled();
+      expect(mockCapacity.releaseSlot).not.toHaveBeenCalled();
     });
 
     it("leaves a simulation alone while it holds its slot", async () => {
@@ -675,6 +722,17 @@ describe("AiService", () => {
       expect(mockAiInterviewRepo.update).not.toHaveBeenCalled();
     });
 
+    it("still gives the slot back when it was completed after it was read", async () => {
+      jest.spyOn(service, "getInterviewById").mockResolvedValueOnce({
+        ...mockInterview,
+        status: AiInterviewStatus.IN_PROGRESS,
+      } as any);
+      mockAiInterviewRepo.update.mockResolvedValueOnce({ affected: 0 });
+
+      expect(await service.cancelInterview("i1", "user-1")).toBe(true);
+      expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("i1", "user-1");
+    });
+
     it("removes from queue when interview is queued", async () => {
       const existing = {
         ...mockInterview,
@@ -686,7 +744,7 @@ describe("AiService", () => {
       await service.cancelInterview("i1", "user-1");
 
       expect(mockCapacity.removeFromQueue).toHaveBeenCalledWith("i1");
-      expect(mockPromotion.promoteNextFromQueue).not.toHaveBeenCalled();
+      expect(mockPromotion.fillFreeSlotsInBackground).not.toHaveBeenCalled();
       expectCancelled();
     });
 
@@ -707,7 +765,7 @@ describe("AiService", () => {
       const [saved] = mockAiInterviewRepo.update.mock.invocationCallOrder;
       const [released] = mockCapacity.releaseSlot.mock.invocationCallOrder;
       const [promoted] =
-        mockPromotion.promoteNextFromQueue.mock.invocationCallOrder;
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
       expect(saved).toBeLessThan(released);
       expect(released).toBeLessThan(promoted);
     });
@@ -723,7 +781,7 @@ describe("AiService", () => {
       await service.cancelInterview("i1", "user-1");
 
       expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("i1", "user-1");
-      expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
+      expect(mockPromotion.fillFreeSlotsInBackground).toHaveBeenCalled();
       expect(mockContext.deleteContext).toHaveBeenCalledWith("i1");
       expect(mockPromotion.clearReady).toHaveBeenCalledWith("i1");
     });
@@ -763,8 +821,26 @@ describe("AiService", () => {
         },
       );
       expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("i1", "user-1");
-      expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
+      expect(mockPromotion.fillFreeSlotsInBackground).toHaveBeenCalled();
     });
+
+    it.each([AiInterviewStatus.EXPIRED, AiInterviewStatus.CANCELLED])(
+      "completes an interview that was %s meanwhile",
+      async (status) => {
+        givenStatus(status);
+
+        await service.editAiInterview(
+          "i1",
+          { status: AiInterviewStatus.COMPLETED } as any,
+          "user-1",
+        );
+
+        expect(mockAiInterviewRepo.update).toHaveBeenCalledWith(
+          { interview_id: "i1" },
+          { status: AiInterviewStatus.COMPLETED, ended_at: expect.any(Date) },
+        );
+      },
+    );
 
     it("keeps the end date of an interview that is already completed", async () => {
       givenStatus(AiInterviewStatus.COMPLETED);
@@ -806,24 +882,34 @@ describe("AiService", () => {
         { status: AiInterviewStatus.IN_PROGRESS },
       );
       expect(mockCapacity.touchHeartbeat).toHaveBeenCalledWith("i1", "user-1");
-      expect(mockPromotion.promoteNextFromQueue).not.toHaveBeenCalled();
+      expect(mockPromotion.fillFreeSlotsInBackground).not.toHaveBeenCalled();
     });
 
-    it("refuses to restart an interview that ended after it was read", async () => {
-      // Read as "asked", completed by the time the write reaches the database.
-      givenStatus(AiInterviewStatus.ASKED);
-      mockAiInterviewRepo.update.mockResolvedValueOnce({ affected: 0 });
+    it.each([
+      AiInterviewStatus.QUEUED,
+      AiInterviewStatus.ASKED,
+      AiInterviewStatus.IN_PROGRESS,
+      AiInterviewStatus.CANCELLED,
+      AiInterviewStatus.EXPIRED,
+    ])(
+      "refuses %s for an interview that ended after it was read",
+      async (status) => {
+        // Read as "asked", completed by the time the write reaches the database.
+        givenStatus(AiInterviewStatus.ASKED);
+        mockAiInterviewRepo.update.mockResolvedValueOnce({ affected: 0 });
 
-      await expect(
-        service.editAiInterview(
-          "i1",
-          { status: AiInterviewStatus.IN_PROGRESS } as any,
-          "user-1",
-        ),
-      ).rejects.toThrow(ConflictException);
+        await expect(
+          service.editAiInterview("i1", { status } as any, "user-1"),
+        ).rejects.toThrow(ConflictException);
 
-      expect(mockCapacity.touchHeartbeat).not.toHaveBeenCalled();
-    });
+        expect(mockAiInterviewRepo.update).toHaveBeenCalledWith(
+          { interview_id: "i1", status: In(ACTIVE_SIMULATION_STATUSES) },
+          { status },
+        );
+        expect(mockCapacity.touchHeartbeat).not.toHaveBeenCalled();
+        expect(mockCapacity.releaseSlot).not.toHaveBeenCalled();
+      },
+    );
 
     it("writes the feedback of an ended interview without its status", async () => {
       givenStatus(AiInterviewStatus.COMPLETED);
