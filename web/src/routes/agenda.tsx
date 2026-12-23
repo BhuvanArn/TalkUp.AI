@@ -24,6 +24,10 @@ export const Route = createFileRoute('/agenda')({
     useCalendarStore.setState({ isOnScreen: false, revealedId: null }),
 });
 
+/** An error shows at the top: a phone may be far down the list. */
+const bringIntoView = (element: HTMLElement | null) =>
+  element?.scrollIntoView({ block: 'nearest' });
+
 /**
  * Agenda page: the calendar, and beside it, or below where there is no room,
  * what comes next, the month and the way to one's own calendar.
@@ -74,7 +78,11 @@ export function Agenda() {
               </p>
             )}
             {error && (
-              <p className="text-body-m text-error" role="alert">
+              <p
+                ref={bringIntoView}
+                className="text-body-m text-error"
+                role="alert"
+              >
                 {t(error)}
               </p>
             )}

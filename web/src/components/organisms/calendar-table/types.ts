@@ -11,4 +11,6 @@ export interface CalendarTableDayHeaderProps {
 
 export interface CalendarTableEventItemProps {
   event: CalendarEvent;
+  /** Given by the library: it started before the period on screen. */
+  continuesPrior?: boolean;
 }

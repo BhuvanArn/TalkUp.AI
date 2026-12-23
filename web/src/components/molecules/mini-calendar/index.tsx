@@ -43,11 +43,13 @@ export const MiniCalendar = ({ onPick, className }: MiniCalendarProps) => {
           <IconAction
             icon="caret-left"
             onClick={handlePrevMonth}
+            className="max-md:size-10 justify-center"
             aria-label={t('agenda.miniCalendar.previousMonth')}
           />
           <IconAction
             icon="caret-right"
             onClick={handleNextMonth}
+            className="max-md:size-10 justify-center"
             aria-label={t('agenda.miniCalendar.nextMonth')}
           />
         </div>
@@ -85,7 +87,7 @@ export const MiniCalendar = ({ onPick, className }: MiniCalendarProps) => {
               }
               aria-current={isToday ? 'date' : undefined}
               className={cn(
-                'relative h-9 flex items-center justify-center cursor-pointer rounded-button focus-ring focus-visible:z-20 focus-visible:ring-offset-0',
+                'relative h-9 max-md:h-10 flex items-center justify-center cursor-pointer rounded-button focus-ring focus-visible:z-20 focus-visible:ring-offset-0',
                 isSelectedWeek && 'bg-accent-weak rounded-none',
                 isSameDay(day.fullDate, selectedWeekStart) && 'rounded-l-full',
                 isSameDay(day.fullDate, selectedWeekEnd) && 'rounded-r-full',

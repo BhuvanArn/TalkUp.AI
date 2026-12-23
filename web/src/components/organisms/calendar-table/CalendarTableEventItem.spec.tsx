@@ -79,6 +79,22 @@ describe('CalendarTableEventItem', () => {
     ).toBeVisible();
   });
 
+  it('says until when, on the days after the one it starts', () => {
+    render(
+      <CalendarTableEventItem
+        event={event({
+          start: new Date(2025, 11, 2, 22),
+          end: new Date(2025, 11, 3, 2),
+        })}
+        continuesPrior
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Until 02:00 Interview' }),
+    ).toBeVisible();
+  });
+
   it('is marked when the form just saved it', () => {
     useCalendarStore.setState({ revealedId: 'e1' });
     const { container } = render(<CalendarTableEventItem event={event()} />);

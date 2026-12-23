@@ -121,6 +121,7 @@
     "shown": "Affiché : {{title}}, {{date}}",
     "subtitle": "Planifiez et organisez votre parcours",
     "timeRange": "{{start}} – {{end}}",
+    "until": "Jusqu’à {{time}}",
     "title": "Agenda TalkUp"
   },
   "applications": {

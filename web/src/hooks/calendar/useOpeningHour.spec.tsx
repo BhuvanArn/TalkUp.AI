@@ -49,6 +49,7 @@ describe('useOpeningHour', () => {
   it.each([
     ['the morning', [at(22, 14)], 8],
     ['an earlier event', [at(22, 6), at(24, 7)], 6],
+    ['an evening, when there is nothing before', [at(22, 19)], 13],
     ['not the event of another week', [at(29, 5)], 8],
     ['not a whole day', [at(24, 0, true)], 8],
     [

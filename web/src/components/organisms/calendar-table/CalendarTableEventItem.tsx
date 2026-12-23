@@ -18,7 +18,10 @@ import { CalendarTableEventItemProps } from './types';
  * @param param0 Props for the CalendarTableEventItem component.
  * @returns A styled event item for the calendar.
  */
-const CalendarTableEventItem = ({ event }: CalendarTableEventItemProps) => {
+const CalendarTableEventItem = ({
+  event,
+  continuesPrior,
+}: CalendarTableEventItemProps) => {
   const { t } = useTranslation('app');
   const { revealedId } = useCalendarStore();
   const { id, title, description, color, start, end, allDay, applicationId } =
@@ -34,14 +37,19 @@ const CalendarTableEventItem = ({ event }: CalendarTableEventItemProps) => {
       <button
         type="button"
         className={cn(
-          'line-clamp-2 w-full rounded-button px-1.5 py-1 text-left text-body-s font-semibold break-words hyphens-auto cursor-pointer focus-ring',
+          'line-clamp-3 w-full rounded-button px-1.5 py-1 text-left text-body-s font-semibold break-words hyphens-auto cursor-pointer focus-ring',
           applicationId ? 'bg-accent text-on-accent' : 'text-text',
           revealed,
           tali.className,
         )}
         style={applicationId ? undefined : { background: colors.background }}
       >
-        {!allDay && `${format(start, 'HH:mm')} `}
+        {!allDay &&
+          `${
+            continuesPrior
+              ? t('agenda.until', { time: format(end, 'HH:mm') })
+              : format(start, 'HH:mm')
+          } `}
         {title}
       </button>
     );

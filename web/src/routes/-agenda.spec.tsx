@@ -64,8 +64,11 @@ describe('Agenda', () => {
       error: 'agenda.errors.fetch',
     });
 
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
     render(<Agenda />);
     expect(screen.getByText('Failed to fetch events')).toBeInTheDocument();
+    // A phone may be far down the list.
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
 
     await act(() => changeLanguage('fr'));
 
