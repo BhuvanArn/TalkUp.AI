@@ -202,6 +202,22 @@ describe('useNoteActions', () => {
     });
   });
 
+  it('says that the title is not stored when its save failed (#377)', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    mocks.updateNote.mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+    act(() => result.current.handleTitleEdit());
+    act(() => result.current.setEditedTitle('Renamed'));
+
+    await act(async () => {
+      expect(await result.current.handleTitleSave()).toBe(false);
+    });
+    expect(result.current.isTitleChanged).toBe(true);
+    consoleError.mockRestore();
+  });
+
   it('ignores Escape while the title is saving', async () => {
     let resolveSave: () => void = () => {};
     mocks.updateNote.mockClear();

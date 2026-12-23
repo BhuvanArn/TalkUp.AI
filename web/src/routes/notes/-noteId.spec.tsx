@@ -386,15 +386,27 @@ describe('note page: sharing and going back (#377)', () => {
     expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
   });
 
-  it('leaves the focus where the click that closes the colours puts it', async () => {
+  it('leaves the focus where it went before the colours closed', async () => {
     const user = userEvent.setup();
     render(<NotePage />);
 
+    let store: (note: object) => void = () => undefined;
+    mocks.updateNote.mockReturnValueOnce(
+      new Promise((resolve) => {
+        store = resolve;
+      }),
+    );
     await user.click(screen.getByRole('button', { name: 'Change note color' }));
-    const text = screen.getByRole('textbox', { name: 'text' });
-    await user.click(text);
+    await user.click(screen.getByRole('button', { name: /select green/i }));
+    // The picker closes once the colour is stored: the person moved on.
+    const back = screen.getByRole('link', { name: 'My Notes' });
+    back.focus();
+    await act(async () => store({}));
 
-    expect(text).toHaveFocus();
+    expect(
+      screen.queryByRole('button', { name: /select green/i }),
+    ).not.toBeInTheDocument();
+    expect(back).toHaveFocus();
   });
 
   it('opens the list in another tab without leaving the note', () => {

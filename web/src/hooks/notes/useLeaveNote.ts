@@ -10,6 +10,7 @@ interface LeaveNoteOptions {
   saveStatus: SaveStatusType;
   hasUnsavedChanges: RefObject<boolean>;
   saveNow: () => Promise<boolean>;
+  isEditingTitle: boolean;
   /** The title field holds a title that is not stored. */
   isTitleChanged: boolean;
   saveTitle: () => Promise<boolean>;
@@ -26,6 +27,7 @@ export const useLeaveNote = ({
   saveStatus,
   hasUnsavedChanges,
   saveNow,
+  isEditingTitle,
   isTitleChanged,
   saveTitle,
   isStillLeaving,
@@ -34,6 +36,15 @@ export const useLeaveNote = ({
   const [isHeld, setIsHeld] = useState(false);
   const heldAt = useRef(0);
   const isWaiting = useRef(false);
+  const title = useRef({ isEditingTitle, isTitleChanged });
+  title.current = { isEditingTitle, isTitleChanged };
+  const isMounted = useRef(false);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   const isStored = saveStatus === 'saved' && !isTitleChanged;
   useEffect(() => {
@@ -43,11 +54,9 @@ export const useLeaveNote = ({
   const mustSave = () => hasUnsavedChanges.current || isTitleChanged;
 
   const save = async () => {
-    const isSaved = await Promise.all([
-      isTitleChanged ? saveTitle() : true,
-      saveNow(),
-    ]);
-    return isSaved.every(Boolean);
+    // The text last: it can still be typed while the title is saved.
+    const isTitleSaved = !isTitleChanged || (await saveTitle());
+    return (await saveNow()) && isTitleSaved;
   };
 
   const leave = async () => {
@@ -65,7 +74,10 @@ export const useLeaveNote = ({
       ]);
       clearTimeout(timer);
       isWaiting.current = false;
-      if (!isStillLeaving()) return;
+      if (!isMounted.current || !isStillLeaving()) return;
+      // Started on the title meanwhile: they are not leaving any more.
+      if (title.current.isEditingTitle && !isEditingTitle) return;
+      if (title.current.isTitleChanged && !isTitleChanged) return;
       if (!isSaved) {
         heldAt.current = Date.now();
         setIsHeld(true);

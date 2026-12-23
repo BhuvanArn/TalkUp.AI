@@ -151,6 +151,7 @@ export function NotePage() {
     saveStatus,
     hasUnsavedChanges,
     saveNow,
+    isEditingTitle: isEditing,
     isTitleChanged,
     saveTitle: handleTitleSave,
     // The address changes before the next page takes this one's place.

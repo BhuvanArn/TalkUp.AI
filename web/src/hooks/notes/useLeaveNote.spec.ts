@@ -16,8 +16,13 @@ describe('useLeaveNote (#377)', () => {
     isTitleChanged = false,
   ) =>
     renderHook(
-      (props: { saveStatus: SaveStatusType; isTitleChanged: boolean }) =>
+      (props: {
+        saveStatus: SaveStatusType;
+        isTitleChanged: boolean;
+        isEditingTitle?: boolean;
+      }) =>
         useLeaveNote({
+          isEditingTitle: props.isTitleChanged,
           ...props,
           hasUnsavedChanges,
           saveNow,
@@ -125,6 +130,57 @@ describe('useLeaveNote (#377)', () => {
 
     rerender({ saveStatus: 'error', isTitleChanged: false });
     await act(() => result.current.leave());
+    expect(onLeave).not.toHaveBeenCalled();
+  });
+
+  it('saves the text after the title: it can be typed meanwhile', async () => {
+    let store: (isStored: boolean) => void = () => undefined;
+    saveTitle.mockReturnValue(
+      new Promise((resolve) => {
+        store = resolve;
+      }),
+    );
+    const { result } = setup('saved', true);
+
+    const leaving = result.current.leave();
+    expect(saveNow).not.toHaveBeenCalled();
+    store(true);
+    await act(() => leaving);
+    expect(saveNow).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['opened', { isTitleChanged: false, isEditingTitle: true }],
+    ['changed', { isTitleChanged: true }],
+  ])('gives up when the title is %s meanwhile', async (_, title) => {
+    let answer: (isSaved: boolean) => void = () => undefined;
+    saveNow.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { result, rerender } = setup();
+
+    const leaving = result.current.leave();
+    rerender({ saveStatus: 'saved', ...title });
+    answer(true);
+    await act(() => leaving);
+    expect(onLeave).not.toHaveBeenCalled();
+  });
+
+  it('gives up when its page is gone, even for the same note', async () => {
+    let answer: (isSaved: boolean) => void = () => undefined;
+    saveNow.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { result, unmount } = setup();
+
+    const leaving = result.current.leave();
+    unmount();
+    answer(true);
+    await leaving;
     expect(onLeave).not.toHaveBeenCalled();
   });
 

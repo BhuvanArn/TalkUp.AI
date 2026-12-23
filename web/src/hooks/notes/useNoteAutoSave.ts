@@ -5,8 +5,8 @@ import type { Editor } from '@tiptap/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * The page that last sent the text of each note. A page left while its save was
- * stuck must not send its older text over what was typed since.
+ * The page each note was last typed in. A page left while its save was stuck
+ * must not send its older text over what was typed since.
  */
 const lastWriter = new Map<string, object>();
 
@@ -50,14 +50,13 @@ export const useNoteAutoSave = (
   const send = useCallback(
     async (editor: Editor) => {
       setSaveStatus('saving');
-      lastWriter.set(noteId, writer);
       const content = editor.getHTML();
       recordSave(await updateNote(noteId, { content }));
       lastSavedContent.current = content;
       hasUnsavedChanges.current = editor.getHTML() !== content;
       setSaveStatus(hasUnsavedChanges.current ? 'unsaved' : 'saved');
     },
-    [noteId, recordSave, writer],
+    [noteId, recordSave],
   );
 
   const loadedId = note?.note_id;
@@ -141,6 +140,7 @@ export const useNoteAutoSave = (
       const currentContent = editor?.getHTML() || '';
       if (currentContent !== lastSavedContent.current) {
         hasUnsavedChanges.current = true;
+        lastWriter.set(noteId, writer);
         setSaveStatus('unsaved');
       }
     };
@@ -150,7 +150,7 @@ export const useNoteAutoSave = (
     return () => {
       editor?.off('update', handleUpdate);
     };
-  }, [editor]);
+  }, [editor, noteId, writer]);
 
   useEffect(() => {
     return () => {
@@ -158,10 +158,14 @@ export const useNoteAutoSave = (
         try {
           if (savePromiseRef.current) {
             await savePromiseRef.current.catch(() => undefined);
-            if (lastWriter.get(noteId) !== writer) return;
           }
 
-          if (note && editor && hasUnsavedChanges.current) {
+          if (
+            note &&
+            editor &&
+            hasUnsavedChanges.current &&
+            lastWriter.get(noteId) === writer
+          ) {
             const content = editor.getHTML();
             await updateNote(noteId, { content });
           }
@@ -176,11 +180,10 @@ export const useNoteAutoSave = (
   const saveNow = async (): Promise<boolean> => {
     if (!note || !editor) return true;
 
-    const pending = savePromiseRef.current;
-    await pending?.catch(() => undefined);
+    await savePromiseRef.current?.catch(() => undefined);
     // Again for what is typed while a save is out.
     while (hasUnsavedChanges.current) {
-      if (pending && lastWriter.get(noteId) !== writer) return false;
+      if (lastWriter.get(noteId) !== writer) return false;
       try {
         savePromiseRef.current = send(editor);
         await savePromiseRef.current;

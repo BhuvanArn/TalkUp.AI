@@ -490,6 +490,45 @@ describe('useNoteAutoSave', () => {
     consoleSpy.mockRestore();
   });
 
+  it('stops saving a page left behind once the note is typed in again (#377)', async () => {
+    let answer: () => void = () => undefined;
+    vi.mocked(updateNote)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = () => resolve(undefined as never);
+        }),
+      )
+      .mockResolvedValue(undefined as never);
+    const page = () =>
+      renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
+
+    const left = page();
+    mockEditor.getHTML.mockReturnValue('<p>Old</p>');
+    act(() => emitUpdate());
+    let leaving: Promise<boolean> | undefined;
+    act(() => {
+      leaving = left.result.current.saveNow();
+    });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    mockEditor.getHTML.mockReturnValue('<p>Old, more</p>');
+    act(() => emitUpdate());
+    left.unmount();
+
+    // Stored, but the answer comes after the note was typed in again.
+    mockEditor.on.mockClear();
+    page();
+    mockEditor.getHTML.mockReturnValue('<p>New</p>');
+    act(() => emitUpdate());
+    await act(async () => {
+      answer();
+      expect(await leaving).toBe(false);
+    });
+    expect(updateNote).toHaveBeenCalledTimes(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(updateNote).toHaveBeenCalledTimes(2);
+  });
+
   it('saves after the save already out, and not again on leaving (#377)', async () => {
     let answerFirst: () => void = () => undefined;
     vi.mocked(updateNote)
