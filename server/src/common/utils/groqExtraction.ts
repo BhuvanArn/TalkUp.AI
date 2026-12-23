@@ -10,7 +10,8 @@ const GROQ_TIMEOUT_MS = 30000;
 
 // Room for the model's reasoning and its answer. Without it, Groq stops the
 // reply at about 3,000 tokens: a preparation path came back cut in the middle.
-// Only the tokens really used count against the quota per minute.
+// Only the tokens really used count against the quota per minute: measured on
+// 23/12/2026, a prompt of 3,079 tokens passed with a quota of 8,000.
 const MAX_REPLY_TOKENS = 6000;
 
 /** Shape returned by the CV extraction prompt. All fields optional — the model

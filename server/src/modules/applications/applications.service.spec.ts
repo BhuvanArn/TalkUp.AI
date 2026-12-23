@@ -2183,6 +2183,11 @@ describe("ApplicationsService", () => {
 
       expect(result.topics).toHaveLength(length);
       expect(result.topics.filter((topic) => topic.ready)).toHaveLength(ticked);
+      // The model is told which steps it must not drop.
+      const done = topics.slice(8 - ticked).map(({ title }) => title);
+      expect(mockGroqCreate.mock.calls[0][0].messages[0].content).toContain(
+        `"doneTitles":${JSON.stringify(done)}`,
+      );
       expect(mockGroqCreate.mock.calls[0][0].messages[0].content).toContain(
         `3 to ${length} items`,
       );
