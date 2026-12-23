@@ -256,13 +256,16 @@ describe('InterviewCheatSheet', () => {
       vi.mocked(getUserNotes).mockResolvedValue([note('n')] as never);
       setPoints([{ mission: 'Payments', angle: 'An angle', hidden: false }]);
       vi.mocked(request).mockRejectedValueOnce(new Error('server'));
-      renderSheet();
+      const { container } = renderSheet();
 
       const failed = 'Some of your prep could not be loaded.';
       expect(await screen.findByText(failed)).toBeInTheDocument();
       expect(screen.getByText(rest)).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      const retry = screen.getByRole('button', { name: 'Retry' });
+      retry.focus();
+      fireEvent.click(retry);
+      expect(container.firstChild).toHaveFocus();
       await waitFor(() =>
         expect(screen.queryByText(failed)).not.toBeInTheDocument(),
       );

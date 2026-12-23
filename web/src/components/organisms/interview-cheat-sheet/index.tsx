@@ -16,7 +16,7 @@ import { type Note, getNoteKind } from '@/services/notes/types';
 import { isNoteBlank, readOnlyNoteHtml } from '@/utils/noteHtml';
 import { formatRelativeDate } from '@/utils/time';
 import { CatchBoundary } from '@tanstack/react-router';
-import { type ReactNode, memo, useState } from 'react';
+import { type ReactNode, memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 function Section({
@@ -88,7 +88,7 @@ function PastNotesSection({ notes }: { notes: Note[] }) {
 const NoteBody = memo(function NoteBody({ content }: { content: string }) {
   return (
     <div
-      className="rich-editor-prose text-body-m text-text mt-1 space-y-2 break-words [&_:is(h1,h2,h3)]:font-semibold [&_pre]:whitespace-pre-wrap"
+      className="rich-editor-prose text-body-m text-text mt-1 space-y-2 [&_:is(h1,h2,h3)]:font-semibold [&_pre]:whitespace-pre-wrap"
       dangerouslySetInnerHTML={{ __html: readOnlyNoteHtml(content) }}
     />
   );
@@ -280,8 +280,15 @@ function Sheet({ applicationId, interviewId }: SheetProps) {
   const failed = queries.filter((query) => query.isLoadingError);
   const isEmpty = ![{ prepared, past, points }, cv, offer].some(hasContent);
 
+  // The button goes away while it loads: keep the keyboard in the tab.
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const retry = () => {
+    sheetRef.current?.focus({ preventScroll: true });
+    failed.forEach((query) => void query.refetch());
+  };
+
   return (
-    <div>
+    <div ref={sheetRef} tabIndex={-1} className="break-words outline-none">
       {prepared.length > 0 ? <NotesSection notes={prepared} /> : null}
       {points.length > 0 ? <PointsSection points={points} /> : null}
       {past.length > 0 ? <PastNotesSection notes={past} /> : null}
@@ -305,7 +312,7 @@ function Sheet({ applicationId, interviewId }: SheetProps) {
             variant="outlined"
             size="sm"
             className="mx-4 mb-4"
-            onClick={() => failed.forEach((query) => void query.refetch())}
+            onClick={retry}
           >
             {t('common:actions.retry')}
           </Button>
