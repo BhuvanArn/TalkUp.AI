@@ -1782,7 +1782,7 @@ describe("ApplicationsService", () => {
       expect(prompt).toContain('"talking_points"');
       expect(prompt).toContain('the offer\'s "missions"');
       expect(prompt).toContain(
-        "draw on a concrete skill or experience from YOUR CV",
+        "draws on a concrete skill or experience from YOUR CV",
       );
       expect(prompt).toContain('return "talking_points": []');
     });
@@ -2142,11 +2142,49 @@ describe("ApplicationsService", () => {
       const result = await service.regenerateRoadmap("u1", "a1");
 
       expect(result.strengths).toEqual([strength]);
-      expect(result.topics).toHaveLength(8);
+      expect(result.topics).toHaveLength(5);
       expect(result.topics[0]).toMatchObject({
         title: "x".repeat(500),
         actions: ["a", "b"],
       });
+    });
+
+    it.each([
+      ["keeps the length of a longer path with ticked steps", true, 7],
+      ["cuts a longer path nobody started", false, 5],
+    ])("%s", async (_, ready, length) => {
+      const topics = Array.from({ length: 7 }, (_, i) => ({
+        title: `Step ${i}`,
+        priority: "MED",
+        actions: ["a"],
+      }));
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: {
+          match_score: 10,
+          summary: "",
+          topics: topics.map((topic, i) => ({
+            ...topic,
+            ready: ready && i === 6,
+          })),
+          talking_points: [],
+        },
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: JSON.stringify({ topics }) } }],
+      });
+
+      const result = await service.regenerateRoadmap("u1", "a1");
+
+      expect(result.topics).toHaveLength(length);
+      expect(result.topics.some((topic) => topic.ready)).toBe(ready);
+      expect(mockGroqCreate.mock.calls[0][0].messages[0].content).toContain(
+        `3 to ${length} items`,
+      );
     });
 
     it("keeps a mark made while the new roadmap was being written", async () => {
