@@ -20,6 +20,7 @@ import type {
   CreateApplicationInput,
   Roadmap,
   RoadmapTopicChange,
+  SimulationSummary,
   TalkingPointChange,
 } from './types';
 
@@ -317,31 +318,62 @@ export const useUpdateTalkingPoint = (applicationId: string) =>
 
 /** Marks a step of the path ready, or not ready any more. */
 export const useUpdateRoadmapTopic = (applicationId: string) =>
-  useRoadmapMark<RoadmapTopicChange>(applicationId, {
-    save: updateRoadmapTopic,
+  useRoadmapMark<RoadmapTopicChange & { answered?: boolean }>(applicationId, {
+    save: (id, { title, ready }) => updateRoadmapTopic(id, { title, ready }),
     apply: (roadmap, change) => ({
       ...roadmap,
       topics: roadmap.topics.map((topic) =>
         topic.title === change.title
-          ? { ...topic, ready: change.ready }
+          ? {
+              ...topic,
+              ready: change.ready,
+              practice: topic.practice && {
+                ...topic.practice,
+                answered: change.answered ?? true,
+              },
+            }
           : topic,
       ),
     }),
-    undo: (roadmap, { title }) => ({
-      title,
-      ready:
-        roadmap.topics.find((topic) => topic.title === title)?.ready ?? false,
-    }),
+    undo: (roadmap, { title }) => {
+      const before = roadmap.topics.find((topic) => topic.title === title);
+      return {
+        title,
+        ready: before?.ready ?? false,
+        answered: before?.practice?.answered,
+      };
+    },
   });
 
+/** How often a list with a simulation still being read is loaded again. */
+const PATH_REVIEW_POLL_MS = 3000;
+
+const isReviewing = (simulations?: SimulationSummary[]) =>
+  Boolean(simulations?.some(({ pathReviewPending }) => pathReviewPending));
+
 /**
- * The application's simulations, newest first. No automatic retry: a 404
+ * The application's simulations, newest first. While the server matches the
+ * last one to the steps of the path, the list is read again; once it is done,
+ * the roadmap holds the verdicts and is reloaded.
+ No automatic retry: a 404
  * (application deleted or not owned) would keep the skeleton up for ~7 s
  * before the error; the error state offers a manual Retry instead.
  */
-export const useApplicationSimulations = (applicationId: string) =>
-  useQuery({
-    queryKey: ['application-simulations', applicationId],
-    queryFn: () => fetchSimulations(applicationId),
+export const useApplicationSimulations = (applicationId: string) => {
+  const queryClient = useQueryClient();
+  const queryKey = ['application-simulations', applicationId];
+  return useQuery({
+    queryKey,
+    queryFn: async () => {
+      const was = queryClient.getQueryData<SimulationSummary[]>(queryKey);
+      const now = await fetchSimulations(applicationId);
+      if (isReviewing(was) && !isReviewing(now)) {
+        queryClient.invalidateQueries({ queryKey: ['roadmap', applicationId] });
+      }
+      return now;
+    },
     retry: false,
+    refetchInterval: ({ state }) =>
+      isReviewing(state.data) ? PATH_REVIEW_POLL_MS : false,
   });
+};

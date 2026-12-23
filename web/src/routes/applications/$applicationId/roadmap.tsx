@@ -320,6 +320,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
               roadmap={roadmap}
               interviewAt={application?.interviewAt ?? null}
               simulationsDone={countSimulations(simulations ?? [])}
+              reviewing={simulations?.some((item) => item.pathReviewPending)}
               onTopicChange={(change) => updateTopic.mutate(change)}
               onAskTali={askAboutStep}
               failedTitles={updateTopic.failed.map(({ title }) => title)}

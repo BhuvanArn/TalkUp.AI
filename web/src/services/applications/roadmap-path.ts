@@ -19,9 +19,22 @@ export const splitSteps = (topics: RoadmapTopic[]) => ({
 });
 
 /**
- * What to do now: the priorities, one simulation, then the other steps. The
- * order is advice, nothing is locked: a step marked ready out of turn is
- * skipped when its turn comes.
+ * The candidate called the step ready, then a simulation went otherwise. The
+ * mark does not move by itself: they say whether to work on it again.
+ */
+export const isContested = ({ ready, practice }: RoadmapTopic) =>
+  ready && practice?.verdict === 'to_improve' && !practice.answered;
+
+/** Went badly in the last simulation, and not dealt with since. */
+const isWeak = (topic: RoadmapTopic) =>
+  isContested(topic) ||
+  (!topic.ready && topic.practice?.verdict === 'to_improve');
+
+/**
+ * What to do now: first what the last simulation showed to be weak, then the
+ * priorities, one simulation, and the other steps. The order is advice,
+ * nothing is locked: a step marked ready out of turn is skipped when its turn
+ * comes.
  */
 export const currentPosition = (
   topics: RoadmapTopic[],
@@ -30,6 +43,8 @@ export const currentPosition = (
   const { priorities, others } = splitSteps(topics);
   const next = (steps: RoadmapTopic[]) => steps.find((step) => !step.ready);
 
+  const weak = topics.find(isWeak);
+  if (weak) return { kind: 'step', title: weak.title };
   const priority = next(priorities);
   if (priority) return { kind: 'step', title: priority.title };
   if (simulationsDone === 0) return { kind: 'simulation' };
@@ -53,6 +68,30 @@ export const countSimulations = (simulations: SimulationSummary[]) =>
     ({ analysis, durationSeconds }) =>
       analysis !== null || (durationSeconds ?? 0) >= MIN_SIMULATION_SECONDS,
   ).length;
+
+/**
+ * What the last simulation said of the path, until the candidate has dealt
+ * with each of its verdicts: they marked the step since, or it was solid and
+ * already ready. Null when there is nothing new to say.
+ */
+export const lastReview = (topics: RoadmapTopic[]) => {
+  const practices = topics.flatMap(({ practice }) => practice ?? []);
+  const date = practices
+    .map((practice) => practice.date)
+    .sort()
+    .at(-1);
+  if (!date) return null;
+  const touched = topics.filter(({ practice }) => practice?.date === date);
+  const news = touched.some(
+    ({ ready, practice }) =>
+      !practice?.answered && !(ready && practice?.verdict === 'solid'),
+  );
+  if (!news) return null;
+  const solid = touched.filter(
+    ({ practice }) => practice?.verdict === 'solid',
+  ).length;
+  return { date, solid, toImprove: touched.length - solid };
+};
 
 /** No step says how to work on it: an older roadmap, or a poor answer of the AI. */
 export const lacksGuidance = (topics: RoadmapTopic[]) =>

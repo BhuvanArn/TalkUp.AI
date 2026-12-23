@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { AnswerCard, type NumberedAnswer, foundStrengths } from './answer-card';
 import { shortDate } from './format';
 import { InterruptedBadge } from './interrupted-badge';
+import { PathCard } from './path-card';
 import { Transcript } from './transcript';
 
 /** How many of the best answers « What worked » shows. */
@@ -33,9 +34,11 @@ type TabKey = (typeof TABS)[number]['key'];
 
 /** Title, facts and content of the simulation being shown. */
 export function SimulationDetail({
+  applicationId,
   simulation,
   headingRef,
 }: {
+  applicationId: string;
   simulation: SimulationSummary;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
@@ -75,6 +78,8 @@ export function SimulationDetail({
           <p className="text-body-m text-text-weak">{facts.join(' · ')}</p>
         </div>
       </header>
+
+      <PathCard applicationId={applicationId} simulation={simulation} />
 
       {analysis ? (
         <AnalysisTabs simulation={simulation} />

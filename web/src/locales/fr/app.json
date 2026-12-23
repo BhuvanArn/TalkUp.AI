@@ -996,6 +996,23 @@
       "others": "Ensuite, pour aller plus loin",
       "simulation": "Puis, testez-vous"
     },
+    "practice": {
+      "confirm": "Marquez l’étape prête si vous êtes d’accord.",
+      "decide": "Vous aviez marqué cette étape prête. À vous de choisir.",
+      "keep": "La garder prête",
+      "pending": "Nous relisons votre dernière simulation pour mettre vos étapes à jour…",
+      "recap": "Votre simulation du {{date}} : {{verdicts}}.",
+      "recapSolid_one": "{{count}} étape solide",
+      "recapSolid_other": "{{count}} étapes solides",
+      "recapToImprove_one": "{{count}} étape à retravailler",
+      "recapToImprove_other": "{{count}} étapes à retravailler",
+      "rework": "La retravailler",
+      "said": "Vous avez dit : « {{quote}} »",
+      "solid": "Simulation du {{date}} : solide",
+      "solidTag": "Solide en simulation",
+      "toImprove": "Simulation du {{date}} : à retravailler",
+      "toImproveTag": "À retravailler d’après votre simulation"
+    },
     "progressStart_one": "{{count}} étape à préparer",
     "progressStart_other": "{{count}} étapes à préparer",
     "progress_one": "{{count}} étape prête sur {{total}}",
@@ -1165,7 +1182,14 @@
       "action": "Démarrer une simulation"
     },
     "loading": "Chargement de vos simulations…",
-    "error": "Vos simulations n’ont pas pu être chargées."
+    "error": "Vos simulations n’ont pas pu être chargées.",
+    "path": {
+      "open": "Voir mon parcours",
+      "pending": "Nous relions vos réponses aux étapes de votre parcours…",
+      "solid": "Solide",
+      "title": "Sur votre parcours",
+      "toImprove": "À retravailler"
+    }
   },
   "simulations": {
     "description": "Entraînez-vous à des entretiens dans un cadre sans risque.",

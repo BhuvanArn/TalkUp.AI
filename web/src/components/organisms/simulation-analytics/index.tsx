@@ -148,6 +148,7 @@ export function SimulationAnalytics({
       <div className={COLUMNS}>
         <SimulationDetail
           key={selected.interviewId}
+          applicationId={applicationId}
           simulation={selected}
           headingRef={headingRef}
         />

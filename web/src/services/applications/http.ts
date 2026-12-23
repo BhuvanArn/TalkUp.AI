@@ -130,6 +130,7 @@ const withDefaults = (roadmap: Roadmap): Roadmap => ({
     actions: topic.actions ?? [],
     question: topic.question ?? '',
     ready: topic.ready ?? false,
+    practice: topic.practice ?? null,
   })),
   talking_points: roadmap.talking_points ?? [],
 });

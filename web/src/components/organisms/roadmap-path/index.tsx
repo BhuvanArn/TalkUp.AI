@@ -5,7 +5,9 @@ import { useLocale } from '@/hooks/i18n/useLocale';
 import {
   type PathPosition,
   currentPosition,
+  isContested,
   lacksGuidance,
+  lastReview,
   splitSteps,
 } from '@/services/applications/roadmap-path';
 import type {
@@ -15,6 +17,7 @@ import type {
   RoadmapTopicChange,
 } from '@/services/applications/types';
 import { frenchSpacing } from '@/utils/frenchSpacing';
+import { practiceDate } from '@/utils/practiceDate';
 import { Link } from '@tanstack/react-router';
 import { format, isValid } from 'date-fns';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -268,13 +271,54 @@ const Progress = ({
         <span
           key={topic.title}
           className={`h-1.5 flex-1 rounded-full ${
-            topic.ready ? 'bg-success' : now ? 'bg-accent' : 'bg-border-strong'
+            topic.ready && !isContested(topic)
+              ? 'bg-success'
+              : now
+                ? 'bg-accent'
+                : 'bg-border-strong'
           }`}
         />
       );
     })}
   </div>
 );
+
+/**
+ * What the last simulation changed on the path, or that it is still being
+ * read. The verdicts land while the user is on the page: they are announced.
+ */
+const ReviewLine = ({
+  topics,
+  reviewing,
+}: {
+  topics: RoadmapTopic[];
+  reviewing: boolean;
+}) => {
+  const { t } = useTranslation('app');
+  const { intlLocale } = useLocale();
+  const review = lastReview(topics);
+  let text = '';
+  if (reviewing) {
+    text = t('roadmap.practice.pending');
+  } else if (review) {
+    text = t('roadmap.practice.recap', {
+      date: practiceDate(review.date, intlLocale),
+      verdicts: [
+        review.solid > 0 &&
+          t('roadmap.practice.recapSolid', { count: review.solid }),
+        review.toImprove > 0 &&
+          t('roadmap.practice.recapToImprove', { count: review.toImprove }),
+      ]
+        .filter(Boolean)
+        .join(', '),
+    });
+  }
+  return (
+    <p role="status" className="text-body-m text-text-weak empty:hidden">
+      {text}
+    </p>
+  );
+};
 
 interface RoadmapPathProps {
   applicationId: string;
@@ -283,6 +327,8 @@ interface RoadmapPathProps {
   interviewAt: string | null;
   /** Simulations that took place for this application. */
   simulationsDone: number;
+  /** The last simulation is being matched to the steps. */
+  reviewing?: boolean;
   onTopicChange: (change: RoadmapTopicChange) => void;
   /** Opens Tali with the step's question, ready to send. */
   onAskTali: (topic: RoadmapTopic) => void;
@@ -312,6 +358,7 @@ export const RoadmapPath = ({
   roadmap,
   interviewAt,
   simulationsDone,
+  reviewing = false,
   onTopicChange,
   onAskTali,
   failedTitles = [],
@@ -423,13 +470,14 @@ export const RoadmapPath = ({
     steps.map((topic, index) => {
       const now = isNow(topic);
       const failed = failedTitles.includes(topic.title);
+      const done = topic.ready && !isContested(topic);
       const open = chosen[topic.title] ?? (now || failed);
       return (
         <Stop
           key={topic.title}
           label={index === 0 ? label : undefined}
-          tone={topic.ready ? 'done' : now ? 'now' : 'todo'}
-          dot={topic.ready ? <CheckIcon size={16} /> : from + index + 1}
+          tone={done ? 'done' : now ? 'now' : 'todo'}
+          dot={done ? <CheckIcon size={16} /> : from + index + 1}
         >
           <RoadmapStep
             topic={topic}
@@ -467,6 +515,7 @@ export const RoadmapPath = ({
                   total: topics.length,
                 })}
           </h2>
+          <ReviewLine topics={topics} reviewing={reviewing} />
           {position.kind !== 'arrived' && (
             <button
               type="button"

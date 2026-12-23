@@ -996,6 +996,23 @@
       "others": "After that, to go further",
       "simulation": "Then, test yourself"
     },
+    "practice": {
+      "confirm": "Mark the step ready if you agree.",
+      "decide": "You had marked this step ready. It’s your call.",
+      "keep": "Keep it ready",
+      "pending": "We’re reading your last simulation to update your steps…",
+      "recap": "Your {{date}} simulation: {{verdicts}}.",
+      "recapSolid_one": "{{count}} solid step",
+      "recapSolid_other": "{{count}} solid steps",
+      "recapToImprove_one": "{{count}} step to work on",
+      "recapToImprove_other": "{{count}} steps to work on",
+      "rework": "Work on it again",
+      "said": "You said: “{{quote}}”",
+      "solid": "{{date}} simulation: solid",
+      "solidTag": "Solid in your simulation",
+      "toImprove": "{{date}} simulation: to work on",
+      "toImproveTag": "To work on after your simulation"
+    },
     "progressStart_one": "{{count}} step to prepare",
     "progressStart_other": "{{count}} steps to prepare",
     "progress_one": "{{count}} of {{total}} steps ready",
@@ -1165,7 +1182,14 @@
       "action": "Start a simulation"
     },
     "loading": "Loading your simulations…",
-    "error": "Your simulations could not be loaded."
+    "error": "Your simulations could not be loaded.",
+    "path": {
+      "open": "See my path",
+      "pending": "We’re matching your answers to the steps of your path…",
+      "solid": "Solid",
+      "title": "On your path",
+      "toImprove": "To work on"
+    }
   },
   "simulations": {
     "description": "Practice interview scenarios in a safe environment.",
