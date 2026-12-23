@@ -268,23 +268,24 @@ const StrengthsCard = ({ strengths }: { strengths: RoadmapStrength[] }) => {
 /** One segment per step, in the path's order. The heading says it in words. */
 const Progress = ({
   topics,
-  position,
+  isNow,
 }: {
   topics: RoadmapTopic[];
-  position: PathPosition;
+  isNow: (topic: RoadmapTopic) => boolean;
 }) => (
   <div aria-hidden="true" className="flex max-w-md gap-1">
-    {topics.map((topic) => {
-      const now = position.kind === 'step' && position.title === topic.title;
-      return (
-        <span
-          key={topic.title}
-          className={`h-1.5 flex-1 rounded-full ${
-            topic.ready ? 'bg-success' : now ? 'bg-accent' : 'bg-border-strong'
-          }`}
-        />
-      );
-    })}
+    {topics.map((topic) => (
+      <span
+        key={topic.title}
+        className={`h-1.5 flex-1 rounded-full ${
+          topic.ready
+            ? 'bg-success'
+            : isNow(topic)
+              ? 'bg-accent'
+              : 'bg-border-strong'
+        }`}
+      />
+    ))}
   </div>
 );
 
@@ -373,17 +374,18 @@ export const RoadmapPath = ({
   const { priorities, others } = splitSteps(topics);
   const position = currentPosition(topics, simulationsDone);
   const readyCount = topics.filter((topic) => topic.ready).length;
-  const simulationIsNow = position.kind === 'simulation';
-  const isNow = (topic: RoadmapTopic) =>
-    position.kind === 'step' && position.title === topic.title;
   const isPhone = useMediaQuery(PHONE_QUERY);
 
   const days = daysUntil(interviewAt);
   const closeness =
     position.kind === 'arrived' ? null : interviewCloseness(days);
   const nearAdvice = useNearAdvice(topics, simulationsDone);
-  // On the day, going over the talking points beats starting a step.
-  const rereadToday = closeness === 'today' && onShowTalkingPoints;
+  // On the day, going over the talking points beats starting a step: no stop is
+  // the one to do now, and they all wait closed.
+  const rereadToday = closeness === 'today' && !!onShowTalkingPoints;
+  const simulationIsNow = !rereadToday && position.kind === 'simulation';
+  const isNow = (topic: RoadmapTopic) =>
+    !rereadToday && position.kind === 'step' && position.title === topic.title;
   const progress =
     readyCount === 0
       ? t('roadmap.progressStart', { count: topics.length })
@@ -540,9 +542,11 @@ export const RoadmapPath = ({
               {closeness === 'near'
                 ? nearAdvice
                 : t(
-                    rereadToday
-                      ? 'roadmap.near.today'
-                      : 'roadmap.near.todayNoPoints',
+                    !rereadToday
+                      ? 'roadmap.near.todayNoPoints'
+                      : strengths.length > 0
+                        ? 'roadmap.near.today'
+                        : 'roadmap.near.todayNoStrengths',
                   )}
             </p>
           )}
@@ -576,7 +580,7 @@ export const RoadmapPath = ({
               })}
             </button>
           )}
-          <Progress topics={topics} position={position} />
+          <Progress topics={topics} isNow={isNow} />
           {/* The segments are drawn only: the count stays in words. */}
           {closeness && (
             <p

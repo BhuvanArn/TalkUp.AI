@@ -1007,6 +1007,7 @@
       "startTitle_other": "Plus que {{count}} jours : commencez par l’essentiel",
       "today": "Vos atouts et vos points à aborder suffisent. Le parcours reste ouvert si une étape vous rassure.",
       "todayNoPoints": "Relisez ce que vous avez préparé. Le parcours reste ouvert si une étape vous rassure.",
+      "todayNoStrengths": "Vos points à aborder suffisent. Le parcours reste ouvert si une étape vous rassure.",
       "todayTitle": "C’est aujourd’hui : relisez l’essentiel"
     },
     "next": "Maintenant : {{title}}",

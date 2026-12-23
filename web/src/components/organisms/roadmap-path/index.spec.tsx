@@ -407,10 +407,26 @@ describe('RoadmapPath, when the interview is close', () => {
     expect(
       screen.queryByRole('button', { name: /^Now:/ }),
     ).not.toBeInTheDocument();
+    // Nothing contradicts it below: no stop to do now, no step open.
+    expect(screen.queryByText('Do this now')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('roadmap-path')).queryAllByRole('button', {
+        expanded: true,
+      }),
+    ).toHaveLength(0);
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Go over your talking points' })[0],
     );
     expect(onShowTalkingPoints).toHaveBeenCalledOnce();
+  });
+
+  it('names no strengths on the day when the path has none', async () => {
+    await renderPath({
+      roadmap: { ...roadmap, strengths: [] },
+      interviewAt: inDays(0),
+      onShowTalkingPoints: vi.fn(),
+    });
+    expect(screen.getByText(/^Your talking points are enough\./)).toBeVisible();
   });
 
   it('keeps the step to do now on the day without talking points', async () => {

@@ -55,10 +55,10 @@ export const isDayAhead = (day: string | Date, now: Date): boolean =>
 /** Calendar days from today to a stored day: 0 today, 1 tomorrow whatever the
  * hour, negative once it is past. Null for no date or an unreadable one. */
 export const daysUntil = (
-  iso: string | null,
+  day: string | Date | null,
   now: Date = new Date(),
 ): number | null => {
-  const days = iso ? differenceInCalendarDays(new Date(iso), now) : NaN;
+  const days = day ? differenceInCalendarDays(new Date(day), now) : NaN;
   return Number.isNaN(days) ? null : days;
 };
 

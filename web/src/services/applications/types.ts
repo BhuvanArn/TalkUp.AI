@@ -127,7 +127,8 @@ export interface RoadmapStrength {
 
 /**
  * A forward-looking interview talking point: a responsibility from the offer
- * plus your CV-grounded angle on it. Fuels the "Bring these to your interview"
+ * plus your angle on it, grounded in your CV (it says so when the CV shows
+ * nothing of it). Fuels the "Bring these to your interview"
  * section — distinct from the gap-driven `topics`.
  */
 export interface RoadmapTalkingPoint {

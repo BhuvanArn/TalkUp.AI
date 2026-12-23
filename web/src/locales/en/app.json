@@ -1007,6 +1007,7 @@
       "startTitle_other": "{{count}} days left: start with what matters most",
       "today": "Your strengths and your talking points are enough. The path stays open if a step reassures you.",
       "todayNoPoints": "Go over what you have prepared. The path stays open if a step reassures you.",
+      "todayNoStrengths": "Your talking points are enough. The path stays open if a step reassures you.",
       "todayTitle": "It’s today: go over the essentials"
     },
     "next": "Now: {{title}}",
