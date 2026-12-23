@@ -48,17 +48,18 @@ const note = (id: string, over = {}) => ({
   ...over,
 });
 
-const setApplication = (value: unknown, isLoading = false) =>
+const setApplication = (value: unknown) =>
   vi.mocked(useApplications).mockReturnValue({
     data: value ? [value] : [],
-    isLoading,
   } as unknown as ReturnType<typeof useApplications>);
 
 const setPoints = (points: unknown[]) =>
   vi.mocked(useRoadmap).mockReturnValue({
     data: { talking_points: points },
-    isLoading: false,
   } as unknown as ReturnType<typeof useRoadmap>);
+
+const section = (name: string) =>
+  screen.getByRole('heading', { name }).closest('details')!;
 
 function renderSheet(props = {}) {
   const client = new QueryClient({
@@ -87,26 +88,39 @@ describe('InterviewCheatSheet', () => {
     vi.mocked(getUserNotes).mockResolvedValue([]);
   });
 
-  it('shows the notes prepared first, without the one being written', async () => {
+  it('shows the notes on the application, favourites then newest first', async () => {
     vi.mocked(getUserNotes).mockResolvedValue([
-      note('past', {
-        interview_id: 'old',
-        updated_at: '2026-12-20T10:00:00Z',
-      }),
-      note('current', { interview_id: 'now' }),
       note('older'),
       note('newer', { updated_at: '2026-12-02T10:00:00Z' }),
-      note('blank', { content: '' }),
+      note('favourite', { is_favorite: true }),
+      note('blank', { content: '<p></p>' }),
     ] as Awaited<ReturnType<typeof getUserNotes>>);
     renderSheet();
 
     await screen.findByText('Content of newer');
+    expect(section('Your notes')).toHaveAttribute('open');
     expect(screen.getAllByRole('article').map((el) => el.textContent)).toEqual([
+      'Note favouriteContent of favourite',
       'Note newerContent of newer',
       'Note olderContent of older',
-      'Note pastContent of past',
     ]);
     expect(getUserNotes).toHaveBeenCalledWith({ applicationId: 'a1' });
+  });
+
+  it('folds the notes of past simulations, dated, without the one being written', async () => {
+    vi.mocked(getUserNotes).mockResolvedValue([
+      note('current', { interview_id: 'now' }),
+      note('past', {
+        interview_id: 'old',
+        updated_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+      }),
+    ] as Awaited<ReturnType<typeof getUserNotes>>);
+    renderSheet();
+
+    expect(await screen.findByText('Note past · 3d ago')).toBeInTheDocument();
+    expect(section('Notes from past simulations')).not.toHaveAttribute('open');
+    expect(screen.queryByText('Content of current')).not.toBeInTheDocument();
+    expect(screen.queryByText('Your notes')).not.toBeInTheDocument();
   });
 
   it('keeps no link or script of a note', async () => {
@@ -136,9 +150,7 @@ describe('InterviewCheatSheet', () => {
   it('folds the CV and the offer', () => {
     renderSheet();
 
-    const cv = screen
-      .getByRole('heading', { name: 'Your CV' })
-      .closest('details')!;
+    const cv = section('Your CV');
     expect(cv).not.toHaveAttribute('open');
     expect(within(cv).getAllByRole('listitem', { hidden: true })).toHaveLength(
       1,
@@ -149,6 +161,27 @@ describe('InterviewCheatSheet', () => {
     expect(within(cv).getByText('NestJS, PostgreSQL')).toBeInTheDocument();
     expect(within(cv).getByText('English (C1)')).toBeInTheDocument();
     expect(screen.getByText('Run the payments schema')).toBeInTheDocument();
+  });
+
+  it('leaves out what an older application misses', () => {
+    setApplication({
+      ...application,
+      cvDetails: {
+        ...application.cvDetails,
+        resume: null,
+        experiences: [{ title: null, company: null }],
+        education: null,
+        technical_skills: null,
+        languages: null,
+      },
+      offerDetails: { required_skills: ['Go'] },
+    });
+    renderSheet();
+
+    expect(screen.queryByText('Your CV')).not.toBeInTheDocument();
+    expect(
+      within(section('The job offer')).getByText('Go'),
+    ).toBeInTheDocument();
   });
 
   it('asks for nothing before it is opened, then keeps what it shows', async () => {
@@ -176,9 +209,29 @@ describe('InterviewCheatSheet', () => {
     renderSheet();
 
     expect(
-      await screen.findByText('Your notes could not be loaded.'),
+      await screen.findByText('Some of your prep could not be loaded.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Your CV')).toBeInTheDocument();
+  });
+
+  it('does not say there is nothing when the application cannot load', async () => {
+    vi.mocked(useApplications).mockReturnValue({
+      isLoadingError: true,
+    } as unknown as ReturnType<typeof useApplications>);
+    renderSheet();
+
+    expect(
+      await screen.findByText('Some of your prep could not be loaded.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing to show yet/)).not.toBeInTheDocument();
+  });
+
+  it('leaves the turn line the only live region of the room', async () => {
+    setApplication(undefined);
+    renderSheet();
+    expect(screen.getByText('Loading your prep…')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await screen.findByText(/Nothing to show yet/);
   });
 
   it('says what to do when there is nothing', async () => {

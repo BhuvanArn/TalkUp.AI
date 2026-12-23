@@ -4,8 +4,9 @@ import useTaliChangesStore from '@/stores/useTaliChangesStore';
 import type { ParseKeys } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 
-const sortNotes = (notes: Note[]) => {
-  return notes.sort((a, b) => {
+/** Favourites first, then the last changed. */
+export const sortNotes = (notes: Note[]) => {
+  return [...notes].sort((a, b) => {
     if (a.is_favorite && !b.is_favorite) return -1;
     if (!a.is_favorite && b.is_favorite) return 1;
     return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();

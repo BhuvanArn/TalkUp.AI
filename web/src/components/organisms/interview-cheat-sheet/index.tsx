@@ -11,13 +11,11 @@ import type {
   OfferDetails,
   RoadmapTalkingPoint,
 } from '@/services/applications/types';
-import type { Note } from '@/services/notes/types';
-import DOMPurify from 'dompurify';
-import { type ReactNode, useState } from 'react';
+import { type Note, getNoteKind } from '@/services/notes/types';
+import { isNoteBlank, readOnlyNoteHtml } from '@/utils/noteHtml';
+import { formatRelativeDate } from '@/utils/time';
+import { type ReactNode, memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-/** Nothing in a note may take the candidate out of the interview. */
-const NOTE_FORBIDDEN_TAGS = ['a', 'img', 'iframe', 'form', 'input', 'style'];
 
 function Section({
   title,
@@ -67,20 +65,39 @@ function NotesSection({ notes }: { notes: Note[] }) {
   const { t } = useTranslation('app');
   return (
     <Section title={t('simulations.room.cheatSheet.notes')} open>
+      <Notes notes={notes} />
+    </Section>
+  );
+}
+
+/** Folded and dated: every simulation gives its note the same title. */
+function PastNotesSection({ notes }: { notes: Note[] }) {
+  const { t } = useTranslation('app');
+  return (
+    <Section title={t('simulations.room.cheatSheet.pastNotes')}>
+      <Notes notes={notes} dated />
+    </Section>
+  );
+}
+
+function Notes({ notes, dated = false }: { notes: Note[]; dated?: boolean }) {
+  return (
+    <>
       {notes.map((note) => (
         <article key={note.note_id}>
-          <h3 className="text-label-m text-text-weak">{note.title}</h3>
+          <h3 className="text-label-m text-text-weak">
+            {note.title}
+            {dated ? ` · ${formatRelativeDate(new Date(note.updated_at))}` : ''}
+          </h3>
           <div
             className="rich-editor-prose text-body-m text-text mt-1 space-y-2 break-words [&_:is(h1,h2,h3)]:font-semibold"
             dangerouslySetInnerHTML={{
-              __html: DOMPurify.sanitize(note.content, {
-                FORBID_TAGS: NOTE_FORBIDDEN_TAGS,
-              }),
+              __html: readOnlyNoteHtml(note.content),
             }}
           />
         </article>
       ))}
-    </Section>
+    </>
   );
 }
 
@@ -100,15 +117,31 @@ function PointsSection({ points }: { points: RoadmapTalkingPoint[] }) {
   );
 }
 
-function CvSection({ cv }: { cv: CvDetails }) {
+/** What the CV holds to show; an older or partial one can miss any of it. */
+const cvContent = (cv?: CvDetails | null) => ({
+  resume: cv?.resume ?? '',
+  experiences: (cv?.experiences ?? []).filter(experienceLabel),
+  skills: (cv?.technical_skills ?? []).filter(Boolean),
+  education: (cv?.education ?? []).map(educationLabel).filter(Boolean),
+  languages: (cv?.languages ?? []).map(languageLabel).filter(Boolean),
+});
+
+const offerContent = (offer?: OfferDetails | null) => ({
+  company: offer?.company_description ?? '',
+  missions: (offer?.missions ?? []).filter(Boolean),
+  skills: (offer?.required_skills ?? []).filter(Boolean),
+});
+
+const hasContent = (content: Record<string, string | unknown[]>) =>
+  Object.values(content).some((value) => value.length > 0);
+
+function CvSection({ cv }: { cv: ReturnType<typeof cvContent> }) {
   const { t } = useTranslation('app');
-  const experiences = cv.experiences.filter(experienceLabel);
-  const education = cv.education.filter(educationLabel);
-  const languages = cv.languages.map(languageLabel).filter(Boolean);
+  const { resume, experiences, skills, education, languages } = cv;
 
   return (
     <Section title={t('simulations.room.cheatSheet.cv')}>
-      {cv.resume ? <p className="text-body-m text-text">{cv.resume}</p> : null}
+      {resume ? <p className="text-body-m text-text">{resume}</p> : null}
       {experiences.length > 0 ? (
         <Block title={t('simulations.room.cheatSheet.experiences')}>
           <ul className="flex flex-col gap-3">
@@ -130,14 +163,14 @@ function CvSection({ cv }: { cv: CvDetails }) {
           </ul>
         </Block>
       ) : null}
-      {cv.technical_skills.length > 0 ? (
+      {skills.length > 0 ? (
         <Block title={t('simulations.room.cheatSheet.skills')}>
-          {cv.technical_skills.join(', ')}
+          {skills.join(', ')}
         </Block>
       ) : null}
       {education.length > 0 ? (
         <Block title={t('simulations.room.cheatSheet.education')}>
-          <Bullets items={education.map(educationLabel)} />
+          <Bullets items={education} />
         </Block>
       ) : null}
       {languages.length > 0 ? (
@@ -149,39 +182,29 @@ function CvSection({ cv }: { cv: CvDetails }) {
   );
 }
 
-function OfferSection({ offer }: { offer: OfferDetails }) {
+function OfferSection({ offer }: { offer: ReturnType<typeof offerContent> }) {
   const { t } = useTranslation('app');
+  const { company, missions, skills } = offer;
   return (
     <Section title={t('simulations.room.cheatSheet.offer')}>
-      {offer.company_description ? (
+      {company ? (
         <Block title={t('simulations.room.cheatSheet.company')}>
-          {offer.company_description}
+          {company}
         </Block>
       ) : null}
-      {offer.missions.length > 0 ? (
+      {missions.length > 0 ? (
         <Block title={t('simulations.room.cheatSheet.missions')}>
-          <Bullets items={offer.missions} />
+          <Bullets items={missions} />
         </Block>
       ) : null}
-      {offer.required_skills.length > 0 ? (
+      {skills.length > 0 ? (
         <Block title={t('simulations.room.cheatSheet.requiredSkills')}>
-          {offer.required_skills.join(', ')}
+          {skills.join(', ')}
         </Block>
       ) : null}
     </Section>
   );
 }
-
-const hasCv = (cv: CvDetails) =>
-  Boolean(cv.resume) ||
-  [cv.experiences, cv.technical_skills, cv.education, cv.languages].some(
-    (list) => list.length > 0,
-  );
-
-const hasOffer = (offer: OfferDetails) =>
-  Boolean(offer.company_description) ||
-  offer.missions.length > 0 ||
-  offer.required_skills.length > 0;
 
 interface SheetProps {
   applicationId: string;
@@ -189,11 +212,14 @@ interface SheetProps {
   interviewId?: string | null;
 }
 
+function Message({ children }: { children: ReactNode }) {
+  return <p className="text-body-m text-text-weak p-4">{children}</p>;
+}
+
 function Sheet({ applicationId, interviewId }: SheetProps) {
   const { t } = useTranslation('app');
-  const { data: applications, isLoading: applicationsLoading } =
-    useApplications();
-  const application = applications?.find(
+  const applicationsQuery = useApplications();
+  const application = applicationsQuery.data?.find(
     (item) => item.applicationId === applicationId,
   );
   const notesQuery = useApplicationNotes(applicationId);
@@ -203,40 +229,39 @@ function Sheet({ applicationId, interviewId }: SheetProps) {
   });
 
   const notes = (notesQuery.data ?? []).filter(
-    (note) => note.interview_id !== (interviewId ?? undefined) && note.content,
+    (note) => !isNoteBlank(note.content),
+  );
+  const prepared = notes.filter((note) => getNoteKind(note) !== 'simulation');
+  const past = notes.filter(
+    (note) =>
+      getNoteKind(note) === 'simulation' && note.interview_id !== interviewId,
   );
   const points = (roadmapQuery.data?.talking_points ?? []).filter(
     (point) => !point.hidden,
   );
-  const cv = application?.cvDetails;
-  const offer = application?.offerDetails;
-  const showsCv = cv ? hasCv(cv) : false;
-  const showsOffer = offer ? hasOffer(offer) : false;
-  const isLoading =
-    applicationsLoading || notesQuery.isLoading || roadmapQuery.isLoading;
-  const isEmpty =
-    notes.length === 0 && points.length === 0 && !showsCv && !showsOffer;
+  const cv = cvContent(application?.cvDetails);
+  const offer = offerContent(application?.offerDetails);
+
+  const queries = [applicationsQuery, notesQuery, roadmapQuery];
+  const isLoading = queries.some((query) => query.isLoading);
+  // A later refresh that fails keeps what it had: nothing to say then.
+  const isFailed = queries.some((query) => query.isLoadingError);
+  const isEmpty = ![{ prepared, past, points }, cv, offer].some(hasContent);
 
   return (
     <div>
-      {notes.length > 0 ? <NotesSection notes={notes} /> : null}
+      {prepared.length > 0 ? <NotesSection notes={prepared} /> : null}
       {points.length > 0 ? <PointsSection points={points} /> : null}
-      {cv && showsCv ? <CvSection cv={cv} /> : null}
-      {offer && showsOffer ? <OfferSection offer={offer} /> : null}
+      {past.length > 0 ? <PastNotesSection notes={past} /> : null}
+      {hasContent(cv) ? <CvSection cv={cv} /> : null}
+      {hasContent(offer) ? <OfferSection offer={offer} /> : null}
+      {/* No live region: the turn line is the room's only one. */}
       {isLoading ? (
-        <p role="status" className="text-body-m text-text-weak p-4">
-          {t('simulations.room.cheatSheet.loading')}
-        </p>
-      ) : null}
-      {!isLoading && notesQuery.isError ? (
-        <p role="status" className="text-body-m text-text-weak p-4">
-          {t('simulations.room.cheatSheet.notesFailed')}
-        </p>
-      ) : null}
-      {!isLoading && isEmpty && !notesQuery.isError ? (
-        <p className="text-body-m text-text-weak p-4">
-          {t('simulations.room.cheatSheet.empty')}
-        </p>
+        <Message>{t('simulations.room.cheatSheet.loading')}</Message>
+      ) : isFailed ? (
+        <Message>{t('simulations.room.cheatSheet.failed')}</Message>
+      ) : isEmpty ? (
+        <Message>{t('simulations.room.cheatSheet.empty')}</Message>
       ) : null}
     </div>
   );
@@ -248,16 +273,16 @@ interface InterviewCheatSheetProps extends SheetProps {
 }
 
 /**
- * What the candidate prepared, to glance at during the interview: notes,
- * talking points, then the CV and the offer, folded. Read-only, and only what
- * already exists: nothing is generated from here.
+ * What the candidate prepared, to glance at during the interview: notes and
+ * talking points, then the notes of past simulations, the CV and the offer,
+ * folded. Read-only, and only what already exists: a missing path is not asked
+ * for. Memoised: the room renders often during the call.
  */
-export default function InterviewCheatSheet({
-  active,
-  ...sheet
-}: InterviewCheatSheetProps) {
+function InterviewCheatSheet({ active, ...sheet }: InterviewCheatSheetProps) {
   const [opened, setOpened] = useState(active);
   if (active && !opened) setOpened(true);
 
   return opened ? <Sheet {...sheet} /> : null;
 }
+
+export default memo(InterviewCheatSheet);

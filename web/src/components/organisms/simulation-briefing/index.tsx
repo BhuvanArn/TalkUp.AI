@@ -259,9 +259,6 @@ export default function SimulationBriefing({
               <p className="text-body-m text-text-weak mt-1">
                 {t('simulations.briefing.how.text', { name })}
               </p>
-              <p className="text-body-m text-text-weak mt-2">
-                {t('simulations.briefing.how.cheatSheet')}
-              </p>
               <ol
                 aria-label={t('simulations.room.steps')}
                 className="mt-3 flex flex-wrap items-center gap-1"
@@ -282,6 +279,9 @@ export default function SimulationBriefing({
                   </li>
                 ))}
               </ol>
+              <p className="text-body-m text-text-weak mt-3">
+                {t('simulations.briefing.how.cheatSheet')}
+              </p>
             </div>
           </Step>
         </ol>

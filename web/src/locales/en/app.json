@@ -1249,6 +1249,7 @@
       "leave": "Leave",
       "cheatSheet": {
         "notes": "Your notes",
+        "pastNotes": "Notes from past simulations",
         "cv": "Your CV",
         "offer": "The job offer",
         "experiences": "Experience",
@@ -1259,7 +1260,7 @@
         "missions": "Responsibilities",
         "requiredSkills": "Required skills",
         "loading": "Loading your prep…",
-        "notesFailed": "Your notes could not be loaded.",
+        "failed": "Some of your prep could not be loaded.",
         "empty": "Nothing to show yet. Before your next interview, write a note on this application: you will find it here."
       }
     },

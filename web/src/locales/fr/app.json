@@ -1249,6 +1249,7 @@
       "leave": "Quitter",
       "cheatSheet": {
         "notes": "Vos notes",
+        "pastNotes": "Notes de vos simulations passées",
         "cv": "Votre CV",
         "offer": "L’offre",
         "experiences": "Expériences",
@@ -1259,7 +1260,7 @@
         "missions": "Missions",
         "requiredSkills": "Compétences demandées",
         "loading": "Chargement de vos repères…",
-        "notesFailed": "Vos notes n’ont pas pu être chargées.",
+        "failed": "Une partie de vos repères n’a pas pu être chargée.",
         "empty": "Rien à afficher pour l’instant. Avant votre prochain entretien, écrivez une note sur cette candidature : vous la retrouverez ici."
       }
     },
