@@ -205,7 +205,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Light: white or `surface` with a `border` hairline, `rounded-card`.
 - Dark: cards inside a raised column are inset wells (`bg-surface-card` → `#111c31`) with a `border` hairline.
 - Exception, step cards on a grey track (roadmap path, Figma R1): `bg-surface-card` on `bg-surface-raised`, no hairline; the surface step separates them, like the board columns.
-- A path (reference: `organisms/roadmap-path`, #358) runs straight down, never sideways: dots on one line, a card per stop. One stop is "to do now", the only one with an `accent` outline, its body open and the filled button. Done stops get a green dot with a check and say "Ready" in words. Nothing is locked: every stop opens. When a mark closes the button that made it, the focus goes to the next thing to do.
+- A path (reference: `organisms/roadmap-path`, #358) runs straight down, never sideways: dots on one line, a card per stop. One stop is "to do now", the only one with an `accent` outline, its body open and the filled button. Done stops get a green dot with a check and say "Ready" in words. Nothing is locked: every stop opens. When a mark closes the button that made it, the focus goes to the next thing to do. Three days or less before the interview, the path's heading speaks of the deadline ("2 days left: start with what matters most") and says what to do first; on the day it leads to the talking points. Every step stays: nothing is hidden, and no modal or banner.
 
 ### Navigation and shell
 
