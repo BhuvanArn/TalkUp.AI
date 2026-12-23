@@ -1227,9 +1227,13 @@
         "muted": "Votre micro est coupé",
         "unmute": "Réactiver",
         "preparing": "{{name}} prépare sa réponse. Vous pouvez encore compléter.",
-        "late": "{{name}} met plus de temps que d’habitude",
+        "preparingMuted": "{{name}} prépare sa réponse. Votre micro est coupé.",
+        "late": "{{name}} met plus de temps que d’habitude. On vous écoute toujours.",
+        "lateMuted": "{{name}} met plus de temps que d’habitude. Votre micro est coupé.",
         "stuck": "Toujours pas de réponse. Répétez votre dernière phrase, ou quittez : vos réponses précédentes sont gardées.",
-        "reconnecting": "Reconnexion en cours…"
+        "stuckMuted": "Toujours pas de réponse, et votre micro est coupé",
+        "reconnecting": "Reconnexion en cours…",
+        "disconnected": "Connexion perdue. Quittez, puis relancez l’entretien."
       },
       "panel": "Panneau de l’entretien",
       "closePanel": "Fermer le panneau",

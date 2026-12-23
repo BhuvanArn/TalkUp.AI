@@ -10,7 +10,14 @@ export type InterviewTurn =
   | 'preparing'
   | 'late'
   | 'stuck'
-  | 'reconnecting';
+  | 'reconnecting'
+  | 'disconnected';
+
+/**
+ * The call's socket: not open yet, open, lost with retries going on, or lost
+ * for good.
+ */
+export type CallConnection = 'opening' | 'open' | 'retrying' | 'gone';
 
 /** A wait longer than this is said: nearly every reply comes before. */
 export const LATE_AFTER_MS = 15_000;
@@ -43,8 +50,8 @@ function useDelay(waitingFor: string | null): Delay {
 export interface UseInterviewTurnProps {
   /** Latest message from the core, as useSimulationWebSocket parses it. */
   message: unknown;
-  /** The call is live and its socket is open. */
-  connected: boolean;
+  /** The socket of the live call. */
+  connection: CallConnection;
   isAiSpeaking: boolean;
   /** An answer left and its reply has neither started nor failed. */
   isAwaitingReply: boolean;
@@ -55,10 +62,15 @@ export interface UseInterviewTurnProps {
 export interface UseInterviewTurnReturn {
   turn: InterviewTurn;
   /**
-   * The recruiter came: what the candidate says now is an answer. Before, it
-   * would wait behind the greeting and get a reply of its own.
+   * The recruiter came, or the core said the greeting failed (it gives up on
+   * it after two minutes). The interview runs from there.
    */
   hasArrived: boolean;
+  /**
+   * What the candidate says now is an answer. Before the greeting, it would
+   * wait behind it and get a reply of its own.
+   */
+  isFloorOpen: boolean;
 }
 
 /**
@@ -68,12 +80,13 @@ export interface UseInterviewTurnReturn {
  */
 export function useInterviewTurn({
   message,
-  connected,
+  connection,
   isAiSpeaking,
   isAwaitingReply,
   isRecruiterThinking,
 }: UseInterviewTurnProps): UseInterviewTurnReturn {
-  const [hasGreeted, setHasGreeted] = useState(false);
+  const connected = connection === 'open';
+  const [hasArrived, setHasArrived] = useState(false);
   /** Kept across a lost connection: the recruiter is back, not coming. */
   const [hasMet, setHasMet] = useState(false);
   const lastHandledRef = useRef<unknown>(null);
@@ -81,7 +94,7 @@ export function useInterviewTurn({
   // Every new socket sends session_start again, and gets an answer to it: the
   // greeting, or an empty result once it was said.
   useEffect(() => {
-    if (!connected) setHasGreeted(false);
+    if (!connected) setHasArrived(false);
   }, [connected]);
 
   useEffect(() => {
@@ -89,19 +102,19 @@ export function useInterviewTurn({
     lastHandledRef.current = message;
     const { type } = message as { type?: unknown };
     if (connected && typeof type === 'string' && ARRIVAL_TYPES.has(type)) {
-      setHasGreeted(true);
+      setHasArrived(true);
       setHasMet(true);
     }
   }, [message, connected]);
 
-  const isArriving = connected && !hasGreeted && !isAiSpeaking;
+  const isArriving = connected && !hasArrived && !isAiSpeaking;
   const isWaiting =
     connected && !isAiSpeaking && (isAwaitingReply || isRecruiterThinking);
   const delay = useDelay(isArriving ? 'arrival' : isWaiting ? 'reply' : null);
-  // A greeting that never comes must not keep the microphone closed.
-  const hasArrived = hasGreeted || (isArriving && delay === 'stuck');
 
   const pickTurn = (): InterviewTurn => {
+    if (connection === 'gone') return 'disconnected';
+    if (connection === 'retrying') return 'reconnecting';
     const coming = hasMet ? 'reconnecting' : 'arriving';
     if (!connected) return coming;
     if (isAiSpeaking) return 'recruiter';
@@ -113,5 +126,9 @@ export function useInterviewTurn({
     return isRecruiterThinking ? 'preparing' : 'candidate';
   };
 
-  return { turn: pickTurn(), hasArrived };
+  return {
+    turn: pickTurn(),
+    hasArrived,
+    isFloorOpen: connected && hasArrived && !isAiSpeaking,
+  };
 }

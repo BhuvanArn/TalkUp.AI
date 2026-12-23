@@ -12,7 +12,7 @@ const greeting = { type: 'sts_chunk', data: '{}' };
 
 const live: UseInterviewTurnProps = {
   message: null,
-  connected: true,
+  connection: 'open',
   isAiSpeaking: false,
   isAwaitingReply: false,
   isRecruiterThinking: false,
@@ -37,17 +37,30 @@ describe('useInterviewTurn (#320)', () => {
   afterEach(() => vi.useRealTimers());
 
   it('follows a whole exchange', () => {
-    const { result, set } = setup({ connected: false });
-    expect(result.current).toEqual({ turn: 'arriving', hasArrived: false });
+    const { result, set } = setup({ connection: 'opening' });
+    const arriving = {
+      turn: 'arriving',
+      hasArrived: false,
+      isFloorOpen: false,
+    };
+    expect(result.current).toEqual(arriving);
 
-    set({ connected: true });
-    expect(result.current).toEqual({ turn: 'arriving', hasArrived: false });
+    set({ connection: 'open' });
+    expect(result.current).toEqual(arriving);
 
     set({ message: greeting, isAiSpeaking: true });
-    expect(result.current).toEqual({ turn: 'recruiter', hasArrived: true });
+    expect(result.current).toEqual({
+      turn: 'recruiter',
+      hasArrived: true,
+      isFloorOpen: false,
+    });
 
     set({ isAiSpeaking: false });
-    expect(result.current.turn).toBe('candidate');
+    expect(result.current).toEqual({
+      turn: 'candidate',
+      hasArrived: true,
+      isFloorOpen: true,
+    });
 
     // The answer left, nobody knows yet if it was speech or a noise.
     set({ isAwaitingReply: true });
@@ -98,27 +111,29 @@ describe('useInterviewTurn (#320)', () => {
     expect(result.current.turn).toBe('candidate');
   });
 
-  it('opens the floor when the greeting never comes', () => {
-    const { result } = setup();
+  it('keeps the floor closed until the greeting comes or fails', () => {
+    const { result, set } = setup();
 
     wait(LATE_AFTER_MS);
     expect(result.current).toEqual({
       turn: 'arrivingLate',
       hasArrived: false,
+      isFloorOpen: false,
     });
     wait(STUCK_AFTER_MS - LATE_AFTER_MS);
     expect(result.current).toEqual({
       turn: 'arrivingStuck',
-      hasArrived: true,
+      hasArrived: false,
+      isFloorOpen: false,
     });
-  });
 
-  it('gives the floor to the candidate when the greeting fails', () => {
-    const { result, set } = setup();
-
+    // The core gives up after two minutes.
     set({ message: { type: 'error', data: '{}' } });
-
-    expect(result.current).toEqual({ turn: 'candidate', hasArrived: true });
+    expect(result.current).toEqual({
+      turn: 'candidate',
+      hasArrived: true,
+      isFloorOpen: true,
+    });
   });
 
   it('waits for no greeting from a message that is not one', () => {
@@ -133,12 +148,34 @@ describe('useInterviewTurn (#320)', () => {
     const { result, set } = setup({ message: greeting });
     expect(result.current.turn).toBe('candidate');
 
-    set({ connected: false });
-    expect(result.current).toEqual({ turn: 'reconnecting', hasArrived: false });
-    set({ connected: true });
-    expect(result.current).toEqual({ turn: 'reconnecting', hasArrived: false });
+    const back = {
+      turn: 'reconnecting',
+      hasArrived: false,
+      isFloorOpen: false,
+    };
+    set({ connection: 'retrying' });
+    expect(result.current).toEqual(back);
+    set({ connection: 'open' });
+    expect(result.current).toEqual(back);
     // The greeting was already said: session_start gets an empty result.
     set({ message: { type: 'sts_result', data: '{}' } });
-    expect(result.current).toEqual({ turn: 'candidate', hasArrived: true });
+    expect(result.current).toEqual({
+      turn: 'candidate',
+      hasArrived: true,
+      isFloorOpen: true,
+    });
+  });
+
+  it('says a connection that never opened, and one that is lost for good', () => {
+    const { result, set } = setup({ connection: 'opening' });
+
+    set({ connection: 'retrying' });
+    expect(result.current.turn).toBe('reconnecting');
+    set({ connection: 'gone' });
+    expect(result.current).toEqual({
+      turn: 'disconnected',
+      hasArrived: false,
+      isFloorOpen: false,
+    });
   });
 });

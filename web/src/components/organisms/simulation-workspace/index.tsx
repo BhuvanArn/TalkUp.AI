@@ -29,6 +29,7 @@ import {
   useTurnResume,
   useVerbalAnalysis,
 } from '@/hooks/simulation';
+import type { CallConnection } from '@/hooks/simulation/useInterviewTurn';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { useWordReveal } from '@/hooks/simulation/useWordReveal';
 import { cn } from '@/utils/cn';
@@ -205,6 +206,14 @@ export function SimulationWorkspace({
       const key = describeSocketClose(event.code);
       if (key) {
         showConnectionError(key, { code: event.code, reason: event.reason });
+      } else if (!endedRef.current) {
+        // Closed by the server: the socket does not try again. No toast, the
+        // turn line says it if the call is live.
+        setWsError({
+          key: SIMULATION_ERROR_KEYS.connectionFailed,
+          code: event.code,
+          reason: event.reason,
+        });
       }
     },
     onError: () => {
@@ -327,9 +336,18 @@ export function SimulationWorkspace({
   // candidate cancelled by going on.
   const isRecruiterWaiting = isRecruiterThinking && isCallActive && !isResuming;
 
-  const { turn, hasArrived } = useInterviewTurn({
+  let connection: CallConnection = 'opening';
+  if (wsError?.key === SIMULATION_ERROR_KEYS.connectionFailed) {
+    connection = 'gone';
+  } else if (wsError) {
+    connection = 'retrying';
+  } else if (isCallActive && readyState === ReadyState.OPEN) {
+    connection = 'open';
+  }
+
+  const { turn, hasArrived, isFloorOpen } = useInterviewTurn({
     message: lastJsonMessage,
-    connected: isCallActive && readyState === ReadyState.OPEN,
+    connection,
     isAiSpeaking,
     isAwaitingReply,
     isRecruiterThinking: isRecruiterWaiting,
@@ -492,11 +510,7 @@ export function SimulationWorkspace({
     stream: mediaStream,
     interviewID,
     onAudioPacket: handleAudioPacket,
-    isActive:
-      isCallActive &&
-      readyState === ReadyState.OPEN &&
-      hasArrived &&
-      !isAiSpeaking,
+    isActive: isFloorOpen,
     onSpeechConfirmed,
     onUtteranceSent,
     keepShortUtterance,
@@ -604,6 +618,7 @@ export function SimulationWorkspace({
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingReply}
         turn={isCallActive ? turn : null}
+        isFloorOpen={isFloorOpen}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}

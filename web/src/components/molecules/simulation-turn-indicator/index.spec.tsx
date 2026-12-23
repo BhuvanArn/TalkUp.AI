@@ -24,8 +24,9 @@ describe('SimulationTurnIndicator (#320)', () => {
     ['recruiter', 'Sophie is speaking, you’re next'],
     ['candidate', 'Your turn, we’re listening'],
     ['preparing', 'Sophie is preparing a reply. You can still add something.'],
-    ['late', 'Sophie is taking longer than usual'],
+    ['late', 'Sophie is taking longer than usual. We’re still listening.'],
     ['reconnecting', 'Reconnecting…'],
+    ['disconnected', 'Connection lost. Leave, then start the interview again.'],
   ])('announces the turn %s', (turn, text) => {
     render(indicator(turn));
 
@@ -41,13 +42,23 @@ describe('SimulationTurnIndicator (#320)', () => {
     );
   });
 
-  it('says the microphone is off on the candidate’s turn, and turns it on', () => {
-    const onUnmute = vi.fn();
-    render(indicator('candidate', { isMicActive: false, onUnmute }));
+  it.each<[InterviewTurn, string]>([
+    ['preparing', 'Sophie is preparing a reply. Your microphone is off.'],
+    ['late', 'Sophie is taking longer than usual. Your microphone is off.'],
+  ])('does not invite to speak with the microphone off (%s)', (turn, text) => {
+    render(indicator(turn, { isMicActive: false }));
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Your microphone is off',
-    );
+    expect(screen.getByRole('status')).toHaveTextContent(text);
+  });
+
+  it.each<[InterviewTurn, string]>([
+    ['candidate', 'Your microphone is off'],
+    ['stuck', 'Still no reply, and your microphone is off'],
+  ])('offers to turn the microphone on (%s)', (turn, text) => {
+    const onUnmute = vi.fn();
+    render(indicator(turn, { isMicActive: false, onUnmute }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(text);
     fireEvent.click(screen.getByRole('button', { name: 'Turn it on' }));
     expect(onUnmute).toHaveBeenCalledOnce();
   });

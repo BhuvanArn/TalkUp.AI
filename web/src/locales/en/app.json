@@ -1227,9 +1227,13 @@
         "muted": "Your microphone is off",
         "unmute": "Turn it on",
         "preparing": "{{name}} is preparing a reply. You can still add something.",
-        "late": "{{name}} is taking longer than usual",
+        "preparingMuted": "{{name}} is preparing a reply. Your microphone is off.",
+        "late": "{{name}} is taking longer than usual. We’re still listening.",
+        "lateMuted": "{{name}} is taking longer than usual. Your microphone is off.",
         "stuck": "Still no reply. Repeat your last sentence, or leave: your earlier answers are saved.",
-        "reconnecting": "Reconnecting…"
+        "stuckMuted": "Still no reply, and your microphone is off",
+        "reconnecting": "Reconnecting…",
+        "disconnected": "Connection lost. Leave, then start the interview again."
       },
       "panel": "Interview panel",
       "closePanel": "Close the panel",

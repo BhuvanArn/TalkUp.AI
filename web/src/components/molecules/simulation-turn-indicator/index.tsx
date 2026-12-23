@@ -37,6 +37,16 @@ const TURN_ICONS: Partial<Record<InterviewTurn, IconName>> = {
   recruiter: 'speaker',
   stuck: 'warning',
   arrivingStuck: 'warning',
+  disconnected: 'warning',
+};
+
+/** With the microphone off, the turns that would invite to speak say so. */
+type MutedKey = 'muted' | 'preparingMuted' | 'lateMuted' | 'stuckMuted';
+const MUTED_KEYS: Partial<Record<InterviewTurn, MutedKey>> = {
+  candidate: 'muted',
+  preparing: 'preparingMuted',
+  late: 'lateMuted',
+  stuck: 'stuckMuted',
 };
 
 interface SimulationTurnIndicatorProps {
@@ -64,16 +74,17 @@ export default function SimulationTurnIndicator({
   onUnmute,
 }: SimulationTurnIndicatorProps) {
   const { t } = useTranslation('app');
-  const isMuted = turn === 'candidate' && !isMicActive;
+  // The candidate has to speak, and the microphone is off.
+  const isMuted = (turn === 'candidate' || turn === 'stuck') && !isMicActive;
   const isListening = turn === 'candidate' && isMicActive;
 
+  const textKey = (turn && !isMicActive && MUTED_KEYS[turn]) || turn;
   const icon = isMuted ? 'mic-off' : turn && TURN_ICONS[turn];
 
   return (
     // Room for two lines on a phone: the video must not resize at every turn.
     <div className="flex min-h-19 items-center sm:min-h-13 justify-center px-4 pt-3">
       <div
-        data-turn={turn ?? undefined}
         className={cn(
           'text-body-m rounded-button flex min-h-10 max-w-full items-center gap-2 px-4 py-2',
           !turn && 'invisible',
@@ -91,10 +102,8 @@ export default function SimulationTurnIndicator({
         )}
         {/* Announced once per change; the level of the voice is not. */}
         <p role="status" className="min-w-0">
-          {turn
-            ? t(`simulations.room.turn.${isMuted ? 'muted' : turn}`, {
-                name: recruiterName,
-              })
+          {textKey
+            ? t(`simulations.room.turn.${textKey}`, { name: recruiterName })
             : ''}
         </p>
         {isMuted ? (

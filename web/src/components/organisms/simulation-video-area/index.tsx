@@ -21,6 +21,8 @@ interface SimulationVideoAreaProps {
   isAwaitingAiResponse?: boolean;
   /** Who has the floor, null until the call is live. */
   turn?: InterviewTurn | null;
+  /** The app listens to the candidate. */
+  isFloorOpen?: boolean;
   speechTurn?: AiSpeechTurn | null;
   recruiterName?: string;
   recruiterRole?: string;
@@ -52,6 +54,7 @@ const SimulationVideoArea = ({
   isAiSpeaking = false,
   isAwaitingAiResponse = false,
   turn = null,
+  isFloorOpen = false,
   speechTurn = null,
   recruiterName,
   recruiterRole,
@@ -164,7 +167,11 @@ const SimulationVideoArea = ({
         <div
           className={cn(
             'bg-night border-night-line rounded-button absolute right-4 bottom-4 z-20 aspect-video w-52 max-w-2/5 overflow-hidden border',
-            isSpeaking && isMicActive && 'border-success border-2',
+            // Only while the app listens: it says that the voice is heard.
+            isSpeaking &&
+              isMicActive &&
+              isFloorOpen &&
+              'border-success border-2',
           )}
         >
           <video

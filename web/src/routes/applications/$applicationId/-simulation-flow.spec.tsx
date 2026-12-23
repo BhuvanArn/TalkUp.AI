@@ -143,7 +143,11 @@ vi.mock('@/hooks/simulation', () => ({
     },
   })),
   useTimeLeft: vi.fn(() => 900),
-  useInterviewTurn: vi.fn(() => ({ turn: 'candidate', hasArrived: true })),
+  useInterviewTurn: vi.fn(() => ({
+    turn: 'candidate',
+    hasArrived: true,
+    isFloorOpen: true,
+  })),
   useTurnResume: vi.fn(() => ({
     isAwaitingReply: false,
     isResuming: false,
@@ -457,6 +461,7 @@ describe('Simulation flow', () => {
       vi.mocked(useInterviewTurn).mockReturnValue({
         turn: 'candidate',
         hasArrived: true,
+        isFloorOpen: true,
       });
       vi.mocked(useInterviewSession).mockReturnValue({
         isCallActive: false,
@@ -468,8 +473,6 @@ describe('Simulation flow', () => {
       });
     });
 
-    // Call active and socket open: each test closes the microphone with one
-    // thing only.
     const micIsOpen = async () => {
       vi.mocked(useInterviewSession).mockReturnValue({
         isCallActive: true,
@@ -488,19 +491,12 @@ describe('Simulation flow', () => {
       expect(await micIsOpen()).toBe(true);
     });
 
-    it('stops while the recruiter speaks', async () => {
-      vi.mocked(useAudioPlayback).mockReturnValue({
-        ...defaultAudioPlaybackReturn,
-        isAiSpeaking: true,
-      });
-
-      expect(await micIsOpen()).toBe(false);
-    });
-
-    it('waits for the recruiter to arrive (#320)', async () => {
+    // useInterviewTurn.spec says when the floor is open.
+    it('does not listen while the floor is closed (#320)', async () => {
       vi.mocked(useInterviewTurn).mockReturnValue({
-        turn: 'arriving',
-        hasArrived: false,
+        turn: 'recruiter',
+        hasArrived: true,
+        isFloorOpen: false,
       });
 
       expect(await micIsOpen()).toBe(false);

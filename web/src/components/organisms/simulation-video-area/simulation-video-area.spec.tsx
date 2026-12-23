@@ -28,7 +28,11 @@ vi.mock('../../../hooks/streams/useVideoStream', () => ({
   })),
 }));
 
-const mic = vi.hoisted(() => ({ active: true, toggle: vi.fn() }));
+const mic = vi.hoisted(() => ({
+  active: true,
+  isSpeaking: false,
+  toggle: vi.fn(),
+}));
 
 vi.mock('../../../hooks/streams/useStreamControls', () => ({
   useStreamControls: vi.fn(() => ({
@@ -43,7 +47,7 @@ vi.mock('../../../hooks/streams/useStreamControls', () => ({
 
 vi.mock('../../../hooks/streams/useAudioAnalyzer', () => ({
   useAudioAnalyzer: vi.fn(() => ({
-    isSpeaking: false,
+    isSpeaking: mic.isSpeaking,
     audioLevel: 0,
   })),
 }));
@@ -92,6 +96,17 @@ describe('SimulationVideoArea', () => {
       screen.getByRole('button', { name: 'Unmute microphone' }),
     ).toHaveFocus();
     mic.active = true;
+  });
+
+  it('frames the self-view with the voice only while the app listens (#320)', () => {
+    mic.isSpeaking = true;
+    const { rerender } = render(<SimulationVideoArea turn="recruiter" />);
+    const selfView = screen.getByLabelText('Your camera').parentElement;
+    expect(selfView).not.toHaveClass('border-success');
+
+    rerender(<SimulationVideoArea turn="candidate" isFloorOpen />);
+    expect(selfView).toHaveClass('border-success');
+    mic.isSpeaking = false;
   });
 
   it('announces nothing until the call is live', () => {

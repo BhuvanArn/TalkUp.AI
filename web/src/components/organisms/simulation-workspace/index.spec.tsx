@@ -64,6 +64,7 @@ vi.mock('@tanstack/react-router', () => ({
 const turnHolder = vi.hoisted(() => ({
   hasArrived: false,
   startedAt: null as number | null,
+  connection: null as string | null,
 }));
 
 const socket = vi.hoisted(() => ({
@@ -124,10 +125,14 @@ vi.mock('@/hooks/simulation', () => ({
     handleStreamToggle: mockHandleStreamToggle,
   }),
   useVerbalAnalysis: () => ({ analysis }),
-  useInterviewTurn: () => ({
-    turn: 'candidate',
-    hasArrived: turnHolder.hasArrived,
-  }),
+  useInterviewTurn: ({ connection }: { connection: string }) => {
+    turnHolder.connection = connection;
+    return {
+      turn: 'candidate',
+      hasArrived: turnHolder.hasArrived,
+      isFloorOpen: turnHolder.hasArrived,
+    };
+  },
   useTurnResume: () => ({
     isAwaitingReply: false,
     isResuming: false,
@@ -413,7 +418,10 @@ describe('SimulationWorkspace', () => {
         { id: 'sim-connection', duration: Infinity },
       );
 
+      expect(turnHolder.connection).toBe('retrying');
+
       act(() => socket.props?.onOpen?.());
+      expect(turnHolder.connection).toBe('opening');
       expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
     });
 
@@ -429,6 +437,7 @@ describe('SimulationWorkspace', () => {
         'Connection lost. Leave and start the simulation again.',
         { id: 'sim-connection', duration: Infinity },
       );
+      expect(turnHolder.connection).toBe('gone');
 
       // No interview yet: a failing microphone aborts the room.
       await act(async () => videoArea.onMediaError());
@@ -470,7 +479,7 @@ describe('SimulationWorkspace', () => {
       warn.mockRestore();
     });
 
-    it('says nothing when the socket closes normally', () => {
+    it('raises no toast when the server closes the call, which is over', () => {
       transcriptHolder.complete = false;
       renderWorkspace();
       vi.mocked(toast.error).mockClear();
@@ -479,6 +488,7 @@ describe('SimulationWorkspace', () => {
         socket.props?.onClose?.(new CloseEvent('close', { code: 1000 })),
       );
       expect(toast.error).not.toHaveBeenCalled();
+      expect(turnHolder.connection).toBe('gone');
     });
   });
 });

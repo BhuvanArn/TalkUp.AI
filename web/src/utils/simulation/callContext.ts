@@ -15,7 +15,7 @@ export interface CallContext {
   applicationId: string;
   personaId: RecruiterPersonaId;
   cameraOn: boolean;
-  /** When the call went live (epoch ms), the origin of the time left. */
+  /** When the recruiter arrived (epoch ms), the origin of the time left. */
   startedAt: number | null;
   phase: InterviewPhase;
   /** Answers the candidate gave so far. */
