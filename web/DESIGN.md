@@ -245,7 +245,18 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Nothing is shared until "Create the link", and the dialog says first what the link shows and what it never does.
 - No "connected" state: TalkUp cannot know it. The dialog says when the link was last opened, by a calendar or a person.
 - Changing or stopping the link cuts off whoever follows it: a second press confirms, in place, with the focus on "Keep the link". While it runs, the dialog cannot be closed, so that a failure is always said.
+- What every sharing dialog has in common (frame, loading and failure, copying the link, asking twice) is in `molecules/share-dialog`, over `hooks/share/useShareLink`.
 - `hooks/ui/useModalFocus` holds the keyboard side of a modal (first focus, Tab, Escape, focus back to the opener); `simulation-exit-dialog` uses it too.
+
+### A note, and a note outside TalkUp (`routes/notes/$noteId`, `organisms/note-share-dialog`, `routes/shared-note`)
+
+- One sheet: back and actions, title, state, then the text. The page scrolls, not the sheet, and the tools stay at the top. On a phone the text takes the whole width, without the tinted frame, and the toolbar keeps lists and undo; the rest is under "More options" (decision: `docs/design/pistes/notes-partage/`).
+- Back leads to the list the note was opened from: the application and the kind follow in the address. Escape goes to the same place, unless something is open over the note.
+- Typing shows "Saving…", never a warning: it is saved within a second.
+- "Share" offers a link to read and a copy to paste. The dialog says who can read the note before the link exists; once it does, the button says "Shared", in words on a phone too.
+- The public page shows text and structure only (`utils/sharedNoteHtml.ts`): the author's colours, fonts and sizes are dropped, for safety and for the dark theme. It says that TalkUp does not check the content, offers to report it, and is not indexed.
+- The link's secret comes after the `#`, which the browser keeps to itself. Never read or send that address in an analytics event.
+- Editor and public page share `rich-text-editor.css`: headings 24 / 20 / 18 px, checklists with the box beside a text that wraps in its own column.
 
 ### Tali's panel (`organisms/chatbot/ChatWidget`)
 
