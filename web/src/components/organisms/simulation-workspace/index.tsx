@@ -53,8 +53,6 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ReadyState } from 'react-use-websocket';
 
-const CONNECTION_TOAST_ID = 'sim-connection';
-
 /** Errors that ask the candidate to give their answer again. */
 const ANSWER_ERROR_KEYS: ReadonlySet<SimulationErrorKey> = new Set([
   SIMULATION_ERROR_KEYS.timeout,
@@ -124,34 +122,15 @@ export function SimulationWorkspace({
   const interviewIDRef = useRef<string | null>(null);
   const greetingSentRef = useRef(false);
   const startedRef = useRef(false);
-  /** Set when the room unmounts: a late socket close says nothing. */
-  const unmountedRef = useRef(false);
   /** Set once the call is over: nothing is saved or blocked after that. */
   const endedRef = useRef(false);
   const persona = getRecruiterPersona(personaId);
   const avatar = getRecruiterAvatar(personaId);
   const firstName = persona.name.split(' ')[0];
 
-  // One toast for a lost connection, however many retries fail. It stays
-  // until the socket reopens or the room is left (no blinking every retry).
-  const showConnectionError = (
-    key: SimulationErrorKey,
-    close?: { code: number; reason: string },
-  ) => {
-    setWsError({ key, ...close });
-    // react-use-websocket closes the socket when the room unmounts: that
-    // late close must not raise a toast on the next page.
-    if (endedRef.current || unmountedRef.current) return;
-    toast.error(i18next.t(key), {
-      id: CONNECTION_TOAST_ID,
-      duration: Infinity,
-    });
-  };
-
   const abort = () => {
     if (endedRef.current) return;
     endedRef.current = true;
-    toast.dismiss(CONNECTION_TOAST_ID);
     clearCallContext();
     onAbort();
   };
@@ -201,6 +180,7 @@ export function SimulationWorkspace({
     lastJsonMessage,
     readyState,
     connect,
+    reconnect,
     disconnect,
   } = useSimulationWebSocket({
     defaultUrl: '',
@@ -208,29 +188,23 @@ export function SimulationWorkspace({
     onOpen: () => {
       setWsError(null);
       setConnectionAttempts(0);
-      toast.dismiss(CONNECTION_TOAST_ID);
     },
+    // A lost connection raises no toast: the turn line says it.
     onClose: (event) => {
       greetingSentRef.current = false;
       const key = describeSocketClose(event.code);
-      if (key) {
-        showConnectionError(key, { code: event.code, reason: event.reason });
-      } else if (!endedRef.current) {
-        // Closed by the server: the socket does not try again. No toast, the
-        // turn line says it if the call is live.
-        setWsError({
-          key: SIMULATION_ERROR_KEYS.connectionFailed,
-          code: event.code,
-          reason: event.reason,
-        });
-      }
+      if (!key && endedRef.current) return;
+      setWsError({
+        // Closed by the server: the socket does not try again on its own.
+        key: key ?? SIMULATION_ERROR_KEYS.connectionClosed,
+        code: event.code,
+        reason: event.reason,
+      });
     },
     onError: () => {
       setConnectionAttempts((prev) => prev + 1);
-      showConnectionError(SIMULATION_ERROR_KEYS.connectionLost);
+      setWsError({ key: SIMULATION_ERROR_KEYS.connectionLost });
     },
-    onReconnectStop: () =>
-      showConnectionError(SIMULATION_ERROR_KEYS.connectionFailed),
   });
 
   connectRef.current = connect;
@@ -347,8 +321,8 @@ export function SimulationWorkspace({
   const isRecruiterWaiting = isRecruiterThinking && isCallActive && !isResuming;
 
   let connection: CallConnection = 'opening';
-  if (wsError?.key === SIMULATION_ERROR_KEYS.connectionFailed) {
-    connection = 'gone';
+  if (wsError?.key === SIMULATION_ERROR_KEYS.connectionClosed) {
+    connection = 'closed';
   } else if (wsError) {
     connection = 'retrying';
   } else if (isCallActive && readyState === ReadyState.OPEN) {
@@ -473,19 +447,9 @@ export function SimulationWorkspace({
     }
   }, [transcript]);
 
-  // The room can unmount without ending the call (a redirect): no toast left.
-  useEffect(() => {
-    unmountedRef.current = false;
-    return () => {
-      unmountedRef.current = true;
-      toast.dismiss(CONNECTION_TOAST_ID);
-    };
-  }, []);
-
   const endCall = async () => {
     endedRef.current = true;
     setIsOver(true);
-    toast.dismiss(CONNECTION_TOAST_ID);
     clearCallContext();
     await handleStreamToggle(false);
   };
@@ -643,6 +607,10 @@ export function SimulationWorkspace({
         // After the farewell, the floor is nobody's.
         turn={isCallActive && !isOver && !simulationComplete ? turn : null}
         isFloorOpen={isFloorOpen}
+        onReconnect={() => {
+          setWsError(null);
+          reconnect();
+        }}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}
@@ -675,7 +643,8 @@ export function SimulationWorkspace({
             <SimulationTranscriptionArea
               transcriptions={transcriptions}
               recruiterName={persona.name}
-              isRecruiterThinking={isRecruiterWaiting}
+              // The line says that no reply came: not the opposite here.
+              isRecruiterThinking={isRecruiterWaiting && turn !== 'stuck'}
               reveal={reveal}
             />
           ),

@@ -16,7 +16,7 @@ export const SIMULATION_ERROR_KEYS = {
   sessionInvalid: 'app:simulations.errors.sessionInvalid',
   unknown: 'app:simulations.errors.unknown',
   connectionLost: 'app:simulations.errors.connectionLost',
-  connectionFailed: 'app:simulations.errors.connectionFailed',
+  connectionClosed: 'app:simulations.errors.connectionClosed',
   queueTimedOut: 'app:simulations.errors.queueTimedOut',
   sessionEnded: 'app:simulations.errors.sessionEnded',
   offline: 'app:simulations.errors.offline',

@@ -23,6 +23,8 @@ interface SimulationVideoAreaProps {
   turn?: InterviewTurn | null;
   /** The app listens to the candidate. */
   isFloorOpen?: boolean;
+  /** Opens the lost connection again now. */
+  onReconnect?: () => void;
   speechTurn?: AiSpeechTurn | null;
   recruiterName?: string;
   recruiterRole?: string;
@@ -55,6 +57,7 @@ const SimulationVideoArea = ({
   isAwaitingAiResponse = false,
   turn = null,
   isFloorOpen = false,
+  onReconnect,
   speechTurn = null,
   recruiterName,
   recruiterRole,
@@ -106,10 +109,14 @@ const SimulationVideoArea = ({
   });
 
   const micButtonRef = useRef<HTMLButtonElement>(null);
-  // The button of the line goes with the click: the focus moves to the
+  // The buttons of the line go with the click: the focus moves to the
   // microphone's own button, not to the top of the page.
   const unmute = () => {
     toggleMic();
+    micButtonRef.current?.focus();
+  };
+  const reconnect = () => {
+    onReconnect?.();
     micButtonRef.current?.focus();
   };
 
@@ -207,6 +214,7 @@ const SimulationVideoArea = ({
           isMicActive={isMicActive}
           level={audioLevel}
           onUnmute={unmute}
+          onReconnect={reconnect}
         />
         <VideoAreaControlsBar
           isMicActive={isMicActive}

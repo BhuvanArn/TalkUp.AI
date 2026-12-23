@@ -66,9 +66,9 @@ describe('useInterviewTurn (#320)', () => {
       isFloorOpen: true,
     });
 
-    // The answer left, nobody knows yet if it was speech or a noise.
+    // The answer left: said at once, not when it is transcribed.
     set({ isAwaitingReply: true });
-    expect(result.current.turn).toBe('candidate');
+    expect(result.current.turn).toBe('preparing');
 
     set({ isRecruiterThinking: true });
     expect(result.current.turn).toBe('preparing');
@@ -86,7 +86,7 @@ describe('useInterviewTurn (#320)', () => {
     set({ isAwaitingReply: true });
 
     wait(LATE_AFTER_MS - 1);
-    expect(result.current.turn).toBe('candidate');
+    expect(result.current.turn).toBe('preparing');
     wait(1);
     expect(result.current.turn).toBe('late');
     // Recognised in the meantime: it is still the same wait.
@@ -99,7 +99,7 @@ describe('useInterviewTurn (#320)', () => {
     set({ isAwaitingReply: false, isRecruiterThinking: false });
     expect(result.current.turn).toBe('candidate');
     set({ isAwaitingReply: true });
-    expect(result.current.turn).toBe('candidate');
+    expect(result.current.turn).toBe('preparing');
     wait(LATE_AFTER_MS);
     expect(result.current.turn).toBe('late');
   });
@@ -233,7 +233,7 @@ describe('useInterviewTurn (#320)', () => {
     });
 
     set({ isAwaitingReply: true });
-    expect(result.current.turn).toBe('candidate');
+    expect(result.current.turn).toBe('preparing');
     set({ isAwaitingReply: false });
     expect(result.current.turn).toBe('candidate');
   });
@@ -284,16 +284,39 @@ describe('useInterviewTurn (#320)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('says a connection that never opened, and one that is lost for good', () => {
+  it('offers to resume when the connection does not come back soon', () => {
     const { result, set } = setup({ connection: 'opening' });
 
     set({ connection: 'retrying' });
+    wait(LATE_AFTER_MS - 1);
     expect(result.current.turn).toBe('reconnecting');
-    set({ connection: 'gone' });
+    wait(1);
     expect(result.current).toEqual({
       turn: 'disconnected',
       hasArrived: false,
       isFloorOpen: false,
     });
+
+    set({ connection: 'open', hasStarted: true });
+    expect(result.current.turn).toBe('reconnecting');
+  });
+
+  it('offers to resume at once when the server closed the call', () => {
+    const { result, set } = setup({ message: greeting, hasStarted: true });
+
+    set({ connection: 'closed' });
+
+    expect(result.current.turn).toBe('disconnected');
+  });
+
+  it('does not carry the delay of a reply over to a lost connection', () => {
+    const { result, set } = setup({ message: greeting, hasStarted: true });
+    set({ isAwaitingReply: true });
+    wait(STUCK_AFTER_MS);
+    expect(result.current.turn).toBe('stuck');
+
+    set({ connection: 'retrying', isAwaitingReply: false });
+
+    expect(result.current.turn).toBe('reconnecting');
   });
 });

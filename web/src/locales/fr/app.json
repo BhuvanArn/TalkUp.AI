@@ -1227,15 +1227,15 @@
         "repeat": "On vous écoute. Répétez votre dernière réponse.",
         "muted": "Votre micro est coupé",
         "unmute": "Réactiver",
-        "preparing": "{{name}} prépare sa réponse. Vous pouvez encore compléter.",
-        "preparingMuted": "{{name}} prépare sa réponse. Votre micro est coupé.",
+        "preparing": "{{name}} prépare sa réponse",
         "late": "{{name}} met plus de temps que d’habitude. On vous écoute toujours.",
         "lateMuted": "{{name}} met plus de temps que d’habitude. Votre micro est coupé.",
         "stuck": "Pas de réponse. Répétez votre phrase, ou quittez : vos réponses sont gardées.",
         "stuckMuted": "Toujours pas de réponse, et votre micro est coupé",
         "reconnecting": "Reconnexion en cours…",
         "reconnectingLate": "La reprise prend du temps. Patientez, ou quittez : vos réponses sont gardées.",
-        "disconnected": "Connexion perdue. Quittez, puis relancez l’entretien."
+        "disconnected": "Connexion perdue, vos réponses sont gardées",
+        "reconnect": "Reprendre"
       },
       "panel": "Panneau de l’entretien",
       "closePanel": "Fermer le panneau",
@@ -1268,7 +1268,7 @@
       "sessionInvalid": "Cette session d’entretien n’est plus valide. Quittez la salle et démarrez un nouvel entretien.",
       "unknown": "Un problème est survenu pendant l’entretien. Redonnez votre réponse.",
       "connectionLost": "La connexion à l’entretien a été perdue. Reconnexion en cours… Vérifiez votre connexion internet.",
-      "connectionFailed": "Connexion perdue. Quittez et relancez la simulation.",
+      "connectionClosed": "Le serveur a fermé la connexion.",
       "queueTimedOut": "L’attente dans la file a été trop longue. Réessayez dans quelques minutes.",
       "sessionEnded": "L’entretien s’est fermé avant de commencer. Démarrez-en un nouveau.",
       "offline": "L’entretien n’a pas pu démarrer : vous semblez hors ligne. Vérifiez votre connexion internet, puis réessayez."

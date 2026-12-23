@@ -79,7 +79,7 @@ describe('SimulationVideoArea', () => {
     );
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Sophie is preparing a reply. You can still add something.',
+      'Sophie is preparing a reply',
     );
   });
 
@@ -96,6 +96,20 @@ describe('SimulationVideoArea', () => {
       screen.getByRole('button', { name: 'Unmute microphone' }),
     ).toHaveFocus();
     mic.active = true;
+  });
+
+  it('resumes from the line, and moves the focus to the microphone (#320)', () => {
+    const onReconnect = vi.fn();
+    render(
+      <SimulationVideoArea turn="disconnected" onReconnect={onReconnect} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+
+    expect(onReconnect).toHaveBeenCalledOnce();
+    expect(
+      screen.getByRole('button', { name: 'Mute microphone' }),
+    ).toHaveFocus();
   });
 
   it('frames the self-view with the voice only while the app listens (#320)', () => {

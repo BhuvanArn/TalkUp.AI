@@ -28,6 +28,7 @@ const playbackHolder = vi.hoisted(() => ({
   },
   candidateTurn: null as null | { id: number; text: string; merged?: boolean },
   liveReply: null as null | { id: number; text: string },
+  isRecruiterThinking: false,
   isAiSpeaking: false,
 }));
 playbackHolder.transcript = transcript;
@@ -68,14 +69,15 @@ const turnHolder = vi.hoisted(() => ({
   hasArrived: false,
   startedAt: null as number | null,
   connection: null as string | null,
+  turn: 'candidate',
 }));
 
 const socket = vi.hoisted(() => ({
+  reconnect: vi.fn(),
   props: null as null | {
     onOpen?: () => void;
     onClose?: (event: CloseEvent) => void;
     onError?: (event: Event) => void;
-    onReconnectStop?: (attempts: number) => void;
   },
 }));
 
@@ -95,6 +97,7 @@ vi.mock('@/hooks/simulation', () => ({
       lastJsonMessage: packetHolder.packet,
       readyState: callHolder.readyState,
       connect: vi.fn(),
+      reconnect: socket.reconnect,
       disconnect: vi.fn(),
     };
   },
@@ -104,6 +107,7 @@ vi.mock('@/hooks/simulation', () => ({
     transcript: playbackHolder.transcript,
     candidateTurn: playbackHolder.candidateTurn,
     liveReply: playbackHolder.liveReply,
+    isRecruiterThinking: playbackHolder.isRecruiterThinking,
     speechTurn: null,
   }),
   useRecruiterAvatarCapability: () => ({
@@ -131,7 +135,7 @@ vi.mock('@/hooks/simulation', () => ({
   useInterviewTurn: ({ connection }: { connection: string }) => {
     turnHolder.connection = connection;
     return {
-      turn: 'candidate',
+      turn: turnHolder.turn,
       hasArrived: turnHolder.hasArrived,
       isFloorOpen: turnHolder.hasArrived,
     };
@@ -148,13 +152,19 @@ vi.mock('@/hooks/simulation', () => ({
 
 const videoArea = vi.hoisted(() => ({
   onMediaError: () => {},
+  onReconnect: () => {},
   turn: null as string | null,
   turns: [] as (string | null)[],
 }));
 
 vi.mock('@/components/organisms/simulation-video-area', () => ({
-  default: (props: { onMediaError: () => void; turn: string | null }) => {
+  default: (props: {
+    onMediaError: () => void;
+    onReconnect: () => void;
+    turn: string | null;
+  }) => {
     videoArea.onMediaError = props.onMediaError;
+    videoArea.onReconnect = props.onReconnect;
     videoArea.turn = props.turn;
     videoArea.turns.push(props.turn);
     return null;
@@ -337,6 +347,23 @@ describe('SimulationWorkspace', () => {
     transcriptHolder.complete = true;
   });
 
+  it('stops announcing a reply in the transcript once none came (#320)', () => {
+    transcriptHolder.complete = false;
+    callHolder.isActive = true;
+    playbackHolder.isRecruiterThinking = true;
+    const { rerender } = render(workspace());
+    expect(screen.getByText('Preparing a reply…')).toBeInTheDocument();
+
+    turnHolder.turn = 'stuck';
+    rerender(workspace());
+
+    expect(screen.queryByText('Preparing a reply…')).not.toBeInTheDocument();
+    turnHolder.turn = 'candidate';
+    playbackHolder.isRecruiterThinking = false;
+    callHolder.isActive = false;
+    transcriptHolder.complete = true;
+  });
+
   it('counts an answer shown early once', () => {
     transcriptHolder.complete = false;
     playbackHolder.transcript = null;
@@ -467,7 +494,7 @@ describe('SimulationWorkspace', () => {
       );
     });
 
-    it('shows one translated toast for a lost connection, gone once back', () => {
+    it('leaves a lost connection to the turn line, without a toast (#320)', () => {
       transcriptHolder.complete = false;
       renderWorkspace();
       vi.mocked(toast.error).mockClear();
@@ -476,49 +503,25 @@ describe('SimulationWorkspace', () => {
       act(() =>
         socket.props?.onClose?.(new CloseEvent('close', { code: 1006 })),
       );
-      expect(toast.error).toHaveBeenCalledTimes(2);
-      expect(toast.error).toHaveBeenLastCalledWith(
-        'The connection to the interview was lost. Reconnecting… Check your internet connection.',
-        { id: 'sim-connection', duration: Infinity },
-      );
-
       expect(turnHolder.connection).toBe('retrying');
 
       act(() => socket.props?.onOpen?.());
       expect(turnHolder.connection).toBe('opening');
-      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
-    });
-
-    it('keeps a final toast once every reconnect failed, gone when leaving', async () => {
-      transcriptHolder.complete = false;
-      blocker.status = 'idle';
-      renderWorkspace();
-      vi.mocked(toast.error).mockClear();
-      vi.mocked(toast.dismiss).mockClear();
-
-      act(() => socket.props?.onReconnectStop?.(20));
-      expect(toast.error).toHaveBeenLastCalledWith(
-        'Connection lost. Leave and start the simulation again.',
-        { id: 'sim-connection', duration: Infinity },
-      );
-      expect(turnHolder.connection).toBe('gone');
-
-      // No interview yet: a failing microphone aborts the room.
-      await act(async () => videoArea.onMediaError());
-      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
-    });
-
-    it('says nothing for the socket closed by the room unmounting', () => {
-      transcriptHolder.complete = false;
-      const { unmount } = renderWorkspace();
-      vi.mocked(toast.error).mockClear();
-
-      unmount();
-      // react-use-websocket closes without a code on cleanup: 1005 / 1006.
-      socket.props?.onClose?.(new CloseEvent('close', { code: 1006 }));
-      socket.props?.onError?.(new Event('error'));
       expect(toast.error).not.toHaveBeenCalled();
-      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+    });
+
+    it('opens the call again on demand (#320)', () => {
+      transcriptHolder.complete = false;
+      renderWorkspace();
+      act(() =>
+        socket.props?.onClose?.(new CloseEvent('close', { code: 1000 })),
+      );
+      expect(turnHolder.connection).toBe('closed');
+
+      act(() => videoArea.onReconnect());
+
+      expect(socket.reconnect).toHaveBeenCalledOnce();
+      expect(turnHolder.connection).toBe('opening');
     });
 
     it('logs an unknown error packet without its ids', async () => {
@@ -570,7 +573,7 @@ describe('SimulationWorkspace', () => {
         socket.props?.onClose?.(new CloseEvent('close', { code: 1000 })),
       );
       expect(toast.error).not.toHaveBeenCalled();
-      expect(turnHolder.connection).toBe('gone');
+      expect(turnHolder.connection).toBe('closed');
     });
   });
 });

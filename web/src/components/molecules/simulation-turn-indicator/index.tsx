@@ -6,18 +6,18 @@ import type { InterviewTurn } from '@/hooks/simulation/useInterviewTurn';
 import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
-const BAR_WEIGHTS = [0.6, 1, 0.8];
+const BAR_WEIGHTS = [0.4, 0.75, 1, 0.55, 0.85];
 /** Speech averages well under half of the analyser's range (0 to 100). */
-const LOUD_LEVEL = 30;
+const LOUD_LEVEL = 20;
 /** Uneven at rest too, not to pass for the dots of a wait. */
 const BAR_REST_PX = 8;
-const BAR_MAX_PX = 16;
+const BAR_MAX_PX = 24;
 
-/** Three bars that follow the candidate's own voice: the app hears them. */
+/** Bars that follow the candidate's own voice: the app hears them. */
 function VoiceBars({ level }: { level: number }) {
   const loudness = Math.min(1, level / LOUD_LEVEL);
   return (
-    <span aria-hidden="true" className="flex h-4 shrink-0 items-center gap-0.5">
+    <span aria-hidden="true" className="flex h-6 shrink-0 items-center gap-0.5">
       {BAR_WEIGHTS.map((weight) => (
         <span
           key={weight}
@@ -41,11 +41,10 @@ const TURN_ICONS: Partial<Record<InterviewTurn, IconName>> = {
 };
 
 /** With the microphone off, the turns that would invite to speak say so. */
-type MutedKey = 'muted' | 'preparingMuted' | 'lateMuted' | 'stuckMuted';
+type MutedKey = 'muted' | 'lateMuted' | 'stuckMuted';
 const MUTED_KEYS: Partial<Record<InterviewTurn, MutedKey>> = {
   candidate: 'muted',
   repeat: 'muted',
-  preparing: 'preparingMuted',
   late: 'lateMuted',
   stuck: 'stuckMuted',
 };
@@ -59,6 +58,8 @@ interface SimulationTurnIndicatorProps {
   /** Loudness of the candidate's microphone, 0 to 100. */
   level: number;
   onUnmute: () => void;
+  /** Opens the lost connection again now. */
+  onReconnect: () => void;
 }
 
 /**
@@ -73,6 +74,7 @@ export default function SimulationTurnIndicator({
   isMicActive,
   level,
   onUnmute,
+  onReconnect,
 }: SimulationTurnIndicatorProps) {
   const { t } = useTranslation('app');
   const isCandidateTurn = turn === 'candidate' || turn === 'repeat';
@@ -118,6 +120,17 @@ export default function SimulationTurnIndicator({
             className="focus-ring-night border-night-on-danger text-night-on-danger hover:bg-night-on-danger hover:text-night-danger -my-1 shrink-0 border bg-transparent"
           >
             {t('simulations.room.turn.unmute')}
+          </Button>
+        ) : turn === 'disconnected' ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outlined"
+            color="neutral"
+            onClick={onReconnect}
+            className="focus-ring-night border-on-media text-on-media hover:bg-on-media hover:text-night -my-1 shrink-0 border bg-transparent"
+          >
+            {t('simulations.room.turn.reconnect')}
           </Button>
         ) : null}
       </div>
