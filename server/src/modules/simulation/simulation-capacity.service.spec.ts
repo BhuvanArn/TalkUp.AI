@@ -12,10 +12,9 @@ describe("SimulationCapacityService", () => {
     eval: jest.Mock;
     llen: jest.Mock;
     rpush: jest.Mock;
-    lpush: jest.Mock;
     lpos: jest.Mock;
     lrem: jest.Mock;
-    lpop: jest.Mock;
+    lindex: jest.Mock;
     del: jest.Mock;
     hgetall: jest.Mock;
     exists: jest.Mock;
@@ -31,10 +30,9 @@ describe("SimulationCapacityService", () => {
       eval: jest.fn().mockResolvedValue(1),
       llen: jest.fn().mockResolvedValue(0),
       rpush: jest.fn(),
-      lpush: jest.fn(),
       lpos: jest.fn().mockResolvedValue(null),
       lrem: jest.fn(),
-      lpop: jest.fn().mockResolvedValue(null),
+      lindex: jest.fn().mockResolvedValue(null),
       del: jest.fn(),
       hgetall: jest.fn().mockResolvedValue({}),
       exists: jest.fn().mockResolvedValue(1),
@@ -113,6 +111,48 @@ describe("SimulationCapacityService", () => {
 
       expect(result).toEqual({ acquired: false, reason: "capacity" });
     });
+
+    it("hands the queue to the script, which refuses while somebody waits", async () => {
+      await service.tryAcquireSlot("int-1", "user-1");
+
+      const [lua, keyCount, ...args] = redis.eval.mock.calls[0];
+      expect(keyCount).toBe(5);
+      expect(args[4]).toBe(SimRedisKeys.queue);
+      expect(args[args.length - 1]).toBe("0");
+      expect(lua).toMatch(/if head and not fromQueue then\s+return 0/);
+    });
+  });
+
+  describe("tryAcquireSlotFromQueue", () => {
+    it("takes the interview out of the queue in the same script as the slot", async () => {
+      const result = await service.tryAcquireSlotFromQueue("int-1", "user-1");
+
+      expect(result).toEqual({ acquired: true });
+      const [lua, , ...args] = redis.eval.mock.calls[0];
+      expect(args[args.length - 1]).toBe("1");
+      // The queue is only popped once the slot is known to be free.
+      expect(lua).toMatch(
+        /if count >= max then\s+return 0\s+end\s+if fromQueue then\s+redis\.call\('LPOP', KEYS\[5\]\)/,
+      );
+    });
+
+    it("leaves the queue alone when no slot is free", async () => {
+      redis.eval.mockResolvedValueOnce(0);
+
+      expect(await service.tryAcquireSlotFromQueue("int-1", "user-1")).toEqual({
+        acquired: false,
+        reason: "capacity",
+      });
+    });
+
+    it("says when the interview is not the head of the queue any more", async () => {
+      redis.eval.mockResolvedValueOnce(-1);
+
+      expect(await service.tryAcquireSlotFromQueue("int-1", "user-1")).toEqual({
+        acquired: false,
+        reason: "queue_moved",
+      });
+    });
   });
 
   describe("enqueue", () => {
@@ -137,15 +177,6 @@ describe("SimulationCapacityService", () => {
       const result = await service.enqueue("int-1");
 
       expect(result).toEqual({ ok: false });
-      expect(redis.rpush).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("requeueFront", () => {
-    it("LPUSHes the interview to the head of the queue", async () => {
-      await service.requeueFront("int-1");
-
-      expect(redis.lpush).toHaveBeenCalledWith(SimRedisKeys.queue, "int-1");
       expect(redis.rpush).not.toHaveBeenCalled();
     });
   });
@@ -250,11 +281,11 @@ describe("SimulationCapacityService", () => {
     });
   });
 
-  describe("dequeueNext", () => {
-    it("LPOPs the next queued interview", async () => {
-      redis.lpop.mockResolvedValueOnce("int-1");
-      expect(await service.dequeueNext()).toBe("int-1");
-      expect(redis.lpop).toHaveBeenCalledWith(SimRedisKeys.queue);
+  describe("peekQueue", () => {
+    it("reads the head of the queue without taking it out", async () => {
+      redis.lindex.mockResolvedValueOnce("int-1");
+      expect(await service.peekQueue()).toBe("int-1");
+      expect(redis.lindex).toHaveBeenCalledWith(SimRedisKeys.queue, 0);
     });
   });
 

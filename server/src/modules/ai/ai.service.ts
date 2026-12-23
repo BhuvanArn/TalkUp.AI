@@ -160,6 +160,18 @@ export class AiService {
         );
       }
 
+      const entrypoint = await this.promoteIfSlotFreed(
+        newInterview.interview_id,
+      );
+      if (entrypoint) {
+        return {
+          interviewID: newInterview.interview_id,
+          status: "ready",
+          entrypoint,
+          queuePosition: 0,
+        };
+      }
+
       const queuePosition = await this.capacity.getQueuePosition(
         newInterview.interview_id,
       );
@@ -190,6 +202,29 @@ export class AiService {
       throw new InternalServerErrorException(
         "Internal server error while creating AI interview.",
       );
+    }
+  }
+
+  /**
+   * A slot can be freed between the attempt to take it and the entry in the
+   * queue. Returns the entrypoint when that slot goes to this interview. A
+   * failure is only logged: the interview is in the queue, and the next slot
+   * freed or the periodic sweep promotes it.
+   */
+  private async promoteIfSlotFreed(
+    interviewId: string,
+  ): Promise<string | null> {
+    try {
+      const promoted = await this.promotion.fillFreeSlots();
+      if (!promoted.includes(interviewId)) return null;
+      const ready = await this.promotion.getReadyPayload(interviewId);
+      return ready?.entrypoint ?? null;
+    } catch (error) {
+      this.logger.error(
+        `Failed to promote after queueing interview ${interviewId}: ${(error as Error).message}`,
+        (error as Error).stack,
+      );
+      return null;
     }
   }
 

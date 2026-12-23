@@ -51,6 +51,10 @@ export class SimulationCronService {
         );
       }
     }
+
+    // Every time, not only after a release: a promotion that failed, or a higher
+    // SIM_MAX_CONCURRENT, leaves people waiting next to a free slot.
+    await this.promotion.fillFreeSlots();
   }
 
   private async expireIfStale(
@@ -91,6 +95,5 @@ export class SimulationCronService {
     );
 
     await this.context.deleteContext(interviewId);
-    await this.promotion.promoteNextFromQueue();
   }
 }

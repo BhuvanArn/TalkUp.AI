@@ -22,7 +22,7 @@ describe("SimulationCronService", () => {
     releaseSlot: jest.Mock;
   };
   let context: { deleteContext: jest.Mock };
-  let promotion: { promoteNextFromQueue: jest.Mock };
+  let promotion: { fillFreeSlots: jest.Mock };
   let repo: { update: jest.Mock };
 
   const ORIGINAL_ENV = { ...process.env };
@@ -38,7 +38,7 @@ describe("SimulationCronService", () => {
       releaseSlot: jest.fn().mockResolvedValue(true),
     };
     context = { deleteContext: jest.fn() };
-    promotion = { promoteNextFromQueue: jest.fn() };
+    promotion = { fillFreeSlots: jest.fn() };
     repo = { update: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -67,12 +67,19 @@ describe("SimulationCronService", () => {
     expect(capacity.releaseSlot).not.toHaveBeenCalled();
   });
 
+  it("gives the free slots to the queue even when it released none", async () => {
+    await service.expireStaleSlots();
+
+    expect(promotion.fillFreeSlots).toHaveBeenCalledTimes(1);
+  });
+
   it("does not touch Redis when the cron is disabled", async () => {
     process.env.SIM_CRON_ENABLED = "false";
 
     await service.expireStaleSlots();
 
     expect(capacity.listActiveInterviewIds).not.toHaveBeenCalled();
+    expect(promotion.fillFreeSlots).not.toHaveBeenCalled();
   });
 
   const expiredWhere = (interviewId: string) => ({
@@ -93,7 +100,7 @@ describe("SimulationCronService", () => {
     expect(repo.update).toHaveBeenCalledWith(expiredWhere("int-1"), expiredSet);
     expect(capacity.releaseSlot).toHaveBeenCalledWith("int-1", "");
     expect(context.deleteContext).toHaveBeenCalledWith("int-1");
-    expect(promotion.promoteNextFromQueue).toHaveBeenCalled();
+    expect(promotion.fillFreeSlots).toHaveBeenCalled();
   });
 
   it("skips interviews whose heartbeat is within the TTL window", async () => {
@@ -123,7 +130,7 @@ describe("SimulationCronService", () => {
     expect(repo.update).toHaveBeenCalledWith(expiredWhere("int-1"), expiredSet);
     expect(capacity.releaseSlot).toHaveBeenCalledWith("int-1", "user-1");
     expect(context.deleteContext).toHaveBeenCalledWith("int-1");
-    expect(promotion.promoteNextFromQueue).toHaveBeenCalled();
+    expect(promotion.fillFreeSlots).toHaveBeenCalled();
   });
 
   it("updates the DB before releasing the Redis slot", async () => {
@@ -145,7 +152,6 @@ describe("SimulationCronService", () => {
     await service.expireStaleSlots();
 
     expect(context.deleteContext).not.toHaveBeenCalled();
-    expect(promotion.promoteNextFromQueue).not.toHaveBeenCalled();
   });
 
   it("keeps sweeping when one interview fails", async () => {
@@ -166,6 +172,6 @@ describe("SimulationCronService", () => {
 
     expect(capacity.releaseSlot).toHaveBeenCalledTimes(1);
     expect(capacity.releaseSlot).toHaveBeenCalledWith("int-orphan", "");
-    expect(promotion.promoteNextFromQueue).toHaveBeenCalledTimes(1);
+    expect(promotion.fillFreeSlots).toHaveBeenCalledTimes(1);
   });
 });

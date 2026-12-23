@@ -81,6 +81,7 @@ describe("AiService", () => {
         .mockResolvedValue({ entrypoint: "ws://test/ws?token=abc" }),
       getReadyPayload: jest.fn(),
       promoteNextFromQueue: jest.fn(),
+      fillFreeSlots: jest.fn().mockResolvedValue([]),
       clearReady: jest.fn(),
       rollbackPreparedSession: jest.fn(),
     };
@@ -178,6 +179,50 @@ describe("AiService", () => {
       expect(res.status).toBe("queued");
       expect(res.entrypoint).toBeNull();
       expect(res.queuePosition).toBe(1);
+    });
+
+    describe("when the slot is freed as the interview enters the queue", () => {
+      const start = () => {
+        mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
+        mockCapacity.tryAcquireSlot.mockResolvedValueOnce({
+          acquired: false,
+          reason: "capacity",
+        });
+        return service.createInterview(
+          { type: "x", language: "fr", applicationId: "app-1" } as any,
+          "user-1",
+        );
+      };
+
+      it("answers ready when the slot goes to this interview", async () => {
+        mockPromotion.fillFreeSlots.mockResolvedValueOnce(["new-id"]);
+        mockPromotion.getReadyPayload.mockResolvedValueOnce({
+          entrypoint: "ws://test/ws?token=abc",
+        });
+
+        expect(await start()).toEqual({
+          interviewID: "new-id",
+          status: "ready",
+          entrypoint: "ws://test/ws?token=abc",
+          queuePosition: 0,
+        });
+
+        const [queued] = mockCapacity.enqueue.mock.invocationCallOrder;
+        const [filled] = mockPromotion.fillFreeSlots.mock.invocationCallOrder;
+        expect(queued).toBeLessThan(filled);
+      });
+
+      it("stays queued when the slot goes to somebody who waited longer", async () => {
+        mockPromotion.fillFreeSlots.mockResolvedValueOnce(["older-id"]);
+
+        expect((await start()).status).toBe("queued");
+      });
+
+      it("stays queued when the promotion fails", async () => {
+        mockPromotion.fillFreeSlots.mockRejectedValueOnce(new Error("db down"));
+
+        expect((await start()).status).toBe("queued");
+      });
     });
 
     it("persists a known persona and falls back to Sophie for an unknown id", async () => {
