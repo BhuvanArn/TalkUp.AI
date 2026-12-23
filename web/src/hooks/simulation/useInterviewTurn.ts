@@ -76,6 +76,8 @@ export interface UseInterviewTurnProps {
   isAiSpeaking: boolean;
   /** An answer left and its reply has neither started nor failed. */
   isAwaitingReply: boolean;
+  /** The candidate is speaking an answer that has not left yet. */
+  isAnswering: boolean;
   /** The answer was heard: the recruiter works on the reply. */
   isRecruiterThinking: boolean;
 }
@@ -105,13 +107,14 @@ export function useInterviewTurn({
   hasStarted,
   isAiSpeaking,
   isAwaitingReply,
+  isAnswering,
   isRecruiterThinking,
 }: UseInterviewTurnProps): UseInterviewTurnReturn {
   const connected = connection === 'open';
   const [arrival, setArrival] = useState<Arrival>('waiting');
   const hasArrived = arrival === 'arrived';
-  /** The connection fell with an answer waiting: its reply will not come. */
-  const [isReplyLost, setIsReplyLost] = useState(false);
+  /** The connection fell with the answer half spoken, or with its reply. */
+  const [isAnswerLost, setIsAnswerLost] = useState(false);
   const lastHandledRef = useRef<unknown>(null);
 
   // Every new socket sends session_start again, and gets an answer to it: the
@@ -119,14 +122,16 @@ export function useInterviewTurn({
   useEffect(() => {
     if (connected) return;
     setArrival('waiting');
-    // Read as the connection falls, before the other hooks forget the wait.
-    if (isAwaitingReply || isRecruiterThinking) setIsReplyLost(true);
+    // Read as the connection falls, before the other hooks forget the answer.
+    if (isAnswering || isAwaitingReply || isRecruiterThinking) {
+      setIsAnswerLost(true);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected]);
 
   // Another answer left, or the recruiter speaks: the interview goes on.
   useEffect(() => {
-    if (connected && (isAwaitingReply || isAiSpeaking)) setIsReplyLost(false);
+    if (connected && (isAwaitingReply || isAiSpeaking)) setIsAnswerLost(false);
   }, [connected, isAwaitingReply, isAiSpeaking]);
 
   useEffect(() => {
@@ -155,7 +160,7 @@ export function useInterviewTurn({
     }
     if (isWaiting && delay !== 'none') return delay;
     if (isRecruiterThinking) return 'preparing';
-    return isReplyLost ? 'repeat' : 'candidate';
+    return isAnswerLost ? 'repeat' : 'candidate';
   };
 
   return {

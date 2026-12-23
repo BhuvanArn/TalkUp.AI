@@ -13,6 +13,8 @@ export interface UseTurnResumeProps {
 export interface UseTurnResumeReturn {
   /** An answer left and its reply has neither started nor failed. */
   isAwaitingReply: boolean;
+  /** The candidate is speaking an answer that has not left yet. */
+  isAnswering: boolean;
   /** The candidate went on speaking: the reply they took back is not awaited. */
   isResuming: boolean;
   /** An utterance left as this turn. */
@@ -62,6 +64,7 @@ export function useTurnResume({
 }: UseTurnResumeProps): UseTurnResumeReturn {
   const [isResuming, setIsResuming] = useState(false);
   const [isAwaitingReply, setIsAwaitingReply] = useState(false);
+  const [isAnswering, setIsAnswering] = useState(false);
   /** Turns sent whose reply has neither started nor ended, oldest first. */
   const awaitingRef = useRef<string[]>([]);
   const keepShortRef = useRef(false);
@@ -78,6 +81,7 @@ export function useTurnResume({
     setAwaiting([]);
     keepShortRef.current = false;
     setIsResuming(false);
+    setIsAnswering(false);
   }, [setAwaiting]);
 
   useEffect(() => {
@@ -93,11 +97,13 @@ export function useTurnResume({
       setAwaiting([...awaitingRef.current, turnId]);
       keepShortRef.current = false;
       setIsResuming(false);
+      setIsAnswering(false);
     },
     [setAwaiting],
   );
 
   const onSpeechConfirmed = useCallback(() => {
+    setIsAnswering(true);
     const awaiting = awaitingRef.current;
     if (awaiting.length === 0) return;
     setAwaiting([]);
@@ -120,6 +126,7 @@ export function useTurnResume({
       for (const id of later) sendCancelRef.current(id);
       keepShortRef.current = false;
       setIsResuming(false);
+      setIsAnswering(false);
       return;
     }
 
@@ -135,6 +142,7 @@ export function useTurnResume({
 
   return {
     isAwaitingReply,
+    isAnswering,
     isResuming,
     onUtteranceSent,
     onSpeechConfirmed,

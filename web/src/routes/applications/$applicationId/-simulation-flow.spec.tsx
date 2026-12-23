@@ -150,6 +150,7 @@ vi.mock('@/hooks/simulation', () => ({
   })),
   useTurnResume: vi.fn(() => ({
     isAwaitingReply: false,
+    isAnswering: false,
     isResuming: false,
     onUtteranceSent: vi.fn(),
     onSpeechConfirmed: vi.fn(),

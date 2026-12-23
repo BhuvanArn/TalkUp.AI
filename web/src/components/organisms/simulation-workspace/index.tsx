@@ -330,6 +330,7 @@ export function SimulationWorkspace({
 
   const {
     isAwaitingReply,
+    isAnswering,
     isResuming,
     onUtteranceSent,
     onSpeechConfirmed,
@@ -360,19 +361,22 @@ export function SimulationWorkspace({
     hasStarted: context.startedAt !== null,
     isAiSpeaking,
     isAwaitingReply,
+    isAnswering,
     isRecruiterThinking: isRecruiterWaiting,
   });
 
   // The time left runs from the greeting, like the interview's own clock on
-  // the server: the connection does not eat into the fifteen minutes. Until
-  // the first answer, a reconnection plays the greeting and starts it again.
+  // the server: the connection does not eat into the fifteen minutes. A
+  // greeting played again, before any answer, starts it again.
   useEffect(() => {
     if (!hasArrived) return;
     setContext((prev) =>
-      prev.startedAt === null || prev.answers === 0
+      prev.startedAt === null || (prev.answers === 0 && isAiSpeaking)
         ? { ...prev, startedAt: Date.now() }
         : prev,
     );
+    // Read at the arrival: the first words come with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasArrived]);
 
   // Once the call is over, every turn shows in full.
@@ -529,7 +533,7 @@ export function SimulationWorkspace({
     stream: mediaStream,
     interviewID,
     onAudioPacket: handleAudioPacket,
-    isActive: isFloorOpen,
+    isActive: isFloorOpen && !simulationComplete,
     onSpeechConfirmed,
     onUtteranceSent,
     keepShortUtterance,
@@ -636,7 +640,8 @@ export function SimulationWorkspace({
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
         isAwaitingAiResponse={isAwaitingReply}
-        turn={isCallActive && !isOver ? turn : null}
+        // After the farewell, the floor is nobody's.
+        turn={isCallActive && !isOver && !simulationComplete ? turn : null}
         isFloorOpen={isFloorOpen}
         speechTurn={speechTurn}
         recruiterName={persona.name}

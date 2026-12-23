@@ -68,6 +68,20 @@ describe('useTurnResume (#321)', () => {
     expect(result.current.isAwaitingReply).toBe(false);
   });
 
+  it('says an answer is being spoken until it leaves or is lost (#320)', () => {
+    const { result, rerender } = setup();
+    expect(result.current.isAnswering).toBe(false);
+
+    act(() => result.current.onSpeechConfirmed());
+    expect(result.current.isAnswering).toBe(true);
+    act(() => result.current.onUtteranceSent('a'));
+    expect(result.current.isAnswering).toBe(false);
+
+    act(() => result.current.onSpeechConfirmed());
+    rerender({ message: null, connected: false, interviewID: 'int-1' });
+    expect(result.current.isAnswering).toBe(false);
+  });
+
   it('cancels a turn once, however long the candidate speaks', () => {
     const { result, sendCancel } = setup();
 

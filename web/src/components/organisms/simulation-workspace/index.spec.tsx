@@ -28,6 +28,7 @@ const playbackHolder = vi.hoisted(() => ({
   },
   candidateTurn: null as null | { id: number; text: string; merged?: boolean },
   liveReply: null as null | { id: number; text: string },
+  isAiSpeaking: false,
 }));
 playbackHolder.transcript = transcript;
 // As the server relays it: the AI's French text, JSON-encoded in `data`.
@@ -98,7 +99,7 @@ vi.mock('@/hooks/simulation', () => ({
     };
   },
   useAudioPlayback: () => ({
-    isAiSpeaking: false,
+    isAiSpeaking: playbackHolder.isAiSpeaking,
     simulationComplete: transcriptHolder.complete,
     transcript: playbackHolder.transcript,
     candidateTurn: playbackHolder.candidateTurn,
@@ -137,6 +138,7 @@ vi.mock('@/hooks/simulation', () => ({
   },
   useTurnResume: () => ({
     isAwaitingReply: false,
+    isAnswering: false,
     isResuming: false,
     onUtteranceSent: () => {},
     onSpeechConfirmed: () => {},
@@ -147,12 +149,14 @@ vi.mock('@/hooks/simulation', () => ({
 const videoArea = vi.hoisted(() => ({
   onMediaError: () => {},
   turn: null as string | null,
+  turns: [] as (string | null)[],
 }));
 
 vi.mock('@/components/organisms/simulation-video-area', () => ({
   default: (props: { onMediaError: () => void; turn: string | null }) => {
     videoArea.onMediaError = props.onMediaError;
     videoArea.turn = props.turn;
+    videoArea.turns.push(props.turn);
     return null;
   },
 }));
@@ -188,6 +192,7 @@ describe('SimulationWorkspace', () => {
     playbackHolder.transcript = transcript;
     playbackHolder.candidateTurn = null;
     playbackHolder.liveReply = null;
+    playbackHolder.isAiSpeaking = false;
   });
 
   it('starts the time left when the recruiter arrives (#320)', () => {
@@ -201,16 +206,33 @@ describe('SimulationWorkspace', () => {
     expect(turnHolder.startedAt).toEqual(expect.any(Number));
   });
 
-  it('starts the time again with the greeting, never after an answer (#320)', () => {
-    playbackHolder.transcript = null;
-    turnHolder.hasArrived = true;
+  it.each([
+    { answers: 0, isAiSpeaking: true, restarts: true },
+    // The first answer reached the server, not its transcription back.
+    { answers: 0, isAiSpeaking: false, restarts: false },
+    { answers: 1, isAiSpeaking: true, restarts: false },
+  ])(
+    'starts the time again only with the greeting (#320): %o',
+    ({ answers, isAiSpeaking, restarts }) => {
+      playbackHolder.transcript = null;
+      playbackHolder.isAiSpeaking = isAiSpeaking;
+      turnHolder.hasArrived = true;
 
-    const { unmount } = render(workspace({ startedAt: 1, answers: 0 }));
-    expect(turnHolder.startedAt).toBeGreaterThan(1);
-    unmount();
+      render(workspace({ startedAt: 1, answers }));
 
-    render(workspace({ startedAt: 1, answers: 1 }));
-    expect(turnHolder.startedAt).toBe(1);
+      expect(turnHolder.startedAt !== 1).toBe(restarts);
+    },
+  );
+
+  it('gives the floor to nobody after the farewell (#320)', () => {
+    transcriptHolder.complete = true;
+    callHolder.isActive = true;
+    videoArea.turns = [];
+    renderWorkspace();
+
+    expect(videoArea.turns).not.toHaveLength(0);
+    expect(videoArea.turns.every((turn) => turn === null)).toBe(true);
+    callHolder.isActive = false;
   });
 
   it('empties the turn line while the call is being closed (#320)', async () => {

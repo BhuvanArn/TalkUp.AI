@@ -18,6 +18,7 @@ const live: UseInterviewTurnProps = {
   hasStarted: false,
   isAiSpeaking: false,
   isAwaitingReply: false,
+  isAnswering: false,
   isRecruiterThinking: false,
 };
 
@@ -207,13 +208,21 @@ describe('useInterviewTurn (#320)', () => {
     });
   });
 
-  it('asks again for the answer whose reply was lost with the connection', () => {
+  it.each<[string, Partial<UseInterviewTurnProps>]>([
+    ['half spoken', { isAnswering: true }],
+    ['waiting for its reply', { isAwaitingReply: true }],
+    ['heard, before its reply', { isRecruiterThinking: true }],
+  ])('asks again for an answer lost with the connection: %s', (_, answer) => {
     const { result, set } = setup({ message: greeting, hasStarted: true });
-    set({ isAwaitingReply: true, isRecruiterThinking: true });
+    set(answer);
 
-    // The other hooks forget the wait a render later.
+    // The other hooks forget the answer a render later.
     set({ connection: 'retrying' });
-    set({ isAwaitingReply: false, isRecruiterThinking: false });
+    set({
+      isAnswering: false,
+      isAwaitingReply: false,
+      isRecruiterThinking: false,
+    });
     expect(result.current.turn).toBe('reconnecting');
     set({ connection: 'open' });
     set({ message: { type: 'sts_result', data: '{}' } });
