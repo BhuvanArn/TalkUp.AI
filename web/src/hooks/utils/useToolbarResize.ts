@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
  * - Measuring and caching group widths
  * - Determining which groups to hide based on available space
  * - Managing More menu open/close state
- * - Click-outside detection for dropdown
+ * - Closing the dropdown on a click outside or Escape
  *
  * @returns Refs, state, and helper functions for toolbar layout management
  */
@@ -158,7 +158,7 @@ export const useToolbarResize = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Close dropdown when clicking outside toolbar and dropdown
+  // Close dropdown when clicking outside toolbar and dropdown, or on Escape
   useEffect(() => {
     if (!moreOpen) return;
 
@@ -176,8 +176,25 @@ export const useToolbarResize = () => {
       }
     };
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !dropdownRef.current) return;
+      // For the dropdown alone: the note page leaves on Escape.
+      e.stopPropagation();
+      if (dropdownRef.current.contains(document.activeElement)) {
+        // Back to the button that opened it, not to the page.
+        containerRef.current
+          ?.querySelector<HTMLElement>('[data-more] button')
+          ?.focus();
+      }
+      setMoreOpen(false);
+    };
+
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [moreOpen]);
 
   return {

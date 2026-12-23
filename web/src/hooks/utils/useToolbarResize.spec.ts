@@ -130,6 +130,41 @@ describe('useToolbarResize', () => {
     });
   });
 
+  it('closes the dropdown on Escape, which stops there (#377)', () => {
+    const { result } = renderHook(() => useToolbarResize());
+    const toolbar = document.createElement('div');
+    toolbar.innerHTML = '<div data-more="true"><button>More</button></div>';
+    const dropdown = document.createElement('div');
+    dropdown.innerHTML = '<button>Bold</button>';
+    document.body.append(toolbar, dropdown);
+    result.current.containerRef.current = toolbar;
+    result.current.dropdownRef.current = dropdown;
+    const onWindow = vi.fn();
+    window.addEventListener('keydown', onWindow);
+    const escape = () =>
+      act(() => {
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+      });
+
+    act(() => result.current.setMoreOpen(true));
+    dropdown.querySelector('button')?.focus();
+    escape();
+
+    expect(result.current.moreOpen).toBe(false);
+    expect(onWindow).not.toHaveBeenCalled();
+    expect(toolbar.querySelector('button')).toBe(document.activeElement);
+
+    // Closed, Escape is the page's again.
+    escape();
+    expect(onWindow).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener('keydown', onWindow);
+    toolbar.remove();
+    dropdown.remove();
+  });
+
   it('keeps the lists on a phone, where not everything fits (#377)', () => {
     const toolbar = document.createElement('div');
     Object.defineProperty(toolbar, 'clientWidth', { value: 380 });

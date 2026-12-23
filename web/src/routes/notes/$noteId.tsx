@@ -24,7 +24,7 @@ import { noteCopy } from '@/utils/noteClipboard';
 import { type NotesSearch, validateNotesSearch } from '@/utils/notesSearch';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { EditorContent } from '@tiptap/react';
-import { useEffect, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/notes/$noteId')({
@@ -34,18 +34,27 @@ export const Route = createFileRoute('/notes/$noteId')({
   loader: async ({ params }) => {
     return { noteId: params.noteId };
   },
+  // Another note, another page: what is typed in one never reaches the next.
+  remountDeps: ({ params }) => params.noteId,
   component: NotePage,
 });
 
 const SHEET = 'bg-white'; // design-ok: bg-white is the signed-in page surface (the darkest navy in dark), as before
 
 /** Back to the list the note was opened from. */
-function BackLink({ search }: { search: NotesSearch }) {
+function BackLink({
+  search,
+  onClick,
+}: {
+  search: NotesSearch;
+  onClick: (event: MouseEvent) => void;
+}) {
   const { t } = useTranslation('app');
   return (
     <Link
       to="/notes"
       search={search}
+      onClick={onClick}
       className="text-button-m text-text-weak hover:text-text focus-ring inline-flex min-h-10 min-w-0 items-center gap-1 rounded-sm"
     >
       <Icon
@@ -120,22 +129,25 @@ export function NotePage() {
     editorData.editor,
   );
 
+  const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
-      if (
-        e.key === 'Escape' &&
-        // Something opened over the note took it.
-        !e.defaultPrevented &&
-        !isShareOpen &&
-        !isEditing &&
-        !showDeleteModal &&
-        !showColorPicker
-      ) {
-        if (hasUnsavedChanges.current) {
-          await saveNow();
-        }
-        navigateToNotesList();
+      if (e.key !== 'Escape') return;
+      const target = e.target as Element;
+      // Beside the note (Tali, a dialog), Escape is theirs.
+      if (target !== document.body && !pageRef.current?.contains(target)) {
+        return;
       }
+      // Something opened over the note took it. The editor marks every Escape
+      // as taken and does nothing with it.
+      if (e.defaultPrevented && !target.closest('.ProseMirror')) return;
+      if (isShareOpen || isEditing || showDeleteModal || showColorPicker) {
+        return;
+      }
+      if (hasUnsavedChanges.current) {
+        await saveNow();
+      }
+      navigateToNotesList();
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -168,11 +180,23 @@ export function NotePage() {
     }
   };
 
-  const back = <BackLink search={search} />;
+  // Saved before leaving, like Escape: the list would show the previous text.
+  const handleBack = async (e: MouseEvent) => {
+    const opensApart =
+      e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;
+    if (opensApart || !hasUnsavedChanges.current) return;
+    e.preventDefault();
+    await saveNow();
+    navigateToNotesList();
+  };
+  const back = <BackLink search={search} onClick={handleBack} />;
 
   if (!note && !isLoading) {
     return (
-      <div className="flex w-full flex-col items-start gap-4 px-4 pt-4 sm:px-8 md:px-16 md:pt-8">
+      <div
+        ref={pageRef}
+        className="flex w-full flex-col items-start gap-4 px-4 pt-4 sm:px-8 md:px-16 md:pt-8"
+      >
         {back}
         <h1 className="text-h4 text-text">
           {t('notes.editor.notFound.title')}
@@ -217,7 +241,7 @@ export function NotePage() {
     savedAt && savedAt > note.updated_at ? savedAt : note.updated_at;
 
   return (
-    <div className="flex min-h-full w-full min-w-0 flex-col">
+    <div ref={pageRef} className="flex min-h-full w-full min-w-0 flex-col">
       <div className="flex w-full min-w-0 flex-col gap-2 px-4 pt-4 sm:px-8 md:gap-3 md:px-16 md:pt-8">
         <div className="flex min-w-0 items-center justify-between gap-2">
           {back}

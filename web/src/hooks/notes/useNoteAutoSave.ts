@@ -167,6 +167,8 @@ export const useNoteAutoSave = (
     if (!note || !editor) return;
 
     try {
+      // After the save already out, which carries an older text.
+      await savePromiseRef.current;
       setSaveStatus('saving');
       const content = editor.getHTML();
 
@@ -176,10 +178,13 @@ export const useNoteAutoSave = (
 
       savePromiseRef.current = savePromise;
       await savePromise;
+      lastSavedContent.current = content;
+      if (editor.getHTML() === content) hasUnsavedChanges.current = false;
       setSaveStatus('saved');
-      savePromiseRef.current = null;
     } catch (err) {
       console.error('Error saving note before exit:', err);
+    } finally {
+      savePromiseRef.current = null;
     }
   };
 

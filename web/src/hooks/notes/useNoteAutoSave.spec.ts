@@ -379,4 +379,43 @@ describe('useNoteAutoSave', () => {
     unmount();
     consoleSpy.mockRestore();
   });
+
+  it('saves after the save already out, and not again on leaving (#377)', async () => {
+    let answerFirst: () => void = () => undefined;
+    vi.mocked(updateNote)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerFirst = () => resolve(undefined as never);
+        }),
+      )
+      .mockResolvedValue(undefined as never);
+    const { result, unmount } = renderHook(() =>
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
+    );
+
+    mockEditor.getHTML.mockReturnValue('<p>First</p>');
+    act(() => emitUpdate());
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(updateNote).toHaveBeenCalledTimes(1);
+
+    mockEditor.getHTML.mockReturnValue('<p>Second</p>');
+    act(() => emitUpdate());
+    let leaving: Promise<void> | undefined;
+    act(() => {
+      leaving = result.current.saveNow();
+    });
+    expect(updateNote).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      answerFirst();
+      await leaving;
+    });
+    unmount();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(vi.mocked(updateNote).mock.calls).toEqual([
+      ['note-1', { content: '<p>First</p>' }],
+      ['note-1', { content: '<p>Second</p>' }],
+    ]);
+  });
 });

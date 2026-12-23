@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PiBookmarkSimple, PiBookmarkSimpleFill } from 'react-icons/pi';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,8 @@ import { NotePage } from './$noteId';
 const mocks = vi.hoisted(() => ({
   updateNote: vi.fn(),
   setNote: vi.fn(),
+  saveNow: vi.fn(),
+  unsaved: { current: false },
   navigateToNotesList: vi.fn(),
   useNoteNavigation: vi.fn(),
   noteData: {} as { note?: null },
@@ -34,11 +36,26 @@ vi.mock('@tanstack/react-router', () => ({
     useParams: () => ({ noteId: 'n1' }),
     useSearch: () => search,
   }),
-  Link: ({ children, to }: { children: ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
+  Link: ({ children, to, onClick }: ComponentProps<'a'> & { to: string }) => (
+    <a href={to} onClick={onClick}>
+      {children}
+    </a>
   ),
 }));
-vi.mock('@tiptap/react', () => ({ EditorContent: () => null }));
+vi.mock('@tiptap/react', () => ({
+  // Like ProseMirror, which marks every Escape as handled.
+  EditorContent: () => (
+    <div
+      className="ProseMirror"
+      role="textbox"
+      aria-label="text"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') e.preventDefault();
+      }}
+    />
+  ),
+}));
 vi.mock('@/components/organisms/editor-toolbar', () => ({
   EditorToolbar: () => null,
 }));
@@ -56,8 +73,8 @@ vi.mock('@/hooks/notes/useNoteData', () => ({
 vi.mock('@/hooks/notes/useNoteAutoSave', () => ({
   useNoteAutoSave: () => ({
     ...mocks.autoSave,
-    hasUnsavedChanges: { current: false },
-    saveNow: vi.fn(),
+    hasUnsavedChanges: mocks.unsaved,
+    saveNow: mocks.saveNow,
   }),
 }));
 vi.mock('@/hooks/notes/useNoteFavorite', () => ({
@@ -205,6 +222,7 @@ describe('note page: sharing and going back (#377)', () => {
     search = {};
     mocks.share.data = null;
     mocks.noteData = {};
+    mocks.unsaved.current = false;
     mocks.autoSave = { saveStatus: 'saved', savedAt: undefined };
   });
 
@@ -220,6 +238,57 @@ describe('note page: sharing and going back (#377)', () => {
     await user.click(screen.getByRole('button', { name: 'close' }));
     await user.keyboard('{Escape}');
     expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves on Escape from the text too', async () => {
+    const user = userEvent.setup();
+    render(<NotePage />);
+
+    await user.click(screen.getByRole('textbox', { name: 'text' }));
+    await user.keyboard('{Escape}');
+
+    expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Escape to what is open over the note, or beside it', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <NotePage />
+        <input aria-label="beside" />
+      </>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Change note color' }));
+    await user.keyboard('{Escape}');
+    expect(
+      screen.queryByRole('button', { name: /select blue/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('textbox', { name: 'beside' }));
+    await user.keyboard('{Escape}');
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+  });
+
+  it('saves what was just typed before going back', async () => {
+    let save: () => void = () => undefined;
+    mocks.saveNow.mockReturnValue(
+      new Promise<void>((resolve) => {
+        save = resolve;
+      }),
+    );
+    mocks.unsaved.current = true;
+    const user = userEvent.setup();
+    render(<NotePage />);
+
+    await user.click(screen.getByRole('link', { name: 'My Notes' }));
+    expect(mocks.saveNow).toHaveBeenCalledTimes(1);
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+
+    save();
+    await waitFor(() =>
+      expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1),
+    );
   });
 
   it('says that the note is shared', () => {
