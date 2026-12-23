@@ -4,6 +4,7 @@ import {
   openPreferredMic,
   readMicPreference,
   saveMicPreference,
+  setCheckedMic,
 } from './micPreference';
 
 const audio = { echoCancellation: true };
@@ -20,6 +21,7 @@ describe('micPreference', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     localStorage.clear();
+    setCheckedMic(null);
   });
 
   it('opens the default microphone until one is picked', async () => {
@@ -45,6 +47,30 @@ describe('micPreference', () => {
     await expect(openPreferredMic({ audio })).resolves.toBe('stream');
     expect(getUserMedia).toHaveBeenLastCalledWith({ audio });
     expect(readMicPreference()).toBe('headset');
+  });
+
+  it('prefers the microphone just checked to the kept one', async () => {
+    saveMicPreference('headset');
+    setCheckedMic('laptop');
+    await openPreferredMic({ audio });
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      audio: { ...audio, deviceId: { exact: 'laptop' } },
+    });
+
+    // Checked, but its id is hidden: it was the default one.
+    setCheckedMic('');
+    await openPreferredMic({ audio });
+    expect(getUserMedia).toHaveBeenLastCalledWith({ audio });
+  });
+
+  it('does not give the microphone up for a camera that fails', async () => {
+    saveMicPreference('headset');
+    getUserMedia.mockRejectedValueOnce({ name: 'NotReadableError' });
+
+    await expect(openPreferredMic({ video: true, audio })).rejects.toEqual({
+      name: 'NotReadableError',
+    });
+    expect(getUserMedia).toHaveBeenCalledOnce();
   });
 
   it('does not ask twice when the access is refused', async () => {

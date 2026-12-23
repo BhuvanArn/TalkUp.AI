@@ -1,4 +1,9 @@
+import {
+  openPreferredMic,
+  setCheckedMic,
+} from '@/utils/simulation/micPreference';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useDeviceCheck } from './useDeviceCheck';
@@ -34,6 +39,7 @@ describe('useDeviceCheck camera', () => {
 
 class FakeTrack extends EventTarget {
   stop = vi.fn();
+  readyState = 'live';
   constructor(
     readonly id: string,
     readonly label: string,
@@ -42,6 +48,10 @@ class FakeTrack extends EventTarget {
   }
   getSettings() {
     return { deviceId: this.id };
+  }
+  unplug() {
+    this.readyState = 'ended';
+    this.dispatchEvent(new Event('ended'));
   }
 }
 
@@ -89,7 +99,33 @@ describe('useDeviceCheck microphone', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
+    setCheckedMic(null);
   });
+
+  /** The microphone the room opens after the briefing. */
+  const openRoomMic = async () => {
+    const stream = await openPreferredMic({ audio: {} });
+    return stream.getAudioTracks()[0].getSettings().deviceId;
+  };
+
+  /** Makes the next `getUserMedia` wait until told to open or fail. */
+  function holdNext({ mediaDevices }: ReturnType<typeof setup>, id: string) {
+    const track = new FakeTrack(id, NAMES[id]);
+    let open = () => {};
+    let fail = () => {};
+    mediaDevices.getUserMedia.mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          open = () =>
+            resolve({
+              getTracks: () => [track],
+              getAudioTracks: () => [track],
+            });
+          fail = () => reject(new Error('NotReadableError'));
+        }),
+    );
+    return { track, open: () => open(), fail: () => fail() };
+  }
 
   it('lists the microphones without the "communications" alias', async () => {
     setup();
@@ -208,6 +244,117 @@ describe('useDeviceCheck microphone', () => {
       expect(mediaDevices.getUserMedia).toHaveBeenCalledTimes(2),
     );
     await waitFor(() => expect(result.current.micState).toBe('granted'));
+  });
+
+  it('gives the room the microphone it checked, not the one that came back', async () => {
+    localStorage.setItem('talkup.mic', 'headset');
+    const { mediaDevices, tracks } = setup();
+    const { result, unmount } = renderHook(() => useDeviceCheck());
+    await waitFor(() => expect(result.current.mic?.id).toBe('headset'));
+
+    mediaDevices.getUserMedia.mockRejectedValueOnce(
+      new DOMException('gone', 'OverconstrainedError'),
+    );
+    tracks[0].unplug();
+    await waitFor(() => expect(result.current.mic?.id).toBe('default'));
+
+    unmount();
+    expect(await openRoomMic()).toBe('default');
+    // Kept for the next interviews.
+    expect(localStorage.getItem('talkup.mic')).toBe('headset');
+  });
+
+  it('keeps a choice made just before the interview starts', async () => {
+    const devices = setup();
+    const { result, unmount } = renderHook(() => useDeviceCheck());
+    await waitFor(() => expect(result.current.micState).toBe('granted'));
+
+    const slow = holdNext(devices, 'headset');
+    let chosen: Promise<void> | undefined;
+    act(() => {
+      chosen = result.current.chooseMic('headset');
+    });
+    unmount();
+    expect(await openRoomMic()).toBe('headset');
+
+    slow.open();
+    await chosen;
+    expect(slow.track.stop).toHaveBeenCalled();
+    expect(localStorage.getItem('talkup.mic')).toBe('headset');
+  });
+
+  it('goes back to the microphone in use for the room when a choice fails', async () => {
+    const { mediaDevices } = setup();
+    const { result } = renderHook(() => useDeviceCheck());
+    await act(() => result.current.chooseMic('laptop'));
+
+    mediaDevices.getUserMedia.mockRejectedValueOnce(
+      new Error('NotReadableError'),
+    );
+    await act(() => result.current.chooseMic('headset'));
+    expect(await openRoomMic()).toBe('laptop');
+  });
+
+  it.each([
+    ['open', 'headset'],
+    ['fail', 'default'],
+  ] as const)(
+    'survives the old microphone unplugged during a switch (%s)',
+    async (outcome, expected) => {
+      const devices = setup();
+      const { result } = renderHook(() => useDeviceCheck());
+      await waitFor(() => expect(result.current.micState).toBe('granted'));
+
+      const slow = holdNext(devices, 'headset');
+      await act(async () => {
+        const chosen = result.current.chooseMic('headset');
+        devices.tracks[0].unplug();
+        await Promise.resolve();
+        slow[outcome]();
+        await chosen;
+      });
+
+      await waitFor(() => expect(result.current.mic?.id).toBe(expected));
+      expect(result.current.micState).toBe('granted');
+      expect(result.current.micStream?.getAudioTracks()[0].readyState).toBe(
+        'live',
+      );
+    },
+  );
+
+  it('says the access is blocked when it is refused for good', async () => {
+    const { mediaDevices, tracks, status } = setup();
+    const { result } = renderHook(() => useDeviceCheck());
+    await waitFor(() => expect(result.current.micState).toBe('granted'));
+
+    status.state = 'denied';
+    tracks[0].unplug();
+    await flush();
+
+    expect(result.current.micState).toBe('denied');
+    expect(mediaDevices.getUserMedia).toHaveBeenCalledOnce();
+  });
+
+  it('works when the browser cannot list the microphones', async () => {
+    const { mediaDevices } = setup();
+    mediaDevices.enumerateDevices.mockRejectedValue(new Error('blocked'));
+    const { result } = renderHook(() => useDeviceCheck());
+    await waitFor(() => expect(result.current.mic?.id).toBe('default'));
+    expect(result.current.mics).toEqual([]);
+  });
+
+  it('leaves nothing open under StrictMode, or once the page is left', async () => {
+    const { tracks } = setup();
+    const { result, unmount } = renderHook(() => useDeviceCheck(), {
+      wrapper: StrictMode,
+    });
+    await waitFor(() => expect(result.current.micState).toBe('granted'));
+    expect(tracks.filter(({ stop }) => !stop.mock.calls.length)).toHaveLength(
+      1,
+    );
+
+    unmount();
+    expect(tracks.filter(({ stop }) => !stop.mock.calls.length)).toEqual([]);
   });
 
   it('does not ask again when the access is taken back', async () => {

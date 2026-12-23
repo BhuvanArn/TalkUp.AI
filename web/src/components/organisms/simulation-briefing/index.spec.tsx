@@ -1,7 +1,9 @@
+import { setCheckedMic } from '@/utils/simulation/micPreference';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import SimulationBriefing from './index';
+import { MicLevel } from './mic-check';
 
 vi.mock('@/hooks/streams/useAudioAnalyzer', () => ({
   useAudioAnalyzer: () => sound,
@@ -65,6 +67,7 @@ describe('SimulationBriefing', () => {
     vi.clearAllMocks();
     vi.useRealTimers();
     localStorage.clear();
+    setCheckedMic(null);
     sound.isSpeaking = true;
   });
 
@@ -202,6 +205,20 @@ describe('SimulationBriefing', () => {
     expect(screen.getByRole('status')).toHaveTextContent('We hear you well.');
     act(() => vi.advanceTimersByTime(20_000));
     expect(screen.getByRole('status')).toHaveTextContent('We hear you well.');
+  });
+
+  it('forgets what it heard when the microphone closes', () => {
+    vi.useFakeTimers();
+    const onHearingChange = vi.fn();
+    const view = render(
+      <MicLevel stream={stream} onHearingChange={onHearingChange} />,
+    );
+    act(() => vi.advanceTimersByTime(300));
+    expect(onHearingChange).toHaveBeenLastCalledWith('heard');
+
+    // Else the next one shows as heard until its own meter says otherwise.
+    view.unmount();
+    expect(onHearingChange).toHaveBeenLastCalledWith('waiting');
   });
 
   it('says what to check after a silence, without blocking the start', async () => {

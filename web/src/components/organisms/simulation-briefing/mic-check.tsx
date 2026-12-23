@@ -46,6 +46,8 @@ export function MicLevel({
   }, []);
 
   useEffect(() => onHearingChange(hearing), [hearing, onHearingChange]);
+  // The next microphone has not been heard yet.
+  useEffect(() => () => onHearingChange('waiting'), [onHearingChange]);
 
   return (
     <div

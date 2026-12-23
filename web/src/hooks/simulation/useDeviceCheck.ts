@@ -1,6 +1,7 @@
 import {
   openPreferredMic,
   saveMicPreference,
+  setCheckedMic,
 } from '@/utils/simulation/micPreference';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -19,6 +20,12 @@ export interface Microphone {
 
 function stopTracks(stream: MediaStream | null) {
   stream?.getTracks().forEach((track) => track.stop());
+}
+
+/** Id of the microphone of a stream; empty when the browser hides it. */
+function micIdOf(stream: MediaStream | null): string | null {
+  const track = stream?.getAudioTracks()[0];
+  return track ? (track.getSettings().deviceId ?? '') : null;
 }
 
 /** Permissions API state, or null where the browser does not expose it. */
@@ -72,6 +79,8 @@ export function useDeviceCheck() {
   const micRef = useRef<MediaStream | null>(null);
   // Only the last request counts: a slow one must not undo a later choice.
   const micRequestRef = useRef(0);
+  // A choice still opening: losing the old microphone must not cancel it.
+  const isChoosingRef = useRef(false);
   const cameraRef = useRef<MediaStream | null>(null);
   const cameraPendingRef = useRef(false);
   const mountedRef = useRef(true);
@@ -81,12 +90,15 @@ export function useDeviceCheck() {
     if (mountedRef.current) setMics(list);
   }, []);
 
-  /** Opens a microphone; false when a later request, or the page, moved on. */
+  /**
+   * Opens a microphone. False when a later request took over, or when it failed
+   * after the page was left.
+   */
   const openMic = useCallback(
     async (open: () => Promise<MediaStream>): Promise<boolean> => {
       const request = ++micRequestRef.current;
-      const isStale = () =>
-        !mountedRef.current || request !== micRequestRef.current;
+      const isLast = () => request === micRequestRef.current;
+      const isStale = () => !mountedRef.current || !isLast();
       let stream: MediaStream;
       try {
         stream = await open();
@@ -96,12 +108,15 @@ export function useDeviceCheck() {
       }
       if (isStale()) {
         stopTracks(stream);
-        return false;
+        // Opened after the start button: still what the candidate chose.
+        return isLast();
       }
       stopTracks(micRef.current);
       micRef.current = stream;
       const [track] = stream.getAudioTracks();
-      setMic({ id: track.getSettings().deviceId ?? '', label: track.label });
+      const id = micIdOf(stream) ?? '';
+      setCheckedMic(id);
+      setMic({ id, label: track.label });
       setMicStream(stream);
       setMicState('granted');
       // The browser gives the names only once a microphone is open.
@@ -114,6 +129,9 @@ export function useDeviceCheck() {
   const requestMic = useCallback(async () => {
     setMicState('requesting');
     setMicSwitchFailed(false);
+    isChoosingRef.current = false;
+    // Back to the kept microphone, if it is there again.
+    setCheckedMic(null);
     try {
       await openMic(() => openPreferredMic({ audio: {} }));
     } catch (error) {
@@ -129,25 +147,50 @@ export function useDeviceCheck() {
     }
   }, [openMic]);
 
+  /** The microphone in use stopped by itself: go on with another one. */
+  const replaceMic = useCallback(async () => {
+    const ended = micRef.current;
+    const permission = await queryMicPermission();
+    if (!mountedRef.current || micRef.current !== ended) return;
+    // Access taken back also ends the track: asking again is the user's call.
+    if (permission && permission.state !== 'granted') {
+      micRef.current = null;
+      setMicStream(null);
+      setMicState(permission.state === 'denied' ? 'denied' : 'prompt');
+      return;
+    }
+    if (!isChoosingRef.current) void requestMic();
+  }, [requestMic]);
+
   /** Switches to another microphone; the current one stays if it cannot. */
   const chooseMic = useCallback(
     async (deviceId: string) => {
       setMicSwitchFailed(false);
+      isChoosingRef.current = true;
+      // Before it opens: the interview may start in the meantime.
+      setCheckedMic(deviceId);
       try {
-        const isOpen = await openMic(() =>
+        const isKept = await openMic(() =>
           navigator.mediaDevices.getUserMedia({
             audio: { deviceId: { exact: deviceId } },
           }),
         );
-        if (isOpen) {
+        if (isKept) {
+          isChoosingRef.current = false;
           saveMicPreference(deviceId === 'default' ? null : deviceId);
         }
       } catch {
+        isChoosingRef.current = false;
+        setCheckedMic(micIdOf(micRef.current));
+        if (micRef.current?.getAudioTracks()[0].readyState === 'ended') {
+          void replaceMic();
+          return;
+        }
         setMicSwitchFailed(true);
         void refreshMics();
       }
     },
-    [openMic, refreshMics],
+    [openMic, refreshMics, replaceMic],
   );
 
   const toggleCamera = useCallback(async () => {
@@ -187,25 +230,15 @@ export function useDeviceCheck() {
     return () => mediaDevices?.removeEventListener?.('devicechange', onChange);
   }, [refreshMics]);
 
-  // The microphone in use was unplugged: go on with another one.
   useEffect(() => {
     const track = micStream?.getAudioTracks()[0];
     if (!track) return;
-    const onEnded = async () => {
-      const permission = await queryMicPermission();
-      if (!mountedRef.current || micRef.current !== micStream) return;
-      // Access taken back also ends the track: asking again is the user's call.
-      if (permission && permission.state !== 'granted') {
-        micRef.current = null;
-        setMicStream(null);
-        setMicState(permission.state === 'denied' ? 'denied' : 'prompt');
-        return;
-      }
-      void requestMic();
+    const onEnded = () => {
+      if (micRef.current === micStream) void replaceMic();
     };
     track.addEventListener('ended', onEnded);
     return () => track.removeEventListener('ended', onEnded);
-  }, [micStream, requestMic]);
+  }, [micStream, replaceMic]);
 
   // An access already given shows as given, with its level meter, without a
   // click. A change made in the browser's own settings is followed too.
