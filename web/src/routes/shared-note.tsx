@@ -8,7 +8,7 @@ import { type SharedNote, getSharedNote } from '@/services/notes/share';
 import { isSharedNoteBlank, sharedNoteHtml } from '@/utils/sharedNoteHtml';
 import { useQuery } from '@tanstack/react-query';
 import { Link, createFileRoute, useLocation } from '@tanstack/react-router';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/shared-note')({
@@ -21,6 +21,7 @@ export const Route = createFileRoute('/shared-note')({
  */
 export function SharedNotePage() {
   const { t } = useTranslation('app');
+  const mainRef = useRef<HTMLElement>(null);
   const token = useLocation({ select: ({ hash }) => hash });
   const note = useQuery({
     queryKey: ['shared-note', token],
@@ -47,7 +48,11 @@ export function SharedNotePage() {
           <LanguageSwitcher />
         </div>
       </header>
-      <main className="flex flex-1 flex-col gap-10 py-6">
+      <main
+        ref={mainRef}
+        tabIndex={-1}
+        className="flex flex-1 flex-col gap-10 py-6 focus:outline-none"
+      >
         {note.isPending ? (
           <p className="text-body-l text-text-weak" role="status">
             {t('notes.editor.loading')}
@@ -59,8 +64,11 @@ export function SharedNotePage() {
           >
             <Button
               color="accent"
-              loading={note.isFetching}
-              onClick={() => void note.refetch()}
+              onClick={() => {
+                // The button goes away while it loads: keep the focus here.
+                mainRef.current?.focus();
+                void note.refetch();
+              }}
             >
               {t('sharing.retry')}
             </Button>

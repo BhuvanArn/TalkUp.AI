@@ -90,7 +90,9 @@ describe('shared note page (#377)', () => {
 
     const retry = await screen.findByRole('button', { name: 'Try again' });
     vi.mocked(getSharedNote).mockResolvedValue(note);
+    retry.focus();
     fireEvent.click(retry);
+    expect(screen.getByRole('main')).toHaveFocus();
 
     expect(await screen.findByText('PostgreSQL')).toBeVisible();
   });
