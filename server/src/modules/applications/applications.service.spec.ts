@@ -2150,10 +2150,11 @@ describe("ApplicationsService", () => {
     });
 
     it.each([
-      ["keeps the length of a longer path with ticked steps", true, 7],
-      ["cuts a longer path nobody started", false, 5],
-    ])("%s", async (_, ready, length) => {
-      const topics = Array.from({ length: 7 }, (_, i) => ({
+      ["cuts a longer path nobody started", 0, 5],
+      ["never cuts a ticked step, even the last one", 1, 5],
+      ["leaves room for a step to do beside the ticked ones", 6, 7],
+    ])("%s", async (_, ticked, length) => {
+      const topics = Array.from({ length: 8 }, (_, i) => ({
         title: `Step ${i}`,
         priority: "MED",
         actions: ["a"],
@@ -2168,7 +2169,7 @@ describe("ApplicationsService", () => {
           summary: "",
           topics: topics.map((topic, i) => ({
             ...topic,
-            ready: ready && i === 6,
+            ready: i >= 8 - ticked,
           })),
           talking_points: [],
         },
@@ -2181,7 +2182,7 @@ describe("ApplicationsService", () => {
       const result = await service.regenerateRoadmap("u1", "a1");
 
       expect(result.topics).toHaveLength(length);
-      expect(result.topics.some((topic) => topic.ready)).toBe(ready);
+      expect(result.topics.filter((topic) => topic.ready)).toHaveLength(ticked);
       expect(mockGroqCreate.mock.calls[0][0].messages[0].content).toContain(
         `3 to ${length} items`,
       );

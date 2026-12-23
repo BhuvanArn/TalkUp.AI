@@ -10,6 +10,7 @@ const GROQ_TIMEOUT_MS = 30000;
 
 // Room for the model's reasoning and its answer. Without it, Groq stops the
 // reply at about 3,000 tokens: a preparation path came back cut in the middle.
+// Only the tokens really used count against the quota per minute.
 const MAX_REPLY_TOKENS = 6000;
 
 /** Shape returned by the CV extraction prompt. All fields optional — the model
@@ -115,7 +116,8 @@ export interface RoadmapStrength {
 
 /**
  * One forward-looking interview talking point: a real responsibility from the
- * offer plus the candidate's own angle on it, grounded in their CV skills. Fuels
+ * offer plus the candidate's own angle on it, grounded in their CV (it says so
+ * when the CV shows nothing of it). Fuels
  * the "Bring these to your interview" section — distinct from `topics`, which
  * are gap-driven prep items.
  */
