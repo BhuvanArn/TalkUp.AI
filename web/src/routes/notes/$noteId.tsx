@@ -399,11 +399,6 @@ export function NotePage() {
             })}
           </span>
         </div>
-        {isHeld && (
-          <p className="text-body-m text-error" role="alert">
-            {t('notes.editor.leaveUnsaved')}
-          </p>
-        )}
         {tali.change && <TaliChangedTag kind="note" change={tali.change} />}
       </div>
       {/* One sheet: the page scrolls, the tools stay in reach. On a phone it
@@ -413,6 +408,13 @@ export function NotePage() {
           <div
             className={`${SHEET} border-border md:bg-note-card sticky top-0 z-10 w-full min-w-0 border-y md:rounded-t-card md:border-0 md:pt-4 md:pb-3`}
           >
+            {/* With the tools, which stay on screen: Escape works from the
+                bottom of a long note too. */}
+            {isHeld && (
+              <p className="text-body-m text-error px-4 py-2" role="alert">
+                {t('notes.editor.leaveUnsaved')}
+              </p>
+            )}
             <EditorToolbar {...editorData} />
           </div>
           <div

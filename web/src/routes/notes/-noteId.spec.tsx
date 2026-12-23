@@ -307,7 +307,10 @@ describe('note page: sharing and going back (#377)', () => {
     render(<NotePage />);
 
     await user.click(screen.getByRole('link', { name: 'My Notes' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not saved/);
+    const message = await screen.findByRole('alert');
+    expect(message).toHaveTextContent(/not saved/);
+    // Escape works from the bottom of a long note: it must be seen there too.
+    expect(message.closest('.sticky')).not.toBeNull();
     expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('link', { name: 'My Notes' }));
