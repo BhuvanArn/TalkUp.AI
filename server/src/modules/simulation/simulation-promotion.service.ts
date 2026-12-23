@@ -1,4 +1,5 @@
 import {
+  BeforeApplicationShutdown,
   ConflictException,
   Inject,
   Injectable,
@@ -39,9 +40,10 @@ export type ReadySessionPayload = {
 };
 
 @Injectable()
-export class SimulationPromotionService {
+export class SimulationPromotionService implements BeforeApplicationShutdown {
   private readonly logger = new Logger(SimulationPromotionService.name);
   private readonly aiServerUrl = process.env.AI_SERVER_URL ?? "";
+  private readonly backgroundFills = new Set<Promise<void>>();
 
   constructor(
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
@@ -128,12 +130,23 @@ export class SimulationPromotionService {
    * else's. After a failure, the periodic sweep fills the slots.
    */
   fillFreeSlotsInBackground(): void {
-    this.fillFreeSlots().catch((error: Error) =>
-      this.logger.error(
-        `Failed to give the free slots to the queue: ${error.message}`,
-        error.stack,
-      ),
-    );
+    const fill = this.fillFreeSlots()
+      .catch((error: Error) =>
+        this.logger.error(
+          `Failed to give the free slots to the queue: ${error.message}`,
+          error.stack,
+        ),
+      )
+      .finally(() => this.backgroundFills.delete(fill));
+    this.backgroundFills.add(fill);
+  }
+
+  /**
+   * A promotion cut short leaves the person out of the queue without a session,
+   * and their slot taken until the sweep expires it.
+   */
+  async beforeApplicationShutdown(): Promise<void> {
+    await Promise.all(this.backgroundFills);
   }
 
   async promoteNextFromQueue(): Promise<string | null> {

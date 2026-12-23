@@ -366,5 +366,24 @@ describe("SimulationPromotionService", () => {
         expect.any(String),
       );
     });
+
+    it("does not make the caller wait, but makes the shutdown wait", async () => {
+      let endPromotion!: (promoted: null) => void;
+      jest
+        .spyOn(service, "promoteNextFromQueue")
+        .mockReturnValueOnce(
+          new Promise((resolve) => (endPromotion = resolve)),
+        );
+      const stopped = jest.fn();
+
+      service.fillFreeSlotsInBackground();
+      const stopping = service.beforeApplicationShutdown().then(stopped);
+      await new Promise(setImmediate);
+      expect(stopped).not.toHaveBeenCalled();
+
+      endPromotion(null);
+      await stopping;
+      expect(stopped).toHaveBeenCalled();
+    });
   });
 });
