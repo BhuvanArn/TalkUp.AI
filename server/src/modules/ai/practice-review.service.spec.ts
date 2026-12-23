@@ -272,6 +272,21 @@ describe("PracticeReviewService", () => {
       expect(turns.list).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ["no path", null],
+      ["a path without steps", { topics: [] }],
+    ])(
+      "starts nothing with %s: the page would wait forever",
+      async (_n, roadmap) => {
+        applications.findOwnedRaw.mockResolvedValue({ roadmap });
+        repo.findOne.mockResolvedValue(interview());
+        await service.catchUp("u1", "a1", "en");
+        expect(service.isRunning("i1")).toBe(false);
+        await settle();
+        expect(repo.update).not.toHaveBeenCalled();
+      },
+    );
+
     it("tries a failed review again, but not at once", async () => {
       extract.mockRejectedValue(new Error("429"));
       repo.findOne.mockResolvedValue(interview());

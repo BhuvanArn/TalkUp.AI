@@ -113,6 +113,13 @@ export class PracticeReviewService {
     if (!latest) return;
     const failedAt = this.failedAt.get(latest.interview_id);
     if (failedAt && Date.now() - failedAt < FAILED_REVIEW_RETRY_MS) return;
+    // Nothing to match it to. Started anyway, it would show as running at each
+    // read, and a page that reads again while one runs would never stop.
+    const { roadmap } = await this.applications.findOwnedRaw(
+      userId,
+      applicationId,
+    );
+    if (!roadmap?.topics?.length) return;
     this.reviewInBackground(latest, userId, language);
   }
 
