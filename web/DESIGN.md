@@ -254,7 +254,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Back leads to the list the note was opened from: the application and the kind follow in the address. Escape goes to the same place, unless something is open over the note.
 - Typing shows "Saving…", never a warning: it is saved within a second.
 - "Share" offers a link to read and a copy to paste. The dialog says who can read the note before the link exists; once it does, the button says "Shared", in words on a phone too.
-- The public page shows text and structure only (`utils/sharedNoteHtml.ts`): the author's colours, fonts and sizes are dropped, for safety and for the dark theme. It says that TalkUp does not check the content, offers to report it, and is not indexed.
+- The public page shows text and structure only (`utils/sharedNoteHtml.ts`): the author's colours, fonts, sizes and alignment are dropped, for safety and for the dark theme. It says that TalkUp does not check the content, offers to report it, and is not indexed.
 - The link's secret comes after the `#`, which the browser keeps to itself. Never read or send that address in an analytics event.
 - Editor and public page share `rich-text-editor.css`: headings 24 / 20 / 18 px, checklists with the box beside a text that wraps in its own column.
 

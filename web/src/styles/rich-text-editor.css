@@ -54,7 +54,8 @@
   margin: 1.5rem 0;
 }
 
-.rich-editor-prose a {
+/* A shared note keeps the text of an unsafe link, without its address. */
+.rich-editor-prose a[href] {
   color: var(--color-accent);
   text-decoration: underline;
 }
