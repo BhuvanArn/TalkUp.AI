@@ -1,6 +1,8 @@
 import { Button } from '@/components/atoms/button';
-import { useRoadmap } from '@/services/applications/hooks';
-import type { SimulationSummary } from '@/services/applications/types';
+import type {
+  RoadmapTopic,
+  SimulationSummary,
+} from '@/services/applications/types';
 import { frenchSpacing } from '@/utils/frenchSpacing';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -13,13 +15,14 @@ import { useTranslation } from 'react-i18next';
 export function PathCard({
   applicationId,
   simulation,
+  topics,
 }: {
   applicationId: string;
   simulation: SimulationSummary;
+  topics: RoadmapTopic[];
 }) {
   const { t } = useTranslation('app');
-  const { data: roadmap } = useRoadmap(applicationId);
-  const steps = (roadmap?.topics ?? []).filter(
+  const steps = topics.filter(
     ({ practice }) => practice?.interview_id === simulation.interviewId,
   );
   const pending = Boolean(simulation.pathReviewPending);

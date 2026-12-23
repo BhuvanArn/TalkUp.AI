@@ -3,7 +3,10 @@ import { Tabs } from '@/components/molecules/tabs';
 import { getRecruiterPersona } from '@/config/recruiter-personas';
 import { GOOD_SCORE } from '@/config/score';
 import { useLocale } from '@/hooks/i18n/useLocale';
-import type { SimulationSummary } from '@/services/applications/types';
+import type {
+  RoadmapTopic,
+  SimulationSummary,
+} from '@/services/applications/types';
 import type { ParseKeys } from 'i18next';
 import { useState } from 'react';
 import type { ReactNode, Ref } from 'react';
@@ -36,10 +39,13 @@ type TabKey = (typeof TABS)[number]['key'];
 export function SimulationDetail({
   applicationId,
   simulation,
+  topics,
   headingRef,
 }: {
   applicationId: string;
   simulation: SimulationSummary;
+  /** The steps of the application's preparation path. */
+  topics: RoadmapTopic[];
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { t } = useTranslation('app');
@@ -79,7 +85,11 @@ export function SimulationDetail({
         </div>
       </header>
 
-      <PathCard applicationId={applicationId} simulation={simulation} />
+      <PathCard
+        applicationId={applicationId}
+        simulation={simulation}
+        topics={topics}
+      />
 
       {analysis ? (
         <AnalysisTabs simulation={simulation} />

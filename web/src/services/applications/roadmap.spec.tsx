@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { AxiosError, type AxiosResponse } from 'axios';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -388,6 +389,47 @@ describe('roadmap hooks', () => {
     const calls = mockedAxios.get.mock.calls.length;
     await vi.advanceTimersByTimeAsync(10_000);
     expect(mockedAxios.get).toHaveBeenCalledTimes(calls);
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['stops when the application is gone', 404, 0],
+    ['asks again, less often, when the server is down', 502, 1],
+  ])('%s', async (_name, status, more) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mockedAxios.get
+      .mockResolvedValueOnce({
+        data: [{ interviewId: 'i1', pathReviewPending: true }],
+      })
+      .mockRejectedValue(
+        new AxiosError('down', undefined, undefined, undefined, {
+          status,
+        } as AxiosResponse),
+      );
+    const { result, unmount } = renderHook(
+      () => useApplicationSimulations('app-1'),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(['application-simulations', 'app-1'])?.status,
+      ).toBe('error'),
+    );
+    // What was read stays.
+    expect(result.current.data).toHaveLength(1);
+
+    const calls = mockedAxios.get.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(calls);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(calls + more);
+
+    unmount();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(calls + more);
+    mockedAxios.get.mockReset();
     vi.useRealTimers();
   });
 

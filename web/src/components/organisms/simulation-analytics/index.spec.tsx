@@ -164,6 +164,22 @@ describe('SimulationAnalytics', () => {
       expect(screen.queryByText('On your path')).not.toBeInTheDocument();
     });
 
+    it('stays on screen when a later read fails', async () => {
+      mockSimulations({
+        data: [{ ...latest, pathReviewPending: true }],
+        isError: true,
+      });
+      await renderPage();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(/matching your/);
+    });
+
+    it('reads no roadmap, which could generate it, without a simulation', async () => {
+      mockSimulations({ data: [] });
+      await renderPage();
+      expect(useRoadmap).toHaveBeenLastCalledWith('app-1', { enabled: false });
+    });
+
     it('stays out of the way when no step was touched', async () => {
       mockRoadmap([topic('SQL', 'i1', 'solid')]);
       await renderPage();

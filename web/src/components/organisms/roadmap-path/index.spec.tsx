@@ -144,6 +144,40 @@ describe('RoadmapPath after a simulation', () => {
     ).toBeInTheDocument();
   });
 
+  it('leaves the step being read open when verdicts land on another one', async () => {
+    let land = () => {};
+    const Live = () => {
+      const [topics, setTopics] = useState(roadmap.topics);
+      land = () =>
+        setTopics(
+          roadmap.topics.map((topic) =>
+            topic.title === 'Kafka'
+              ? { ...topic, practice: practice('to_improve') }
+              : topic,
+          ),
+        );
+      return (
+        <RoadmapPath
+          applicationId="app-1"
+          interviewAt={null}
+          simulationsDone={1}
+          onAskTali={vi.fn()}
+          onUpdate={vi.fn()}
+          onTopicChange={vi.fn()}
+          roadmap={{ ...roadmap, topics }}
+        />
+      );
+    };
+    await renderRoot(Live);
+    const button = await screen.findByRole('button', { name: 'I’m ready' });
+    button.focus();
+
+    act(() => land());
+    expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('Kubernetes')).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveFocus();
+  });
+
   it('says the simulation is being read, until its verdicts land', async () => {
     await renderPath({ simulationsDone: 1, reviewing: true });
     expect(screen.getByRole('status')).toHaveTextContent(

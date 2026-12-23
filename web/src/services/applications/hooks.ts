@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 
 import {
@@ -202,11 +203,12 @@ export const useDeleteApplication = () => {
  * side — the default 3 retries would fan a transient failure into 3 extra
  * LLM calls. The error state offers a manual Retry (regenerate) instead.
  */
-export const useRoadmap = (applicationId: string) =>
+export const useRoadmap = (applicationId: string, { enabled = true } = {}) =>
   useQuery({
     queryKey: ['roadmap', applicationId],
     queryFn: () => fetchRoadmap(applicationId),
     retry: false,
+    enabled,
   });
 
 export const useRegenerateRoadmap = (applicationId: string) => {
@@ -357,6 +359,8 @@ export const useUpdateRoadmapTopic = (applicationId: string) =>
 
 /** How often a list with a simulation still being read is loaded again. */
 const PATH_REVIEW_POLL_MS = 3000;
+/** The same once a read failed: the server or the network may come back. */
+const FAILED_POLL_MS = 15_000;
 
 const isReviewing = (simulations?: SimulationSummary[]) =>
   Boolean(simulations?.some(({ pathReviewPending }) => pathReviewPending));
@@ -385,7 +389,12 @@ export const useApplicationSimulations = (applicationId: string) => {
       return now;
     },
     retry: false,
-    refetchInterval: ({ state }) =>
-      isReviewing(state.data) ? PATH_REVIEW_POLL_MS : false,
+    refetchInterval: ({ state: { data, error } }) => {
+      if (!isReviewing(data)) return false;
+      if (!error) return PATH_REVIEW_POLL_MS;
+      const status = isAxiosError(error) ? (error.response?.status ?? 0) : 0;
+      // Refused (application deleted, signed out): asking again changes nothing.
+      return status >= 400 && status < 500 ? false : FAILED_POLL_MS;
+    },
   });
 };

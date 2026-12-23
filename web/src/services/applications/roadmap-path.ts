@@ -69,17 +69,20 @@ export const countSimulations = (simulations: SimulationSummary[]) =>
       analysis !== null || (durationSeconds ?? 0) >= MIN_SIMULATION_SECONDS,
   ).length;
 
+/** When the last simulation that touched the path took place, ISO 8601. */
+export const lastPracticeDate = (topics: RoadmapTopic[]) =>
+  topics
+    .flatMap(({ practice }) => practice?.date ?? [])
+    .sort()
+    .at(-1);
+
 /**
  * What the last simulation said of the path, until the candidate has dealt
  * with each of its verdicts: they marked the step since, or it was solid and
  * already ready. Null when there is nothing new to say.
  */
 export const lastReview = (topics: RoadmapTopic[]) => {
-  const practices = topics.flatMap(({ practice }) => practice ?? []);
-  const date = practices
-    .map((practice) => practice.date)
-    .sort()
-    .at(-1);
+  const date = lastPracticeDate(topics);
   if (!date) return null;
   const touched = topics.filter(({ practice }) => practice?.date === date);
   const news = touched.some(

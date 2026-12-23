@@ -6,6 +6,7 @@ import {
   type PathPosition,
   currentPosition,
   lacksGuidance,
+  lastPracticeDate,
   lastReview,
   splitSteps,
 } from '@/services/applications/roadmap-path';
@@ -377,6 +378,20 @@ export const RoadmapPath = ({
   // closed until they do. Marking a step ready forgets that choice for it; one
   // to work on again, or whose mark failed, is open: its button is there.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
+
+  // Verdicts can land while the user reads a step, and make another one the
+  // step to do now. The one they were on stays open: closing it would take its
+  // text away, and the focus with it.
+  const nowTitle = position.kind === 'step' ? position.title : null;
+  const practicedAt = lastPracticeDate(topics);
+  const [before, setBefore] = useState({ nowTitle, practicedAt });
+  if (before.nowTitle !== nowTitle || before.practicedAt !== practicedAt) {
+    setBefore({ nowTitle, practicedAt });
+    const { nowTitle: left } = before;
+    if (left && left !== nowTitle && before.practicedAt !== practicedAt) {
+      setChosen((was) => ({ [left]: true, ...was }));
+    }
+  }
 
   // The button that marks a step ready closes with it: the focus goes to what
   // to do next, or to the step's title when it was marked out of turn. It
