@@ -87,8 +87,21 @@ export function ApplicationsPage() {
   const [rejectedCollapsed, setRejectedCollapsed] = useState(
     readRejectedCollapsed,
   );
-  const updateStatus = useUpdateApplicationStatus();
-  const updateInterviewAt = useUpdateApplicationInterviewAt();
+  const nameOf = (applicationId: string) => {
+    const application = applications?.find(
+      (a) => a.applicationId === applicationId,
+    );
+    return (
+      (application && applicationName(application)) ??
+      t('applications.card.unknownCompany')
+    );
+  };
+  const updateStatus = useUpdateApplicationStatus((id) =>
+    toast.error(t('applications.notSaved.status', { name: nameOf(id) })),
+  );
+  const updateInterviewAt = useUpdateApplicationInterviewAt((id) =>
+    toast.error(t('applications.notSaved.date', { name: nameOf(id) })),
+  );
   const deleteApplication = useDeleteApplication();
   // The application that has just moved to the interview step without a date.
   // Asked here, not in the card: on a phone the card leaves the list it was in.
@@ -116,16 +129,6 @@ export function ApplicationsPage() {
       to: '/applications/$applicationId/roadmap',
       params: { applicationId },
     });
-  };
-
-  const nameOf = (applicationId: string) => {
-    const application = applications?.find(
-      (a) => a.applicationId === applicationId,
-    );
-    return (
-      (application && applicationName(application)) ??
-      t('applications.card.unknownCompany')
-    );
   };
 
   /** Where the focus goes once a card has moved: the card, or what is left of
@@ -174,9 +177,6 @@ export function ApplicationsPage() {
           if (byKeyboard && moved) {
             movedRef.current = { id: applicationId, status: moved.status };
           }
-          toast.error(
-            t('applications.notSaved.status', { name: nameOf(applicationId) }),
-          );
         },
       },
     );
@@ -189,16 +189,7 @@ export function ApplicationsPage() {
     applicationId: string,
     interviewAt: string | null,
   ) => {
-    updateInterviewAt.mutate(
-      { applicationId, interviewAt },
-      {
-        onError: () => {
-          toast.error(
-            t('applications.notSaved.date', { name: nameOf(applicationId) }),
-          );
-        },
-      },
-    );
+    updateInterviewAt.mutate({ applicationId, interviewAt });
   };
 
   const interviewCount =

@@ -194,9 +194,7 @@ describe('ApplicationsPage', () => {
       });
       expect(dialog).toHaveTextContent('Qonto');
       await user.keyboard('08012027{Enter}');
-      expect(date.mutate).toHaveBeenCalledOnce();
-      const [saved, { onError }] = date.mutate.mock.calls[0];
-      expect(saved).toEqual({
+      expect(date.mutate).toHaveBeenCalledExactlyOnceWith({
         applicationId: '1',
         interviewAt: new Date(2027, 7, 1, 12).toISOString(),
       });
@@ -204,7 +202,8 @@ describe('ApplicationsPage', () => {
       expect(
         screen.getByRole('button', { name: /^Qonto\s*Data engineer$/ }),
       ).toHaveFocus();
-      onError();
+      // The hook reports a refusal by itself, whatever followed.
+      vi.mocked(useUpdateApplicationInterviewAt).mock.lastCall![0]!('1');
       expect(toast.error).toHaveBeenCalledExactlyOnceWith(
         'The interview date of Qonto wasn’t saved. Please try again.',
       );
@@ -223,6 +222,7 @@ describe('ApplicationsPage', () => {
       await move('Interview');
       act(() => status.mutate.mock.calls[0][1].onError());
       expect(screen.queryByRole('dialog')).toBeNull();
+      vi.mocked(useUpdateApplicationStatus).mock.lastCall![0]!('1');
       expect(toast.error).toHaveBeenCalledExactlyOnceWith(
         'The status of Qonto wasn’t saved. Please try again.',
       );

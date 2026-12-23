@@ -67,6 +67,31 @@ const refetchAfterLast = (queryClient: QueryClient) => {
   queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
 };
 
+/**
+ * Undoes one refused change: only its own field of its own application, and
+ * only while it still shows what was refused. Another change may be on screen
+ * since, on this application or another, and must stay.
+ */
+const putBack = <K extends 'status' | 'interviewAt' | 'customName'>(
+  queryClient: QueryClient,
+  previous: Application | undefined,
+  field: K,
+  refused: Application[K],
+) => {
+  if (!previous) return;
+  queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
+    old?.map((app) =>
+      app.applicationId === previous.applicationId && app[field] === refused
+        ? { ...app, [field]: previous[field] }
+        : app,
+    ),
+  );
+};
+
+/** Told of each refused change, even when another one followed or the page was
+ * left, unlike the `onError` given to `mutate`. */
+type OnRefused = (applicationId: string) => void;
+
 export const useCreateApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -81,7 +106,7 @@ export const useCreateApplication = () => {
  * Optimistic status change: the kanban card moves immediately, rolls back on
  * error, and always reconverges with the server (onSettled invalidation).
  */
-export const useUpdateApplicationStatus = () => {
+export const useUpdateApplicationStatus = (onRefused?: OnRefused) => {
   const queryClient = useQueryClient();
   return useMutation({
     // Shared scope serializes status/delete mutations so concurrent card ops
@@ -97,9 +122,9 @@ export const useUpdateApplicationStatus = () => {
     }) => updateApplicationStatus(applicationId, status),
     onMutate: async ({ applicationId, status }) => {
       await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<Application[]>(
-        APPLICATIONS_QUERY_KEY,
-      );
+      const previous = queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
+        ?.find((app) => app.applicationId === applicationId);
       queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
         old?.map((app) =>
           app.applicationId === applicationId ? { ...app, status } : app,
@@ -107,10 +132,9 @@ export const useUpdateApplicationStatus = () => {
       );
       return { previous };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
-      }
+    onError: (_error, { applicationId, status }, context) => {
+      putBack(queryClient, context?.previous, 'status', status);
+      onRefused?.(applicationId);
     },
     onSettled: () => refetchAfterLast(queryClient),
   });
@@ -120,7 +144,7 @@ export const useUpdateApplicationStatus = () => {
  * Optimistic interview-date change: the card updates immediately, rolls back on
  * error, and reconverges with the server (onSettled invalidation).
  */
-export const useUpdateApplicationInterviewAt = () => {
+export const useUpdateApplicationInterviewAt = (onRefused?: OnRefused) => {
   const queryClient = useQueryClient();
   return useMutation({
     scope: APPLICATIONS_SCOPE,
@@ -133,9 +157,9 @@ export const useUpdateApplicationInterviewAt = () => {
     }) => updateApplicationInterviewAt(applicationId, interviewAt),
     onMutate: async ({ applicationId, interviewAt }) => {
       await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<Application[]>(
-        APPLICATIONS_QUERY_KEY,
-      );
+      const previous = queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
+        ?.find((app) => app.applicationId === applicationId);
       queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
         old?.map((app) =>
           app.applicationId === applicationId ? { ...app, interviewAt } : app,
@@ -143,10 +167,9 @@ export const useUpdateApplicationInterviewAt = () => {
       );
       return { previous };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
-      }
+    onError: (_error, { applicationId, interviewAt }, context) => {
+      putBack(queryClient, context?.previous, 'interviewAt', interviewAt);
+      onRefused?.(applicationId);
     },
     onSettled: () => refetchAfterLast(queryClient),
   });
@@ -170,9 +193,9 @@ export const useRenameApplication = () => {
     }) => updateApplicationName(applicationId, customName?.trim() || null),
     onMutate: async ({ applicationId, customName }) => {
       await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<Application[]>(
-        APPLICATIONS_QUERY_KEY,
-      );
+      const previous = queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
+        ?.find((app) => app.applicationId === applicationId);
       queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
         old?.map((app) =>
           app.applicationId === applicationId
@@ -182,10 +205,13 @@ export const useRenameApplication = () => {
       );
       return { previous };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
-      }
+    onError: (_error, { customName }, context) => {
+      putBack(
+        queryClient,
+        context?.previous,
+        'customName',
+        customName?.trim() || null,
+      );
     },
     onSettled: () => refetchAfterLast(queryClient),
   });

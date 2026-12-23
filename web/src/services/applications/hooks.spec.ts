@@ -136,6 +136,59 @@ describe('useUpdateApplicationStatus', () => {
 });
 
 describe('two changes in a row', () => {
+  it('undoes only the refused one, and reports each refusal', async () => {
+    const other = { ...application, applicationId: 'a2' };
+    const { queryClient } = renderWithClient();
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+      other,
+    ]);
+    vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
+    let refuse: (error: Error) => void = () => {};
+    vi.mocked(updateApplicationStatus)
+      .mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
+      .mockResolvedValue(other);
+    vi.mocked(updateApplicationInterviewAt).mockRejectedValue(new Error('no'));
+    const onRefused = vi.fn();
+    const { result } = renderHook(
+      () => ({
+        status: useUpdateApplicationStatus(onRefused),
+        date: useUpdateApplicationInterviewAt(onRefused),
+      }),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(
+            QueryClientProvider,
+            { client: queryClient },
+            children,
+          ),
+      },
+    );
+    const list = () =>
+      queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)!
+        .map((app) => [app.status, app.interviewAt]);
+    result.current.status.mutate({ applicationId: 'a1', status: 'interview' });
+    result.current.date.mutate({
+      applicationId: 'a1',
+      interviewAt: '2027-01-12T11:00:00.000Z',
+    });
+    result.current.status.mutate({ applicationId: 'a2', status: 'accepted' });
+    await waitFor(() =>
+      expect(list()).toEqual([
+        ['interview', '2027-01-12T11:00:00.000Z'],
+        ['accepted', null],
+      ]),
+    );
+    refuse(new Error('no'));
+    // The date is refused in turn, and does not bring the refused move back.
+    await waitFor(() => expect(onRefused).toHaveBeenCalledTimes(2));
+    expect(list()).toEqual([
+      ['sent', null],
+      ['accepted', null],
+    ]);
+  });
+
   it('re-reads the list only after the last one, so a new date does not vanish', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { mutations: { retry: false } },
