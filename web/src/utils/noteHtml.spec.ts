@@ -33,6 +33,11 @@ describe('readOnlyNoteHtml', () => {
     expect(readOnlyNoteHtml(html)).toBe('<p>See the offer</p>');
   });
 
+  it('keeps the number a list resumes from', () => {
+    const html = '<ol start="3"><li><p>Third</p></li></ol>';
+    expect(readOnlyNoteHtml(html)).toBe(html);
+  });
+
   it('keeps the state of a checklist item', () => {
     expect(
       readOnlyNoteHtml(

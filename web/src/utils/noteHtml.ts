@@ -22,8 +22,11 @@ const ALLOWED_TAGS = [
   'div',
 ];
 
-/** The state of a checklist item, drawn by `rich-text-editor.css`. */
-const ALLOWED_ATTR = ['data-type', 'data-checked'];
+/**
+ * Where a numbered list starts, and the state of a checklist item, drawn by
+ * `rich-text-editor.css`.
+ */
+const ALLOWED_ATTR = ['start', 'data-type', 'data-checked'];
 
 /**
  * A note's HTML, to read beside something else: its text and structure only.

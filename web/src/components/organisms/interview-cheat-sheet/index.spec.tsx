@@ -1,15 +1,23 @@
-import { useApplications, useRoadmap } from '@/services/applications/hooks';
+import { fetchApplications, fetchRoadmap } from '@/services/applications/http';
 import { getUserNotes } from '@/services/notes/http';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import InterviewCheatSheet from './index';
 
-vi.mock('@/services/applications/hooks', () => ({
-  useApplications: vi.fn(),
-  useRoadmap: vi.fn(),
-}));
+// Only the requests: the queries, and when they run, are the real ones.
+vi.mock('@/services/applications/http');
 vi.mock('@/services/notes/http', () => ({ getUserNotes: vi.fn() }));
 
 const application = {
@@ -44,19 +52,20 @@ const note = (id: string, over = {}) => ({
   content: `<p>Content of ${id}</p>`,
   interview_id: null,
   application_id: 'a1',
+  created_at: '2026-12-01T10:00:00Z',
   updated_at: '2026-12-01T10:00:00Z',
   ...over,
 });
 
 const setApplication = (value: unknown) =>
-  vi.mocked(useApplications).mockReturnValue({
-    data: value ? [value] : [],
-  } as unknown as ReturnType<typeof useApplications>);
+  vi
+    .mocked(fetchApplications)
+    .mockResolvedValue((value ? [value] : []) as never);
 
 const setPoints = (points: unknown[]) =>
-  vi.mocked(useRoadmap).mockReturnValue({
-    data: { talking_points: points },
-  } as unknown as ReturnType<typeof useRoadmap>);
+  vi
+    .mocked(fetchRoadmap)
+    .mockResolvedValue({ talking_points: points } as never);
 
 const section = (name: string) =>
   screen.getByRole('heading', { name }).closest('details')!;
@@ -88,6 +97,8 @@ describe('InterviewCheatSheet', () => {
     vi.mocked(getUserNotes).mockResolvedValue([]);
   });
 
+  afterEach(() => onlineManager.setOnline(true));
+
   it('shows the notes on the application, favourites then newest first', async () => {
     vi.mocked(getUserNotes).mockResolvedValue([
       note('older'),
@@ -112,12 +123,22 @@ describe('InterviewCheatSheet', () => {
       note('current', { interview_id: 'now' }),
       note('past', {
         interview_id: 'old',
-        updated_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+        created_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+        updated_at: new Date().toISOString(),
+      }),
+      note('last', {
+        interview_id: 'last',
+        created_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
       }),
     ] as Awaited<ReturnType<typeof getUserNotes>>);
     renderSheet();
 
-    expect(await screen.findByText('Note past · 3d ago')).toBeInTheDocument();
+    await screen.findByText('Content of past');
+    expect(
+      screen
+        .getAllByRole('article', { hidden: true })
+        .map((el) => el.querySelector('h3')!.textContent),
+    ).toEqual(['Note last · 2d ago', 'Note past · 3d ago']);
     expect(section('Notes from past simulations')).not.toHaveAttribute('open');
     expect(screen.queryByText('Content of current')).not.toBeInTheDocument();
     expect(screen.queryByText('Your notes')).not.toBeInTheDocument();
@@ -136,19 +157,20 @@ describe('InterviewCheatSheet', () => {
     expect(container.querySelector('a, img')).toBeNull();
   });
 
-  it('shows the talking points that are not hidden', () => {
+  it('shows the talking points that are not hidden', async () => {
     setPoints([
       { mission: 'Payments', angle: 'Say how you migrated.', hidden: false },
       { mission: 'On call', angle: 'Hidden angle', hidden: true },
     ]);
     renderSheet();
 
-    expect(screen.getByText('Say how you migrated.')).toBeVisible();
+    expect(await screen.findByText('Say how you migrated.')).toBeVisible();
     expect(screen.queryByText('Hidden angle')).not.toBeInTheDocument();
   });
 
-  it('folds the CV and the offer', () => {
+  it('folds the CV and the offer', async () => {
     renderSheet();
+    await screen.findByText('Your CV');
 
     const cv = section('Your CV');
     expect(cv).not.toHaveAttribute('open');
@@ -163,7 +185,7 @@ describe('InterviewCheatSheet', () => {
     expect(screen.getByText('Run the payments schema')).toBeInTheDocument();
   });
 
-  it('leaves out what an older application misses', () => {
+  it('leaves out what an older application misses', async () => {
     setApplication({
       ...application,
       cvDetails: {
@@ -178,16 +200,32 @@ describe('InterviewCheatSheet', () => {
     });
     renderSheet();
 
+    await screen.findByText('The job offer');
     expect(screen.queryByText('Your CV')).not.toBeInTheDocument();
     expect(
       within(section('The job offer')).getByText('Go'),
     ).toBeInTheDocument();
   });
 
+  it('keeps the rest of the tab when a stored offer has an odd shape', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    setApplication({
+      ...application,
+      cvDetails: { ...application.cvDetails, technical_skills: 'NestJS' },
+      offerDetails: { missions: [{ title: 'Payments' }] },
+    });
+    renderSheet();
+
+    expect(
+      await screen.findByText('Some of your prep could not be loaded.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Your CV')).toBeInTheDocument();
+  });
+
   it('asks for nothing before it is opened, then keeps what it shows', async () => {
     const view = renderSheet({ active: false });
     expect(getUserNotes).not.toHaveBeenCalled();
-    expect(useApplications).not.toHaveBeenCalled();
+    expect(fetchApplications).not.toHaveBeenCalled();
 
     view.update({ active: true });
     expect(await screen.findByText('Your CV')).toBeInTheDocument();
@@ -197,32 +235,47 @@ describe('InterviewCheatSheet', () => {
     expect(screen.getByText('Your CV')).toBeInTheDocument();
   });
 
-  it('never has a missing path generated', () => {
-    setApplication({ ...application, matchScoreStatus: 'failed' });
+  it.each(['pending', 'failed'])(
+    'does not ask for a path that is %s: the call would generate it',
+    async (matchScoreStatus) => {
+      setApplication({ ...application, matchScoreStatus });
+      renderSheet();
+      await screen.findByText('Your CV');
+      expect(fetchRoadmap).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['notes', getUserNotes, 'Your CV'],
+    ['path', fetchRoadmap, 'Your CV'],
+    ['application', fetchApplications, 'Your notes'],
+  ])(
+    'says when the %s cannot load, shows the rest, and tries again',
+    async (_, request, rest) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(getUserNotes).mockResolvedValue([note('n')] as never);
+      setPoints([{ mission: 'Payments', angle: 'An angle', hidden: false }]);
+      vi.mocked(request).mockRejectedValueOnce(new Error('server'));
+      renderSheet();
+
+      const failed = 'Some of your prep could not be loaded.';
+      expect(await screen.findByText(failed)).toBeInTheDocument();
+      expect(screen.getByText(rest)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() =>
+        expect(screen.queryByText(failed)).not.toBeInTheDocument(),
+      );
+      for (const text of ['Content of n', 'An angle', 'Your CV']) {
+        expect(await screen.findByText(text)).toBeInTheDocument();
+      }
+    },
+  );
+
+  it('waits for the network instead of saying there is nothing', async () => {
+    onlineManager.setOnline(false);
     renderSheet();
-    expect(useRoadmap).toHaveBeenLastCalledWith('a1', { enabled: false });
-  });
-
-  it('says when the notes cannot load, and still shows the rest', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.mocked(getUserNotes).mockRejectedValue(new Error('offline'));
-    renderSheet();
-
-    expect(
-      await screen.findByText('Some of your prep could not be loaded.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Your CV')).toBeInTheDocument();
-  });
-
-  it('does not say there is nothing when the application cannot load', async () => {
-    vi.mocked(useApplications).mockReturnValue({
-      isLoadingError: true,
-    } as unknown as ReturnType<typeof useApplications>);
-    renderSheet();
-
-    expect(
-      await screen.findByText('Some of your prep could not be loaded.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Loading your prep…')).toBeInTheDocument();
     expect(screen.queryByText(/Nothing to show yet/)).not.toBeInTheDocument();
   });
 
@@ -230,13 +283,7 @@ describe('InterviewCheatSheet', () => {
     setApplication(undefined);
     renderSheet();
     expect(screen.getByText('Loading your prep…')).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     await screen.findByText(/Nothing to show yet/);
-  });
-
-  it('says what to do when there is nothing', async () => {
-    setApplication(undefined);
-    renderSheet();
-    expect(await screen.findByText(/Nothing to show yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

@@ -1,3 +1,4 @@
+import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import { useApplicationNotes } from '@/hooks/notes/useApplicationNotes';
 import {
@@ -14,6 +15,7 @@ import type {
 import { type Note, getNoteKind } from '@/services/notes/types';
 import { isNoteBlank, readOnlyNoteHtml } from '@/utils/noteHtml';
 import { formatRelativeDate } from '@/utils/time';
+import { CatchBoundary } from '@tanstack/react-router';
 import { type ReactNode, memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -70,7 +72,8 @@ function NotesSection({ notes }: { notes: Note[] }) {
   );
 }
 
-/** Folded and dated: every simulation gives its note the same title. */
+/** Folded and dated: every simulation gives its note the same title. The date
+ * is the simulation's, not the last change's. */
 function PastNotesSection({ notes }: { notes: Note[] }) {
   const { t } = useTranslation('app');
   return (
@@ -80,6 +83,17 @@ function PastNotesSection({ notes }: { notes: Note[] }) {
   );
 }
 
+/** Memoised: React writes the HTML again at each render, which would drop a
+ * selection in the note. */
+const NoteBody = memo(function NoteBody({ content }: { content: string }) {
+  return (
+    <div
+      className="rich-editor-prose text-body-m text-text mt-1 space-y-2 break-words [&_:is(h1,h2,h3)]:font-semibold [&_pre]:whitespace-pre-wrap"
+      dangerouslySetInnerHTML={{ __html: readOnlyNoteHtml(content) }}
+    />
+  );
+});
+
 function Notes({ notes, dated = false }: { notes: Note[]; dated?: boolean }) {
   return (
     <>
@@ -87,14 +101,9 @@ function Notes({ notes, dated = false }: { notes: Note[]; dated?: boolean }) {
         <article key={note.note_id}>
           <h3 className="text-label-m text-text-weak">
             {note.title}
-            {dated ? ` · ${formatRelativeDate(new Date(note.updated_at))}` : ''}
+            {dated ? ` · ${formatRelativeDate(new Date(note.created_at))}` : ''}
           </h3>
-          <div
-            className="rich-editor-prose text-body-m text-text mt-1 space-y-2 break-words [&_:is(h1,h2,h3)]:font-semibold"
-            dangerouslySetInnerHTML={{
-              __html: readOnlyNoteHtml(note.content),
-            }}
-          />
+          <NoteBody content={note.content} />
         </article>
       ))}
     </>
@@ -117,19 +126,23 @@ function PointsSection({ points }: { points: RoadmapTalkingPoint[] }) {
   );
 }
 
-/** What the CV holds to show; an older or partial one can miss any of it. */
+/** The CV and the offer are stored as a model extracted them: a list can be
+ * missing, or not be one. */
+const listOf = <T,>(value?: T[] | null): T[] =>
+  Array.isArray(value) ? value.filter(Boolean) : [];
+
 const cvContent = (cv?: CvDetails | null) => ({
   resume: cv?.resume ?? '',
-  experiences: (cv?.experiences ?? []).filter(experienceLabel),
-  skills: (cv?.technical_skills ?? []).filter(Boolean),
-  education: (cv?.education ?? []).map(educationLabel).filter(Boolean),
-  languages: (cv?.languages ?? []).map(languageLabel).filter(Boolean),
+  experiences: listOf(cv?.experiences).filter(experienceLabel),
+  skills: listOf(cv?.technical_skills),
+  education: listOf(cv?.education).map(educationLabel).filter(Boolean),
+  languages: listOf(cv?.languages).map(languageLabel).filter(Boolean),
 });
 
 const offerContent = (offer?: OfferDetails | null) => ({
   company: offer?.company_description ?? '',
-  missions: (offer?.missions ?? []).filter(Boolean),
-  skills: (offer?.required_skills ?? []).filter(Boolean),
+  missions: listOf(offer?.missions),
+  skills: listOf(offer?.required_skills),
 });
 
 const hasContent = (content: Record<string, string | unknown[]>) =>
@@ -216,8 +229,22 @@ function Message({ children }: { children: ReactNode }) {
   return <p className="text-body-m text-text-weak p-4">{children}</p>;
 }
 
-function Sheet({ applicationId, interviewId }: SheetProps) {
+function FailedMessage() {
   const { t } = useTranslation('app');
+  return <Message>{t('simulations.room.cheatSheet.failed')}</Message>;
+}
+
+/** An item of an unexpected shape costs its section, not the live interview. */
+function SafeSection({ children }: { children: ReactNode }) {
+  return (
+    <CatchBoundary getResetKey={() => 0} errorComponent={FailedMessage}>
+      {children}
+    </CatchBoundary>
+  );
+}
+
+function Sheet({ applicationId, interviewId }: SheetProps) {
+  const { t } = useTranslation(['app', 'common']);
   const applicationsQuery = useApplications();
   const application = applicationsQuery.data?.find(
     (item) => item.applicationId === applicationId,
@@ -232,10 +259,12 @@ function Sheet({ applicationId, interviewId }: SheetProps) {
     (note) => !isNoteBlank(note.content),
   );
   const prepared = notes.filter((note) => getNoteKind(note) !== 'simulation');
-  const past = notes.filter(
-    (note) =>
-      getNoteKind(note) === 'simulation' && note.interview_id !== interviewId,
-  );
+  const past = notes
+    .filter(
+      (note) =>
+        getNoteKind(note) === 'simulation' && note.interview_id !== interviewId,
+    )
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const points = (roadmapQuery.data?.talking_points ?? []).filter(
     (point) => !point.hidden,
   );
@@ -243,9 +272,12 @@ function Sheet({ applicationId, interviewId }: SheetProps) {
   const offer = offerContent(application?.offerDetails);
 
   const queries = [applicationsQuery, notesQuery, roadmapQuery];
-  const isLoading = queries.some((query) => query.isLoading);
+  // Not `isLoading`, which is false for a request waiting for the network.
+  const isLoading = queries.some(
+    (query) => query.isPending && query.fetchStatus !== 'idle',
+  );
   // A later refresh that fails keeps what it had: nothing to say then.
-  const isFailed = queries.some((query) => query.isLoadingError);
+  const failed = queries.filter((query) => query.isLoadingError);
   const isEmpty = ![{ prepared, past, points }, cv, offer].some(hasContent);
 
   return (
@@ -253,13 +285,31 @@ function Sheet({ applicationId, interviewId }: SheetProps) {
       {prepared.length > 0 ? <NotesSection notes={prepared} /> : null}
       {points.length > 0 ? <PointsSection points={points} /> : null}
       {past.length > 0 ? <PastNotesSection notes={past} /> : null}
-      {hasContent(cv) ? <CvSection cv={cv} /> : null}
-      {hasContent(offer) ? <OfferSection offer={offer} /> : null}
+      {hasContent(cv) ? (
+        <SafeSection>
+          <CvSection cv={cv} />
+        </SafeSection>
+      ) : null}
+      {hasContent(offer) ? (
+        <SafeSection>
+          <OfferSection offer={offer} />
+        </SafeSection>
+      ) : null}
       {/* No live region: the turn line is the room's only one. */}
       {isLoading ? (
         <Message>{t('simulations.room.cheatSheet.loading')}</Message>
-      ) : isFailed ? (
-        <Message>{t('simulations.room.cheatSheet.failed')}</Message>
+      ) : failed.length > 0 ? (
+        <>
+          <FailedMessage />
+          <Button
+            variant="outlined"
+            size="sm"
+            className="mx-4 mb-4"
+            onClick={() => failed.forEach((query) => void query.refetch())}
+          >
+            {t('common:actions.retry')}
+          </Button>
+        </>
       ) : isEmpty ? (
         <Message>{t('simulations.room.cheatSheet.empty')}</Message>
       ) : null}
