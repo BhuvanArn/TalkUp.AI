@@ -253,7 +253,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - One sheet: back and actions, title, state, then the text. The page scrolls, not the sheet, and the tools stay at the top. On a phone the text takes the whole width, without the tinted frame, and the toolbar keeps lists and undo; the rest is under "More options" (decision: `docs/design/pistes/notes-partage/`).
 - Back leads to the list the note was opened from: the application and the kind follow in the address. Escape goes to the same place, unless something is open over the note.
 - Typing shows "Saving…", never a warning: it is saved within a second.
-- Leaving (back link or Escape) saves first, so that the list is up to date. When the save fails or takes more than 4 s, the person stays and is told; leaving a second time goes through (`useLeaveNote`).
+- Leaving (back link or Escape) saves first, so that the list is up to date. When the save fails or takes more than 4 s, the person stays and is told; leaving a second time, once there was time to read, goes through (`useLeaveNote`).
 - "Share" offers a link to read and a copy to paste. The dialog says who can read the note before the link exists; once it does, the button says "Shared", in words on a phone too.
 - The public page shows text and structure only (`utils/sharedNoteHtml.ts`): the author's colours, fonts, sizes and alignment are dropped, for safety and for the dark theme. It says that TalkUp does not check the content, offers to report it, and is not indexed.
 - The link's secret comes after the `#`, which the browser keeps to itself. Never read or send that address in an analytics event.

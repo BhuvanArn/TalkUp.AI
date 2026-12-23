@@ -8,27 +8,33 @@ describe('useLeaveNote (#377)', () => {
   const onLeave = vi.fn();
   const saveNow = vi.fn<() => Promise<boolean>>();
   const hasUnsavedChanges = { current: false };
-  const titleSave: { current: Promise<boolean> | null } = { current: null };
+  const saveTitle = vi.fn<() => Promise<boolean>>();
+  const isStillLeaving = vi.fn<() => boolean>();
 
-  const setup = (saveStatus: SaveStatusType = 'saving') =>
+  const setup = (
+    saveStatus: SaveStatusType = 'saving',
+    isTitleChanged = false,
+  ) =>
     renderHook(
-      (props: { saveStatus: SaveStatusType }) =>
+      (props: { saveStatus: SaveStatusType; isTitleChanged: boolean }) =>
         useLeaveNote({
           ...props,
           hasUnsavedChanges,
           saveNow,
-          isEditingTitle: false,
-          titleSave,
+          saveTitle,
+          isStillLeaving,
           onLeave,
         }),
-      { initialProps: { saveStatus } },
+      { initialProps: { saveStatus, isTitleChanged } },
     );
 
   beforeEach(() => {
     vi.resetAllMocks();
     vi.useFakeTimers();
     hasUnsavedChanges.current = true;
-    titleSave.current = null;
+    saveNow.mockResolvedValue(true);
+    saveTitle.mockResolvedValue(true);
+    isStillLeaving.mockReturnValue(true);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -44,13 +50,15 @@ describe('useLeaveNote (#377)', () => {
     expect(onLeave).toHaveBeenCalledTimes(1);
   });
 
-  it('waits for the title being saved', async () => {
+  it('waits for the title', async () => {
     hasUnsavedChanges.current = false;
     let store: (isStored: boolean) => void = () => undefined;
-    titleSave.current = new Promise((resolve) => {
-      store = resolve;
-    });
-    const { result } = setup('saved');
+    saveTitle.mockReturnValue(
+      new Promise((resolve) => {
+        store = resolve;
+      }),
+    );
+    const { result } = setup('saved', true);
 
     const leaving = result.current.leave();
     await act(() => vi.advanceTimersByTimeAsync(100));
@@ -58,6 +66,32 @@ describe('useLeaveNote (#377)', () => {
 
     store(true);
     await act(() => leaving);
+    expect(onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays for a title that cannot be saved, until it is given up', async () => {
+    hasUnsavedChanges.current = false;
+    saveTitle.mockResolvedValue(false);
+    const { result, rerender } = setup('saved', true);
+
+    await act(() => result.current.leave());
+    expect(result.current.isHeld).toBe(true);
+    expect(onLeave).not.toHaveBeenCalled();
+
+    rerender({ saveStatus: 'saved', isTitleChanged: false });
+    expect(result.current.isHeld).toBe(false);
+  });
+
+  it('does not take a double click for an answer', async () => {
+    saveNow.mockResolvedValue(false);
+    const { result } = setup('error');
+
+    await act(() => result.current.leave());
+    await act(() => result.current.leave());
+    expect(onLeave).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1000);
+    await act(() => result.current.leave());
     expect(onLeave).toHaveBeenCalledTimes(1);
   });
 
@@ -75,6 +109,7 @@ describe('useLeaveNote (#377)', () => {
     expect(saveNow).toHaveBeenCalledTimes(1);
     expect(onLeave).not.toHaveBeenCalled();
 
+    await vi.advanceTimersByTimeAsync(1000);
     await act(() => result.current.leave());
     expect(onLeave).toHaveBeenCalledTimes(1);
   });
@@ -85,28 +120,21 @@ describe('useLeaveNote (#377)', () => {
     await act(() => result.current.leave());
     expect(result.current.isHeld).toBe(true);
 
-    rerender({ saveStatus: 'saved' });
+    rerender({ saveStatus: 'saved', isTitleChanged: false });
     expect(result.current.isHeld).toBe(false);
 
-    rerender({ saveStatus: 'error' });
+    rerender({ saveStatus: 'error', isTitleChanged: false });
     await act(() => result.current.leave());
     expect(onLeave).not.toHaveBeenCalled();
   });
 
-  it('does not pull back someone who went elsewhere meanwhile', async () => {
-    let answer: (isSaved: boolean) => void = () => undefined;
-    saveNow.mockReturnValue(
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
-    );
-    const { result, unmount } = setup();
+  it('gives up when the person does something else meanwhile', async () => {
+    isStillLeaving.mockReturnValue(false);
+    const { result } = setup();
 
-    const leaving = result.current.leave();
-    unmount();
-    answer(true);
-    await leaving;
+    await act(() => result.current.leave());
 
     expect(onLeave).not.toHaveBeenCalled();
+    expect(result.current.isHeld).toBe(false);
   });
 });

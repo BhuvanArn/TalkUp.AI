@@ -182,10 +182,22 @@ describe('useNoteActions', () => {
     );
 
     await act(() => result.current.handleColorChange('green'));
-
-    expect(mockSetNote).toHaveBeenCalledWith({
+    expect(mockSetNote).toHaveBeenLastCalledWith({
       ...mockNote,
       color: 'green',
+      updated_at,
+    });
+
+    mocks.updateNote.mockResolvedValueOnce({ updated_at });
+    act(() => result.current.handleTitleEdit());
+    act(() => result.current.setEditedTitle('Renamed'));
+    expect(result.current.isTitleChanged).toBe(true);
+    await act(async () => {
+      expect(await result.current.handleTitleSave()).toBe(true);
+    });
+    expect(mockSetNote).toHaveBeenLastCalledWith({
+      ...mockNote,
+      title: 'Renamed',
       updated_at,
     });
   });
@@ -204,7 +216,7 @@ describe('useNoteActions', () => {
       result.current.handleTitleEdit();
       result.current.setEditedTitle('New Title');
     });
-    let saving: Promise<void> = Promise.resolve();
+    let saving: Promise<boolean> = Promise.resolve(true);
     act(() => {
       saving = result.current.handleTitleSave();
     });

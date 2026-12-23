@@ -23,7 +23,6 @@ export const useNoteActions = (
   const titleCancelled = useRef(false);
   // Enter or ✓ then the field's blur (or blur then ✓) would save twice. The
   // state makes the field read-only meanwhile, so nothing typed is dropped.
-  // Gives whether the title is stored.
   const titleSave = useRef<Promise<boolean> | null>(null);
   const [isSavingTitle, setIsSavingTitle] = useState(false);
 
@@ -35,20 +34,28 @@ export const useNoteActions = (
     }
   };
 
+  /** The field holds a title that is not stored, or not yet. */
+  const isTitleChanged =
+    isEditing &&
+    !!note &&
+    editedTitle.trim() !== '' &&
+    editedTitle !== note.title;
+
   /** Saves the title (Enter, ✓, or leaving the field). Nothing is sent when it
    * is unchanged; an empty title keeps the previous one. On failure a toast
-   * says so and the field stays open. */
-  const handleTitleSave = async () => {
-    if (!note || titleSave.current) return;
-    if (editedTitle.trim() === '' || editedTitle === note.title) {
+   * says so and the field stays open. Gives whether nothing is left to save. */
+  const handleTitleSave = async (): Promise<boolean> => {
+    if (titleSave.current) return titleSave.current;
+    if (!note) return true;
+    if (!isTitleChanged) {
       setEditedTitle(note.title);
       setIsEditing(false);
-      return;
+      return true;
     }
 
     setIsSavingTitle(true);
     titleSave.current = storeTitle(note);
-    await titleSave.current;
+    return titleSave.current;
   };
 
   const storeTitle = async (note: Note): Promise<boolean> => {
@@ -127,7 +134,7 @@ export const useNoteActions = (
   return {
     isEditing,
     isSavingTitle,
-    titleSave,
+    isTitleChanged,
     editedTitle,
     setEditedTitle,
     showDeleteModal,

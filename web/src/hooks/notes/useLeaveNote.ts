@@ -3,14 +3,18 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 
 /** Longer than that, the network is stuck: say it rather than do nothing. */
 const LONGEST_WAIT_MS = 4000;
+/** Sooner, it is the same gesture (a double click), not an answer to it. */
+const TIME_TO_READ_MS = 1000;
 
 interface LeaveNoteOptions {
   saveStatus: SaveStatusType;
   hasUnsavedChanges: RefObject<boolean>;
   saveNow: () => Promise<boolean>;
-  isEditingTitle: boolean;
-  /** The save of the title in flight, if any. */
-  titleSave: RefObject<Promise<boolean> | null>;
+  /** The title field holds a title that is not stored. */
+  isTitleChanged: boolean;
+  saveTitle: () => Promise<boolean>;
+  /** Not gone elsewhere, nor busy with something else, during the save. */
+  isStillLeaving: () => boolean;
   onLeave: () => void;
 }
 
@@ -22,36 +26,35 @@ export const useLeaveNote = ({
   saveStatus,
   hasUnsavedChanges,
   saveNow,
-  isEditingTitle,
-  titleSave,
+  isTitleChanged,
+  saveTitle,
+  isStillLeaving,
   onLeave,
 }: LeaveNoteOptions) => {
   const [isHeld, setIsHeld] = useState(false);
+  const heldAt = useRef(0);
   const isWaiting = useRef(false);
-  const isMounted = useRef(false);
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
 
-  const isStored = saveStatus === 'saved' && !isEditingTitle;
+  const isStored = saveStatus === 'saved' && !isTitleChanged;
   useEffect(() => {
     if (isStored) setIsHeld(false);
   }, [isStored]);
 
-  const mustSave = () => hasUnsavedChanges.current || !!titleSave.current;
+  const mustSave = () => hasUnsavedChanges.current || isTitleChanged;
 
   const save = async () => {
-    const title = (await titleSave.current) ?? true;
-    const content = !hasUnsavedChanges.current || (await saveNow());
-    return title && content;
+    const isSaved = await Promise.all([
+      isTitleChanged ? saveTitle() : true,
+      saveNow(),
+    ]);
+    return isSaved.every(Boolean);
   };
 
   const leave = async () => {
     if (isWaiting.current) return;
-    if (!isHeld && mustSave()) {
+    if (isHeld) {
+      if (Date.now() - heldAt.current < TIME_TO_READ_MS) return;
+    } else if (mustSave()) {
       isWaiting.current = true;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const isSaved = await Promise.race([
@@ -62,9 +65,9 @@ export const useLeaveNote = ({
       ]);
       clearTimeout(timer);
       isWaiting.current = false;
-      // Gone elsewhere meanwhile: do not pull them back to the list.
-      if (!isMounted.current) return;
+      if (!isStillLeaving()) return;
       if (!isSaved) {
+        heldAt.current = Date.now();
         setIsHeld(true);
         return;
       }

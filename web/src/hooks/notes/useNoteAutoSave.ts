@@ -5,6 +5,12 @@ import type { Editor } from '@tiptap/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
+ * The page that last sent the text of each note. A page left while its save was
+ * stuck must not send its older text over what was typed since.
+ */
+const lastWriter = new Map<string, object>();
+
+/**
  * Saves the note's content as it is typed. The title is not sent: it is saved
  * by the title field itself (Enter, the check button, or leaving the field),
  * so a title being typed, or cancelled with Escape, is never saved from here.
@@ -20,6 +26,7 @@ export const useNoteAutoSave = (
   const lastSavedContent = useRef('');
   const savePromiseRef = useRef<Promise<void> | null>(null);
   const loadedNoteId = useRef<string | null>(null);
+  const writer = useRef({}).current;
   /** When the server stored this hook's last save, and of which note. */
   const lastSave = useRef<{ noteId: string; at: number } | null>(null);
   /** The same, for the page: `note.updated_at` is from when it was read. */
@@ -37,6 +44,20 @@ export const useNoteAutoSave = (
       }
     },
     [noteId],
+  );
+
+  /** Stores the text on screen. What was typed meanwhile is still unsaved. */
+  const send = useCallback(
+    async (editor: Editor) => {
+      setSaveStatus('saving');
+      lastWriter.set(noteId, writer);
+      const content = editor.getHTML();
+      recordSave(await updateNote(noteId, { content }));
+      lastSavedContent.current = content;
+      hasUnsavedChanges.current = editor.getHTML() !== content;
+      setSaveStatus(hasUnsavedChanges.current ? 'unsaved' : 'saved');
+    },
+    [noteId, recordSave, writer],
   );
 
   const loadedId = note?.note_id;
@@ -85,20 +106,7 @@ export const useNoteAutoSave = (
 
       const savePromise = (async () => {
         try {
-          setSaveStatus('saving');
-          const content = editor.getHTML();
-
-          recordSave(await updateNote(noteId, { content }));
-
-          lastSavedContent.current = content;
-          // Typed while the request was out: still unsaved, or the last
-          // keystrokes would never be sent.
-          if (editor.getHTML() === content) {
-            hasUnsavedChanges.current = false;
-            setSaveStatus('saved');
-          } else {
-            setSaveStatus('unsaved');
-          }
+          await send(editor);
         } catch (err) {
           console.error('Error saving note:', err);
           setSaveStatus('error');
@@ -124,7 +132,7 @@ export const useNoteAutoSave = (
         clearInterval(autoSaveInterval.current);
       }
     };
-  }, [noteId, note, editor, recordSave]);
+  }, [note, editor, send]);
 
   useEffect(() => {
     if (!editor) return;
@@ -150,6 +158,7 @@ export const useNoteAutoSave = (
         try {
           if (savePromiseRef.current) {
             await savePromiseRef.current.catch(() => undefined);
+            if (lastWriter.get(noteId) !== writer) return;
           }
 
           if (note && editor && hasUnsavedChanges.current) {
@@ -161,35 +170,29 @@ export const useNoteAutoSave = (
         }
       })();
     };
-  }, [note, editor, noteId]);
+  }, [note, editor, noteId, writer]);
 
   /** Saves before leaving. Gives whether everything typed is stored. */
   const saveNow = async (): Promise<boolean> => {
     if (!note || !editor) return true;
 
-    try {
-      // After the save already out, which carries an older text.
-      await savePromiseRef.current;
-      setSaveStatus('saving');
-      const content = editor.getHTML();
-
-      const savePromise = (async () => {
-        recordSave(await updateNote(noteId, { content }));
-      })();
-
-      savePromiseRef.current = savePromise;
-      await savePromise;
-      lastSavedContent.current = content;
-      if (editor.getHTML() === content) hasUnsavedChanges.current = false;
-      setSaveStatus('saved');
-      return true;
-    } catch (err) {
-      console.error('Error saving note before exit:', err);
-      setSaveStatus('error');
-      return false;
-    } finally {
-      savePromiseRef.current = null;
+    const pending = savePromiseRef.current;
+    await pending?.catch(() => undefined);
+    // Again for what is typed while a save is out.
+    while (hasUnsavedChanges.current) {
+      if (pending && lastWriter.get(noteId) !== writer) return false;
+      try {
+        savePromiseRef.current = send(editor);
+        await savePromiseRef.current;
+      } catch (err) {
+        console.error('Error saving note before exit:', err);
+        setSaveStatus('error');
+        return false;
+      } finally {
+        savePromiseRef.current = null;
+      }
     }
+    return true;
   };
 
   return {

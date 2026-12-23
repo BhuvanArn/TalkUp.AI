@@ -91,7 +91,7 @@ export function NotePage() {
   const {
     isEditing,
     isSavingTitle,
-    titleSave,
+    isTitleChanged,
     editedTitle,
     setEditedTitle,
     showDeleteModal,
@@ -144,12 +144,18 @@ export function NotePage() {
     note,
     editorData.editor,
   );
+  const isSomethingOpen = isShareOpen || showDeleteModal || showColorPicker;
+  const isSomethingOpenRef = useRef(isSomethingOpen);
+  isSomethingOpenRef.current = isSomethingOpen;
   const { leave, mustSave, isHeld } = useLeaveNote({
     saveStatus,
     hasUnsavedChanges,
     saveNow,
-    isEditingTitle: isEditing,
-    titleSave,
+    isTitleChanged,
+    saveTitle: handleTitleSave,
+    // The address changes before the next page takes this one's place.
+    isStillLeaving: () =>
+      !isSomethingOpenRef.current && window.location.pathname.includes(noteId),
     onLeave: navigateToNotesList,
   });
 
@@ -157,7 +163,8 @@ export function NotePage() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Composing (Japanese, Chinese): Escape cancels the word, not the note.
-      if (e.key !== 'Escape' || e.isComposing) return;
+      // Held down: one press, one answer.
+      if (e.key !== 'Escape' || e.isComposing || e.repeat) return;
       const target = e.target as Element;
       // Beside the note (Tali, a dialog), Escape is theirs.
       if (target !== document.body && !pageRef.current?.contains(target)) {
@@ -166,9 +173,7 @@ export function NotePage() {
       // Something opened over the note took it. The editor marks every Escape
       // as taken and does nothing with it.
       if (e.defaultPrevented && !target.closest('.ProseMirror')) return;
-      if (isShareOpen || isEditing || showDeleteModal || showColorPicker) {
-        return;
-      }
+      if (isSomethingOpen) return;
       void leave();
     };
 
@@ -177,7 +182,7 @@ export function NotePage() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isEditing, isShareOpen, showDeleteModal, showColorPicker, leave]);
+  }, [isSomethingOpen, leave]);
 
   const handleToggleFavorite = async () => {
     if (!note) return;

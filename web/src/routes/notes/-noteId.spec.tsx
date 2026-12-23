@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -229,6 +235,8 @@ describe('note page: sharing and going back (#377)', () => {
     mocks.share.data = null;
     mocks.noteData = {};
     mocks.unsaved.current = false;
+    mocks.updateNote.mockReset().mockResolvedValue({});
+    window.history.replaceState(null, '', '/notes/n1');
     mocks.autoSave = { saveStatus: 'saved', savedAt: undefined };
   });
 
@@ -313,8 +321,80 @@ describe('note page: sharing and going back (#377)', () => {
     expect(message.closest('.sticky')).not.toBeNull();
     expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
 
+    // The second click of a double click is not an answer to it.
     await user.click(screen.getByRole('link', { name: 'My Notes' }));
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+
+    const later = Date.now() + 1000;
+    const now = vi.spyOn(Date, 'now').mockReturnValue(later);
+    await user.click(screen.getByRole('link', { name: 'My Notes' }));
+    now.mockRestore();
     expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries a title that failed again before going back', async () => {
+    mocks.updateNote.mockRejectedValueOnce(new Error('offline'));
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    const user = userEvent.setup();
+    render(<NotePage />);
+
+    await user.click(screen.getByRole('button', { name: note.title }));
+    await user.type(screen.getByRole('textbox', { name: 'Note title' }), ' 2');
+    await user.click(screen.getByRole('textbox', { name: 'text' }));
+    await waitFor(() => expect(mocks.updateNote).toHaveBeenCalledTimes(1));
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+
+    // Escape too, with the title field still open.
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1),
+    );
+    expect(mocks.updateNote).toHaveBeenCalledTimes(2);
+    consoleError.mockRestore();
+  });
+
+  it('leaves once for a key held down', () => {
+    render(<NotePage />);
+    fireEvent.keyDown(document.body, { key: 'Escape', repeat: true });
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+  });
+
+  it('stays when something is opened, or another page asked, during the save', async () => {
+    const user = userEvent.setup();
+    let save: (isSaved: boolean) => void = () => undefined;
+    const slowly = () =>
+      mocks.saveNow.mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          save = resolve;
+        }),
+      );
+    mocks.unsaved.current = true;
+    render(<NotePage />);
+    const back = screen.getByRole('link', { name: 'My Notes' });
+
+    slowly();
+    await user.click(back);
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    await act(async () => save(true));
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'close' }));
+
+    slowly();
+    await user.click(back);
+    window.history.replaceState(null, '', '/agenda');
+    await act(async () => save(true));
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+  });
+
+  it('leaves the focus where the click that closes the colours puts it', async () => {
+    const user = userEvent.setup();
+    render(<NotePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Change note color' }));
+    const text = screen.getByRole('textbox', { name: 'text' });
+    await user.click(text);
+
+    expect(text).toHaveFocus();
   });
 
   it('opens the list in another tab without leaving the note', () => {
