@@ -1,0 +1,31 @@
+meta {
+  name: create calendar link
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}/agenda/feed
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "timeZone": "Europe/Paris"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Creates the link, or replaces it: the previous one stops working at once.
+  Answers `{token, last_read_at: null}`.
+
+  The feed is written in the language of `Accept-Language` and dates its whole
+  days in `timeZone` (IANA name, optional, `Europe/Paris` by default).
+  400 for a badly formatted time zone.
+}

@@ -235,6 +235,26 @@ describe("LoggerMiddleware", () => {
       );
     });
 
+    it("keeps the token of a private calendar link out of the log", () => {
+      let finish = () => {};
+      mockRequest.originalUrl = "/v1/api/calendar/s3cret-token.ics?x=1";
+      mockResponse.on = jest.fn((_event: string, listener: () => void) => {
+        finish = listener;
+        return mockResponse;
+      }) as unknown as Response["on"];
+
+      loggerMiddleware.use(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext,
+      );
+      finish();
+
+      const line = mockLoggerInstance.log.mock.calls[0][0] as string;
+      expect(line).toContain("/v1/api/calendar/***?x=1");
+      expect(line).not.toContain("s3cret");
+    });
+
     it("should handle missing content-length header", () => {
       let finishCallback: () => void;
       mockRequest.get = jest.fn().mockReturnValue("TestAgent");
