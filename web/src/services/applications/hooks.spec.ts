@@ -8,10 +8,12 @@ import {
   PENDING_SCORE_POLL_MS,
   pollWhilePending,
   useRenameApplication,
+  useUpdateApplicationInterviewAt,
   useUpdateApplicationStatus,
 } from './hooks';
 import {
   fetchApplications,
+  updateApplicationInterviewAt,
   updateApplicationName,
   updateApplicationStatus,
 } from './http';
@@ -20,6 +22,7 @@ import type { Application } from './types';
 vi.mock('./http', () => ({
   updateApplicationStatus: vi.fn(),
   updateApplicationName: vi.fn(),
+  updateApplicationInterviewAt: vi.fn(),
   // onSettled invalidates the list; make that refetch deterministic so it
   // never clobbers the cache we assert on with a real network call.
   fetchApplications: vi.fn(),
@@ -129,6 +132,53 @@ describe('useUpdateApplicationStatus', () => {
     // since the server never applied the change).
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(cachedStatus(queryClient, 'a1')).toBe('sent');
+  });
+});
+
+describe('two changes in a row', () => {
+  it('re-reads the list only after the last one, so a new date does not vanish', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    });
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+    ]);
+    const reread = vi.spyOn(queryClient, 'invalidateQueries');
+    let answerMove: (app: Application) => void = () => {};
+    let answerDate: (app: Application) => void = () => {};
+    vi.mocked(updateApplicationStatus).mockReturnValue(
+      new Promise((resolve) => (answerMove = resolve)),
+    );
+    vi.mocked(updateApplicationInterviewAt).mockReturnValue(
+      new Promise((resolve) => (answerDate = resolve)),
+    );
+    const { result } = renderHook(
+      () => ({
+        status: useUpdateApplicationStatus(),
+        date: useUpdateApplicationInterviewAt(),
+      }),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(
+            QueryClientProvider,
+            { client: queryClient },
+            children,
+          ),
+      },
+    );
+    result.current.status.mutate({ applicationId: 'a1', status: 'interview' });
+    result.current.date.mutate({
+      applicationId: 'a1',
+      interviewAt: '2027-01-12T11:00:00.000Z',
+    });
+    await waitFor(() => expect(updateApplicationStatus).toHaveBeenCalled());
+    answerMove(application);
+    await waitFor(() =>
+      expect(updateApplicationInterviewAt).toHaveBeenCalled(),
+    );
+    expect(reread).not.toHaveBeenCalled();
+    answerDate(application);
+    await waitFor(() => expect(reread).toHaveBeenCalledOnce());
   });
 });
 

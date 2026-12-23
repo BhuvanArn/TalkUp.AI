@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import {
@@ -49,6 +50,23 @@ export const useApplications = (options?: { enabled?: boolean }) => {
   });
 };
 
+/** Changes to the list run one at a time. */
+const APPLICATIONS_SCOPE = { id: 'applications' };
+
+/**
+ * Re-reads the list once the last queued change is done. A refetch between two
+ * of them would put back what the next one has already changed on screen: a
+ * date given right after a move would vanish, then come back.
+ */
+const refetchAfterLast = (queryClient: QueryClient) => {
+  const queued = queryClient.isMutating({
+    predicate: ({ options }) => options.scope?.id === APPLICATIONS_SCOPE.id,
+  });
+  // The one that is settling still counts.
+  if (queued > 1) return;
+  queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
+};
+
 export const useCreateApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -69,7 +87,7 @@ export const useUpdateApplicationStatus = () => {
     // Shared scope serializes status/delete mutations so concurrent card ops
     // run one at a time — prevents in-flight cards from racing each other and
     // keeps pendingIds (derived from mutation.variables) correct per card.
-    scope: { id: 'applications' },
+    scope: APPLICATIONS_SCOPE,
     mutationFn: ({
       applicationId,
       status,
@@ -94,9 +112,7 @@ export const useUpdateApplicationStatus = () => {
         queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
       }
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    onSettled: () => refetchAfterLast(queryClient),
   });
 };
 
@@ -107,7 +123,7 @@ export const useUpdateApplicationStatus = () => {
 export const useUpdateApplicationInterviewAt = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    scope: { id: 'applications' },
+    scope: APPLICATIONS_SCOPE,
     mutationFn: ({
       applicationId,
       interviewAt,
@@ -132,9 +148,7 @@ export const useUpdateApplicationInterviewAt = () => {
         queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
       }
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    onSettled: () => refetchAfterLast(queryClient),
   });
 };
 
@@ -146,7 +160,7 @@ export const useUpdateApplicationInterviewAt = () => {
 export const useRenameApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    scope: { id: 'applications' },
+    scope: APPLICATIONS_SCOPE,
     mutationFn: ({
       applicationId,
       customName,
@@ -173,9 +187,7 @@ export const useRenameApplication = () => {
         queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
       }
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    onSettled: () => refetchAfterLast(queryClient),
   });
 };
 
@@ -184,11 +196,9 @@ export const useDeleteApplication = () => {
   return useMutation({
     // Same scope as status updates — serialized against them so a delete and a
     // status change on different cards don't run concurrently.
-    scope: { id: 'applications' },
+    scope: APPLICATIONS_SCOPE,
     mutationFn: (applicationId: string) => deleteApplication(applicationId),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    onSettled: () => refetchAfterLast(queryClient),
   });
 };
 
