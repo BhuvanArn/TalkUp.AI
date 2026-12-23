@@ -13,11 +13,14 @@ import {
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 
+import { RequestLanguage } from "@common/decorators/requestLanguage.decorator";
 import { UserId } from "@common/decorators/userId.decorator";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
+import { Language } from "@common/i18n/language";
 
 import { SimulationSummaryDto } from "./dto/simulationSummary.dto";
 import { InterviewReadService } from "./interview-read.service";
+import { PracticeReviewService } from "./practice-review.service";
 
 /**
  * Lives in the AI module, under the applications path: the data is the
@@ -27,7 +30,10 @@ import { InterviewReadService } from "./interview-read.service";
 @UseGuards(AccessTokenGuard)
 @Controller("applications")
 export class ApplicationSimulationsController {
-  constructor(private readonly interviewRead: InterviewReadService) {}
+  constructor(
+    private readonly interviewRead: InterviewReadService,
+    private readonly practiceReview: PracticeReviewService,
+  ) {}
 
   @ApiOperation({
     summary:
@@ -40,7 +46,15 @@ export class ApplicationSimulationsController {
   async list(
     @Param("applicationId", new ParseUUIDPipe()) applicationId: string,
     @UserId() userId: string,
+    @RequestLanguage() language: Language,
   ): Promise<SimulationSummaryDto[]> {
-    return this.interviewRead.listSimulations(userId, { applicationId });
+    const simulations = await this.interviewRead.listSimulations(userId, {
+      applicationId,
+    });
+    await this.practiceReview.catchUp(userId, applicationId, language);
+    return simulations.map((simulation) => ({
+      ...simulation,
+      pathReviewPending: this.practiceReview.isRunning(simulation.interviewId),
+    }));
   }
 }

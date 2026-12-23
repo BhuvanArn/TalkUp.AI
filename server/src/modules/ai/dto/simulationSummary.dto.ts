@@ -1,11 +1,13 @@
-import { ApiProperty, ApiSchema } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   IsArray,
+  IsBoolean,
   IsDate,
   IsEnum,
   IsIn,
   IsInt,
+  IsOptional,
   IsString,
   IsUUID,
   Max,
@@ -155,4 +157,12 @@ export class SimulationSummaryDto {
   @ValidateNested()
   @Type(() => SimulationAnalysisDto)
   analysis: SimulationAnalysisDto | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Its answers are being matched to the steps of the preparation path: read the roadmap again once this is false. Only on an application's list.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  pathReviewPending?: boolean;
 }

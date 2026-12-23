@@ -74,6 +74,13 @@ export class ai_interview {
   @Column({ type: "timestamp with time zone", nullable: true })
   ended_at?: Date;
 
+  /**
+   * When its answers were matched to the steps of the preparation path; null
+   * until then. Applied by TypeORM synchronize — no migration.
+   */
+  @Column({ type: "timestamp with time zone", nullable: true })
+  path_reviewed_at: Date | null;
+
   // ------ UUID manual generation to ensure V7 format ------ //
 
   @BeforeInsert()

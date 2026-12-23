@@ -75,6 +75,23 @@ export interface JobOfferExtraction {
   team_description?: string | null;
 }
 
+/**
+ * What the last simulation that touched a step showed about it. Written by the
+ * server after the simulation; the step's own mark stays the candidate's.
+ */
+export interface RoadmapPractice {
+  interview_id: string;
+  /** When the simulation took place, ISO 8601. */
+  date: string;
+  verdict: "solid" | "to_improve";
+  /** The candidate's words the verdict rests on, found in the transcript. */
+  quote: string;
+  /** One sentence: what worked, or what to change. */
+  feedback: string;
+  /** The candidate has marked the step since: they have made up their mind. */
+  answered?: boolean;
+}
+
 /** One step on the F6 preparation path. */
 export interface RoadmapTopic {
   title: string;
@@ -90,6 +107,8 @@ export interface RoadmapTopic {
   question?: string;
   /** Set by the candidate, never by the LLM. Absent means false. */
   ready?: boolean;
+  /** Absent until a simulation touches the step. */
+  practice?: RoadmapPractice;
 }
 
 const ROADMAP_PRIORITIES: RoadmapTopic["priority"][] = ["HIGH", "MED", "LOW"];

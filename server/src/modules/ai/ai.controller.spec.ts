@@ -128,12 +128,13 @@ describe("AiController", () => {
       const userId = "user-1";
       (mockAiService.editAiInterview as jest.Mock).mockResolvedValueOnce(true);
 
-      const res = await controller.editAiInterview(id, dto, userId);
+      const res = await controller.editAiInterview(id, dto, userId, "fr");
 
       expect(mockAiService.editAiInterview).toHaveBeenCalledWith(
         id,
         dto,
         userId,
+        "fr",
       );
       expect(res).toEqual(true);
     });

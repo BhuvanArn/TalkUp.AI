@@ -14,6 +14,7 @@ import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
 
 import { AiService } from "./ai.service";
 import { InterviewReadService } from "./interview-read.service";
+import { PracticeReviewService } from "./practice-review.service";
 import { SimulationCapacityService } from "../simulation/simulation-capacity.service";
 import { SimulationContextService } from "../simulation/simulation-context.service";
 import { SimulationPromotionService } from "../simulation/simulation-promotion.service";
@@ -41,6 +42,7 @@ describe("AiService", () => {
   let mockContext: any;
   let mockVerbalAnalysis: any;
   let mockApplicationsService: any;
+  let mockReviewInBackground: jest.Mock;
 
   beforeEach(async () => {
     mockAiInterviewRepo = {
@@ -90,6 +92,7 @@ describe("AiService", () => {
       getForInterview: jest.fn(),
     };
 
+    mockReviewInBackground = jest.fn();
     mockApplicationsService = {
       ensureCvSnapshot: jest.fn().mockResolvedValue({}),
     };
@@ -112,6 +115,10 @@ describe("AiService", () => {
           useValue: mockVerbalAnalysis,
         },
         { provide: ApplicationsService, useValue: mockApplicationsService },
+        {
+          provide: PracticeReviewService,
+          useValue: { reviewInBackground: mockReviewInBackground },
+        },
       ],
     }).compile();
 
@@ -635,11 +642,17 @@ describe("AiService", () => {
         "i1",
         { status: AiInterviewStatus.COMPLETED } as any,
         "user-1",
+        "fr",
       );
 
       expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("i1", "user-1");
       expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
       expect(existing.ended_at).toBeInstanceOf(Date);
+      expect(mockReviewInBackground).toHaveBeenCalledWith(
+        existing,
+        "user-1",
+        "fr",
+      );
     });
 
     it("does not set ended_at when transitioning to COMPLETED from an already completed state", async () => {

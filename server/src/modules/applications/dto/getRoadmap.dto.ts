@@ -4,6 +4,21 @@ import {
   RoadmapExtraction,
 } from "@common/utils/groqExtraction";
 
+@ApiSchema({ name: "RoadmapPractice" })
+export class RoadmapPracticeDto {
+  @ApiProperty({ format: "uuid", description: "The simulation it comes from" })
+  interview_id: string;
+  @ApiProperty({ format: "date-time" }) date: string;
+  @ApiProperty({ enum: ["solid", "to_improve"] })
+  verdict: "solid" | "to_improve";
+  @ApiProperty({ description: "The candidate's words the verdict rests on" })
+  quote: string;
+  @ApiProperty({ description: "What worked, or what to change" })
+  feedback: string;
+  @ApiProperty({ description: "The candidate has marked the step since" })
+  answered: boolean;
+}
+
 @ApiSchema({ name: "RoadmapTopic" })
 export class RoadmapTopicDto {
   @ApiProperty() title: string;
@@ -24,6 +39,12 @@ export class RoadmapTopicDto {
   question: string;
   @ApiProperty({ description: "The candidate marked the step ready" })
   ready: boolean;
+  @ApiProperty({
+    type: RoadmapPracticeDto,
+    nullable: true,
+    description: "What the last simulation showed; null when none touched it",
+  })
+  practice: RoadmapPracticeDto | null;
 }
 
 @ApiSchema({ name: "RoadmapStrength" })
@@ -77,6 +98,9 @@ export class GetRoadmapDto {
         actions: t.actions ?? [],
         question: t.question ?? "",
         ready: t.ready ?? false,
+        practice: t.practice
+          ? { ...t.practice, answered: t.practice.answered ?? false }
+          : null,
       }));
     // Default for roadmaps cached before this field existed (no migration).
     // One point per mission (it names the point): roadmaps cached before

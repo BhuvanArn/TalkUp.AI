@@ -24,7 +24,9 @@ import { UsePipes } from "@nestjs/common/decorators/core/use-pipes.decorator";
 
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
+import { RequestLanguage } from "@common/decorators/requestLanguage.decorator";
 import { UserId } from "@common/decorators/userId.decorator";
+import { Language } from "@common/i18n/language";
 
 import { AiService } from "./ai.service";
 
@@ -149,8 +151,14 @@ export class AiController {
     @Param("id") id: string,
     @Body() editAiInterviewDto: PutAiInterviewDto,
     @UserId() userId: string,
+    @RequestLanguage() language: Language,
   ) {
-    return this.aiService.editAiInterview(id, editAiInterviewDto, userId);
+    return this.aiService.editAiInterview(
+      id,
+      editAiInterviewDto,
+      userId,
+      language,
+    );
   }
 
   @ApiOkResponse({

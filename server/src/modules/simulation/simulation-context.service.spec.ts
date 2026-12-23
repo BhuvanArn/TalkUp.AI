@@ -58,6 +58,20 @@ describe("SimulationContextService", () => {
       expect(prompt).not.toContain("recruteuse senior IT");
     });
 
+    it("asks for a question on the points to check, only when the brief has some", () => {
+      const dto = { type: "hr", language: "French" } as SimulationPromptInput;
+      const rule = "pose au moins une question sur l'un d'eux";
+      expect(
+        service.buildSystemPrompt({
+          ...dto,
+          jobContext: "## Points à vérifier\n- Kafka",
+        }),
+      ).toContain(rule);
+      expect(
+        service.buildSystemPrompt({ ...dto, jobContext: "Dev" }),
+      ).not.toContain(rule);
+    });
+
     it("uses Louis for a technical persona and Sophie when the id is unknown", () => {
       const louis = service.buildSystemPrompt({
         type: "technical",
