@@ -310,6 +310,7 @@ const useNearAdvice = (
           simulationsDone > 0
             ? 'roadmap.near.essentialsDone'
             : 'roadmap.near.simulation',
+          { count: priorities.length },
         )
       : t(
           simulationsDone > 0
@@ -377,8 +378,11 @@ export const RoadmapPath = ({
   const isPhone = useMediaQuery(PHONE_QUERY);
 
   const days = daysUntil(interviewAt);
+  // Nothing to advise on without steps, nor once all is done, except on the
+  // day: the talking points are still worth a last look.
+  const close = topics.length > 0 ? interviewCloseness(days) : null;
   const closeness =
-    position.kind === 'arrived' ? null : interviewCloseness(days);
+    position.kind === 'arrived' && close === 'near' ? null : close;
   const nearAdvice = useNearAdvice(topics, simulationsDone);
   // On the day, going over the talking points beats starting a step: no stop is
   // the one to do now, and they all wait closed.
@@ -386,12 +390,27 @@ export const RoadmapPath = ({
   const simulationIsNow = !rereadToday && position.kind === 'simulation';
   const isNow = (topic: RoadmapTopic) =>
     !rereadToday && position.kind === 'step' && position.title === topic.title;
+  const today =
+    !rereadToday && readyCount === 0
+      ? // Nothing to go over: the only thing left is to start.
+        {
+          title: 'roadmap.near.todayStartTitle' as const,
+          advice: 'roadmap.near.todayStart' as const,
+        }
+      : {
+          title: 'roadmap.near.todayTitle' as const,
+          advice: !rereadToday
+            ? ('roadmap.near.todayNoPoints' as const)
+            : strengths.length > 0
+              ? ('roadmap.near.today' as const)
+              : ('roadmap.near.todayNoStrengths' as const),
+        };
   const progress =
     readyCount === 0
       ? t('roadmap.progressStart', { count: topics.length })
       : t('roadmap.progress', { count: readyCount, total: topics.length });
   const heading = () => {
-    if (closeness === 'today') return t('roadmap.near.todayTitle');
+    if (closeness === 'today') return t(today.title);
     if (closeness === 'near') {
       return t(
         priorities.some(isNow)
@@ -539,15 +558,7 @@ export const RoadmapPath = ({
           </h2>
           {closeness && (
             <p className="text-body-m text-text-weak max-w-[68ch]">
-              {closeness === 'near'
-                ? nearAdvice
-                : t(
-                    !rereadToday
-                      ? 'roadmap.near.todayNoPoints'
-                      : strengths.length > 0
-                        ? 'roadmap.near.today'
-                        : 'roadmap.near.todayNoStrengths',
-                  )}
+              {closeness === 'near' ? nearAdvice : t(today.advice)}
             </p>
           )}
           {rereadToday && (

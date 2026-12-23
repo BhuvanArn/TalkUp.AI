@@ -320,6 +320,32 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['sends to the points on the day of the interview', false],
+    ['does not send to points that are all hidden', true],
+  ])('%s', async (_, hidden) => {
+    vi.mocked(useApplications).mockReturnValue({
+      data: [{ ...application, interviewAt: new Date().toISOString() }],
+      isLoading: false,
+    } as unknown as ReturnType<typeof useApplications>);
+    vi.mocked(useRoadmap).mockReturnValue({
+      data: {
+        ...withPoints,
+        talking_points: [{ ...withPoints.talking_points[0], hidden }],
+      },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useRoadmap>);
+    renderWithProviders(<RouterProvider router={router} />);
+
+    expect(
+      await screen.findByRole('heading', { name: /^It’s today:/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole('button', { name: 'Go over your talking points' }),
+    ).toHaveLength(hidden ? 0 : 2);
+  });
+
   it('saves "Got it" for the point', async () => {
     vi.mocked(useRoadmap).mockReturnValue({
       data: withPoints,

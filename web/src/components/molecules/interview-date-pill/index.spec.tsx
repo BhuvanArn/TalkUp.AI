@@ -31,6 +31,7 @@ describe('InterviewDatePill', () => {
     ['2026-07-25', 'Interview tomorrow, Saturday 25 July'],
     ['2026-07-26', 'Interview on Sunday 26 July, in 2 days'],
     ['2026-08-01', 'Interview on Saturday 1 August, in 8 days'],
+    ['2028-07-24', 'Interview on Monday 24 July 2028, in 731 days'],
     ['2026-07-23', 'Interview held on 23 July'],
     ['2025-12-23', 'Interview held on 23 December 2025'],
   ])('counts in calendar days: %s', (day, sentence) => {

@@ -414,10 +414,57 @@ describe('RoadmapPath, when the interview is close', () => {
         expanded: true,
       }),
     ).toHaveLength(0);
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Go over your talking points' })[0],
-    );
+    // The header has its own link, besides the one of the last stop.
+    const path = screen.getByTestId('roadmap-path');
+    const inHeader = screen
+      .getAllByRole('button', { name: 'Go over your talking points' })
+      .filter((link) => !path.contains(link));
+    expect(inHeader).toHaveLength(1);
+    fireEvent.click(inHeader[0]);
     expect(onShowTalkingPoints).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['the simulation is next', 2, 0],
+    ['everything is done', 5, 1],
+  ])(
+    'sends to the talking points on the day when %s',
+    async (_, done, simulationsDone) => {
+      await renderPath({
+        roadmap: { ...roadmap, topics: ready(done) },
+        interviewAt: inDays(0),
+        simulationsDone,
+        onShowTalkingPoints: vi.fn(),
+      });
+      expect(heading('It’s today: go over the essentials')).toBeInTheDocument();
+      expect(screen.queryByText('Do this now')).not.toBeInTheDocument();
+    },
+  );
+
+  it('gives no advice on a path without steps', async () => {
+    await renderPath({
+      roadmap: { ...roadmap, topics: [] },
+      interviewAt: inDays(2),
+    });
+    expect(screen.queryByText(/days left|are ready/)).not.toBeInTheDocument();
+  });
+
+  it('speaks of a single priority in the singular', async () => {
+    await renderPath({
+      roadmap: { ...roadmap, topics: ready(1).slice(0, 1) },
+      interviewAt: inDays(2),
+    });
+    expect(screen.getByText(/^Your priority is ready:/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the title, when it is the progress', 10],
+    ['the line under the bar, when the title is the deadline', 2],
+  ])('announces the progress once, in %s', async (_, days) => {
+    await renderPath({ interviewAt: inDays(days) });
+    const live = screen.getByText('3 steps to prepare');
+    expect(live).toHaveAttribute('aria-live', 'polite');
+    expect(document.querySelectorAll('[aria-live]')).toHaveLength(1);
   });
 
   it('names no strengths on the day when the path has none', async () => {
@@ -430,11 +477,25 @@ describe('RoadmapPath, when the interview is close', () => {
   });
 
   it('keeps the step to do now on the day without talking points', async () => {
-    await renderPath({ interviewAt: inDays(0) });
+    await renderPath({
+      roadmap: { ...roadmap, topics: ready(1) },
+      interviewAt: inDays(0),
+    });
     expect(
       screen.getByText(/^Go over what you have prepared\./),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Now:/ })).toBeInTheDocument();
+  });
+
+  it('asks to go over nothing on the day when nothing is prepared', async () => {
+    await renderPath({ interviewAt: inDays(0) });
+    expect(
+      heading('It’s today: stick to what matters most'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^If you have a moment left, work on this step/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Go over/)).not.toBeInTheDocument();
   });
 
   it.each([

@@ -55,7 +55,8 @@ export const InterviewDatePill = ({
     if (days === 0) return t('applications.interviewPill.today');
     return t('applications.interviewPill.ahead', {
       count: days,
-      date: day('EEEE d MMMM'),
+      // Far away, the year shows a mistyped one.
+      date: day(days < 365 ? 'EEEE d MMMM' : 'EEEE d MMMM yyyy'),
     });
   };
 

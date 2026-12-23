@@ -323,7 +323,9 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
               updating={regenerate.isPending}
               updateFailed={regenerate.isError}
               onShowTalkingPoints={
-                talkingPoints.length > 0 ? showTalkingPoints : undefined
+                talkingPoints.some((point) => !point.hidden)
+                  ? showTalkingPoints
+                  : undefined
               }
               toolbar={toolbar}
             />
