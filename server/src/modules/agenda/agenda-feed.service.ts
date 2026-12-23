@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { randomBytes } from "crypto";
 import { MoreThanOrEqual, Not, Repository } from "typeorm";
@@ -50,7 +55,9 @@ export class AgendaFeedService {
   ) {}
 
   async get(userId: string): Promise<AgendaFeedDto | null> {
-    const feed = await this.feeds.findOne({ where: { user_id: userId } });
+    const feed = await this.guarded(() =>
+      this.feeds.findOne({ where: { user_id: userId } }),
+    );
     return feed && { token: feed.token, last_read_at: feed.last_read_at };
   }
 
@@ -61,54 +68,58 @@ export class AgendaFeedService {
     timeZone?: string,
   ): Promise<AgendaFeedDto> {
     const token = randomBytes(32).toString("base64url");
-    await this.feeds.upsert(
-      {
-        user_id: userId,
-        token,
-        time_zone: resolveTaliTimeZone(timeZone),
-        language,
-        last_read_at: null,
-      },
-      ["user_id"],
+    await this.guarded(() =>
+      this.feeds.upsert(
+        {
+          user_id: userId,
+          token,
+          time_zone: resolveTaliTimeZone(timeZone),
+          language,
+          last_read_at: null,
+        },
+        ["user_id"],
+      ),
     );
     return { token, last_read_at: null };
   }
 
   async remove(userId: string): Promise<void> {
-    await this.feeds.delete({ user_id: userId });
+    await this.guarded(() => this.feeds.delete({ user_id: userId }));
   }
 
   /** The iCalendar file behind a link. An unknown link is a 404. */
   async read(token: string, now = new Date()): Promise<string> {
     const feed = TOKEN_PATTERN.test(token)
-      ? await this.feeds.findOne({ where: { token } })
+      ? await this.guarded(() => this.feeds.findOne({ where: { token } }))
       : null;
     if (!feed) throw new NotFoundException("Calendar not found.");
 
     const since = new Date(now.getTime() - PAST_DAYS * 24 * 60 * 60 * 1000);
-    const [events, applications] = await Promise.all([
-      this.events.find({
-        where: { user_id: feed.user_id, start_at: MoreThanOrEqual(since) },
-        order: { start_at: "ASC" },
-      }),
-      this.applications.find({
-        // Neither the offer nor the CV: both are large, and stay private.
-        select: [
-          "application_id",
-          "company_name",
-          "job_title",
-          "custom_name",
-          "interview_at",
-          "updated_at",
-        ],
-        where: {
-          user_id: feed.user_id,
-          interview_at: MoreThanOrEqual(since),
-          status: Not(ApplicationStatus.REJECTED),
-        },
-        order: { interview_at: "ASC" },
-      }),
-    ]);
+    const [events, applications] = await this.guarded(() =>
+      Promise.all([
+        this.events.find({
+          where: { user_id: feed.user_id, start_at: MoreThanOrEqual(since) },
+          order: { start_at: "ASC" },
+        }),
+        this.applications.find({
+          // Neither the offer nor the CV: both are large, and stay private.
+          select: [
+            "application_id",
+            "company_name",
+            "job_title",
+            "custom_name",
+            "interview_at",
+            "updated_at",
+          ],
+          where: {
+            user_id: feed.user_id,
+            interview_at: MoreThanOrEqual(since),
+            status: Not(ApplicationStatus.REJECTED),
+          },
+          order: { interview_at: "ASC" },
+        }),
+      ]),
+    );
 
     await this.markRead(feed, now);
 
@@ -116,6 +127,21 @@ export class AgendaFeedService {
       ...events.map((event) => eventItem(event, feed.time_zone)),
       ...applications.map((row) => interviewItem(row, feed)),
     ]);
+  }
+
+  /**
+   * A failed query carries its parameters, the token among them, and Nest logs
+   * an unhandled error whole: only its message goes to the log.
+   */
+  private async guarded<T>(query: () => Promise<T>): Promise<T> {
+    try {
+      return await query();
+    } catch (error) {
+      this.logger.error(`Calendar feed query failed: ${error.message}`);
+      throw new InternalServerErrorException(
+        "Internal server error while reading or changing the calendar link.",
+      );
+    }
   }
 
   /** A read that cannot be noted is still served. */

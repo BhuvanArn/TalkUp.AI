@@ -58,7 +58,7 @@ describe('AgendaShareDialog (#363)', () => {
     ).toHaveFocus();
   });
 
-  it('offers the three calendars, and says none has read the link', async () => {
+  it('offers the three calendars, and says the link was never opened', async () => {
     open();
 
     const names = (await screen.findAllByRole('link')).map(
@@ -69,10 +69,10 @@ describe('AgendaShareDialog (#363)', () => {
       'Apple Calendar',
       'Outlook',
     ]);
-    expect(screen.getByText(/No calendar has read this link/)).toBeVisible();
+    expect(screen.getByText(/This link has not been opened yet/)).toBeVisible();
   });
 
-  it('says when a calendar last read the link', async () => {
+  it('says when the link was last opened', async () => {
     vi.mocked(getAgendaFeed).mockResolvedValue({
       ...feed,
       last_read_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
@@ -80,7 +80,7 @@ describe('AgendaShareDialog (#363)', () => {
     open();
 
     expect(
-      await screen.findByText(/Last read by a calendar about 2 hours ago\./),
+      await screen.findByText(/Link last opened about 2 hours ago\./),
     ).toBeVisible();
   });
 

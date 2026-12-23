@@ -5,6 +5,7 @@ import {
   ApiOperation,
   ApiProduces,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from "@nestjs/swagger";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 
@@ -23,15 +24,12 @@ export class CalendarController {
   @ApiProduces("text/calendar")
   @ApiOkResponse({ description: "An iCalendar file (RFC 5545)." })
   @ApiNotFoundResponse({ description: "No such link, or it was removed." })
+  @ApiTooManyRequestsResponse({ description: "Too many requests." })
   @UseGuards(ThrottlerGuard)
-  // Per link, not per address: one Google server reads for many users.
-  @Throttle({
-    default: {
-      limit: 30,
-      ttl: 60000,
-      getTracker: (req) => `calendar:${String(req.params?.token)}`,
-    },
-  })
+  // Per address, never per token: the caller picks the token, and a new one on
+  // each request would escape the limit. High, as one Google server reads for
+  // many users.
+  @Throttle({ default: { limit: 600, ttl: 60000 } })
   @Header("Content-Type", "text/calendar; charset=utf-8")
   @Header("Cache-Control", "private, no-cache")
   @Header("X-Robots-Tag", "noindex")

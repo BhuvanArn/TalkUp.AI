@@ -1,3 +1,4 @@
+import { browserTimeZone } from '../../utils/time-zone';
 import { API_ROUTES } from '../api';
 import axiosInstance from '../axiosInstance';
 import {
@@ -92,7 +93,7 @@ export const getAgendaFeed = async (): Promise<AgendaFeed | null> => {
 /** Creates the link, or replaces it: the previous one stops working. */
 export const createAgendaFeed = async (): Promise<AgendaFeed> => {
   const response = await axiosInstance.post<AgendaFeed>(AGENDA_FEED_URL, {
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timeZone: browserTimeZone(),
   });
   return response.data;
 };

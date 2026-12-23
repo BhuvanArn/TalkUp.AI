@@ -136,7 +136,7 @@ function CopyLink({ url }: { url: string }) {
   );
 }
 
-/** The one proof a calendar follows the link: when it was last read. */
+/** When the link was last opened, by a calendar or a person: all we know. */
 function LastRead({ feed }: { feed: AgendaFeed }) {
   const { t } = useTranslation('app');
   const { dateFnsLocale } = useLocale();

@@ -243,7 +243,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - One private link serves both needs: following the agenda from Google, Apple or Outlook, and sending it to someone. Two entries open the same dialog: "Share my agenda" and the column card (decision: `docs/design/pistes/agenda-lien-calendrier/`).
 - Nothing is shared until "Create the link", and the dialog says first what the link shows and what it never does.
-- No "connected" state: TalkUp cannot know it. The dialog says when a calendar last read the link.
+- No "connected" state: TalkUp cannot know it. The dialog says when the link was last opened, by a calendar or a person.
 - Changing or stopping the link cuts off whoever follows it: a second press confirms, in place, with the focus on "Keep the link".
 - `hooks/ui/useModalFocus` holds the keyboard side of a modal (first focus, Tab, Escape, focus back to the opener); `simulation-exit-dialog` uses it too.
 

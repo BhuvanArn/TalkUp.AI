@@ -1,8 +1,11 @@
 import { Injectable, Logger, NestMiddleware } from "@nestjs/common";
 import { Request, Response, NextFunction } from "express";
 
-/** The token of a private calendar link opens the feed: it stays out of logs. */
-const CALENDAR_TOKEN = /(\/calendar\/)[^/?]+/;
+/**
+ * The token of a private calendar link opens the feed: it stays out of logs.
+ * Routes ignore the case, so this does too.
+ */
+const CALENDAR_TOKEN = /(\/calendar\/)[^/?]+/i;
 
 // logs all requests to the console after they are finished
 @Injectable()

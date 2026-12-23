@@ -73,6 +73,13 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Private calendar link
+
+`/v1/api/agenda/feed` creates, replaces and removes a user's private link; `/v1/api/calendar/<token>.ics` is the public iCalendar feed behind it.
+
+- Its table, `agenda_feed`, is created by TypeORM `synchronize`, so only when `POSTGRES_SYNC=true`: without it these routes answer 500.
+- The feed is limited to 600 reads per minute per client address, so `TRUST_PROXY` must be set behind a proxy: without it every reader shares the proxy's address and its limit.
+
 ## Tali (coaching assistant)
 
 The `tali` module stores the conversations with Tali and streams its replies (`/v1/api/tali/...`).

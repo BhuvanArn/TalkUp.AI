@@ -55,6 +55,15 @@ describe("the private calendar link", () => {
     expect(service.read).toHaveBeenCalledWith("t");
   });
 
+  it("limits the reads per address, not per token the caller can make up", () => {
+    const route = CalendarController.prototype.read;
+
+    expect(Reflect.getMetadata("THROTTLER:LIMITdefault", route)).toBe(600);
+    expect(
+      Reflect.getMetadata("THROTTLER:TRACKERdefault", route),
+    ).toBeUndefined();
+  });
+
   it("is routed before agenda/:id, which would take agenda/feed", () => {
     const controllers = Reflect.getMetadata(
       MODULE_METADATA.CONTROLLERS,

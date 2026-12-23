@@ -1,6 +1,11 @@
-import { NotFoundException } from "@nestjs/common";
+import {
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import { QueryFailedError } from "typeorm";
 
 import { agenda_event } from "@entities/agenda.entity";
 import { agenda_feed } from "@entities/agendaFeed.entity";
@@ -127,6 +132,32 @@ describe("AgendaFeedService", () => {
 
       expect(feeds.delete).toHaveBeenCalledWith({ user_id: "user-1" });
     });
+  });
+
+  it("keeps the token out of the log and the answer when a query fails", async () => {
+    const log = jest.spyOn(Logger.prototype, "error").mockReturnValue();
+    const down = new QueryFailedError(
+      "SELECT",
+      [TOKEN],
+      new Error("connection lost"),
+    );
+    feeds.findOne.mockRejectedValue(down);
+    feeds.upsert.mockRejectedValue(down);
+
+    for (const query of [
+      () => service.read(TOKEN, NOW),
+      () => service.get("user-1"),
+      () => service.create("user-1", "fr"),
+    ]) {
+      await expect(query()).rejects.toThrow(InternalServerErrorException);
+    }
+
+    expect(log).toHaveBeenCalledTimes(3);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining("connection lost"),
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toContain(TOKEN);
+    log.mockRestore();
   });
 
   describe("the feed", () => {

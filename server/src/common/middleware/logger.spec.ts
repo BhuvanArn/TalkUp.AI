@@ -235,25 +235,28 @@ describe("LoggerMiddleware", () => {
       );
     });
 
-    it("keeps the token of a private calendar link out of the log", () => {
-      let finish = () => {};
-      mockRequest.originalUrl = "/v1/api/calendar/s3cret-token.ics?x=1";
-      mockResponse.on = jest.fn((_event: string, listener: () => void) => {
-        finish = listener;
-        return mockResponse;
-      }) as unknown as Response["on"];
+    it.each(["calendar", "Calendar"])(
+      "keeps the token of a private %s link out of the log",
+      (segment) => {
+        let finish = () => {};
+        mockRequest.originalUrl = `/v1/api/${segment}/s3cret-token.ics?x=1`;
+        mockResponse.on = jest.fn((_event: string, listener: () => void) => {
+          finish = listener;
+          return mockResponse;
+        }) as unknown as Response["on"];
 
-      loggerMiddleware.use(
-        mockRequest as Request,
-        mockResponse as Response,
-        mockNext,
-      );
-      finish();
+        loggerMiddleware.use(
+          mockRequest as Request,
+          mockResponse as Response,
+          mockNext,
+        );
+        finish();
 
-      const line = mockLoggerInstance.log.mock.calls[0][0] as string;
-      expect(line).toContain("/v1/api/calendar/***?x=1");
-      expect(line).not.toContain("s3cret");
-    });
+        const line = mockLoggerInstance.log.mock.calls[0][0] as string;
+        expect(line).toContain(`/v1/api/${segment}/***?x=1`);
+        expect(line).not.toContain("s3cret");
+      },
+    );
 
     it("should handle missing content-length header", () => {
       let finishCallback: () => void;

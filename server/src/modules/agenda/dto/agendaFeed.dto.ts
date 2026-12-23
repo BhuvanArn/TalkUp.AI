@@ -14,7 +14,8 @@ export class AgendaFeedDto {
   token: string;
 
   @ApiProperty({
-    description: "Last time a calendar read the feed, null if none did.",
+    description:
+      "Last time the feed was read, by a calendar or a person; null if never.",
     type: Date,
     nullable: true,
   })

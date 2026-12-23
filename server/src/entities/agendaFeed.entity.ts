@@ -37,7 +37,7 @@ export class agenda_feed {
   @Column({ type: "varchar", length: 2 })
   language: string;
 
-  // The proof that a calendar follows the link; null until the first read.
+  // Any read counts, a calendar or a person; null until the first one.
   @Column({ type: "timestamptz", nullable: true, default: null })
   last_read_at: Date | null;
 }
