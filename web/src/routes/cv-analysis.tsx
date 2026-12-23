@@ -766,7 +766,7 @@ const CheckRow = ({
       name={id}
       checked={checked}
       onChange={(event) => onChange(event.target.checked)}
-      className="accent-accent focus:ring-offset-surface h-5 w-5 shrink-0 cursor-pointer focus:ring-offset-2"
+      className="accent-accent focus:ring-offset-surface focus:outline-none h-5 w-5 shrink-0 cursor-pointer focus:ring-offset-2"
       aria-labelledby={`${id}-label`}
       aria-describedby={`${id}-helper`}
     />
