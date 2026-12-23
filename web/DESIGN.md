@@ -197,6 +197,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Rhythm: 16 px between fields, 32 px before the primary button (`gap-4` + `mt-4` on the button).
 - An input with a leading icon (e.g. the CV job link): the input keeps its own border and focus ring and makes room with left padding; the icon is positioned over it, `aria-hidden`.
 - Always label controls (`htmlFor` / `id`).
+- A checkbox or radio with an explanation sits in a card that is its `<label>`: the whole card is the target. Native box, 20 px, `accent-accent`, named by its first line (reference: `routes/cv-analysis`).
 - Dates (reference: `molecules/date-field`, #280): a text field in the order of the app's language (`JJ/MM/AAAA`, `MM/DD/YYYY`, the format as placeholder and as the field's description), a calendar button inside it, and a calendar panel (`atoms/date-calendar`) on the WAI-ARIA date picker dialog pattern, except that the panel is not modal: no `aria-modal`, no focus trap, it closes when Tab leaves it, since it opens inside a menu or a modal already. The calendar button's name holds the current date ("Choose a date, currently …"). Only a whole day with a four-digit year between 1900 and 2100 is saved; errors under the field (`FieldError`). A complete but refused date (31/02) stays on screen with its error and is reported through `onValidityChange`: the form blocks its submit and focuses the field. A pasted ISO date (`2027-08-01`) is read as such. Panel `bg-background` + `border-border-strong`, no shadow; days 36 px, selected day `bg-accent text-on-accent`, today an accent outline, never a fill. Compact triggers (a pill, an icon button) open the same panel with the typed field above the calendar (`DatePickerPanel`). No native `<input type="date">`: it follows the browser's language, not TalkUp's.
 - Pick lists attached to a field (reference: `TimeComboBox`, #227) follow the WAI-ARIA combobox pattern: focus stays in the input, the active option is `aria-activedescendant`. Popup `bg-background` with a `border-border-strong` edge (no shadow, it would vanish in dark); options 36 px (`h-9`, `text-body-m text-text`), five visible; active option `surface-raised` + a 3 px accent bar on the left; chosen option semibold with a 16 px accent check, never a tint alone. Times are 24 h in every language, like the agenda.
 
@@ -212,6 +213,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Selected nav item: the icon switches to its filled variant in `accent` (`Icon filled`, `filledIconMap`); the label keeps `text-active`. Only the page you are on is filled: inside an application, its sub-page (Roadmap, Simulations…) is filled and Applications keeps only its pill (`fillActiveIcon`). 3.89:1 light, 6.03:1 dark on the active pill (≥ 3:1 for an icon). Nav icons are Phosphor, outline when idle (see Icons).
 - Integrations live in the profile settings (`/profile`, Integrations tab), never in the nav. A service that is not wired yet shows a neutral "Coming soon" badge, not a button that does nothing.
 - "Ask Tali" sits at the top of the nav (`sidebar/AskTali`): bordered, Tali at 24 px and its label; in the rail, Tali alone with the label as its accessible name.
+- The "New" banner (`sidebar/NewsBanner`) tells one real thing the app does and opens it where it can be done at once. Opened or closed, it does not come back on this device until another news. Hidden on the page it opens and in the organization view: the news is for candidates.
 - Page scroll: every `<main>` of the shell takes `usePageScroll`. A new page opens at the top, Back returns to where the page was, a filter does not move it.
 - Icon rail (collapsed nav, 64 px): every link keeps its label as its accessible name.
 - From 768 to 1023 px the sidebar starts as its rail and folds again when the window narrows into that range; the user can unfold it. Widening past 1024 px gives back the state it had before, unless the user changed it.
@@ -221,7 +223,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - No sidebar. A top bar (`mobile-nav/MobileTopBar`: logo, search, avatar) and a bottom tab bar (`mobile-nav/MobileTabBar`: the context's nav items, then Tali), `bg-surface-sidebar`, 56 px targets, safe-area padding. The current tab gets an `accent-weak` pill behind its filled icon.
 - Inside an application, its pages (Roadmap, Simulations, Analytics) are tabs under the top bar (`mobile-nav/ApplicationTabs`).
-- The org view switch and the "New" banner move into the avatar menu (`UserProfileSwitcher placement="down"`, `menuTop`). The banner tells one real thing the app does and opens it; opened or closed, it does not come back on this device until another news.
+- The org view switch and the "New" banner move into the avatar menu (`UserProfileSwitcher placement="down"`, `menuTop`).
 - The Tali tab opens the panel full screen; the bars behind it go `inert`.
 - A page may lend the tab bar one action (`useTabBarActionStore`), shown astride its top edge and cleared when the page leaves. Only Applications does ("Add a job offer"), once an application exists.
 - Applications on a phone: the board becomes a three-step track (Sent → Interview → Answer, `molecules/application-track`) over one list. Answer merges accepted and rejected and groups its cards by outcome: a departure from Figma M1's four status tabs, chosen in `docs/design/pistes/m1-mobile-bis`. No drag on phones; the view switch is hidden. Each card shows a mini track.
@@ -238,6 +240,10 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.
 - Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
 - `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.
+
+### Analysis of a simulation (`organisms/simulation-analytics`)
+
+- Each tab underlines in the answer only the words it lists under it: the strengths (`success`) in "What worked", the filler words and tics (`warning`) in "To work on". The list starts with the same mark, so the colour never stands alone (decision: `docs/design/pistes/gestes-sans-reponse/`).
 
 ### Tali's panel (`organisms/chatbot/ChatWidget`)
 
