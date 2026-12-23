@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 const TAB_LABEL_KEYS: Record<PanelTab, ParseKeys<'app'>> = {
   transcript: 'simulations.room.tabs.transcript',
   notes: 'simulations.room.tabs.notes',
+  cheatSheet: 'simulations.room.tabs.cheatSheet',
   analysis: 'simulations.room.tabs.analysis',
 };
 
@@ -22,7 +23,7 @@ interface SimulationSidePanelProps {
 }
 
 /**
- * Transcript, notes and speech analysis beside the stage. It pushes the stage
+ * Transcript, notes, cheat sheet and speech analysis beside the stage. It pushes the stage
  * from `lg` up and lies over it below.
  */
 export default function SimulationSidePanel({
@@ -59,7 +60,7 @@ export default function SimulationSidePanel({
         tab === null ? 'hidden' : 'flex',
       )}
     >
-      <div className="border-border flex items-center justify-between gap-2 border-b px-2">
+      <div className="border-border flex items-center justify-between gap-1 border-b px-2">
         <div role="tablist" className="flex min-w-0">
           {PANEL_TABS.map((value) => (
             <button
@@ -73,7 +74,7 @@ export default function SimulationSidePanel({
               onClick={() => onTabChange(value)}
               onKeyDown={onKeyDown}
               className={cn(
-                'text-button-m focus-ring -mb-px h-12 cursor-pointer border-b-2 px-3 focus-visible:ring-inset',
+                'text-button-m focus-ring -mb-px h-12 cursor-pointer border-b-2 px-2 focus-visible:ring-inset',
                 tab === value
                   ? 'border-accent text-text'
                   : 'text-text-weaker hover:text-text border-transparent',

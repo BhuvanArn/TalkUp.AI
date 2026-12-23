@@ -199,10 +199,11 @@ export const useDeleteApplication = () => {
  * side — the default 3 retries would fan a transient failure into 3 extra
  * LLM calls. The error state offers a manual Retry (regenerate) instead.
  */
-export const useRoadmap = (applicationId: string) =>
+export const useRoadmap = (applicationId: string, { enabled = true } = {}) =>
   useQuery({
     queryKey: ['roadmap', applicationId],
     queryFn: () => fetchRoadmap(applicationId),
+    enabled,
     retry: false,
   });
 

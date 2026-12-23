@@ -1204,7 +1204,8 @@
       },
       "how": {
         "title": "Comment ça se passe",
-        "text": "{{name}} parle, puis attend votre réponse. Répondez d’une traite : un court silence lui indique que vous avez fini. Six étapes, environ 15 min, le temps restant reste affiché."
+        "text": "{{name}} parle, puis attend votre réponse. Répondez d’une traite : un court silence lui indique que vous avez fini. Six étapes, environ 15 min, le temps restant reste affiché.",
+        "cheatSheet": "Vos notes, vos points à aborder, votre CV et l’offre restent à portée dans l’onglet Repères de la salle."
       }
     },
     "room": {
@@ -1242,9 +1243,25 @@
       "tabs": {
         "transcript": "Transcription",
         "notes": "Notes",
+        "cheatSheet": "Repères",
         "analysis": "Analyse"
       },
-      "leave": "Quitter"
+      "leave": "Quitter",
+      "cheatSheet": {
+        "notes": "Vos notes",
+        "cv": "Votre CV",
+        "offer": "L’offre",
+        "experiences": "Expériences",
+        "skills": "Compétences",
+        "education": "Formation",
+        "languages": "Langues",
+        "company": "L’entreprise",
+        "missions": "Missions",
+        "requiredSkills": "Compétences demandées",
+        "loading": "Chargement de vos repères…",
+        "notesFailed": "Vos notes n’ont pas pu être chargées.",
+        "empty": "Rien à afficher pour l’instant. Avant votre prochain entretien, écrivez une note sur cette candidature : vous la retrouverez ici."
+      }
     },
     "exit": {
       "title": "Quitter l’entretien ?",
