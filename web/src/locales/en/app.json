@@ -12,13 +12,6 @@
     "addEvent": "Add Event",
     "addEventTitle": "Add event",
     "backToWeek": "Go back to Week",
-    "connections": {
-      "appleConnected": "iOS Connected",
-      "connectApple": "Connect Apple",
-      "connectGoogle": "Connect Google",
-      "googleConnected": "Google Connected",
-      "title": "Connections"
-    },
     "controlBar": {
       "createEvent": "Create Event",
       "day": "Day",
@@ -58,6 +51,13 @@
       "titlePlaceholder": "Add title",
       "update": "Update"
     },
+    "feedCard": {
+      "add": "Add to my calendar",
+      "linked": "A private link shows your events and interviews in your own calendar.",
+      "manage": "Manage the link",
+      "text": "See your events and interviews in Google Calendar, Apple Calendar or Outlook.",
+      "title": "In your calendar"
+    },
     "loading": "Loading agenda events...",
     "miniCalendar": {
       "nextMonth": "Next month",
@@ -70,6 +70,37 @@
       "unknownDate": "Unknown date"
     },
     "share": "Share my agenda",
+    "shareDialog": {
+      "addTitle": "Add to your calendar",
+      "calendars": {
+        "apple": "Apple Calendar",
+        "google": "Google Calendar",
+        "outlook": "Outlook"
+      },
+      "change": "Change the link",
+      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars, and send it again to anyone who uses it.",
+      "close": "Close",
+      "copied": "Link copied.",
+      "copy": "Copy",
+      "create": "Create the link",
+      "delay": "Your changes get there within a few hours, up to a day with Google.",
+      "error": "That didn’t work. Check your connection, then try again.",
+      "failed": "Copying didn’t work. Select the link to copy it.",
+      "googleHint": "Do this on a computer, your phone will follow",
+      "hidden": "Never: your descriptions, notes or documents",
+      "intro": "A private link shows your agenda in Google Calendar, Apple Calendar or Outlook, and keeps it up to date. You can also send it to a friend or a coach.",
+      "keep": "Keep the link",
+      "lastRead": "Last read by a calendar {{distance}}.",
+      "linkHelp": "Anyone who has this link can read your agenda, but not change it.",
+      "linkLabel": "Private link",
+      "loading": "Loading…",
+      "neverRead": "No calendar has read this link yet.",
+      "retry": "Try again",
+      "shown": "Visible: title, time and place of your events, days of your interviews",
+      "stop": "Stop sharing",
+      "stopConfirm": "The link will stop working at once, in your calendars and for anyone who received it.",
+      "title": "Share my agenda"
+    },
     "subtitle": "Plan and Organize your journey",
     "timeRange": "{{start}} to {{end}}",
     "title": "Agenda TalkUp"

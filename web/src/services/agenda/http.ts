@@ -2,6 +2,7 @@ import { API_ROUTES } from '../api';
 import axiosInstance from '../axiosInstance';
 import {
   AgendaEvent,
+  AgendaFeed,
   CreateEventDto,
   GetEventsQueryDto,
   UpdateEventDto,
@@ -76,4 +77,27 @@ export const updateEvent = async (
  */
 export const deleteEvent = async (id: string): Promise<void> => {
   await axiosInstance.delete(`${AGENDA_API_URL}/${id}`);
+};
+
+const AGENDA_FEED_URL = `${AGENDA_API_URL}/feed`;
+
+/** The user's private calendar link, null when there is none. */
+export const getAgendaFeed = async (): Promise<AgendaFeed | null> => {
+  const response = await axiosInstance.get<{ feed: AgendaFeed | null }>(
+    AGENDA_FEED_URL,
+  );
+  return response.data.feed;
+};
+
+/** Creates the link, or replaces it: the previous one stops working. */
+export const createAgendaFeed = async (): Promise<AgendaFeed> => {
+  const response = await axiosInstance.post<AgendaFeed>(AGENDA_FEED_URL, {
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
+  return response.data;
+};
+
+/** Removes the link: nobody can read the agenda through it any more. */
+export const deleteAgendaFeed = async (): Promise<void> => {
+  await axiosInstance.delete(AGENDA_FEED_URL);
 };

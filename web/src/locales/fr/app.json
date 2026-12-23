@@ -12,13 +12,6 @@
     "addEvent": "Ajouter un événement",
     "addEventTitle": "Ajouter un événement",
     "backToWeek": "Revenir à la semaine",
-    "connections": {
-      "appleConnected": "iOS connecté",
-      "connectApple": "Connecter Apple",
-      "connectGoogle": "Connecter Google",
-      "googleConnected": "Google connecté",
-      "title": "Connexions"
-    },
     "controlBar": {
       "createEvent": "Créer un événement",
       "day": "Jour",
@@ -58,6 +51,13 @@
       "titlePlaceholder": "Ajouter un titre",
       "update": "Mettre à jour"
     },
+    "feedCard": {
+      "add": "Ajouter à mon calendrier",
+      "linked": "Un lien privé montre vos événements et vos entretiens dans votre calendrier.",
+      "manage": "Gérer le lien",
+      "text": "Retrouvez vos événements et vos entretiens dans Google Agenda, Apple Calendar ou Outlook.",
+      "title": "Dans votre calendrier"
+    },
     "loading": "Chargement des événements…",
     "miniCalendar": {
       "nextMonth": "Mois suivant",
@@ -70,6 +70,37 @@
       "unknownDate": "Date inconnue"
     },
     "share": "Partager mon agenda",
+    "shareDialog": {
+      "addTitle": "Ajouter à votre calendrier",
+      "calendars": {
+        "apple": "Apple Calendar",
+        "google": "Google Agenda",
+        "outlook": "Outlook"
+      },
+      "change": "Changer le lien",
+      "changeConfirm": "L’ancien lien cessera de fonctionner tout de suite. Il faudra ajouter le nouveau dans vos calendriers, et le renvoyer aux personnes qui l’utilisent.",
+      "close": "Fermer",
+      "copied": "Lien copié.",
+      "copy": "Copier",
+      "create": "Créer le lien",
+      "delay": "Vos changements y arrivent en quelques heures, parfois un jour chez Google.",
+      "error": "Ça n’a pas marché. Vérifiez votre connexion, puis réessayez.",
+      "failed": "La copie n’a pas marché. Sélectionnez le lien pour le copier.",
+      "googleHint": "À faire sur un ordinateur, votre téléphone suivra",
+      "hidden": "Jamais : vos descriptions, vos notes, vos documents",
+      "intro": "Un lien privé montre votre agenda dans Google Agenda, Apple Calendar ou Outlook, et le tient à jour. Vous pouvez aussi l’envoyer à un proche ou à un coach.",
+      "keep": "Garder le lien",
+      "lastRead": "Dernière lecture par un calendrier {{distance}}.",
+      "linkHelp": "Toute personne qui a ce lien peut lire votre agenda, sans rien modifier.",
+      "linkLabel": "Lien privé",
+      "loading": "Chargement…",
+      "neverRead": "Aucun calendrier n’a encore lu ce lien.",
+      "retry": "Réessayer",
+      "shown": "Visible : titre, heure et lieu de vos événements, jour de vos entretiens",
+      "stop": "Arrêter le partage",
+      "stopConfirm": "Le lien cessera de fonctionner tout de suite, dans vos calendriers comme chez les personnes qui l’ont reçu.",
+      "title": "Partager mon agenda"
+    },
     "subtitle": "Planifiez et organisez votre parcours",
     "timeRange": "{{start}} – {{end}}",
     "title": "Agenda TalkUp"
