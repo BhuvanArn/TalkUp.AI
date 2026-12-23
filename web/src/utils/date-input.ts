@@ -5,7 +5,7 @@
  * i18n: a component that only needs these must not pull the translations in
  * (it slowed the agenda modal's tests past their timeout).
  */
-import { format, startOfDay } from 'date-fns';
+import { differenceInCalendarDays, format, startOfDay } from 'date-fns';
 
 /** Years a date field accepts. A year typed digit by digit (2, 20, 202)
  * is never a date: only four digits inside these bounds count. */
@@ -51,6 +51,16 @@ export const isoToDateInput = (iso: string | null): string =>
  * ahead until that day is over, never past from its first minute. */
 export const isDayAhead = (day: string | Date, now: Date): boolean =>
   new Date(day) >= startOfDay(now);
+
+/** Calendar days from today to a stored day: 0 today, 1 tomorrow whatever the
+ * hour, negative once it is past. Null for no date or an unreadable one. */
+export const daysUntil = (
+  iso: string | null,
+  now: Date = new Date(),
+): number | null => {
+  const days = iso ? differenceInCalendarDays(new Date(iso), now) : NaN;
+  return Number.isNaN(days) ? null : days;
+};
 
 /** A `YYYY-MM-DD` day -> a local Date at noon (no DST edge can shift it). */
 export const dayToDate = (day: string): Date => {

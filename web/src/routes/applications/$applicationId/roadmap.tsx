@@ -56,7 +56,7 @@ function RoadmapShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-full w-full min-w-0 flex-col gap-6 px-4 pt-11 pb-8 sm:px-8 md:px-16">
+    <div className="flex min-h-full w-full min-w-0 flex-col gap-6 px-4 pt-6 pb-8 sm:px-8 md:px-16 md:pt-11">
       {header}
       {children}
     </div>
@@ -139,7 +139,6 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
                 <InterviewDatePill
                   applicationId={applicationId}
                   interviewAt={application?.interviewAt ?? null}
-                  topicsCount={0}
                 />
               </div>
               <RoadmapScoreCard score={null} />
@@ -183,8 +182,6 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const isEmpty = roadmap.topics.length === 0 && !roadmap.summary;
   const hasOfferButEmpty = isEmpty && Boolean(application?.offerDetails);
   const talkingPoints = roadmap.talking_points;
-
-  const stepsLeft = roadmap.topics.filter((topic) => !topic.ready).length;
 
   // "Prepare with Tali": opens Tali with the question written, ready to send.
   // Text already waiting in Tali's field is kept, above the question.
@@ -254,7 +251,6 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
                 <InterviewDatePill
                   applicationId={applicationId}
                   interviewAt={application?.interviewAt ?? null}
-                  topicsCount={stepsLeft}
                 />
               </div>
               {!isEmpty && <RoadmapScoreCard score={roadmap.match_score} />}

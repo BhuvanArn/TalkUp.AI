@@ -1,4 +1,6 @@
+import { PHONE_QUERY } from '@/hooks/ui/useMediaQuery';
 import type { Roadmap, RoadmapTopic } from '@/services/applications/types';
+import { dateInputToIso, dateToDay } from '@/utils/date-input';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -6,8 +8,9 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { addDays } from 'date-fns';
 import { type ComponentProps, type ReactNode, useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RoadmapPath, RoadmapPathLoading } from './index';
 
@@ -32,6 +35,10 @@ const roadmap: Roadmap = {
   topics: [step('Kubernetes'), step('Kafka'), step('Terraform')],
   talking_points: [],
 };
+
+/** The interview, as the date field stores it, that many days from today. */
+const inDays = (days: number) =>
+  dateInputToIso(dateToDay(addDays(new Date(), days)));
 
 type PathProps = ComponentProps<typeof RoadmapPath>;
 
@@ -314,14 +321,124 @@ describe('RoadmapPath', () => {
     expect(toggle('A')).toHaveFocus();
   });
 
-  it('dates the interview', async () => {
-    await renderPath({ interviewAt: '2026-07-26T10:00:00.000Z' });
-    expect(screen.getByText('It’s on Sunday 26 July.')).toBeInTheDocument();
+  it.each([
+    [40, /^It’s on /],
+    [0, /^It’s today\.$/],
+    [-2, /^It was on /],
+  ])('dates the interview, %i days away', async (days, text) => {
+    await renderPath({ interviewAt: inDays(days) });
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('survives an unreadable date', async () => {
     await renderPath({ interviewAt: 'not a date' });
-    expect(screen.getByText(/^Set the interview date/)).toBeInTheDocument();
+    expect(screen.getByText(/^Add its date at the top/)).toBeInTheDocument();
+  });
+});
+
+describe('RoadmapPath, when the interview is close', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const heading = (name: string) => screen.getByRole('heading', { name });
+  const topics = ['A', 'B', 'C', 'D', 'E'].map((title) => step(title));
+  const ready = (count: number) =>
+    topics.map((topic, i) => ({ ...topic, ready: i < count }));
+
+  it('says where to start, and keeps the whole path', async () => {
+    await renderPath({
+      roadmap: { ...roadmap, topics },
+      interviewAt: inDays(2),
+    });
+    expect(
+      heading('2 days left: start with what matters most'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Work on your 2 priorities, then run a simulation. The 3 other steps are below, if you have time.',
+      ),
+    ).toBeInTheDocument();
+    expect(heading('After that, if you have time')).toBeInTheDocument();
+    // The count stays in words: the segments are drawn only.
+    expect(screen.getByText('5 steps to prepare')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Now: A' })).toBeInTheDocument();
+    for (const { title } of topics) expect(toggle(title)).toBeInTheDocument();
+  });
+
+  it.each([
+    [1, 1, 0, 'It’s tomorrow: start with what matters most'],
+    [3, 2, 0, '3 days left: test yourself'],
+    [3, 2, 1, '3 days left: the essentials are ready'],
+    [1, 5, 1, '5 of 5 steps ready'],
+    [4, 0, 0, '5 steps to prepare'],
+    [-1, 0, 0, '5 steps to prepare'],
+  ])(
+    'follows what is done: %i days left, %i steps ready, %i simulations',
+    async (days, done, simulationsDone, title) => {
+      await renderPath({
+        roadmap: { ...roadmap, topics: ready(done) },
+        interviewAt: inDays(days),
+        simulationsDone,
+      });
+      expect(heading(title)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    [1, 0, /^Work on your priority, then run a simulation\. The 3 other steps/],
+    [1, 1, /^Work on your priority\. The 3 other steps/],
+    [2, 0, /^Your priorities are ready: a simulation/],
+    [4, 1, /^Your priorities and your simulation are done\. The other step is/],
+  ])(
+    'advises on what is left: %i steps ready, %i simulations',
+    async (done, simulationsDone, text) => {
+      await renderPath({
+        roadmap: { ...roadmap, topics: ready(done) },
+        interviewAt: inDays(2),
+        simulationsDone,
+      });
+      expect(screen.getByText(text)).toBeInTheDocument();
+    },
+  );
+
+  it('sends to the talking points on the day', async () => {
+    const onShowTalkingPoints = vi.fn();
+    await renderPath({ interviewAt: inDays(0), onShowTalkingPoints });
+    expect(heading('It’s today: go over the essentials')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Now:/ }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Go over your talking points' })[0],
+    );
+    expect(onShowTalkingPoints).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the step to do now on the day without talking points', async () => {
+    await renderPath({ interviewAt: inDays(0) });
+    expect(
+      screen.getByText(/^Go over what you have prepared\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Now:/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['before the path on a computer', false],
+    ['after it on a phone', true],
+  ])('shows the page actions %s', async (_, phone) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: phone && query === PHONE_QUERY,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    await renderPath({ toolbar: <button type="button">My notes</button> });
+    const order = screen
+      .getByRole('button', { name: 'My notes' })
+      .compareDocumentPosition(screen.getByTestId('roadmap-path'));
+    expect(order).toBe(
+      phone
+        ? Node.DOCUMENT_POSITION_PRECEDING
+        : Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 });
 

@@ -38,6 +38,18 @@ export const currentPosition = (
   return { kind: 'arrived' };
 };
 
+/** This many days before the interview, or fewer, the path speaks of the time
+ * left. It stays whole: it says where to start, it removes nothing. */
+export const NEAR_DAYS = 3;
+
+/** How close the interview is; null when the path has nothing to say of it. */
+export const interviewCloseness = (
+  days: number | null,
+): 'today' | 'near' | null => {
+  if (days === 0) return 'today';
+  return days !== null && days > 0 && days <= NEAR_DAYS ? 'near' : null;
+};
+
 /** Shorter than this and with no analyzed answer, a simulation was only opened. */
 const MIN_SIMULATION_SECONDS = 60;
 
