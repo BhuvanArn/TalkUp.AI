@@ -473,6 +473,52 @@ describe('roadmap hooks', () => {
     vi.useRealTimers();
   });
 
+  it('reads the roadmap again when its reload after the verdicts was refused', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let pathReviewPending = true;
+    let refused = false;
+    mockedAxios.get.mockImplementation((url: string) => {
+      if (!url.includes('roadmap')) {
+        return Promise.resolve({
+          data: [{ interviewId: 'i1', pathReviewPending }],
+        });
+      }
+      if (pathReviewPending) return Promise.resolve({ data: roadmap });
+      if (!refused) {
+        refused = true;
+        return Promise.reject(
+          new AxiosError('later', undefined, undefined, undefined, {
+            status: 429,
+          } as AxiosResponse),
+        );
+      }
+      return Promise.resolve({ data: { ...roadmap, summary: 'verdicts' } });
+    });
+    const { result } = renderHook(
+      () => ({
+        list: useApplicationSimulations('app-1'),
+        page: useRoadmap('app-1'),
+      }),
+      { wrapper },
+    );
+    const pending = () => result.current.list.data?.[0].pathReviewPending;
+    await waitFor(() => expect(pending()).toBe(true));
+    await waitFor(() => expect(result.current.page.data).toBeDefined());
+
+    pathReviewPending = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() => expect(refused).toBe(true));
+    // Still being read, as far as the page can tell, and the roadmap stays.
+    expect(pending()).toBe(true);
+    expect(result.current.page.data?.summary).toBe(roadmap.summary);
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    await waitFor(() => expect(pending()).toBe(false));
+    expect(result.current.page.data?.summary).toBe('verdicts');
+    mockedAxios.get.mockReset();
+    vi.useRealTimers();
+  });
+
   it('says which mark failed when another one is queued behind it', async () => {
     const [first] = roadmap.topics;
     const two = { ...roadmap, topics: [first, { ...first, title: 'Kafka' }] };

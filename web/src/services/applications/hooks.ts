@@ -369,7 +369,7 @@ const isReviewing = (simulations?: SimulationSummary[]) =>
  * The application's simulations, newest first. While the server matches the
  * last one to the steps of the path, the list is read again; once it is done,
  * the roadmap holds the verdicts and is reloaded first, so no page says "done"
- * before it can show them. No automatic retry: a 404
+ * before it can show them; if that reload fails, both are read again. No automatic retry: a 404
  * (application deleted or not owned) would keep the skeleton up for ~7 s
  * before the error; the error state offers a manual Retry instead.
  */
@@ -382,9 +382,12 @@ export const useApplicationSimulations = (applicationId: string) => {
       const was = queryClient.getQueryData<SimulationSummary[]>(queryKey);
       const now = await fetchSimulations(applicationId);
       if (isReviewing(was) && !isReviewing(now)) {
-        await queryClient.invalidateQueries({
-          queryKey: ['roadmap', applicationId],
-        });
+        const roadmapKey = ['roadmap', applicationId];
+        await queryClient.invalidateQueries({ queryKey: roadmapKey });
+        // Not thrown by the line above. Failing here keeps the simulation
+        // pending in the cache, so the next read tries the roadmap again.
+        const failed = queryClient.getQueryState(roadmapKey)?.error;
+        if (failed) throw failed;
       }
       return now;
     },
@@ -393,8 +396,11 @@ export const useApplicationSimulations = (applicationId: string) => {
       if (!isReviewing(data)) return false;
       if (!error) return PATH_REVIEW_POLL_MS;
       const status = isAxiosError(error) ? (error.response?.status ?? 0) : 0;
-      // Refused (application deleted, signed out): asking again changes nothing.
-      return status >= 400 && status < 500 ? false : FAILED_POLL_MS;
+      // Refused (application deleted, signed out): asking again changes nothing,
+      // unless it was only too soon (429).
+      return status >= 400 && status < 500 && status !== 429
+        ? false
+        : FAILED_POLL_MS;
     },
   });
 };
