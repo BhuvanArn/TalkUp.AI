@@ -25,6 +25,7 @@ vi.mock('@/hooks/organization/useServices', () => ({
 
 // The navigations and the profile control read the router and the user:
 // stand-ins keep this spec on what the sidebar itself decides.
+vi.mock('./NewsBanner', () => ({ NewsBanner: () => null }));
 vi.mock('./RootNavigation', () => ({ RootNavigation: () => null }));
 vi.mock('./ContextNavigation', () => ({ ContextNavigation: () => null }));
 vi.mock('./PublicNavigation', () => ({ PublicNavigation: () => null }));
