@@ -339,6 +339,8 @@ describe("Tali context formatters", () => {
       expect(out).toContain("## Preparation roadmap");
       expect(out).toContain("72/100");
       expect(out).toContain("[gap]");
+      // The steps to test are for the recruiter of a simulation.
+      expect(out).not.toContain("Points à vérifier");
     });
 
     it("puts the roadmap first, so a long offer and CV are cut and not it", () => {

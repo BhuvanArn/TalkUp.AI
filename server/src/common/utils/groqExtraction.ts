@@ -241,7 +241,9 @@ export async function extractWithGroq<T>(prompt: string): Promise<T> {
   try {
     return JSON.parse(cleanJsonReply(responseText)) as T;
   } catch (parseError) {
-    logger.error(`JSON parse error: ${parseError}`);
+    // The error class only: its message starts with the reply, which can hold
+    // what a CV or a candidate said.
+    logger.error(`JSON parse error (${(parseError as Error).name})`);
     throw new InternalServerErrorException("Failed to parse extracted data.");
   }
 }
