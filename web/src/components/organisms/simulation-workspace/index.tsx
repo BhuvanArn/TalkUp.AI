@@ -22,6 +22,7 @@ import {
   useAudioPlayback,
   useAudioStreaming,
   useInterviewSession,
+  useInterviewTurn,
   useRecruiterAvatarCapability,
   useSimulationWebSocket,
   useTimeLeft,
@@ -93,7 +94,6 @@ export function SimulationWorkspace({
     reason?: string;
   } | null>(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
-  const [isAwaitingAiResponse, setIsAwaitingAiResponse] = useState(false);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
   const [openTab, setOpenTab] = useState<PanelTab | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -105,7 +105,6 @@ export function SimulationWorkspace({
   const [transcriptions, setTranscriptions] = useState<TranscriptTurn[]>([]);
   const panelId = useId();
   const panelOpenerRef = useRef<HTMLElement | null>(null);
-  const packetsSentRef = useRef(0);
   const connectRef = useRef<(url?: string) => void>(() => {});
   const disconnectRef = useRef<(code?: number, reason?: string) => void>(
     () => {},
@@ -250,14 +249,6 @@ export function SimulationWorkspace({
     sendSessionStart();
   }, [isCallActive, interviewID, readyState, sendPing, sendSessionStart]);
 
-  // The time left runs from the moment the call is first live.
-  useEffect(() => {
-    if (!isCallActive) return;
-    setContext((prev) =>
-      prev.startedAt === null ? { ...prev, startedAt: Date.now() } : prev,
-    );
-  }, [isCallActive]);
-
   // A reload resumes the call only for the interview it was saved with.
   useEffect(() => {
     if (!interviewID) return;
@@ -319,17 +310,39 @@ export function SimulationWorkspace({
     });
   }, []);
 
-  const { isResuming, onUtteranceSent, onSpeechConfirmed, keepShortUtterance } =
-    useTurnResume({
-      message: lastJsonMessage,
-      interviewID,
-      connected: readyState === ReadyState.OPEN,
-      sendCancel: sendTurnCancel,
-    });
+  const {
+    isAwaitingReply,
+    isResuming,
+    onUtteranceSent,
+    onSpeechConfirmed,
+    keepShortUtterance,
+  } = useTurnResume({
+    message: lastJsonMessage,
+    interviewID,
+    connected: readyState === ReadyState.OPEN,
+    sendCancel: sendTurnCancel,
+  });
 
   // A wait left over from a call that ended is not shown, nor one the
   // candidate cancelled by going on.
   const isRecruiterWaiting = isRecruiterThinking && isCallActive && !isResuming;
+
+  const { turn, hasArrived } = useInterviewTurn({
+    message: lastJsonMessage,
+    connected: isCallActive && readyState === ReadyState.OPEN,
+    isAiSpeaking,
+    isAwaitingReply,
+    isRecruiterThinking: isRecruiterWaiting,
+  });
+
+  // The time left runs from the greeting, like the interview's own clock on
+  // the server: the connection does not eat into the fifteen minutes.
+  useEffect(() => {
+    if (!hasArrived) return;
+    setContext((prev) =>
+      prev.startedAt === null ? { ...prev, startedAt: Date.now() } : prev,
+    );
+  }, [hasArrived]);
 
   // Once the call is over, every turn shows in full.
   const reveal = useWordReveal(
@@ -455,7 +468,6 @@ export function SimulationWorkspace({
     const type = packet.type;
     if (type !== 'error' && type !== 'warning') return;
 
-    setIsAwaitingAiResponse(false);
     // The packet's own text comes from the server, untranslated: show the key.
     const key = describeSocketPacket(packet);
     if (key === SIMULATION_ERROR_KEYS.unknown) {
@@ -480,30 +492,15 @@ export function SimulationWorkspace({
     stream: mediaStream,
     interviewID,
     onAudioPacket: handleAudioPacket,
-    isActive: isCallActive && readyState === ReadyState.OPEN && !isAiSpeaking,
+    isActive:
+      isCallActive &&
+      readyState === ReadyState.OPEN &&
+      hasArrived &&
+      !isAiSpeaking,
     onSpeechConfirmed,
     onUtteranceSent,
     keepShortUtterance,
   });
-
-  useEffect(() => {
-    if (packetsSent > packetsSentRef.current) {
-      setIsAwaitingAiResponse(true);
-    }
-    packetsSentRef.current = packetsSent;
-  }, [packetsSent]);
-
-  useEffect(() => {
-    if (isAiSpeaking || isResuming) {
-      setIsAwaitingAiResponse(false);
-    }
-  }, [isAiSpeaking, isResuming]);
-
-  useEffect(() => {
-    if (!isCallActive) {
-      setIsAwaitingAiResponse(false);
-    }
-  }, [isCallActive]);
 
   const secondsLeft = useTimeLeft(context.startedAt);
 
@@ -605,8 +602,8 @@ export function SimulationWorkspace({
       <SimulationVideoArea
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
-        isAwaitingAiResponse={isAwaitingAiResponse}
-        isRecruiterThinking={isRecruiterWaiting}
+        isAwaitingAiResponse={isAwaitingReply}
+        turn={isCallActive ? turn : null}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}

@@ -962,7 +962,6 @@
         "description": "Challenge les raisonnements faibles et demande de justifier les choix."
       }
     },
-    "speaking": "Parle…",
     "unavailable": "Avatar 3D indisponible"
   },
   "roadmap": {
@@ -1219,7 +1218,19 @@
       "connecting": "Connexion avec {{name}}…",
       "selfView": "Votre caméra",
       "preparingReply": "Prépare sa réponse…",
-      "recruiterThinking": "{{name}} prépare sa réponse",
+      "turn": {
+        "arriving": "{{name}} arrive dans un instant",
+        "arrivingLate": "{{name}} met plus de temps que prévu à arriver",
+        "arrivingStuck": "{{name}} n’arrive pas. Quittez, puis relancez l’entretien.",
+        "recruiter": "{{name}} parle, à vous ensuite",
+        "candidate": "À vous, on vous écoute",
+        "muted": "Votre micro est coupé",
+        "unmute": "Réactiver",
+        "preparing": "{{name}} prépare sa réponse. Vous pouvez encore compléter.",
+        "late": "{{name}} met plus de temps que d’habitude",
+        "stuck": "Toujours pas de réponse. Répétez votre dernière phrase, ou quittez : vos réponses précédentes sont gardées.",
+        "reconnecting": "Reconnexion en cours…"
+      },
       "panel": "Panneau de l’entretien",
       "closePanel": "Fermer le panneau",
       "tabs": {

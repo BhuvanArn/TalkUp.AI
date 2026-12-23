@@ -61,6 +61,11 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }));
 
+const turnHolder = vi.hoisted(() => ({
+  hasArrived: false,
+  startedAt: null as number | null,
+}));
+
 const socket = vi.hoisted(() => ({
   props: null as null | {
     onOpen?: () => void;
@@ -71,7 +76,10 @@ const socket = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/simulation', () => ({
-  useTimeLeft: () => 900,
+  useTimeLeft: (startedAt: number | null) => {
+    turnHolder.startedAt = startedAt;
+    return 900;
+  },
   useSimulationWebSocket: (props: NonNullable<typeof socket.props>) => {
     socket.props = props;
     return {
@@ -116,7 +124,12 @@ vi.mock('@/hooks/simulation', () => ({
     handleStreamToggle: mockHandleStreamToggle,
   }),
   useVerbalAnalysis: () => ({ analysis }),
+  useInterviewTurn: () => ({
+    turn: 'candidate',
+    hasArrived: turnHolder.hasArrived,
+  }),
   useTurnResume: () => ({
+    isAwaitingReply: false,
     isResuming: false,
     onUtteranceSent: () => {},
     onSpeechConfirmed: () => {},
@@ -163,6 +176,17 @@ describe('SimulationWorkspace', () => {
     playbackHolder.transcript = transcript;
     playbackHolder.candidateTurn = null;
     playbackHolder.liveReply = null;
+  });
+
+  it('starts the time left when the recruiter arrives (#320)', () => {
+    turnHolder.hasArrived = false;
+    const { rerender } = render(workspace());
+    expect(turnHolder.startedAt).toBeNull();
+
+    turnHolder.hasArrived = true;
+    rerender(workspace());
+
+    expect(turnHolder.startedAt).toEqual(expect.any(Number));
   });
 
   it('grows the reply in one turn as its sentences arrive', () => {

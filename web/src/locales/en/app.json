@@ -962,7 +962,6 @@
         "description": "Challenges weak reasoning and asks you to justify your choices."
       }
     },
-    "speaking": "Speaking…",
     "unavailable": "3D avatar unavailable"
   },
   "roadmap": {
@@ -1219,7 +1218,19 @@
       "connecting": "Connecting to {{name}}…",
       "selfView": "Your camera",
       "preparingReply": "Preparing a reply…",
-      "recruiterThinking": "{{name}} is preparing a reply",
+      "turn": {
+        "arriving": "{{name}} will be with you in a moment",
+        "arrivingLate": "{{name}} is taking longer than usual to join",
+        "arrivingStuck": "{{name}} is not joining. Leave, then start the interview again.",
+        "recruiter": "{{name}} is speaking, you’re next",
+        "candidate": "Your turn, we’re listening",
+        "muted": "Your microphone is off",
+        "unmute": "Turn it on",
+        "preparing": "{{name}} is preparing a reply. You can still add something.",
+        "late": "{{name}} is taking longer than usual",
+        "stuck": "Still no reply. Repeat your last sentence, or leave: your earlier answers are saved.",
+        "reconnecting": "Reconnecting…"
+      },
       "panel": "Interview panel",
       "closePanel": "Close the panel",
       "tabs": {

@@ -3,6 +3,7 @@ import {
   useAudioPlayback,
   useAudioStreaming,
   useInterviewSession,
+  useInterviewTurn,
 } from '@/hooks/simulation';
 import { changeLanguage } from '@/i18n';
 import { useApplications } from '@/services/applications/hooks';
@@ -142,7 +143,9 @@ vi.mock('@/hooks/simulation', () => ({
     },
   })),
   useTimeLeft: vi.fn(() => 900),
+  useInterviewTurn: vi.fn(() => ({ turn: 'candidate', hasArrived: true })),
   useTurnResume: vi.fn(() => ({
+    isAwaitingReply: false,
     isResuming: false,
     onUtteranceSent: vi.fn(),
     onSpeechConfirmed: vi.fn(),
@@ -445,12 +448,16 @@ describe('Simulation flow', () => {
     });
   });
 
-  describe('mic gating while AI speaks', () => {
+  describe('mic gating', () => {
     // Restore the factory defaults so the surrounding suite keeps observing
     // isAiSpeaking=false / isCallActive=false (vi.clearAllMocks resets call
     // history but not the implementations declared in the vi.mock factory).
     afterEach(() => {
       vi.mocked(useAudioPlayback).mockReturnValue(defaultAudioPlaybackReturn);
+      vi.mocked(useInterviewTurn).mockReturnValue({
+        turn: 'candidate',
+        hasArrived: true,
+      });
       vi.mocked(useInterviewSession).mockReturnValue({
         isCallActive: false,
         inputUrl: '',
@@ -461,9 +468,9 @@ describe('Simulation flow', () => {
       });
     });
 
-    // Force the call active + socket open so the mic would otherwise stream;
-    // the AI speaking is then the only thing that can flip isActive to false.
-    it('pauses mic streaming (isActive false) when AI is speaking', async () => {
+    // Call active and socket open: each test closes the microphone with one
+    // thing only.
+    const micIsOpen = async () => {
       vi.mocked(useInterviewSession).mockReturnValue({
         isCallActive: true,
         inputUrl: '',
@@ -472,20 +479,31 @@ describe('Simulation flow', () => {
         queuePosition: 0,
         handleStreamToggle: mockHandleStreamToggle,
       });
+      await enterRoom();
+      await screen.findByRole('button', { name: 'Leave' });
+      return vi.mocked(useAudioStreaming).mock.calls.at(-1)?.[0].isActive;
+    };
+
+    it('listens on the candidate’s turn', async () => {
+      expect(await micIsOpen()).toBe(true);
+    });
+
+    it('stops while the recruiter speaks', async () => {
       vi.mocked(useAudioPlayback).mockReturnValue({
         ...defaultAudioPlaybackReturn,
         isAiSpeaking: true,
       });
 
-      await enterRoom();
+      expect(await micIsOpen()).toBe(false);
+    });
 
-      await screen.findByRole('button', { name: 'Leave' });
+    it('waits for the recruiter to arrive (#320)', async () => {
+      vi.mocked(useInterviewTurn).mockReturnValue({
+        turn: 'arriving',
+        hasArrived: false,
+      });
 
-      const lastCall = vi.mocked(useAudioStreaming).mock.calls.at(-1);
-      expect(lastCall?.[0].isActive).toBe(false);
-      // Sanity: with the call active + socket open, the only thing forcing the
-      // mic off here is the AI speaking, so this asserts the gate, not the setup.
-      expect(lastCall?.[0].isActive).not.toBe(true);
+      expect(await micIsOpen()).toBe(false);
     });
   });
 });

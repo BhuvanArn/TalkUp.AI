@@ -48,6 +48,26 @@ describe('useTurnResume (#321)', () => {
     expect(result.current.keepShortUtterance()).toBe(false);
   });
 
+  it('says a reply is awaited until it starts, fails or is cancelled (#320)', () => {
+    const { result, receive } = setup();
+    expect(result.current.isAwaitingReply).toBe(false);
+
+    act(() => result.current.onUtteranceSent('a'));
+    expect(result.current.isAwaitingReply).toBe(true);
+    receive(packet('transcription', { turn_id: 'a' }));
+    expect(result.current.isAwaitingReply).toBe(true);
+    receive(packet('sts_chunk', { turn_id: 'a' }));
+    expect(result.current.isAwaitingReply).toBe(false);
+
+    act(() => result.current.onUtteranceSent('b'));
+    receive(packet('error', { turn_id: 'b' }));
+    expect(result.current.isAwaitingReply).toBe(false);
+
+    act(() => result.current.onUtteranceSent('c'));
+    act(() => result.current.onSpeechConfirmed());
+    expect(result.current.isAwaitingReply).toBe(false);
+  });
+
   it('cancels a turn once, however long the candidate speaks', () => {
     const { result, sendCancel } = setup();
 

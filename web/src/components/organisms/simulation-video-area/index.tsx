@@ -1,11 +1,12 @@
 import { Icon } from '@/components/atoms/icon';
-import { ThinkingDots } from '@/components/atoms/thinking-dots';
+import SimulationTurnIndicator from '@/components/molecules/simulation-turn-indicator';
 import VideoAreaControlsBar from '@/components/molecules/video-area-controls-bar';
 import RecruiterAvatarPanel from '@/components/organisms/recruiter-avatar';
 import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruiter-avatar/types';
 import type { PanelTab } from '@/config/panel-tabs';
 import type { RecruiterAvatarTuning } from '@/config/recruiter-avatar';
 import type { AiSpeechTurn } from '@/hooks/simulation/useAudioPlayback';
+import type { InterviewTurn } from '@/hooks/simulation/useInterviewTurn';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { cn } from '@/utils/cn';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -18,8 +19,8 @@ import { useVideoStream } from '../../../hooks/streams/useVideoStream';
 interface SimulationVideoAreaProps {
   isAiSpeaking?: boolean;
   isAwaitingAiResponse?: boolean;
-  /** The candidate's answer is in and the recruiter's reply is not. */
-  isRecruiterThinking?: boolean;
+  /** Who has the floor, null until the call is live. */
+  turn?: InterviewTurn | null;
   speechTurn?: AiSpeechTurn | null;
   recruiterName?: string;
   recruiterRole?: string;
@@ -50,7 +51,7 @@ interface SimulationVideoAreaProps {
 const SimulationVideoArea = ({
   isAiSpeaking = false,
   isAwaitingAiResponse = false,
-  isRecruiterThinking = false,
+  turn = null,
   speechTurn = null,
   recruiterName,
   recruiterRole,
@@ -101,7 +102,15 @@ const SimulationVideoArea = ({
     onSpeakerChange,
   });
 
-  const { isSpeaking } = useAudioAnalyzer(stream);
+  const micButtonRef = useRef<HTMLButtonElement>(null);
+  // The button of the line goes with the click: the focus moves to the
+  // microphone's own button, not to the top of the page.
+  const unmute = () => {
+    toggleMic();
+    micButtonRef.current?.focus();
+  };
+
+  const { isSpeaking, audioLevel } = useAudioAnalyzer(stream);
 
   const onStreamChangeRef = useRef(onStreamChange);
   onStreamChangeRef.current = onStreamChange;
@@ -120,11 +129,6 @@ const SimulationVideoArea = ({
     onStreamChangeRef.current?.(currentStream);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStreaming]);
-
-  // The open transcript already shows the wait where the reply will be, and
-  // a reply still playing (the candidate spoke again) keeps the corner.
-  const showThinkingBadge =
-    isRecruiterThinking && !isAiSpeaking && openTab !== 'transcript';
 
   return (
     <>
@@ -150,25 +154,6 @@ const SimulationVideoArea = ({
             onFallbackRequest={(reason) => onAvatarFallbackRequest?.(reason)}
           />
         </div>
-
-        {showThinkingBadge ? (
-          <p
-            aria-hidden="true"
-            className="bg-night text-on-media text-body-s rounded-button absolute top-4 left-4 z-20 flex items-center gap-2 px-2 py-1"
-          >
-            <ThinkingDots />
-            {t('simulations.room.preparingReply')}
-          </p>
-        ) : null}
-
-        {/* One announcement per wait, whether the transcript is open or not. */}
-        <p role="status" className="text-on-media sr-only">
-          {isRecruiterThinking
-            ? t('simulations.room.recruiterThinking', {
-                name: recruiterName ?? t('simulations.speakers.ai'),
-              })
-            : ''}
-        </p>
 
         {overlay ? (
           <div className="bg-scrim/60 absolute inset-0 z-30 flex items-center justify-center p-4">
@@ -206,19 +191,30 @@ const SimulationVideoArea = ({
         </div>
       </div>
 
-      <VideoAreaControlsBar
-        className="col-start-1 row-start-3"
-        isMicActive={isMicActive}
-        isCameraActive={isCameraActive}
-        isSpeakerActive={isSpeakerActive}
-        toggleMic={toggleMic}
-        toggleSpeaker={toggleSpeaker}
-        toggleCamera={toggleCamera}
-        openTab={openTab}
-        panelId={panelId}
-        onTogglePanel={onTogglePanel}
-        onLeave={onLeave}
-      />
+      <div className="col-start-1 row-start-3">
+        <SimulationTurnIndicator
+          turn={turn}
+          recruiterName={
+            recruiterName?.split(' ')[0] ?? t('simulations.speakers.ai')
+          }
+          isMicActive={isMicActive}
+          level={audioLevel}
+          onUnmute={unmute}
+        />
+        <VideoAreaControlsBar
+          isMicActive={isMicActive}
+          isCameraActive={isCameraActive}
+          isSpeakerActive={isSpeakerActive}
+          toggleMic={toggleMic}
+          toggleSpeaker={toggleSpeaker}
+          toggleCamera={toggleCamera}
+          openTab={openTab}
+          panelId={panelId}
+          onTogglePanel={onTogglePanel}
+          onLeave={onLeave}
+          micButtonRef={micButtonRef}
+        />
+      </div>
     </>
   );
 };

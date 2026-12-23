@@ -11,6 +11,8 @@ export interface UseTurnResumeProps {
 }
 
 export interface UseTurnResumeReturn {
+  /** An answer left and its reply has neither started nor failed. */
+  isAwaitingReply: boolean;
   /** The candidate went on speaking: the reply they took back is not awaited. */
   isResuming: boolean;
   /** An utterance left as this turn. */
@@ -59,6 +61,7 @@ export function useTurnResume({
   sendCancel,
 }: UseTurnResumeProps): UseTurnResumeReturn {
   const [isResuming, setIsResuming] = useState(false);
+  const [isAwaitingReply, setIsAwaitingReply] = useState(false);
   /** Turns sent whose reply has neither started nor ended, oldest first. */
   const awaitingRef = useRef<string[]>([]);
   const keepShortRef = useRef(false);
@@ -66,11 +69,16 @@ export function useTurnResume({
   const sendCancelRef = useRef(sendCancel);
   sendCancelRef.current = sendCancel;
 
+  const setAwaiting = useCallback((turnIds: string[]) => {
+    awaitingRef.current = turnIds;
+    setIsAwaitingReply(turnIds.length > 0);
+  }, []);
+
   const reset = useCallback(() => {
-    awaitingRef.current = [];
+    setAwaiting([]);
     keepShortRef.current = false;
     setIsResuming(false);
-  }, []);
+  }, [setAwaiting]);
 
   useEffect(() => {
     reset();
@@ -80,20 +88,23 @@ export function useTurnResume({
     if (!connected) reset();
   }, [connected, reset]);
 
-  const onUtteranceSent = useCallback((turnId: string) => {
-    awaitingRef.current = [...awaitingRef.current, turnId];
-    keepShortRef.current = false;
-    setIsResuming(false);
-  }, []);
+  const onUtteranceSent = useCallback(
+    (turnId: string) => {
+      setAwaiting([...awaitingRef.current, turnId]);
+      keepShortRef.current = false;
+      setIsResuming(false);
+    },
+    [setAwaiting],
+  );
 
   const onSpeechConfirmed = useCallback(() => {
     const awaiting = awaitingRef.current;
     if (awaiting.length === 0) return;
-    awaitingRef.current = [];
+    setAwaiting([]);
     for (const turnId of awaiting) sendCancelRef.current(turnId);
     keepShortRef.current = true;
     setIsResuming(true);
-  }, []);
+  }, [setAwaiting]);
 
   const keepShortUtterance = useCallback(() => keepShortRef.current, []);
 
@@ -105,7 +116,7 @@ export function useTurnResume({
     if (type === 'sts_chunk') {
       // The recruiter speaks: any other answer still waiting would get a second reply.
       const later = awaitingRef.current.filter((id) => id !== turnId);
-      awaitingRef.current = [];
+      setAwaiting([]);
       for (const id of later) sendCancelRef.current(id);
       keepShortRef.current = false;
       setIsResuming(false);
@@ -114,13 +125,19 @@ export function useTurnResume({
 
     if (type === 'sts_result' || type === 'error') {
       if (turnId) {
-        awaitingRef.current = awaitingRef.current.filter((id) => id !== turnId);
+        setAwaiting(awaitingRef.current.filter((id) => id !== turnId));
       } else if (type === 'error') {
         // An error of the core names no turn: it ends the oldest one.
-        awaitingRef.current = awaitingRef.current.slice(1);
+        setAwaiting(awaitingRef.current.slice(1));
       }
     }
-  }, [message]);
+  }, [message, setAwaiting]);
 
-  return { isResuming, onUtteranceSent, onSpeechConfirmed, keepShortUtterance };
+  return {
+    isAwaitingReply,
+    isResuming,
+    onUtteranceSent,
+    onSpeechConfirmed,
+    keepShortUtterance,
+  };
 }
