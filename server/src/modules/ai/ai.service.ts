@@ -195,8 +195,8 @@ export class AiService {
   /**
    * To call only when the user has no slot key in Redis. A simulation still
    * marked as active is then either waiting in the queue or lost: nobody is in
-   * it, and the periodic sweep, which reads the slots, never sees it. It would
-   * block its user for good (#365).
+   * it. The periodic sweep reads the slots, so one that no longer holds any
+   * would block its user for good (#365).
    */
   private async expireLostSimulations(userId: string): Promise<void> {
     const stale = {
@@ -209,14 +209,19 @@ export class AiService {
 
     for (const { interview_id } of candidates) {
       if ((await this.capacity.getQueuePosition(interview_id)) > 0) continue;
+      // Out of the queue: read the key again, its turn may just have come.
+      if (await this.capacity.getUserActiveInterviewId(userId)) continue;
 
+      // No end date: when the person left is unknown.
       const { affected } = await this.aiInterviewRepository.update(
         { ...stale, interview_id },
-        { status: AiInterviewStatus.EXPIRED, ended_at: new Date() },
+        { status: AiInterviewStatus.EXPIRED },
       );
-      if (affected) {
-        this.logger.warn(`Expired lost simulation ${interview_id}`);
-      }
+      if (!affected) continue;
+
+      this.logger.warn(`Expired lost simulation ${interview_id}`);
+      // The user key times out before the sweep gives an abandoned slot back.
+      await this.releaseAndPromote(interview_id, userId);
     }
   }
 
@@ -317,14 +322,22 @@ export class AiService {
     if (wasQueued) await this.capacity.removeFromQueue(interviewId);
     // A queued simulation can hold a slot too: its status only changes once the
     // promotion has prepared it.
+    await this.releaseAndPromote(interviewId, userId);
+
+    return true;
+  }
+
+  /** Gives back the slot, if the simulation holds one, to the next in the queue. */
+  private async releaseAndPromote(
+    interviewId: string,
+    userId: string,
+  ): Promise<void> {
     const freedSlot = await this.capacity.releaseSlot(interviewId, userId);
 
     await this.context.deleteContext(interviewId);
     await this.promotion.clearReady(interviewId);
 
     if (freedSlot) await this.promotion.promoteNextFromQueue();
-
-    return true;
   }
 
   async editAiInterview(
