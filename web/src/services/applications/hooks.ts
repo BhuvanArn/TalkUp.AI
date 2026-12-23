@@ -233,18 +233,22 @@ const useRoadmapMark = <TChange>(
     save,
     apply,
     undo,
+    markOf,
   }: {
     save: (applicationId: string, change: TChange) => Promise<Roadmap>;
     apply: (roadmap: Roadmap, change: TChange) => Roadmap;
     /** The change that puts back what `change` replaces in this roadmap. */
     undo: (roadmap: Roadmap, change: TChange) => TChange;
+    /** Names what the change marks: two changes of one mark share it. */
+    markOf: (change: TChange) => string;
   },
 ) => {
   const queryClient = useQueryClient();
   const queryKey = ['roadmap', applicationId];
   const mutationKey = ['roadmap-mark', applicationId];
   // Every failed change, not only the last one (the mutation's own `isError`
-  // follows the last call only); cleared by the next change.
+  // follows the last call only); cleared by the next change, or once a later
+  // change of the same mark is saved.
   const [failed, setFailed] = useState<TChange[]>([]);
   const mutation = useMutation({
     mutationKey,
@@ -275,7 +279,10 @@ const useRoadmapMark = <TChange>(
         queryClient.invalidateQueries({ queryKey });
       }
     },
-    onSuccess: (roadmap) => {
+    onSuccess: (roadmap, change) => {
+      setFailed((was) =>
+        was.filter((other) => markOf(other) !== markOf(change)),
+      );
       // A later change still queued already shows on the page: the answer to
       // this one, which does not have it yet, must not undo it.
       if (queryClient.isMutating({ mutationKey }) === 1) {
@@ -314,6 +321,8 @@ export const useUpdateTalkingPoint = (applicationId: string) =>
         ...(marks.hidden !== undefined && { hidden: before?.hidden }),
       };
     },
+    markOf: ({ mission, ...marks }) =>
+      [...Object.keys(marks), mission].join(' '),
   });
 
 /** Marks a step of the path ready, or not ready any more. */
@@ -343,6 +352,7 @@ export const useUpdateRoadmapTopic = (applicationId: string) =>
         answered: before?.practice?.answered,
       };
     },
+    markOf: ({ title }) => title,
   });
 
 /** How often a list with a simulation still being read is loaded again. */
@@ -354,8 +364,7 @@ const isReviewing = (simulations?: SimulationSummary[]) =>
 /**
  * The application's simulations, newest first. While the server matches the
  * last one to the steps of the path, the list is read again; once it is done,
- * the roadmap holds the verdicts and is reloaded.
- No automatic retry: a 404
+ * the roadmap holds the verdicts and is reloaded. No automatic retry: a 404
  * (application deleted or not owned) would keep the skeleton up for ~7 s
  * before the error; the error state offers a manual Retry instead.
  */
