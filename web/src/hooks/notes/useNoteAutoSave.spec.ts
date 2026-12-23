@@ -268,6 +268,26 @@ describe('useNoteAutoSave', () => {
     });
   });
 
+  it('tells when the note was last saved, and nothing about another one', async () => {
+    const at = '2024-01-02T00:00:00Z';
+    vi.mocked(updateNote).mockResolvedValue({ ...mockNote, updated_at: at });
+    const { result, rerender } = renderHook(
+      ({ id }) => useNoteAutoSave(id, mockNote, mockEditor as any),
+      { initialProps: { id: 'note-1' } },
+    );
+    expect(result.current.savedAt).toBeUndefined();
+
+    mockEditor.getHTML.mockReturnValue('<p>More</p>');
+    act(emitUpdate);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(result.current.savedAt).toBe(at);
+    rerender({ id: 'note-2' });
+    expect(result.current.savedAt).toBeUndefined();
+  });
+
   it('sends what was typed while a save was out', async () => {
     let resolveFirst: () => void = () => undefined;
     (updateNote as any)

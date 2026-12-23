@@ -4,19 +4,36 @@ import { useNoteNavigation } from '@/hooks/notes/useNoteNavigation';
 import { useNotesList } from '@/hooks/notes/useNotesList';
 import { changeLanguage } from '@/i18n';
 import { useApplications } from '@/services/applications/hooks';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
+import { useSyncExternalStore } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Notes } from './index';
 
 // The page reads an optional ?applicationId scope and renders TanStack Links;
 // stub the router surface so the component can render outside a RouterProvider.
-let mockSearch: { applicationId?: string } = {};
+type Search = { applicationId?: string; kind?: string };
+let mockSearch: Search = {};
+const router = vi.hoisted(() => ({ listeners: new Set<() => void>() }));
+const mockNavigate = vi.fn(({ search }: { search: Search }) => {
+  mockSearch = search;
+  act(() => router.listeners.forEach((changed) => changed()));
+});
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => () => ({ useSearch: () => mockSearch }),
-  Link: ({ children, to, ...rest }: any) => (
+  createFileRoute: () => () => ({
+    useSearch: () =>
+      useSyncExternalStore(
+        (changed) => {
+          router.listeners.add(changed);
+          return () => router.listeners.delete(changed);
+        },
+        () => mockSearch,
+      ),
+    useNavigate: () => mockNavigate,
+  }),
+  Link: ({ children, to, params: _params, ...rest }: any) => (
     <a href={to} {...rest}>
       {children}
     </a>
@@ -309,13 +326,35 @@ describe('Notes Route', () => {
       });
     });
 
-    it('shows the scope banner and a link back to all notes', () => {
+    it('shows the scope banner, the way back to the application and to all notes', () => {
       render(<Notes />);
       expect(screen.getByText(/showing notes for/i)).toBeInTheDocument();
       expect(screen.getByText('SRE at Datadog')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'All notes' })).toHaveAttribute(
+        'href',
+        '/notes',
+      );
       expect(
-        screen.getByRole('link', { name: /back to all notes/i }),
-      ).toHaveAttribute('href', '/notes');
+        screen.getByRole('link', { name: 'Back to the application' }),
+      ).toHaveAttribute('href', '/applications/$applicationId/roadmap');
+    });
+
+    it('keeps the chosen kind in the address, for the way back from a note', async () => {
+      const user = userEvent.setup();
+      render(<Notes />);
+
+      await user.click(screen.getByRole('button', { name: 'Simulation' }));
+
+      expect(mockNavigate).toHaveBeenCalledWith({
+        search: { applicationId: 'app-1', kind: 'simulation' },
+        replace: true,
+      });
+      expect(useNoteNavigation).toHaveBeenLastCalledWith({
+        applicationId: 'app-1',
+        kind: 'simulation',
+      });
+      await user.click(screen.getByRole('button', { name: 'All' }));
+      expect(mockSearch.kind).toBeUndefined();
     });
 
     it('names the application by its custom name when it has one', () => {

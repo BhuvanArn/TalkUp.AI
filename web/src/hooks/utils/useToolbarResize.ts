@@ -28,14 +28,16 @@ export const useToolbarResize = () => {
     'history',
   ];
 
-  // Priority order: groups at the start hide first when space is limited
+  // Priority order: groups at the start hide first when space is limited. The
+  // lists go last: on a phone they are what gives a note its shape, and the
+  // text formatting needs a selection first.
   const priorities = [
     'fontFamily',
     'fontSize',
     'styling',
-    'lists',
     'alignment',
     'formatting',
+    'lists',
   ];
 
   /**

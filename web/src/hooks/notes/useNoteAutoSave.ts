@@ -22,15 +22,18 @@ export const useNoteAutoSave = (
   const loadedNoteId = useRef<string | null>(null);
   /** When the server stored this hook's last save, and of which note. */
   const lastSave = useRef<{ noteId: string; at: number } | null>(null);
+  /** The same, for the page: `note.updated_at` is from when it was read. */
+  const [saved, setSaved] = useState<{ noteId: string; at: string }>();
   // Read in the load below without making a new `updated_at` alone (a title
   // saved) load the same content again, which would move the cursor.
   const updatedAt = useRef(note?.updated_at);
   updatedAt.current = note?.updated_at;
 
-  const savedAt = useCallback(
-    (saved: Note | undefined) => {
-      if (saved?.updated_at) {
-        lastSave.current = { noteId, at: Date.parse(saved.updated_at) };
+  const recordSave = useCallback(
+    (stored: Note | undefined) => {
+      if (stored?.updated_at) {
+        lastSave.current = { noteId, at: Date.parse(stored.updated_at) };
+        setSaved({ noteId, at: stored.updated_at });
       }
     },
     [noteId],
@@ -85,7 +88,7 @@ export const useNoteAutoSave = (
           setSaveStatus('saving');
           const content = editor.getHTML();
 
-          savedAt(await updateNote(noteId, { content }));
+          recordSave(await updateNote(noteId, { content }));
 
           lastSavedContent.current = content;
           // Typed while the request was out: still unsaved, or the last
@@ -121,7 +124,7 @@ export const useNoteAutoSave = (
         clearInterval(autoSaveInterval.current);
       }
     };
-  }, [noteId, note, editor, savedAt]);
+  }, [noteId, note, editor, recordSave]);
 
   useEffect(() => {
     if (!editor) return;
@@ -168,7 +171,7 @@ export const useNoteAutoSave = (
       const content = editor.getHTML();
 
       const savePromise = (async () => {
-        savedAt(await updateNote(noteId, { content }));
+        recordSave(await updateNote(noteId, { content }));
       })();
 
       savePromiseRef.current = savePromise;
@@ -182,6 +185,7 @@ export const useNoteAutoSave = (
 
   return {
     saveStatus,
+    savedAt: saved?.noteId === noteId ? saved.at : undefined,
     hasUnsavedChanges,
     saveNow,
   };

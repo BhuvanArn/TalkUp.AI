@@ -130,6 +130,37 @@ describe('useToolbarResize', () => {
     });
   });
 
+  it('keeps the lists on a phone, where not everything fits (#377)', () => {
+    const toolbar = document.createElement('div');
+    Object.defineProperty(toolbar, 'clientWidth', { value: 380 });
+    for (const [name, width] of [
+      ['fontFamily', 180],
+      ['fontSize', 120],
+      ['formatting', 180],
+      ['styling', 180],
+      ['lists', 130],
+      ['alignment', 180],
+      ['history', 90],
+    ] as const) {
+      const group = document.createElement('div');
+      group.dataset.group = name;
+      Object.defineProperty(group, 'offsetWidth', { value: width });
+      toolbar.append(group);
+    }
+    // The ref must be set before the effect that measures.
+    const { result } = renderHook(() => {
+      const toolbarResize = useToolbarResize();
+      toolbarResize.containerRef.current = toolbar;
+      return toolbarResize;
+    });
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(result.current.hiddenGroups).not.toContain('lists');
+    expect(result.current.hiddenGroups).toContain('formatting');
+  });
+
   describe('Click Outside Detection', () => {
     it('closes dropdown when clicking outside and moreOpen is true', () => {
       const { result } = renderHook(() => useToolbarResize());

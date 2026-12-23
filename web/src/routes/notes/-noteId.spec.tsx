@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PiBookmarkSimple, PiBookmarkSimpleFill } from 'react-icons/pi';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +11,12 @@ const mocks = vi.hoisted(() => ({
   updateNote: vi.fn(),
   setNote: vi.fn(),
   navigateToNotesList: vi.fn(),
+  useNoteNavigation: vi.fn(),
+  noteData: {} as { note?: null },
+  share: { data: null as { token: string } | null },
+  autoSave: { saveStatus: 'saved', savedAt: undefined as string | undefined },
 }));
+let search: { applicationId?: string; kind?: string } = {};
 
 const note = {
   note_id: 'n1',
@@ -24,21 +30,32 @@ const note = {
 };
 
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => () => ({ useParams: () => ({ noteId: 'n1' }) }),
+  createFileRoute: () => () => ({
+    useParams: () => ({ noteId: 'n1' }),
+    useSearch: () => search,
+  }),
+  Link: ({ children, to }: { children: ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
 }));
 vi.mock('@tiptap/react', () => ({ EditorContent: () => null }));
 vi.mock('@/components/organisms/editor-toolbar', () => ({
   EditorToolbar: () => null,
 }));
 vi.mock('@/hooks/utils/useRichTextEditor', () => ({
-  useRichTextEditor: () => ({ editor: {} }),
+  useRichTextEditor: () => ({ editor: { getHTML: () => '<p>Hello</p>' } }),
 }));
 vi.mock('@/hooks/notes/useNoteData', () => ({
-  useNoteData: () => ({ note, setNote: mocks.setNote, isLoading: false }),
+  useNoteData: () => ({
+    note,
+    setNote: mocks.setNote,
+    isLoading: false,
+    ...mocks.noteData,
+  }),
 }));
 vi.mock('@/hooks/notes/useNoteAutoSave', () => ({
   useNoteAutoSave: () => ({
-    saveStatus: 'saved',
+    ...mocks.autoSave,
     hasUnsavedChanges: { current: false },
     saveNow: vi.fn(),
   }),
@@ -47,9 +64,19 @@ vi.mock('@/hooks/notes/useNoteFavorite', () => ({
   useNoteFavorite: () => ({ toggleFavorite: vi.fn() }),
 }));
 vi.mock('@/hooks/notes/useNoteNavigation', () => ({
-  useNoteNavigation: () => ({
+  useNoteNavigation: mocks.useNoteNavigation.mockReturnValue({
     navigateToNotesList: mocks.navigateToNotesList,
   }),
+}));
+vi.mock('@/hooks/notes/useNoteShare', () => ({
+  useNoteShare: () => ({ query: mocks.share }),
+}));
+vi.mock('@/components/organisms/note-share-dialog', () => ({
+  default: ({ onClose }: { onClose: () => void }) => (
+    <div role="dialog">
+      <button onClick={onClose}>close</button>
+    </div>
+  ),
 }));
 vi.mock('@/hooks/notes/useNotesList', () => ({
   useNotesList: () => ({
@@ -169,5 +196,69 @@ describe('note page title', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit note name' }));
     expect(screen.getByRole('textbox', { name: 'Note title' })).toHaveFocus();
+  });
+});
+
+describe('note page: sharing and going back (#377)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    search = {};
+    mocks.share.data = null;
+    mocks.noteData = {};
+    mocks.autoSave = { saveStatus: 'saved', savedAt: undefined };
+  });
+
+  it('opens the sharing, and Escape there does not leave the note', async () => {
+    const user = userEvent.setup();
+    render(<NotePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'close' }));
+    await user.keyboard('{Escape}');
+    expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that the note is shared', () => {
+    mocks.share.data = { token: 't' };
+    render(<NotePage />);
+
+    expect(screen.getByRole('button', { name: 'Shared' })).toBeInTheDocument();
+  });
+
+  it('goes back to the list the note was opened from', () => {
+    search = { applicationId: 'app-1', kind: 'application' };
+    render(<NotePage />);
+
+    expect(
+      screen.getByRole('link', { name: 'Notes for the application' }),
+    ).toHaveAttribute('href', '/notes');
+    // Escape too.
+    expect(mocks.useNoteNavigation).toHaveBeenCalledWith(search);
+  });
+
+  it('shows typing as being saved, then when it was saved', () => {
+    mocks.autoSave = { saveStatus: 'unsaved', savedAt: undefined };
+    const { unmount } = render(<NotePage />);
+    expect(screen.getByText('Saving...')).toBeInTheDocument();
+    expect(screen.getByText(/Changed on Dec 1, 2026/)).toBeInTheDocument();
+    unmount();
+
+    mocks.autoSave = { saveStatus: 'saved', savedAt: '2026-12-05T10:00:00Z' };
+    render(<NotePage />);
+    expect(screen.getByText(/Changed on Dec 5, 2026/)).toBeInTheDocument();
+  });
+
+  it('says so when the note cannot be found, with a way back', () => {
+    mocks.noteData = { note: null };
+    render(<NotePage />);
+
+    expect(
+      screen.getByRole('heading', { name: 'This note could not be found' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'My Notes' })).toBeInTheDocument();
   });
 });

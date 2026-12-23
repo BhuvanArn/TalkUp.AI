@@ -118,6 +118,9 @@ export function initAnalytics(
   script.dataset.autoPageview = 'false';
   // Query strings carry PII (`/verify-email?email=…`) and invite codes.
   script.dataset.excludeSearch = 'true';
+  // What follows the `#` of a shared note's address opens that note, and
+  // Umami sends the page the visitor came from.
+  script.dataset.excludeHash = 'true';
   script.addEventListener('load', () => {
     trackerLoading = false;
     const queued = pendingEvents;

@@ -79,25 +79,15 @@
       },
       "change": "Change the link",
       "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars, and send it again to anyone who uses it.",
-      "close": "Close",
-      "copied": "Link copied.",
-      "copy": "Copy",
-      "create": "Create the link",
       "delay": "Your changes reach the calendars within a few hours, up to a day with Google.",
-      "error": "That didn’t work. Check your connection, then try again.",
-      "failed": "Copying didn’t work. Select the link to copy it.",
       "googleHint": "Do this on a computer, your phone will follow",
       "hidden": "Never: your descriptions, notes or documents",
       "intro": "A private link shows your agenda in Google Calendar, Apple Calendar or Outlook, and keeps it up to date. You can also send it to a friend or a coach.",
-      "keep": "Keep the link",
       "lastRead": "Link last opened {{distance}}.",
       "linkHelp": "Anyone who has this link can read your agenda, but not change it.",
       "linkLabel": "Private link",
-      "loading": "Loading…",
       "neverRead": "This link has not been opened yet.",
-      "retry": "Try again",
       "shown": "Visible: title, time and place of your events; day of your interviews and name of the application, so often the company",
-      "stop": "Stop sharing",
       "stopConfirm": "The link will stop working at once, for you and for anyone who received it. What a calendar has already copied may stay there.",
       "title": "Share my agenda"
     },
@@ -875,7 +865,6 @@
   },
   "notes": {
     "addNote": "Add new note",
-    "backToAll": "Back to all notes",
     "badges": {
       "application": "Application",
       "simulation": "Taken during simulation"
@@ -891,13 +880,18 @@
       "changeColor": "Change note color",
       "delete": "Delete note",
       "editTitle": "Edit note name",
-      "lastUpdated": "Last updated {{date}}",
+      "lastUpdated": "Changed on {{date}}",
       "loading": "Loading note...",
       "saveTitle": "Save title",
       "share": "Share note",
       "shareLabel": "Share",
       "titleLabel": "Note title",
-      "titleSaveError": "The title wasn’t saved. Try again."
+      "titleSaveError": "The title wasn’t saved. Try again.",
+      "shared": "Shared",
+      "notFound": {
+        "title": "This note could not be found",
+        "description": "It may have been deleted, or the connection dropped."
+      }
     },
     "empty": {
       "cta": "Create your first note",
@@ -936,10 +930,52 @@
     "loading": "Loading notes...",
     "showingFor": "Showing notes for <application/>",
     "simulationTitle": "Simulation notes",
-    "subtitle": "Add Notes, Share them and Access them during Practice !",
+    "subtitle": "Your ideas and answers, to read again, share and keep in sight during the interview.",
     "thisApplication": "this application",
     "title": "My Notes",
-    "untitled": "Untitled Note"
+    "untitled": "Untitled Note",
+    "back": {
+      "all": "All notes",
+      "application": "Back to the application",
+      "scoped": "Notes for the application"
+    },
+    "shareDialog": {
+      "copy": "Copy the note",
+      "copied": "Note copied. Paste it wherever you like.",
+      "copyFailed": "Copying didn’t work. Select the text in the note to copy it.",
+      "copyIntro": "To paste it into Notion, Word or an email, with its headings and lists.",
+      "copyTitle": "A copy",
+      "intro": "Anyone who has this link can read the note, without an account and without changing anything. They will also see your next changes. Your name is not shown.",
+      "linkHelp": "Anyone who has this link can read the note, and your next changes. Your name is not shown.",
+      "linkLabel": "Link to the note",
+      "linkTitle": "A link to read",
+      "open": "See the shared page",
+      "send": "Send…",
+      "stopConfirm": "The link will stop working at once. Sharing again will give another link.",
+      "title": "Share the note"
+    },
+    "sharedPage": {
+      "badge": "Shared note, read only",
+      "gone": {
+        "title": "This note is no longer shared",
+        "description": "Its link was stopped, or it is incomplete. Ask the person who sent it for a new one."
+      },
+      "error": {
+        "title": "The note could not be loaded",
+        "description": "Check your connection, then try again."
+      },
+      "empty": "This note is empty for now.",
+      "home": "TalkUp, home",
+      "invite": {
+        "title": "TalkUp prepares you for job interviews",
+        "description": "Practise out loud with a virtual recruiter, with your notes at your side.",
+        "cta": "Discover TalkUp"
+      },
+      "report": "Report this note",
+      "reportSubject": "Report a shared note",
+      "updated": "Changed on {{date}}",
+      "writtenBy": "This note was written by someone who uses TalkUp. TalkUp does not check its content."
+    }
   },
   "profile": {
     "avatarAlt": "{{name}}'s avatar"
@@ -1381,5 +1417,17 @@
     "status": "Status:",
     "wsError": "WebSocket Error:",
     "closeCode": "(code {{code}}: {{reason}})"
+  },
+  "sharing": {
+    "close": "Close",
+    "copied": "Link copied.",
+    "copy": "Copy",
+    "create": "Create the link",
+    "error": "That didn’t work. Check your connection, then try again.",
+    "failed": "Copying didn’t work. Select the link to copy it.",
+    "keep": "Keep the link",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "stop": "Stop sharing"
   }
 }

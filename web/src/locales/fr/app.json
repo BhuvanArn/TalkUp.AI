@@ -79,25 +79,15 @@
       },
       "change": "Changer le lien",
       "changeConfirm": "L’ancien lien cessera de fonctionner tout de suite. Il faudra ajouter le nouveau dans vos calendriers, et le renvoyer aux personnes qui l’utilisent.",
-      "close": "Fermer",
-      "copied": "Lien copié.",
-      "copy": "Copier",
-      "create": "Créer le lien",
       "delay": "Vos changements arrivent dans les calendriers en quelques heures, parfois un jour chez Google.",
-      "error": "Ça n’a pas marché. Vérifiez votre connexion, puis réessayez.",
-      "failed": "La copie n’a pas marché. Sélectionnez le lien pour le copier.",
       "googleHint": "À faire sur un ordinateur, votre téléphone suivra",
       "hidden": "Jamais : vos descriptions, vos notes, vos documents",
       "intro": "Un lien privé montre votre agenda dans Google Agenda, Apple Calendar ou Outlook, et le tient à jour. Vous pouvez aussi l’envoyer à un proche ou à un coach.",
-      "keep": "Garder le lien",
       "lastRead": "Lien ouvert pour la dernière fois {{distance}}.",
       "linkHelp": "Toute personne qui a ce lien peut lire votre agenda, sans rien modifier.",
       "linkLabel": "Lien privé",
-      "loading": "Chargement…",
       "neverRead": "Ce lien n’a pas encore été ouvert.",
-      "retry": "Réessayer",
       "shown": "Visible : titre, heure et lieu de vos événements ; jour de vos entretiens et nom de la candidature, donc souvent l’entreprise",
-      "stop": "Arrêter le partage",
       "stopConfirm": "Le lien cessera de fonctionner tout de suite, pour vous et pour les personnes qui l’ont reçu. Ce qu’un calendrier a déjà copié peut y rester.",
       "title": "Partager mon agenda"
     },
@@ -875,7 +865,6 @@
   },
   "notes": {
     "addNote": "Ajouter une note",
-    "backToAll": "Retour à toutes les notes",
     "badges": {
       "application": "Candidature",
       "simulation": "Prise pendant une simulation"
@@ -891,13 +880,18 @@
       "changeColor": "Changer la couleur de la note",
       "delete": "Supprimer la note",
       "editTitle": "Renommer la note",
-      "lastUpdated": "Dernière modification : {{date}}",
+      "lastUpdated": "Modifiée le {{date}}",
       "loading": "Chargement de la note…",
       "saveTitle": "Enregistrer le titre",
       "share": "Partager la note",
       "shareLabel": "Partager",
       "titleLabel": "Titre de la note",
-      "titleSaveError": "Le titre n’a pas été enregistré. Réessayez."
+      "titleSaveError": "Le titre n’a pas été enregistré. Réessayez.",
+      "shared": "Partagée",
+      "notFound": {
+        "title": "Cette note est introuvable",
+        "description": "Elle a peut-être été supprimée, ou la connexion a coupé."
+      }
     },
     "empty": {
       "cta": "Créer votre première note",
@@ -936,10 +930,52 @@
     "loading": "Chargement des notes…",
     "showingFor": "Notes pour <application/>",
     "simulationTitle": "Notes de simulation",
-    "subtitle": "Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.",
+    "subtitle": "Vos idées et vos réponses, à relire, à partager et à garder sous les yeux pendant l’entretien.",
     "thisApplication": "cette candidature",
     "title": "Mes notes",
-    "untitled": "Note sans titre"
+    "untitled": "Note sans titre",
+    "back": {
+      "all": "Toutes les notes",
+      "application": "Retour à la candidature",
+      "scoped": "Notes de la candidature"
+    },
+    "shareDialog": {
+      "copy": "Copier la note",
+      "copied": "Note copiée. Collez-la où vous voulez.",
+      "copyFailed": "La copie n’a pas marché. Dans la note, sélectionnez le texte pour le copier.",
+      "copyIntro": "Pour la coller dans Notion, Word ou un e-mail, avec ses titres et ses listes.",
+      "copyTitle": "Une copie",
+      "intro": "Toute personne qui a ce lien peut lire la note, sans compte et sans rien modifier. Elle verra aussi vos prochains changements. Votre nom n’apparaît pas.",
+      "linkHelp": "Toute personne qui a ce lien peut lire la note, et vos prochains changements. Votre nom n’apparaît pas.",
+      "linkLabel": "Lien vers la note",
+      "linkTitle": "Un lien à lire",
+      "open": "Voir la page partagée",
+      "send": "Envoyer…",
+      "stopConfirm": "Le lien cessera de fonctionner tout de suite. Un nouveau partage donnera un autre lien.",
+      "title": "Partager la note"
+    },
+    "sharedPage": {
+      "badge": "Note partagée, en lecture seule",
+      "gone": {
+        "title": "Cette note n’est plus partagée",
+        "description": "Son lien a été arrêté, ou il est incomplet. Demandez-en un nouveau à la personne qui vous l’a envoyé."
+      },
+      "error": {
+        "title": "La note n’a pas pu être chargée",
+        "description": "Vérifiez votre connexion, puis réessayez."
+      },
+      "empty": "Cette note est vide pour l’instant.",
+      "home": "TalkUp, accueil",
+      "invite": {
+        "title": "TalkUp prépare aux entretiens d’embauche",
+        "description": "Entraînez-vous à l’oral avec un recruteur virtuel, et gardez vos notes à côté.",
+        "cta": "Découvrir TalkUp"
+      },
+      "report": "Signaler cette note",
+      "reportSubject": "Signaler une note partagée",
+      "updated": "Modifiée le {{date}}",
+      "writtenBy": "Cette note a été écrite par une personne qui utilise TalkUp. TalkUp n’en vérifie pas le contenu."
+    }
   },
   "profile": {
     "avatarAlt": "Avatar de {{name}}"
@@ -1381,5 +1417,17 @@
     "status": "Statut :",
     "wsError": "Erreur WebSocket :",
     "closeCode": "(code {{code}} : {{reason}})"
+  },
+  "sharing": {
+    "close": "Fermer",
+    "copied": "Lien copié.",
+    "copy": "Copier",
+    "create": "Créer le lien",
+    "error": "Ça n’a pas marché. Vérifiez votre connexion, puis réessayez.",
+    "failed": "La copie n’a pas marché. Sélectionnez le lien pour le copier.",
+    "keep": "Garder le lien",
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "stop": "Arrêter le partage"
   }
 }

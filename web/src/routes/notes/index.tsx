@@ -14,23 +14,16 @@ import { useApplications } from '@/services/applications/hooks';
 import { type Note, type NoteKind, getNoteKind } from '@/services/notes/types';
 import { applicationTitle } from '@/utils/applicationName';
 import { createAuthGuard } from '@/utils/auth.guards';
+import { validateNotesSearch } from '@/utils/notesSearch';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-export interface NotesSearch {
-  applicationId?: string;
-}
-
 export const Route = createFileRoute('/notes/')({
-  // Optional application scope from the roadmap "My notes" deep-link.
-  validateSearch: (search: Record<string, unknown>): NotesSearch => ({
-    applicationId:
-      typeof search.applicationId === 'string'
-        ? search.applicationId
-        : undefined,
-  }),
+  // Optional application scope from the roadmap "My notes" deep-link, and the
+  // kind picked in the list.
+  validateSearch: validateNotesSearch,
   beforeLoad: createAuthGuard('/notes'),
   component: Notes,
 });
@@ -55,7 +48,9 @@ const formatDate = (iso: string, intlLocale: string) =>
 export function Notes() {
   const { t } = useTranslation(['app', 'common']);
   const { intlLocale } = useLocale();
-  const { applicationId } = Route.useSearch();
+  const search = Route.useSearch();
+  const { applicationId } = search;
+  const navigate = Route.useNavigate();
   const {
     notes,
     isLoading,
@@ -78,7 +73,14 @@ export function Notes() {
     return map;
   }, [applications, t]);
 
-  const [filter, setFilter] = useState<KindFilter>('all');
+  // In the address, so that coming back from a note finds the same list.
+  const filter: KindFilter = search.kind ?? 'all';
+  const setFilter = (kind: KindFilter) => {
+    void navigate({
+      search: { applicationId, kind: kind === 'all' ? undefined : kind },
+      replace: true,
+    });
+  };
 
   // In an application-scoped view the fetch only ever returns that
   // application's application- and simulation-notes, so a "General" chip could
@@ -88,7 +90,7 @@ export function Notes() {
     : FILTERS;
 
   const { toggleFavorite } = useNoteFavorite();
-  const { navigateToNote } = useNoteNavigation();
+  const { navigateToNote } = useNoteNavigation(search);
   const { createNewNote } = useNoteCreation();
 
   const scopedAppLabel = applicationId
@@ -148,6 +150,16 @@ export function Notes() {
   return (
     <div className="grid grid-rows-[auto_minmax(16rem,1fr)] px-4 sm:px-8 md:px-16 pt-11 gap-6 h-full w-full min-w-0">
       <div className="w-full min-w-0 flex flex-col justify-center gap-4">
+        {applicationId && (
+          <Link
+            to="/applications/$applicationId/roadmap"
+            params={{ applicationId }}
+            className="text-button-m text-text-weak hover:text-text focus-ring inline-flex min-h-10 items-center gap-1 self-start rounded-sm"
+          >
+            <Icon icon="arrow-left" size="sm" aria-hidden="true" />
+            {t('notes.back.application')}
+          </Link>
+        )}
         <div className="flex justify-between items-center w-full min-w-0 flex-wrap gap-4">
           <div className="flex items-center gap-4">
             <h1 className="text-h1 text-text-idle">{t('notes.title')}</h1>
@@ -183,10 +195,9 @@ export function Notes() {
             </span>
             <Link
               to="/notes"
-              className="text-button-m text-accent hover:text-accent-hover inline-flex items-center gap-1"
+              className="text-button-m text-accent hover:text-accent-hover focus-ring rounded-sm"
             >
-              <Icon icon="arrow-left" className="w-4 h-4" aria-hidden="true" />
-              {t('notes.backToAll')}
+              {t('notes.back.all')}
             </Link>
           </div>
         ) : (

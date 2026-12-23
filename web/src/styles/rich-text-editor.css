@@ -1,101 +1,143 @@
-.rich-editor-prose ol {
-  list-style: decimal !important;
+/* Shared by the note editor and the page a shared note is read on. */
+.rich-editor-prose p,
+.rich-editor-prose h1,
+.rich-editor-prose h2,
+.rich-editor-prose h3,
+.rich-editor-prose blockquote,
+.rich-editor-prose pre {
+  margin: 0 0 0.5rem 0;
+}
+
+.rich-editor-prose h1,
+.rich-editor-prose h2,
+.rich-editor-prose h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.rich-editor-prose h1:not(:first-child),
+.rich-editor-prose h2:not(:first-child),
+.rich-editor-prose h3:not(:first-child) {
+  margin-top: 1.5rem;
+}
+
+.rich-editor-prose h1 {
+  font-size: 1.5rem;
+}
+
+.rich-editor-prose h2 {
+  font-size: 1.25rem;
+}
+
+.rich-editor-prose h3 {
+  font-size: 1.125rem;
+}
+
+.rich-editor-prose blockquote {
+  border-left: 2px solid var(--color-border-strong);
+  padding-left: 1rem;
+}
+
+.rich-editor-prose blockquote > :last-child,
+.rich-editor-prose li > p,
+.rich-editor-prose li > div > p {
+  margin: 0;
+}
+
+.rich-editor-prose pre {
+  white-space: pre-wrap;
+}
+
+.rich-editor-prose hr {
+  border-color: var(--color-border-strong);
+  margin: 1.5rem 0;
+}
+
+.rich-editor-prose a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+/* A highlight without a colour of its own. */
+.rich-editor-prose mark:not([style]) {
+  background-color: var(--color-warning-weak);
+  color: inherit;
+}
+
+.rich-editor-prose ol,
+.rich-editor-prose ul {
   list-style-position: outside;
   padding-left: 1.5rem;
   margin: 0 0 1rem 0;
 }
 
+.rich-editor-prose ol {
+  list-style-type: decimal;
+}
+
 .rich-editor-prose ul {
-  list-style: disc !important;
-  list-style-position: outside;
-  padding-left: 1.5rem;
-  margin: 0 0 1rem 0;
+  list-style-type: disc;
 }
 
 .rich-editor-prose li {
   margin: 0.25rem 0;
 }
 
-.rich-editor-prose ul[data-type='taskList'] {
-  padding-left: 0 !important;
+.rich-editor-prose li ol,
+.rich-editor-prose li ul {
+  margin: 0.25rem 0;
 }
 
-.rich-editor-prose li[data-type='taskItem'],
-.rich-editor-prose .taskItem {
+/* Checklists: the box beside its text, which wraps in its own column. Found by
+   the box: TipTap leaves `data-type` out of the items while editing. */
+.rich-editor-prose ul[data-type='taskList'] {
   list-style: none;
   padding-left: 0;
-  margin-left: 1.5rem;
 }
 
-.rich-editor-prose li[data-type='taskItem'] label,
-.rich-editor-prose .taskItem label,
-.rich-editor-prose li[data-type='taskItem'] > div,
-.rich-editor-prose .taskItem > div {
-  display: inline-flex;
+.rich-editor-prose ul[data-type='taskList'] > li {
+  display: flex;
+  align-items: flex-start;
+}
+
+.rich-editor-prose ul[data-type='taskList'] > li > label {
+  /* 24 px to press around a 16 px box, which stays at the left edge. */
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.rich-editor-prose ul[data-type='taskList'] > li > div {
+  flex: 1;
+  min-width: 0;
 }
 
 .rich-editor-prose input[type='checkbox'] {
-  display: inline-block;
-  vertical-align: middle;
-  margin: 0;
   width: 1rem;
   height: 1rem;
-}
-
-.rich-editor-prose li[data-type='taskItem'] > p,
-.rich-editor-prose .taskItem > p {
-  display: inline;
   margin: 0;
+  accent-color: var(--color-accent);
 }
 
-.rich-editor-prose li[data-type='taskItem'],
-.rich-editor-prose .taskItem {
-  list-style: none !important;
-  padding-left: 0 !important;
+/* A note shown read-only has no box: draw its state. */
+.rich-editor-prose li[data-type='taskItem']:not(:has(input))::before {
+  content: '☐';
+  flex-shrink: 0;
+  width: 1.5rem;
 }
 
-.rich-editor-prose li input[type='checkbox'],
-.rich-editor-prose li > label > input[type='checkbox'],
-.rich-editor-prose li > div > input[type='checkbox'] {
-  list-style: none !important;
-}
-
-.rich-editor-prose li:has(input[type='checkbox']) {
-  list-style: none !important;
-  padding-left: 0rem !important;
-  margin-left: 0rem !important;
-}
-
-.rich-editor-prose li:has(input[type='checkbox'])::marker {
-  content: none !important;
-}
-
-.rich-editor-prose li:has(input[type='checkbox']) > label,
-.rich-editor-prose li:has(input[type='checkbox']) > div,
-.rich-editor-prose li[data-type='taskItem'] > label,
-.rich-editor-prose li[data-type='taskItem'] > div,
-.rich-editor-prose .taskItem > label,
-.rich-editor-prose .taskItem > div {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
-}
-
-.rich-editor-prose li:has(input[type='checkbox']) > label p,
-.rich-editor-prose li[data-type='taskItem'] > label p,
-.rich-editor-prose .taskItem > label p {
-  display: inline !important;
-  margin: 0 !important;
+.rich-editor-prose
+  li[data-type='taskItem'][data-checked='true']:not(:has(input))::before {
+  content: '☑';
 }
 
 .rich-editor-prose p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: #a4a4b2;
+  color: var(--color-text-weak);
   pointer-events: none;
   height: 0;
-  font-style: italic;
-  opacity: 0.6;
 }
