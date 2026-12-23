@@ -4,7 +4,10 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { In } from "typeorm";
 
 import { ai_interview } from "@entities/aiInterview.entity";
-import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
+import {
+  ACTIVE_SIMULATION_STATUSES,
+  AiInterviewStatus,
+} from "@common/enums/AiInterviewStatus";
 
 import { SimulationCronService } from "./simulation.cron";
 import { SimulationCapacityService } from "./simulation-capacity.service";
@@ -74,7 +77,7 @@ describe("SimulationCronService", () => {
 
   const expiredWhere = (interviewId: string) => ({
     interview_id: interviewId,
-    status: In([AiInterviewStatus.ASKED, AiInterviewStatus.IN_PROGRESS]),
+    status: In(ACTIVE_SIMULATION_STATUSES),
   });
   const expiredSet = {
     status: AiInterviewStatus.EXPIRED,
