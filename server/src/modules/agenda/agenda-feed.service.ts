@@ -1,14 +1,10 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { MoreThanOrEqual, Not, Repository } from "typeorm";
 
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 import type { Language } from "@common/i18n/language";
+import { guardQuery } from "@common/utils/guardQuery";
 import { createShareToken, isShareToken } from "@common/utils/shareToken";
 
 import { agenda_event } from "@entities/agenda.entity";
@@ -41,6 +37,11 @@ const WORDS: Record<
 @Injectable()
 export class AgendaFeedService {
   private readonly logger = new Logger(AgendaFeedService.name);
+  private readonly guarded = guardQuery(
+    this.logger,
+    "Calendar feed",
+    "Internal server error while reading or changing the calendar link.",
+  );
 
   constructor(
     @InjectRepository(agenda_feed)
@@ -131,21 +132,6 @@ export class AgendaFeedService {
       ...events.map((event) => eventItem(event, feed.time_zone)),
       ...applications.map((row) => interviewItem(row, feed)),
     ]);
-  }
-
-  /**
-   * A failed query carries its parameters, the token among them, and Nest logs
-   * an unhandled error whole: only its message goes to the log.
-   */
-  private async guarded<T>(query: () => Promise<T>): Promise<T> {
-    try {
-      return await query();
-    } catch (error) {
-      this.logger.error(`Calendar feed query failed: ${error.message}`);
-      throw new InternalServerErrorException(
-        "Internal server error while reading or changing the calendar link.",
-      );
-    }
   }
 
   /** A read that cannot be noted is still served. */

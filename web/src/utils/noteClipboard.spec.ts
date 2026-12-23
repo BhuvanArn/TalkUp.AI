@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { copyNote, noteCopy } from './noteClipboard';
+import { noteCopy } from './noteClipboard';
 
 const task = (text: string, checked: boolean, nested = '') =>
   `<li data-checked="${checked}" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>${text}</p>${nested}</div></li>`;
@@ -57,44 +57,5 @@ describe('noteCopy (#377)', () => {
     expect([...holder.querySelectorAll('p')].map((p) => p.textContent)).toEqual(
       ['☑ Relire', '☐ Dedans'],
     );
-  });
-});
-
-describe('copyNote (#377)', () => {
-  const note = { html: '<h1>a</h1>', text: 'a' };
-  const write = vi.fn();
-  const writeText = vi.fn();
-  const clipboard = (value: object) =>
-    Object.defineProperty(navigator, 'clipboard', {
-      value,
-      configurable: true,
-    });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.clearAllMocks();
-  });
-
-  it('copies both forms', async () => {
-    vi.stubGlobal(
-      'ClipboardItem',
-      class {
-        constructor(public items: Record<string, Blob>) {}
-      },
-    );
-    clipboard({ write, writeText });
-    await copyNote(note);
-
-    const [[item]] = write.mock.calls[0];
-    expect(Object.keys(item.items)).toEqual(['text/html', 'text/plain']);
-    expect(writeText).not.toHaveBeenCalled();
-  });
-
-  it('copies the text where the browser takes nothing else', async () => {
-    vi.stubGlobal('ClipboardItem', undefined);
-    clipboard({ writeText });
-    await copyNote(note);
-
-    expect(writeText).toHaveBeenCalledWith('a');
   });
 });

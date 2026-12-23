@@ -1,8 +1,4 @@
-/** A note as it goes to another app: with its formatting, and without. */
-export interface NoteCopy {
-  html: string;
-  text: string;
-}
+import type { RichText } from './clipboard';
 
 const isChecked = (item: Element) =>
   item.getAttribute('data-checked') === 'true';
@@ -56,7 +52,7 @@ const blockLines = (block: Element, indent = ''): string[] => {
  * A note ready to paste elsewhere. The boxes of a checklist become characters:
  * Word, Notion or an e-mail drop the fields, and with them what is done.
  */
-export const noteCopy = (title: string, content: string): NoteCopy => {
+export const noteCopy = (title: string, content: string): RichText => {
   const { body } = new DOMParser().parseFromString(content, 'text/html');
   const lines = [...body.children].flatMap((block) => blockLines(block));
   if (lines[0] !== '') lines.unshift('');
@@ -72,18 +68,4 @@ export const noteCopy = (title: string, content: string): NoteCopy => {
   body.prepend(heading);
 
   return { html: body.innerHTML, text };
-};
-
-/** Copies both forms, or the text alone where the browser takes only that. */
-export const copyNote = async ({ html, text }: NoteCopy): Promise<void> => {
-  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  await navigator.clipboard.write([
-    new ClipboardItem({
-      'text/html': new Blob([html], { type: 'text/html' }),
-      'text/plain': new Blob([text], { type: 'text/plain' }),
-    }),
-  ]);
 };

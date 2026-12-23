@@ -12,7 +12,7 @@ import {
   useNoteShare,
 } from '@/hooks/notes/useNoteShare';
 import { sharedNoteUrl } from '@/services/notes/share';
-import { type NoteCopy, copyNote } from '@/utils/noteClipboard';
+import { type RichText, copyRichText } from '@/utils/clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,7 +20,7 @@ export interface NoteShareDialogProps {
   noteId: string;
   title: string;
   /** The note as it is on screen, what is not saved yet included. */
-  getCopy: () => NoteCopy;
+  getCopy: () => RichText;
   onClose: () => void;
 }
 
@@ -143,7 +143,7 @@ function SendLink({ url, title }: { url: string; title: string }) {
   );
 }
 
-function CopySection({ getCopy }: { getCopy: () => NoteCopy }) {
+function CopySection({ getCopy }: { getCopy: () => RichText }) {
   const { t } = useTranslation('app');
   const [state, setState] = useState<'idle' | 'copied' | 'copyFailed'>('idle');
 
@@ -151,7 +151,7 @@ function CopySection({ getCopy }: { getCopy: () => NoteCopy }) {
     // Emptied first, so that a second copy is announced again.
     setState('idle');
     try {
-      await copyNote(getCopy());
+      await copyRichText(getCopy());
       setState('copied');
     } catch {
       setState('copyFailed');

@@ -1,12 +1,8 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 
+import { guardQuery } from "@common/utils/guardQuery";
 import { createShareToken, isShareToken } from "@common/utils/shareToken";
 
 import { note } from "@entities/note.entity";
@@ -17,7 +13,11 @@ import { NoteShareDto, SharedNoteDto } from "./dto/noteShare.dto";
 /** The link that lets anyone read one note, without an account. */
 @Injectable()
 export class NoteShareService {
-  private readonly logger = new Logger(NoteShareService.name);
+  private readonly guarded = guardQuery(
+    new Logger(NoteShareService.name),
+    "Note sharing",
+    "Internal server error while reading or changing the link of a note.",
+  );
 
   constructor(
     @InjectRepository(note_share)
@@ -82,22 +82,5 @@ export class NoteShareService {
       this.notes.existsBy({ note_id: noteId, user_id: userId }),
     );
     if (!owned) throw new NotFoundException("Note not found.");
-  }
-
-  /**
-   * A failed query carries its parameters, the token among them, and Nest logs
-   * an unhandled error whole: only its message goes to the log.
-   */
-  private async guarded<T>(query: () => Promise<T>): Promise<T> {
-    try {
-      return await query();
-    } catch (error) {
-      this.logger.error(
-        `Note sharing query failed: ${(error as Error).message}`,
-      );
-      throw new InternalServerErrorException(
-        "Internal server error while reading or changing the link of a note.",
-      );
-    }
   }
 }
