@@ -30,6 +30,8 @@ export class SimulationCronService {
   ) {}
 
   /**
+   * Expires the stale slots, then gives the free ones to the queue.
+   *
    * Slots time out after `SIM_SLOT_TTL_SEC` (15 min by default), so a 5-minute
    * sweep is precise enough and keeps idle instances quiet.
    */

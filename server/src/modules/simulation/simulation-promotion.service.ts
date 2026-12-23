@@ -118,17 +118,14 @@ export class SimulationPromotionService {
    * same instant each run a promotion after their own write: the later one sees
    * both, so no slot stays free while somebody waits (#364).
    */
-  async fillFreeSlots(): Promise<string[]> {
-    const promoted: string[] = [];
-    let nextId: string | null;
-    while ((nextId = await this.promoteNextFromQueue())) promoted.push(nextId);
-    return promoted;
+  async fillFreeSlots(): Promise<void> {
+    while (await this.promoteNextFromQueue());
   }
 
   /**
-   * For whoever frees a slot: preparing the next person's session takes several
-   * seconds when the AI server is slow, and the one who leaves must not wait for
-   * it. After a failure, the periodic sweep fills the slots.
+   * For whoever frees a slot or enters the queue: preparing a session takes
+   * several seconds when the AI server is slow, and nobody must wait for somebody
+   * else's. After a failure, the periodic sweep fills the slots.
    */
   fillFreeSlotsInBackground(): void {
     this.fillFreeSlots().catch((error: Error) =>

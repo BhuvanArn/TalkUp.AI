@@ -338,14 +338,16 @@ describe("SimulationPromotionService", () => {
   });
 
   describe("fillFreeSlots", () => {
-    it("promotes until nobody can be, and says who was", async () => {
-      jest
+    it("promotes until nobody can be", async () => {
+      const promoteNext = jest
         .spyOn(service, "promoteNextFromQueue")
         .mockResolvedValueOnce("queued-1")
         .mockResolvedValueOnce("queued-2")
         .mockResolvedValueOnce(null);
 
-      expect(await service.fillFreeSlots()).toEqual(["queued-1", "queued-2"]);
+      await service.fillFreeSlots();
+
+      expect(promoteNext).toHaveBeenCalledTimes(3);
     });
   });
 

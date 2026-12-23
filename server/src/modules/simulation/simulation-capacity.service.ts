@@ -88,7 +88,10 @@ export class SimulationCapacityService {
     };
   }
 
-  /** Take a slot for an interview that is not in the queue. */
+  /**
+   * Take a slot for an interview that is not in the queue. Refused when no slot
+   * is free, and also when somebody waits.
+   */
   async tryAcquireSlot(
     interviewId: string,
     userId: string,
