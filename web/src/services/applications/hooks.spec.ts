@@ -136,6 +136,40 @@ describe('useUpdateApplicationStatus', () => {
 });
 
 describe('two changes in a row', () => {
+  it('keeps a newer date on screen when the one before it is refused', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+    ]);
+    let refuse: (error: Error) => void = () => {};
+    vi.mocked(updateApplicationInterviewAt)
+      .mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
+      .mockReturnValueOnce(new Promise(() => {}));
+    const onRefused = vi.fn();
+    const { result } = renderHook(
+      () => useUpdateApplicationInterviewAt(onRefused),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(
+            QueryClientProvider,
+            { client: queryClient },
+            children,
+          ),
+      },
+    );
+    const date = () =>
+      queryClient.getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)![0]
+        .interviewAt;
+    const [first, second] = ['2027-01-12', '2027-01-20'];
+    result.current.mutate({ applicationId: 'a1', interviewAt: first });
+    await waitFor(() => expect(date()).toBe(first));
+    result.current.mutate({ applicationId: 'a1', interviewAt: second });
+    await waitFor(() => expect(date()).toBe(second));
+    refuse(new Error('no'));
+    await waitFor(() => expect(onRefused).toHaveBeenCalledOnce());
+    expect(date()).toBe(second);
+  });
+
   it('undoes only the refused one, and reports each refusal', async () => {
     const other = { ...application, applicationId: 'a2' };
     const { queryClient } = renderWithClient();

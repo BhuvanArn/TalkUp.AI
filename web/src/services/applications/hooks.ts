@@ -70,7 +70,8 @@ const refetchAfterLast = (queryClient: QueryClient) => {
 /**
  * Undoes one refused change: only its own field of its own application, and
  * only while it still shows what was refused. Another change may be on screen
- * since, on this application or another, and must stay.
+ * since, on this application or another, and must stay. Two refusals in a row
+ * on one field show the first refused value until the re-read that follows.
  */
 const putBack = <K extends 'status' | 'interviewAt' | 'customName'>(
   queryClient: QueryClient,
