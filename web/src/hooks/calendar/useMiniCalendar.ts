@@ -1,8 +1,11 @@
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useCalendarStore } from '@/stores/useCalendarStore';
+import { isOnDay } from '@/utils/agenda-events';
 import { MiniCalendarDay, getMiniCalendarDays } from '@/utils/calendarUtils';
 import { addDays, endOfWeek, startOfWeek } from 'date-fns';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+import { useAgendaEvents } from './useAgendaEvents';
 
 /** Short weekday names, Monday first (`Mon`…`Sun` in English). */
 export const getDaysOfWeek = (intlLocale: string): string[] => {
@@ -17,8 +20,11 @@ export const getDaysOfWeek = (intlLocale: string): string[] => {
  * Manages the display date, navigation, and day selection.
  */
 export const useMiniCalendar = () => {
-  const [displayDate, setDisplayDate] = useState(new Date());
   const { setCurrentDate, currentDate } = useCalendarStore();
+  const [displayDate, setDisplayDate] = useState(currentDate);
+  // The month follows the day on screen: arrows, an event just saved.
+  useEffect(() => setDisplayDate(currentDate), [currentDate]);
+  const events = useAgendaEvents();
   const { intlLocale } = useLocale();
   const daysOfWeek = useMemo(() => getDaysOfWeek(intlLocale), [intlLocale]);
 
@@ -52,13 +58,10 @@ export const useMiniCalendar = () => {
     });
   };
 
-  const handleDayClick = (day: MiniCalendarDay) => {
-    setCurrentDate(day.fullDate);
+  const handleDayClick = (day: MiniCalendarDay) => setCurrentDate(day.fullDate);
 
-    if (day.isNotCurrentMonth) {
-      setDisplayDate(day.fullDate);
-    }
-  };
+  const countEvents = (day: Date): number =>
+    events.filter((event) => isOnDay(event, day)).length;
 
   const selectedWeekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
   const selectedWeekEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
@@ -69,6 +72,7 @@ export const useMiniCalendar = () => {
     handlePrevMonth,
     handleNextMonth,
     handleDayClick,
+    countEvents,
     selectedWeekStart,
     selectedWeekEnd,
     daysOfWeek,

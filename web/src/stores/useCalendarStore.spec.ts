@@ -1,6 +1,6 @@
 import * as api from '@/services/agenda/http';
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCalendarStore } from './useCalendarStore';
 
@@ -114,31 +114,129 @@ describe('useCalendarStore', () => {
     expect(result.current.events).toHaveLength(0);
   });
 
-  it('should get next upcoming event', () => {
-    const pastEvent = {
-      id: '1',
-      start: new Date(Date.now() - 10000),
-      end: new Date(Date.now() - 5000),
-    } as any;
-    const futureEvent1 = {
-      id: '2',
-      start: new Date(Date.now() + 10000),
-      end: new Date(Date.now() + 20000),
-    } as any;
-    const futureEvent2 = {
-      id: '3',
-      start: new Date(Date.now() + 50000),
-      end: new Date(Date.now() + 60000),
-    } as any;
+  describe('where it looks', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 23, 10) });
+    });
+    afterEach(() => vi.useRealTimers());
 
-    useCalendarStore.setState({
-      events: [pastEvent, futureEvent2, futureEvent1],
+    const range = () => (api.getEvents as any).mock.calls.at(-1)[0];
+
+    it('reads from today to a year ahead, wherever the person is', async () => {
+      (api.getEvents as any).mockResolvedValue([]);
+      const store = useCalendarStore.getState();
+
+      store.setCurrentDate(new Date(2027, 2, 10));
+      expect(range()).toEqual({
+        start_at: new Date(2026, 11, 23).toISOString(),
+        end_at: new Date(2028, 2, 10).toISOString(),
+      });
+
+      // Earlier than today: from the week before the one on screen.
+      store.setCurrentDate(new Date(2026, 10, 11));
+      expect(range()).toEqual({
+        start_at: new Date(2026, 10, 2).toISOString(),
+        end_at: new Date(2027, 11, 23).toISOString(),
+      });
     });
 
-    const { result } = renderHook(() => useCalendarStore());
-    const next = result.current.getNextUpcomingEvent();
+    it('keeps the answer to the last week asked for', async () => {
+      const answer: ((events: unknown[]) => void)[] = [];
+      (api.getEvents as any).mockImplementation(
+        () => new Promise((resolve) => answer.push(resolve)),
+      );
+      const event = (id: string) => ({
+        event_id: id,
+        title: id,
+        start_at: '2026-12-23T10:00:00Z',
+      });
+      const { fetchEvents } = useCalendarStore.getState();
+      const reads = [fetchEvents(), fetchEvents()];
+      answer[1]([event('second')]);
+      answer[0]([event('first')]);
+      await Promise.all(reads);
 
-    expect(next?.id).toBe('2');
+      expect(useCalendarStore.getState().events.map((e) => e.id)).toEqual([
+        'second',
+      ]);
+      expect(useCalendarStore.getState().hasLoaded).toBe(true);
+    });
+
+    it.each([
+      ['a day', '2027-01-13T00:00:00Z', true],
+      ['no end', undefined, true],
+      // Marked all day by Tali, then given hours.
+      ['hours', '2027-01-12T01:00:00Z', false],
+    ])('reads an event marked all day with %s', async (_, end_at, allDay) => {
+      (api.getEvents as any).mockResolvedValue([
+        {
+          event_id: 'e',
+          title: 'e',
+          start_at: '2027-01-12T00:00:00Z',
+          end_at,
+          all_day: true,
+        },
+      ]);
+      await useCalendarStore.getState().fetchEvents();
+      expect(useCalendarStore.getState().events[0].allDay).toBe(allDay);
+    });
+  });
+
+  describe('the event just saved', () => {
+    const saved = {
+      event_id: 'e1',
+      title: 'Coaching',
+      start_at: '2027-01-12T10:00:00Z',
+      end_at: '2027-01-12T11:00:00Z',
+    };
+    const shown = () => {
+      const { currentDate, weekStart, revealedId } =
+        useCalendarStore.getState();
+      return { currentDate, weekStart, revealedId };
+    };
+
+    beforeEach(() => {
+      useCalendarStore.setState({ revealedId: null });
+      (api.getEvents as any).mockResolvedValue([saved]);
+    });
+
+    it('is shown once created, weeks away or not', async () => {
+      (api.createEvent as any).mockResolvedValue(saved);
+      await useCalendarStore.getState().addEvent(saved);
+
+      expect(shown()).toEqual({
+        currentDate: new Date(saved.start_at),
+        weekStart: new Date(2027, 0, 11),
+        revealedId: 'e1',
+      });
+
+      useCalendarStore.getState().setCurrentDate(new Date());
+      expect(shown().revealedId).toBeNull();
+    });
+
+    it('is shown after its form, not after a drag', async () => {
+      const event = { id: 'e1', start: new Date(), end: new Date() } as any;
+      useCalendarStore.setState({ events: [event] });
+      (api.updateEvent as any).mockResolvedValue(saved);
+
+      await useCalendarStore.getState().updateEvent('e1', saved);
+      expect(shown().revealedId).toBeNull();
+
+      useCalendarStore.setState({ isModalOpen: true });
+      await useCalendarStore.getState().updateEvent('e1', saved);
+      expect(shown().revealedId).toBe('e1');
+    });
+
+    it('leaves the view alone when it could not be saved', async () => {
+      const before = shown();
+      const consoleSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      (api.createEvent as any).mockRejectedValue(new Error('500'));
+      await useCalendarStore.getState().addEvent(saved);
+      expect(shown()).toEqual(before);
+      consoleSpy.mockRestore();
+    });
   });
 
   describe('Tali’s « Modifier »', () => {

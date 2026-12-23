@@ -9,18 +9,23 @@
     "title": "Statut : {{status}}"
   },
   "agenda": {
-    "addEvent": "Ajouter un événement",
-    "addEventTitle": "Ajouter un événement",
-    "backToWeek": "Revenir à la semaine",
+    "addEventOn": "Ajouter un événement le {{date}}",
+    "allDay": "Toute la journée",
     "controlBar": {
       "createEvent": "Créer un événement",
       "day": "Jour",
-      "filters": "Filtres",
+      "layout": "Présentation",
       "list": "Liste",
+      "nextDay": "Jour suivant",
+      "nextWeek": "Semaine suivante",
+      "period": "Période affichée",
+      "previousDay": "Jour précédent",
+      "previousWeek": "Semaine précédente",
       "table": "Tableau",
-      "title": "Calendrier",
+      "today": "Aujourd’hui",
       "week": "Semaine"
     },
+    "emptyWeek": "Aucun événement cette semaine-là.",
     "errors": {
       "create": "Impossible de créer l’événement",
       "delete": "Impossible de supprimer l’événement",
@@ -58,16 +63,26 @@
       "text": "Retrouvez vos événements et vos entretiens dans Google Agenda, Apple Calendar ou Outlook.",
       "title": "Dans votre calendrier"
     },
+    "interview": {
+      "noTime": "Heure non précisée",
+      "prepare": "Préparer l’entretien",
+      "title": "Entretien · {{name}}",
+      "untitled": "Entretien"
+    },
     "loading": "Chargement des événements…",
     "miniCalendar": {
+      "dayWithEvents_one": "{{date}}, {{count}} événement",
+      "dayWithEvents_other": "{{date}}, {{count}} événements",
       "nextMonth": "Mois suivant",
       "previousMonth": "Mois précédent"
     },
     "nextEvent": {
+      "dayAndTime": "{{day}}, {{time}}",
       "empty": "Aucun événement à venir.",
-      "goToWeek": "Voir la semaine",
+      "show": "Voir dans l’agenda",
       "title": "Prochain événement",
-      "unknownDate": "Date inconnue"
+      "today": "Aujourd’hui",
+      "tomorrow": "Demain"
     },
     "share": "Partager mon agenda",
     "shareDialog": {
@@ -101,6 +116,7 @@
       "stopConfirm": "Le lien cessera de fonctionner tout de suite, pour vous et pour les personnes qui l’ont reçu. Ce qu’un calendrier a déjà copié peut y rester.",
       "title": "Partager mon agenda"
     },
+    "shown": "Affiché : {{title}}, {{date}}",
     "subtitle": "Planifiez et organisez votre parcours",
     "timeRange": "{{start}} – {{end}}",
     "title": "Agenda TalkUp"

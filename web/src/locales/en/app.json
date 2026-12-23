@@ -9,18 +9,23 @@
     "title": "Status: {{status}}"
   },
   "agenda": {
-    "addEvent": "Add Event",
-    "addEventTitle": "Add event",
-    "backToWeek": "Go back to Week",
+    "addEventOn": "Add an event on {{date}}",
+    "allDay": "All day",
     "controlBar": {
       "createEvent": "Create Event",
       "day": "Day",
-      "filters": "Filters",
+      "layout": "Layout",
       "list": "List",
+      "nextDay": "Next day",
+      "nextWeek": "Next week",
+      "period": "Period shown",
+      "previousDay": "Previous day",
+      "previousWeek": "Previous week",
       "table": "Table",
-      "title": "Calendar",
+      "today": "Today",
       "week": "Week"
     },
+    "emptyWeek": "No events that week.",
     "errors": {
       "create": "Failed to create event",
       "delete": "Failed to delete event",
@@ -58,16 +63,26 @@
       "text": "See your events and interviews in Google Calendar, Apple Calendar or Outlook.",
       "title": "In your calendar"
     },
+    "interview": {
+      "noTime": "No time set",
+      "prepare": "Prepare for the interview",
+      "title": "Interview · {{name}}",
+      "untitled": "Interview"
+    },
     "loading": "Loading agenda events...",
     "miniCalendar": {
+      "dayWithEvents_one": "{{date}}, {{count}} event",
+      "dayWithEvents_other": "{{date}}, {{count}} events",
       "nextMonth": "Next month",
       "previousMonth": "Previous month"
     },
     "nextEvent": {
+      "dayAndTime": "{{day}}, {{time}}",
       "empty": "No upcoming events.",
-      "goToWeek": "Go to week",
+      "show": "Show in the agenda",
       "title": "Next Event",
-      "unknownDate": "Unknown date"
+      "today": "Today",
+      "tomorrow": "Tomorrow"
     },
     "share": "Share my agenda",
     "shareDialog": {
@@ -101,6 +116,7 @@
       "stopConfirm": "The link will stop working at once, for you and for anyone who received it. What a calendar has already copied may stay there.",
       "title": "Share my agenda"
     },
+    "shown": "Showing {{title}}, {{date}}",
     "subtitle": "Plan and Organize your journey",
     "timeRange": "{{start}} to {{end}}",
     "title": "Agenda TalkUp"

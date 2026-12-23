@@ -1,9 +1,14 @@
 import { ListEventItem } from '@/components/organisms/calendar-list/types';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useCalendarStore } from '@/stores/useCalendarStore';
+import { newEventSlot } from '@/utils/agenda-events';
 import { getListWeekDaysData } from '@/utils/calendarUtils';
-import { isSameDay } from 'date-fns';
+import { isSameDay, startOfDay } from 'date-fns';
 import { useMemo } from 'react';
+
+import { useAgendaEvents } from './useAgendaEvents';
+import { useAgendaView } from './useAgendaView';
+import { useOpenAgendaEvent } from './useOpenAgendaEvent';
 
 /**
  * Custom hook to manage the logic for the CalendarList component.
@@ -15,14 +20,14 @@ import { useMemo } from 'react';
 export const useCalendarList = () => {
   const {
     weekStart,
-    events,
-    openModalForEdit,
     openModalForCreation,
-    calendarViewMode,
     setCalendarViewMode,
     currentDate,
     setCurrentDate,
   } = useCalendarStore();
+  const events = useAgendaEvents();
+  const openEvent = useOpenAgendaEvent();
+  const { viewMode, isPhone } = useAgendaView();
   const { intlLocale } = useLocale();
 
   const daysData = useMemo(
@@ -31,35 +36,27 @@ export const useCalendarList = () => {
   );
 
   const filteredDaysData = useMemo(() => {
-    if (calendarViewMode === 'day') {
+    if (viewMode === 'day') {
       return daysData.filter((day) => isSameDay(day.fullDate, currentDate));
     }
-    return daysData;
-  }, [daysData, calendarViewMode, currentDate]);
+    // A day gone by with nothing on it only pushes today further down.
+    const today = startOfDay(new Date());
+    return daysData.filter(
+      (day) => day.events.length > 0 || day.fullDate >= today,
+    );
+  }, [daysData, viewMode, currentDate]);
 
-  /**
-   * Handles the click event on a specific calendar event item.
-   * Opens the edit modal if the event is not an optimistic (temporary) one.
-   *
-   * @param event - The event item that was clicked.
-   */
-  const handleEventClick = (event: ListEventItem): void => {
-    // Prevent editing optimistic events until they are confirmed
-    if (event.originalEvent.user_id === 'temp-user') return;
-    openModalForEdit(event.originalEvent);
-  };
+  const handleEventClick = (event: ListEventItem): void =>
+    openEvent(event.originalEvent);
 
   /**
    * Handles the creation of a new event on a specific date.
-   * Sets default start and end times (9:00 - 10:00) and opens the creation modal.
+   * Offers an hour of that day (see `newEventSlot`) in the creation form.
    *
    * @param date - The date for which to create the event.
    */
   const handleCreateEvent = (date: Date) => {
-    const start = new Date(date);
-    start.setHours(9, 0, 0, 0);
-    const end = new Date(start);
-    end.setHours(10, 0, 0, 0);
+    const { start, end } = newEventSlot(date, new Date());
     openModalForCreation(start, end);
   };
 
@@ -76,7 +73,8 @@ export const useCalendarList = () => {
 
   return {
     filteredDaysData,
-    calendarViewMode,
+    viewMode,
+    isPhone,
     handleEventClick,
     handleCreateEvent,
     handleDayClick,

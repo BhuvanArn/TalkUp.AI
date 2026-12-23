@@ -11,12 +11,13 @@ import {
   UpdateEventDto,
 } from '@/services/agenda/types';
 import {
-  addDays,
-  endOfDay,
-  endOfWeek,
+  addYears,
+  differenceInHours,
+  max,
+  min,
   startOfDay,
   startOfWeek,
-  subDays,
+  subWeeks,
 } from 'date-fns';
 import type { ParseKeys } from 'i18next';
 import { create } from 'zustand';
@@ -30,6 +31,10 @@ export interface CalendarEvent
   id: string;
   start: Date;
   end: Date;
+  /** A whole day, without hours: Tali's, or an application's interview. */
+  allDay?: boolean;
+  /** Set on an interview, which lives on that application. */
+  applicationId?: string;
 }
 
 interface CalendarState {
@@ -37,6 +42,10 @@ interface CalendarState {
   weekStart: Date;
   events: CalendarEvent[];
   isLoading: boolean;
+  /** The events were read at least once. */
+  hasLoaded: boolean;
+  /** The event the form just saved, until the person moves on. */
+  revealedId: string | null;
   /** Translation key of the last error; translated at render. */
   error: ParseKeys<'app'> | null;
 
@@ -60,6 +69,8 @@ interface CalendarState {
   setCalendarViewMode: (mode: 'week' | 'day') => void;
   setCalendarLayoutMode: (mode: 'list' | 'table') => void;
   fetchEvents: () => Promise<void>;
+  /** Shows an event, wherever it is, and marks it. */
+  revealEvent: (event: { id: string; start: Date }) => void;
   /** Resolves `true` once the server saved it, `false` when it failed. */
   addEvent: (eventData: CreateEventDto) => Promise<boolean>;
   /** Resolves `true` once the server saved it, `false` when it failed. */
@@ -75,12 +86,6 @@ interface CalendarState {
     proposal: { event: CalendarEvent } | { start: Date; end: Date },
   ) => void;
   closeModal: () => void;
-
-  /**
-   * Retrieves the single event that is closest to the current time, and is still in the future.
-   * @returns {CalendarEvent | undefined} The next upcoming event or undefined if none exists.
-   */
-  getNextUpcomingEvent: () => CalendarEvent | undefined;
 }
 
 /** What Tali's receipt needs from the agenda's form. */
@@ -93,41 +98,51 @@ export interface TaliEventEdit {
   onSaved: (ok: boolean) => void;
 }
 
-const getFetchQueryRange = (
-  currentDate: Date,
-  viewMode: 'week' | 'day',
-): GetEventsQueryDto => {
-  if (viewMode === 'day') {
-    // Day view fetches a tight range with a small buffer to keep nearby events available.
-    return {
-      start_at: startOfDay(subDays(currentDate, 1)).toISOString(),
-      end_at: endOfDay(addDays(currentDate, 1)).toISOString(),
-    };
-  }
-
-  // Week view fetches current week plus one week around it to reduce refetch churn.
+/**
+ * From the week before the one on screen, or from today if that is earlier, to
+ * a year ahead: the next event and the dots of the small calendar are right
+ * wherever the person is. A personal agenda holds few events.
+ */
+const getFetchQueryRange = (currentDate: Date): GetEventsQueryDto => {
+  const today = startOfDay(new Date());
+  const weekBefore = startOfWeek(subWeeks(currentDate, 1), { weekStartsOn: 1 });
   return {
-    start_at: startOfWeek(subDays(currentDate, 7), {
-      weekStartsOn: 1,
-    }).toISOString(),
-    end_at: endOfWeek(addDays(currentDate, 7), {
-      weekStartsOn: 1,
-    }).toISOString(),
+    start_at: min([weekBefore, today]).toISOString(),
+    end_at: addYears(max([currentDate, today]), 1).toISOString(),
   };
 };
+
+/** The shortest day of the year, when the clocks go forward. */
+const SHORTEST_DAY_HOURS = 23;
+
+/**
+ * An event marked all day, then given hours, may keep the mark: its hours show,
+ * as in the private calendar link (server, `agenda-feed.service`).
+ */
+const isWholeDay = ({ all_day, start_at, end_at }: AgendaEvent): boolean =>
+  Boolean(all_day) &&
+  (!end_at ||
+    differenceInHours(new Date(end_at), new Date(start_at)) >=
+      SHORTEST_DAY_HOURS);
 
 const mapAgendaEventToCalendarEvent = (event: AgendaEvent): CalendarEvent => ({
   ...event,
   id: event.event_id,
   start: new Date(event.start_at),
   end: event.end_at ? new Date(event.end_at) : new Date(event.start_at), // Fallback if end is missing
+  allDay: isWholeDay(event),
 });
+
+/** Only the last read counts: weeks turned fast answer out of order. */
+let lastFetch = 0;
 
 export const useCalendarStore = create<CalendarState>((set, get) => ({
   currentDate: new Date(),
   weekStart: startOfWeek(new Date(), { weekStartsOn: 1 }),
   events: [],
   isLoading: false,
+  hasLoaded: false,
+  revealedId: null,
   error: null,
   calendarViewMode: 'week',
   calendarLayoutMode: 'table',
@@ -142,8 +157,14 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
     set({
       currentDate: date,
       weekStart: startOfWeek(date, { weekStartsOn: 1 }),
+      revealedId: null,
     });
     get().fetchEvents();
+  },
+
+  revealEvent: ({ id, start }) => {
+    get().setCurrentDate(start);
+    set({ revealedId: id });
   },
 
   setCalendarViewMode: (mode: 'week' | 'day') => {
@@ -155,15 +176,18 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   },
 
   fetchEvents: async () => {
+    const fetch = ++lastFetch;
     set({ isLoading: true, error: null });
     try {
-      const { currentDate, calendarViewMode } = get();
-      const query = getFetchQueryRange(currentDate, calendarViewMode);
-      const agendaEvents = await getEvents(query);
+      const agendaEvents = await getEvents(
+        getFetchQueryRange(get().currentDate),
+      );
+      if (fetch !== lastFetch) return;
       const calendarEvents = agendaEvents.map(mapAgendaEventToCalendarEvent);
 
-      set({ events: calendarEvents, isLoading: false });
+      set({ events: calendarEvents, isLoading: false, hasLoaded: true });
     } catch (error) {
+      if (fetch !== lastFetch) return;
       console.error('Failed to fetch events:', error);
       set({
         error: 'agenda.errors.fetch',
@@ -206,6 +230,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         events: state.events.map((e) => (e.id === tempId ? calendarEvent : e)),
         isLoading: false,
       }));
+      get().revealEvent(calendarEvent);
       return true;
     } catch (error) {
       console.error('Failed to create event:', error);
@@ -220,7 +245,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   },
 
   updateEvent: async (id: string, eventData: UpdateEventDto) => {
-    const previousEvents = get().events;
+    const { events: previousEvents, isModalOpen: fromForm } = get();
 
     // Optimistic update
     set((state) => ({
@@ -231,6 +256,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
             ...eventData,
             start: eventData.start_at ? new Date(eventData.start_at) : e.start,
             end: eventData.end_at ? new Date(eventData.end_at) : e.end,
+            allDay: eventData.all_day === false ? false : e.allDay,
           };
         }
         return e;
@@ -251,6 +277,8 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
         modalEventToEdit: null,
         modalTali: null,
       }));
+      // Not after a drag: the event is under the pointer.
+      if (fromForm) get().revealEvent(calendarEvent);
       return true;
     } catch (error) {
       console.error('Failed to update event:', error);
@@ -331,17 +359,5 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       modalEventToEdit: null,
       modalTali: null,
     });
-  },
-
-  getNextUpcomingEvent: () => {
-    const allEvents = get().events;
-    const now = new Date();
-
-    const futureEvents = allEvents.filter((event) => event.start > now);
-    if (futureEvents.length === 0) {
-      return undefined;
-    }
-    futureEvents.sort((a, b) => a.start.getTime() - b.start.getTime());
-    return futureEvents[0];
   },
 }));

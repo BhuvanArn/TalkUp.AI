@@ -1,0 +1,30 @@
+import { useApplications } from '@/services/applications/hooks';
+import {
+  type CalendarEvent,
+  useCalendarStore,
+} from '@/stores/useCalendarStore';
+import { interviewEvents } from '@/utils/agenda-events';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+
+/**
+ * What the agenda shows: the person's events, and the interviews dated on
+ * their applications. The latter live on the application and are changed there.
+ */
+export const useAgendaEvents = (): CalendarEvent[] => {
+  const { t } = useTranslation('app');
+  const { events } = useCalendarStore();
+  const { data: applications } = useApplications();
+
+  return useMemo(
+    () => [
+      ...interviewEvents(applications ?? [], (name) =>
+        name
+          ? t('agenda.interview.title', { name })
+          : t('agenda.interview.untitled'),
+      ),
+      ...events,
+    ],
+    [applications, events, t],
+  );
+};

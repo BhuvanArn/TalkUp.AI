@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { createElement } from 'react';
 import { vi } from 'vitest';
 
 // We'll dynamically import the component after mocking its dependencies
@@ -30,7 +31,9 @@ const loadWithMocks = async (
             {/* Render first event if exists */}
             {props.events &&
               props.events[0] &&
-              props.components?.event?.({ event: props.events[0] })}
+              createElement(props.components.event, {
+                event: props.events[0],
+              })}
           </div>
         );
       };
@@ -55,6 +58,10 @@ describe('CalendarTable (calendar-table/index.tsx)', () => {
     const mockHook = {
       events: [event],
       currentDate: new Date('2025-12-02'),
+      weekStart: new Date('2025-12-01'),
+      hasLoaded: true,
+      hasWholeDays: false,
+      isMovable: () => true,
       calendarViewMode: 'week',
       localizer: {} as any,
       onEventResize: vi.fn(),
@@ -71,7 +78,7 @@ describe('CalendarTable (calendar-table/index.tsx)', () => {
     render(<CalendarTable />);
 
     // Header: for 2025-12-02 the weekday is Tuesday
-    expect(screen.getByText(/Tuesday/)).toBeInTheDocument();
+    expect(screen.getByText('Tue')).toBeInTheDocument();
     // Date number 2 should be rendered in the header
     expect(screen.getByText('2')).toBeInTheDocument();
 

@@ -1,83 +1,79 @@
+import {
+  type CalendarEvent,
+  useCalendarStore,
+} from '@/stores/useCalendarStore';
 import useTaliChangesStore from '@/stores/useTaliChangesStore';
 import { EVENT_COLORS } from '@/utils/eventColors';
 import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import CalendarTableEventItem from './CalendarTableEventItem';
+
+const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
+  id: 'e1',
+  event_id: 'e1',
+  title: 'Interview',
+  start: new Date(2025, 11, 2, 9, 5),
+  end: new Date(2025, 11, 2, 10, 15),
+  user_id: 'u1',
+  created_at: '',
+  updated_at: '',
+  ...over,
+});
 
 describe('CalendarTableEventItem', () => {
   afterEach(() => {
     useTaliChangesStore.setState({ live: {} });
+    useCalendarStore.setState({ revealedId: null });
   });
 
-  it('renders title and applies color styles when color is a name', () => {
-    const { container } = render(
-      <CalendarTableEventItem title="Interview" subtitle={''} color="blue" />,
-    );
+  it.each(['purple', EVENT_COLORS.purple.hex])(
+    'wears its colour, named %s',
+    (color) => {
+      const { container } = render(
+        <CalendarTableEventItem event={event({ color })} />,
+      );
 
-    expect(screen.getByText('Interview')).toBeInTheDocument();
+      const root = container.firstChild as HTMLElement;
+      expect(root).toHaveStyle(`background: ${EVENT_COLORS.purple.background}`);
+      expect(root).toHaveStyle(
+        `border-top: 2px solid ${EVENT_COLORS.purple.border}`,
+      );
+    },
+  );
 
-    const root = container.firstChild as HTMLElement;
-    // Inline background and borderTop styles should match the color data
-    expect(root).toHaveStyle(`background: ${EVENT_COLORS.blue.background}`);
-    expect(root).toHaveStyle(
-      `border-top: 2px solid ${EVENT_COLORS.blue.border}`,
-    );
-  });
-
-  it('renders subtitle when provided', () => {
+  it('shows its title, hours and description', () => {
     render(
-      <CalendarTableEventItem
-        title="Interview"
-        subtitle={'Amazon Web'}
-        color="green"
-      />,
+      <CalendarTableEventItem event={event({ description: 'Amazon Web' })} />,
     );
 
     expect(screen.getByText('Interview')).toBeInTheDocument();
+    expect(screen.getByText('09:05 to 10:15')).toBeInTheDocument();
     expect(screen.getByText('Amazon Web')).toBeInTheDocument();
   });
 
-  it('renders time range when start and end times are provided', () => {
-    render(
+  it('gives a whole day its title alone', () => {
+    const { container } = render(
       <CalendarTableEventItem
-        title="Interview"
-        subtitle={''}
-        color="purple"
-        startHour={9}
-        startMinute={5}
-        endHour={10}
-        endMinute={15}
+        event={event({ allDay: true, applicationId: 'a1' })}
       />,
     );
 
-    // Format used in component: 'H:mm'
-    expect(screen.getByText('9:05 to 10:15')).toBeInTheDocument();
+    // Within reach of the keyboard, which the library's row is not.
+    expect(screen.getByRole('button', { name: 'Interview' })).toBeVisible();
+    expect(container.firstChild).toHaveClass('bg-accent');
   });
 
-  it('accepts a hex color and uses matching color data', () => {
-    const hex = EVENT_COLORS.blue.hex;
-    const { container } = render(
-      <CalendarTableEventItem title="Interview" subtitle={''} color={hex} />,
-    );
+  it('is marked when the form just saved it', () => {
+    useCalendarStore.setState({ revealedId: 'e1' });
+    const { container } = render(<CalendarTableEventItem event={event()} />);
 
-    const root = container.firstChild as HTMLElement;
-    // Should map the hex to the blue color entry
-    expect(root).toHaveStyle(`background: ${EVENT_COLORS.blue.background}`);
-    expect(root).toHaveStyle(
-      `border-top: 2px solid ${EVENT_COLORS.blue.border}`,
-    );
+    expect(container.firstChild).toHaveClass('agenda-revealed');
   });
 
   it('shows the title before the Tali tag, for a short event to name itself', () => {
     useTaliChangesStore.setState({ live: { 'agenda_event:e1': 'created' } });
-    render(
-      <CalendarTableEventItem
-        id="e1"
-        title="Interview"
-        subtitle=""
-        color="blue"
-      />,
-    );
+    render(<CalendarTableEventItem event={event()} />);
 
     const tag = screen.getByText('Added by Tali');
     expect(
@@ -86,5 +82,3 @@ describe('CalendarTableEventItem', () => {
     ).toBeTruthy();
   });
 });
-
-export {};

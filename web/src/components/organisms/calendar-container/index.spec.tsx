@@ -1,52 +1,59 @@
 import { useCalendarStore } from '@/stores/useCalendarStore';
-import { render, screen } from '@testing-library/react';
-import { vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CalendarContainer from './index';
 
-// Mock child components so we can assert presence without their implementations
-vi.mock('../calendar-table', () => ({
-  __esModule: true,
-  default: () => <div data-testid="mock-calendar-table">CalendarTable</div>,
+const phone = vi.hoisted(() => ({ is: false }));
+vi.mock('@/hooks/ui/useMediaQuery', () => ({
+  PHONE_QUERY: '',
+  useMediaQuery: () => phone.is,
 }));
-
-vi.mock('../calendar-list', () => ({
-  __esModule: true,
-  default: () => <div data-testid="mock-calendar-list">CalendarList</div>,
-}));
-
-vi.mock('../event-modal', () => ({
-  __esModule: true,
-  default: () => <div data-testid="mock-calendar-modal">CalendarModal</div>,
-}));
-
-// Mock the store
-vi.mock('@/stores/useCalendarStore', () => ({
-  useCalendarStore: vi.fn(),
-}));
+vi.mock('../calendar-table', () => ({ default: () => <div>hours</div> }));
+vi.mock('../calendar-list', () => ({ default: () => <div>list</div> }));
+vi.mock('../event-modal', () => ({ default: () => <div>form</div> }));
 
 describe('CalendarContainer', () => {
-  it('renders CalendarTable when calendarLayoutMode is table and includes CalendarModal', () => {
-    (useCalendarStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+  beforeEach(() => {
+    phone.is = false;
+    useCalendarStore.setState({
+      events: [],
+      revealedId: null,
       calendarLayoutMode: 'table',
     });
-    render(<CalendarContainer />);
-
-    expect(screen.getByTestId('mock-calendar-table')).toBeInTheDocument();
-    expect(screen.queryByTestId('mock-calendar-list')).toBeNull();
-    expect(screen.getByTestId('mock-calendar-modal')).toBeInTheDocument();
   });
 
-  it('renders CalendarList when calendarLayoutMode is list and includes CalendarModal', () => {
-    (useCalendarStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
-      calendarLayoutMode: 'list',
-    });
+  it('shows the layout chosen, and the form', () => {
     render(<CalendarContainer />);
+    expect(screen.getByText('hours')).toBeInTheDocument();
+    expect(screen.queryByText('list')).toBeNull();
+    expect(screen.getByText('form')).toBeInTheDocument();
 
-    expect(screen.getByTestId('mock-calendar-list')).toBeInTheDocument();
-    expect(screen.queryByTestId('mock-calendar-table')).toBeNull();
-    expect(screen.getByTestId('mock-calendar-modal')).toBeInTheDocument();
+    act(() => useCalendarStore.setState({ calendarLayoutMode: 'list' }));
+    expect(screen.getByText('list')).toBeInTheDocument();
+    expect(screen.queryByText('hours')).toBeNull();
+  });
+
+  it('is always a list on a phone', () => {
+    phone.is = true;
+    render(<CalendarContainer />);
+    expect(screen.getByText('list')).toBeInTheDocument();
+  });
+
+  it('says which event it moved to', () => {
+    render(<CalendarContainer />);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    act(() =>
+      useCalendarStore.setState({
+        events: [
+          { id: 'e1', title: 'Coaching', start: new Date(2027, 0, 12, 9) },
+        ] as never,
+        revealedId: 'e1',
+      }),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Showing Coaching, Tuesday, January 12\D+09:00$/,
+    );
   });
 });
-
-export {};

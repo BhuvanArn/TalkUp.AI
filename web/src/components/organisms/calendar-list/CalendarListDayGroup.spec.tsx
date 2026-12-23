@@ -1,160 +1,92 @@
+import { useCalendarStore } from '@/stores/useCalendarStore';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-const loadWithMocks = async () => {
-  vi.resetModules();
+import CalendarListDayGroup from './CalendarListDayGroup';
+import type { CalendarListDayData, ListEventItem } from './types';
 
-  // Mock the header to render the dayName and date so we can assert it's rendered
-  vi.doMock('./CalendarListDayHeader', () => ({
-    __esModule: true,
-    default: (props: any) => (
-      <div data-testid="mock-header">
-        <span>{props.dayName}</span>
-        <span>{props.date}</span>
-      </div>
-    ),
-  }));
+const item = (id: string, over: object = {}): ListEventItem => ({
+  title: id,
+  subtitle: '',
+  color: 'blue',
+  startTime: '09:00',
+  endTime: '10:00',
+  originalEvent: { id, user_id: 'u1', ...over } as never,
+});
 
-  // Mock the ListEventBlock to render title/subtitle
-  vi.doMock('./ListEventBlock', () => ({
-    __esModule: true,
-    default: (props: any) => (
-      <div data-testid="mock-list-event">
-        <span>{props.title}</span>
-        {props.subtitle && <span>{props.subtitle}</span>}
-      </div>
-    ),
-  }));
+const day = (events: ListEventItem[] = []): CalendarListDayData => ({
+  dayName: 'Tuesday',
+  date: 2,
+  isToday: true,
+  fullDate: new Date(2025, 11, 2),
+  events,
+});
 
-  // Mock the add button to render a clickable element that calls onClick
-  vi.doMock('./CalendarListAddButton', () => ({
-    __esModule: true,
-    default: (props: any) => (
-      <button
-        data-testid="mock-add-btn"
-        onClick={() => props.onClick && props.onClick()}
-      >
-        Add
-      </button>
-    ),
-  }));
-
-  const mod = await import('./CalendarListDayGroup');
-  return mod.default;
+const show = (props: Partial<Parameters<typeof CalendarListDayGroup>[0]>) => {
+  const handlers = {
+    onEventClick: vi.fn(),
+    onCreateEvent: vi.fn(),
+    onDayClick: vi.fn(),
+  };
+  render(<CalendarListDayGroup day={day()} {...handlers} {...props} />);
+  return handlers;
 };
 
 describe('CalendarListDayGroup', () => {
-  it('renders header and no events when day has none and view is week', async () => {
-    const day = {
-      dayName: 'Mon',
-      date: 1,
-      isToday: false,
-      fullDate: new Date('2025-12-01'),
-      events: [],
-    };
-    const onEventClick = vi.fn();
-    const onCreateEvent = vi.fn();
-    const onDayClick = vi.fn();
+  it('offers to add to a day, empty or not, without a hover', () => {
+    const { onCreateEvent } = show({});
 
-    const CalendarListDayGroup = await loadWithMocks();
-    const { container } = render(
-      <CalendarListDayGroup
-        day={day as any}
-        calendarViewMode="week"
-        onEventClick={onEventClick}
-        onCreateEvent={onCreateEvent}
-        onDayClick={onDayClick}
-      />,
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Add an event on Tuesday, December 2',
+      }),
     );
 
-    // Header mocked content present
-    expect(screen.getByTestId('mock-header')).toBeInTheDocument();
-    expect(screen.getByText('Mon')).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-
-    // No event blocks
-    expect(
-      container.querySelectorAll('[data-testid="mock-list-event"]').length,
-    ).toBe(0);
-
-    // Add button should not be present in 'week' view
-    expect(screen.queryByTestId('mock-add-btn')).toBeNull();
+    expect(onCreateEvent).toHaveBeenCalledWith(new Date(2025, 11, 2));
   });
 
-  it('renders events, applies optimistic styling, handles clicks, and shows add button in day view', async () => {
-    const optimisticEvent = {
-      title: 'Pending Event',
-      subtitle: 'Pending',
-      color: 'blue',
-      startTime: '09:00',
-      endTime: '10:00',
-      originalEvent: { user_id: 'temp-user' },
-    };
+  it('names the day in a button where it opens alone', () => {
+    const { onDayClick } = show({});
 
-    const normalEvent = {
-      title: 'Confirmed',
-      subtitle: '',
-      color: 'green',
-      startTime: '11:00',
-      endTime: '12:00',
-      originalEvent: { user_id: 'real-user' },
-    };
+    fireEvent.click(screen.getByRole('button', { name: /^2 ?Tuesday$/ }));
 
-    const day = {
-      dayName: 'Tue',
-      date: 2,
-      isToday: true,
-      fullDate: new Date('2025-12-02'),
-      events: [optimisticEvent, normalEvent],
-    };
-
-    const onEventClick = vi.fn();
-    const onCreateEvent = vi.fn();
-    const onDayClick = vi.fn();
-
-    const CalendarListDayGroup = await loadWithMocks();
-    const { container } = render(
-      <CalendarListDayGroup
-        day={day as any}
-        calendarViewMode="day"
-        onEventClick={onEventClick}
-        onCreateEvent={onCreateEvent}
-        onDayClick={onDayClick}
-      />,
+    expect(onDayClick).toHaveBeenCalledWith(new Date(2025, 11, 2));
+    expect(screen.getByRole('heading', { level: 3 })).toHaveAttribute(
+      'aria-current',
+      'date',
     );
+  });
 
-    // Two event blocks rendered
-    const events = container.querySelectorAll(
-      '[data-testid="mock-list-event"]',
+  it('only names the day on a phone', () => {
+    show({ onDayClick: undefined });
+
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(
+      'Tuesday',
     );
-    expect(events.length).toBe(2);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
 
-    // The buttons wrapping the events should have different classes
-    const buttons = container.querySelectorAll('button');
-    // First event button should have optimistic classes
-    const firstBtn = buttons[0];
-    expect(firstBtn.className).toContain('opacity-60');
-    expect(firstBtn.className).toContain('cursor-wait');
+  it('opens the event clicked', () => {
+    const events = [item('CV'), item('Coaching')];
+    const { onEventClick } = show({ day: day(events) });
 
-    // Second event button should have cursor-pointer
-    const secondBtn = buttons[1];
-    expect(secondBtn.className).toContain('cursor-pointer');
+    fireEvent.click(screen.getByRole('button', { name: /Coaching/ }));
 
-    // Clicking event should call onEventClick with the event object
-    fireEvent.click(firstBtn);
-    expect(onEventClick).toHaveBeenCalledWith(optimisticEvent);
+    expect(onEventClick).toHaveBeenCalledWith(events[1]);
+  });
 
-    // Add button should be present in 'day' view and call onCreateEvent with fullDate
-    const addBtn = screen.getByTestId('mock-add-btn');
-    expect(addBtn).toBeInTheDocument();
-    fireEvent.click(addBtn);
-    expect(onCreateEvent).toHaveBeenCalledTimes(1);
-    const calledArg = onCreateEvent.mock.calls[0][0];
-    expect(calledArg).toBeInstanceOf(Date);
-    expect((calledArg as Date).toISOString().startsWith('2025-12-02')).toBe(
-      true,
+  it('dims an event still being created, marks the one just saved', () => {
+    useCalendarStore.setState({ revealedId: 'Saved' });
+    show({
+      day: day([item('Pending', { user_id: 'temp-user' }), item('Saved')]),
+    });
+
+    expect(screen.getByRole('button', { name: /Pending/ })).toHaveClass(
+      'opacity-60',
     );
+    expect(screen.getByRole('button', { name: /Saved/ })).toHaveClass(
+      'agenda-revealed',
+    );
+    useCalendarStore.setState({ revealedId: null });
   });
 });
-
-export {};

@@ -1,7 +1,10 @@
 import { useCalendarTable } from '@/hooks/calendar/useCalendarTable';
+import { useOpeningHour } from '@/hooks/calendar/useOpeningHour';
+import { useRevealEvent } from '@/hooks/calendar/useRevealEvent';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { CalendarEvent } from '@/stores/useCalendarStore';
-import { format } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
+import { useRef } from 'react';
 import { Calendar } from 'react-big-calendar';
 import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 
@@ -23,41 +26,59 @@ const CalendarTable = () => {
     events,
     culture,
     currentDate,
+    weekStart,
+    hasLoaded,
+    hasWholeDays,
     calendarViewMode,
     localizer,
     onEventResize,
     onEventDrop,
     handleSelectSlot,
     handleSelectEvent,
+    isMovable,
     setCurrentDate,
     setCalendarViewMode,
     calendarFormats,
     eventPropGetter,
   } = useCalendarTable();
   const { dateFnsLocale } = useLocale();
+  const table = useRef<HTMLDivElement>(null);
+
+  useOpeningHour(
+    table,
+    calendarViewMode === 'day'
+      ? { start: currentDate, days: 1 }
+      : { start: weekStart, days: 7 },
+    events,
+    hasLoaded,
+  );
+  // After the opening hour, which would undo it.
+  useRevealEvent(table);
 
   return (
-    <div className="flex-1 h-full flex flex-col overflow-hidden">
-      {calendarViewMode === 'day' && (
-        <div className="flex-none bg-white">
-          <CalendarTableDayHeader
-            dayName={format(currentDate, 'EEEE', { locale: dateFnsLocale })}
-            date={currentDate.getDate()}
-            isToday={new Date().toDateString() === currentDate.toDateString()}
-            view="day"
-            onBackToWeek={() => setCalendarViewMode('week')}
-          />
-        </div>
-      )}
+    <div
+      ref={table}
+      className="flex-1 h-full flex flex-col overflow-hidden"
+      data-whole-days={hasWholeDays}
+    >
       <DnDCalendar
         localizer={localizer}
         culture={culture}
         events={events}
         startAccessor="start"
         endAccessor="end"
+        draggableAccessor={isMovable}
+        resizableAccessor={isMovable}
         style={{ height: '100%' }}
         onSelectSlot={handleSelectSlot}
         onSelectEvent={handleSelectEvent}
+        onKeyPressEvent={(event, key) => {
+          const { key: name } = key as unknown as KeyboardEvent;
+          if (name === 'Enter' || name === ' ') {
+            key.preventDefault();
+            handleSelectEvent(event);
+          }
+        }}
         onEventDrop={onEventDrop}
         onEventResize={onEventResize}
         resizable
@@ -71,32 +92,22 @@ const CalendarTable = () => {
         formats={calendarFormats}
         components={{
           header: ({ date }) => {
+            // The control bar names the day.
             if (calendarViewMode === 'day') return null;
             return (
               <CalendarTableDayHeader
-                dayName={format(date, 'EEEE', { locale: dateFnsLocale })}
+                dayName={format(date, 'EEE', { locale: dateFnsLocale })}
                 date={date.getDate()}
-                isToday={new Date().toDateString() === date.toDateString()}
-                view={calendarViewMode}
+                isToday={isSameDay(new Date(), date)}
               />
             );
           },
-          event: ({ event }) => (
-            <div className="h-full w-full">
-              <CalendarTableEventItem
-                id={event.id}
-                title={event.title}
-                subtitle={event.description || ''}
-                color={(event.color as any) || 'blue'}
-                startHour={event.start.getHours()}
-                startMinute={event.start.getMinutes()}
-                endHour={event.end.getHours()}
-                endMinute={event.end.getMinutes()}
-              />
-            </div>
-          ),
+          event: CalendarTableEventItem,
         }}
         eventPropGetter={eventPropGetter}
+        // `useOpeningHour` does.
+        enableAutoScroll={false}
+        dayLayoutAlgorithm="no-overlap"
         step={15}
         timeslots={8}
       />

@@ -2,14 +2,9 @@ import { CalendarListDayData } from '@/components/organisms/calendar-list/types'
 import { getLanguage } from '@/i18n';
 import { getLocale } from '@/i18n/locale';
 import { CalendarEvent } from '@/stores/useCalendarStore';
-import {
-  addDays,
-  format,
-  getDay,
-  getDaysInMonth,
-  isSameDay,
-  startOfMonth,
-} from 'date-fns';
+import { addDays, format, isSameDay } from 'date-fns';
+
+import { isOnDay } from './agenda-events';
 
 /**
  * Interface for a single day data object used in the MiniCalendar grid.
@@ -124,7 +119,7 @@ export const getListWeekDaysData = (
     const isToday = isSameDay(date, today);
 
     const eventsForDay = allEvents
-      .filter((e) => isSameDay(e.start, date))
+      .filter((e) => isOnDay(e, date))
       .map((e) => ({
         title: e.title,
         subtitle: e.description || '',
@@ -133,7 +128,12 @@ export const getListWeekDaysData = (
         endTime: format(e.end, 'HH:mm'),
         originalEvent: e,
       }))
-      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+      .sort(
+        (a, b) =>
+          Number(b.originalEvent.allDay ?? false) -
+            Number(a.originalEvent.allDay ?? false) ||
+          a.startTime.localeCompare(b.startTime),
+      );
 
     days.push({
       dayName: date.toLocaleDateString(intlLocale, { weekday: 'long' }),
@@ -144,55 +144,4 @@ export const getListWeekDaysData = (
     });
   }
   return days;
-};
-
-/**
- * Generates the array of day objects for the mini-calendar based on the month,
- * including leading/trailing gray days and event markers.
- * @param {Date} monthDate The date representing the month to display.
- * @param {CalendarEvent[]} allEvents All available events from the store.
- * @returns {Array<{date: number, isGray?: boolean, isToday?: boolean, hasEvent?: boolean}>}
- */
-export const getMiniCalendarDaysData = (
-  monthDate: Date,
-  allEvents: CalendarEvent[],
-) => {
-  const today = new Date();
-  const start = startOfMonth(monthDate);
-  const daysInMonth = getDaysInMonth(monthDate);
-  const days: Array<{
-    date: number;
-    isGray?: boolean;
-    isToday?: boolean;
-    hasEvent?: boolean;
-  }> = [];
-  const startDayIndex = (getDay(start) + 6) % 7;
-  const daysBefore = startDayIndex;
-
-  for (let i = 0; i < daysBefore; i++) {
-    days.push({ date: 0, isGray: true });
-  }
-
-  for (let i = 1; i <= daysInMonth; i++) {
-    const date = addDays(start, i - 1);
-
-    const hasEvent = allEvents.some(
-      (event) => event.start && isSameDay(event.start, date),
-    );
-
-    days.push({
-      date: i,
-      isToday: isSameDay(date, today),
-      hasEvent: hasEvent,
-    });
-  }
-
-  const totalCells = days.length;
-  const remainingCells = 42 - totalCells;
-
-  for (let i = 0; i < remainingCells; i++) {
-    days.push({ date: 0, isGray: true });
-  }
-
-  return days.filter((_, index) => index < 42);
 };

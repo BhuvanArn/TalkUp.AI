@@ -1,71 +1,86 @@
-import Badge from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
-import { Icon } from '@/components/atoms/icon';
+import { useAgendaEvents } from '@/hooks/calendar/useAgendaEvents';
+import { useOpenAgendaEvent } from '@/hooks/calendar/useOpenAgendaEvent';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useCalendarStore } from '@/stores/useCalendarStore';
-import { format } from 'date-fns';
+import { nextEvent } from '@/utils/agenda-events';
+import { format, isToday, isTomorrow } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
 /**
- * NextEventCard component.
- * Displays details about the next scheduled event, typically used in a sidebar.
- *
- * @param props - The component props.
- * @returns The rendered component.
+ * Column card of the agenda: the first thing still to come, an event or an
+ * application's interview, and the way to it.
  */
 const NextEventCard = () => {
   const { t } = useTranslation('app');
-  const { dateFnsLocale } = useLocale();
-  const { getNextUpcomingEvent, setCurrentDate } = useCalendarStore();
-  const nextEvent = getNextUpcomingEvent();
+  const { intlLocale } = useLocale();
+  const { hasLoaded, revealEvent } = useCalendarStore();
+  const events = useAgendaEvents();
+  const openEvent = useOpenAgendaEvent();
+  const event = nextEvent(events, new Date());
 
-  if (!nextEvent) {
-    return (
-      <div className="p-4 bg-white rounded-[10px] text-center text-body-m text-gray-500">
-        {t('agenda.nextEvent.empty')}
-      </div>
-    );
-  }
+  // Nothing is said before it is known.
+  if (!event && !hasLoaded) return null;
 
-  const { title, description, start: eventDate } = nextEvent;
-
-  const displayDate =
-    eventDate instanceof Date && !isNaN(eventDate.getTime())
-      ? format(eventDate, 'd MMM yyyy', { locale: dateFnsLocale })
-      : t('agenda.nextEvent.unknownDate');
-
-  const handleGoToEventWeek = () => {
-    if (eventDate && !isNaN(eventDate.getTime())) {
-      setCurrentDate(eventDate);
-    }
+  const day = (date: Date) => {
+    if (isToday(date)) return t('agenda.nextEvent.today');
+    if (isTomorrow(date)) return t('agenda.nextEvent.tomorrow');
+    return date.toLocaleDateString(intlLocale, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
   };
 
   return (
-    <div className="p-4 bg-white rounded-[10px] flex flex-col gap-3">
-      <h3 className="text-h5 text-idle">{t('agenda.nextEvent.title')}</h3>
-
-      <div className="flex flex-col">
-        <div className="flex justify-between items-center">
-          <p className="text-body-m text-active">{title}</p>
-          <p className="text-body-s text-idle italic">{displayDate}</p>
-        </div>
-        <p className="text-body-s text-idle">{description || ''}</p>
-      </div>
-
-      <div className="flex gap-3">
-        <Badge color="accent">TalkUp</Badge>
-
-        <Button
-          size="xs"
-          color="sidebar"
-          variant="outlined"
-          onClick={handleGoToEventWeek}
-        >
-          {t('agenda.nextEvent.goToWeek')}
-          <Icon icon="arrow-right-up" size="xs" className="ml-1" />
-        </Button>
-      </div>
-    </div>
+    <section
+      className="p-4 bg-white rounded-card flex flex-col gap-3" // design-ok: the surface of the column's other cards
+    >
+      <h2 className="text-h5 text-text">{t('agenda.nextEvent.title')}</h2>
+      {event ? (
+        <>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <p className="text-body-m font-semibold text-text break-words">
+              {event.title}
+            </p>
+            <p className="text-body-m text-text-weak first-letter:uppercase">
+              {event.allDay
+                ? day(event.start)
+                : t('agenda.nextEvent.dayAndTime', {
+                    day: day(event.start),
+                    time: t('agenda.timeRange', {
+                      start: format(event.start, 'HH:mm'),
+                      end: format(event.end, 'HH:mm'),
+                    }),
+                  })}
+            </p>
+            {event.description && (
+              <p className="text-body-s text-text-weak line-clamp-2 break-words">
+                {event.description}
+              </p>
+            )}
+          </div>
+          <Button
+            variant="outlined"
+            color="neutral"
+            className="self-start"
+            onClick={() =>
+              event.applicationId ? openEvent(event) : revealEvent(event)
+            }
+          >
+            {t(
+              event.applicationId
+                ? 'agenda.interview.prepare'
+                : 'agenda.nextEvent.show',
+            )}
+          </Button>
+        </>
+      ) : (
+        <p className="text-body-m text-text-weak">
+          {t('agenda.nextEvent.empty')}
+        </p>
+      )}
+    </section>
   );
 };
 

@@ -38,30 +38,10 @@ export interface CalendarListDayData {
  * Props for the CalendarListDayHeader component.
  */
 export interface CalendarListDayHeaderProps {
-  /** The name of the day to display. */
-  dayName: string;
-  /** The day of the month to display. */
-  date: number;
-  /** Indicates if the day is today, used for styling. */
-  isToday: boolean;
-  /** The full date object for the day. */
-  fullDate: Date;
-  /** The current view mode of the calendar. */
-  calendarViewMode: 'month' | 'week' | 'day';
-  /** Callback function triggered when the day header is clicked. */
-  onDayClick: (date: Date) => void;
-  /** Callback function triggered when the add event button is clicked. */
-  onCreateEvent: (date: Date) => void;
-  /** Indicates if there are events for this day, used for styling. */
-  hasEvents?: boolean;
-}
-
-/**
- * Props for the CalendarListAddButton component.
- */
-export interface CalendarListAddButtonProps {
-  /** Callback function triggered when the button is clicked. */
-  onClick: () => void;
+  /** The day the header names. */
+  day: CalendarListDayData;
+  /** Opens that day alone; left out where there is no such view. */
+  onDayClick?: (date: Date) => void;
 }
 
 /**
@@ -70,30 +50,19 @@ export interface CalendarListAddButtonProps {
 export interface CalendarListDayGroupProps {
   /** The data for the day to display. */
   day: CalendarListDayData;
-  /** The current view mode of the calendar. */
-  calendarViewMode: 'month' | 'week' | 'day';
   /** Callback function triggered when an event is clicked. */
   onEventClick: (event: ListEventItem) => void;
   /** Callback function triggered when the add event button is clicked. */
   onCreateEvent: (date: Date) => void;
-  /** Callback function triggered when the day header is clicked. */
-  onDayClick: (date: Date) => void;
+  /** Opens that day alone; left out where there is no such view. */
+  onDayClick?: (date: Date) => void;
 }
 
 /**
  * ListEventBlock component props.
  */
 export interface ListEventBlockProps {
-  /** The event's id: Tali's border when it changed it. */
-  id?: string;
-  /** The primary label of the event (e.g., "Interview Amazon Web"). */
-  title: string;
-  /** The secondary information (e.g., "Google Cloud France"). */
-  subtitle: string;
-  /** The color scheme for the event. */
-  color: string;
-  /** Start time (e.g., "8:30"). */
-  startTime: string;
-  /** End time (e.g., "9:30"). */
-  endTime: string;
+  event: ListEventItem;
+  /** Opens the event, or the application of an interview. */
+  onClick: () => void;
 }
