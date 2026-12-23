@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -257,6 +257,31 @@ describe('TaliComposer', () => {
       expect(field()).toHaveValue('Third!');
       await user.keyboard('{ArrowUp}');
       expect(field()).toHaveValue('Third!');
+    });
+
+    it('puts the caret at the end, and in view', async () => {
+      render(<Recall />);
+      const el = field() as HTMLTextAreaElement;
+      vi.spyOn(el, 'scrollHeight', 'get').mockReturnValue(320);
+      fireEvent.keyDown(el, { key: 'ArrowUp' });
+      el.setSelectionRange(0, 0);
+      await waitFor(() => expect(el.selectionStart).toBe('Third'.length));
+      expect(el.scrollTop).toBe(320);
+    });
+
+    it('leaves the arrow to an input method and to a modifier key', () => {
+      render(<Recall />);
+      for (const init of [
+        { isComposing: true },
+        { keyCode: 229 },
+        { shiftKey: true },
+        { altKey: true },
+        { ctrlKey: true },
+        { metaKey: true },
+      ]) {
+        fireEvent.keyDown(field(), { key: 'ArrowUp', ...init });
+        expect(field()).toHaveValue('');
+      }
     });
 
     it('moves the caret as usual once it left the end', () => {

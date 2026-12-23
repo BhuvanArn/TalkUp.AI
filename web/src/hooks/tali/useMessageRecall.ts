@@ -62,10 +62,13 @@ export function useMessageRecall({
     shown.current = to;
     event.preventDefault();
     onChange(history[to]);
-    // Once React has written the value: a browser may leave the caret at 0.
+    // Once React has written the value: a browser may leave the caret at 0, and
+    // does not scroll to it in a message longer than the field.
     requestAnimationFrame(() => {
-      const end = fieldRef.current?.value.length ?? 0;
-      fieldRef.current?.setSelectionRange(end, end);
+      const el = fieldRef.current;
+      if (!el) return;
+      el.setSelectionRange(el.value.length, el.value.length);
+      el.scrollTop = el.scrollHeight;
     });
     return true;
   };

@@ -33,8 +33,9 @@ export const NewsBanner = () => {
       ctaText={t('sidebar.banner.cta')}
       ctaIcon="arrow-right"
       onCtaClick={() => {
-        markSeen(NEWS);
+        // First: a full localStorage makes `markSeen` throw.
         navigate({ to: DESTINATION, search: { offer: 'text' } });
+        markSeen(NEWS);
       }}
       onDismiss={() => markSeen(NEWS)}
     />

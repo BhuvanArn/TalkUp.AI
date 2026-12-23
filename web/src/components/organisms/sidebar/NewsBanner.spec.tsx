@@ -1,5 +1,5 @@
 import useNewsBannerStore from '@/stores/useNewsBannerStore';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,6 +55,36 @@ describe('NewsBanner', () => {
     act(() => useNewsBannerStore.setState({ seen: 'an-older-news' }));
     rerender(<NewsBanner />);
     expect(screen.getByText(title)).toBeInTheDocument();
+  });
+
+  it('reads back after a reload what was closed', async () => {
+    localStorage.setItem(
+      'talkup.newsBanner',
+      JSON.stringify({ state: { seen: 'offer-as-text' }, version: 0 }),
+    );
+    await useNewsBannerStore.persist.rehydrate();
+    render(<NewsBanner />);
+    expect(screen.queryByText(title)).toBeNull();
+  });
+
+  it('opens its page even when the storage is full', () => {
+    const setItem = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+    // jsdom reports the error of the handler on the window.
+    const onError = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener('error', onError);
+    try {
+      render(<NewsBanner />);
+      fireEvent.click(screen.getByRole('button', { name: 'Try it' }));
+      expect(setItem).toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener('error', onError);
+      setItem.mockRestore();
+    }
   });
 
   it('is not shown on the page it opens', () => {
