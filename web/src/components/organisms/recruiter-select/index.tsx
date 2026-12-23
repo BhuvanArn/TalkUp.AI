@@ -17,6 +17,54 @@ function pickRandomPersonaId(): RecruiterPersonaId {
   return RECRUITER_PERSONAS[index].id;
 }
 
+interface RecruiterCardProps {
+  value: RecruiterSelection;
+  name: string;
+  level: string;
+  role: string;
+  description: string;
+  selected: boolean;
+  onSelect: (value: RecruiterSelection) => void;
+}
+
+function RecruiterCard({
+  value,
+  name,
+  level,
+  role,
+  description,
+  selected,
+  onSelect,
+}: RecruiterCardProps) {
+  return (
+    <label
+      aria-label={name}
+      className={cn(
+        'relative cursor-pointer rounded-card border p-4 text-left',
+        'focus-within:ring-accent focus-within:ring-2',
+        selected
+          ? 'border-accent bg-accent-weaker shadow-[inset_0_0_0_1px_var(--color-accent)]'
+          : 'border-border bg-background hover:bg-surface-hover',
+      )}
+    >
+      <input
+        type="radio"
+        name="recruiter-persona"
+        className="sr-only"
+        value={value}
+        checked={selected}
+        onChange={() => onSelect(value)}
+      />
+      <span className="flex flex-col gap-1">
+        <span className="text-lg font-semibold text-text">{name}</span>
+        <span className="text-body-s text-text-weak">{level}</span>
+      </span>
+      <span className="mt-2 block text-sm text-text">{role}</span>
+      <span className="mt-2 block text-sm text-text-weak">{description}</span>
+    </label>
+  );
+}
+
 interface RecruiterSelectPageProps {
   onStart: (id: RecruiterPersonaId) => void;
 }
@@ -48,78 +96,27 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
         aria-labelledby={titleId}
         className="mt-6 mb-8 grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        {RECRUITER_PERSONAS.map((persona) => {
-          const selected = selectedId === persona.id;
-          return (
-            <label
-              key={persona.id}
-              aria-label={persona.name}
-              className={cn(
-                'relative cursor-pointer rounded-card border p-4 text-left',
-                'focus-within:ring-accent focus-within:ring-2',
-                selected
-                  ? 'border-accent bg-accent-weaker shadow-[inset_0_0_0_1px_var(--color-accent)]'
-                  : 'border-border bg-background hover:bg-surface-hover',
-              )}
-            >
-              <input
-                type="radio"
-                name="recruiter-persona"
-                className="sr-only"
-                value={persona.id}
-                checked={selected}
-                onChange={() => setSelectedId(persona.id)}
-              />
-              <span className="flex flex-col gap-1">
-                <span className="text-lg font-semibold text-text">
-                  {persona.name}
-                </span>
-                <span className="text-body-s text-text-weak">
-                  {t(persona.levelKey)}
-                </span>
-              </span>
-              <span className="mt-2 block text-sm text-text">
-                {t(persona.roleKey)}
-              </span>
-              <span className="mt-2 block text-sm text-text-weak">
-                {t(persona.descriptionKey)}
-              </span>
-            </label>
-          );
-        })}
-        <label
-          aria-label={t('recruiter.personas.random.name')}
-          className={cn(
-            'relative cursor-pointer rounded-card border p-4 text-left',
-            'focus-within:ring-accent focus-within:ring-2',
-            selectedId === RANDOM_SELECTION
-              ? 'border-accent bg-accent-weaker shadow-[inset_0_0_0_1px_var(--color-accent)]'
-              : 'border-border bg-background hover:bg-surface-hover',
-          )}
-        >
-          <input
-            type="radio"
-            name="recruiter-persona"
-            className="sr-only"
-            value={RANDOM_SELECTION}
-            checked={selectedId === RANDOM_SELECTION}
-            onChange={() => setSelectedId(RANDOM_SELECTION)}
+        {RECRUITER_PERSONAS.map((persona) => (
+          <RecruiterCard
+            key={persona.id}
+            value={persona.id}
+            name={persona.name}
+            level={t(persona.levelKey)}
+            role={t(persona.roleKey)}
+            description={t(persona.descriptionKey)}
+            selected={selectedId === persona.id}
+            onSelect={setSelectedId}
           />
-          <span className="flex flex-col gap-1">
-            <span className="text-lg font-semibold text-text">
-              {t('recruiter.personas.random.name')}
-            </span>
-            <span className="text-body-s text-text-weak">
-              {t('recruiter.personas.levels.random')}
-            </span>
-          </span>
-          <span className="mt-2 block text-sm text-text">
-            {t('recruiter.personas.random.role')}
-          </span>
-          <span className="mt-2 block text-sm text-text-weak">
-            {t('recruiter.personas.random.description')}
-          </span>
-        </label>
+        ))}
+        <RecruiterCard
+          value={RANDOM_SELECTION}
+          name={t('recruiter.personas.random.name')}
+          level={t('recruiter.personas.levels.random')}
+          role={t('recruiter.personas.random.role')}
+          description={t('recruiter.personas.random.description')}
+          selected={selectedId === RANDOM_SELECTION}
+          onSelect={setSelectedId}
+        />
       </div>
 
       <StickyAction className="flex flex-col items-center gap-2">

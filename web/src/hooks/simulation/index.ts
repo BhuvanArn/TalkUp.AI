@@ -37,8 +37,6 @@ export type {
 export { useDeviceCheck } from './useDeviceCheck';
 export type { MicState, Microphone } from './useDeviceCheck';
 
-export { useAvatarPreload } from './useAvatarPreload';
-
 export { useTimeLeft } from './useTimeLeft';
 
 export { useTurnResume } from './useTurnResume';

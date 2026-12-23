@@ -3,9 +3,6 @@ import type { RecruiterFallbackReasonKey } from './types';
 /** Avaturn recruiter model is ~14 MB; allow time on slower connections. */
 const AVATAR_LOAD_TIMEOUT_MS = 45_000;
 
-/** The 3D panel and its engine, loaded apart from the rest of the app. */
-const loadRecruiterAvatar3D = () => import('./recruiter-avatar-3d');
-
 interface AvatarDownload {
   blob: Promise<Blob>;
   progress: number;
@@ -21,9 +18,6 @@ const preloads = new Map<string, AvatarDownload>();
  * and stops the download if it is still running.
  */
 function preloadAvatar(url: string): () => void {
-  const running = preloads.get(url);
-  if (running) return () => dropPreload(url, running);
-
   const controller = new AbortController();
   const listeners: AvatarDownload['listeners'] = new Set();
   const download: AvatarDownload = {
@@ -172,7 +166,6 @@ export {
   AVATAR_LOAD_TIMEOUT_MS,
   TimeoutError,
   fetchAvatarBlob,
-  loadRecruiterAvatar3D,
   preloadAvatar,
   toFallbackReasonKey,
   waitForElementSize,

@@ -1,11 +1,11 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import Logo from '@/components/molecules/logo';
+import { useAvatarPreload } from '@/components/organisms/recruiter-avatar/useAvatarPreload';
 import { RecruiterSelectPage } from '@/components/organisms/recruiter-select';
 import SimulationBriefing from '@/components/organisms/simulation-briefing';
 import { SimulationWorkspace } from '@/components/organisms/simulation-workspace';
 import { getRecruiterAvatar } from '@/config/recruiter-avatar';
 import type { RecruiterPersonaId } from '@/config/recruiter-personas';
-import { useAvatarPreload } from '@/hooks/simulation';
 import {
   type CallContext,
   readResumableCall,

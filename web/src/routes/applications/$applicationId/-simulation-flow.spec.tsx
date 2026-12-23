@@ -1,8 +1,8 @@
+import { useAvatarPreload } from '@/components/organisms/recruiter-avatar/useAvatarPreload';
 import { AuthProvider } from '@/contexts/AuthContext';
 import {
   useAudioPlayback,
   useAudioStreaming,
-  useAvatarPreload,
   useInterviewSession,
 } from '@/hooks/simulation';
 import { changeLanguage } from '@/i18n';
@@ -104,8 +104,11 @@ const defaultAudioPlaybackReturn = {
   getAudioTime: () => null,
 };
 
-vi.mock('@/hooks/simulation', () => ({
+vi.mock('@/components/organisms/recruiter-avatar/useAvatarPreload', () => ({
   useAvatarPreload: vi.fn(),
+}));
+
+vi.mock('@/hooks/simulation', () => ({
   useSimulationWebSocket: vi.fn(() => ({
     sendMessage: vi.fn(),
     sendJsonMessage: vi.fn(),

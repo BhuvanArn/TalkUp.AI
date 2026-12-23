@@ -1,17 +1,12 @@
-import {
-  loadRecruiterAvatar3D,
-  preloadAvatar,
-} from '@/components/organisms/recruiter-avatar/avatar-loader';
 import { detectWebGLSupport } from '@/utils/webgl';
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { preloadAvatar } from './avatar-loader';
 import { useAvatarPreload } from './useAvatarPreload';
 
-vi.mock('@/components/organisms/recruiter-avatar/avatar-loader', () => ({
-  loadRecruiterAvatar3D: vi.fn(),
-  preloadAvatar: vi.fn(),
-}));
+vi.mock('./avatar-loader', () => ({ preloadAvatar: vi.fn() }));
+vi.mock('./recruiter-avatar-3d', () => ({ RecruiterAvatar3D: () => null }));
 vi.mock('@/utils/webgl', () => ({ detectWebGLSupport: vi.fn() }));
 
 describe('useAvatarPreload', () => {
@@ -20,7 +15,6 @@ describe('useAvatarPreload', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(preloadAvatar).mockReturnValue(drop);
-    vi.mocked(loadRecruiterAvatar3D).mockRejectedValue(new Error('offline'));
     vi.mocked(detectWebGLSupport).mockReturnValue({
       supported: true,
       reason: 'supported',
@@ -65,6 +59,5 @@ describe('useAvatarPreload', () => {
     renderHook(() => useAvatarPreload('/a.glb'));
 
     expect(preloadAvatar).not.toHaveBeenCalled();
-    expect(loadRecruiterAvatar3D).not.toHaveBeenCalled();
   });
 });

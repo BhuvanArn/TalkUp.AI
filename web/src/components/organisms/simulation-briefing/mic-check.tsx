@@ -121,7 +121,7 @@ export function MicPicker({
             setPendingId((now) => (now === deviceId ? null : now)),
           );
         }}
-        className="bg-background text-text mt-1 h-11 w-full max-w-md truncate sm:h-10"
+        className="bg-background text-text mt-1 h-11 w-full max-w-md truncate lg:h-10"
       />
       {failed ? (
         <p role="alert" className="text-body-m text-error mt-1">

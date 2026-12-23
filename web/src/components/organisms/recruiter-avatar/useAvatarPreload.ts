@@ -1,9 +1,7 @@
-import {
-  loadRecruiterAvatar3D,
-  preloadAvatar,
-} from '@/components/organisms/recruiter-avatar/avatar-loader';
 import { detectWebGLSupport } from '@/utils/webgl';
 import { useEffect } from 'react';
+
+import { preloadAvatar } from './avatar-loader';
 
 function savesData(): boolean {
   const { connection } = navigator as Navigator & {
@@ -20,7 +18,7 @@ function savesData(): boolean {
 export function useAvatarPreload(modelUrl: string | null) {
   useEffect(() => {
     if (!modelUrl || savesData() || !detectWebGLSupport().supported) return;
-    void loadRecruiterAvatar3D().catch(() => {});
+    void import('./recruiter-avatar-3d').catch(() => {});
     return preloadAvatar(modelUrl);
   }, [modelUrl]);
 }
