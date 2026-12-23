@@ -1,9 +1,19 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsBoolean, IsOptional } from "class-validator";
 
 import { TaliTimeZoneDto } from "@src/modules/tali/dto/timeZone.dto";
 
 /** Body of the request that creates the link, or replaces it. */
-export class CreateAgendaFeedDto extends TaliTimeZoneDto {}
+export class CreateAgendaFeedDto extends TaliTimeZoneDto {
+  @ApiPropertyOptional({
+    description:
+      "Makes a new link when there is one: the previous one stops working. Without it, the existing link is given back.",
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  replace?: boolean;
+}
 
 export class AgendaFeedDto {
   @ApiProperty({

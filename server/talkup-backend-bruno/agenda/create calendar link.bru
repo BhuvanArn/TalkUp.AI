@@ -22,10 +22,11 @@ settings {
 }
 
 docs {
-  Creates the link, or replaces it: the previous one stops working at once.
-  Answers `{token, last_read_at: null}`.
+  Creates the link, or gives the existing one back. With `replace: true`
+  (optional), makes a new one: the previous one stops working at once.
+  Answers `{token, last_read_at}`.
 
   The feed is written in the language of `Accept-Language` and dates its whole
   days in `timeZone` (IANA name, optional, `Europe/Paris` by default).
-  400 for a badly formatted time zone.
+  400 for a badly formatted body.
 }

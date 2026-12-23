@@ -69,7 +69,8 @@ export const useCalendarTable = () => {
     updateEvent(e.id, {
       start_at: startDate.toISOString(),
       end_at: endDate.toISOString(),
-      all_day: isAllDay,
+      // Left out when dropped on the hours: said, or the event stays all day.
+      all_day: isAllDay ?? false,
     });
   };
 

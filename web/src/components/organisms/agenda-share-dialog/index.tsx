@@ -1,14 +1,17 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
 import type { IconName } from '@/components/atoms/icon/icon-map';
-import { useAgendaFeed } from '@/hooks/calendar/useAgendaFeed';
+import {
+  useAgendaFeed,
+  useIsAgendaFeedChanging,
+} from '@/hooks/calendar/useAgendaFeed';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useModalFocus } from '@/hooks/ui/useModalFocus';
 import type { AgendaFeed } from '@/services/agenda/types';
 import { type CalendarLinks, calendarLinks } from '@/utils/calendar-links';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
 import type { ParseKeys } from 'i18next';
-import { type RefObject, useId, useRef, useState } from 'react';
+import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -170,6 +173,12 @@ function LinkActions({
   const [asked, setAsked] = useState<Pending | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+
+  // Disabled while it ran, the button lost the focus.
+  useEffect(() => {
+    if (hasFailed) confirmRef.current?.focus();
+  }, [hasFailed]);
 
   const leave = () => {
     setAsked(null);
@@ -185,9 +194,8 @@ function LinkActions({
       leave();
     } catch {
       setHasFailed(true);
-    } finally {
-      setIsBusy(false);
     }
+    setIsBusy(false);
   };
 
   if (!asked) {
@@ -229,6 +237,7 @@ function LinkActions({
           {t('agenda.shareDialog.keep')}
         </Button>
         <Button
+          ref={confirmRef}
           color={asked === 'stop' ? 'error' : 'accent'}
           loading={isBusy}
           onClick={() => void confirm(asked)}
@@ -255,14 +264,19 @@ export default function AgendaShareDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  useModalFocus(dialogRef, closeRef, onClose);
+  // Closed while the link changes, the dialog could not say that it failed.
+  const isChanging = useIsAgendaFeedChanging();
+  const close = () => {
+    if (!isChanging) onClose();
+  };
+  useModalFocus(dialogRef, closeRef, close);
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div
         aria-hidden="true"
         className="bg-scrim/60 absolute inset-0"
-        onClick={onClose}
+        onClick={close}
       />
       <div
         ref={dialogRef}
@@ -280,7 +294,11 @@ export default function AgendaShareDialog({
           >
             {t('agenda.shareDialog.title')}
           </h2>
-          <CloseButton buttonRef={closeRef} onClose={onClose} />
+          <CloseButton
+            buttonRef={closeRef}
+            isDisabled={isChanging}
+            onClose={close}
+          />
         </div>
         <DialogBody onSwitch={() => titleRef.current?.focus()} />
       </div>
@@ -291,9 +309,11 @@ export default function AgendaShareDialog({
 
 function CloseButton({
   buttonRef,
+  isDisabled,
   onClose,
 }: {
   buttonRef: RefObject<HTMLButtonElement | null>;
+  isDisabled: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation('app');
@@ -303,6 +323,7 @@ function CloseButton({
       variant="text"
       color="neutral"
       squared
+      disabled={isDisabled}
       aria-label={t('agenda.shareDialog.close')}
       onClick={onClose}
       className="-mt-2 -mr-2 shrink-0"
@@ -336,8 +357,10 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
           variant="outlined"
           color="neutral"
           className="self-start"
-          loading={query.isFetching}
-          onClick={() => void query.refetch()}
+          onClick={() => {
+            onSwitch();
+            void query.refetch();
+          }}
         >
           {t('agenda.shareDialog.retry')}
         </Button>
@@ -361,7 +384,7 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
           color="accent"
           className="self-start"
           loading={create.isPending}
-          onClick={() => create.mutate(undefined, { onSuccess: onSwitch })}
+          onClick={() => create.mutate(false, { onSettled: onSwitch })}
         >
           {t('agenda.shareDialog.create')}
         </Button>
@@ -384,7 +407,9 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
       <div className="border-border border-t pt-4">
         <LinkActions
           onConfirm={(action) =>
-            action === 'change' ? create.mutateAsync() : remove.mutateAsync()
+            action === 'change'
+              ? create.mutateAsync(true)
+              : remove.mutateAsync()
           }
           onDone={onSwitch}
         />

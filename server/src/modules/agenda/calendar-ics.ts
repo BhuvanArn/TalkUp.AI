@@ -70,7 +70,10 @@ const entry = (item: CalendarItem): string[] => {
     );
   } else {
     lines.push(`DTSTART:${utcStamp(item.start)}`);
-    if (item.end instanceof Date) lines.push(`DTEND:${utcStamp(item.end)}`);
+    // An end must come after the start, or a reader may refuse the entry.
+    if (item.end instanceof Date && item.end > item.start) {
+      lines.push(`DTEND:${utcStamp(item.end)}`);
+    }
   }
   lines.push(`SUMMARY:${text(item.title)}`);
   if (item.location) lines.push(`LOCATION:${text(item.location)}`);
@@ -86,7 +89,6 @@ export const buildCalendar = (name: string, items: CalendarItem[]): string =>
     "VERSION:2.0",
     "PRODID:-//TalkUp//Agenda//EN",
     "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
     `NAME:${text(name)}`,
     `X-WR-CALNAME:${text(name)}`,
     // Asked of the reader, which may come less often (Google: up to a day).

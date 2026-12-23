@@ -46,18 +46,19 @@ export class AgendaFeedController {
   }
 
   @ApiOperation({
-    summary: "Create the link, or replace it: the previous one stops working",
+    summary:
+      "Create the link, or give the existing one; `replace` makes a new one",
   })
   @ApiCreatedResponse({ type: AgendaFeedDto })
-  @ApiBadRequestResponse({ description: "Badly formatted time zone." })
+  @ApiBadRequestResponse({ description: "Badly formatted body." })
   @UsePipes(new PostValidationPipe())
   @Post()
   create(
     @UserId() userId: string,
-    @Body() body: CreateAgendaFeedDto,
+    @Body() body: CreateAgendaFeedDto | undefined,
     @RequestLanguage() language: Language,
   ): Promise<AgendaFeedDto> {
-    return this.service.create(userId, language, body.timeZone);
+    return this.service.create(userId, language, body);
   }
 
   @ApiOperation({ summary: "Remove the link: nobody can read the feed" })

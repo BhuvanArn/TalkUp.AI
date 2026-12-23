@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Param, UseGuards } from "@nestjs/common";
+import { Controller, Get, Header, Param, Res, UseGuards } from "@nestjs/common";
 import {
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -8,6 +8,7 @@ import {
   ApiTooManyRequestsResponse,
 } from "@nestjs/swagger";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import type { Response } from "express";
 
 import { AgendaFeedService } from "./agenda-feed.service";
 
@@ -30,11 +31,16 @@ export class CalendarController {
   // each request would escape the limit. High, as one Google server reads for
   // many users.
   @Throttle({ default: { limit: 600, ttl: 60000 } })
-  @Header("Content-Type", "text/calendar; charset=utf-8")
   @Header("Cache-Control", "private, no-cache")
   @Header("X-Robots-Tag", "noindex")
   @Get(":token.ics")
-  read(@Param("token") token: string): Promise<string> {
-    return this.service.read(token);
+  async read(
+    @Param("token") token: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<string> {
+    const calendar = await this.service.read(token);
+    // Once there is one: the 404 of a removed link is not a calendar.
+    response.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    return calendar;
   }
 }

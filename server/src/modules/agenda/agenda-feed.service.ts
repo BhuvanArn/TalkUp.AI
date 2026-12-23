@@ -61,12 +61,19 @@ export class AgendaFeedService {
     return feed && { token: feed.token, last_read_at: feed.last_read_at };
   }
 
-  /** Creates the link. If there is one, it is replaced and stops working. */
+  /**
+   * Creates the link, or gives the one that exists: a page that does not know
+   * of it yet must not cut off who follows it. `replace` makes a new one, and
+   * the previous one stops working.
+   */
   async create(
     userId: string,
     language: Language,
-    timeZone?: string,
+    { timeZone, replace }: { timeZone?: string; replace?: boolean } = {},
   ): Promise<AgendaFeedDto> {
+    const existing = replace ? null : await this.get(userId);
+    if (existing) return existing;
+
     const token = randomBytes(32).toString("base64url");
     await this.guarded(() =>
       this.feeds.upsert(
@@ -160,6 +167,9 @@ export class AgendaFeedService {
   }
 }
 
+/** The shortest day of the year, when the clocks go forward. */
+const SHORTEST_DAY_MS = 23 * 60 * 60 * 1000;
+
 /** The description stays out: whoever has the link can read the feed. */
 const eventItem = (event: agenda_event, timeZone: string): CalendarItem => {
   const { start_at: start, end_at: end } = event;
@@ -169,7 +179,10 @@ const eventItem = (event: agenda_event, timeZone: string): CalendarItem => {
     location: event.location,
     updatedAt: event.updated_at,
   };
-  if (!event.all_day) return { ...item, start, end };
+  // An event marked all day, then given hours, may keep the mark: the agenda
+  // shows its hours, so does the feed.
+  const hasHours = end && end.getTime() - start.getTime() < SHORTEST_DAY_MS;
+  if (!event.all_day || hasHours) return { ...item, start, end };
 
   const zone = event.timezone ? resolveTaliTimeZone(event.timezone) : timeZone;
   // A day that ends at midnight ends before the next one.
@@ -181,7 +194,7 @@ const eventItem = (event: agenda_event, timeZone: string): CalendarItem => {
   };
 };
 
-/** Only the day of an interview is known: the web saves its local midnight. */
+/** Only the day of an interview is known, saved as an hour of it (noon). */
 const interviewItem = (row: application, feed: agenda_feed): CalendarItem => {
   const words = WORDS[feed.language as Language] ?? WORDS.en;
   const base = (process.env.FRONTEND_URL ?? "").replace(/\/$/, "");

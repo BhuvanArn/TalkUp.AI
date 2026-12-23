@@ -90,10 +90,16 @@ export const getAgendaFeed = async (): Promise<AgendaFeed | null> => {
   return response.data.feed;
 };
 
-/** Creates the link, or replaces it: the previous one stops working. */
-export const createAgendaFeed = async (): Promise<AgendaFeed> => {
+/**
+ * Creates the link, or gives the existing one. `replace` makes a new one, and
+ * the previous one stops working.
+ */
+export const createAgendaFeed = async (
+  replace: boolean,
+): Promise<AgendaFeed> => {
   const response = await axiosInstance.post<AgendaFeed>(AGENDA_FEED_URL, {
     timeZone: browserTimeZone(),
+    replace,
   });
   return response.data;
 };

@@ -5,7 +5,9 @@ import {
 } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
-import { QueryFailedError } from "typeorm";
+import { MoreThanOrEqual, Not, QueryFailedError } from "typeorm";
+
+import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 
 import { agenda_event } from "@entities/agenda.entity";
 import { agenda_feed } from "@entities/agendaFeed.entity";
@@ -43,8 +45,8 @@ const interview = (over = {}) => ({
   company_name: "Qonto",
   job_title: "Développeuse backend",
   custom_name: null,
-  // Midnight of the 7th in Paris.
-  interview_at: new Date("2027-01-06T23:00:00.000Z"),
+  // Noon of the 7th in Paris, as the web saves a day.
+  interview_at: new Date("2027-01-07T11:00:00.000Z"),
   updated_at: NOW,
   ...over,
 });
@@ -101,9 +103,26 @@ describe("AgendaFeedService", () => {
       expect(await service.get("user-1")).toBeNull();
     });
 
+    it("gives the existing link back instead of cutting it off", async () => {
+      expect(await service.create("user-1", "fr")).toEqual({
+        token: TOKEN,
+        last_read_at: null,
+      });
+      expect(feeds.upsert).not.toHaveBeenCalled();
+    });
+
+    it("creates the link when there is none", async () => {
+      feeds.findOne.mockResolvedValue(null);
+
+      const { token } = await service.create("user-1", "fr");
+
+      expect(feeds.upsert.mock.calls[0][0]).toMatchObject({ token });
+    });
+
     it("replaces the link with an unguessable one, never read", async () => {
-      const first = await service.create("user-1", "fr", "Europe/Paris");
-      const second = await service.create("user-1", "fr", "Europe/Paris");
+      const body = { timeZone: "Europe/Paris", replace: true };
+      const first = await service.create("user-1", "fr", body);
+      const second = await service.create("user-1", "fr", body);
 
       expect(first.token).toMatch(/^[\w-]{43}$/);
       expect(second.token).not.toBe(first.token);
@@ -120,7 +139,10 @@ describe("AgendaFeedService", () => {
     });
 
     it("falls back to Paris for a time zone it does not know", async () => {
-      await service.create("user-1", "en", "Mars/Olympus");
+      await service.create("user-1", "en", {
+        timeZone: "Mars/Olympus",
+        replace: true,
+      });
 
       expect(feeds.upsert.mock.calls[0][0]).toMatchObject({
         time_zone: "Europe/Paris",
@@ -147,7 +169,7 @@ describe("AgendaFeedService", () => {
     for (const query of [
       () => service.read(TOKEN, NOW),
       () => service.get("user-1"),
-      () => service.create("user-1", "fr"),
+      () => service.create("user-1", "fr", { replace: true }),
     ]) {
       await expect(query()).rejects.toThrow(InternalServerErrorException);
     }
@@ -186,6 +208,17 @@ describe("AgendaFeedService", () => {
       );
     });
 
+    it("goes back 90 days, and leaves the rejected applications out", async () => {
+      await service.read(TOKEN, NOW);
+
+      const since = MoreThanOrEqual(new Date("2026-10-06T12:00:00.000Z"));
+      expect(events.find.mock.calls[0][0].where.start_at).toEqual(since);
+      expect(applications.find.mock.calls[0][0].where).toMatchObject({
+        interview_at: since,
+        status: Not(ApplicationStatus.REJECTED),
+      });
+    });
+
     it("holds the title, time and place of an event, not its description", async () => {
       events.find.mockResolvedValue([event()]);
 
@@ -214,6 +247,35 @@ describe("AgendaFeedService", () => {
       expect(ics).toContain("DTEND;VALUE=DATE:20270112");
     });
 
+    it("keeps the hours of an event still marked all day", async () => {
+      events.find.mockResolvedValue([event({ all_day: true })]);
+
+      const ics = await service.read(TOKEN, NOW);
+
+      expect(ics).toContain("DTSTART:20270105T090000Z");
+      expect(ics).not.toContain("VALUE=DATE:");
+    });
+
+    it.each([
+      // 23 hours in Paris, then 25.
+      ["2027-03-27T23:00:00Z", "2027-03-28T22:00:00Z", "20270328", "20270329"],
+      ["2027-10-30T22:00:00Z", "2027-10-31T23:00:00Z", "20271031", "20271101"],
+    ])("keeps a whole day when the clocks change (%s)", async (...row) => {
+      const [start, end, first, next] = row;
+      events.find.mockResolvedValue([
+        event({
+          all_day: true,
+          start_at: new Date(start),
+          end_at: new Date(end),
+        }),
+      ]);
+
+      const ics = await service.read(TOKEN, NOW);
+
+      expect(ics).toContain(`DTSTART;VALUE=DATE:${first}`);
+      expect(ics).toContain(`DTEND;VALUE=DATE:${next}`);
+    });
+
     it("keeps an all-day event without an end on its day", async () => {
       events.find.mockResolvedValue([
         event({
@@ -237,6 +299,16 @@ describe("AgendaFeedService", () => {
       expect(ics).toContain("SUMMARY:Entretien · Qonto");
       expect(ics).toContain("DTSTART;VALUE=DATE:20270107");
       expect(ics).toContain("https://app.example/applications/a1");
+    });
+
+    it("keeps the day of an interview saved at midnight, as it was before", async () => {
+      applications.find.mockResolvedValue([
+        interview({ interview_at: new Date("2027-01-06T23:00:00.000Z") }),
+      ]);
+
+      expect(await service.read(TOKEN, NOW)).toContain(
+        "DTSTART;VALUE=DATE:20270107",
+      );
     });
 
     it("names an interview as its owner did, in their language", async () => {

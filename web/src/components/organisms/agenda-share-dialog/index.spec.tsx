@@ -98,6 +98,60 @@ describe('AgendaShareDialog (#363)', () => {
     await waitFor(async () =>
       expect((await linkField()).value).toMatch(/second\.ics$/),
     );
+    expect(createAgendaFeed).toHaveBeenCalledWith(true);
+    expect(
+      screen.getByRole('heading', { name: 'Share my agenda' }),
+    ).toHaveFocus();
+  });
+
+  it('shows the new link when the change was done but its answer lost', async () => {
+    vi.mocked(createAgendaFeed).mockRejectedValue(new Error('network'));
+    open();
+
+    fireEvent.click(await button('Change the link'));
+    vi.mocked(getAgendaFeed).mockResolvedValue({ ...feed, token: 'second' });
+    fireEvent.click(await button('Change the link'));
+
+    await waitFor(async () =>
+      expect((await linkField()).value).toMatch(/second\.ics$/),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('That didn’t work.');
+  });
+
+  it('says that creating the link failed', async () => {
+    vi.mocked(getAgendaFeed).mockResolvedValue(null);
+    vi.mocked(createAgendaFeed).mockRejectedValue(new Error('500'));
+    open();
+
+    fireEvent.click(await button('Create the link'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That didn’t work.',
+    );
+    // Asked without replacing: a link made elsewhere is kept.
+    expect(createAgendaFeed).toHaveBeenCalledWith(false);
+    expect(await button('Create the link')).toBeEnabled();
+  });
+
+  it('stays open while the link changes', async () => {
+    let finish = () => {};
+    vi.mocked(deleteAgendaFeed).mockReturnValue(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    open();
+    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Stop sharing'));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled(),
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    finish();
+    await button('Create the link');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('asks before stopping, then goes back to no link', async () => {
@@ -122,6 +176,7 @@ describe('AgendaShareDialog (#363)', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('That didn’t work.'),
     );
     expect((await linkField()).value).toMatch(/first\.ics$/);
+    expect(await button('Stop sharing')).toHaveFocus();
   });
 
   it('copies the link and says it', async () => {
@@ -142,6 +197,9 @@ describe('AgendaShareDialog (#363)', () => {
 
     fireEvent.click(await button('Try again'));
 
+    expect(
+      screen.getByRole('heading', { name: 'Share my agenda' }),
+    ).toHaveFocus();
     expect(await linkField()).toBeInTheDocument();
   });
 

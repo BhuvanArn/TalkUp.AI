@@ -36,6 +36,12 @@ describe("buildCalendar", () => {
     );
   });
 
+  it("writes no end that comes before the start", () => {
+    const end = new Date("2027-01-05T08:00:00.000Z");
+
+    expect(buildCalendar("TalkUp", [item({ end })])).not.toContain("DTEND");
+  });
+
   it("ends a whole day on the day after, across a month", () => {
     const lines = unfold(
       buildCalendar("TalkUp", [

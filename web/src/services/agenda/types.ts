@@ -30,7 +30,7 @@ export interface UpdateEventDto extends Partial<CreateEventDto> {}
 export interface AgendaFeed {
   /** Secret part of the address, see `calendarLinks`. */
   token: string;
-  /** Last time a calendar read it, null if none did. */
+  /** Last time it was read, by a calendar or a person; null if never. */
   last_read_at: string | null;
 }
 
