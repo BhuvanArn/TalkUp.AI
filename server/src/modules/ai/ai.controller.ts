@@ -130,7 +130,8 @@ export class AiController {
   }
 
   @ApiOkResponse({
-    description: "The AI interview has been successfully edited.",
+    description:
+      "The AI interview has been successfully edited. Ending a simulation also starts, in the background, matching its answers to the steps of the application's preparation path; the feedback is written in the request's Accept-Language.",
     type: PutAiInterviewDto,
   })
   @ApiBadRequestResponse({

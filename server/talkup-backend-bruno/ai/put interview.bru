@@ -15,6 +15,7 @@ params:path {
 }
 
 headers {
+  Accept-Language: fr
   Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwMTlhYzVhNi1hZGE3LTdhOTYtOWEzOC0yMzgxOWYzN2FiOTAiLCJ1c2VybmFtZSI6IkFkbWluU3lzODE5IiwiaWF0IjoxNzY0MjUyNjI2LCJleHAiOjE3NjQ4NTc0MjZ9.QWxsKERfN-kqkmdXv2aHvjRkjPO3T21t83J-6zHzzhk
 }
 
@@ -32,4 +33,12 @@ body:json {
 settings {
   encodeUrl: true
   timeout: 0
+}
+
+docs {
+  Ending a simulation ("status": "completed" or "cancelled") that belongs to an
+  application also starts matching its answers to the steps of the preparation
+  path, in the background: the answer does not wait for it. Follow it with
+  "pathReviewPending" in getSimulations. The feedback is written in the
+  request's Accept-Language (fr or en, default en).
 }
