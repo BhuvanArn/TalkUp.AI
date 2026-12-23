@@ -31,6 +31,9 @@ export function useAgendaFeed() {
     // Offline, it fails at once instead of waiting: the dialog, which stays
     // open while the link changes, can say so.
     networkMode: 'always',
+    // The read asked by a failure may still run when the person tries again:
+    // it would show a link that is being replaced.
+    onMutate: () => queryClient.cancelQueries({ queryKey: FEED_KEY }),
     onError: reload,
   } as const;
   const create = useMutation({

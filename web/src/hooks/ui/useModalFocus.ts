@@ -39,7 +39,13 @@ export function useModalFocus(
       const last = stops[stops.length - 1];
       const active = document.activeElement;
       const outside = !dialogRef.current?.contains(active);
-      if (event.shiftKey && (active === first || outside)) {
+      // A title given the focus comes before the first stop.
+      const beforeFirst =
+        !!active &&
+        (first.compareDocumentPosition(active) &
+          Node.DOCUMENT_POSITION_PRECEDING) !==
+          0;
+      if (event.shiftKey && (active === first || beforeFirst || outside)) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && (active === last || outside)) {

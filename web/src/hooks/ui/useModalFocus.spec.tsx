@@ -10,6 +10,7 @@ function Modal({ onClose }: { onClose: () => void }) {
   useModalFocus(dialogRef, closeRef, onClose);
   return (
     <div ref={dialogRef}>
+      <h2 tabIndex={-1}>Title</h2>
       <a href="/first">First</a>
       <button ref={closeRef}>Close</button>
       <button disabled>Off</button>
@@ -64,6 +65,11 @@ describe('useModalFocus', () => {
     last.focus();
     tab();
     expect(first).toHaveFocus();
+    tab(true);
+    expect(last).toHaveFocus();
+
+    // The title is no stop, but may have been given the focus.
+    screen.getByRole('heading', { name: 'Title' }).focus();
     tab(true);
     expect(last).toHaveFocus();
 

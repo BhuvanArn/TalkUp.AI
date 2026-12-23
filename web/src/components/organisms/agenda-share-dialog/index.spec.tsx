@@ -126,6 +126,33 @@ describe('AgendaShareDialog (#363)', () => {
     ).toHaveFocus();
   });
 
+  it('says that a second try failed, whatever the read in between finds', async () => {
+    vi.mocked(createAgendaFeed).mockRejectedValue(new Error('network'));
+    open();
+    fireEvent.click(await button('Change the link'));
+
+    // The first change was done, its answer lost, and the read is slow.
+    let found = (_: typeof feed) => {};
+    vi.mocked(getAgendaFeed).mockReturnValueOnce(
+      new Promise((resolve) => (found = resolve)),
+    );
+    fireEvent.click(await button('Change the link'));
+    await screen.findByText(/That didn’t work/);
+
+    let fail = (_: Error) => {};
+    vi.mocked(createAgendaFeed).mockReturnValueOnce(
+      new Promise((_, reject) => (fail = reject)),
+    );
+    fireEvent.click(await button('Change the link'));
+    await waitFor(() => expect(createAgendaFeed).toHaveBeenCalledTimes(2));
+    found({ ...feed, token: 'second' });
+    await Promise.resolve();
+    expect((await linkField()).value).toMatch(/first\.ics$/);
+
+    fail(new Error('500'));
+    expect(await screen.findByText(/That didn’t work/)).toBeInTheDocument();
+  });
+
   it('shows that sharing stopped when only the answer was lost', async () => {
     vi.mocked(deleteAgendaFeed).mockRejectedValue(new Error('network'));
     open();
