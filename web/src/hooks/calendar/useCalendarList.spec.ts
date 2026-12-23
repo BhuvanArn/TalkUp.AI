@@ -11,7 +11,10 @@ vi.mock('@/stores/useCalendarStore', () => ({
   useCalendarStore: vi.fn(),
 }));
 
-vi.mock('./useAgendaEvents', () => ({ useAgendaEvents: vi.fn(() => []) }));
+vi.mock('./useAgendaEvents', () => ({
+  useAgendaEvents: vi.fn(() => []),
+  useIsAgendaKnown: () => true,
+}));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
 

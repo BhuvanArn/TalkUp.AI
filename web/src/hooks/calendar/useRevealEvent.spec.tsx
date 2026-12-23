@@ -1,9 +1,13 @@
 import { useCalendarStore } from '@/stores/useCalendarStore';
 import { act, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { eventClass, useRevealEvent } from './useRevealEvent';
+
+const DAY = new Date(2027, 0, 12);
+const event = (id: string, over: object = {}) =>
+  ({ id, start: DAY, end: DAY, ...over }) as never;
 
 const Events = () => {
   const box = useRef<HTMLDivElement>(null);
@@ -28,7 +32,19 @@ const Events = () => {
 };
 
 describe('useRevealEvent', () => {
-  afterEach(() => useCalendarStore.setState({ events: [], revealedId: null }));
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockClear();
+    useCalendarStore.setState({ currentDate: DAY, hasLoaded: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    useCalendarStore.setState({
+      events: [],
+      revealedId: null,
+      isModalOpen: false,
+    });
+  });
 
   it('brings the event into view, focused, once it is there', () => {
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
@@ -36,7 +52,7 @@ describe('useRevealEvent', () => {
     render(<Events />);
     expect(scrollIntoView).not.toHaveBeenCalled();
 
-    const events = [{ id: 'e0' }, { id: 'e1' }] as never[];
+    const events = [event('e0'), event('e1')];
     act(() => useCalendarStore.setState({ events }));
     expect(screen.getByRole('button', { name: 'e1' })).toHaveFocus();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
@@ -50,10 +66,57 @@ describe('useRevealEvent', () => {
   it('gives the focus to the button of an event above the hours', () => {
     useCalendarStore.setState({
       revealedId: 'day',
-      events: [{ id: 'day', allDay: true }] as never[],
+      events: [event('day', { allDay: true })],
     });
     render(<Events />);
 
     expect(screen.getByRole('button', { name: 'day' })).toHaveFocus();
+  });
+
+  it('does not take the focus out of a form opened since', () => {
+    useCalendarStore.setState({ revealedId: 'e1', isModalOpen: true });
+    render(<Events />);
+    act(() => useCalendarStore.setState({ events: [event('e1')] }));
+
+    expect(screen.getByRole('button', { name: 'e1' })).not.toHaveFocus();
+  });
+
+  it('comes back to it after the first read, which moves the hours', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    useCalendarStore.setState({
+      revealedId: 'e1',
+      events: [event('e1')],
+      hasLoaded: false,
+    });
+    render(<Events />);
+    act(() => useCalendarStore.setState({ hasLoaded: true }));
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets it once its edge has faded', () => {
+    useCalendarStore.setState({ revealedId: 'e1', events: [event('e1')] });
+    render(<Events />);
+    act(() => void vi.advanceTimersByTime(3999));
+    expect(useCalendarStore.getState().revealedId).toBe('e1');
+
+    act(() => void vi.advanceTimersByTime(1));
+    expect(useCalendarStore.getState().revealedId).toBeNull();
+  });
+
+  it('follows an event moved to another day since it was asked for', () => {
+    const start = new Date(2027, 1, 3, 9);
+    useCalendarStore.setState({ revealedId: 'e1' });
+    render(<Events />);
+    act(() =>
+      useCalendarStore.setState({
+        events: [event('e1', { start, end: start })],
+      }),
+    );
+
+    expect(useCalendarStore.getState()).toMatchObject({
+      revealedId: 'e1',
+      currentDate: start,
+    });
   });
 });

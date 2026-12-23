@@ -3,7 +3,11 @@ import { vi } from 'vitest';
 
 import CalendarList from './index';
 
-const list = vi.hoisted(() => ({ isPhone: false, empty: false }));
+const list = vi.hoisted(() => ({
+  isPhone: false,
+  empty: false,
+  known: true,
+}));
 
 // Prepare controllable mocks for the hook's handlers and data
 const handleEventClick = vi.fn();
@@ -32,6 +36,7 @@ vi.mock('@/hooks/calendar/useCalendarList', () => ({
   __esModule: true,
   useCalendarList: () => ({
     filteredDaysData: list.empty ? [] : filteredDaysData,
+    isKnown: list.known,
     viewMode: 'week',
     isPhone: list.isPhone,
     handleEventClick,
@@ -77,6 +82,7 @@ describe('CalendarList', () => {
     vi.clearAllMocks();
     list.isPhone = false;
     list.empty = false;
+    list.known = true;
   });
 
   it('renders day groups from the hook', () => {
@@ -112,6 +118,14 @@ describe('CalendarList', () => {
     render(<CalendarList />);
 
     expect(screen.getByText('No events that week.')).toBeInTheDocument();
+  });
+
+  it('does not say so before it knows', () => {
+    list.empty = true;
+    list.known = false;
+    const { container } = render(<CalendarList />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

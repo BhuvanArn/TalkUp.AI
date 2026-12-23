@@ -1,5 +1,5 @@
 import type { CalendarEvent } from '@/stores/useCalendarStore';
-import { isOnDay } from '@/utils/agenda-events';
+import { inWholeDayRow, isOnDay } from '@/utils/agenda-events';
 import { addDays, isWithinInterval, startOfDay } from 'date-fns';
 import { type RefObject, useLayoutEffect } from 'react';
 
@@ -30,7 +30,7 @@ export const useOpeningHour = (
     const first = Math.min(
       OPENING_HOUR,
       ...events
-        .filter((e) => !e.allDay && days.some((day) => isOnDay(e, day)))
+        .filter((e) => !inWholeDayRow(e) && days.some((day) => isOnDay(e, day)))
         .map((e) => e.start.getHours()),
     );
     const hourHeight = hours.scrollHeight / 24;

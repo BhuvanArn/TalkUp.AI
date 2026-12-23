@@ -62,14 +62,17 @@ describe('interviewEvents', () => {
 });
 
 describe('isOnDay', () => {
-  it('puts an event on its day, a whole-day one on each it covers', () => {
+  it('puts an event on its day, or on each it covers', () => {
     const hours = event(
       'h',
       new Date(2027, 0, 12, 23),
       new Date(2027, 0, 13, 1),
     );
     expect(isOnDay(hours, new Date(2027, 0, 12, 8))).toBe(true);
-    expect(isOnDay(hours, new Date(2027, 0, 13))).toBe(false);
+    // A night train is there in the morning too, not a day that ends at 0:00.
+    expect(isOnDay(hours, new Date(2027, 0, 13, 8))).toBe(true);
+    const late = event('m', new Date(2027, 0, 12, 23), new Date(2027, 0, 13));
+    expect(isOnDay(late, new Date(2027, 0, 13, 8))).toBe(false);
 
     const days = event('d', new Date(2027, 0, 12), new Date(2027, 0, 14), true);
     expect(
@@ -114,11 +117,17 @@ describe('newEventSlot', () => {
     ['another day', at(20, 17), at(12, 14), at(20, 9)],
     ['today, early', at(12, 0), at(12, 6), at(12, 9)],
     ['today, in the afternoon', at(12, 0), at(12, 14, 20), at(12, 15)],
-    ['today, late', at(12, 0), at(12, 23, 30), at(12, 22)],
   ])('offers an hour: %s', (_, day, now, start) => {
     expect(newEventSlot(day, now)).toEqual({
       start,
       end: new Date(start.getTime() + 60 * 60 * 1000),
+    });
+  });
+
+  it.each([22, 23])('ends the day it starts, asked at %s:30', (hour) => {
+    expect(newEventSlot(at(12, 0), at(12, hour, 30))).toEqual({
+      start: at(12, 23),
+      end: at(12, 23, 59),
     });
   });
 });

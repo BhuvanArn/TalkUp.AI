@@ -3,9 +3,22 @@ import { useCalendarStore } from '@/stores/useCalendarStore';
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useAgendaEvents } from './useAgendaEvents';
+import { useAgendaEvents, useIsAgendaKnown } from './useAgendaEvents';
 
 vi.mock('@/services/applications/hooks', () => ({ useApplications: vi.fn() }));
+
+describe('useIsAgendaKnown', () => {
+  it.each([
+    [true, [], true],
+    [true, undefined, false],
+    [false, [], false],
+  ])('events read: %s, applications: %s, known: %s', (hasLoaded, data, is) => {
+    useCalendarStore.setState({ hasLoaded });
+    vi.mocked(useApplications).mockReturnValue({ data } as never);
+
+    expect(renderHook(() => useIsAgendaKnown()).result.current).toBe(is);
+  });
+});
 
 describe('useAgendaEvents', () => {
   afterEach(() => useCalendarStore.setState({ events: [] }));

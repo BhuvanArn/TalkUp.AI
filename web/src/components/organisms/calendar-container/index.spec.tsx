@@ -55,5 +55,22 @@ describe('CalendarContainer', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       /^Showing Coaching, Tuesday, January 12\D+09:00$/,
     );
+
+    // A whole day has no hour to say.
+    act(() =>
+      useCalendarStore.setState({
+        events: [
+          {
+            id: 'e1',
+            title: 'Job fair',
+            allDay: true,
+            start: new Date(2027, 0, 12),
+          },
+        ] as never,
+      }),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Showing Job fair, Tuesday, January 12$/,
+    );
   });
 });

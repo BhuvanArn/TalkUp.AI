@@ -79,5 +79,23 @@ describe('calendarUtils', () => {
       ]);
       expect(monday.events.map((e) => e.title)).toEqual(['interview', 'early']);
     });
+
+    it('carries an event past midnight over to the next day', () => {
+      const train = {
+        id: 't',
+        title: 'Night train',
+        start: new Date(2023, 9, 2, 22),
+        end: new Date(2023, 9, 3, 6),
+      } as any;
+      const hours = getListWeekDaysData(new Date(2023, 9, 2), [train]).map(
+        ({ events }) => events.map((e) => [e.startTime, e.endTime]).flat(),
+      );
+
+      expect(hours.slice(0, 3)).toEqual([
+        ['22:00', '06:00'],
+        ['00:00', '06:00'],
+        [],
+      ]);
+    });
   });
 });

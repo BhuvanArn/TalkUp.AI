@@ -87,7 +87,7 @@ describe('useCalendarTable', () => {
     expect(mockOpenModalForCreation).toHaveBeenCalledWith(start, end);
   });
 
-  it('gives hours to a day picked in the whole-day row', () => {
+  it('keeps a whole column drawn within its day', () => {
     const { result } = renderHook(() => useCalendarTable());
 
     act(() => {

@@ -1,22 +1,28 @@
 import { useCalendarStore } from '@/stores/useCalendarStore';
+import { isOnDay } from '@/utils/agenda-events';
 import { type RefObject, useEffect } from 'react';
 
 /** Class an event's element carries, so that `useRevealEvent` finds it. */
 export const eventClass = (id: string) => `agenda-event-${id}`;
 
+/** As long as its edge shows (`agenda-revealed`, calendar.css). */
+const REVEALED_MS = 4000;
+
 /**
  * Brings the event just saved into view and gives it the focus the form had,
- * once it is on screen: it may be weeks away from what was shown.
+ * once it is on screen: it may be weeks away from what was shown. Then forgets
+ * it, or another layout, at another width, would take the person back to it.
  */
 export const useRevealEvent = (container: RefObject<HTMLElement | null>) => {
-  const { revealedId, events, currentDate } = useCalendarStore();
+  const { revealedId, events, currentDate, hasLoaded } = useCalendarStore();
 
   // Not at every change of `events`: the person may have scrolled since. Only
   // once this one is there.
   const isLoaded = events.some((event) => event.id === revealedId);
 
   useEffect(() => {
-    if (!revealedId) return;
+    // A form opened since keeps its focus.
+    if (!revealedId || useCalendarStore.getState().isModalOpen) return;
     const element = container.current?.getElementsByClassName(
       eventClass(revealedId),
     )[0] as HTMLElement | undefined;
@@ -25,5 +31,20 @@ export const useRevealEvent = (container: RefObject<HTMLElement | null>) => {
     (element?.querySelector('button') ?? element)?.focus({
       preventScroll: true,
     });
-  }, [container, revealedId, currentDate, isLoaded]);
+    if (!element || !hasLoaded) return;
+    const timer = setTimeout(
+      () => useCalendarStore.setState({ revealedId: null }),
+      REVEALED_MS,
+    );
+    return () => clearTimeout(timer);
+    // `hasLoaded` moves the hours (`useOpeningHour`): again after it.
+  }, [container, revealedId, currentDate, isLoaded, hasLoaded]);
+
+  // It is not where it was said to be: moved since Tali's receipt.
+  useEffect(() => {
+    const event = events.find(({ id }) => id === revealedId);
+    if (event && !isOnDay(event, currentDate)) {
+      useCalendarStore.getState().revealEvent(event);
+    }
+  }, [events, revealedId, currentDate]);
 };

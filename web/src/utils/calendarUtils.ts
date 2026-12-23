@@ -124,7 +124,10 @@ export const getListWeekDaysData = (
         title: e.title,
         subtitle: e.description || '',
         color: e.color || 'blue',
-        startTime: format(e.start, 'HH:mm'),
+        // Past midnight, it goes on from there.
+        startTime: isSameDay(e.start, date)
+          ? format(e.start, 'HH:mm')
+          : '00:00',
         endTime: format(e.end, 'HH:mm'),
         originalEvent: e,
       }))

@@ -5,10 +5,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Agenda } from './agenda';
+import { Agenda, Route } from './agenda';
 
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => () => ({}),
+  createFileRoute: () => (options: object) => ({ options }),
 }));
 
 vi.mock('@/utils/auth.guards', () => ({
@@ -16,7 +16,7 @@ vi.mock('@/utils/auth.guards', () => ({
 }));
 
 vi.mock('@/stores/useCalendarStore', () => ({
-  useCalendarStore: vi.fn(),
+  useCalendarStore: Object.assign(vi.fn(), { setState: vi.fn() }),
 }));
 
 vi.mock('@/services/applications/hooks', () => ({
@@ -75,6 +75,22 @@ describe('Agenda', () => {
     expect(
       screen.queryByText('Failed to fetch events'),
     ).not.toBeInTheDocument();
+  });
+
+  it('tells the store when it is on screen, and drops the mark on leaving', () => {
+    const { onEnter, onLeave } = Route.options as unknown as Record<
+      'onEnter' | 'onLeave',
+      () => void
+    >;
+    onEnter();
+    expect(useCalendarStore.setState).toHaveBeenLastCalledWith({
+      isOnScreen: true,
+    });
+    onLeave();
+    expect(useCalendarStore.setState).toHaveBeenLastCalledWith({
+      isOnScreen: false,
+      revealedId: null,
+    });
   });
 
   it.each([

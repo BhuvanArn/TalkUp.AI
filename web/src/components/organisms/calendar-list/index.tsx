@@ -17,6 +17,7 @@ const CalendarList = () => {
   const list = useRef<HTMLUListElement>(null);
   const {
     filteredDaysData,
+    isKnown,
     viewMode,
     isPhone,
     handleEventClick,
@@ -26,6 +27,7 @@ const CalendarList = () => {
   useRevealEvent(list);
 
   if (filteredDaysData.length === 0) {
+    if (!isKnown) return null;
     return (
       <p className="py-8 text-center text-body-m text-text-weak">
         {t('agenda.emptyWeek')}

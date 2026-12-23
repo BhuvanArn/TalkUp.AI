@@ -51,6 +51,11 @@ describe('useOpeningHour', () => {
     ['an earlier event', [at(22, 6), at(24, 7)], 6],
     ['not the event of another week', [at(29, 5)], 8],
     ['not a whole day', [at(24, 0, true)], 8],
+    [
+      'not what is above the hours',
+      [{ ...at(22, 1), end: new Date(2026, 11, 23, 1) }],
+      8,
+    ],
   ])('opens on %s', (_, events, hour) => {
     const { container } = render(<Grid events={events} />);
     expect(hours(container).scrollTop).toBe(hour * HOUR);

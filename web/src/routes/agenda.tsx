@@ -18,8 +18,10 @@ import { useTranslation } from 'react-i18next';
 export const Route = createFileRoute('/agenda')({
   beforeLoad: createAuthGuard('/agenda'),
   component: Agenda,
+  onEnter: () => useCalendarStore.setState({ isOnScreen: true }),
   // Coming back later is not the moment to mark the last event saved again.
-  onLeave: () => useCalendarStore.setState({ revealedId: null }),
+  onLeave: () =>
+    useCalendarStore.setState({ isOnScreen: false, revealedId: null }),
 });
 
 /**

@@ -1,5 +1,7 @@
-import { useAgendaEvents } from '@/hooks/calendar/useAgendaEvents';
-import { useApplications } from '@/services/applications/hooks';
+import {
+  useAgendaEvents,
+  useIsAgendaKnown,
+} from '@/hooks/calendar/useAgendaEvents';
 import { useCalendarStore } from '@/stores/useCalendarStore';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,8 +12,8 @@ const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
 vi.mock('@/hooks/calendar/useAgendaEvents', () => ({
   useAgendaEvents: vi.fn(() => []),
+  useIsAgendaKnown: vi.fn(() => true),
 }));
-vi.mock('@/services/applications/hooks', () => ({ useApplications: vi.fn() }));
 vi.mock('@/services/agenda/http', () => ({ getEvents: async () => [] }));
 
 const event = (over: object) =>
@@ -20,8 +22,6 @@ const event = (over: object) =>
 describe('NextEventCard', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 23, 10) });
-    useCalendarStore.setState({ hasLoaded: true });
-    vi.mocked(useApplications).mockReturnValue({ data: [] } as never);
   });
   afterEach(() => vi.useRealTimers());
 
@@ -75,15 +75,10 @@ describe('NextEventCard', () => {
     });
   });
 
-  it.each([
-    ['events', false, []],
-    ['interviews', true, undefined],
-  ])('names nothing before the %s are known', (_, hasLoaded, data) => {
-    // One of the two may hold something sooner than this.
+  it('names nothing before all is known: there may be something sooner', () => {
     const start = new Date(2027, 1, 2, 18);
     vi.mocked(useAgendaEvents).mockReturnValue(event({ start, end: start }));
-    useCalendarStore.setState({ hasLoaded });
-    vi.mocked(useApplications).mockReturnValue({ data } as never);
+    vi.mocked(useIsAgendaKnown).mockReturnValueOnce(false);
     const { container } = render(<NextEventCard />);
 
     expect(container).toBeEmptyDOMElement();

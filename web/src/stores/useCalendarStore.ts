@@ -44,8 +44,10 @@ interface CalendarState {
   isLoading: boolean;
   /** The events were read at least once. */
   hasLoaded: boolean;
-  /** The event the form just saved, until the person moves on. */
+  /** The event to show, just saved or asked for, until the person moves on. */
   revealedId: string | null;
+  /** The agenda is the page on screen. */
+  isOnScreen: boolean;
   /** Translation key of the last error; translated at render. */
   error: ParseKeys<'app'> | null;
 
@@ -69,6 +71,8 @@ interface CalendarState {
   setCalendarViewMode: (mode: 'week' | 'day') => void;
   setCalendarLayoutMode: (mode: 'list' | 'table') => void;
   fetchEvents: () => Promise<void>;
+  /** On logout: the next account on this tab never sees this one's events. */
+  reset: () => void;
   /** Shows an event, wherever it is, and marks it. */
   revealEvent: (event: { id: string; start: Date }) => void;
   /** Resolves `true` once the server saved it, `false` when it failed. */
@@ -134,8 +138,10 @@ const mapAgendaEventToCalendarEvent = (event: AgendaEvent): CalendarEvent => ({
 
 /** Only the last read counts: weeks turned fast answer out of order. */
 let lastFetch = 0;
+/** Changes sent and not answered yet. */
+let writes = 0;
 
-export const useCalendarStore = create<CalendarState>((set, get) => ({
+const initialState = () => ({
   currentDate: new Date(),
   weekStart: startOfWeek(new Date(), { weekStartsOn: 1 }),
   events: [],
@@ -143,40 +149,22 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   hasLoaded: false,
   revealedId: null,
   error: null,
-  calendarViewMode: 'week',
-  calendarLayoutMode: 'table',
+  calendarViewMode: 'week' as const,
+  calendarLayoutMode: 'table' as const,
 
   isModalOpen: false,
   modalInitialDate: null,
   modalInitialEndDate: null,
   modalEventToEdit: null,
   modalTali: null,
+});
 
-  setCurrentDate: (date: Date) => {
-    set({
-      currentDate: date,
-      weekStart: startOfWeek(date, { weekStartsOn: 1 }),
-      revealedId: null,
-    });
-    get().fetchEvents();
-  },
-
-  revealEvent: ({ id, start }) => {
-    get().setCurrentDate(start);
-    set({ revealedId: id });
-  },
-
-  setCalendarViewMode: (mode: 'week' | 'day') => {
-    set({ calendarViewMode: mode, revealedId: null });
-  },
-
-  setCalendarLayoutMode: (mode: 'list' | 'table') => {
-    set({ calendarLayoutMode: mode, revealedId: null });
-  },
-
-  fetchEvents: async () => {
+export const useCalendarStore = create<CalendarState>((set, get) => {
+  const read = async () => {
+    // It could answer without the change on its way: `endWrite` reads.
+    if (writes > 0) return;
     const fetch = ++lastFetch;
-    set({ isLoading: true, error: null });
+    set({ isLoading: true });
     try {
       const agendaEvents = await getEvents(
         getFetchQueryRange(get().currentDate),
@@ -188,175 +176,256 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
     } catch (error) {
       if (fetch !== lastFetch) return;
       console.error('Failed to fetch events:', error);
-      set({
-        error: 'agenda.errors.fetch',
-        isLoading: false,
-      });
-    }
-  },
-
-  addEvent: async (eventData: CreateEventDto) => {
-    const tempId = crypto.randomUUID();
-    const tempEvent: CalendarEvent = {
-      id: tempId,
-      event_id: tempId,
-      ...eventData,
-      start: new Date(eventData.start_at),
-      end: eventData.end_at
-        ? new Date(eventData.end_at)
-        : new Date(eventData.start_at),
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      user_id: 'temp-user', // This will be overwritten by the backend
-    };
-
-    const previousEvents = get().events;
-
-    // Optimistic update
-    set((state) => ({
-      events: [...state.events, tempEvent],
-      isLoading: true,
-      isModalOpen: false,
-      modalTali: null,
-      error: null,
-    }));
-
-    try {
-      const newEvent = await createEvent(eventData);
-      const calendarEvent = mapAgendaEventToCalendarEvent(newEvent);
-
       set((state) => ({
-        events: state.events.map((e) => (e.id === tempId ? calendarEvent : e)),
+        // A change that failed too says more.
+        error: state.error ?? 'agenda.errors.fetch',
         isLoading: false,
       }));
-      get().revealEvent(calendarEvent);
-      return true;
-    } catch (error) {
-      console.error('Failed to create event:', error);
-      // Revert on failure
-      set({
-        events: previousEvents,
-        error: 'agenda.errors.create',
-        isLoading: false,
-      });
-      return false;
     }
-  },
+  };
 
-  updateEvent: async (id: string, eventData: UpdateEventDto) => {
-    const { events: previousEvents, isModalOpen: fromForm } = get();
+  /** Before a change is sent: a read on its way would undo it on screen. */
+  const startWrite = () => {
+    writes++;
+    lastFetch++;
+  };
 
-    // Optimistic update
-    set((state) => ({
-      events: state.events.map((e) => {
-        if (e.id === id) {
-          return {
-            ...e,
-            ...eventData,
-            start: eventData.start_at ? new Date(eventData.start_at) : e.start,
-            end: eventData.end_at ? new Date(eventData.end_at) : e.end,
-            allDay: eventData.all_day === false ? false : e.allDay,
-          };
-        }
-        return e;
-      }),
-      isLoading: true, // Keep loading state true while request is in flight
-      error: null,
-    }));
+  /** Once it is answered, well or not: reads what the server has. */
+  const endWrite = () => {
+    writes--;
+    void read();
+  };
 
-    try {
-      const updatedEvent = await updateEvent(id, eventData);
-      const calendarEvent = mapAgendaEventToCalendarEvent(updatedEvent);
+  /**
+   * Shows what the form saved, unless the person went elsewhere meanwhile:
+   * another page, another week, another form.
+   */
+  const revealSaved = (event: CalendarEvent, savedFrom: Date) => {
+    const { isOnScreen, isModalOpen, currentDate, revealEvent } = get();
+    if (isOnScreen && !isModalOpen && currentDate === savedFrom) {
+      revealEvent(event);
+    }
+  };
 
-      // Confirm update with server data
+  return {
+    ...initialState(),
+    isOnScreen: false,
+
+    reset: () => {
+      lastFetch++;
+      set(initialState());
+    },
+
+    setCurrentDate: (date: Date) => {
+      set({
+        currentDate: date,
+        weekStart: startOfWeek(date, { weekStartsOn: 1 }),
+        revealedId: null,
+      });
+      get().fetchEvents();
+    },
+
+    revealEvent: ({ id, start }) => {
+      get().setCurrentDate(start);
+      set({ revealedId: id });
+    },
+
+    setCalendarViewMode: (mode: 'week' | 'day') => {
+      set({ calendarViewMode: mode, revealedId: null });
+    },
+
+    setCalendarLayoutMode: (mode: 'list' | 'table') => {
+      set({ calendarLayoutMode: mode, revealedId: null });
+    },
+
+    fetchEvents: async () => {
+      set({ error: null });
+      await read();
+    },
+
+    addEvent: async (eventData: CreateEventDto) => {
+      const tempId = crypto.randomUUID();
+      const tempEvent: CalendarEvent = {
+        id: tempId,
+        event_id: tempId,
+        ...eventData,
+        start: new Date(eventData.start_at),
+        end: eventData.end_at
+          ? new Date(eventData.end_at)
+          : new Date(eventData.start_at),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        user_id: 'temp-user', // This will be overwritten by the backend
+      };
+
+      const savedFrom = get().currentDate;
+
+      // Optimistic update
+      startWrite();
       set((state) => ({
-        events: state.events.map((e) => (e.id === id ? calendarEvent : e)),
-        isLoading: false,
+        events: [...state.events, tempEvent],
+        isLoading: true,
         isModalOpen: false,
+        modalTali: null,
+        error: null,
+      }));
+
+      try {
+        const newEvent = await createEvent(eventData);
+        const calendarEvent = mapAgendaEventToCalendarEvent(newEvent);
+
+        set((state) => ({
+          events: state.events.map((e) =>
+            e.id === tempId ? calendarEvent : e,
+          ),
+          isLoading: false,
+        }));
+        revealSaved(calendarEvent, savedFrom);
+        return true;
+      } catch (error) {
+        console.error('Failed to create event:', error);
+        // Only this one: others may have come meanwhile.
+        set((state) => ({
+          events: state.events.filter((e) => e.id !== tempId),
+          error: 'agenda.errors.create',
+          isLoading: false,
+        }));
+        return false;
+      } finally {
+        endWrite();
+      }
+    },
+
+    updateEvent: async (id: string, eventData: UpdateEventDto) => {
+      const isFormOpen = () =>
+        get().isModalOpen && get().modalEventToEdit?.id === id;
+      // Not a drag: then the event is under the pointer already.
+      const fromForm = isFormOpen();
+      const savedFrom = get().currentDate;
+      const previous = get().events.find((e) => e.id === id);
+
+      // Optimistic update
+      startWrite();
+      set((state) => ({
+        events: state.events.map((e) => {
+          if (e.id === id) {
+            return {
+              ...e,
+              ...eventData,
+              start: eventData.start_at
+                ? new Date(eventData.start_at)
+                : e.start,
+              end: eventData.end_at ? new Date(eventData.end_at) : e.end,
+              allDay: eventData.all_day === false ? false : e.allDay,
+            };
+          }
+          return e;
+        }),
+        isLoading: true, // Keep loading state true while request is in flight
+        error: null,
+      }));
+
+      try {
+        const updatedEvent = await updateEvent(id, eventData);
+        const calendarEvent = mapAgendaEventToCalendarEvent(updatedEvent);
+
+        // Confirm update with server data
+        set((state) => ({
+          events: state.events.map((e) => (e.id === id ? calendarEvent : e)),
+          isLoading: false,
+        }));
+        if (fromForm) {
+          // Its own form: another may have been opened meanwhile.
+          if (isFormOpen()) get().closeModal();
+          revealSaved(calendarEvent, savedFrom);
+        }
+        return true;
+      } catch (error) {
+        console.error('Failed to update event:', error);
+        // Only this one: others may have changed meanwhile.
+        set((state) => ({
+          events: state.events.map((e) =>
+            e.id === id && previous ? previous : e,
+          ),
+          error: 'agenda.errors.update',
+          isLoading: false,
+        }));
+        return false;
+      } finally {
+        endWrite();
+      }
+    },
+
+    deleteEvent: async (id: string) => {
+      startWrite();
+      set({ isLoading: true, error: null });
+      try {
+        await deleteEvent(id);
+        set((state) => ({
+          events: state.events.filter((e) => e.id !== id),
+          isLoading: false,
+          isModalOpen: false,
+          modalEventToEdit: null,
+        }));
+      } catch (error) {
+        console.error('Failed to delete event:', error);
+        set({
+          error: 'agenda.errors.delete',
+          isLoading: false,
+        });
+      } finally {
+        endWrite();
+      }
+    },
+
+    openModalForCreation: (start: Date, end?: Date) => {
+      set({
+        isModalOpen: true,
+        modalInitialDate: start,
+        modalInitialEndDate: end || null,
         modalEventToEdit: null,
         modalTali: null,
-      }));
-      // Not after a drag: the event is under the pointer.
-      if (fromForm) get().revealEvent(calendarEvent);
-      return true;
-    } catch (error) {
-      console.error('Failed to update event:', error);
-      // Revert to previous state on failure
-      set({
-        events: previousEvents,
-        error: 'agenda.errors.update',
-        isLoading: false,
       });
-      return false;
-    }
-  },
+    },
 
-  deleteEvent: async (id: string) => {
-    set({ isLoading: true, error: null });
-    try {
-      await deleteEvent(id);
-      set((state) => ({
-        events: state.events.filter((e) => e.id !== id),
-        isLoading: false,
+    openModalForEdit: (event: CalendarEvent) => {
+      set({
+        isModalOpen: true,
+        modalInitialDate: null,
+        modalInitialEndDate: null,
+        modalEventToEdit: event,
+        modalTali: null,
+      });
+    },
+
+    openModalForTali: (edit, proposal) => {
+      set(
+        'event' in proposal
+          ? {
+              isModalOpen: true,
+              modalInitialDate: null,
+              modalInitialEndDate: null,
+              modalEventToEdit: proposal.event,
+              modalTali: edit,
+            }
+          : {
+              isModalOpen: true,
+              modalInitialDate: proposal.start,
+              modalInitialEndDate: proposal.end,
+              modalEventToEdit: null,
+              modalTali: edit,
+            },
+      );
+    },
+
+    closeModal: () => {
+      set({
         isModalOpen: false,
+        modalInitialDate: null,
+        modalInitialEndDate: null,
         modalEventToEdit: null,
-      }));
-    } catch (error) {
-      console.error('Failed to delete event:', error);
-      set({
-        error: 'agenda.errors.delete',
-        isLoading: false,
+        modalTali: null,
       });
-    }
-  },
-
-  openModalForCreation: (start: Date, end?: Date) => {
-    set({
-      isModalOpen: true,
-      modalInitialDate: start,
-      modalInitialEndDate: end || null,
-      modalEventToEdit: null,
-      modalTali: null,
-    });
-  },
-
-  openModalForEdit: (event: CalendarEvent) => {
-    set({
-      isModalOpen: true,
-      modalInitialDate: null,
-      modalInitialEndDate: null,
-      modalEventToEdit: event,
-      modalTali: null,
-    });
-  },
-
-  openModalForTali: (edit, proposal) => {
-    set(
-      'event' in proposal
-        ? {
-            isModalOpen: true,
-            modalInitialDate: null,
-            modalInitialEndDate: null,
-            modalEventToEdit: proposal.event,
-            modalTali: edit,
-          }
-        : {
-            isModalOpen: true,
-            modalInitialDate: proposal.start,
-            modalInitialEndDate: proposal.end,
-            modalEventToEdit: null,
-            modalTali: edit,
-          },
-    );
-  },
-
-  closeModal: () => {
-    set({
-      isModalOpen: false,
-      modalInitialDate: null,
-      modalInitialEndDate: null,
-      modalEventToEdit: null,
-      modalTali: null,
-    });
-  },
-}));
+    },
+  };
+});

@@ -86,7 +86,7 @@ export const useCalendarTable = () => {
   };
 
   const handleSelectSlot = ({ start, end }: { start: Date; end: Date }) => {
-    // The whole-day row gives days, the form needs hours.
+    // A whole column drawn ends the next day, which the form refuses.
     if (end.getTime() - start.getTime() >= 23 * 60 * 60 * 1000) {
       const slot = newEventSlot(start, new Date());
       openModalForCreation(slot.start, slot.end);

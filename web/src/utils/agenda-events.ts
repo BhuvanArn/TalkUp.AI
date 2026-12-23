@@ -1,6 +1,8 @@
 import type { Application } from '@/services/applications/types';
 import type { CalendarEvent } from '@/stores/useCalendarStore';
-import { addDays, addHours, isSameDay, startOfDay } from 'date-fns';
+import { addDays, addHours, isSameDay, min, set, startOfDay } from 'date-fns';
+
+const LAST_MINUTE = { hours: 23, minutes: 59 };
 
 /** The hour a day opens on, and a new event starts at. */
 export const DAY_START_HOUR = 9;
@@ -36,12 +38,9 @@ export const interviewEvents = (
     ];
   });
 
-/** Whether an event shows on a day: a whole-day one may cover several. */
-export const isOnDay = (event: CalendarEvent, day: Date): boolean =>
-  event.allDay
-    ? event.start < addDays(startOfDay(day), 1) &&
-      (event.end > startOfDay(day) || isSameDay(event.start, day))
-    : isSameDay(event.start, day);
+/** Whether an event shows on a day: it may cover several, or end at midnight. */
+export const isOnDay = ({ start, end }: CalendarEvent, day: Date): boolean =>
+  isSameDay(start, day) || (start < day && end > startOfDay(day));
 
 /**
  * Whether the grid shows an event above the hours: a whole day, or one that
@@ -63,7 +62,8 @@ export const nextEvent = (
 
 /**
  * The hour a new event is offered on a day: 9:00, or the next hour today, since
- * a time already gone is never what is wanted.
+ * a time already gone is never what is wanted. The last hour of the day once in
+ * it: an event ends the day it starts.
  */
 export const newEventSlot = (
   day: Date,
@@ -73,7 +73,6 @@ export const newEventSlot = (
     ? Math.max(DAY_START_HOUR, now.getHours() + 1)
     : DAY_START_HOUR;
   const start = new Date(day);
-  // An event ends the day it starts: 23:00 leaves no hour after it.
-  start.setHours(Math.min(hour, 22), 0, 0, 0);
-  return { start, end: addHours(start, 1) };
+  start.setHours(Math.min(hour, 23), 0, 0, 0);
+  return { start, end: min([addHours(start, 1), set(start, LAST_MINUTE)]) };
 };

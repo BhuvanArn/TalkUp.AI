@@ -6,7 +6,7 @@ import { getListWeekDaysData } from '@/utils/calendarUtils';
 import { isSameDay, startOfDay } from 'date-fns';
 import { useMemo } from 'react';
 
-import { useAgendaEvents } from './useAgendaEvents';
+import { useAgendaEvents, useIsAgendaKnown } from './useAgendaEvents';
 import { useAgendaView } from './useAgendaView';
 import { useOpenAgendaEvent } from './useOpenAgendaEvent';
 
@@ -26,6 +26,7 @@ export const useCalendarList = () => {
     setCurrentDate,
   } = useCalendarStore();
   const events = useAgendaEvents();
+  const isKnown = useIsAgendaKnown();
   const openEvent = useOpenAgendaEvent();
   const { viewMode, isPhone } = useAgendaView();
   const { intlLocale } = useLocale();
@@ -73,6 +74,7 @@ export const useCalendarList = () => {
 
   return {
     filteredDaysData,
+    isKnown,
     viewMode,
     isPhone,
     handleEventClick,

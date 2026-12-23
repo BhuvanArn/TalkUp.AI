@@ -28,10 +28,12 @@ const CalendarContainer = () => {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
-              hour: '2-digit',
-              minute: '2-digit',
-              // 24 h in every language, like the rest of the agenda.
-              hourCycle: 'h23',
+              ...(!revealed.allDay && {
+                hour: '2-digit',
+                minute: '2-digit',
+                // 24 h in every language, like the rest of the agenda.
+                hourCycle: 'h23',
+              }),
             }),
           })}
       </p>

@@ -12,6 +12,8 @@ vi.mock('@/services/agenda/http', () => ({
   deleteEvent: vi.fn(),
 }));
 
+type Store = ReturnType<typeof useCalendarStore.getState>;
+
 describe('useCalendarStore', () => {
   beforeEach(() => {
     useCalendarStore.setState({
@@ -181,6 +183,107 @@ describe('useCalendarStore', () => {
     });
   });
 
+  describe('a read and a change that cross', () => {
+    const at = (event_id: string, hour: string) => ({
+      event_id,
+      title: event_id,
+      start_at: `2027-01-12T${hour}:00:00Z`,
+      end_at: `2027-01-12T${hour}:30:00Z`,
+    });
+    const hours = () =>
+      useCalendarStore
+        .getState()
+        .events.map((e) => [e.id, e.start.toISOString().slice(11, 13)]);
+    /** A read asked for before the change, answered once it is saved. */
+    const cross = async (change: () => Promise<unknown>, server: unknown[]) => {
+      let answer = (_events: unknown) => {};
+      (api.getEvents as any)
+        .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+        .mockResolvedValue(server);
+      const { fetchEvents } = useCalendarStore.getState();
+      const reading = fetchEvents();
+      await change();
+      answer([at('e1', '09'), at('e2', '10')]);
+      await reading;
+      await vi.waitFor(() =>
+        expect(useCalendarStore.getState().isLoading).toBe(false),
+      );
+    };
+    beforeEach(async () => {
+      (api.getEvents as any).mockResolvedValue([
+        at('e1', '09'),
+        at('e2', '10'),
+      ]);
+      await useCalendarStore.getState().fetchEvents();
+    });
+
+    it('keeps the event where it was dragged', async () => {
+      (api.updateEvent as any).mockResolvedValue(at('e1', '15'));
+      await cross(
+        () => useCalendarStore.getState().updateEvent('e1', at('e1', '15')),
+        [at('e2', '10'), at('e1', '15')],
+      );
+      expect(hours()).toEqual([
+        ['e2', '10'],
+        ['e1', '15'],
+      ]);
+    });
+
+    it('does not bring back what was deleted', async () => {
+      (api.deleteEvent as any).mockResolvedValue(undefined);
+      await cross(
+        () => useCalendarStore.getState().deleteEvent('e1'),
+        [at('e2', '10')],
+      );
+      expect(hours()).toEqual([['e2', '10']]);
+    });
+
+    it('takes back only what failed, and says that it did', async () => {
+      const consoleSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      let refuse = (_error: Error) => {};
+      (api.createEvent as any).mockReturnValue(
+        new Promise((_, reject) => (refuse = reject)),
+      );
+      (api.updateEvent as any).mockResolvedValue(at('e1', '15'));
+      // The server does not answer any more: the change said no, and why.
+      (api.getEvents as any).mockRejectedValue(new Error('offline'));
+      const { addEvent, updateEvent } = useCalendarStore.getState();
+      const creating = addEvent(at('e3', '12'));
+      await updateEvent('e1', at('e1', '15'));
+      refuse(new Error('500'));
+      await creating;
+      await vi.waitFor(() =>
+        expect(useCalendarStore.getState().isLoading).toBe(false),
+      );
+
+      expect(hours()).toEqual([
+        ['e1', '15'],
+        ['e2', '10'],
+      ]);
+      expect(useCalendarStore.getState().error).toBe('agenda.errors.create');
+      consoleSpy.mockRestore();
+    });
+  });
+
+  it('forgets everything on logout, a read on its way included', async () => {
+    let answer = (_events: unknown) => {};
+    (api.getEvents as any).mockReturnValue(
+      new Promise((resolve) => (answer = resolve)),
+    );
+    useCalendarStore.setState({ events: [{ id: 'e1' } as any] });
+    const reading = useCalendarStore.getState().fetchEvents();
+    useCalendarStore.getState().reset();
+    answer([{ event_id: 'e1', start_at: '2027-01-12T10:00:00Z' }]);
+    await reading;
+
+    expect(useCalendarStore.getState()).toMatchObject({
+      events: [],
+      hasLoaded: false,
+    });
+  });
+
   describe('the event just saved', () => {
     const saved = {
       event_id: 'e1',
@@ -195,7 +298,7 @@ describe('useCalendarStore', () => {
     };
 
     beforeEach(() => {
-      useCalendarStore.setState({ revealedId: null });
+      useCalendarStore.setState({ revealedId: null, isOnScreen: true });
       (api.getEvents as any).mockResolvedValue([saved]);
     });
 
@@ -236,9 +339,40 @@ describe('useCalendarStore', () => {
       await useCalendarStore.getState().updateEvent('e1', saved);
       expect(shown().revealedId).toBeNull();
 
-      useCalendarStore.setState({ isModalOpen: true });
+      useCalendarStore.setState({ isModalOpen: true, modalEventToEdit: event });
       await useCalendarStore.getState().updateEvent('e1', saved);
       expect(shown().revealedId).toBe('e1');
+      expect(useCalendarStore.getState().isModalOpen).toBe(false);
+    });
+
+    it.each([
+      ['another week', (s: Store) => s.setCurrentDate(new Date(2027, 5, 1))],
+      ['another form', (s: Store) => s.openModalForCreation(new Date())],
+      ['another page', () => useCalendarStore.setState({ isOnScreen: false })],
+    ])('does not call back a person gone to %s', async (_, leave) => {
+      let answer = (_event: unknown) => {};
+      (api.createEvent as any).mockReturnValue(
+        new Promise((resolve) => (answer = resolve)),
+      );
+      const saving = useCalendarStore.getState().addEvent(saved);
+      leave(useCalendarStore.getState());
+      const { currentDate, isModalOpen } = useCalendarStore.getState();
+      answer(saved);
+      await saving;
+
+      expect(shown()).toMatchObject({ currentDate, revealedId: null });
+      expect(useCalendarStore.getState().isModalOpen).toBe(isModalOpen);
+    });
+
+    it('leaves another form open when a drag is saved', async () => {
+      const event = { id: 'e1', start: new Date(), end: new Date() } as any;
+      useCalendarStore.setState({ events: [event] });
+      (api.updateEvent as any).mockResolvedValue(saved);
+      const saving = useCalendarStore.getState().updateEvent('e1', saved);
+      useCalendarStore.getState().openModalForCreation(new Date());
+      await saving;
+
+      expect(useCalendarStore.getState().isModalOpen).toBe(true);
     });
 
     it('leaves the view alone when it could not be saved', async () => {
