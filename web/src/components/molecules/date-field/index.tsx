@@ -216,8 +216,9 @@ export const DateField = ({
 
 /**
  * The same panel opened from a compact trigger (the roadmap's interview
- * pill, the table's "add a date" button): no room for a field there, so the
- * panel holds the typed field, focused, above the calendar.
+ * pill, the table's "add a date" button, the board card's date): no room for
+ * a field there, so the panel holds the typed field, focused, above the
+ * calendar.
  */
 export const DatePickerPanel = ({
   anchorRef,

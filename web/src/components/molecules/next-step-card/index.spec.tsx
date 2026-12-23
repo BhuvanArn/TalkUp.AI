@@ -21,7 +21,7 @@ const app: Application = {
 };
 
 describe('NextStepCard', () => {
-  it('shows the next interview, how soon, and resumes its training', () => {
+  it('shows the next interview, how soon, and opens its roadmap', () => {
     const onOpen = vi.fn();
     render(
       <NextStepCard
@@ -70,7 +70,7 @@ describe('NextStepCard', () => {
       screen.getByRole('region', { name: 'Worth a follow-up' }),
     ).toHaveTextContent('No news for 12 days');
     expect(
-      screen.getByRole('button', { name: 'Open the application' }),
+      screen.getByRole('button', { name: 'Open the roadmap' }),
     ).toBeInTheDocument();
   });
 });

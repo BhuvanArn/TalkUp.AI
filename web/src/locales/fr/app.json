@@ -101,7 +101,7 @@
       "tabCount_other": "{{count}} candidatures",
       "tabEmpty": {
         "answer": "Aucune réponse pour l’instant. Les offres comme les refus arriveront ici.",
-        "interview": "Aucun entretien prévu. Passez une carte ici depuis son menu quand une date est fixée.",
+        "interview": "Aucune candidature à cette étape. Passez une carte ici depuis son menu dès que vous décrochez un entretien.",
         "sent": "Aucune candidature envoyée. Lancez une nouvelle analyse pour en ajouter une."
       }
     },
@@ -166,7 +166,6 @@
       "inDays_one": "dans {{count}} jour",
       "inDays_other": "dans {{count}} jours",
       "interviewTitle": "Prochain entretien",
-      "open": "Ouvrir la candidature",
       "today": "aujourd’hui",
       "tomorrow": "demain"
     },

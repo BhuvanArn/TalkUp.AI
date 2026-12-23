@@ -91,9 +91,7 @@ export const NextStepCard = ({ step, onOpen }: NextStepCardProps) => {
         className="w-full"
         onClick={() => onOpen(application.applicationId)}
       >
-        {isInterview
-          ? t('applications.card.openRoadmap')
-          : t('applications.nextStep.open')}
+        {t('applications.card.openRoadmap')}
       </Button>
     </section>
   );

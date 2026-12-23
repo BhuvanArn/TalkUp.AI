@@ -298,7 +298,7 @@ describe('ApplicationsKanban on a phone (backlog M1)', () => {
   });
 
   it('offers no drag on a phone, where there is no column to drop in', () => {
-    // Wide, the card header announces its drag...
+    // Wide, the card's handle announces its drag...
     const wide = renderPhone([make('a1', 'sent')]);
     expect(
       wide.container.querySelector('[aria-roledescription="draggable card"]'),

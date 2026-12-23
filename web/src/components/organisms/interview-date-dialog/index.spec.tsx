@@ -60,13 +60,13 @@ describe('InterviewDateDialog', () => {
     expect(save).toBeDisabled();
   });
 
-  it('saves the typed day at noon, with the button or Enter', async () => {
+  it('saves the typed day at noon with the button', async () => {
     const { user, onSave, save } = setup();
     await user.keyboard('08012027');
     await user.click(save);
-    await user.keyboard('{Enter}');
-    const noon = new Date(2027, 7, 1, 12).toISOString();
-    expect(onSave).toHaveBeenCalledWith(noon);
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(
+      new Date(2027, 7, 1, 12).toISOString(),
+    );
   });
 
   it('saves on Enter in the field, and nothing while the date is refused', async () => {
