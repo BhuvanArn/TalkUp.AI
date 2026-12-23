@@ -380,10 +380,12 @@ const isReviewing = (simulations?: SimulationSummary[]) =>
  * The application's simulations, newest first. While the server matches the
  * last one to the steps of the path, the list is read again; once it is done,
  * the roadmap holds the verdicts and is reloaded first, so no page says "done"
- * before it can show them; if that reload fails for a moment, both are read
- * again. No automatic retry: a 404
- * (application deleted or not owned) would keep the skeleton up for ~7 s
- * before the error; the error state offers a manual Retry instead.
+ * before it can show them. If that reload fails for a moment, both are read
+ * again; after any other failure the list is returned as it is.
+ *
+ * No automatic retry: a 404 (application deleted or not owned) would keep the
+ * skeleton up for ~7 s before the error; the error state offers a manual Retry
+ * instead.
  */
 export const useApplicationSimulations = (applicationId: string) => {
   const queryClient = useQueryClient();
