@@ -116,6 +116,13 @@ describe('RoadmapPath after a simulation', () => {
     expect(toggle('Kubernetes')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('takes no mark away from the step that went badly', async () => {
+    await renderPath({ roadmap: reviewed, simulationsDone: 1 });
+    const dot = toggle('Kafka').closest('li')?.querySelector('[data-rail-dot]');
+    expect(dot).toHaveAttribute('data-rail-dot', 'now');
+    expect(dot?.querySelector('svg')).toBeInTheDocument();
+  });
+
   it('keeps it ready on demand, and moves the focus on', async () => {
     const onTopicChange = vi.fn();
     await renderPath({ roadmap: reviewed, simulationsDone: 1, onTopicChange });

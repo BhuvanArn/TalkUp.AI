@@ -364,7 +364,8 @@ const isReviewing = (simulations?: SimulationSummary[]) =>
 /**
  * The application's simulations, newest first. While the server matches the
  * last one to the steps of the path, the list is read again; once it is done,
- * the roadmap holds the verdicts and is reloaded. No automatic retry: a 404
+ * the roadmap holds the verdicts and is reloaded first, so no page says "done"
+ * before it can show them. No automatic retry: a 404
  * (application deleted or not owned) would keep the skeleton up for ~7 s
  * before the error; the error state offers a manual Retry instead.
  */
@@ -377,7 +378,9 @@ export const useApplicationSimulations = (applicationId: string) => {
       const was = queryClient.getQueryData<SimulationSummary[]>(queryKey);
       const now = await fetchSimulations(applicationId);
       if (isReviewing(was) && !isReviewing(now)) {
-        queryClient.invalidateQueries({ queryKey: ['roadmap', applicationId] });
+        await queryClient.invalidateQueries({
+          queryKey: ['roadmap', applicationId],
+        });
       }
       return now;
     },

@@ -1188,7 +1188,8 @@
       "pending": "Nous relions vos réponses aux étapes de votre parcours…",
       "solid": "Solide",
       "title": "Sur votre parcours",
-      "toImprove": "À retravailler"
+      "toImprove": "À retravailler",
+      "updated": "Votre parcours est à jour."
     }
   },
   "simulations": {

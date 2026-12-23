@@ -5,7 +5,6 @@ import { useLocale } from '@/hooks/i18n/useLocale';
 import {
   type PathPosition,
   currentPosition,
-  isContested,
   lacksGuidance,
   lastReview,
   splitSteps,
@@ -271,11 +270,7 @@ const Progress = ({
         <span
           key={topic.title}
           className={`h-1.5 flex-1 rounded-full ${
-            topic.ready && !isContested(topic)
-              ? 'bg-success'
-              : now
-                ? 'bg-accent'
-                : 'bg-border-strong'
+            topic.ready ? 'bg-success' : now ? 'bg-accent' : 'bg-border-strong'
           }`}
         />
       );
@@ -285,7 +280,8 @@ const Progress = ({
 
 /**
  * What the last simulation changed on the path, or that it is still being
- * read. The verdicts land while the user is on the page: they are announced.
+ * read. The verdicts land while the user is on the page: they are announced,
+ * so the live region stays there when it is empty.
  */
 const ReviewLine = ({
   topics,
@@ -314,7 +310,7 @@ const ReviewLine = ({
     });
   }
   return (
-    <p role="status" className="text-body-m text-text-weak empty:hidden">
+    <p role="status" className="text-body-m text-text-weak empty:sr-only">
       {text}
     </p>
   );
@@ -470,14 +466,14 @@ export const RoadmapPath = ({
     steps.map((topic, index) => {
       const now = isNow(topic);
       const failed = failedTitles.includes(topic.title);
-      const done = topic.ready && !isContested(topic);
       const open = chosen[topic.title] ?? (now || failed);
       return (
         <Stop
           key={topic.title}
           label={index === 0 ? label : undefined}
-          tone={done ? 'done' : now ? 'now' : 'todo'}
-          dot={done ? <CheckIcon size={16} /> : from + index + 1}
+          // A step a simulation contests is both: to do now, and still ready.
+          tone={now ? 'now' : topic.ready ? 'done' : 'todo'}
+          dot={topic.ready ? <CheckIcon size={16} /> : from + index + 1}
         >
           <RoadmapStep
             topic={topic}

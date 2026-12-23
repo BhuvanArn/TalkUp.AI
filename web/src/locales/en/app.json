@@ -1188,7 +1188,8 @@
       "pending": "We’re matching your answers to the steps of your path…",
       "solid": "Solid",
       "title": "On your path",
-      "toImprove": "To work on"
+      "toImprove": "To work on",
+      "updated": "Your path is up to date."
     }
   },
   "simulations": {

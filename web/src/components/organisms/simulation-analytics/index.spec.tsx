@@ -149,6 +149,9 @@ describe('SimulationAnalytics', () => {
       expect(
         within(card).getByRole('link', { name: 'See my path' }),
       ).toHaveAttribute('href', '/applications/app-1/roadmap');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Your path is up to date.',
+      );
     });
 
     it('waits for the verdicts, in words', async () => {

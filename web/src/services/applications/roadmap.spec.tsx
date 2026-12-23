@@ -391,6 +391,46 @@ describe('roadmap hooks', () => {
     vi.useRealTimers();
   });
 
+  it('does not say a simulation is matched before the roadmap shows it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let pathReviewPending = true;
+    let loads = 0;
+    let land = (_: { data: Roadmap }) => {};
+    mockedAxios.get.mockImplementation((url: string) => {
+      if (!url.includes('roadmap')) {
+        return Promise.resolve({
+          data: [{ interviewId: 'i1', pathReviewPending }],
+        });
+      }
+      loads += 1;
+      return loads === 1
+        ? Promise.resolve({ data: roadmap })
+        : new Promise((resolve) => {
+            land = resolve;
+          });
+    });
+    const { result } = renderHook(
+      () => ({
+        list: useApplicationSimulations('app-1'),
+        page: useRoadmap('app-1'),
+      }),
+      { wrapper },
+    );
+    const pending = () => result.current.list.data?.[0].pathReviewPending;
+    await waitFor(() => expect(pending()).toBe(true));
+
+    pathReviewPending = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() => expect(loads).toBe(2));
+    expect(pending()).toBe(true);
+
+    act(() => land({ data: { ...roadmap, summary: 'with verdicts' } }));
+    await waitFor(() => expect(pending()).toBe(false));
+    expect(result.current.page.data?.summary).toBe('with verdicts');
+    mockedAxios.get.mockReset();
+    vi.useRealTimers();
+  });
+
   it('says which mark failed when another one is queued behind it', async () => {
     const [first] = roadmap.topics;
     const two = { ...roadmap, topics: [first, { ...first, title: 'Kafka' }] };

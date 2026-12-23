@@ -28,9 +28,15 @@ export function PathCard({
     <>
       <p
         role="status"
-        className="text-body-m text-text-weak border-border rounded-card border border-dashed px-5 py-3 empty:sr-only"
+        className={
+          pending
+            ? 'text-body-m text-text-weak border-border rounded-card border border-dashed px-5 py-3'
+            : 'sr-only'
+        }
       >
-        {pending && t('simulationAnalytics.path.pending')}
+        {pending
+          ? t('simulationAnalytics.path.pending')
+          : steps.length > 0 && t('simulationAnalytics.path.updated')}
       </p>
       {!pending && steps.length > 0 && (
         <section
