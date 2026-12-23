@@ -269,4 +269,35 @@ test.describe('applications kanban', () => {
       page.getByTestId('kanban-column-interview').getByText('Datadog Paris'),
     ).toBeHidden();
   });
+
+  test('gives the focus back to the card when a keyboard move is refused', async ({
+    page,
+  }) => {
+    await page.route('**/v1/api/applications', (route) =>
+      route.fulfill({ json: [app] }),
+    );
+    await page.route(`**/v1/api/applications/${app.applicationId}`, (route) =>
+      route.fulfill({ status: 500, json: { message: 'boom' } }),
+    );
+    await page.goto('/applications');
+    const handle = page.getByRole('button', { name: 'Move Datadog Paris' });
+    await handle.focus();
+    await page.keyboard.press('Space');
+    await expect(handle).toHaveAttribute('aria-pressed', 'true');
+    for (const column of ['Interview', 'Accepted']) {
+      await page.keyboard.press('ArrowRight');
+      await expect(
+        page.getByText(`Datadog Paris is over ${column}.`),
+      ).toBeAttached();
+    }
+    await page.keyboard.press('Space');
+    await expect(
+      page.getByText('The status of Datadog Paris wasn’t saved.'),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByTestId('kanban-column-sent')
+        .getByRole('button', { name: /^Datadog Paris/ }),
+    ).toBeFocused();
+  });
 });

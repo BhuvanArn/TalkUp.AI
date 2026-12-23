@@ -161,22 +161,25 @@ export function ApplicationsPage() {
 
   const changeStatus = (applicationId: string, status: ApplicationStatus) => {
     // A mouse or a finger keeps its place: focusing the card would scroll to it.
-    movedRef.current = document.activeElement?.matches(':focus-visible')
-      ? { id: applicationId, status }
-      : null;
+    const byKeyboard =
+      document.activeElement?.matches(':focus-visible') ?? false;
+    movedRef.current = byKeyboard ? { id: applicationId, status } : null;
+    const moved = applications?.find((a) => a.applicationId === applicationId);
     updateStatus.mutate(
       { applicationId, status },
       {
         onError: () => {
           // The card goes back to where it was: no interview, no date to ask.
           setAskingDateOf(null);
+          if (byKeyboard && moved) {
+            movedRef.current = { id: applicationId, status: moved.status };
+          }
           toast.error(
             t('applications.notSaved.status', { name: nameOf(applicationId) }),
           );
         },
       },
     );
-    const moved = applications?.find((a) => a.applicationId === applicationId);
     if (status === 'interview' && !moved?.interviewAt) {
       setAskingDateOf(applicationId);
     }
