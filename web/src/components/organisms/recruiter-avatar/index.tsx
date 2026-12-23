@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { loadRecruiterAvatar3D } from './avatar-loader';
 import RecruiterAvatarFallback from './recruiter-avatar-fallback';
 import RecruiterAvatarLoading from './recruiter-avatar-loading';
 import type {
@@ -9,7 +10,7 @@ import type {
 } from './types';
 
 const RecruiterAvatar3D = lazy(() =>
-  import('./recruiter-avatar-3d').then((module) => ({
+  loadRecruiterAvatar3D().then((module) => ({
     default: module.RecruiterAvatar3D,
   })),
 );

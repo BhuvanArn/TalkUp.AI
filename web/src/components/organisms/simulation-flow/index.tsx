@@ -3,7 +3,9 @@ import Logo from '@/components/molecules/logo';
 import { RecruiterSelectPage } from '@/components/organisms/recruiter-select';
 import SimulationBriefing from '@/components/organisms/simulation-briefing';
 import { SimulationWorkspace } from '@/components/organisms/simulation-workspace';
+import { getRecruiterAvatar } from '@/config/recruiter-avatar';
 import type { RecruiterPersonaId } from '@/config/recruiter-personas';
+import { useAvatarPreload } from '@/hooks/simulation';
 import {
   type CallContext,
   readResumableCall,
@@ -45,6 +47,12 @@ export default function SimulationFlow({
     const call = readResumableCall(applicationId);
     return call ? { call, resume: true } : null;
   });
+
+  // Held here, not in the briefing: the download goes on into the room.
+  const recruiterId = session?.call.personaId ?? personaId;
+  useAvatarPreload(
+    recruiterId ? getRecruiterAvatar(recruiterId).modelUrl : null,
+  );
 
   if (session) {
     return (
