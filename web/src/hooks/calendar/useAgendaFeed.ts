@@ -26,17 +26,22 @@ export function useAgendaFeed() {
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: FEED_KEY });
   };
-  const create = useMutation({
+  const change = {
     mutationKey: FEED_KEY,
+    // Offline, it fails at once instead of waiting: the dialog, which stays
+    // open while the link changes, can say so.
+    networkMode: 'always',
+    onError: reload,
+  } as const;
+  const create = useMutation({
+    ...change,
     mutationFn: (replace: boolean) => createAgendaFeed(replace),
     onSuccess: store,
-    onError: reload,
   });
   const remove = useMutation({
-    mutationKey: FEED_KEY,
+    ...change,
     mutationFn: deleteAgendaFeed,
     onSuccess: () => store(null),
-    onError: reload,
   });
 
   return { query, create, remove };

@@ -339,6 +339,16 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
   const { query, create, remove } = useAgendaFeed();
   const feed = query.data;
 
+  // Also when a change was done but its answer lost: the new read shows it.
+  const shown = feed && feed.token;
+  const previous = useRef(shown);
+  useEffect(() => {
+    if (previous.current !== undefined && previous.current !== shown) {
+      onSwitch();
+    }
+    previous.current = shown;
+  }, [shown, onSwitch]);
+
   if (query.isPending) {
     return (
       <p className="text-body-m text-text-weak" role="status">
@@ -406,6 +416,8 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
       <Visibility />
       <div className="border-border border-t pt-4">
         <LinkActions
+          // Another link: the question asked about the last one is over.
+          key={feed.token}
           onConfirm={(action) => {
             if (action === 'change') return create.mutateAsync(true);
             // A change that failed before is not the news once sharing stops.

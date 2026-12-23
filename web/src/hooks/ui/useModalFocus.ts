@@ -30,7 +30,11 @@ export function useModalFocus(
       const stops = Array.from(
         dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [],
       );
-      if (stops.length === 0) return;
+      if (stops.length === 0) {
+        // Every button is off while an action runs: Tab still stays inside.
+        event.preventDefault();
+        return;
+      }
       const first = stops[0];
       const last = stops[stops.length - 1];
       const active = document.activeElement;

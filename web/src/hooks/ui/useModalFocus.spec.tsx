@@ -31,7 +31,27 @@ function Page() {
 const tab = (shiftKey = false) =>
   fireEvent.keyDown(document, { key: 'Tab', shiftKey });
 
+function BusyModal() {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalFocus(dialogRef, closeRef, () => {});
+  return (
+    <div ref={dialogRef}>
+      <button ref={closeRef} disabled>
+        Close
+      </button>
+    </div>
+  );
+}
+
 describe('useModalFocus', () => {
+  it('holds Tab when every button is off', () => {
+    render(<BusyModal />);
+
+    // `fireEvent` answers false once the default is prevented.
+    expect(tab()).toBe(false);
+  });
+
   it('keeps Tab inside, and gives the focus back on Escape', () => {
     render(<Page />);
     const opener = screen.getByRole('button', { name: 'Open' });

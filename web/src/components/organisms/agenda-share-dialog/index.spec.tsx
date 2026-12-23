@@ -3,7 +3,11 @@ import {
   deleteAgendaFeed,
   getAgendaFeed,
 } from '@/services/agenda/http';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  onlineManager,
+} from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -115,7 +119,41 @@ describe('AgendaShareDialog (#363)', () => {
     await waitFor(async () =>
       expect((await linkField()).value).toMatch(/second\.ics$/),
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('That didn’t work.');
+    // It did work: neither the error nor the question stays.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Share my agenda' }),
+    ).toHaveFocus();
+  });
+
+  it('shows that sharing stopped when only the answer was lost', async () => {
+    vi.mocked(deleteAgendaFeed).mockRejectedValue(new Error('network'));
+    open();
+
+    fireEvent.click(await button('Stop sharing'));
+    vi.mocked(getAgendaFeed).mockResolvedValue(null);
+    fireEvent.click(await button('Stop sharing'));
+
+    expect(await button('Create the link')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Share my agenda' }),
+    ).toHaveFocus();
+  });
+
+  it('says at once that a change failed when offline', async () => {
+    vi.mocked(deleteAgendaFeed).mockRejectedValue(new Error('network'));
+    open();
+    fireEvent.click(await button('Stop sharing'));
+
+    onlineManager.setOnline(false);
+    try {
+      fireEvent.click(await button('Stop sharing'));
+
+      expect(await screen.findByText(/That didn’t work/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it('forgets a failed change once sharing stops', async () => {

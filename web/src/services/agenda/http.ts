@@ -82,6 +82,9 @@ export const deleteEvent = async (id: string): Promise<void> => {
 
 const AGENDA_FEED_URL = `${AGENDA_API_URL}/feed`;
 
+/** The dialog waits for a change of the link: it must end, even badly. */
+const CHANGE_TIMEOUT = { timeout: 15_000 };
+
 /** The user's private calendar link, null when there is none. */
 export const getAgendaFeed = async (): Promise<AgendaFeed | null> => {
   const response = await axiosInstance.get<{ feed: AgendaFeed | null }>(
@@ -97,14 +100,18 @@ export const getAgendaFeed = async (): Promise<AgendaFeed | null> => {
 export const createAgendaFeed = async (
   replace: boolean,
 ): Promise<AgendaFeed> => {
-  const response = await axiosInstance.post<AgendaFeed>(AGENDA_FEED_URL, {
-    timeZone: browserTimeZone(),
-    replace,
-  });
+  const response = await axiosInstance.post<AgendaFeed>(
+    AGENDA_FEED_URL,
+    {
+      timeZone: browserTimeZone(),
+      replace,
+    },
+    CHANGE_TIMEOUT,
+  );
   return response.data;
 };
 
 /** Removes the link: nobody can read the agenda through it any more. */
 export const deleteAgendaFeed = async (): Promise<void> => {
-  await axiosInstance.delete(AGENDA_FEED_URL);
+  await axiosInstance.delete(AGENDA_FEED_URL, CHANGE_TIMEOUT);
 };
