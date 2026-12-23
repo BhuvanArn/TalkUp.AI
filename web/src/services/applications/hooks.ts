@@ -362,6 +362,17 @@ const PATH_REVIEW_POLL_MS = 3000;
 /** The same once a read failed: the server or the network may come back. */
 const FAILED_POLL_MS = 15_000;
 
+/** The answer's status; 0 without an answer (network), undefined otherwise. */
+const statusOf = (error: unknown) =>
+  isAxiosError(error) ? (error.response?.status ?? 0) : undefined;
+
+/**
+ * The roadmap was not read, but the same read may work in a moment. Not after
+ * a 500: a missing roadmap is generated when it is read, and that failed.
+ */
+const isPassing = (error: unknown) =>
+  [0, 429, 502, 503, 504].includes(statusOf(error) ?? -1);
+
 const isReviewing = (simulations?: SimulationSummary[]) =>
   Boolean(simulations?.some(({ pathReviewPending }) => pathReviewPending));
 
@@ -369,7 +380,8 @@ const isReviewing = (simulations?: SimulationSummary[]) =>
  * The application's simulations, newest first. While the server matches the
  * last one to the steps of the path, the list is read again; once it is done,
  * the roadmap holds the verdicts and is reloaded first, so no page says "done"
- * before it can show them; if that reload fails, both are read again. No automatic retry: a 404
+ * before it can show them; if that reload fails for a moment, both are read
+ * again. No automatic retry: a 404
  * (application deleted or not owned) would keep the skeleton up for ~7 s
  * before the error; the error state offers a manual Retry instead.
  */
@@ -387,7 +399,7 @@ export const useApplicationSimulations = (applicationId: string) => {
         // Not thrown by the line above. Failing here keeps the simulation
         // pending in the cache, so the next read tries the roadmap again.
         const failed = queryClient.getQueryState(roadmapKey)?.error;
-        if (failed) throw failed;
+        if (isPassing(failed)) throw failed;
       }
       return now;
     },
@@ -395,7 +407,7 @@ export const useApplicationSimulations = (applicationId: string) => {
     refetchInterval: ({ state: { data, error } }) => {
       if (!isReviewing(data)) return false;
       if (!error) return PATH_REVIEW_POLL_MS;
-      const status = isAxiosError(error) ? (error.response?.status ?? 0) : 0;
+      const status = statusOf(error) ?? 0;
       // Refused (application deleted, signed out): asking again changes nothing,
       // unless it was only too soon (429).
       return status >= 400 && status < 500 && status !== 429

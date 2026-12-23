@@ -519,6 +519,44 @@ describe('roadmap hooks', () => {
     vi.useRealTimers();
   });
 
+  it('does not read the roadmap again once generating it has failed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let pathReviewPending = true;
+    let failures = 0;
+    mockedAxios.get.mockImplementation((url: string) => {
+      if (!url.includes('roadmap')) {
+        return Promise.resolve({
+          data: [{ interviewId: 'i1', pathReviewPending }],
+        });
+      }
+      if (pathReviewPending) return Promise.resolve({ data: roadmap });
+      failures += 1;
+      return Promise.reject(
+        new AxiosError('no', undefined, undefined, undefined, {
+          status: 500,
+        } as AxiosResponse),
+      );
+    });
+    const { result } = renderHook(
+      () => ({
+        list: useApplicationSimulations('app-1'),
+        page: useRoadmap('app-1'),
+      }),
+      { wrapper },
+    );
+    const pending = () => result.current.list.data?.[0].pathReviewPending;
+    await waitFor(() => expect(pending()).toBe(true));
+    await waitFor(() => expect(result.current.page.data).toBeDefined());
+
+    pathReviewPending = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() => expect(pending()).toBe(false));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(failures).toBe(1);
+    mockedAxios.get.mockReset();
+    vi.useRealTimers();
+  });
+
   it('says which mark failed when another one is queued behind it', async () => {
     const [first] = roadmap.topics;
     const two = { ...roadmap, topics: [first, { ...first, title: 'Kafka' }] };

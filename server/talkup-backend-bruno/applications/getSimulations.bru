@@ -39,7 +39,8 @@ docs {
 
   - pathReviewPending: true while the simulation's answers are being matched to
     the steps of the preparation path. Read this list again until it is false,
-    then getRoadmap: the steps touched carry "practice".
+    then getRoadmap: the steps touched carry "practice". A simulation cut
+    short without an analysis is matched too, but is not in this list.
 
   Reading this list also starts that match, in the background, for the last
   simulation when it never ran (it expired, or the server restarted). The
