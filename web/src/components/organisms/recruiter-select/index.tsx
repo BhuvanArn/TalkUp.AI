@@ -50,7 +50,8 @@ function RecruiterCard({
       <input
         type="radio"
         name="recruiter-persona"
-        className="sr-only"
+        // Over the whole card: the arrow keys scroll to it, not to a 1 px dot.
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
         value={value}
         checked={selected}
         onChange={() => onSelect(value)}
