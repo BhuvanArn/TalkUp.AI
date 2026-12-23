@@ -207,6 +207,28 @@ describe('useInterviewTurn (#320)', () => {
     });
   });
 
+  it('asks again for the answer whose reply was lost with the connection', () => {
+    const { result, set } = setup({ message: greeting, hasStarted: true });
+    set({ isAwaitingReply: true, isRecruiterThinking: true });
+
+    // The other hooks forget the wait a render later.
+    set({ connection: 'retrying' });
+    set({ isAwaitingReply: false, isRecruiterThinking: false });
+    expect(result.current.turn).toBe('reconnecting');
+    set({ connection: 'open' });
+    set({ message: { type: 'sts_result', data: '{}' } });
+    expect(result.current).toEqual({
+      turn: 'repeat',
+      hasArrived: true,
+      isFloorOpen: true,
+    });
+
+    set({ isAwaitingReply: true });
+    expect(result.current.turn).toBe('candidate');
+    set({ isAwaitingReply: false });
+    expect(result.current.turn).toBe('candidate');
+  });
+
   it('resumes an interview under way, even without an answer', () => {
     // After a page reload.
     const { result, set } = setup({ hasStarted: true });

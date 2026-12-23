@@ -11,6 +11,7 @@ export type InterviewTurn =
   | 'arrivingStuck'
   | 'recruiter'
   | 'candidate'
+  | 'repeat'
   | 'preparing'
   | 'late'
   | 'stuck'
@@ -109,13 +110,24 @@ export function useInterviewTurn({
   const connected = connection === 'open';
   const [arrival, setArrival] = useState<Arrival>('waiting');
   const hasArrived = arrival === 'arrived';
+  /** The connection fell with an answer waiting: its reply will not come. */
+  const [isReplyLost, setIsReplyLost] = useState(false);
   const lastHandledRef = useRef<unknown>(null);
 
   // Every new socket sends session_start again, and gets an answer to it: the
   // greeting, or an empty result once it was said.
   useEffect(() => {
-    if (!connected) setArrival('waiting');
+    if (connected) return;
+    setArrival('waiting');
+    // Read as the connection falls, before the other hooks forget the wait.
+    if (isAwaitingReply || isRecruiterThinking) setIsReplyLost(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected]);
+
+  // Another answer left, or the recruiter speaks: the interview goes on.
+  useEffect(() => {
+    if (connected && (isAwaitingReply || isAiSpeaking)) setIsReplyLost(false);
+  }, [connected, isAwaitingReply, isAiSpeaking]);
 
   useEffect(() => {
     if (!message || message === lastHandledRef.current) return;
@@ -142,7 +154,8 @@ export function useInterviewTurn({
       return delay === 'late' ? 'arrivingLate' : coming;
     }
     if (isWaiting && delay !== 'none') return delay;
-    return isRecruiterThinking ? 'preparing' : 'candidate';
+    if (isRecruiterThinking) return 'preparing';
+    return isReplyLost ? 'repeat' : 'candidate';
   };
 
   return {

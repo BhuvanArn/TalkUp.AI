@@ -44,6 +44,7 @@ const TURN_ICONS: Partial<Record<InterviewTurn, IconName>> = {
 type MutedKey = 'muted' | 'preparingMuted' | 'lateMuted' | 'stuckMuted';
 const MUTED_KEYS: Partial<Record<InterviewTurn, MutedKey>> = {
   candidate: 'muted',
+  repeat: 'muted',
   preparing: 'preparingMuted',
   late: 'lateMuted',
   stuck: 'stuckMuted',
@@ -74,9 +75,10 @@ export default function SimulationTurnIndicator({
   onUnmute,
 }: SimulationTurnIndicatorProps) {
   const { t } = useTranslation('app');
+  const isCandidateTurn = turn === 'candidate' || turn === 'repeat';
   // The candidate has to speak, and the microphone is off.
-  const isMuted = (turn === 'candidate' || turn === 'stuck') && !isMicActive;
-  const isListening = turn === 'candidate' && isMicActive;
+  const isMuted = (isCandidateTurn || turn === 'stuck') && !isMicActive;
+  const isListening = isCandidateTurn && isMicActive;
 
   const textKey = (turn && !isMicActive && MUTED_KEYS[turn]) || turn;
   const icon = isMuted ? 'mic-off' : turn && TURN_ICONS[turn];

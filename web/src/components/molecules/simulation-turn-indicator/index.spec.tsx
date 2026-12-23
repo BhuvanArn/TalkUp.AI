@@ -28,12 +28,13 @@ describe('SimulationTurnIndicator (#320)', () => {
     ],
     ['recruiter', 'Sophie is speaking, you’re next'],
     ['candidate', 'Your turn, we’re listening'],
+    ['repeat', 'We’re listening. Repeat your last answer.'],
     ['preparing', 'Sophie is preparing a reply. You can still add something.'],
     ['late', 'Sophie is taking longer than usual. We’re still listening.'],
     ['reconnecting', 'Reconnecting…'],
     [
       'reconnectingLate',
-      'Resuming takes a while. Wait, or leave: your earlier answers are saved.',
+      'Resuming takes a while. Wait, or leave: your answers are saved.',
     ],
     ['disconnected', 'Connection lost. Leave, then start the interview again.'],
   ])('announces the turn %s', (turn, text) => {
@@ -47,7 +48,7 @@ describe('SimulationTurnIndicator (#320)', () => {
     render(indicator('stuck'));
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Still no reply. Repeat your last sentence, or leave: your earlier answers are saved.',
+      'No reply. Repeat your last sentence, or leave: your answers are saved.',
     );
   });
 
