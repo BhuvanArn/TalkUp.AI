@@ -196,6 +196,10 @@ export const useCalendarStore = create<CalendarState>((set, get) => {
     void read();
   };
 
+  /** The form on screen is this event's, not one opened since. */
+  const isFormOpen = (id: string) =>
+    get().isModalOpen && get().modalEventToEdit?.id === id;
+
   /**
    * Shows what the form saved, unless the person went elsewhere meanwhile:
    * another page, another week, another form.
@@ -297,10 +301,8 @@ export const useCalendarStore = create<CalendarState>((set, get) => {
     },
 
     updateEvent: async (id: string, eventData: UpdateEventDto) => {
-      const isFormOpen = () =>
-        get().isModalOpen && get().modalEventToEdit?.id === id;
       // Not a drag: then the event is under the pointer already.
-      const fromForm = isFormOpen();
+      const fromForm = isFormOpen(id);
       const savedFrom = get().currentDate;
       const previous = get().events.find((e) => e.id === id);
 
@@ -321,6 +323,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => {
           }
           return e;
         }),
+        revealedId: fromForm ? state.revealedId : null,
         isLoading: true, // Keep loading state true while request is in flight
         error: null,
       }));
@@ -336,7 +339,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => {
         }));
         if (fromForm) {
           // Its own form: another may have been opened meanwhile.
-          if (isFormOpen()) get().closeModal();
+          if (isFormOpen(id)) get().closeModal();
           revealSaved(calendarEvent, savedFrom);
         }
         return true;
@@ -364,9 +367,8 @@ export const useCalendarStore = create<CalendarState>((set, get) => {
         set((state) => ({
           events: state.events.filter((e) => e.id !== id),
           isLoading: false,
-          isModalOpen: false,
-          modalEventToEdit: null,
         }));
+        if (isFormOpen(id)) get().closeModal();
       } catch (error) {
         console.error('Failed to delete event:', error);
         set({

@@ -35,7 +35,12 @@ describe('useRevealEvent', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(Element.prototype, 'scrollIntoView').mockClear();
-    useCalendarStore.setState({ currentDate: DAY, hasLoaded: true });
+    useCalendarStore.setState({
+      currentDate: DAY,
+      hasLoaded: true,
+      isLoading: false,
+      error: null,
+    });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -79,6 +84,8 @@ describe('useRevealEvent', () => {
     act(() => useCalendarStore.setState({ events: [event('e1')] }));
 
     expect(screen.getByRole('button', { name: 'e1' })).not.toHaveFocus();
+    act(() => void vi.advanceTimersByTime(4000));
+    expect(useCalendarStore.getState().revealedId).toBeNull();
   });
 
   it('comes back to it after the first read, which moves the hours', () => {
@@ -102,6 +109,18 @@ describe('useRevealEvent', () => {
 
     act(() => void vi.advanceTimersByTime(1));
     expect(useCalendarStore.getState().revealedId).toBeNull();
+  });
+
+  it('does not follow an event to where it was before the read on its way', () => {
+    const old = new Date(2027, 0, 5, 9);
+    useCalendarStore.setState({
+      revealedId: 'e1',
+      isLoading: true,
+      events: [event('e1', { start: old, end: old })],
+    });
+    render(<Events />);
+
+    expect(useCalendarStore.getState().currentDate).toBe(DAY);
   });
 
   it('follows an event moved to another day since it was asked for', () => {

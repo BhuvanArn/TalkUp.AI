@@ -9,7 +9,8 @@ const OPENING_HOUR = 8;
 /**
  * Scrolls the hours of the grid to the useful ones, each time another period
  * comes on screen: the morning, or the first event if it starts earlier; low
- * enough for the present hour to show, and the first event if it is late.
+ * enough for the present hour to show, and above all the first event if it is
+ * late, or the period would look empty.
  */
 export const useOpeningHour = (
   container: RefObject<HTMLElement | null>,

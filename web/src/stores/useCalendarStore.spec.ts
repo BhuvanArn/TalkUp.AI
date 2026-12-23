@@ -229,6 +229,30 @@ describe('useCalendarStore', () => {
       ]);
     });
 
+    it('drops a read answered before the change is, and waits to read', async () => {
+      let answerRead = (_events: unknown) => {};
+      let answerWrite = (_event: unknown) => {};
+      (api.getEvents as any)
+        .mockReturnValueOnce(new Promise((resolve) => (answerRead = resolve)))
+        .mockResolvedValue([at('e1', '15')]);
+      (api.updateEvent as any).mockReturnValue(
+        new Promise((resolve) => (answerWrite = resolve)),
+      );
+      const { fetchEvents, updateEvent } = useCalendarStore.getState();
+      const reading = fetchEvents();
+      const saving = updateEvent('e1', at('e1', '15'));
+      answerRead([at('e1', '09')]);
+      await reading;
+      expect(hours()[0]).toEqual(['e1', '15']);
+
+      vi.mocked(api.getEvents).mockClear();
+      await fetchEvents();
+      expect(api.getEvents).not.toHaveBeenCalled();
+      answerWrite(at('e1', '15'));
+      await saving;
+      expect(api.getEvents).toHaveBeenCalledTimes(1);
+    });
+
     it('does not bring back what was deleted', async () => {
       (api.deleteEvent as any).mockResolvedValue(undefined);
       await cross(
@@ -362,6 +386,37 @@ describe('useCalendarStore', () => {
 
       expect(shown()).toMatchObject({ currentDate, revealedId: null });
       expect(useCalendarStore.getState().isModalOpen).toBe(isModalOpen);
+    });
+
+    it('is no longer the one to show once dragged', async () => {
+      const consoleSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      const event = { id: 'e1', start: new Date(), end: new Date() } as any;
+      useCalendarStore.setState({ events: [event], revealedId: 'e1' });
+      (api.updateEvent as any).mockRejectedValue(new Error('500'));
+      await useCalendarStore.getState().updateEvent('e1', saved);
+
+      expect(useCalendarStore.getState()).toMatchObject({
+        revealedId: null,
+        error: 'agenda.errors.update',
+      });
+      consoleSpy.mockRestore();
+    });
+
+    it('leaves another form open when a deletion is answered', async () => {
+      const event = { id: 'e1', start: new Date(), end: new Date() } as any;
+      useCalendarStore.setState({ events: [event] });
+      useCalendarStore.getState().openModalForEdit(event);
+      (api.deleteEvent as any).mockResolvedValue(undefined);
+      const deleting = useCalendarStore.getState().deleteEvent('e1');
+      useCalendarStore.getState().openModalForCreation(new Date());
+      await deleting;
+      expect(useCalendarStore.getState().isModalOpen).toBe(true);
+
+      useCalendarStore.getState().openModalForEdit(event);
+      await useCalendarStore.getState().deleteEvent('e1');
+      expect(useCalendarStore.getState().isModalOpen).toBe(false);
     });
 
     it('leaves another form open when a drag is saved', async () => {
