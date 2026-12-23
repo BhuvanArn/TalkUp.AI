@@ -1,6 +1,6 @@
 import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import { changeLanguage } from '@/i18n';
-import { getEventById } from '@/services/agenda/http';
+import { getEventById, getEvents } from '@/services/agenda/http';
 import axiosInstance from '@/services/axiosInstance';
 import { TALI_KEYS } from '@/services/tali/hooks';
 import type { TaliAction, TaliConversation } from '@/services/tali/types';
@@ -40,6 +40,7 @@ vi.mock('@/services/axiosInstance', () => ({
 vi.mock('@/services/agenda/http', async (importActual) => ({
   ...(await importActual<typeof import('@/services/agenda/http')>()),
   getEventById: vi.fn(),
+  getEvents: vi.fn(),
 }));
 
 vi.mock('@/hooks/ui/useMediaQuery', () => ({
@@ -551,6 +552,21 @@ describe('TaliActionReceipts', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/applications/a1/roadmap' });
     expect(useTaliStore.getState().isOpen).toBe(true);
     expect(useTaliChangesStore.getState().pinned).toBeNull();
+  });
+
+  it('goes to the event itself, not only to its week', () => {
+    vi.mocked(getEvents).mockResolvedValue([]);
+    show([
+      event({ status: 'done', target: { kind: 'agenda_event', id: 'e1' } }),
+    ]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'View the event in your agenda' }),
+    );
+    expect(navigate).toHaveBeenCalledWith({ to: '/agenda' });
+    expect(useCalendarStore.getState()).toMatchObject({
+      revealedId: 'e1',
+      currentDate: new Date(2027, 0, 12, 14),
+    });
   });
 
   it('closes Tali on a phone and keeps the object bordered', () => {

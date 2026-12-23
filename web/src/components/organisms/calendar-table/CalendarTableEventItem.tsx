@@ -3,6 +3,7 @@ import {
   useTaliChangedMark,
 } from '@/components/molecules/tali-changed-tag';
 import { useCalendarStore } from '@/stores/useCalendarStore';
+import { inWholeDayRow } from '@/utils/agenda-events';
 import { cn } from '@/utils/cn';
 import { getEventColorData } from '@/utils/eventColors';
 import { format } from 'date-fns';
@@ -26,7 +27,7 @@ const CalendarTableEventItem = ({ event }: CalendarTableEventItemProps) => {
   const tali = useTaliChangedMark('agenda_event', id, 'inset');
   const revealed = revealedId === id && 'agenda-revealed';
 
-  if (allDay) {
+  if (inWholeDayRow(event)) {
     return (
       // A button: react-big-calendar gives this row nothing for the keyboard.
       // Its own click handler, around this one, opens the event.
@@ -40,6 +41,7 @@ const CalendarTableEventItem = ({ event }: CalendarTableEventItemProps) => {
         )}
         style={applicationId ? undefined : { background: colors.background }}
       >
+        {!allDay && `${format(start, 'HH:mm')} `}
         {title}
       </button>
     );

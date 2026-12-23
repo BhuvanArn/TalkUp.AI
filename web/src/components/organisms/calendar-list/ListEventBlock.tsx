@@ -71,7 +71,11 @@ const ListEventBlock = ({ event, onClick }: ListEventBlockProps) => {
       )}
       {applicationId && (
         <span className="block text-body-s font-semibold text-text-link">
-          {t('agenda.interview.prepare')}
+          {t(
+            originalEvent.end > new Date()
+              ? 'agenda.interview.prepare'
+              : 'agenda.interview.past',
+          )}
         </span>
       )}
     </button>

@@ -2,16 +2,8 @@ import { useLocale } from '@/hooks/i18n/useLocale';
 import { SUPPORTED_LANGUAGES } from '@/i18n/config';
 import { getLocale } from '@/i18n/locale';
 import { CalendarEvent, useCalendarStore } from '@/stores/useCalendarStore';
-import { isOnDay, newEventSlot } from '@/utils/agenda-events';
-import {
-  addDays,
-  eachDayOfInterval,
-  format,
-  getDay,
-  isSameDay,
-  parse,
-  startOfWeek,
-} from 'date-fns';
+import { inWholeDayRow, newEventSlot } from '@/utils/agenda-events';
+import { format, getDay, isSameDay, parse, startOfWeek } from 'date-fns';
 import { useMemo } from 'react';
 import { dateFnsLocalizer } from 'react-big-calendar';
 import { withDragAndDropProps } from 'react-big-calendar/lib/addons/dragAndDrop';
@@ -61,17 +53,6 @@ export const useCalendarTable = () => {
     [],
   );
 
-  const hasWholeDays = useMemo(() => {
-    const days = eachDayOfInterval(
-      calendarViewMode === 'day'
-        ? { start: currentDate, end: currentDate }
-        : { start: weekStart, end: addDays(weekStart, 6) },
-    );
-    return events.some(
-      (event) => event.allDay && days.some((day) => isOnDay(event, day)),
-    );
-  }, [events, calendarViewMode, currentDate, weekStart]);
-
   const onEventResize: withDragAndDropProps['onEventResize'] = (data) => {
     const { event, start, end } = data;
     const e = event as CalendarEvent;
@@ -114,8 +95,8 @@ export const useCalendarTable = () => {
     openModalForCreation(start, end);
   };
 
-  /** A whole day, and so an interview, is not moved on the grid. */
-  const isMovable = (event: CalendarEvent) => !event.allDay;
+  /** What is above the hours, interviews included, is not moved on the grid. */
+  const isMovable = (event: CalendarEvent) => !inWholeDayRow(event);
 
   const calendarFormats = useMemo(
     () => ({
@@ -138,8 +119,6 @@ export const useCalendarTable = () => {
     currentDate,
     weekStart,
     hasLoaded,
-    /** The period on screen holds one: the row for them shows. */
-    hasWholeDays,
     calendarViewMode,
     localizer,
 

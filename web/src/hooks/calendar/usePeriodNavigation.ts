@@ -13,11 +13,10 @@ type RangeFormat = Intl.DateTimeFormat & {
 
 /** Names the week or day on screen, and moves to the one before or after. */
 export const usePeriodNavigation = () => {
-  const { currentDate, setCurrentDate } = useCalendarStore();
+  const { currentDate, weekStart, setCurrentDate } = useCalendarStore();
   const { viewMode, isPhone } = useAgendaView();
   const { intlLocale } = useLocale();
 
-  const weekStart = startOfWeek(currentDate, WEEK);
   const today = new Date();
   const isDay = viewMode === 'day';
   const step = isDay ? 1 : 7;

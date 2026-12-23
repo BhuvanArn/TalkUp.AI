@@ -58,7 +58,8 @@
   border-bottom: none !important;
 }
 
-/* Whole days (interviews, Tali's): the row shows when there is one. */
+/* Whole days (interviews, Tali's), and what goes past midnight: the row shows
+   when it holds something. */
 .rbc-time-view .rbc-allday-cell {
   height: auto;
   padding-bottom: 6px;
@@ -69,7 +70,7 @@
   flex: 0 0 auto;
 }
 
-[data-whole-days='false'] .rbc-time-view .rbc-allday-cell {
+.rbc-time-view .rbc-allday-cell:not(:has(.rbc-event)) {
   display: none !important;
 }
 
@@ -226,9 +227,8 @@
   display: none;
 }
 
-/* Make the slots taller to show only ~6 hours on screen */
+/* Two hours: half an hour stays a 24 px target. */
 .rbc-timeslot-group {
-  /* Half an hour stays a 24 px target. */
   min-height: 108px !important;
   border-left: none !important;
 }

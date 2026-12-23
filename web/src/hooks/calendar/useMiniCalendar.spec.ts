@@ -23,6 +23,7 @@ describe('useMiniCalendar', () => {
     vi.clearAllMocks();
     (useCalendarStore as any).mockReturnValue({
       currentDate: new Date('2025-11-17'),
+      weekStart: new Date(2025, 10, 17),
       setCurrentDate: mockSetCurrentDate,
     });
   });

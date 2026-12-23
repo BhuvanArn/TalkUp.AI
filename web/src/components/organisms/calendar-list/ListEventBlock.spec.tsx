@@ -14,7 +14,12 @@ const show = (over: Partial<ListEventItem> = {}, original: object = {}) => {
         color: 'red',
         startTime: '09:00',
         endTime: '10:00',
-        originalEvent: { id: 'e1', user_id: 'u1', ...original } as never,
+        originalEvent: {
+          id: 'e1',
+          user_id: 'u1',
+          end: new Date(2100, 0, 1),
+          ...original,
+        } as never,
         ...over,
       }}
       onClick={vi.fn()}
@@ -60,5 +65,14 @@ describe('ListEventBlock', () => {
       'Backend engineer',
       'Prepare for the interview',
     ]);
+  });
+
+  it('no longer offers to prepare for an interview gone by', () => {
+    const { lines } = show(
+      { subtitle: '' },
+      { allDay: true, applicationId: 'a1', end: new Date(2025, 0, 1) },
+    );
+
+    expect(lines.at(-1)).toBe('View the application');
   });
 });

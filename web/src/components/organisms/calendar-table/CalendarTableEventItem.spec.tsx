@@ -64,6 +64,21 @@ describe('CalendarTableEventItem', () => {
     expect(container.firstChild).toHaveClass('bg-accent');
   });
 
+  it('says when an event that goes past midnight starts, above the hours', () => {
+    render(
+      <CalendarTableEventItem
+        event={event({
+          start: new Date(2025, 11, 2, 23),
+          end: new Date(2025, 11, 3),
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: '23:00 Interview' }),
+    ).toBeVisible();
+  });
+
   it('is marked when the form just saved it', () => {
     useCalendarStore.setState({ revealedId: 'e1' });
     const { container } = render(<CalendarTableEventItem event={event()} />);

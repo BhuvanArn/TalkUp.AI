@@ -21,6 +21,9 @@ export const useRevealEvent = (container: RefObject<HTMLElement | null>) => {
       eventClass(revealedId),
     )[0] as HTMLElement | undefined;
     element?.scrollIntoView({ block: 'center', inline: 'nearest' });
-    element?.focus({ preventScroll: true });
+    // Above the hours, the button is inside.
+    (element?.querySelector('button') ?? element)?.focus({
+      preventScroll: true,
+    });
   }, [container, revealedId, currentDate, isLoaded]);
 };

@@ -43,6 +43,13 @@ export const isOnDay = (event: CalendarEvent, day: Date): boolean =>
       (event.end > startOfDay(day) || isSameDay(event.start, day))
     : isSameDay(event.start, day);
 
+/**
+ * Whether the grid shows an event above the hours: a whole day, or one that
+ * goes past midnight (Tali may make one, the form does not).
+ */
+export const inWholeDayRow = ({ allDay, start, end }: CalendarEvent): boolean =>
+  Boolean(allDay) || !isSameDay(start, end);
+
 /** The first event still to come; a whole day is, until it is over. */
 export const nextEvent = (
   events: CalendarEvent[],

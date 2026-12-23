@@ -17,7 +17,7 @@ import {
   min,
   startOfDay,
   startOfWeek,
-  subWeeks,
+  subYears,
 } from 'date-fns';
 import type { ParseKeys } from 'i18next';
 import { create } from 'zustand';
@@ -99,15 +99,14 @@ export interface TaliEventEdit {
 }
 
 /**
- * From the week before the one on screen, or from today if that is earlier, to
- * a year ahead: the next event and the dots of the small calendar are right
- * wherever the person is. A personal agenda holds few events.
+ * A year each side of today and of the day on screen: the next event is right
+ * wherever the person is, and so are the dots of the small calendar as they
+ * leaf through the months. A personal agenda holds few events.
  */
 const getFetchQueryRange = (currentDate: Date): GetEventsQueryDto => {
   const today = startOfDay(new Date());
-  const weekBefore = startOfWeek(subWeeks(currentDate, 1), { weekStartsOn: 1 });
   return {
-    start_at: min([weekBefore, today]).toISOString(),
+    start_at: subYears(min([currentDate, today]), 1).toISOString(),
     end_at: addYears(max([currentDate, today]), 1).toISOString(),
   };
 };
@@ -168,11 +167,11 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   },
 
   setCalendarViewMode: (mode: 'week' | 'day') => {
-    set({ calendarViewMode: mode });
+    set({ calendarViewMode: mode, revealedId: null });
   },
 
   setCalendarLayoutMode: (mode: 'list' | 'table') => {
-    set({ calendarLayoutMode: mode });
+    set({ calendarLayoutMode: mode, revealedId: null });
   },
 
   fetchEvents: async () => {

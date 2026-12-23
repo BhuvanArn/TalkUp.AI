@@ -2,6 +2,7 @@ import { Button } from '@/components/atoms/button';
 import { useAgendaEvents } from '@/hooks/calendar/useAgendaEvents';
 import { useOpenAgendaEvent } from '@/hooks/calendar/useOpenAgendaEvent';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import { useApplications } from '@/services/applications/hooks';
 import { useCalendarStore } from '@/stores/useCalendarStore';
 import { nextEvent } from '@/utils/agenda-events';
 import { format, isToday, isTomorrow } from 'date-fns';
@@ -15,12 +16,14 @@ const NextEventCard = () => {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
   const { hasLoaded, revealEvent } = useCalendarStore();
+  const { data: applications } = useApplications();
   const events = useAgendaEvents();
   const openEvent = useOpenAgendaEvent();
   const event = nextEvent(events, new Date());
 
-  // Nothing is said before it is known.
-  if (!event && !hasLoaded) return null;
+  // Nothing is said before the events and the interviews are both known: one
+  // still to come from the other could be the next.
+  if (!hasLoaded || !applications) return null;
 
   const day = (date: Date) => {
     if (isToday(date)) return t('agenda.nextEvent.today');

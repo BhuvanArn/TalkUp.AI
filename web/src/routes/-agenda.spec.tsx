@@ -1,4 +1,5 @@
 import { changeLanguage } from '@/i18n';
+import { useApplications } from '@/services/applications/hooks';
 import { useCalendarStore } from '@/stores/useCalendarStore';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
@@ -16,6 +17,10 @@ vi.mock('@/utils/auth.guards', () => ({
 
 vi.mock('@/stores/useCalendarStore', () => ({
   useCalendarStore: vi.fn(),
+}));
+
+vi.mock('@/services/applications/hooks', () => ({
+  useApplications: vi.fn(() => ({ data: [], isError: false })),
 }));
 
 vi.mock('@/components/molecules/calendar-control-bar', () => ({
@@ -70,6 +75,25 @@ describe('Agenda', () => {
     expect(
       screen.queryByText('Failed to fetch events'),
     ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['says so when the interviews are missing', undefined, 1],
+    ['keeps quiet when it still has the ones read before', [], 0],
+  ])('%s', (_, data, alerts) => {
+    vi.mocked(useCalendarStore).mockReturnValue({
+      fetchEvents: vi.fn(),
+      error: null,
+    });
+    vi.mocked(useApplications).mockReturnValueOnce({
+      data,
+      isError: true,
+    } as never);
+    render(<Agenda />);
+
+    expect(
+      screen.queryAllByText('Failed to load your interviews'),
+    ).toHaveLength(alerts);
   });
 
   it.each(['Share my agenda', 'feed card'])(

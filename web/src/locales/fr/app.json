@@ -30,6 +30,7 @@
       "create": "Impossible de créer l’événement",
       "delete": "Impossible de supprimer l’événement",
       "fetch": "Impossible de récupérer les événements",
+      "interviews": "Impossible de récupérer vos entretiens",
       "update": "Impossible de modifier l’événement"
     },
     "eventModal": {
@@ -65,6 +66,7 @@
     },
     "interview": {
       "noTime": "Heure non précisée",
+      "past": "Voir la candidature",
       "prepare": "Préparer l’entretien",
       "title": "Entretien · {{name}}",
       "untitled": "Entretien"

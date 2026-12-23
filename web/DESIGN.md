@@ -241,12 +241,12 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 ### Agenda (`routes/agenda.tsx`)
 
-- The page keeps the calendar people know, in order (decision: `docs/design/pistes/agenda-lisible/`). The period on screen is the title; arrows, Today and the creation of an event sit with it. The week starts on Monday in every language.
+- The page keeps the calendar people know, in order (decision: `docs/design/pistes/agenda-lisible/`). The period on screen is the title; arrows, Today and the creation of an event sit with it. The grid, the list and the small calendar start on Monday in every language; the date picker of the form follows the language, as everywhere (`atoms/date-calendar`).
 - On a phone the week is always a list, a row per day (`organisms/calendar-list`), and the title unfolds the month. The choice of views is not offered there, and the one made on a wider screen is kept. In the list, a past day with nothing on it is left out, and every day has its own "+", never behind a hover.
-- Two columns from the room the nav and Tali leave (`@container`, 64rem), not from the window; below, the column goes under the calendar. The column says first what comes next, then the month (a dot per busy day), then the private link.
+- The room the nav and Tali leave (`@container`), not the window, sets the page: the margins and the grey frame from 42rem, two columns from 64rem; below, the column goes under the calendar. The column says first what comes next, once the events and the interviews are both known, then the month (a dot per busy day), then the private link.
 - The hours open on 8:00, on the first event if it is earlier, or low enough to show the present hour (`hooks/calendar/useOpeningHour`); after that the scroll is the person's.
 - The interviews dated on the applications show there as whole days, `bg-accent` in the grid: the only solid blocks. They lead to the application, where their date is changed; they do not move on the grid, and never show an hour, since only the day is known ("No time set").
-- An event saved from its form is brought into view, whatever its week, focused, with an accent edge that fades in 4 s (`agenda-revealed`), and a status names it. Not after a drag: it is under the pointer.
+- An event saved from its form, or opened from Tali's receipt or the "next event" card, is brought into view, whatever its week, focused, with an accent edge that fades in 4 s (`agenda-revealed`), and a status names it. Not after a drag: it is under the pointer.
 
 ### Agenda outside TalkUp (`organisms/agenda-share-dialog`)
 

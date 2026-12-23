@@ -20,7 +20,7 @@ export const getDaysOfWeek = (intlLocale: string): string[] => {
  * Manages the display date, navigation, and day selection.
  */
 export const useMiniCalendar = () => {
-  const { setCurrentDate, currentDate } = useCalendarStore();
+  const { setCurrentDate, currentDate, weekStart } = useCalendarStore();
   const [displayDate, setDisplayDate] = useState(currentDate);
   // The month follows the day on screen: arrows, an event just saved.
   useEffect(() => setDisplayDate(currentDate), [currentDate]);
@@ -63,7 +63,6 @@ export const useMiniCalendar = () => {
   const countEvents = (day: Date): number =>
     events.filter((event) => isOnDay(event, day)).length;
 
-  const selectedWeekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
   const selectedWeekEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
 
   return {
@@ -73,7 +72,7 @@ export const useMiniCalendar = () => {
     handleNextMonth,
     handleDayClick,
     countEvents,
-    selectedWeekStart,
+    selectedWeekStart: weekStart,
     selectedWeekEnd,
     daysOfWeek,
   };

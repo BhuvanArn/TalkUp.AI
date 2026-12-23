@@ -122,20 +122,19 @@ describe('useCalendarStore', () => {
 
     const range = () => (api.getEvents as any).mock.calls.at(-1)[0];
 
-    it('reads from today to a year ahead, wherever the person is', async () => {
+    it('reads a year each side of today and the day on screen, wherever the person is', async () => {
       (api.getEvents as any).mockResolvedValue([]);
       const store = useCalendarStore.getState();
 
       store.setCurrentDate(new Date(2027, 2, 10));
       expect(range()).toEqual({
-        start_at: new Date(2026, 11, 23).toISOString(),
+        start_at: new Date(2025, 11, 23).toISOString(),
         end_at: new Date(2028, 2, 10).toISOString(),
       });
 
-      // Earlier than today: from the week before the one on screen.
       store.setCurrentDate(new Date(2026, 10, 11));
       expect(range()).toEqual({
-        start_at: new Date(2026, 10, 2).toISOString(),
+        start_at: new Date(2025, 10, 11).toISOString(),
         end_at: new Date(2027, 11, 23).toISOString(),
       });
     });
@@ -212,6 +211,21 @@ describe('useCalendarStore', () => {
 
       useCalendarStore.getState().setCurrentDate(new Date());
       expect(shown().revealedId).toBeNull();
+    });
+
+    it('loses its mark when the view changes: the focus is on the switch', () => {
+      const store = useCalendarStore.getState();
+
+      store.revealEvent({ id: 'e1', start: new Date() });
+      store.setCalendarLayoutMode('list');
+      expect(shown().revealedId).toBeNull();
+
+      store.revealEvent({ id: 'e1', start: new Date() });
+      store.setCalendarViewMode('day');
+      expect(shown().revealedId).toBeNull();
+
+      store.setCalendarViewMode('week');
+      store.setCalendarLayoutMode('table');
     });
 
     it('is shown after its form, not after a drag', async () => {

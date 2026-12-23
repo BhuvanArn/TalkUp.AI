@@ -28,7 +28,6 @@ const CalendarTable = () => {
     currentDate,
     weekStart,
     hasLoaded,
-    hasWholeDays,
     calendarViewMode,
     localizer,
     onEventResize,
@@ -56,11 +55,7 @@ const CalendarTable = () => {
   useRevealEvent(table);
 
   return (
-    <div
-      ref={table}
-      className="flex-1 h-full flex flex-col overflow-hidden"
-      data-whole-days={hasWholeDays}
-    >
+    <div ref={table} className="flex-1 h-full flex flex-col overflow-hidden">
       <DnDCalendar
         localizer={localizer}
         culture={culture}

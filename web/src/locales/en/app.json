@@ -30,6 +30,7 @@
       "create": "Failed to create event",
       "delete": "Failed to delete event",
       "fetch": "Failed to fetch events",
+      "interviews": "Failed to load your interviews",
       "update": "Failed to update event"
     },
     "eventModal": {
@@ -65,6 +66,7 @@
     },
     "interview": {
       "noTime": "No time set",
+      "past": "View the application",
       "prepare": "Prepare for the interview",
       "title": "Interview · {{name}}",
       "untitled": "Interview"

@@ -60,7 +60,6 @@ describe('CalendarTable (calendar-table/index.tsx)', () => {
       currentDate: new Date('2025-12-02'),
       weekStart: new Date('2025-12-01'),
       hasLoaded: true,
-      hasWholeDays: false,
       isMovable: () => true,
       calendarViewMode: 'week',
       localizer: {} as any,

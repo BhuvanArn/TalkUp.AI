@@ -11,11 +11,18 @@ const Events = () => {
   useRevealEvent(box);
   return (
     <div ref={box}>
-      {events.map(({ id }) => (
-        <button key={id} type="button" className={eventClass(id)}>
-          {id}
-        </button>
-      ))}
+      {events.map(({ id, allDay }) =>
+        allDay ? (
+          // The library's row above the hours.
+          <div key={id} className={eventClass(id)}>
+            <button type="button">{id}</button>
+          </div>
+        ) : (
+          <button key={id} type="button" className={eventClass(id)}>
+            {id}
+          </button>
+        ),
+      )}
     </div>
   );
 };
@@ -38,5 +45,15 @@ describe('useRevealEvent', () => {
     screen.getByRole('button', { name: 'e0' }).focus();
     act(() => useCalendarStore.setState({ events: [...events] }));
     expect(screen.getByRole('button', { name: 'e0' })).toHaveFocus();
+  });
+
+  it('gives the focus to the button of an event above the hours', () => {
+    useCalendarStore.setState({
+      revealedId: 'day',
+      events: [{ id: 'day', allDay: true }] as never[],
+    });
+    render(<Events />);
+
+    expect(screen.getByRole('button', { name: 'day' })).toHaveFocus();
   });
 });
