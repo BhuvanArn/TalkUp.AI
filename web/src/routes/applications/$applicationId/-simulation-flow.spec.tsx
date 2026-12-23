@@ -2,6 +2,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import {
   useAudioPlayback,
   useAudioStreaming,
+  useAvatarPreload,
   useInterviewSession,
 } from '@/hooks/simulation';
 import { changeLanguage } from '@/i18n';
@@ -104,6 +105,7 @@ const defaultAudioPlaybackReturn = {
 };
 
 vi.mock('@/hooks/simulation', () => ({
+  useAvatarPreload: vi.fn(),
   useSimulationWebSocket: vi.fn(() => ({
     sendMessage: vi.fn(),
     sendJsonMessage: vi.fn(),
@@ -151,7 +153,11 @@ vi.mock('@/hooks/simulation', () => ({
   useDeviceCheck: vi.fn(() => ({
     micState: 'granted',
     micStream: null,
+    mics: [],
+    mic: null,
+    micSwitchFailed: false,
     requestMic: vi.fn(),
+    chooseMic: vi.fn(),
     cameraStream: null,
     cameraFailed: false,
     toggleCamera: vi.fn(),
@@ -308,6 +314,19 @@ describe('Simulation flow', () => {
     vi.mocked(useApplications).mockReturnValue({
       data: undefined,
     } as ReturnType<typeof useApplications>);
+  });
+
+  it("downloads the recruiter's model from the briefing on, room included", async () => {
+    const lastModel = () =>
+      vi.mocked(useAvatarPreload).mock.lastCall?.[0] ?? null;
+    await openBriefing();
+    expect(lastModel()).toContain('recruiter-professional.glb');
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the interview' }),
+    );
+    await screen.findByRole('button', { name: 'Transcript' });
+    expect(lastModel()).toContain('recruiter-professional.glb');
   });
 
   it('does not start the call before the button of the briefing', async () => {

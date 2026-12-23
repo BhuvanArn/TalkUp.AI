@@ -1,4 +1,5 @@
 import { Button } from '@/components/atoms/button';
+import { StickyAction } from '@/components/atoms/sticky-action';
 import {
   RECRUITER_PERSONAS,
   type RecruiterPersonaId,
@@ -32,7 +33,7 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
   const [selectedId, setSelectedId] = useState<RecruiterSelection | null>(null);
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col bg-surface px-6 py-8 text-left">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col bg-surface px-4 pt-8 text-left lg:px-6 lg:pb-8">
       <h1 className="text-2xl font-bold text-text">{t('simulations.title')}</h1>
       <p className="mt-1 text-text-weak">{t('simulations.description')}</p>
       <h2 id={titleId} className="mt-8 text-xl font-semibold text-text">
@@ -45,89 +46,85 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
       <div
         role="radiogroup"
         aria-labelledby={titleId}
-        className="mt-6 flex w-full flex-col gap-6"
+        className="mt-6 mb-8 grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="grid w-full gap-4 md:grid-cols-3">
-          {RECRUITER_PERSONAS.map((persona) => {
-            const selected = selectedId === persona.id;
-            return (
-              <label
-                key={persona.id}
-                aria-label={persona.name}
-                className={cn(
-                  'cursor-pointer rounded-card border p-4 text-left',
-                  'focus-within:ring-accent focus-within:ring-2',
-                  selected
-                    ? 'border-accent bg-accent-weaker shadow-[inset_0_0_0_1px_var(--color-accent)]'
-                    : 'border-border bg-background hover:bg-surface-hover',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="recruiter-persona"
-                  className="sr-only"
-                  value={persona.id}
-                  checked={selected}
-                  onChange={() => setSelectedId(persona.id)}
-                />
-                <span className="flex flex-wrap items-baseline gap-2">
-                  <span className="text-lg font-semibold text-text">
-                    {persona.name}
-                  </span>
-                  <span className="text-xs uppercase tracking-wide text-text-weak">
-                    {t(persona.levelKey)}
-                  </span>
+        {RECRUITER_PERSONAS.map((persona) => {
+          const selected = selectedId === persona.id;
+          return (
+            <label
+              key={persona.id}
+              aria-label={persona.name}
+              className={cn(
+                'relative cursor-pointer rounded-card border p-4 text-left',
+                'focus-within:ring-accent focus-within:ring-2',
+                selected
+                  ? 'border-accent bg-accent-weaker shadow-[inset_0_0_0_1px_var(--color-accent)]'
+                  : 'border-border bg-background hover:bg-surface-hover',
+              )}
+            >
+              <input
+                type="radio"
+                name="recruiter-persona"
+                className="sr-only"
+                value={persona.id}
+                checked={selected}
+                onChange={() => setSelectedId(persona.id)}
+              />
+              <span className="flex flex-col gap-1">
+                <span className="text-lg font-semibold text-text">
+                  {persona.name}
                 </span>
-                <span className="mt-2 block text-sm text-text">
-                  {t(persona.roleKey)}
+                <span className="text-body-s text-text-weak">
+                  {t(persona.levelKey)}
                 </span>
-                <span className="mt-2 block text-sm text-text-weak">
-                  {t(persona.descriptionKey)}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-        <div aria-hidden="true" className="bg-border h-px w-full" />
-        <div className="grid w-full md:grid-cols-3">
-          <label
-            aria-label={t('recruiter.personas.random.name')}
-            className={cn(
-              'cursor-pointer rounded-card border p-4 text-left md:col-start-2',
-              'focus-within:ring-accent focus-within:ring-2',
-              selectedId === RANDOM_SELECTION
-                ? 'border-accent bg-accent-weaker shadow-[inset_0_0_0_1px_var(--color-accent)]'
-                : 'border-border bg-background hover:bg-surface-hover',
-            )}
-          >
-            <input
-              type="radio"
-              name="recruiter-persona"
-              className="sr-only"
-              value={RANDOM_SELECTION}
-              checked={selectedId === RANDOM_SELECTION}
-              onChange={() => setSelectedId(RANDOM_SELECTION)}
-            />
-            <span className="flex flex-wrap items-baseline gap-2">
-              <span className="text-lg font-semibold text-text">
-                {t('recruiter.personas.random.name')}
               </span>
-              <span className="text-xs uppercase tracking-wide text-text-weak">
-                {t('recruiter.personas.levels.random')}
+              <span className="mt-2 block text-sm text-text">
+                {t(persona.roleKey)}
               </span>
+              <span className="mt-2 block text-sm text-text-weak">
+                {t(persona.descriptionKey)}
+              </span>
+            </label>
+          );
+        })}
+        <label
+          aria-label={t('recruiter.personas.random.name')}
+          className={cn(
+            'relative cursor-pointer rounded-card border p-4 text-left',
+            'focus-within:ring-accent focus-within:ring-2',
+            selectedId === RANDOM_SELECTION
+              ? 'border-accent bg-accent-weaker shadow-[inset_0_0_0_1px_var(--color-accent)]'
+              : 'border-border bg-background hover:bg-surface-hover',
+          )}
+        >
+          <input
+            type="radio"
+            name="recruiter-persona"
+            className="sr-only"
+            value={RANDOM_SELECTION}
+            checked={selectedId === RANDOM_SELECTION}
+            onChange={() => setSelectedId(RANDOM_SELECTION)}
+          />
+          <span className="flex flex-col gap-1">
+            <span className="text-lg font-semibold text-text">
+              {t('recruiter.personas.random.name')}
             </span>
-            <span className="mt-2 block text-sm text-text">
-              {t('recruiter.personas.random.role')}
+            <span className="text-body-s text-text-weak">
+              {t('recruiter.personas.levels.random')}
             </span>
-            <span className="mt-2 block text-sm text-text-weak">
-              {t('recruiter.personas.random.description')}
-            </span>
-          </label>
-        </div>
+          </span>
+          <span className="mt-2 block text-sm text-text">
+            {t('recruiter.personas.random.role')}
+          </span>
+          <span className="mt-2 block text-sm text-text-weak">
+            {t('recruiter.personas.random.description')}
+          </span>
+        </label>
       </div>
 
-      <div className="mt-8 flex flex-col items-center gap-2">
+      <StickyAction className="flex flex-col items-center gap-2">
         <Button
+          className="max-lg:w-full"
           type="button"
           variant="contained"
           color="accent"
@@ -153,7 +150,7 @@ export function RecruiterSelectPage({ onStart }: RecruiterSelectPageProps) {
             {t('recruiter.personas.startHint')}
           </p>
         ) : null}
-      </div>
+      </StickyAction>
     </div>
   );
 }

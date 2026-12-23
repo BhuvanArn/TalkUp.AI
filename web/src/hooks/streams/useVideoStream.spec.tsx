@@ -69,6 +69,26 @@ describe('useVideoStream', () => {
     expect(getUserMedia).toHaveBeenCalledOnce();
   });
 
+  it('opens the microphone picked in the briefing', async () => {
+    localStorage.setItem('talkup.mic', 'headset');
+    const getUserMedia = vi.fn().mockResolvedValue({
+      getTracks: () => [],
+      getAudioTracks: () => [],
+      getVideoTracks: () => [],
+    });
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+
+    const { result } = renderHook(() =>
+      useVideoStream({ autoStart: true, shouldStartWithCamera: false }),
+    );
+
+    await waitFor(() => expect(result.current.isStreaming).toBe(true));
+    expect(getUserMedia).toHaveBeenCalledWith({
+      audio: expect.objectContaining({ deviceId: { exact: 'headset' } }),
+    });
+    localStorage.removeItem('talkup.mic');
+  });
+
   it('keeps the microphone when the camera is refused', async () => {
     const stream = {
       getTracks: () => [],

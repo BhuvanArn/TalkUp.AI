@@ -1,0 +1,72 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  openPreferredMic,
+  readMicPreference,
+  saveMicPreference,
+} from './micPreference';
+
+const audio = { echoCancellation: true };
+
+describe('micPreference', () => {
+  const getUserMedia = vi.fn();
+
+  beforeEach(() => {
+    getUserMedia.mockReset().mockResolvedValue('stream');
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('opens the default microphone until one is picked', async () => {
+    await openPreferredMic({ video: true, audio });
+    expect(getUserMedia).toHaveBeenLastCalledWith({ video: true, audio });
+
+    saveMicPreference('headset');
+    await openPreferredMic({ video: true, audio });
+    // `exact`: Chrome opens the default one when given an `ideal`.
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      video: true,
+      audio: { echoCancellation: true, deviceId: { exact: 'headset' } },
+    });
+
+    saveMicPreference(null);
+    expect(readMicPreference()).toBeNull();
+  });
+
+  it('opens the default one when the picked one is gone, and keeps the pick', async () => {
+    saveMicPreference('headset');
+    getUserMedia.mockRejectedValueOnce({ name: 'OverconstrainedError' });
+
+    await expect(openPreferredMic({ audio })).resolves.toBe('stream');
+    expect(getUserMedia).toHaveBeenLastCalledWith({ audio });
+    expect(readMicPreference()).toBe('headset');
+  });
+
+  it('does not ask twice when the access is refused', async () => {
+    saveMicPreference('headset');
+    getUserMedia.mockRejectedValue({ name: 'NotAllowedError' });
+
+    await expect(openPreferredMic({ audio })).rejects.toEqual({
+      name: 'NotAllowedError',
+    });
+    expect(getUserMedia).toHaveBeenCalledOnce();
+  });
+
+  it('does without a blocked storage', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+
+    expect(() => saveMicPreference('headset')).not.toThrow();
+    await openPreferredMic({ audio });
+    expect(getUserMedia).toHaveBeenCalledWith({ audio });
+  });
+});

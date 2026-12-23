@@ -1,6 +1,7 @@
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import { StickyAction } from '@/components/atoms/sticky-action';
 import {
   INTERVIEW_PHASES,
   INTERVIEW_PHASE_LABEL_KEYS,
@@ -11,41 +12,11 @@ import {
   getRecruiterPersona,
 } from '@/config/recruiter-personas';
 import { useDeviceCheck } from '@/hooks/simulation';
-import { useAudioAnalyzer } from '@/hooks/streams/useAudioAnalyzer';
 import { cn } from '@/utils/cn';
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const LEVEL_BARS = 16;
-
-/** Live microphone level, so a silent mic is noticed before the call. */
-function MicLevel({ stream }: { stream: MediaStream | null }) {
-  const { t } = useTranslation('app');
-  const { audioLevel } = useAudioAnalyzer(stream);
-  // Speech averages well under half of the analyser's range.
-  const lit = Math.min(LEVEL_BARS, Math.ceil(audioLevel / 2.5));
-
-  return (
-    <div
-      role="meter"
-      aria-label={t('simulations.briefing.mic.level')}
-      aria-valuemin={0}
-      aria-valuemax={LEVEL_BARS}
-      aria-valuenow={lit}
-      className="mt-3 flex h-4 items-center gap-1"
-    >
-      {Array.from({ length: LEVEL_BARS }, (_, index) => (
-        <span
-          key={index}
-          className={cn(
-            'h-full w-1.5 rounded-full',
-            index < lit ? 'bg-success' : 'bg-surface-raised',
-          )}
-        />
-      ))}
-    </div>
-  );
-}
+import { type Hearing, MicLevel, MicPicker } from './mic-check';
 
 function CameraPreview({ stream }: { stream: MediaStream | null }) {
   const { t } = useTranslation('app');
@@ -138,12 +109,18 @@ export default function SimulationBriefing({
   const {
     micState,
     micStream,
+    mics,
+    mic,
+    micSwitchFailed,
     requestMic,
+    chooseMic,
     cameraStream,
     cameraFailed,
     toggleCamera,
   } = useDeviceCheck();
   const isGranted = micState === 'granted';
+  const [hearing, setHearing] = useState<Hearing>('waiting');
+  const isSilent = isGranted && hearing === 'silent';
   const isBlocked = micState === 'denied' || micState === 'missing';
 
   const micText = () => {
@@ -151,13 +128,21 @@ export default function SimulationBriefing({
       return t('simulations.briefing.mic.denied', { name });
     }
     if (micState === 'missing') return t('simulations.briefing.mic.missing');
+    if (isGranted && hearing === 'heard') {
+      return t('simulations.briefing.mic.heard');
+    }
+    if (isSilent) {
+      return mics.length > 1
+        ? t('simulations.briefing.mic.silentChoose')
+        : t('simulations.briefing.mic.silent');
+    }
     if (isGranted) return t('simulations.briefing.mic.granted');
     return t('simulations.briefing.mic.prompt', { name });
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl content-start gap-8 px-4 py-6 text-left lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:px-12">
-      <div className="flex min-w-0 flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-6 text-left lg:grid lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-4 lg:px-12 lg:pb-6">
+      <div className="flex min-w-0 flex-col gap-3 lg:row-span-2">
         <div>
           <h1 className="text-h4 text-text">
             {t('simulations.briefing.title', { name: persona.name })}
@@ -190,10 +175,30 @@ export default function SimulationBriefing({
                   </span>
                 ) : null}
               </h2>
-              <p role="status" className="text-body-m text-text-weak mt-1">
+              <p
+                role="status"
+                className={cn(
+                  'text-body-m mt-1',
+                  isSilent ? 'text-warning' : 'text-text-weak',
+                )}
+              >
                 {micText()}
               </p>
-              {isGranted ? <MicLevel stream={micStream} /> : null}
+              {isGranted ? (
+                <>
+                  <MicLevel
+                    key={micStream?.id}
+                    stream={micStream}
+                    onHearingChange={setHearing}
+                  />
+                  <MicPicker
+                    mics={mics}
+                    current={mic}
+                    failed={micSwitchFailed}
+                    onChoose={chooseMic}
+                  />
+                </>
+              ) : null}
             </div>
             {!isGranted ? (
               <Button
@@ -286,12 +291,12 @@ export default function SimulationBriefing({
 
       <aside
         aria-label={t('simulations.briefing.recruiter')}
-        className="bg-surface-card border-border rounded-card flex flex-col gap-3 self-start border p-5"
+        className="bg-surface-card border-border rounded-card flex flex-col gap-3 border p-5 lg:self-start"
       >
         <img
           src={avatar.portraitUrl}
           alt=""
-          className="rounded-button h-48 w-full object-cover object-[center_25%]"
+          className="rounded-button h-48 w-full object-cover object-[center_25%] sm:max-lg:w-80"
         />
         <div>
           <p className="text-h5 text-text">{persona.name}</p>
@@ -304,8 +309,21 @@ export default function SimulationBriefing({
         </p>
         <Button
           type="button"
+          variant="outlined"
+          color="neutral"
+          size="md"
+          onClick={onChangeRecruiter}
+        >
+          {t('recruiter.personas.change')}
+        </Button>
+      </aside>
+
+      <StickyAction>
+        <Button
+          type="button"
           color="accent"
           size="lg"
+          className="w-full"
           disabled={!isGranted}
           aria-describedby={isGranted ? undefined : hintId}
           onClick={() => onStart({ cameraOn: cameraStream !== null })}
@@ -315,22 +333,12 @@ export default function SimulationBriefing({
         {!isGranted ? (
           <p
             id={hintId}
-            className="text-body-s text-text-weaker -mt-1 text-center"
+            className="text-body-s text-text-weaker mt-2 text-center"
           >
             {t('simulations.briefing.startHint')}
           </p>
         ) : null}
-        <Button
-          type="button"
-          variant="text"
-          color="neutral"
-          size="sm"
-          className="self-center"
-          onClick={onChangeRecruiter}
-        >
-          {t('recruiter.personas.change')}
-        </Button>
-      </aside>
+      </StickyAction>
     </div>
   );
 }

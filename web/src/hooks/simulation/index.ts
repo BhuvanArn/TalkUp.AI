@@ -35,7 +35,9 @@ export type {
 } from './useRecruiterAvatarCapability';
 
 export { useDeviceCheck } from './useDeviceCheck';
-export type { MicState } from './useDeviceCheck';
+export type { MicState, Microphone } from './useDeviceCheck';
+
+export { useAvatarPreload } from './useAvatarPreload';
 
 export { useTimeLeft } from './useTimeLeft';
 

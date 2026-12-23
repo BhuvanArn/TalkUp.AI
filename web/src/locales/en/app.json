@@ -1192,7 +1192,14 @@
         "missing": "No usable microphone was found. Plug one in, close the apps that use it, then try again.",
         "allow": "Allow the microphone",
         "retry": "Try again",
-        "level": "Microphone level"
+        "level": "Microphone level",
+        "heard": "We hear you well.",
+        "silent": "We cannot hear you. Say a few words, and check that the microphone is not muted.",
+        "silentChoose": "We cannot hear you. Say a few words, check that the microphone is not muted, or choose another one.",
+        "inUse": "Microphone in use: {{name}}",
+        "choose": "Microphone in use",
+        "unnamed": "Microphone {{number}}",
+        "switchFailed": "This microphone could not be opened. We kept the previous one."
       },
       "camera": {
         "title": "Your camera (optional)",
