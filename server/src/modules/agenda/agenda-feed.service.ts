@@ -5,11 +5,11 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { randomBytes } from "crypto";
 import { MoreThanOrEqual, Not, Repository } from "typeorm";
 
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 import type { Language } from "@common/i18n/language";
+import { createShareToken, isShareToken } from "@common/utils/shareToken";
 
 import { agenda_event } from "@entities/agenda.entity";
 import { agenda_feed } from "@entities/agendaFeed.entity";
@@ -22,9 +22,6 @@ import { AgendaFeedDto } from "./dto/agendaFeed.dto";
 
 /** How far back the feed goes; every event to come is in it. */
 const PAST_DAYS = 90;
-
-/** 32 random bytes in base64url. */
-const TOKEN_PATTERN = /^[\w-]{43}$/;
 
 const WORDS: Record<
   Language,
@@ -74,7 +71,7 @@ export class AgendaFeedService {
     const existing = replace ? null : await this.get(userId);
     if (existing) return existing;
 
-    const token = randomBytes(32).toString("base64url");
+    const token = createShareToken();
     await this.guarded(() =>
       this.feeds.upsert(
         {
@@ -96,7 +93,7 @@ export class AgendaFeedService {
 
   /** The iCalendar file behind a link. An unknown link is a 404. */
   async read(token: string, now = new Date()): Promise<string> {
-    const feed = TOKEN_PATTERN.test(token)
+    const feed = isShareToken(token)
       ? await this.guarded(() => this.feeds.findOne({ where: { token } }))
       : null;
     if (!feed) throw new NotFoundException("Calendar not found.");
