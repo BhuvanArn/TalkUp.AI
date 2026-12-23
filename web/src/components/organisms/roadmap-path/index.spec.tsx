@@ -25,6 +25,15 @@ const step = (
   ...extra,
 });
 
+const practice = (verdict: 'solid' | 'to_improve') => ({
+  interview_id: 'i1',
+  date: '2026-06-14T10:00:00.000Z',
+  verdict,
+  quote: 'I know a bit',
+  feedback: 'Give an example.',
+  answered: false,
+});
+
 const roadmap: Roadmap = {
   match_score: 62,
   summary: '',
@@ -52,7 +61,14 @@ const Page = (props: Partial<PathProps>) => {
         setTopics((was) =>
           was.map((topic) =>
             topic.title === change.title
-              ? { ...topic, ready: change.ready }
+              ? {
+                  ...topic,
+                  ready: change.ready,
+                  practice: topic.practice && {
+                    ...topic.practice,
+                    answered: true,
+                  },
+                }
               : topic,
           ),
         );
@@ -79,6 +95,55 @@ const renderPath = async (props: Partial<PathProps> = {}) => {
 
 const toggle = (title: string) =>
   screen.getByRole('button', { name: new RegExp(`^${title}`) });
+
+describe('RoadmapPath after a simulation', () => {
+  const reviewed: Roadmap = {
+    ...roadmap,
+    topics: [
+      step('Kubernetes', { ready: true, practice: practice('solid') }),
+      step('Kafka', { ready: true, practice: practice('to_improve') }),
+      step('Terraform'),
+    ],
+  };
+
+  it('sums it up and opens the ready step that went badly', async () => {
+    await renderPath({ roadmap: reviewed, simulationsDone: 1 });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your June 14 simulation: 1 solid step, 1 step to work on.',
+    );
+    expect(screen.getByText('2 of 3 steps ready')).toBeInTheDocument();
+    expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('Kubernetes')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps it ready on demand, and moves the focus on', async () => {
+    const onTopicChange = vi.fn();
+    await renderPath({ roadmap: reviewed, simulationsDone: 1, onTopicChange });
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it ready' }));
+    expect(onTopicChange).toHaveBeenCalledWith({ title: 'Kafka', ready: true });
+    expect(toggle('Terraform')).toHaveFocus();
+    expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('works on it again on demand, and stays on it', async () => {
+    await renderPath({ roadmap: reviewed, simulationsDone: 1 });
+    fireEvent.click(screen.getByRole('button', { name: 'Work on it again' }));
+    expect(toggle('Kafka')).toHaveFocus();
+    expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('1 of 3 steps ready')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'I’m ready' }),
+    ).toBeInTheDocument();
+  });
+
+  it('says the simulation is being read, until its verdicts land', async () => {
+    await renderPath({ simulationsDone: 1, reviewing: true });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /reading your last simulation/,
+    );
+  });
+});
 
 describe('RoadmapPath', () => {
   it('goes from the strengths to the interview, the simulation after two steps', async () => {

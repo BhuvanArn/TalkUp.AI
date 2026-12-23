@@ -34,11 +34,11 @@ export const PracticeVerdict = ({
           date: practiceDate(practice.date, intlLocale),
         })}
       </h4>
-      <p className="text-body-m text-text">
-        {frenchSpacing(practice.feedback)}
-      </p>
       <p className="text-body-m text-text-weak [overflow-wrap:anywhere]">
         {t('roadmap.practice.said', { quote: practice.quote })}
+      </p>
+      <p className="text-body-m text-text">
+        {frenchSpacing(practice.feedback)}
       </p>
       {children}
     </div>

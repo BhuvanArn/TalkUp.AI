@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import axiosInstance from '../axiosInstance';
 import {
+  useApplicationSimulations,
   useRegenerateRoadmap,
   useRoadmap,
   useUpdateRoadmapTopic,
@@ -326,6 +327,68 @@ describe('roadmap hooks', () => {
     );
     await waitFor(() => expect(result.current.point.saveFailed).toBe(true));
     expect(result.current.page.data).toEqual(full);
+  });
+
+  it('answers a verdict at once, and asks again when the save fails', async () => {
+    const practice = {
+      interview_id: 'i1',
+      date: '2026-06-14T10:00:00.000Z',
+      verdict: 'to_improve' as const,
+      quote: 'q',
+      feedback: 'f',
+      answered: false,
+    };
+    const contested = {
+      ...roadmap,
+      topics: [{ ...roadmap.topics[0], ready: true, practice }],
+    };
+    queryClient.setQueryData(['roadmap', 'app-1'], contested);
+    let fail = (_: Error) => {};
+    mockedAxios.patch.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    const { result } = renderHook(() => useUpdateRoadmapTopic('app-1'), {
+      wrapper,
+    });
+    const cached = () =>
+      queryClient.getQueryData<Roadmap>(['roadmap', 'app-1'])?.topics[0];
+
+    act(() =>
+      result.current.mutate({ title: contested.topics[0].title, ready: true }),
+    );
+    await waitFor(() => expect(cached()?.practice?.answered).toBe(true));
+    act(() => fail(new Error('down')));
+    await waitFor(() => expect(cached()).toEqual(contested.topics[0]));
+  });
+
+  it('reads the simulations again until the last one is matched, then the roadmap', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const item = { interviewId: 'i1' };
+    mockedAxios.get
+      .mockResolvedValueOnce({ data: [{ ...item, pathReviewPending: true }] })
+      .mockResolvedValue({ data: [{ ...item, pathReviewPending: false }] });
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useApplicationSimulations('app-1'), {
+      wrapper,
+    });
+    await waitFor(() =>
+      expect(result.current.data?.[0].pathReviewPending).toBe(true),
+    );
+    expect(invalidate).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() =>
+      expect(result.current.data?.[0].pathReviewPending).toBe(false),
+    );
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['roadmap', 'app-1'],
+    });
+    const calls = mockedAxios.get.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(calls);
+    vi.useRealTimers();
   });
 
   it('says which mark failed when another one is queued behind it', async () => {

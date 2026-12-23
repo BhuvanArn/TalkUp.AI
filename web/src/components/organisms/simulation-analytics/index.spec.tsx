@@ -2,6 +2,7 @@ import { useInterview } from '@/services/ai/hooks';
 import {
   useApplicationSimulations,
   useApplications,
+  useRoadmap,
 } from '@/services/applications/hooks';
 import type { SimulationSummary } from '@/services/applications/types';
 import {
@@ -18,6 +19,7 @@ import { SimulationAnalytics } from '.';
 vi.mock('@/services/applications/hooks', () => ({
   useApplications: vi.fn(),
   useApplicationSimulations: vi.fn(),
+  useRoadmap: vi.fn(),
 }));
 vi.mock('@/services/ai/hooks', () => ({ useInterview: vi.fn() }));
 
@@ -89,6 +91,11 @@ const mockSimulations = (state: {
     refetch,
   } as unknown as ReturnType<typeof useApplicationSimulations>);
 
+const mockRoadmap = (topics: object[]) =>
+  vi.mocked(useRoadmap).mockReturnValue({
+    data: { topics },
+  } as unknown as ReturnType<typeof useRoadmap>);
+
 const mockInterview = (state: Record<string, unknown>) =>
   vi
     .mocked(useInterview)
@@ -116,6 +123,50 @@ describe('SimulationAnalytics', () => {
     } as unknown as ReturnType<typeof useApplications>);
     mockSimulations({ data: [latest, first, unanalyzed] });
     mockInterview({ isLoading: true });
+    mockRoadmap([]);
+  });
+
+  describe('what it changes on the path', () => {
+    const topic = (title: string, interview_id: string, verdict: string) => ({
+      title,
+      practice: { interview_id, verdict, feedback: `About ${title}.` },
+    });
+
+    it('lists the steps this simulation touched and leads to the path', async () => {
+      mockRoadmap([
+        topic('SQL', 'i2', 'solid'),
+        topic('Kafka', 'i2', 'to_improve'),
+        topic('Incident', 'i1', 'solid'),
+        { title: 'Company' },
+      ]);
+      await renderPage();
+      const card = screen.getByRole('region', { name: 'On your path' });
+      expect(
+        within(card)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual(['SQLSolidAbout SQL.', 'KafkaTo work onAbout Kafka.']);
+      expect(
+        within(card).getByRole('link', { name: 'See my path' }),
+      ).toHaveAttribute('href', '/applications/app-1/roadmap');
+    });
+
+    it('waits for the verdicts, in words', async () => {
+      mockSimulations({ data: [{ ...latest, pathReviewPending: true }] });
+      mockRoadmap([topic('SQL', 'i2', 'solid')]);
+      await renderPage();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /matching your answers to the steps/,
+      );
+      expect(screen.queryByText('On your path')).not.toBeInTheDocument();
+    });
+
+    it('stays out of the way when no step was touched', async () => {
+      mockRoadmap([topic('SQL', 'i1', 'solid')]);
+      await renderPage();
+      expect(screen.queryByText('On your path')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
   });
 
   it('shows the latest simulation with its best answers first', async () => {
