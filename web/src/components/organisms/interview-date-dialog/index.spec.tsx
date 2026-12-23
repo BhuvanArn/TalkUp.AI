@@ -1,6 +1,7 @@
 import type { Application } from '@/services/applications/types';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { format } from 'date-fns';
 import { describe, expect, it, vi } from 'vitest';
 
 import { InterviewDateDialog } from './index';
@@ -102,6 +103,20 @@ describe('InterviewDateDialog', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith(
       new Date(2028, 7, 1, 12).toISOString(),
     );
+  });
+
+  it('lets the calendar pick again the day a refused date replaced', async () => {
+    const { user, field, save } = setup();
+    // Today: the day the calendar opens on.
+    const today = format(new Date(), 'MM/dd/yyyy');
+    await user.paste(today);
+    expect(save).toBeEnabled();
+    await user.paste('02/31/2027');
+    expect(save).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /^Choose a date/ }));
+    await user.keyboard('{Enter}');
+    expect(field).toHaveValue(today);
+    expect(save).toBeEnabled();
   });
 
   it('skips with its button and with Escape, but Escape first closes the calendar', async () => {

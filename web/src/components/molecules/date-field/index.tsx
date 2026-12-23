@@ -46,7 +46,7 @@ interface DateFieldProps {
    * submit while this is false. */
   onValidityChange?: (valid: boolean) => void;
   /** The value belongs to a form not sent yet, not to a saved date: a half-typed
-   * date stays on screen and is reported as `''`, instead of going back to the
+   * or refused date stays on screen and is reported as `''`, instead of going back to the
    * last whole one, which the form would then save. */
   isFormDraft?: boolean;
   /** Focus the field on mount. */
