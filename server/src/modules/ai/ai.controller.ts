@@ -135,7 +135,8 @@ export class AiController {
     description: "Badly formatted parameter.",
   })
   @ApiConflictResponse({
-    description: "AI interview cannot be edited.",
+    description:
+      "The simulation is over: it cannot go back to a running status.",
   })
   @ApiUnprocessableEntityResponse({
     description: "Missing parameter in request.",
