@@ -36,6 +36,15 @@ describe('noteCopy (#377)', () => {
     );
   });
 
+  it('keeps each line of a list item apart, under its text', () => {
+    const { text } = noteCopy(
+      'Qonto',
+      '<ul><li><p>Dire<br>merci</p><blockquote><p>Un</p><p>Deux</p></blockquote></li></ul>',
+    );
+
+    expect(text).toBe('Qonto\n\n- Dire\n  merci\n  Un\n  Deux');
+  });
+
   it('puts one empty line after the title when the note opens on a heading', () => {
     expect(noteCopy('Qonto', '<h1>Questions</h1>').text).toBe(
       'Qonto\n\nQuestions',

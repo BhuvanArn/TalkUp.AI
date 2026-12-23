@@ -15,13 +15,14 @@ const itemLines = (item: Element, mark: string, indent: string): string[] => {
   const read = (parent: Element) => {
     for (const child of parent.children) {
       if (child.matches('label')) continue;
-      if (child.matches('div')) {
+      if (child.matches('div, blockquote')) {
         read(child);
       } else if (child.matches('ul, ol')) {
         lines.push(...blockLines(child, `${indent}  `));
       } else {
         const lead = lines.length === 0 ? `${indent}${mark}` : `${indent} `;
-        lines.push(`${lead} ${inlineText(child)}`);
+        const text = inlineText(child).replace(/\n/g, `\n${indent}  `);
+        lines.push(`${lead} ${text}`);
       }
     }
   };
