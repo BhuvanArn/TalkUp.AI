@@ -63,6 +63,17 @@ describe('micPreference', () => {
     expect(getUserMedia).toHaveBeenLastCalledWith({ audio });
   });
 
+  it('tries the kept one when the one just picked cannot open', async () => {
+    saveMicPreference('laptop');
+    setCheckedMic('headset');
+    getUserMedia.mockRejectedValueOnce({ name: 'NotReadableError' });
+
+    await expect(openPreferredMic({ audio })).resolves.toBe('stream');
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      audio: { ...audio, deviceId: { exact: 'laptop' } },
+    });
+  });
+
   it('does not give the microphone up for a camera that fails', async () => {
     saveMicPreference('headset');
     getUserMedia.mockRejectedValueOnce({ name: 'NotReadableError' });

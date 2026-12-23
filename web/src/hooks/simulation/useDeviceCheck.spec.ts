@@ -260,8 +260,10 @@ describe('useDeviceCheck microphone', () => {
 
     unmount();
     expect(await openRoomMic()).toBe('default');
+
     // Kept for the next interviews.
-    expect(localStorage.getItem('talkup.mic')).toBe('headset');
+    const next = renderHook(() => useDeviceCheck());
+    await waitFor(() => expect(next.result.current.mic?.id).toBe('headset'));
   });
 
   it('keeps a choice made just before the interview starts', async () => {

@@ -27,17 +27,25 @@ export function saveMicPreference(deviceId: string | null): void {
   }
 }
 
+/** Microphones to try before the default one, in order. */
+function preferredMicIds(): string[] {
+  // Checked, but the browser hides its id: it was the default one.
+  if (checkedMicId === '') return [];
+  const ids = [checkedMicId, readMicPreference()].filter((id) => id !== null);
+  return [...new Set(ids)];
+}
+
 /**
- * `getUserMedia` on the microphone checked in the briefing, else on the kept
- * one, or on the default one when it is unplugged or taken. `exact` and a second
- * try, because Chrome ignores an `ideal` microphone and opens the default one.
+ * `getUserMedia` on the microphone checked in the briefing, then on the kept
+ * one, then on the default one: each may be unplugged or taken. `exact` and a
+ * new try each time, because Chrome ignores an `ideal` microphone and opens the
+ * default one.
  */
 export async function openPreferredMic(constraints: {
   video?: boolean;
   audio: MediaTrackConstraints;
 }): Promise<MediaStream> {
-  const deviceId = checkedMicId ?? readMicPreference();
-  if (deviceId) {
+  for (const deviceId of preferredMicIds()) {
     try {
       return await navigator.mediaDevices.getUserMedia({
         ...constraints,
@@ -45,7 +53,7 @@ export async function openPreferredMic(constraints: {
       });
     } catch (error) {
       const { name } = error as DOMException;
-      // Refused: a second try would only ask again.
+      // Refused: another try would only ask again.
       if (name === 'NotAllowedError') throw error;
       // Maybe the camera's fault: the caller tries without it, on the same mic.
       if (constraints.video && name !== 'OverconstrainedError') throw error;
