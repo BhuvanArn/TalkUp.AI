@@ -118,6 +118,21 @@ describe('AgendaShareDialog (#363)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('That didn’t work.');
   });
 
+  it('forgets a failed change once sharing stops', async () => {
+    vi.mocked(createAgendaFeed).mockRejectedValue(new Error('500'));
+    open();
+
+    fireEvent.click(await button('Change the link'));
+    fireEvent.click(await button('Change the link'));
+    await screen.findByText(/That didn’t work/);
+    fireEvent.click(await button('Keep the link'));
+    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Stop sharing'));
+
+    expect(await button('Create the link')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('says that creating the link failed', async () => {
     vi.mocked(getAgendaFeed).mockResolvedValue(null);
     vi.mocked(createAgendaFeed).mockRejectedValue(new Error('500'));

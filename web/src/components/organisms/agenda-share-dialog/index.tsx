@@ -406,11 +406,12 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
       <Visibility />
       <div className="border-border border-t pt-4">
         <LinkActions
-          onConfirm={(action) =>
-            action === 'change'
-              ? create.mutateAsync(true)
-              : remove.mutateAsync()
-          }
+          onConfirm={(action) => {
+            if (action === 'change') return create.mutateAsync(true);
+            // A change that failed before is not the news once sharing stops.
+            create.reset();
+            return remove.mutateAsync();
+          }}
           onDone={onSwitch}
         />
       </div>

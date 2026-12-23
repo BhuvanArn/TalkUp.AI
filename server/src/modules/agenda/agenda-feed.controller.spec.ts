@@ -1,5 +1,7 @@
+import { INestApplication } from "@nestjs/common";
 import { MODULE_METADATA } from "@nestjs/common/constants";
 import { Test } from "@nestjs/testing";
+import * as request from "supertest";
 
 import { applyMockAccessTokenGuard } from "@src/test/utils/mock-guards";
 
@@ -16,6 +18,7 @@ describe("the private calendar link", () => {
     remove: jest.fn(),
   };
   let owner: AgendaFeedController;
+  let app: INestApplication;
 
   beforeEach(async () => {
     const module = await applyMockAccessTokenGuard(
@@ -25,7 +28,12 @@ describe("the private calendar link", () => {
       }),
     ).compile();
     owner = module.get(AgendaFeedController);
+    app = module.createNestApplication();
+    await app.init();
+    service.create.mockClear();
   });
+
+  afterEach(() => app.close());
 
   it("answers null when there is no link", async () => {
     service.get.mockResolvedValue(null);
@@ -40,8 +48,21 @@ describe("the private calendar link", () => {
     expect(service.create).toHaveBeenCalledWith("user-1", "fr", body);
   });
 
-  it("creates the link without a body: every field is optional", async () => {
-    expect(await owner.create("user-1", undefined, "fr")).toBe(feed);
+  describe("the body of the creation, over HTTP", () => {
+    const post = () => request(app.getHttpServer()).post("/agenda/feed");
+
+    it("may be missing: every field is optional", async () => {
+      await post().expect(201, feed);
+    });
+
+    it.each([{ replace: "false" }, { timeZone: 12 }, { other: 1 }])(
+      "is refused when badly formatted: %j",
+      async (body) => {
+        await post().send(body).expect(400);
+
+        expect(service.create).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it("removes the link", async () => {

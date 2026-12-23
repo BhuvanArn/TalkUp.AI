@@ -55,7 +55,9 @@ export class AgendaFeedController {
   @Post()
   create(
     @UserId() userId: string,
-    @Body() body: CreateAgendaFeedDto | undefined,
+    // Undefined without a body. Not in the type: a union has no class at run
+    // time, and nothing would be validated.
+    @Body() body: CreateAgendaFeedDto,
     @RequestLanguage() language: Language,
   ): Promise<AgendaFeedDto> {
     return this.service.create(userId, language, body);
