@@ -178,6 +178,25 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(await screen.findByText('Analysis Complete!')).toBeInTheDocument();
   });
 
+  it('ticks the consent from anywhere in its card, named by its first line', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    const box = screen.getByRole('checkbox', { name: /I consent to TalkUp/ });
+    const helper = document.getElementById(
+      box.getAttribute('aria-describedby')!,
+    )!;
+    expect(box).toHaveAccessibleDescription(helper.textContent!);
+    expect(box).not.toHaveAccessibleName(
+      expect.stringContaining(helper.textContent!),
+    );
+    fireEvent.click(helper);
+    expect(box).toBeChecked();
+    fireEvent.click(helper.closest('label')!);
+    expect(box).not.toBeChecked();
+  });
+
   it('keeps Start disabled until consent is given', async () => {
     await renderPage();
     fillLink();

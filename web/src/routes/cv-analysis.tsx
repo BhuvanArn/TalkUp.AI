@@ -742,22 +742,28 @@ const CheckRow = ({
   label: string;
   helper: string;
 }) => (
-  <div className="border-border bg-surface rounded-card border px-5 py-4">
-    <div className="flex items-start gap-3">
-      <CheckboxInput
-        id={id}
-        name={id}
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 shrink-0"
-        aria-describedby={`${id}-helper`}
-      />
-      <label htmlFor={id} className="text-body-s text-text cursor-pointer">
+  // The whole card is the label: a click anywhere in it ticks the box. Named by
+  // its first line only, so the helper is not read twice.
+  <label
+    htmlFor={id}
+    className="border-border hover:border-border-strong bg-surface rounded-card flex cursor-pointer items-start gap-3 border px-5 py-4 transition-colors"
+  >
+    <CheckboxInput
+      id={id}
+      name={id}
+      checked={checked}
+      onChange={(event) => onChange(event.target.checked)}
+      className="h-5 w-5 shrink-0 cursor-pointer"
+      aria-labelledby={`${id}-label`}
+      aria-describedby={`${id}-helper`}
+    />
+    <span className="flex flex-col gap-2">
+      <span id={`${id}-label`} className="text-body-s text-text">
         {label}
-      </label>
-    </div>
-    <p id={`${id}-helper`} className="text-body-s text-text-weaker mt-2 pl-7">
-      {helper}
-    </p>
-  </div>
+      </span>
+      <span id={`${id}-helper`} className="text-body-s text-text-weaker">
+        {helper}
+      </span>
+    </span>
+  </label>
 );
