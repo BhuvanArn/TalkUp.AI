@@ -375,6 +375,21 @@ describe('ApplicationsKanban card drag', () => {
     expect(onOpenTraining).not.toHaveBeenCalled();
   });
 
+  it('opens nothing when a cancelled drag is released later, but the next click does', async () => {
+    const { handle, name, onOpenTraining } = renderBoard();
+    pressAndMove(name, 40);
+    fireEvent.keyDown(document, { code: 'Escape', key: 'Escape' });
+    expect(handle).not.toHaveAttribute('aria-pressed', 'true');
+    // Past the 50ms during which dnd-kit swallows clicks.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+    fireEvent.click(name, { detail: 1 });
+    expect(onOpenTraining).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(name);
+    fireEvent.click(name, { detail: 1 });
+    expect(onOpenTraining).toHaveBeenCalledOnce();
+  });
+
   it('opens the application from its name on a click with a slight move', () => {
     const { handle, name, onOpenTraining } = renderBoard();
     pressAndMove(name, 4);
@@ -429,6 +444,25 @@ describe('ApplicationsKanban card drag', () => {
       expect(handle).not.toHaveAttribute('aria-pressed', 'true');
       act(release);
     }
+  });
+
+  it('never drags from the date panel opened on the card', () => {
+    render(
+      <ApplicationsKanban
+        applications={[make('a2', 'interview')]}
+        pendingIds={new Set()}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add interview date' }));
+    pressAndMove(screen.getByRole('dialog'), 40);
+    expect(
+      screen.getByRole('button', { name: 'Move Co a2' }),
+    ).not.toHaveAttribute('aria-pressed', 'true');
+    act(release);
   });
 
   it('never drags from the delete confirmation', () => {

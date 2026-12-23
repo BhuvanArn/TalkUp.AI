@@ -72,6 +72,10 @@ const COLUMNS: {
   },
 ];
 
+/** The button that folds or shows the Rejected column: where the focus goes
+ * when a card moves into the folded column. */
+export const REJECTED_TOGGLE_ID = 'applications-rejected-toggle';
+
 interface ApplicationsKanbanProps {
   applications: Application[];
   /** Ids with an in-flight status/delete mutation (cards frozen). */
@@ -174,6 +178,7 @@ const KanbanColumn = ({
         {canFold && !isFolded && (
           <Button
             ref={toggleRef}
+            id={REJECTED_TOGGLE_ID}
             type="button"
             variant="text"
             color="accent"
@@ -197,6 +202,7 @@ const KanbanColumn = ({
           </p>
           <Button
             ref={toggleRef}
+            id={REJECTED_TOGGLE_ID}
             type="button"
             variant="text"
             color="accent"
@@ -243,11 +249,20 @@ const KanbanColumn = ({
 const NEXT_KEYS = ['ArrowRight', 'ArrowDown'];
 const PREVIOUS_KEYS = ['ArrowLeft', 'ArrowUp'];
 
+/** A column's header: the card lands under it. */
+const COLUMN_HEADER_PX = 40;
+
 /**
  * Keyboard drag goes a column per arrow, not dnd-kit's 25 px, which took a
- * dozen presses. The card lands just inside the column, under its header.
+ * dozen presses. The card keeps its height on the page, within the column: on a
+ * long board, the top of the column may be far above the screen. Where the
+ * columns take two rows, the next one may be off screen too: the page scrolls
+ * to it, which dnd-kit only does for the up and down arrows.
  */
-const toNextColumn: KeyboardCoordinateGetter = (event, { context }) => {
+const toNextColumn: KeyboardCoordinateGetter = (
+  event,
+  { context, currentCoordinates },
+) => {
   const step = NEXT_KEYS.includes(event.code)
     ? 1
     : PREVIOUS_KEYS.includes(event.code)
@@ -258,7 +273,26 @@ const toNextColumn: KeyboardCoordinateGetter = (event, { context }) => {
   const from = COLUMNS.findIndex(({ status }) => status === context.over?.id);
   const target = COLUMNS[from + step];
   const rect = from >= 0 && target && context.droppableRects.get(target.status);
-  return rect ? { x: rect.left + 12, y: rect.top + 40 } : undefined;
+  if (!rect) return;
+  const height = context.collisionRect?.height ?? 0;
+  const y = Math.max(
+    rect.top + COLUMN_HEADER_PX,
+    Math.min(currentCoordinates.y, rect.bottom - height),
+  );
+  const [scroller] = context.scrollableAncestors;
+  const view = scroller?.getBoundingClientRect();
+  if (!view) return { x: rect.left + 12, y };
+  const before = scroller.scrollTop;
+  if (y < view.top) {
+    scroller.scrollTop += y - view.top;
+  } else if (y + height > view.bottom) {
+    scroller.scrollTop += y + height - view.bottom;
+  }
+  return {
+    x: rect.left + 12,
+    // The page may end before the card fits under the column's header.
+    y: Math.min(y - (scroller.scrollTop - before), view.bottom - height),
+  };
 };
 
 /** What an empty step says on a phone: no card to drop there. */

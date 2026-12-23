@@ -159,6 +159,50 @@ test.describe('applications kanban', () => {
     ).toBeFocused();
   });
 
+  test('keeps a card on screen and focused through a keyboard drag on a long board', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 700 });
+    let current = Array.from({ length: 8 }, (_, i) => ({
+      ...app,
+      applicationId: app.applicationId.replace(/1$/, String(i + 1)),
+      companyName: `Company ${i + 1}`,
+      interviewAt: '2027-01-12T11:00:00.000Z',
+    }));
+    await page.route('**/v1/api/applications', (route) =>
+      route.fulfill({ json: current }),
+    );
+    await page.route('**/v1/api/applications/*', (route) => {
+      const { status } = route.request().postDataJSON() as { status: string };
+      const id = route.request().url().split('/').at(-1);
+      current = current.map((a) =>
+        a.applicationId === id ? { ...a, status } : a,
+      );
+      return route.fulfill({
+        json: current.find((a) => a.applicationId === id),
+      });
+    });
+    await page.goto('/applications');
+    const handle = page.getByRole('button', { name: 'Move Company 8' });
+    await handle.focus();
+    await page.keyboard.press('Space');
+    await expect(handle).toHaveAttribute('aria-pressed', 'true');
+    // Accepted is on the second row at this width.
+    for (const column of ['Interview', 'Accepted']) {
+      await page.keyboard.press('ArrowRight');
+      await expect(
+        page.getByText(`Company 8 is over ${column}.`),
+      ).toBeAttached();
+      await expect(handle).toBeInViewport({ ratio: 1 });
+    }
+    await page.keyboard.press('Space');
+    const name = page
+      .getByTestId('kanban-column-accepted')
+      .getByRole('button', { name: /^Company 8/ });
+    await expect(name).toBeFocused();
+    await expect(name).toBeInViewport();
+  });
+
   test('drags a card by its name into another column, without opening it (#284, #379)', async ({
     page,
   }) => {
@@ -211,6 +255,10 @@ test.describe('applications kanban', () => {
     await page.goto('/applications');
     await page.getByLabel('Application actions').click();
     await page.getByRole('menuitem', { name: 'Interview' }).click();
+    await expect(
+      page.getByText('The status of Datadog Paris wasn’t saved.'),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // After the failed PATCH, onError restores the snapshot: card is back in
     // "sent" and absent from "interview".
