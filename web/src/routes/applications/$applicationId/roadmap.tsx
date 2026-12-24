@@ -27,6 +27,7 @@ import type {
 } from '@/services/applications/types';
 import useTaliStore from '@/stores/useTaliStore';
 import { createAuthGuard } from '@/utils/auth.guards';
+import { httpErrorKind } from '@/utils/error';
 import { frenchSpacing } from '@/utils/frenchSpacing';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
@@ -90,7 +91,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const application = applications?.find(
     (item) => item.applicationId === applicationId,
   );
-  const { data: roadmap, isLoading } = useRoadmap(applicationId);
+  const { data: roadmap, isLoading, error } = useRoadmap(applicationId);
   // Only offered when the generation failed, came back empty, or lacks the
   // how-to of the steps: a complete roadmap is not rebuilt from the page
   // (backlog R2).
@@ -178,11 +179,14 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   // A roadmap already on screen stays when a reload fails (after a talking
   // point could not be saved, say): its Retry would rebuild it with the LLM.
   if (!roadmap) {
+    // Only an answer from the server says the writing failed: when the network
+    // drops, the path is still being written.
+    const writeFailed = isWriting && httpErrorKind(error) === 'server';
     return (
       <RoadmapShell header={title}>
         <div className="border-border flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
           <p className="text-body-l text-error">
-            {t(isWriting ? 'roadmap.writeError' : 'roadmap.loadError')}
+            {t(writeFailed ? 'roadmap.writeError' : 'roadmap.loadError')}
           </p>
           <Button color="accent" onClick={() => regenerate.mutate()}>
             {t('common:actions.retry')}

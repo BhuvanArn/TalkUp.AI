@@ -57,11 +57,19 @@ export const useCreateApplication = () => {
     mutationFn: (input: CreateApplicationInput) => createApplication(input),
     onSuccess: (created) => {
       // The path page opens right after: it needs the name and the creation
-      // time before the list is read again.
+      // time before the list is read again. An offer analyzed before comes back
+      // as the same application, and its old path may still be in the cache.
       queryClient.setQueryData<Application[]>(
         APPLICATIONS_QUERY_KEY,
-        (old) => old && [created, ...old],
+        (old) =>
+          old && [
+            created,
+            ...old.filter((app) => app.applicationId !== created.applicationId),
+          ],
       );
+      queryClient.removeQueries({
+        queryKey: ['roadmap', created.applicationId],
+      });
       queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
     },
   });

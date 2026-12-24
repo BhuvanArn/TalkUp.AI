@@ -46,6 +46,34 @@ describe('RoadmapSourcesModal', () => {
     expect(link.getAttribute('rel')).toContain('noopener');
   });
 
+  it('shows what was read in the offer: sector, place, contract', () => {
+    render(
+      <RoadmapSourcesModal
+        application={{
+          ...baseApplication,
+          offerDetails: {
+            job_title: 'SRE',
+            company_name: 'Datadog',
+            company_description: null,
+            sector: 'Software',
+            contract_type: null,
+            location: 'Paris',
+            required_skills: [],
+            preferred_skills: [],
+            required_experience: null,
+            required_education: null,
+            missions: [],
+            soft_skills: [],
+            languages_required: [],
+            salary_range: null,
+          },
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Software · Paris')).toBeInTheDocument();
+  });
+
   it('renders the compact CV snapshot with skill and language chips', () => {
     render(
       <RoadmapSourcesModal application={baseApplication} onClose={vi.fn()} />,

@@ -217,6 +217,11 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     isLoading: false,
     isError: true,
   } as unknown as ReturnType<typeof useRoadmap>;
+  const failedWith = (error: object) =>
+    ({
+      ...failedRoadmap,
+      error: Object.assign(new Error(), { isAxiosError: true, ...error }),
+    }) as unknown as ReturnType<typeof useRoadmap>;
   const withApplication = (fields: object) =>
     vi.mocked(useApplications).mockReturnValue({
       data: [{ ...application, ...fields }],
@@ -265,7 +270,9 @@ describe('ApplicationRoadmap (roadmap page)', () => {
   });
 
   it('says the application is saved when the path could not be written', async () => {
-    vi.mocked(useRoadmap).mockReturnValue(failedRoadmap);
+    vi.mocked(useRoadmap).mockReturnValue(
+      failedWith({ response: { status: 502 } }),
+    );
     withApplication({ matchScoreStatus: 'pending' });
     renderWithProviders(<RouterProvider router={router} />);
     expect(
@@ -274,6 +281,15 @@ describe('ApplicationRoadmap (roadmap page)', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('About 40 seconds')).toBeInTheDocument();
+  });
+
+  it('does not say the writing failed when only the network dropped', async () => {
+    vi.mocked(useRoadmap).mockReturnValue(failedWith({ code: 'ERR_NETWORK' }));
+    withApplication({ matchScoreStatus: 'pending' });
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(
+      await screen.findByText('Could not load your preparation path.'),
+    ).toBeInTheDocument();
   });
 
   it('waits the same way during a retry, counted from the click', async () => {
