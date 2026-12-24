@@ -32,9 +32,8 @@ docs {
     read from the file's first bytes, never from its name.
   - Each file is read now, in up to 30 s:
     - a PDF: its text; a scan without text: its first 3 pages, by OCR;
-    - an image: described by the vision model (`GROQ_VISION_MODEL`), its
-      metadata dropped before; when the model is missing or fails, its text
-      only, by OCR. The vision model's usage counts in the day's token budget.
+    - an image: described by the vision model, its metadata dropped before;
+      when the model is missing or fails, its text only, by OCR. The vision model's usage counts in the day's token budget.
   - Only the text is kept, 40 000 characters at most, never the file.
   - A file never sent with a message is deleted 24 hours after its upload.
 

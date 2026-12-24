@@ -73,6 +73,22 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## AI model
+
+The server calls one model to read a CV and a job offer, to write the preparation path, and for Tali (`src/common/utils/llm.ts`). The voice of the simulations is not concerned: it has its own settings, in `ai/`.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `MISTRAL_API_KEY` | none | When set, everything goes to Mistral, through its European address (`api.eu.mistral.ai`). |
+| `MISTRAL_MODEL` | `mistral-large-4-0` | The model used with Mistral. It also describes the images joined to Tali's messages. |
+| `GROQ_API_KEY` | none | Used when `MISTRAL_API_KEY` is not set. |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | The model used with Groq. |
+| `GROQ_VISION_MODEL` | none | With Groq only: the model that describes images (we use `qwen/qwen3.8-27b`). Without it, an image is read by OCR, its text only. |
+
+To go back to Groq, remove `MISTRAL_API_KEY`. Without any key, these features fail and the rest of the server works.
+
+A preparation path takes about 30 seconds with Mistral Large 4, sometimes 50. One request is given up after 90 seconds and tried again at most twice: a proxy in front of the server must allow for it.
+
 ## Tali (coaching assistant)
 
 The `tali` module stores the conversations with Tali and streams its replies (`/v1/api/tali/...`).
@@ -91,8 +107,7 @@ The `tali` module stores the conversations with Tali and streams its replies (`/
 
 Replies also depend on variables that already exist:
 
-- `GROQ_API_KEY` and `GROQ_MODEL` (default `openai/gpt-oss-120b`). Without a key, messages answer 503 `tali.unavailable`.
-- `GROQ_VISION_MODEL` (no default; we use `qwen/qwen3.8-27b`): the Groq model that describes the images joined to a message (`POST /tali/attachments`). Its usage counts in `TALI_DAILY_TOKEN_BUDGET`. Without it, or when it fails, an image is read by OCR, its text only.
+- The model's (see [AI model](#ai-model)). Without a key, messages answer 503 `tali.unavailable`. Describing an image joined to a message (`POST /tali/attachments`) counts in `TALI_DAILY_TOKEN_BUDGET`; when it fails, the image is read by OCR, its text only.
 - `REDIS_URL`. Redis holds the lock that allows one reply at a time per conversation (`tali:lock:<conversationId>`) and the daily token counter (`tali:tokens:<userId>:<YYYY-MM-DD>`). When it is down, messages answer 503: the model is not called without them.
 
 Replies are streamed as server-sent events on a `POST` (`conversations/:id/messages` and `conversations/:id/regenerate`). A proxy in front of the server must not buffer them, and must tolerate a response that stays open for up to 90 seconds; the server sends `X-Accel-Buffering: no` and a comment every 15 seconds to that end. Check this on the production proxy.
