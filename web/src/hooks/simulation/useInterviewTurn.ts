@@ -17,7 +17,8 @@ export type InterviewTurn =
   | 'stuck'
   | 'reconnecting'
   | 'reconnectingLate'
-  | 'disconnected';
+  | 'disconnected'
+  | 'unreachable';
 
 /**
  * The call's socket: not open yet, open, lost with retries going on, or closed
@@ -161,9 +162,11 @@ export function useInterviewTurn({
   const delay = useDelay(waitingFor);
 
   const pickTurn = (): InterviewTurn => {
-    if (connection === 'closed') return 'disconnected';
+    // Before the greeting, there is no answer to say that it is kept.
+    const lost = hasStarted ? 'disconnected' : 'unreachable';
+    if (connection === 'closed') return lost;
     if (connection === 'retrying') {
-      return delay === 'none' ? 'reconnecting' : 'disconnected';
+      return delay === 'none' ? 'reconnecting' : lost;
     }
     const coming = hasStarted ? 'reconnecting' : 'arriving';
     if (!connected) return coming;

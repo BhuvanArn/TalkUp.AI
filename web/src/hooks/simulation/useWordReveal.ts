@@ -1,4 +1,3 @@
-import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import { buildWordTimings, splitWords } from '@/utils/aiSpeechPayload';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -55,20 +54,14 @@ function wordTimes(segments: RevealSegment[]): number[] {
 /**
  * Reveals the recruiter's turn word by word as the voice speaks it, with the
  * timings the avatar's lip-sync uses. Returns null when the text must show in
- * full: no turn playing, reduced motion, or audio that does not start.
+ * full: no turn playing, or audio that does not start.
  */
 export function useWordReveal(
   reveal: SpeechReveal | null,
   getAudioTime: () => number | null,
-  /** `withReducedMotion`: follows the voice even then, for the captions. */
-  { withReducedMotion = false }: { withReducedMotion?: boolean } = {},
 ): WordReveal | null {
   const [progress, setProgress] = useState({ id: -1, shown: 0 });
   const [timedOutId, setTimedOutId] = useState(-1);
-  const prefersReducedMotion = useMediaQuery(
-    '(prefers-reduced-motion: reduce)',
-  );
-  const reducedMotion = prefersReducedMotion && !withReducedMotion;
 
   // Primitives, so a new object for the same turn does not restart the loop.
   const id = reveal?.id ?? -1;
@@ -82,14 +75,14 @@ export function useWordReveal(
   const firstStart = segments[0]?.startTime ?? null;
 
   useEffect(() => {
-    if (id < 0 || reducedMotion || segments.length === 0) return;
+    if (id < 0 || segments.length === 0) return;
     if (firstStart !== null) return;
     const timer = setTimeout(() => setTimedOutId(id), REVEAL_START_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [id, reducedMotion, segments.length, firstStart]);
+  }, [id, segments.length, firstStart]);
 
   useEffect(() => {
-    if (id < 0 || reducedMotion || firstStart === null) return;
+    if (id < 0 || firstStart === null) return;
 
     const times = wordTimes(segments);
     let frame = 0;
@@ -113,9 +106,9 @@ export function useWordReveal(
     tick();
 
     return () => cancelAnimationFrame(frame);
-  }, [id, segments, firstStart, reducedMotion, getAudioTime]);
+  }, [id, segments, firstStart, getAudioTime]);
 
-  if (!reveal || reducedMotion || words.length === 0) return null;
+  if (!reveal || words.length === 0) return null;
   // Gave up waiting for this turn's audio: it stays in full even if it starts.
   if (timedOutId === reveal.id) return null;
   if (

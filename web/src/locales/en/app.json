@@ -1235,6 +1235,7 @@
         "reconnecting": "Reconnecting…",
         "reconnectingLate": "Resuming takes a while. Wait, or leave: your answers are saved.",
         "disconnected": "Connection lost, your answers are saved",
+        "unreachable": "Can’t connect for now",
         "reconnect": "Reconnect"
       },
       "panel": "Interview panel",

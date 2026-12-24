@@ -1235,6 +1235,7 @@
         "reconnecting": "Reconnexion en cours…",
         "reconnectingLate": "La reprise prend du temps. Patientez, ou quittez : vos réponses sont gardées.",
         "disconnected": "Connexion perdue, vos réponses sont gardées",
+        "unreachable": "Connexion impossible pour l’instant",
         "reconnect": "Reprendre"
       },
       "panel": "Panneau de l’entretien",

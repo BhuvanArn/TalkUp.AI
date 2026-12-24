@@ -39,24 +39,10 @@ const started = ({
   segments: [{ text, startTime, duration }],
 });
 
-const mockReducedMotion = (reduce: boolean) => {
-  window.matchMedia = vi.fn((query: string) => ({
-    matches: reduce && query.includes('reduce'),
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })) as unknown as typeof window.matchMedia;
-};
-
 describe('useWordReveal', () => {
   beforeEach(() => {
     frames = [];
     clock = 10;
-    mockReducedMotion(false);
     vi.stubGlobal(
       'requestAnimationFrame',
       vi.fn((cb: FrameRequestCallback) => {
@@ -197,12 +183,6 @@ describe('useWordReveal', () => {
     clock = 12.5;
     flushFrame();
     expect(result.current?.shown).toBe(3);
-  });
-
-  it('shows the full text under reduced motion', () => {
-    mockReducedMotion(true);
-    const { result } = renderHook(() => useWordReveal(started(), getAudioTime));
-    expect(result.current).toBeNull();
   });
 
   it('shows the full text when the turn has no words or no audio', () => {

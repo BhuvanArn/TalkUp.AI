@@ -96,13 +96,13 @@ Each has base + `-hover` / `-active` + `-weak` / `-weaker` tints. `danger` alias
 
 The deepest ground, dark in both themes. It carries the interview room, so entering the interview reads as changing rooms. Used by the simulation room, the briefing's camera preview and, in dark only, the landing's problem band.
 
-| Role                      | Token                                              | Light                 | Dark      | Notes                              |
-| ------------------------- | -------------------------------------------------- | --------------------- | --------- | ---------------------------------- |
-| Ground                    | `--color-night` (`bg-night`)                       | `#111c31`             | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1   |
-| Tile and control on it    | `--color-night-raised`                             | `#1f2e4d`             | `#18253f` |                                    |
-| Hairlines, upcoming steps | `--color-night-line`                               | `#2f3f63`             | `#2f3f63` | Decorative                         |
-| Secondary text on it      | `--color-night-text-weak`                          | `#b4bdd0`             | `#b4bdd0` | 9.0:1 on the light value           |
-| Muted device, leave       | `--color-night-danger` / `--color-night-on-danger` | `#f4a093` / `#111c31` | same      | 8.3:1 both ways on the light value |
+| Role | Token | Light | Dark | Notes |
+| --- | --- | --- | --- | --- |
+| Ground | `--color-night` (`bg-night`) | `#111c31` | `#0c1526` | `on-media` text: 17.0:1 / 18.3:1 |
+| Tile and control on it | `--color-night-raised` | `#1f2e4d` | `#18253f` | |
+| Hairlines, upcoming steps | `--color-night-line` | `#2f3f63` | `#2f3f63` | Decorative |
+| Secondary text on it | `--color-night-text-weak` | `#b4bdd0` | `#b4bdd0` | 9.0:1 on the light value |
+| Muted device, leave | `--color-night-danger` / `--color-night-on-danger` | `#f4a093` / `#111c31` | same | 8.3:1 both ways on the light value |
 
 Focusable controls on `night` take the **`focus-ring-night`** utility (`tailwind.css`, next to `focus-ring`): an `on-media` ring with a `night` offset, because the accent ring is too weak there. A device that is off is `night-danger`, not a `video-off` colour. The side panel is an ordinary themed surface.
 
@@ -234,8 +234,8 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Briefing: three numbered cards (microphone, optional camera, how it goes) beside the recruiter card. The start button waits for the microphone.
 - Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `night-danger`; "Leave" is labelled and alone on the right.
 - Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).
-- The candidate's answer shows in the transcript as soon as it is transcribed. Until the reply arrives, a "Preparing a reply…" line holds its place (decision: `docs/design/pistes/simulation-recruteur-reflechit/`).
-- Captions (« Sous-titres », `simulation-caption`, decision: `docs/design/pistes/simulation-sous-titres/`) are off until the candidate turns them on with the button in the corner of the video; the choice is kept for the next interviews. Between the video and the turn line, they show the sentence the recruiter is saying, word by word, then her question while the candidate answers. They hold room for two lines (three on a phone), not to resize the video at every sentence; a longer sentence takes the room it needs.
+- The candidate's answer shows in the transcript as soon as it is transcribed. Until the reply arrives, or the turn line says that none came, a "Preparing a reply…" line holds its place (decision: `docs/design/pistes/simulation-recruteur-reflechit/`).
+- Captions (« Sous-titres », `simulation-caption`, decision: `docs/design/pistes/simulation-sous-titres/`) are off until the candidate turns them on with the button in the corner of the video (40 px, `on-media` border when on, like the bar's open buttons; the bar has no room left on a phone); the choice is kept for the next interviews. Between the video and the turn line, they show the sentence the recruiter is saying, word by word, then the recruiter's question while the candidate answers. They hold room for two lines (three on a phone), not to resize the video at every sentence; a longer sentence takes the room it needs.
 - One line between the video and the control bar says whose turn it is (`simulation-turn-indicator`, decision: `docs/design/pistes/simulation-tour-de-parole/`): recruiter speaking, candidate's turn, reply being prepared (from the moment the answer leaves), reply late (10 s) or stuck (40 s, with what to do), connection coming back (then the answer to repeat, when it was lost, or its reply), or still lost after 10 s, with a "Reconnect" button. The room goes on retrying by itself for as long as it is open; a lost connection raises no toast. With the microphone off, no turn invites the candidate to speak. It keeps to two lines on a phone and one from `sm` up, not to resize the video. It is white, the only light block of the room, only when the candidate can speak, and `night-danger` with a button when their microphone is off. Once the call is live, it is the room's one `role="status"` region. The microphone button never changes on its own: it shows the candidate's choice, not the turn.
 - The microphone listens, and the time left runs, from the recruiter's greeting on, not from the connection. When the service says that no greeting will come, both stay stopped and the line says to leave and start again. The green frame of the self-view shows only while the app listens.
 - Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.

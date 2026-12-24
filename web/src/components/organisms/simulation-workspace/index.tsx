@@ -29,7 +29,6 @@ import {
   useTurnResume,
   useVerbalAnalysis,
 } from '@/hooks/simulation';
-import { useCaption } from '@/hooks/simulation/useCaption';
 import type { CallConnection } from '@/hooks/simulation/useInterviewTurn';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { useWordReveal } from '@/hooks/simulation/useWordReveal';
@@ -39,6 +38,7 @@ import {
   clearCallContext,
   saveCallContext,
 } from '@/utils/simulation/callContext';
+import { captionOf } from '@/utils/simulation/caption';
 import {
   readCaptionsOn,
   saveCaptionsOn,
@@ -365,11 +365,9 @@ export function SimulationWorkspace({
     getAudioTime,
   );
   const lastReply = [...transcriptions].reverse().find((one) => one.isIA);
-  const caption = useCaption(
-    isCallActive && areCaptionsOn ? speechReveal : null,
-    getAudioTime,
-    lastReply?.text ?? null,
-  );
+  const caption = areCaptionsOn
+    ? captionOf(reveal, lastReply?.text ?? null)
+    : null;
   const toggleCaptions = () => {
     setAreCaptionsOn(!areCaptionsOn);
     saveCaptionsOn(!areCaptionsOn);

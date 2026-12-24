@@ -5,6 +5,8 @@ import axios from 'axios';
  * the AI send free text (French or English, sometimes JSON inside `data`):
  * it is never shown as is. Known cases map to a key, anything else to
  * `unknown`, so every message is in the user's language and says what to do.
+ * `connectionLost` and `connectionClosed` only show in the debug panel: the
+ * turn line speaks of the connection.
  */
 export const SIMULATION_ERROR_KEYS = {
   audioTooShort: 'app:simulations.errors.audioTooShort',
@@ -133,11 +135,11 @@ export function describeSocketPacket(packet: unknown): SimulationErrorKey {
   return SIMULATION_ERROR_KEYS.unknown;
 }
 
-/** Close codes that end the call on purpose: no reconnect, nothing to say. */
+/** Close codes that end the call on purpose: the socket does not retry. */
 export const NORMAL_CLOSE_CODES: ReadonlySet<number> = new Set([1000, 1001]);
 
 /**
- * The key to show when the socket closes, or null when it closed normally.
+ * What a close of the socket is, or null when it closed normally.
  * The hook reconnects on its own after an abnormal close.
  */
 export function describeSocketClose(code: number): SimulationErrorKey | null {

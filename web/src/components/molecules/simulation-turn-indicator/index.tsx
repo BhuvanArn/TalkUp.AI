@@ -10,7 +10,7 @@ const BAR_WEIGHTS = [0.4, 0.75, 1, 0.55, 0.85];
 /** Speech averages well under half of the analyser's range (0 to 100). */
 const LOUD_LEVEL = 20;
 /** Uneven at rest too, not to pass for the dots of a wait. */
-const BAR_REST_PX = 8;
+const BAR_REST_PX = 12;
 const BAR_MAX_PX = 24;
 
 /** Bars that follow the candidate's own voice: the app hears them. */
@@ -38,6 +38,7 @@ const TURN_ICONS: Partial<Record<InterviewTurn, IconName>> = {
   stuck: 'warning',
   arrivingStuck: 'warning',
   disconnected: 'warning',
+  unreachable: 'warning',
 };
 
 /** With the microphone off, the turns that would invite to speak say so. */
@@ -121,7 +122,7 @@ export default function SimulationTurnIndicator({
           >
             {t('simulations.room.turn.unmute')}
           </Button>
-        ) : turn === 'disconnected' ? (
+        ) : turn === 'disconnected' || turn === 'unreachable' ? (
           <Button
             type="button"
             size="sm"

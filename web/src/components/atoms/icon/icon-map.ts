@@ -205,6 +205,7 @@ export const iconMap = {
   'mic-off': PiMicrophoneSlashFill,
   video: PiVideoCameraFill,
   'video-off': PiVideoCameraSlashFill,
+  captions: PiClosedCaptioning,
 
   // Notes icons
   share: PiShare,
@@ -216,7 +217,6 @@ export const iconMap = {
   // Tali icons
   compose: PiNotePencil,
   conversation: PiChatCircle,
-  captions: PiClosedCaptioning,
   copy: PiCopy,
   copied: PiCheck,
   retry: PiArrowClockwise,

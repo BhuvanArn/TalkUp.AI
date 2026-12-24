@@ -60,15 +60,17 @@ describe('SimulationTurnIndicator (#320)', () => {
     );
   });
 
-  it.each([true, false])(
-    'offers to resume a lost connection (microphone on: %s)',
-    (isMicActive) => {
+  it.each<[InterviewTurn, boolean, string]>([
+    ['disconnected', true, 'Connection lost, your answers are saved'],
+    ['disconnected', false, 'Connection lost, your answers are saved'],
+    ['unreachable', true, 'Can’t connect for now'],
+  ])(
+    'offers to connect again (%s, microphone on: %s)',
+    (turn, isMicActive, text) => {
       const onReconnect = vi.fn();
-      render(indicator('disconnected', { isMicActive, onReconnect }));
+      render(indicator(turn, { isMicActive, onReconnect }));
 
-      expect(screen.getByRole('status')).toHaveTextContent(
-        'Connection lost, your answers are saved',
-      );
+      expect(screen.getByRole('status')).toHaveTextContent(text);
       fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
       expect(onReconnect).toHaveBeenCalledOnce();
     },

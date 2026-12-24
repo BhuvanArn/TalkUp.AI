@@ -8,10 +8,10 @@ import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruite
 import type { PanelTab } from '@/config/panel-tabs';
 import type { RecruiterAvatarTuning } from '@/config/recruiter-avatar';
 import type { AiSpeechTurn } from '@/hooks/simulation/useAudioPlayback';
-import type { Caption } from '@/hooks/simulation/useCaption';
 import type { InterviewTurn } from '@/hooks/simulation/useInterviewTurn';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { cn } from '@/utils/cn';
+import type { Caption } from '@/utils/simulation/caption';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -192,10 +192,9 @@ const SimulationVideoArea = ({
             aria-pressed={areCaptionsOn}
             onClick={onToggleCaptions}
             className={cn(
-              'focus-ring-night absolute top-4 right-4 z-20 border',
-              areCaptionsOn
-                ? 'border-on-media bg-on-media text-night hover:bg-on-media hover:text-night active:bg-on-media active:text-night'
-                : 'border-night-line bg-night text-on-media hover:bg-night-line hover:text-on-media active:bg-night-line active:text-on-media',
+              'focus-ring-night bg-night text-on-media hover:bg-night-line hover:text-on-media active:bg-night-line active:text-on-media absolute top-4 right-4 z-20 border-2',
+              // As the bar's open buttons: white is kept for the turn line.
+              areCaptionsOn ? 'border-on-media' : 'border-night-line',
             )}
           >
             <Icon icon="captions" size="md" aria-hidden="true" />

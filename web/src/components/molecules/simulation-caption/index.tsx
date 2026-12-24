@@ -1,4 +1,4 @@
-import type { Caption } from '@/hooks/simulation/useCaption';
+import type { Caption } from '@/utils/simulation/caption';
 
 interface SimulationCaptionProps {
   /** Null before the recruiter's first words: the place is kept, empty. */

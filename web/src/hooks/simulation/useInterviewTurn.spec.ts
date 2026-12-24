@@ -285,7 +285,7 @@ describe('useInterviewTurn (#320)', () => {
   });
 
   it('offers to resume when the connection does not come back soon', () => {
-    const { result, set } = setup({ connection: 'opening' });
+    const { result, set } = setup({ message: greeting, hasStarted: true });
 
     set({ connection: 'retrying' });
     wait(LATE_AFTER_MS - 1);
@@ -297,8 +297,19 @@ describe('useInterviewTurn (#320)', () => {
       isFloorOpen: false,
     });
 
-    set({ connection: 'open', hasStarted: true });
+    set({ connection: 'open' });
     expect(result.current.turn).toBe('reconnecting');
+  });
+
+  it('speaks of no saved answer when the call never started', () => {
+    const { result, set } = setup({ connection: 'opening' });
+
+    set({ connection: 'retrying' });
+    wait(LATE_AFTER_MS);
+    expect(result.current.turn).toBe('unreachable');
+
+    set({ connection: 'closed' });
+    expect(result.current.turn).toBe('unreachable');
   });
 
   it('offers to resume at once when the server closed the call', () => {
