@@ -1,3 +1,4 @@
+import { httpErrorKind } from '@/utils/error';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -215,13 +216,36 @@ export const useDeleteApplication = () => {
  * `retry: false` because a cache-miss GET triggers an LLM generation server
  * side — the default 3 retries would fan a transient failure into 3 extra
  * LLM calls. The error state offers a manual Retry, the same call, instead.
+ *
+ * When the server says the writing failed, the list in the cache forgets when
+ * it started: the next one would be counted from there until the list is read
+ * again. Done here and not in the page, which may have been left by then.
  */
-export const useRoadmap = (applicationId: string) =>
-  useQuery({
+export const useRoadmap = (applicationId: string) => {
+  const queryClient = useQueryClient();
+  return useQuery({
     queryKey: ['roadmap', applicationId],
-    queryFn: () => fetchRoadmap(applicationId),
+    queryFn: async () => {
+      try {
+        return await fetchRoadmap(applicationId);
+      } catch (error) {
+        if (httpErrorKind(error) === 'server') {
+          queryClient.setQueryData<Application[]>(
+            APPLICATIONS_QUERY_KEY,
+            (old) =>
+              old?.map((app) =>
+                app.applicationId === applicationId
+                  ? { ...app, roadmapStartedAt: null }
+                  : app,
+              ),
+          );
+        }
+        throw error;
+      }
+    },
     retry: false,
   });
+};
 
 export const useRegenerateRoadmap = (applicationId: string) => {
   const queryClient = useQueryClient();

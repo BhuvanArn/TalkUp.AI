@@ -86,6 +86,14 @@ let reads: { resolve: (value: unknown) => void; reject: (e: Error) => void }[];
 const answer = (index: number, settle: (read: (typeof reads)[0]) => void) =>
   act(async () => settle(reads[index]));
 
+/** The writing fails: the server forgets when it started, then says so. */
+const failWriting = async (index: number) => {
+  vi.mocked(fetchApplications).mockResolvedValue([
+    { ...application, roadmapStartedAt: null },
+  ] as never);
+  await answer(index, (read) => read.reject(serverError));
+};
+
 const says = async (text: string) =>
   expect(
     await within(await screen.findByTestId('roadmap-score-card')).findByText(
@@ -93,19 +101,20 @@ const says = async (text: string) =>
     ),
   ).not.toHaveAttribute('aria-hidden');
 
-const renderPage = async () => {
+const renderPage = async (queryClient = new QueryClient()) => {
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => <RoadmapPage applicationId="app-1" />,
     }),
     history: createMemoryHistory(),
   });
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const { unmount } = render(
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   await screen.findByRole('status');
+  return unmount;
 };
 
 describe('the wait for the path', () => {
@@ -134,7 +143,7 @@ describe('the wait for the path', () => {
     await act(() => vi.advanceTimersByTimeAsync(31_000));
     await says('About 10 seconds');
 
-    await answer(0, (read) => read.reject(serverError));
+    await failWriting(0);
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The path could not be written. Your application is saved.',
     );
@@ -151,7 +160,7 @@ describe('the wait for the path', () => {
   it('starts again too when coming back to the tab tries again', async () => {
     await renderPage();
     await act(() => vi.advanceTimersByTimeAsync(31_000));
-    await answer(0, (read) => read.reject(serverError));
+    await failWriting(0);
     await screen.findByRole('alert');
     await act(() => vi.advanceTimersByTimeAsync(60_000));
 
@@ -159,6 +168,21 @@ describe('the wait for the path', () => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
+    await says('About 40 seconds');
+  });
+
+  it('starts again when the page is left on the failure and opened again', async () => {
+    const queryClient = new QueryClient();
+    const leave = await renderPage(queryClient);
+    await act(() => vi.advanceTimersByTimeAsync(31_000));
+    // The list is not read again: the cache is all the new page knows.
+    vi.mocked(fetchApplications).mockReturnValue(new Promise(() => {}));
+    await answer(0, (read) => read.reject(serverError));
+    await screen.findByRole('alert');
+    leave();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    await renderPage(queryClient);
     await says('About 40 seconds');
   });
 

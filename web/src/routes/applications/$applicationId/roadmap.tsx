@@ -112,18 +112,16 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   // drops, the path may still be being written.
   const serverFailed = httpErrorKind(error) === 'server';
   // The read of the path now running: the first one, then one per Retry or
-  // return to the tab after an error. After a failure it starts a new writing.
+  // return to the tab after an error.
   const [read, setRead] = useState(() => ({
     isLoading,
     startedAt: Date.now(),
-    afterFailure: false,
   }));
   if (read.isLoading !== isLoading) {
-    setRead(
-      isLoading
-        ? { ...read, isLoading, startedAt: Date.now() }
-        : { ...read, isLoading, afterFailure: serverFailed },
-    );
+    setRead({
+      isLoading,
+      startedAt: isLoading ? Date.now() : read.startedAt,
+    });
   }
 
   // Ghost-reopen guard: if the application drops out of the cache while the
@@ -150,10 +148,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
       Boolean(application?.offerDetails || application?.cvDetails));
   const writingSince =
     application && isWriting
-      ? // After a failure, the list may still give the start of the failed one.
-        read.afterFailure
-        ? read.startedAt
-        : pathWritingSince(application.roadmapStartedAt, read.startedAt)
+      ? pathWritingSince(application.roadmapStartedAt, read.startedAt)
       : null;
 
   // The page comes by itself after the analysis, and Retry leaves with the
