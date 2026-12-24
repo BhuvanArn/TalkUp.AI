@@ -17,7 +17,8 @@ export const waitStage = (
 /**
  * When the path of an application started being written: at its creation, or
  * when the page was opened for an older one, whose path is written on demand.
- * The same rule covers a device whose clock is wrong.
+ * A device whose clock is behind, or ahead by more than that, counts from the
+ * opening too.
  */
 export const pathWritingSince = (
   appliedAt: string,

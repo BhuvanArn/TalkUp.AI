@@ -160,6 +160,14 @@ export function CVAnalysisPage() {
   // StrictMode's double effect on mount does not focus it either.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const prevStep = useRef(step);
+  // Set again on mount: StrictMode runs the cleanup once, then mounts again.
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (prevStep.current === step) return;
     prevStep.current = step;
@@ -213,6 +221,8 @@ export function CVAnalysisPage() {
       if (newCv && saveCv) {
         queryClient.invalidateQueries({ queryKey: MY_CV_STATUS_QUERY_KEY });
       }
+      // The user went elsewhere meanwhile: the application waits in the list.
+      if (!isMounted.current) return;
       // Replaces the form: Back must not lead to it, empty. Awaited, so the
       // overlay stays until the page is there.
       await navigate({

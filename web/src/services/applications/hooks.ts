@@ -57,7 +57,8 @@ export const useCreateApplication = () => {
     mutationFn: (input: CreateApplicationInput) => createApplication(input),
     onSuccess: (created) => {
       // The path page opens right after: it needs the name and the creation
-      // time before the list is read again. An offer analyzed before comes back
+      // time before the list is read again (when it was read at all: a list of
+      // one would pass for the whole). An offer analyzed before comes back
       // as the same application, and its old path may still be in the cache.
       queryClient.setQueryData<Application[]>(
         APPLICATIONS_QUERY_KEY,
@@ -213,7 +214,7 @@ export const useDeleteApplication = () => {
  * still missing, this call generates it, and afterwards returns the cache.
  * `retry: false` because a cache-miss GET triggers an LLM generation server
  * side — the default 3 retries would fan a transient failure into 3 extra
- * LLM calls. The error state offers a manual Retry (regenerate) instead.
+ * LLM calls. The error state offers a manual Retry, the same call, instead.
  */
 export const useRoadmap = (applicationId: string) =>
   useQuery({

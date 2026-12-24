@@ -30,7 +30,7 @@ import { createAuthGuard } from '@/utils/auth.guards';
 import { httpErrorKind } from '@/utils/error';
 import { frenchSpacing } from '@/utils/frenchSpacing';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -91,8 +91,13 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const application = applications?.find(
     (item) => item.applicationId === applicationId,
   );
-  const { data: roadmap, isLoading, error } = useRoadmap(applicationId);
-  // Only offered when the generation failed, came back empty, or lacks the
+  const {
+    data: roadmap,
+    isLoading,
+    error,
+    refetch,
+  } = useRoadmap(applicationId);
+  // Only offered when the path came back empty, or lacks the
   // how-to of the steps: a complete roadmap is not rebuilt from the page
   // (backlog R2).
   const regenerate = useRegenerateRoadmap(applicationId);
@@ -104,6 +109,19 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     useApplicationSimulations(applicationId);
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [openedAt] = useState(() => Date.now());
+  // Only an answer from the server says the writing failed: when the network
+  // drops, the path is still being written. The next try after a failure, by
+  // Retry or by coming back to the tab, is a new wait with its own start.
+  const serverFailed = httpErrorKind(error) === 'server';
+  const [attempt, setAttempt] = useState<{
+    failed: boolean;
+    startedAt: number | null;
+  }>({ failed: false, startedAt: null });
+  if (serverFailed && !attempt.failed) {
+    setAttempt({ failed: true, startedAt: null });
+  } else if (attempt.failed && isLoading) {
+    setAttempt({ failed: false, startedAt: Date.now() });
+  }
 
   // Ghost-reopen guard: if the application drops out of the cache while the
   // modal is open, close it so a later cache refill can't resurrect it.
@@ -128,13 +146,28 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     (status === 'failed' &&
       Boolean(application?.offerDetails || application?.cvDetails));
   const writingSince =
-    regenerate.submittedAt ||
-    (application && isWriting
-      ? pathWritingSince(application.appliedAt, openedAt)
-      : null);
+    application && isWriting
+      ? (attempt.startedAt ??
+        (status === 'pending'
+          ? pathWritingSince(application.appliedAt, openedAt)
+          : openedAt))
+      : null;
 
-  // A retry is the same wait as the first time, so it looks the same.
-  if (isLoading || simulationsLoading || (!roadmap && regenerate.isPending)) {
+  // The page comes by itself after the analysis, and Retry leaves with the
+  // error: the focus is then nowhere. It follows the wait, then the path. Never
+  // taken from something the user is on, nor for a path that only loads.
+  const isWaiting = isLoading || simulationsLoading;
+  const isWaitingForWriting = isWaiting && writingSince !== null;
+  const hasWaited = useRef(false);
+  useEffect(() => {
+    if (isWaitingForWriting) hasWaited.current = true;
+    if (!hasWaited.current || document.activeElement !== document.body) return;
+    document
+      .getElementById(isWaiting ? 'roadmap-wait' : 'application-title')
+      ?.focus({ preventScroll: true });
+  }, [isWaiting, isWaitingForWriting]);
+
+  if (isWaiting) {
     // The finished page's layout, with what is already known shown for real
     // (title, interview pill, goal card, notes) and the AI's work shown on the
     // score ring and the path itself. Same state for a cached roadmap: it
@@ -147,9 +180,14 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
             {title}
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
               <div className="flex min-w-0 flex-[1_1_22rem] flex-col items-start gap-4">
+                {/* Its own key: the summary of the finished path must not reuse
+                    this element, and keep its focus. */}
                 <p
+                  key="wait"
+                  id="roadmap-wait"
                   role="status"
-                  className="text-body-m text-text-weak max-w-[38rem]"
+                  tabIndex={-1}
+                  className="text-body-m text-text-weak max-w-[38rem] outline-none"
                 >
                   {writingSince
                     ? company
@@ -177,26 +215,23 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   }
 
   // A roadmap already on screen stays when a reload fails (after a talking
-  // point could not be saved, say): its Retry would rebuild it with the LLM.
+  // point could not be saved, say).
   if (!roadmap) {
-    // Only an answer from the server says the writing failed: when the network
-    // drops, the path is still being written.
-    const writeFailed = isWriting && httpErrorKind(error) === 'server';
+    const writeFailed = isWriting && serverFailed;
     return (
       <RoadmapShell header={title}>
         <div className="border-border flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
-          <p className="text-body-l text-error">
+          <p role="alert" className="text-body-l text-error">
             {t(writeFailed ? 'roadmap.writeError' : 'roadmap.loadError')}
           </p>
-          <Button color="accent" onClick={() => regenerate.mutate()}>
+          {/* Reading it again is enough: the server returns the path, joins
+              the writing in progress, or starts it when there is none. */}
+          <Button color="accent" onClick={() => refetch()}>
             {t('common:actions.retry')}
           </Button>
-          <p className="text-body-s text-text-weak">
-            {t('wait.about', { seconds: PATH_WRITING_SECONDS })}
-          </p>
-          {regenerate.isError && (
-            <p className="text-body-s text-error">
-              {t('roadmap.regenerateError')}
+          {writeFailed && (
+            <p className="text-body-s text-text-weak">
+              {t('wait.about', { seconds: PATH_WRITING_SECONDS })}
             </p>
           )}
         </div>

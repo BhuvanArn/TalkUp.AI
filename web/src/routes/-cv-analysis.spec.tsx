@@ -6,6 +6,7 @@ import {
   RouterProvider,
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -833,6 +834,46 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(router.state.location.pathname).toBe(PATH_PAGE);
     // Replaced: Back must not lead to an empty form.
     expect(router.history.length).toBe(entries);
+  });
+
+  it('leaves the user where they went during the analysis', async () => {
+    let resolve: (app: typeof application) => void = () => {};
+    mutateAsync.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    const rootRoute = createRootRoute();
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([
+        createRoute({
+          getParentRoute: () => rootRoute,
+          path: '/',
+          component: CVAnalysisPage,
+        }),
+        createRoute({
+          getParentRoute: () => rootRoute,
+          path: '/notes',
+          component: () => <p>My notes</p>,
+        }),
+      ]),
+      history: createMemoryHistory(),
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('heading', { level: 1 });
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    await act(() => router.history.push('/notes'));
+    await screen.findByText('My notes');
+
+    await act(async () => resolve(application));
+    expect(router.state.location.pathname).toBe('/notes');
   });
 
   it('renders the steps and errors in French', async () => {

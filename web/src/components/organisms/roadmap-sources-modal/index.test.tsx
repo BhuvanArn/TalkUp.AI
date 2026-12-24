@@ -56,7 +56,7 @@ describe('RoadmapSourcesModal', () => {
             company_name: 'Datadog',
             company_description: null,
             sector: 'Software',
-            contract_type: null,
+            contract_type: 'CDI',
             location: 'Paris',
             required_skills: [],
             preferred_skills: [],
@@ -73,7 +73,7 @@ describe('RoadmapSourcesModal', () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByText('Software · Paris')).toBeInTheDocument();
+    expect(screen.getByText('Software · Paris · CDI')).toBeInTheDocument();
   });
 
   it('renders the compact CV snapshot with skill and language chips', () => {

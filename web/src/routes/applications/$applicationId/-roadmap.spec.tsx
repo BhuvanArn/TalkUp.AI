@@ -290,51 +290,20 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     expect(
       await screen.findByText('Could not load your preparation path.'),
     ).toBeInTheDocument();
+    expect(screen.queryByText('About 40 seconds')).toBeNull();
   });
 
-  it('waits the same way during a retry, counted from the click', async () => {
-    vi.mocked(useRoadmap).mockReturnValue(failedRoadmap);
-    withApplication({ matchScoreStatus: 'failed', appliedAt: secondsAgo(100) });
-    vi.mocked(useRegenerateRoadmap).mockReturnValue({
-      mutate: mockRegenerate,
-      isPending: true,
-      submittedAt: Date.now(),
-    } as unknown as ReturnType<typeof useRegenerateRoadmap>);
-    renderWithProviders(<RouterProvider router={router} />);
-    expect(
-      (await scoreCard()).getByText('About 40 seconds'),
-    ).not.toHaveAttribute('aria-hidden');
-    expect(screen.getByTestId('roadmap-path-loading')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
-  });
-
-  it('renders the error state and retries via regenerate', async () => {
+  it('renders the error state and retries by reading the path again', async () => {
+    const refetch = vi.fn();
     vi.mocked(useRoadmap).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
+      ...failedRoadmap,
+      refetch,
     } as unknown as ReturnType<typeof useRoadmap>);
     renderWithProviders(<RouterProvider router={router} />);
     const retry = await screen.findByRole('button', { name: /retry/i });
     fireEvent.click(retry);
-    expect(mockRegenerate).toHaveBeenCalled();
-  });
-
-  it('surfaces a regenerate failure from the error state', async () => {
-    vi.mocked(useRoadmap).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-    } as unknown as ReturnType<typeof useRoadmap>);
-    vi.mocked(useRegenerateRoadmap).mockReturnValue({
-      mutate: mockRegenerate,
-      isPending: false,
-      isError: true,
-    } as unknown as ReturnType<typeof useRegenerateRoadmap>);
-    renderWithProviders(<RouterProvider router={router} />);
-    expect(
-      await screen.findByText(/couldn't regenerate — try again in a minute/i),
-    ).toBeInTheDocument();
+    expect(refetch).toHaveBeenCalled();
+    expect(mockRegenerate).not.toHaveBeenCalled();
   });
 
   it('renders the empty state when there is nothing to analyze', async () => {
