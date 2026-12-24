@@ -38,6 +38,7 @@ import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { RequestLanguage } from "@common/decorators/requestLanguage.decorator";
 import { Language } from "@common/i18n/language";
 import { CurrentUser } from "@common/decorators/currentUser.decorator";
+import { application } from "@entities/application.entity";
 import { user } from "@entities/user.entity";
 import {
   MAX_PDF_UPLOAD_BYTES,
@@ -144,10 +145,7 @@ export class ApplicationsController {
       interviewAt: dto.interviewAt,
       language,
     });
-    return GetApplicationDto.fromEntity(
-      row,
-      this.applicationsService.matchScoreStatus(row),
-    );
+    return this.toDto(row);
   }
 
   @ApiOperation({ summary: "List the current user's applications" })
@@ -163,12 +161,7 @@ export class ApplicationsController {
       user.user_id,
       language,
     );
-    return rows.map((row) =>
-      GetApplicationDto.fromEntity(
-        row,
-        this.applicationsService.matchScoreStatus(row),
-      ),
-    );
+    return rows.map((row) => this.toDto(row));
   }
 
   @ApiOperation({
@@ -201,10 +194,7 @@ export class ApplicationsController {
         customName: dto.customName,
       },
     );
-    return GetApplicationDto.fromEntity(
-      row,
-      this.applicationsService.matchScoreStatus(row),
-    );
+    return this.toDto(row);
   }
 
   @ApiOperation({ summary: "Delete an application" })
@@ -335,5 +325,13 @@ export class ApplicationsController {
       { title: dto.title, ready: dto.ready },
     );
     return GetRoadmapDto.fromExtraction(roadmap);
+  }
+
+  private toDto(row: application): GetApplicationDto {
+    return GetApplicationDto.fromEntity(
+      row,
+      this.applicationsService.matchScoreStatus(row),
+      this.applicationsService.roadmapStartedAt(row),
+    );
   }
 }

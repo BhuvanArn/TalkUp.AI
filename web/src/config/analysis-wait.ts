@@ -10,7 +10,6 @@ export const PATH_WRITING_SECONDS = 40;
 export const SOON_SECONDS = 15;
 
 /**
- * The server gives up writing a path after three minutes (90 s, tried twice):
- * an application older than that is not being written since its creation.
+ * The server gives up writing a path after three minutes (90 s, tried twice).
  */
 export const PATH_WRITING_MAX_SECONDS = 180;

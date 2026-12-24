@@ -56,8 +56,8 @@ export const useCreateApplication = () => {
   return useMutation({
     mutationFn: (input: CreateApplicationInput) => createApplication(input),
     onSuccess: (created) => {
-      // The path page opens right after: it needs the name and the creation
-      // time before the list is read again (when it was read at all: a list of
+      // The path page opens right after: it needs the name and when the
+      // writing started before the list is read again (when it was read at all: a list of
       // one would pass for the whole). An offer analyzed before comes back
       // as the same application, and its old path may still be in the cache.
       queryClient.setQueryData<Application[]>(

@@ -48,6 +48,7 @@ const application = {
   offerUrl: null,
   offerDetails: null,
   cvDetails: null,
+  appliedAt: '2026-07-01T00:00:00.000Z',
   interviewAt: null,
   matchScore: null,
   matchScoreStatus: 'pending',
@@ -112,7 +113,7 @@ describe('the wait for the path', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     reads = [];
     vi.mocked(fetchApplications).mockResolvedValue([
-      { ...application, appliedAt: new Date().toISOString() },
+      { ...application, roadmapStartedAt: new Date().toISOString() },
     ] as never);
     vi.mocked(fetchSimulations).mockResolvedValue([]);
     vi.mocked(fetchRoadmap).mockImplementation(
@@ -187,7 +188,7 @@ describe('the wait for the path', () => {
       {
         ...application,
         matchScoreStatus: 'ready',
-        appliedAt: '2026-07-01T00:00:00.000Z',
+        roadmapStartedAt: null,
       },
     ] as never);
     await renderPage();

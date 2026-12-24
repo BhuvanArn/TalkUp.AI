@@ -20,21 +20,19 @@ describe('waitStage', () => {
 });
 
 describe('pathWritingSince', () => {
-  const created = Date.parse('2026-12-24T10:00:00.000Z');
+  const started = Date.parse('2026-12-24T10:00:00.000Z');
   const since = (openedAt: number) =>
     pathWritingSince('2026-12-24T10:00:00.000Z', openedAt);
 
-  it('counts from the creation, so a reload does not start again', () => {
-    expect(since(created + 25_000)).toBe(created);
+  it('counts from the start the server gives, before or after the opening', () => {
+    expect(since(started + 25_000)).toBe(started);
+    expect(since(started - 25_000)).toBe(started);
   });
 
-  it('counts from the opening when the creation is too old', () => {
-    expect(since(created + 180_000)).toBe(created + 180_000);
-  });
-
-  it('counts from the opening when the clock is behind or the date unreadable', () => {
-    expect(since(created - 5_000)).toBe(created - 5_000);
-    expect(pathWritingSince('', 1_000)).toBe(1_000);
+  it('counts from the opening when that start is too old, or not given', () => {
+    expect(since(started + 180_000)).toBe(started + 180_000);
+    expect(pathWritingSince(null, 1_000)).toBe(1_000);
+    expect(pathWritingSince(undefined, 1_000)).toBe(1_000);
   });
 });
 

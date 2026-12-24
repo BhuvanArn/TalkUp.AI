@@ -868,9 +868,11 @@ describe("ApplicationsService", () => {
       expect(mockGroqCreate).toHaveBeenCalledTimes(2);
       expect(row.roadmap).toBeFalsy();
       expect(service.matchScoreStatus(row)).toBe("pending");
+      expect(service.roadmapStartedAt(row)).toBeInstanceOf(Date);
 
       resolveRoadmap(roadmapReply);
       await flush();
+      expect(service.roadmapStartedAt(row)).toBeNull();
 
       expect(applicationRepo.update).toHaveBeenCalledWith(
         { application_id: "new" },
@@ -908,6 +910,7 @@ describe("ApplicationsService", () => {
 
       expect(row.roadmap).toBeFalsy();
       expect(service.matchScoreStatus(row)).toBe("failed");
+      expect(service.roadmapStartedAt(row)).toBeNull();
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("Roadmap not generated for application new"),
       );

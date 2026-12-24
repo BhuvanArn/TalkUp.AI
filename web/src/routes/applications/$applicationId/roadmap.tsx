@@ -147,10 +147,11 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
       Boolean(application?.offerDetails || application?.cvDetails));
   const writingSince =
     application && isWriting
-      ? (attempt.startedAt ??
-        (status === 'pending'
-          ? pathWritingSince(application.appliedAt, openedAt)
-          : openedAt))
+      ? // The latest: after a failure, the list may still give the old start.
+        Math.max(
+          attempt.startedAt ?? 0,
+          pathWritingSince(application.roadmapStartedAt, openedAt),
+        )
       : null;
 
   // The page comes by itself after the analysis, and Retry leaves with the

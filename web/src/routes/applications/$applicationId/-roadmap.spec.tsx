@@ -232,9 +232,12 @@ describe('ApplicationRoadmap (roadmap page)', () => {
   const scoreCard = async () =>
     within(await screen.findByTestId('roadmap-score-card'));
 
-  it('says how long is left while the path is written, counted from the creation', async () => {
+  it('says how long is left while the path is written, counted from its start', async () => {
     vi.mocked(useRoadmap).mockReturnValue(loadingRoadmap);
-    withApplication({ matchScoreStatus: 'pending', appliedAt: secondsAgo(15) });
+    withApplication({
+      matchScoreStatus: 'pending',
+      roadmapStartedAt: secondsAgo(15),
+    });
     renderWithProviders(<RouterProvider router={router} />);
     expect(
       (await scoreCard()).getByText('About 30 seconds'),
@@ -244,7 +247,7 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     );
   });
 
-  it('starts the count at the opening for an older application', async () => {
+  it('starts the count at the opening when the server gives no start', async () => {
     vi.mocked(useRoadmap).mockReturnValue(loadingRoadmap);
     withApplication({ matchScoreStatus: 'failed' });
     renderWithProviders(<RouterProvider router={router} />);
