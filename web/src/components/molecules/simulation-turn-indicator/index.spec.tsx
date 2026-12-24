@@ -28,6 +28,7 @@ describe('SimulationTurnIndicator (#320)', () => {
       'Sophie is not joining. Leave, then start the interview again.',
     ],
     ['recruiter', 'Sophie is speaking, you’re next'],
+    ['farewell', 'Sophie is wrapping up the interview'],
     ['candidate', 'Your turn, we’re listening'],
     ['repeat', 'We’re listening. Repeat your last answer.'],
     ['preparing', 'Sophie is preparing a reply'],

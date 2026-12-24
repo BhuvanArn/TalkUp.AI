@@ -195,6 +195,8 @@ const SimulationVideoArea = ({
               'focus-ring-night bg-night text-on-media hover:bg-night-line hover:text-on-media active:bg-night-line active:text-on-media absolute top-4 right-4 z-20 border-2',
               // As the bar's open buttons: white is kept for the turn line.
               areCaptionsOn ? 'border-on-media' : 'border-night-line',
+              // The open panel lies over it there: no focus on a hidden button.
+              openTab && 'max-lg:invisible',
             )}
           >
             <Icon icon="captions" size="md" aria-hidden="true" />

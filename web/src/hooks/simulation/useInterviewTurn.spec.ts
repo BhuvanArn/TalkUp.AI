@@ -17,6 +17,7 @@ const live: UseInterviewTurnProps = {
   connection: 'open',
   hasStarted: false,
   isAiSpeaking: false,
+  isFarewell: false,
   isAwaitingReply: false,
   isAnswering: false,
   isRecruiterThinking: false,
@@ -79,6 +80,14 @@ describe('useInterviewTurn (#320)', () => {
       isRecruiterThinking: false,
     });
     expect(result.current.turn).toBe('recruiter');
+  });
+
+  it('announces no turn after the goodbye', () => {
+    const { result, set } = setup({ message: greeting, isAiSpeaking: true });
+    expect(result.current.turn).toBe('recruiter');
+
+    set({ isFarewell: true });
+    expect(result.current.turn).toBe('farewell');
   });
 
   it('says a late reply, then what to do about it', () => {

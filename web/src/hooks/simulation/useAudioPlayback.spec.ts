@@ -775,8 +775,10 @@ describe('useAudioPlayback reply sentence by sentence', () => {
   it('ends the interview once the farewell has been heard', async () => {
     const { result, rerender } = mount();
     await send(rerender, sentence('Goodbye and thank you.'));
+    expect(result.current.isFarewell).toBe(false);
     await send(rerender, end({ simulation_complete: true }));
     await waitFor(() => expect(sources).toHaveLength(1));
+    expect(result.current.isFarewell).toBe(true);
     expect(result.current.simulationComplete).toBe(false);
 
     await act(async () => sources[0].onended?.());

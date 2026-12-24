@@ -1223,6 +1223,7 @@
         "arrivingLate": "{{name}} met plus de temps que prévu à arriver",
         "arrivingStuck": "{{name}} n’arrive pas. Quittez, puis relancez l’entretien.",
         "recruiter": "{{name}} parle, à vous ensuite",
+        "farewell": "{{name}} conclut l’entretien",
         "candidate": "À vous, on vous écoute",
         "repeat": "On vous écoute. Répétez votre dernière réponse.",
         "muted": "Votre micro est coupé",

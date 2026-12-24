@@ -10,6 +10,7 @@ export type InterviewTurn =
   | 'arrivingLate'
   | 'arrivingStuck'
   | 'recruiter'
+  | 'farewell'
   | 'candidate'
   | 'repeat'
   | 'preparing'
@@ -89,6 +90,8 @@ export interface UseInterviewTurnProps {
   /** The recruiter came once already, maybe before a page reload. */
   hasStarted: boolean;
   isAiSpeaking: boolean;
+  /** What the recruiter says is their goodbye: no turn follows. */
+  isFarewell: boolean;
   /** An answer left and its reply has neither started nor failed. */
   isAwaitingReply: boolean;
   /** The candidate is speaking an answer that has not left yet. */
@@ -121,6 +124,7 @@ export function useInterviewTurn({
   connection,
   hasStarted,
   isAiSpeaking,
+  isFarewell,
   isAwaitingReply,
   isAnswering,
   isRecruiterThinking,
@@ -181,7 +185,7 @@ export function useInterviewTurn({
     }
     const coming = hasStarted ? 'reconnecting' : 'arriving';
     if (!connected) return coming;
-    if (isAiSpeaking) return 'recruiter';
+    if (isAiSpeaking) return isFarewell ? 'farewell' : 'recruiter';
     if (isArriving) {
       if (hasStarted) return delay === 'none' ? coming : 'reconnectingLate';
       if (arrival === 'failed' || delay === 'stuck') return 'arrivingStuck';

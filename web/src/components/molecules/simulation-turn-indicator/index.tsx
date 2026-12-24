@@ -35,6 +35,7 @@ function VoiceBars({ level }: { level: number }) {
 /** The other turns are waits: they get the thinking dots. */
 const TURN_ICONS: Partial<Record<InterviewTurn, IconName>> = {
   recruiter: 'speaker',
+  farewell: 'speaker',
   stuck: 'warning',
   arrivingStuck: 'warning',
   disconnected: 'warning',
@@ -118,7 +119,7 @@ export default function SimulationTurnIndicator({
             variant="outlined"
             color="neutral"
             onClick={onUnmute}
-            className="focus-ring-night border-night-on-danger text-night-on-danger hover:bg-night-on-danger hover:text-night-danger -my-1 shrink-0 border bg-transparent"
+            className="focus-ring-night border-night-on-danger text-night-on-danger hover:bg-night-on-danger hover:text-night-danger -my-1 shrink-0 border max-sm:h-10 bg-transparent"
           >
             {t('simulations.room.turn.unmute')}
           </Button>
@@ -129,7 +130,7 @@ export default function SimulationTurnIndicator({
             variant="outlined"
             color="neutral"
             onClick={onReconnect}
-            className="focus-ring-night border-on-media text-on-media hover:bg-on-media hover:text-night -my-1 shrink-0 border bg-transparent"
+            className="focus-ring-night border-on-media text-on-media hover:bg-on-media hover:text-night -my-1 shrink-0 border max-sm:h-10 bg-transparent"
           >
             {t('simulations.room.turn.reconnect')}
           </Button>

@@ -135,6 +135,15 @@ describe('SimulationVideoArea', () => {
     expect(screen.getByText('ce poste ?')).toHaveClass('invisible');
   });
 
+  it('hides the captions button where the open panel lies over it', () => {
+    const { rerender } = render(<SimulationVideoArea />);
+    const button = screen.getByRole('button', { name: 'Captions' });
+    expect(button).not.toHaveClass('max-lg:invisible');
+
+    rerender(<SimulationVideoArea openTab="notes" />);
+    expect(button).toHaveClass('max-lg:invisible');
+  });
+
   it('has no captions button under the connection screen', () => {
     render(<SimulationVideoArea overlay={<p>Connecting</p>} />);
     expect(

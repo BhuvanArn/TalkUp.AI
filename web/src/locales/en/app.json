@@ -1223,6 +1223,7 @@
         "arrivingLate": "{{name}} is taking longer than usual to join",
         "arrivingStuck": "{{name}} is not joining. Leave, then start the interview again.",
         "recruiter": "{{name}} is speaking, you’re next",
+        "farewell": "{{name}} is wrapping up the interview",
         "candidate": "Your turn, we’re listening",
         "repeat": "We’re listening. Repeat your last answer.",
         "muted": "Your microphone is off",
