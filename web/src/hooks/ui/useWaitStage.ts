@@ -17,7 +17,8 @@ export const waitStage = (
 /**
  * When the path being written was started, as the server says. The start of the
  * page's own request stands for it when the server has not said it, or gives a
- * time after that request or too old to be true: the device's clock is wrong.
+ * time after that request (it started because of it, or the device's clock is
+ * behind) or too old to be true (the clock is ahead).
  */
 export const pathWritingSince = (
   startedAt: string | null | undefined,

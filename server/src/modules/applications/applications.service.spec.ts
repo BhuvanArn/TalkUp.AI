@@ -1123,6 +1123,7 @@ describe("ApplicationsService", () => {
         await service.create("u1", { url: "https://example.com/job" });
         expect(running).toEqual([false]);
         expect(mockGroqCreate).toHaveBeenCalledTimes(2);
+        expect(service.roadmapStartedAt(existing)?.getTime()).toBe(now);
 
         // The old one lands first: not written, and it frees nothing.
         resolvers[0](roadmapReply);
@@ -1132,7 +1133,7 @@ describe("ApplicationsService", () => {
           expect.objectContaining({ roadmap: expect.anything() }),
         );
         expect(service.matchScoreStatus(existing)).toBe("pending");
-        // The start is the new one's, before and after the old one lands.
+        // The start is still the new one's.
         expect(service.roadmapStartedAt(existing)?.getTime()).toBe(now);
 
         // The re-create generation fails: failed, then one list retry later.

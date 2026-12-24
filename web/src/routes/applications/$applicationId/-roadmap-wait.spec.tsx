@@ -86,10 +86,15 @@ let reads: { resolve: (value: unknown) => void; reject: (e: Error) => void }[];
 const answer = (index: number, settle: (read: (typeof reads)[0]) => void) =>
   act(async () => settle(reads[index]));
 
-/** The writing fails: the server forgets when it started, then says so. */
+/** The writing fails, and the list says it too from then on. */
 const failWriting = async (index: number) => {
   vi.mocked(fetchApplications).mockResolvedValue([
-    { ...application, roadmapStartedAt: null },
+    {
+      ...application,
+      cvDetails: {},
+      matchScoreStatus: 'failed',
+      roadmapStartedAt: null,
+    },
   ] as never);
   await answer(index, (read) => read.reject(serverError));
 };
@@ -183,6 +188,41 @@ describe('the wait for the path', () => {
     await act(() => vi.advanceTimersByTimeAsync(60_000));
 
     await renderPage(queryClient);
+    await says('About 40 seconds');
+  });
+
+  it('starts again when the page was left before the failure', async () => {
+    const queryClient = new QueryClient();
+    const leave = await renderPage(queryClient);
+    leave();
+    vi.mocked(fetchApplications).mockReturnValue(new Promise(() => {}));
+    await answer(0, (read) => read.reject(serverError));
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    await renderPage(queryClient);
+    await says('About 40 seconds');
+  });
+
+  it('starts again when a list read before the failure answers after it', async () => {
+    const before = [
+      { ...application, roadmapStartedAt: new Date().toISOString() },
+    ];
+    await renderPage();
+    await says('About 40 seconds');
+    let answerList: (list: unknown) => void = () => {};
+    vi.mocked(fetchApplications).mockReturnValue(
+      new Promise((resolve) => {
+        answerList = resolve as never;
+      }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(31_000));
+    // The list is now on its way. Reading it again gives nothing yet.
+    vi.mocked(fetchApplications).mockReturnValue(new Promise(() => {}));
+    await answer(0, (read) => read.reject(serverError));
+    await act(async () => answerList(before));
+    await screen.findByRole('alert');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await says('About 40 seconds');
   });
 

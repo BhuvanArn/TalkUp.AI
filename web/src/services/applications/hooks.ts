@@ -219,7 +219,9 @@ export const useDeleteApplication = () => {
  *
  * When the server says the writing failed, the list in the cache forgets when
  * it started: the next one would be counted from there until the list is read
- * again. Done here and not in the page, which may have been left by then.
+ * again. Done here and not in the page, which may have been left by then. The
+ * list is read again too: an answer on its way could bring that start back.
+ * Except while a change is being sent, whose own refetch does it.
  */
 export const useRoadmap = (applicationId: string) => {
   const queryClient = useQueryClient();
@@ -239,6 +241,9 @@ export const useRoadmap = (applicationId: string) => {
                   : app,
               ),
           );
+          if (queryClient.isMutating() === 0) {
+            queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
+          }
         }
         throw error;
       }
