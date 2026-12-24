@@ -7,6 +7,7 @@ import {
   getLlmClient,
   getLlmModel,
   getLlmProvider,
+  isLlmConfigured,
   replyText,
 } from "./llm";
 
@@ -151,6 +152,9 @@ export interface RoadmapExtraction {
 
 const logger = new Logger("LlmExtraction");
 
+/** Mistral's other names for an answer that stopped before its end. */
+const CUT_SHORT_BY_MISTRAL = ["model_length", "error"];
+
 /**
  * Normalises a model reply into parseable JSON. Reasoning models usually
  * return their chain of thought apart from the answer, but the format is
@@ -204,14 +208,19 @@ export async function extractWithLlm<T>(prompt: string): Promise<T> {
   } catch (error) {
     // Not the error itself: its message can quote the CV that was sent, and
     // callers log messages.
-    logger.error(`LLM call failed: ${describeProviderError(error)}`);
+    logger.error(
+      isLlmConfigured()
+        ? `LLM call failed: ${describeProviderError(error)}`
+        : "LLM call failed: neither MISTRAL_API_KEY nor GROQ_API_KEY is set",
+    );
     throw new InternalServerErrorException("The AI could not answer.");
   }
 
   // Checked first: the start of an answer is not one, and the parse error it
   // ends in says nothing of the cause.
-  if (completion.choices[0]?.finish_reason === "length") {
-    logger.error(`LLM reply cut at ${MAX_REPLY_TOKENS} tokens`);
+  const finish: string | undefined = completion.choices[0]?.finish_reason;
+  if (finish === "length" || CUT_SHORT_BY_MISTRAL.includes(finish ?? "")) {
+    logger.error(`LLM reply cut (${finish}, cap ${MAX_REPLY_TOKENS} tokens)`);
     throw new InternalServerErrorException("The AI answer was cut short.");
   }
 
@@ -225,7 +234,9 @@ export async function extractWithLlm<T>(prompt: string): Promise<T> {
   try {
     return JSON.parse(cleanJsonReply(responseText)) as T;
   } catch (parseError) {
-    logger.error(`JSON parse error: ${parseError}`);
+    // The error class only: its message starts with the reply, which can hold
+    // what a CV says.
+    logger.error(`JSON parse error (${(parseError as Error).name})`);
     throw new InternalServerErrorException("Failed to parse extracted data.");
   }
 }

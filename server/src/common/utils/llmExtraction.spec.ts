@@ -14,7 +14,16 @@ const mockCreate = jest.fn();
 import { extractWithLlm, isCvExtractionEmpty } from "./llmExtraction";
 
 describe("extractWithLlm", () => {
-  beforeEach(() => mockCreate.mockReset());
+  const env = { ...process.env };
+  beforeEach(() => {
+    mockCreate.mockReset();
+    for (const name of ["MISTRAL_API_KEY", "MISTRAL_MODEL", "GROQ_API_KEY"]) {
+      delete process.env[name];
+    }
+  });
+  afterEach(() => {
+    process.env = { ...env };
+  });
 
   it("parses a plain JSON response", async () => {
     mockCreate.mockResolvedValue({
@@ -99,11 +108,8 @@ describe("extractWithLlm", () => {
       choices: [{ message: { content: "{}" } }],
     });
     process.env.MISTRAL_API_KEY = "test-key";
-    try {
-      await extractWithLlm("prompt");
-    } finally {
-      delete process.env.MISTRAL_API_KEY;
-    }
+    await extractWithLlm("prompt");
+    delete process.env.MISTRAL_API_KEY;
     await extractWithLlm("prompt");
 
     expect(mockCreate.mock.calls[0][0]).toMatchObject({
@@ -134,6 +140,7 @@ describe("extractWithLlm", () => {
   });
 
   it("never lets a provider's error out: its message can quote the CV", async () => {
+    process.env.GROQ_API_KEY = "test-key";
     const logged = jest.spyOn(Logger.prototype, "error").mockReturnValue();
     mockCreate.mockRejectedValue(
       Object.assign(new Error("422 my whole CV"), {
@@ -147,6 +154,44 @@ describe("extractWithLlm", () => {
     );
     expect(JSON.stringify(logged.mock.calls)).toContain("status=422");
     expect(JSON.stringify(logged.mock.calls)).not.toContain("my whole CV");
+    logged.mockRestore();
+  });
+
+  it.each(["model_length", "error"])(
+    "refuses a reply Mistral did not finish (%s)",
+    async (finish_reason) => {
+      mockCreate.mockResolvedValue({
+        choices: [{ message: { content: '{"a": 1}' }, finish_reason }],
+      });
+      await expect(extractWithLlm("prompt")).rejects.toThrow(
+        "The AI answer was cut short.",
+      );
+    },
+  );
+
+  it("keeps an unreadable reply out of the logs", async () => {
+    const logged = jest.spyOn(Logger.prototype, "error").mockReturnValue();
+    mockCreate.mockResolvedValue({
+      choices: [{ message: { content: "Jean Dupont, baker" } }],
+    });
+
+    await expect(extractWithLlm("prompt")).rejects.toThrow(
+      "Failed to parse extracted data.",
+    );
+    expect(logged).toHaveBeenCalledWith("JSON parse error (SyntaxError)");
+    logged.mockRestore();
+  });
+
+  it("says in the logs that no key is set", async () => {
+    const logged = jest.spyOn(Logger.prototype, "error").mockReturnValue();
+    mockCreate.mockRejectedValue(new Error("Missing credentials"));
+
+    await expect(extractWithLlm("prompt")).rejects.toThrow(
+      "The AI could not answer.",
+    );
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining("neither MISTRAL_API_KEY nor GROQ_API_KEY"),
+    );
     logged.mockRestore();
   });
 

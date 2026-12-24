@@ -43,6 +43,8 @@ describe("TaliLlmService", () => {
     mockCreate.mockReset();
     process.env.GROQ_API_KEY = "test-key";
     delete process.env.GROQ_MODEL;
+    delete process.env.MISTRAL_API_KEY;
+    delete process.env.MISTRAL_MODEL;
     service = new TaliLlmService();
   });
 
@@ -260,7 +262,7 @@ describe("TaliLlmService", () => {
   it.each([
     [
       "a 400 before the stream",
-      { status: 400, error: { error: { code: "tool_use_failed" } } },
+      { status: 400, error: { code: "tool_use_failed" } },
       true,
     ],
     [
@@ -270,11 +272,7 @@ describe("TaliLlmService", () => {
     ],
     ["a chunk's error", { providerError: "tool_use_failed" }, true],
     ["a code on the error", { code: "tool_use_failed" }, true],
-    [
-      "another 400",
-      { status: 400, error: { error: { code: "invalid_request" } } },
-      false,
-    ],
+    ["another 400", { status: 400, error: { code: "invalid_request" } }, false],
     ["a rate limit", { status: 429 }, false],
     ["nothing", null, false],
     ["a string", "tool_use_failed", false],
@@ -373,6 +371,44 @@ describe("TaliLlmService", () => {
         { role: "system", content: expect.stringContaining("Carry on") },
       ]);
       expect(toGroq).toEqual(messages);
+    });
+
+    it.each([
+      [
+        "puts back the space Mistral leaves out",
+        "I see",
+        "two jobs",
+        " two jobs",
+      ],
+      ["adds none before a punctuation mark", "I see", ", then", ", then"],
+      ["adds none after a line break", "I see:\n", "two jobs", "two jobs"],
+    ])("when it carries on, %s", async (_label, start, sent, expected) => {
+      mockCreate.mockResolvedValue(
+        chunks(
+          { choices: [{ delta: { content: sent } }] },
+          { choices: [{ delta: { content: "x" } }] },
+        ),
+      );
+
+      const events = await collect(service, undefined, [
+        { role: "user", content: "Hi" },
+        { role: "assistant", content: start },
+      ]);
+
+      expect(events).toEqual([{ text: expected }, { text: "x" }]);
+    });
+  });
+
+  it("fails when Mistral ends the stream on an error, instead of calling the reply complete", async () => {
+    mockCreate.mockResolvedValue(
+      chunks(
+        { choices: [{ delta: { content: "Half an ans" } }] },
+        { choices: [{ delta: { content: "" }, finish_reason: "error" }] },
+      ),
+    );
+
+    await expect(collect(service)).rejects.toMatchObject({
+      providerError: "error",
     });
   });
 

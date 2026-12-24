@@ -47,6 +47,14 @@ describe("llm", () => {
     expect(getLlmModel()).toBe("some-mistral-model");
   });
 
+  it("takes a blank setting as not set", () => {
+    process.env.GROQ_API_KEY = "groq-key";
+    process.env.MISTRAL_API_KEY = "  ";
+    process.env.GROQ_MODEL = " ";
+    expect(getLlmProvider()).toBe("groq");
+    expect(getLlmModel()).toBe("openai/gpt-oss-120b");
+  });
+
   it("asks only the models that take it for a short reasoning", () => {
     expect(briefReasoning("openai/gpt-oss-120b")).toEqual({
       reasoning_effort: "low",
@@ -90,11 +98,12 @@ describe("llm", () => {
   beforeEach(() => fetchMock.mockReset());
 
   describe("getLlmClient", () => {
-    it("builds one client per provider, with a 90 s timeout", () => {
+    it("builds one client per provider, with a 90 s timeout and one more try", () => {
       process.env.GROQ_API_KEY = "groq-key";
       const groq = getLlmClient();
       expect(getLlmClient()).toBe(groq);
       expect(groq.timeout).toBe(90_000);
+      expect(groq.maxRetries).toBe(1);
       expect(groq.baseURL).toBe("https://api.groq.com/openai/v1");
 
       process.env.MISTRAL_API_KEY = "mistral-key";
@@ -141,14 +150,12 @@ describe("llm", () => {
         name: "BadRequestError",
         status: 400,
         error: {
-          error: {
-            message:
-              'Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of "sent", got "en cours"]',
-            type: "invalid_request_error",
-            code: "tool_use_failed",
-            failed_generation:
-              '{"name":"list_applications","arguments":{"status":"en cours"}}',
-          },
+          message:
+            'Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of "sent", got "en cours"]',
+          type: "invalid_request_error",
+          code: "tool_use_failed",
+          failed_generation:
+            '{"name":"list_applications","arguments":{"status":"en cours"}}',
         },
       });
 
@@ -200,7 +207,7 @@ describe("llm", () => {
     it("cuts a long message", () => {
       const out = describeProviderError({
         status: 500,
-        error: { error: { message: "x".repeat(500) } },
+        error: { message: "x".repeat(500) },
       });
 
       expect(out).toBe(`status=500 message="${"x".repeat(200)}"`);

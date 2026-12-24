@@ -19,6 +19,8 @@ describe("TaliVisionService", () => {
   beforeEach(() => {
     process.env.GROQ_VISION_MODEL = "qwen/qwen3.8-27b";
     process.env.GROQ_API_KEY = "test-key";
+    delete process.env.MISTRAL_API_KEY;
+    delete process.env.MISTRAL_MODEL;
     budget = {
       assertAvailable: jest.fn().mockResolvedValue(undefined),
       add: jest.fn().mockResolvedValue(undefined),

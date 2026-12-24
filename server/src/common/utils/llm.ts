@@ -5,8 +5,8 @@ export type LlmProvider = "mistral" | "groq";
 
 /**
  * Longest wait for one request: a preparation path took up to 47 s with Mistral
- * Large 4 (24/12/2026, ten CVs). The SDK asks again twice at most, so a request
- * handler is never held for ever.
+ * Large 4 (24/12/2026, ten CVs). Asked again once at most, so that a request
+ * handler is held three minutes at worst.
  */
 const LLM_TIMEOUT_MS = 90_000;
 
@@ -24,15 +24,17 @@ const DEFAULT_MODEL: Record<LlmProvider, string> = {
   groq: "openai/gpt-oss-120b",
 };
 
+/** A setting left blank counts as not set. */
+const setting = (name: string): string | undefined =>
+  process.env[name]?.trim() || undefined;
+
 /** Mistral as soon as it has a key, Groq otherwise. */
 export function getLlmProvider(): LlmProvider {
-  return process.env.MISTRAL_API_KEY ? "mistral" : "groq";
+  return setting("MISTRAL_API_KEY") ? "mistral" : "groq";
 }
 
 const apiKey = (provider: LlmProvider): string | undefined =>
-  provider === "mistral"
-    ? process.env.MISTRAL_API_KEY
-    : process.env.GROQ_API_KEY;
+  setting(provider === "mistral" ? "MISTRAL_API_KEY" : "GROQ_API_KEY");
 
 /** Whether the server can call a model at all. */
 export function isLlmConfigured(): boolean {
@@ -42,9 +44,10 @@ export function isLlmConfigured(): boolean {
 /** Id of the model behind every text the server asks for. */
 export function getLlmModel(): string {
   const provider = getLlmProvider();
-  const chosen =
-    provider === "mistral" ? process.env.MISTRAL_MODEL : process.env.GROQ_MODEL;
-  return chosen || DEFAULT_MODEL[provider];
+  return (
+    setting(provider === "mistral" ? "MISTRAL_MODEL" : "GROQ_MODEL") ??
+    DEFAULT_MODEL[provider]
+  );
 }
 
 /**
@@ -74,6 +77,7 @@ export function getLlmClient(): OpenAI {
       apiKey: apiKey(provider) ?? null,
       baseURL: BASE_URL[provider],
       timeout: LLM_TIMEOUT_MS,
+      maxRetries: 1,
     });
     clients.set(provider, client);
   }
@@ -116,11 +120,9 @@ export const describeProviderError = (error: unknown): string => {
       type?: unknown;
       code?: unknown;
       message?: unknown;
-      error?: { type?: unknown; code?: unknown; message?: unknown };
     };
   };
-  // Before the stream the body is `{error: {…}}`; in it, the error itself.
-  const body = failure.error?.error ?? failure.error ?? {};
+  const body = failure.error ?? {};
   const fields: string[] = [];
   // The SDK leaves "Error" in `name`; its class says a timeout from a refusal.
   if (failure.name === "Error") fields.push(error.constructor.name);

@@ -56,15 +56,10 @@ export const isMalformedToolCall = (error: unknown): boolean => {
   const failure = error as {
     code?: unknown;
     providerError?: unknown;
-    error?: { code?: unknown; error?: { code?: unknown } };
+    error?: { code?: unknown };
   } | null;
   if (!failure || typeof failure !== "object") return false;
-  return [
-    failure.code,
-    failure.providerError,
-    failure.error?.code,
-    failure.error?.error?.code,
-  ].some(
+  return [failure.code, failure.providerError, failure.error?.code].some(
     (value) => typeof value === "string" && value.includes(TOOL_USE_FAILED),
   );
 };
@@ -101,7 +96,8 @@ interface PendingToolCall {
  * Tali's calls to the model, on the server's shared client. Unlike the one-shot
  * callers it streams, and it pins its own timeout and a single retry on each
  * request. The retry covers a 429 before the stream starts: the SDK waits
- * the provider's `retry-after` (its own backoff otherwise) and asks once more;
+ * the provider's `retry-after` (its own short backoff without one, or past a
+ * minute) and asks once more;
  * a second 429 reaches the caller (`tali.provider_busy`).
  */
 @Injectable()
@@ -117,7 +113,8 @@ export class TaliLlmService {
   /**
    * Streams one round of a reply. Aborting ends the iteration, or rejects with
    * `APIUserAbortError` before the first chunk.
-   * Only the text and the tool calls are read: the model's reasoning is never read, kept or passed on.
+   * Only the text and the tool calls are read: the model's reasoning is never
+   * read, kept or passed on.
    *
    * With `tools`, the model may end the round with tool calls instead of, or
    * after, some text: they are put together from their streamed pieces and
@@ -131,11 +128,15 @@ export class TaliLlmService {
     tools?: TaliToolDefinition[],
   ): AsyncGenerator<TaliLlmEvent> {
     const model = this.model();
+    const mistral = getLlmProvider() === "mistral";
+    const last = messages.at(-1);
+    // Asked to carry on, Mistral starts on a new word without its space.
+    let missingSpace =
+      mistral && last?.role === "assistant" && /\S$/.test(last.content ?? "");
     const stream = await getLlmClient().chat.completions.create(
       {
         model,
-        messages:
-          getLlmProvider() === "mistral" ? forMistral(messages) : messages,
+        messages: mistral ? forMistral(messages) : messages,
         ...(tools?.length ? { tools, tool_choice: "auto" as const } : {}),
         temperature: 0.6,
         max_completion_tokens: TALI_MAX_OUTPUT_TOKENS,
@@ -147,19 +148,26 @@ export class TaliLlmService {
 
     const pending = new Map<number, PendingToolCall>();
     for await (const chunk of stream as AsyncIterable<GroqChunk>) {
-      if (chunk.x_groq?.error) {
+      const choice = chunk.choices?.[0];
+      const finish: string | null | undefined = choice?.finish_reason;
+      // Mistral ends a stream it cannot finish with the reason "error".
+      const stopped = chunk.x_groq?.error ?? (finish === "error" && finish);
+      if (stopped) {
         // The provider's reason is kept for `isMalformedToolCall`; it is a
         // code, not content.
         throw Object.assign(
           new Error("The provider stopped the stream early."),
-          { providerError: chunk.x_groq.error },
+          { providerError: stopped },
         );
       }
-      const choice = chunk.choices?.[0];
-      if (choice?.finish_reason === "length") yield { truncated: true };
+      if (finish === "length") yield { truncated: true };
       const delta = choice?.delta;
       const text = replyText(delta?.content);
-      if (text) yield { text };
+      if (text) {
+        const glued = missingSpace && !/^[\s.,;:!?)\]…]/.test(text);
+        yield { text: glued ? ` ${text}` : text };
+        missingSpace = false;
+      }
 
       for (const piece of delta?.tool_calls ?? []) {
         const call = pending.get(piece.index) ?? {

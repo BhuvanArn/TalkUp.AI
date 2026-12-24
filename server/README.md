@@ -89,7 +89,7 @@ In the Mistral console, turn off the use of the data for training (*Admin > Priv
 
 To go back to Groq, remove `MISTRAL_API_KEY`. Without any key, these features fail and the rest of the server works.
 
-A preparation path takes about 30 seconds with Mistral Large 4, sometimes 50. One request is given up after 90 seconds and tried again at most twice: a proxy in front of the server must allow for it.
+A preparation path takes about 30 seconds with Mistral Large 4, sometimes 50. One request is given up after 90 seconds and tried again once, so three minutes at worst: a proxy in front of the server must allow for it.
 
 ## Tali (coaching assistant)
 
