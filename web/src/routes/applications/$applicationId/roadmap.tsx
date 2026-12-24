@@ -108,19 +108,22 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const { data: simulations, isLoading: simulationsLoading } =
     useApplicationSimulations(applicationId);
   const [sourcesOpen, setSourcesOpen] = useState(false);
-  const [openedAt] = useState(() => Date.now());
   // Only an answer from the server says the writing failed: when the network
-  // drops, the path is still being written. The next try after a failure, by
-  // Retry or by coming back to the tab, is a new wait with its own start.
+  // drops, the path may still be being written.
   const serverFailed = httpErrorKind(error) === 'server';
-  const [attempt, setAttempt] = useState<{
-    failed: boolean;
-    startedAt: number | null;
-  }>({ failed: false, startedAt: null });
-  if (serverFailed && !attempt.failed) {
-    setAttempt({ failed: true, startedAt: null });
-  } else if (attempt.failed && isLoading) {
-    setAttempt({ failed: false, startedAt: Date.now() });
+  // The read of the path now running: the first one, then one per Retry or
+  // return to the tab after an error. After a failure it starts a new writing.
+  const [read, setRead] = useState(() => ({
+    isLoading,
+    startedAt: Date.now(),
+    afterFailure: false,
+  }));
+  if (read.isLoading !== isLoading) {
+    setRead(
+      isLoading
+        ? { ...read, isLoading, startedAt: Date.now() }
+        : { ...read, isLoading, afterFailure: serverFailed },
+    );
   }
 
   // Ghost-reopen guard: if the application drops out of the cache while the
@@ -147,11 +150,10 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
       Boolean(application?.offerDetails || application?.cvDetails));
   const writingSince =
     application && isWriting
-      ? // The latest: after a failure, the list may still give the old start.
-        Math.max(
-          attempt.startedAt ?? 0,
-          pathWritingSince(application.roadmapStartedAt, openedAt),
-        )
+      ? // After a failure, the list may still give the start of the failed one.
+        read.afterFailure
+        ? read.startedAt
+        : pathWritingSince(application.roadmapStartedAt, read.startedAt)
       : null;
 
   // The page comes by itself after the analysis, and Retry leaves with the

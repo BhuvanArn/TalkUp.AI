@@ -15,18 +15,19 @@ export const waitStage = (
 };
 
 /**
- * When the path being written was started, as the server says. The opening of
- * the page stands for it when the server has not said it yet, or gives a time
- * too old to be true: the clock of the device is then wrong.
+ * When the path being written was started, as the server says. The start of the
+ * page's own request stands for it when the server has not said it, or gives a
+ * time after that request or too old to be true: the device's clock is wrong.
  */
 export const pathWritingSince = (
   startedAt: string | null | undefined,
-  openedAt: number,
+  requestedAt: number,
 ): number => {
   const started = Date.parse(startedAt ?? '');
-  return openedAt - started < PATH_WRITING_MAX_SECONDS * 1000
+  const age = requestedAt - started;
+  return age >= 0 && age < PATH_WRITING_MAX_SECONDS * 1000
     ? started
-    : openedAt;
+    : requestedAt;
 };
 
 /** The stage of a wait that began at `since` (ms), null when there is none. */

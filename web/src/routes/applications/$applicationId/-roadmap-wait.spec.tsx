@@ -173,6 +173,23 @@ describe('the wait for the path', () => {
     await says('About 20 seconds');
   });
 
+  it('starts again when the writing failed while the network was down', async () => {
+    await renderPage();
+    await answer(0, (read) => read.reject(networkError));
+    await screen.findByRole('alert');
+    vi.mocked(fetchApplications).mockResolvedValue([
+      {
+        ...application,
+        cvDetails: {},
+        matchScoreStatus: 'failed',
+        roadmapStartedAt: null,
+      },
+    ] as never);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await says('About 40 seconds');
+  });
+
   it('moves a lost focus to the wait, then to the title of the finished path', async () => {
     await renderPage();
     await waitFor(() => expect(screen.getByRole('status')).toHaveFocus());

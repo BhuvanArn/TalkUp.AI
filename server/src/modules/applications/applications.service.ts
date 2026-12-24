@@ -864,7 +864,10 @@ export class ApplicationsService {
           this.generationTokens.delete(id);
         }
       });
-    this.inFlightRoadmaps.set(id, { roadmap: promise, startedAt: new Date() });
+    this.inFlightRoadmaps.set(id, {
+      roadmap: promise,
+      startedAt: new Date(Date.now()),
+    });
     return promise;
   }
 

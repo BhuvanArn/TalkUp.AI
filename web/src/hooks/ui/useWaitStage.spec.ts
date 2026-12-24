@@ -21,18 +21,21 @@ describe('waitStage', () => {
 
 describe('pathWritingSince', () => {
   const started = Date.parse('2026-12-24T10:00:00.000Z');
-  const since = (openedAt: number) =>
-    pathWritingSince('2026-12-24T10:00:00.000Z', openedAt);
+  const since = (requestedAt: number) =>
+    pathWritingSince('2026-12-24T10:00:00.000Z', requestedAt);
 
-  it('counts from the start the server gives, before or after the opening', () => {
+  it('counts from the start the server gives, so a reload does not start again', () => {
     expect(since(started + 25_000)).toBe(started);
-    expect(since(started - 25_000)).toBe(started);
   });
 
-  it('counts from the opening when that start is too old, or not given', () => {
+  it('counts from the request when that start is too old, or not given', () => {
     expect(since(started + 180_000)).toBe(started + 180_000);
     expect(pathWritingSince(null, 1_000)).toBe(1_000);
     expect(pathWritingSince(undefined, 1_000)).toBe(1_000);
+  });
+
+  it('counts from the request when the clock of the device is behind', () => {
+    expect(since(started - 60_000)).toBe(started - 60_000);
   });
 });
 
