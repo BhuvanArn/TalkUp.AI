@@ -10,6 +10,8 @@ import {
 } from '@/components/organisms/roadmap-path';
 import { RoadmapSourcesModal } from '@/components/organisms/roadmap-sources-modal';
 import { RoadmapTalkingPoints } from '@/components/organisms/roadmap-talking-points';
+import { PATH_WRITING_SECONDS } from '@/config/analysis-wait';
+import { pathWritingSince } from '@/hooks/ui/useWaitStage';
 import {
   useApplicationSimulations,
   useApplications,
@@ -100,6 +102,7 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const { data: simulations, isLoading: simulationsLoading } =
     useApplicationSimulations(applicationId);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [openedAt] = useState(() => Date.now());
 
   // Ghost-reopen guard: if the application drops out of the cache while the
   // modal is open, close it so a later cache refill can't resurrect it.
@@ -115,7 +118,22 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     />
   );
 
-  if (isLoading || simulationsLoading) {
+  // When the AI started writing the path, null when it is not known to be: a
+  // finished path is only being loaded, so no duration may flash by. `failed`
+  // counts only with an offer or a CV: without them there is nothing to write.
+  const status = application?.matchScoreStatus;
+  const isWriting =
+    status === 'pending' ||
+    (status === 'failed' &&
+      Boolean(application?.offerDetails || application?.cvDetails));
+  const writingSince =
+    regenerate.submittedAt ||
+    (application && isWriting
+      ? pathWritingSince(application.appliedAt, openedAt)
+      : null);
+
+  // A retry is the same wait as the first time, so it looks the same.
+  if (isLoading || simulationsLoading || (!roadmap && regenerate.isPending)) {
     // The finished page's layout, with what is already known shown for real
     // (title, interview pill, goal card, notes) and the AI's work shown on the
     // score ring and the path itself. Same state for a cached roadmap: it
@@ -132,16 +150,20 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
                   role="status"
                   className="text-body-m text-text-weak max-w-[38rem]"
                 >
-                  {company
-                    ? t('roadmap.loadingSummary', { company })
-                    : t('roadmap.loading')}
+                  {writingSince
+                    ? company
+                      ? t('roadmap.writingSummary', { company })
+                      : t('roadmap.writingSummaryNoCompany')
+                    : company
+                      ? t('roadmap.loadingSummary', { company })
+                      : t('roadmap.loading')}
                 </p>
                 <InterviewDatePill
                   applicationId={applicationId}
                   interviewAt={application?.interviewAt ?? null}
                 />
               </div>
-              <RoadmapScoreCard score={null} />
+              <RoadmapScoreCard score={null} waitingSince={writingSince} />
             </div>
           </div>
         }
@@ -159,16 +181,15 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     return (
       <RoadmapShell header={title}>
         <div className="border-border flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
-          <p className="text-body-l text-error">{t('roadmap.loadError')}</p>
-          <Button
-            color="accent"
-            onClick={() => regenerate.mutate()}
-            disabled={regenerate.isPending}
-          >
-            {regenerate.isPending
-              ? t('roadmap.retrying')
-              : t('common:actions.retry')}
+          <p className="text-body-l text-error">
+            {t(isWriting ? 'roadmap.writeError' : 'roadmap.loadError')}
+          </p>
+          <Button color="accent" onClick={() => regenerate.mutate()}>
+            {t('common:actions.retry')}
           </Button>
+          <p className="text-body-s text-text-weak">
+            {t('wait.about', { seconds: PATH_WRITING_SECONDS })}
+          </p>
           {regenerate.isError && (
             <p className="text-body-s text-error">
               {t('roadmap.regenerateError')}

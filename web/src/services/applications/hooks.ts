@@ -55,7 +55,13 @@ export const useCreateApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateApplicationInput) => createApplication(input),
-    onSuccess: () => {
+    onSuccess: (created) => {
+      // The path page opens right after: it needs the name and the creation
+      // time before the list is read again.
+      queryClient.setQueryData<Application[]>(
+        APPLICATIONS_QUERY_KEY,
+        (old) => old && [created, ...old],
+      );
       queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
     },
   });

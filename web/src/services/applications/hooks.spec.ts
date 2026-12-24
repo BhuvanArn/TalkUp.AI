@@ -7,10 +7,12 @@ import {
   APPLICATIONS_QUERY_KEY,
   PENDING_SCORE_POLL_MS,
   pollWhilePending,
+  useCreateApplication,
   useRenameApplication,
   useUpdateApplicationStatus,
 } from './hooks';
 import {
+  createApplication,
   fetchApplications,
   updateApplicationName,
   updateApplicationStatus,
@@ -18,6 +20,7 @@ import {
 import type { Application } from './types';
 
 vi.mock('./http', () => ({
+  createApplication: vi.fn(),
   updateApplicationStatus: vi.fn(),
   updateApplicationName: vi.fn(),
   // onSettled invalidates the list; make that refetch deterministic so it
@@ -188,5 +191,31 @@ describe('useRenameApplication', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(cachedName(queryClient)).toBeNull();
+  });
+});
+
+describe('useCreateApplication', () => {
+  it('puts the new application in the list before it is read again', async () => {
+    const created = { ...application, applicationId: 'a2' };
+    vi.mocked(createApplication).mockResolvedValue(created);
+    const queryClient = new QueryClient();
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+    ]);
+    const { result } = renderHook(() => useCreateApplication(), {
+      wrapper: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          children,
+        ),
+    });
+
+    await result.current.mutateAsync({ url: 'https://example.com/job' });
+    expect(
+      queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
+        ?.map((app) => app.applicationId),
+    ).toEqual(['a2', 'a1']);
   });
 });
