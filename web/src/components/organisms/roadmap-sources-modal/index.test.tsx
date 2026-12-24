@@ -66,6 +66,8 @@ describe('RoadmapSourcesModal', () => {
             soft_skills: [],
             languages_required: [],
             salary_range: null,
+            company_values: [],
+            team_description: null,
           },
         }}
         onClose={vi.fn()}
