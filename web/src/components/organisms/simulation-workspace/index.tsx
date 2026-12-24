@@ -29,6 +29,7 @@ import {
   useTurnResume,
   useVerbalAnalysis,
 } from '@/hooks/simulation';
+import { useCaption } from '@/hooks/simulation/useCaption';
 import type { CallConnection } from '@/hooks/simulation/useInterviewTurn';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { useWordReveal } from '@/hooks/simulation/useWordReveal';
@@ -38,6 +39,10 @@ import {
   clearCallContext,
   saveCallContext,
 } from '@/utils/simulation/callContext';
+import {
+  readCaptionsOn,
+  saveCaptionsOn,
+} from '@/utils/simulation/captionsPreference';
 import {
   SIMULATION_ERROR_KEYS,
   type SimulationErrorKey,
@@ -101,6 +106,7 @@ export function SimulationWorkspace({
   } | null>(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
+  const [areCaptionsOn, setAreCaptionsOn] = useState(readCaptionsOn);
   const [openTab, setOpenTab] = useState<PanelTab | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -358,6 +364,16 @@ export function SimulationWorkspace({
     isCallActive ? speechReveal : null,
     getAudioTime,
   );
+  const lastReply = [...transcriptions].reverse().find((one) => one.isIA);
+  const caption = useCaption(
+    isCallActive && areCaptionsOn ? speechReveal : null,
+    getAudioTime,
+    lastReply?.text ?? null,
+  );
+  const toggleCaptions = () => {
+    setAreCaptionsOn(!areCaptionsOn);
+    saveCaptionsOn(!areCaptionsOn);
+  };
 
   useEffect(() => {
     if (!reportedPhase) return;
@@ -611,6 +627,9 @@ export function SimulationWorkspace({
           setWsError(null);
           reconnect();
         }}
+        caption={caption}
+        areCaptionsOn={areCaptionsOn}
+        onToggleCaptions={toggleCaptions}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}

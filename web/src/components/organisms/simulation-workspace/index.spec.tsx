@@ -153,6 +153,9 @@ vi.mock('@/hooks/simulation', () => ({
 const videoArea = vi.hoisted(() => ({
   onMediaError: () => {},
   onReconnect: () => {},
+  onToggleCaptions: () => {},
+  areCaptionsOn: false,
+  caption: null as null | { said: string; unsaid: string },
   turn: null as string | null,
   turns: [] as (string | null)[],
 }));
@@ -161,10 +164,16 @@ vi.mock('@/components/organisms/simulation-video-area', () => ({
   default: (props: {
     onMediaError: () => void;
     onReconnect: () => void;
+    onToggleCaptions: () => void;
+    areCaptionsOn: boolean;
+    caption: null | { said: string; unsaid: string };
     turn: string | null;
   }) => {
     videoArea.onMediaError = props.onMediaError;
     videoArea.onReconnect = props.onReconnect;
+    videoArea.onToggleCaptions = props.onToggleCaptions;
+    videoArea.areCaptionsOn = props.areCaptionsOn;
+    videoArea.caption = props.caption;
     videoArea.turn = props.turn;
     videoArea.turns.push(props.turn);
     return null;
@@ -266,6 +275,23 @@ describe('SimulationWorkspace', () => {
     callHolder.isActive = false;
     callHolder.readyState = 3;
     blocker.status = 'idle';
+  });
+
+  it('keeps the question for the captions, off until asked for (#320)', () => {
+    const { unmount } = render(workspace());
+    expect(videoArea.areCaptionsOn).toBe(false);
+
+    act(() => videoArea.onToggleCaptions());
+    expect(videoArea.areCaptionsOn).toBe(true);
+    expect(videoArea.caption).toEqual({
+      said: 'What was the hardest part?',
+      unsaid: '',
+    });
+    unmount();
+
+    // The next interview keeps the choice.
+    render(workspace());
+    expect(videoArea.areCaptionsOn).toBe(true);
   });
 
   it('grows the reply in one turn as its sentences arrive', () => {

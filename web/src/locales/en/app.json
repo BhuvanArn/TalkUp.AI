@@ -1326,6 +1326,7 @@
     "warnings": "Alerts"
   },
   "videoControls": {
+    "captions": "Captions",
     "cameraOff": "Turn off camera",
     "cameraOn": "Turn on camera",
     "muteMic": "Mute microphone",

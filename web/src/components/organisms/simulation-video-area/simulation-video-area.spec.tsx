@@ -112,6 +112,36 @@ describe('SimulationVideoArea', () => {
     ).toHaveFocus();
   });
 
+  it('shows the recruiter’s sentence only while captions are on (#320)', () => {
+    const onToggleCaptions = vi.fn();
+    const caption = { said: 'Pourquoi', unsaid: ' ce poste ?' };
+    const { rerender } = render(
+      <SimulationVideoArea
+        caption={caption}
+        onToggleCaptions={onToggleCaptions}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Captions' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByTestId('simulation-caption')).not.toBeInTheDocument();
+
+    fireEvent.click(button);
+    expect(onToggleCaptions).toHaveBeenCalledOnce();
+
+    rerender(<SimulationVideoArea caption={caption} areCaptionsOn />);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    const line = screen.getByTestId('simulation-caption');
+    expect(line).toHaveAttribute('lang', 'fr');
+    expect(screen.getByText('ce poste ?')).toHaveClass('invisible');
+  });
+
+  it('has no captions button under the connection screen', () => {
+    render(<SimulationVideoArea overlay={<p>Connecting</p>} />);
+    expect(
+      screen.queryByRole('button', { name: 'Captions' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('frames the self-view with the voice only while the app listens (#320)', () => {
     mic.isSpeaking = true;
     const { rerender } = render(<SimulationVideoArea turn="recruiter" />);

@@ -1,4 +1,6 @@
+import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import SimulationCaption from '@/components/molecules/simulation-caption';
 import SimulationTurnIndicator from '@/components/molecules/simulation-turn-indicator';
 import VideoAreaControlsBar from '@/components/molecules/video-area-controls-bar';
 import RecruiterAvatarPanel from '@/components/organisms/recruiter-avatar';
@@ -6,6 +8,7 @@ import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruite
 import type { PanelTab } from '@/config/panel-tabs';
 import type { RecruiterAvatarTuning } from '@/config/recruiter-avatar';
 import type { AiSpeechTurn } from '@/hooks/simulation/useAudioPlayback';
+import type { Caption } from '@/hooks/simulation/useCaption';
 import type { InterviewTurn } from '@/hooks/simulation/useInterviewTurn';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { cn } from '@/utils/cn';
@@ -25,6 +28,10 @@ interface SimulationVideoAreaProps {
   isFloorOpen?: boolean;
   /** Opens the lost connection again now. */
   onReconnect?: () => void;
+  /** The recruiter's sentence, shown under the video while captions are on. */
+  caption?: Caption | null;
+  areCaptionsOn?: boolean;
+  onToggleCaptions?: () => void;
   speechTurn?: AiSpeechTurn | null;
   recruiterName?: string;
   recruiterRole?: string;
@@ -58,6 +65,9 @@ const SimulationVideoArea = ({
   turn = null,
   isFloorOpen = false,
   onReconnect,
+  caption = null,
+  areCaptionsOn = false,
+  onToggleCaptions,
   speechTurn = null,
   recruiterName,
   recruiterRole,
@@ -169,7 +179,28 @@ const SimulationVideoArea = ({
           <div className="bg-scrim/60 absolute inset-0 z-30 flex items-center justify-center p-4">
             {overlay}
           </div>
-        ) : null}
+        ) : (
+          // On the video, not in the bar, which is full on a phone.
+          <Button
+            type="button"
+            variant="text"
+            color="neutral"
+            size="md"
+            squared
+            aria-label={t('videoControls.captions')}
+            title={t('videoControls.captions')}
+            aria-pressed={areCaptionsOn}
+            onClick={onToggleCaptions}
+            className={cn(
+              'focus-ring-night absolute top-4 right-4 z-20 border',
+              areCaptionsOn
+                ? 'border-on-media bg-on-media text-night hover:bg-on-media hover:text-night active:bg-on-media active:text-night'
+                : 'border-night-line bg-night text-on-media hover:bg-night-line hover:text-on-media active:bg-night-line active:text-on-media',
+            )}
+          >
+            <Icon icon="captions" size="md" aria-hidden="true" />
+          </Button>
+        )}
 
         <div
           className={cn(
@@ -206,6 +237,7 @@ const SimulationVideoArea = ({
       </div>
 
       <div className="col-start-1 row-start-3">
+        {areCaptionsOn ? <SimulationCaption caption={caption} /> : null}
         <SimulationTurnIndicator
           turn={turn}
           recruiterName={

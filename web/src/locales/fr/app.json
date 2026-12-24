@@ -1326,6 +1326,7 @@
     "warnings": "Alertes"
   },
   "videoControls": {
+    "captions": "Sous-titres",
     "cameraOff": "Désactiver la caméra",
     "cameraOn": "Activer la caméra",
     "muteMic": "Couper le micro",

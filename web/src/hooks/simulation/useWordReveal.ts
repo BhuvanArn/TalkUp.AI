@@ -60,10 +60,15 @@ function wordTimes(segments: RevealSegment[]): number[] {
 export function useWordReveal(
   reveal: SpeechReveal | null,
   getAudioTime: () => number | null,
+  /** `withReducedMotion`: follows the voice even then, for the captions. */
+  { withReducedMotion = false }: { withReducedMotion?: boolean } = {},
 ): WordReveal | null {
   const [progress, setProgress] = useState({ id: -1, shown: 0 });
   const [timedOutId, setTimedOutId] = useState(-1);
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const prefersReducedMotion = useMediaQuery(
+    '(prefers-reduced-motion: reduce)',
+  );
+  const reducedMotion = prefersReducedMotion && !withReducedMotion;
 
   // Primitives, so a new object for the same turn does not restart the loop.
   const id = reveal?.id ?? -1;
