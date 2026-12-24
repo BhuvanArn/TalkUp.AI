@@ -1,14 +1,15 @@
-import { getGroqClient } from "@common/utils/groqExtraction";
+import { getLlmClient } from "@common/utils/llm";
 
 import {
   describeProviderError,
   isMalformedToolCall,
+  TaliLlmMessage,
   TaliLlmService,
 } from "./tali-llm.service";
 
 const mockCreate = jest.fn();
 
-jest.mock("groq-sdk", () => ({
+jest.mock("openai", () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => ({
     chat: { completions: { create: mockCreate } },
@@ -19,9 +20,12 @@ async function* chunks(...items: unknown[]) {
   for (const item of items) yield item;
 }
 
-const collect = async (service: TaliLlmService, signal?: AbortSignal) => {
+const collect = async (
+  service: TaliLlmService,
+  signal?: AbortSignal,
+  messages: TaliLlmMessage[] = [{ role: "user", content: "Hi" }],
+) => {
   const events = [];
-  const messages = [{ role: "user" as const, content: "Hi" }];
   for await (const event of service.stream(
     messages,
     signal ?? new AbortController().signal,
@@ -56,14 +60,14 @@ describe("TaliLlmService", () => {
     expect(service.isAvailable()).toBe(false);
   });
 
-  it("calls Groq through the server's shared client", async () => {
+  it("calls the model through the server's shared client", async () => {
     mockCreate.mockResolvedValue(chunks());
 
     await collect(service);
     await collect(service);
 
     expect(mockCreate).toHaveBeenCalledTimes(2);
-    expect(getGroqClient().chat.completions.create).toBe(mockCreate);
+    expect(getLlmClient().chat.completions.create).toBe(mockCreate);
   });
 
   it("asks for a stream, capped at 4 096 tokens, with low reasoning effort, a 60 s timeout and one retry", async () => {
@@ -363,6 +367,75 @@ describe("TaliLlmService", () => {
       ["an empty object", {}],
     ])("says unknown for %s", (_label, error) => {
       expect(describeProviderError(error)).toBe("unknown");
+    });
+  });
+
+  describe("with Mistral", () => {
+    beforeEach(() => (process.env.MISTRAL_API_KEY = "test-key"));
+    afterEach(() => delete process.env.MISTRAL_API_KEY);
+
+    it("is available without a Groq key, on Mistral Large 4 with low reasoning effort", async () => {
+      delete process.env.GROQ_API_KEY;
+      mockCreate.mockResolvedValue(chunks());
+
+      await collect(service);
+
+      expect(service.isAvailable()).toBe(true);
+      expect(service.model()).toBe("mistral-large-4-0");
+      expect(mockCreate.mock.calls[0][0]).toMatchObject({
+        model: "mistral-large-4-0",
+        reasoning_effort: "low",
+      });
+    });
+
+    it("yields the text sent in parts, never the reasoning, and the usage at the root of the last chunk", async () => {
+      const thinking = {
+        type: "thinking",
+        thinking: [{ type: "text", text: "private thoughts" }],
+      };
+      mockCreate.mockResolvedValue(
+        chunks(
+          { choices: [{ delta: { content: [thinking] } }] },
+          {
+            choices: [
+              { delta: { content: [thinking, { type: "text", text: "Hel" }] } },
+            ],
+          },
+          {
+            choices: [{ delta: { content: "lo" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 21, completion_tokens: 9 },
+          },
+        ),
+      );
+
+      const events = await collect(service);
+
+      expect(events).toEqual([
+        { text: "Hel" },
+        { text: "lo" },
+        { usage: { in: 21, out: 9 } },
+      ]);
+    });
+
+    it("asks it to carry on from the start of a reply, which it refuses as a last message", async () => {
+      mockCreate.mockResolvedValue(chunks());
+      const messages: TaliLlmMessage[] = [
+        { role: "user", content: "Hi" },
+        { role: "assistant", content: "Hello th" },
+      ];
+
+      await collect(service, undefined, messages);
+      delete process.env.MISTRAL_API_KEY;
+      await collect(service, undefined, messages);
+
+      const [toMistral, toGroq] = mockCreate.mock.calls.map(
+        ([body]) => body.messages,
+      );
+      expect(toMistral).toEqual([
+        ...messages,
+        { role: "system", content: expect.stringContaining("Carry on") },
+      ]);
+      expect(toGroq).toEqual(messages);
     });
   });
 

@@ -1,4 +1,4 @@
-import type { CvExtraction } from "@common/utils/groqExtraction";
+import type { CvExtraction } from "@common/utils/llmExtraction";
 import type { user_cv } from "@entities/userCV.entity";
 
 /**

@@ -20,7 +20,7 @@ export const TALI_ERROR = {
   TIMEOUT: "tali.timeout", // (lot 2b)
   CONVERSATION_DELETED: "tali.conversation_deleted", // (lot 2b)
   SHUTDOWN: "tali.shutdown", // (lot 2b)
-  // Groq's own rate limit (429): shared by every user of the account, so it
+  // The provider's own rate limit (429): shared by every user of the account, so it
   // is not the user's throttler (`tali.rate_limited`) (lot 4).
   PROVIDER_BUSY: "tali.provider_busy",
   // The answer reached the output cap: its text is kept (lot 4).

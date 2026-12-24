@@ -1,59 +1,41 @@
 import { InternalServerErrorException } from "@nestjs/common";
 
-jest.mock("groq-sdk", () => ({
+jest.mock("openai", () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => ({
     chat: {
-      completions: { create: (...args: unknown[]) => mockGroqCreate(...args) },
+      completions: { create: (...args: unknown[]) => mockCreate(...args) },
     },
   })),
 }));
 
-const mockGroqCreate = jest.fn();
+const mockCreate = jest.fn();
 
-import Groq from "groq-sdk";
+import { extractWithLlm, isCvExtractionEmpty } from "./llmExtraction";
 
-import {
-  extractWithGroq,
-  getGroqClient,
-  isCvExtractionEmpty,
-} from "./groqExtraction";
-
-describe("getGroqClient", () => {
-  it("builds the shared client once, with a 30 s timeout", () => {
-    const first = getGroqClient();
-
-    expect(getGroqClient()).toBe(first);
-    expect(Groq).toHaveBeenCalledTimes(1);
-    expect(Groq).toHaveBeenCalledWith(
-      expect.objectContaining({ timeout: 30000 }),
-    );
-  });
-});
-
-describe("extractWithGroq", () => {
-  beforeEach(() => mockGroqCreate.mockReset());
+describe("extractWithLlm", () => {
+  beforeEach(() => mockCreate.mockReset());
 
   it("parses a plain JSON response", async () => {
-    mockGroqCreate.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       choices: [{ message: { content: '{"a": 1}' } }],
     });
-    await expect(extractWithGroq<{ a: number }>("prompt")).resolves.toEqual({
+    await expect(extractWithLlm<{ a: number }>("prompt")).resolves.toEqual({
       a: 1,
     });
   });
 
   it("strips markdown fences before parsing", async () => {
-    mockGroqCreate.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       choices: [{ message: { content: '```json\n{"a": 1}\n```' } }],
     });
-    await expect(extractWithGroq<{ a: number }>("prompt")).resolves.toEqual({
+    await expect(extractWithLlm<{ a: number }>("prompt")).resolves.toEqual({
       a: 1,
     });
   });
 
   it("preserves backticks inside string values (only outer fence stripped)", async () => {
-    mockGroqCreate.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       choices: [
         {
           message: {
@@ -62,13 +44,13 @@ describe("extractWithGroq", () => {
         },
       ],
     });
-    await expect(extractWithGroq<{ desc: string }>("prompt")).resolves.toEqual({
+    await expect(extractWithLlm<{ desc: string }>("prompt")).resolves.toEqual({
       desc: "run ```npm test``` first",
     });
   });
 
   it("strips a <think> block a reasoning model leaked into content", async () => {
-    mockGroqCreate.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       choices: [
         {
           message: {
@@ -77,73 +59,92 @@ describe("extractWithGroq", () => {
         },
       ],
     });
-    await expect(extractWithGroq<{ a: number }>("prompt")).resolves.toEqual({
+    await expect(extractWithLlm<{ a: number }>("prompt")).resolves.toEqual({
       a: 1,
     });
   });
 
   it("recovers the JSON object from surrounding prose", async () => {
-    mockGroqCreate.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       choices: [
         { message: { content: 'Here is the JSON: {"a": 1} Hope it helps!' } },
       ],
     });
-    await expect(extractWithGroq<{ a: number }>("prompt")).resolves.toEqual({
+    await expect(extractWithLlm<{ a: number }>("prompt")).resolves.toEqual({
       a: 1,
     });
   });
 
-  it("sends the default model, overridable via GROQ_MODEL", async () => {
-    mockGroqCreate.mockResolvedValue({
+  it("reads the answer of a reply sent in parts, without its reasoning", async () => {
+    mockCreate.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: [
+              {
+                type: "thinking",
+                thinking: [{ type: "text", text: '{"a": 2}' }],
+              },
+              { type: "text", text: '{"a": 1}' },
+            ],
+          },
+        },
+      ],
+    });
+    await expect(extractWithLlm("prompt")).resolves.toEqual({ a: 1 });
+  });
+
+  it("asks Mistral for a short reasoning, and leaves Groq as it was", async () => {
+    mockCreate.mockResolvedValue({
       choices: [{ message: { content: "{}" } }],
     });
-    await extractWithGroq("prompt");
-    expect(mockGroqCreate.mock.calls[0][0]).toMatchObject({
-      model: "openai/gpt-oss-120b",
-    });
-
-    process.env.GROQ_MODEL = "some/other-model";
+    process.env.MISTRAL_API_KEY = "test-key";
     try {
-      await extractWithGroq("prompt");
-      expect(mockGroqCreate.mock.calls[1][0]).toMatchObject({
-        model: "some/other-model",
-      });
+      await extractWithLlm("prompt");
     } finally {
-      delete process.env.GROQ_MODEL;
+      delete process.env.MISTRAL_API_KEY;
     }
+    await extractWithLlm("prompt");
+
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({
+      model: "mistral-large-4-0",
+      reasoning_effort: "low",
+    });
+    expect(mockCreate.mock.calls[1][0].model).toBe("openai/gpt-oss-120b");
+    expect(mockCreate.mock.calls[1][0]).not.toHaveProperty("reasoning_effort");
   });
 
   it("leaves the model room to answer in full", async () => {
-    mockGroqCreate.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       choices: [{ message: { content: "{}" }, finish_reason: "stop" }],
     });
-    await extractWithGroq("prompt");
-    expect(mockGroqCreate.mock.calls[0][0]).toMatchObject({
-      max_completion_tokens: 6000,
+    await extractWithLlm("prompt");
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({
+      max_completion_tokens: 12000,
     });
   });
 
   it("refuses a reply cut by the token limit, even one that parses", async () => {
-    mockGroqCreate.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       choices: [{ message: { content: '{"a": 1}' }, finish_reason: "length" }],
     });
-    await expect(extractWithGroq("prompt")).rejects.toThrow(
+    await expect(extractWithLlm("prompt")).rejects.toThrow(
       "The AI answer was cut short.",
     );
   });
 
   it("throws InternalServerErrorException on empty response", async () => {
-    mockGroqCreate.mockResolvedValue({ choices: [] });
-    await expect(extractWithGroq("prompt")).rejects.toBeInstanceOf(
+    mockCreate.mockResolvedValue({ choices: [] });
+    await expect(extractWithLlm("prompt")).rejects.toBeInstanceOf(
       InternalServerErrorException,
     );
   });
 
   it("throws InternalServerErrorException on unparsable JSON", async () => {
-    mockGroqCreate.mockResolvedValue({
+    mockCreate.mockResolvedValue({
       choices: [{ message: { content: "not json" } }],
     });
-    await expect(extractWithGroq("prompt")).rejects.toBeInstanceOf(
+    await expect(extractWithLlm("prompt")).rejects.toBeInstanceOf(
       InternalServerErrorException,
     );
   });

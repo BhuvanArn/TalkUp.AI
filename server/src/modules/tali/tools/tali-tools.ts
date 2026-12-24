@@ -17,7 +17,7 @@ export enum TaliToolName {
   READ_ATTACHMENT = "read_attachment",
 }
 
-/** A tool as Groq expects it: a function with a JSON Schema. */
+/** A tool as the model's API expects it: a function with a JSON Schema. */
 export interface TaliToolDefinition {
   type: "function";
   function: {

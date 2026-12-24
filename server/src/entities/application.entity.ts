@@ -16,7 +16,7 @@ import type {
   CvExtraction,
   JobOfferExtraction,
   RoadmapExtraction,
-} from "../common/utils/groqExtraction";
+} from "../common/utils/llmExtraction";
 
 // createFromUrl() looks every new application up by (user_id, offer_url)
 // before scraping, which was a full scan. Index user_id only, not the pair:

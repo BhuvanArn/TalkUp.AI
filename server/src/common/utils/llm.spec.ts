@@ -1,0 +1,134 @@
+import {
+  briefReasoning,
+  getLlmClient,
+  getLlmModel,
+  getLlmProvider,
+  isLlmConfigured,
+  replyText,
+} from "./llm";
+
+const KEYS = [
+  "MISTRAL_API_KEY",
+  "MISTRAL_MODEL",
+  "GROQ_API_KEY",
+  "GROQ_MODEL",
+  "OPENAI_API_KEY",
+];
+
+describe("llm", () => {
+  const env = { ...process.env };
+  beforeEach(() => KEYS.forEach((key) => delete process.env[key]));
+  afterEach(() => {
+    process.env = { ...env };
+    jest.restoreAllMocks();
+  });
+
+  it("takes Mistral as soon as it has a key, Groq otherwise", () => {
+    expect(isLlmConfigured()).toBe(false);
+
+    process.env.GROQ_API_KEY = "groq-key";
+    expect(isLlmConfigured()).toBe(true);
+    expect(getLlmProvider()).toBe("groq");
+    expect(getLlmModel()).toBe("openai/gpt-oss-120b");
+
+    process.env.MISTRAL_API_KEY = "mistral-key";
+    expect(getLlmProvider()).toBe("mistral");
+    expect(getLlmModel()).toBe("mistral-large-4-0");
+  });
+
+  it("reads each provider's own model setting", () => {
+    process.env.GROQ_MODEL = "some/groq-model";
+    process.env.MISTRAL_MODEL = "some-mistral-model";
+    expect(getLlmModel()).toBe("some/groq-model");
+    process.env.MISTRAL_API_KEY = "mistral-key";
+    expect(getLlmModel()).toBe("some-mistral-model");
+  });
+
+  it("asks only the models that take it for a short reasoning", () => {
+    expect(briefReasoning("openai/gpt-oss-120b")).toEqual({
+      reasoning_effort: "low",
+    });
+    expect(briefReasoning("mistral-large-4-0")).toEqual({
+      reasoning_effort: "low",
+    });
+    expect(briefReasoning("mistral-large-2512")).toEqual({});
+    expect(briefReasoning("llama-3.3-70b-versatile")).toEqual({});
+  });
+
+  it("keeps only the text of a reply", () => {
+    expect(replyText("Hello")).toBe("Hello");
+    expect(
+      replyText([
+        { type: "thinking", thinking: [{ type: "text", text: "hmm" }] },
+        { type: "text", text: "Hel" },
+        { type: "text", text: "lo" },
+        null,
+      ]),
+    ).toBe("Hello");
+    expect(replyText(null)).toBe("");
+    expect(replyText(undefined)).toBe("");
+  });
+
+  describe("getLlmClient", () => {
+    /** The shared client, its network replaced by one prepared answer. */
+    const answering = (status: number, body: unknown) =>
+      getLlmClient().withOptions({
+        maxRetries: 0,
+        fetch: fetchMock.mockResolvedValue(
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { "content-type": "application/json" },
+          }),
+        ),
+      });
+    const fetchMock = jest.fn();
+    const ask = (client: ReturnType<typeof getLlmClient>) =>
+      client.chat.completions.create({ model: "m", messages: [] });
+
+    beforeEach(() => fetchMock.mockReset());
+
+    it("builds one client per provider, with a 90 s timeout", () => {
+      process.env.GROQ_API_KEY = "groq-key";
+      const groq = getLlmClient();
+      expect(getLlmClient()).toBe(groq);
+      expect(groq.timeout).toBe(90_000);
+      expect(groq.baseURL).toBe("https://api.groq.com/openai/v1");
+
+      process.env.MISTRAL_API_KEY = "mistral-key";
+      expect(getLlmClient()).not.toBe(groq);
+      expect(getLlmClient().baseURL).toBe("https://api.eu.mistral.ai/v1");
+    });
+
+    it("keeps the reason Mistral gives at the root of an error", async () => {
+      process.env.MISTRAL_API_KEY = "mistral-key";
+      const body = {
+        object: "error",
+        message: "Bad order",
+        type: "invalid_request_message_order",
+        code: "3230",
+      };
+
+      await expect(ask(answering(400, body))).rejects.toMatchObject({
+        status: 400,
+        error: body,
+      });
+    });
+
+    it("leaves the reason Groq gives in `error` where it is", async () => {
+      process.env.GROQ_API_KEY = "groq-key";
+
+      await expect(
+        ask(answering(400, { error: { code: "tool_use_failed" } })),
+      ).rejects.toMatchObject({ error: { code: "tool_use_failed" } });
+    });
+
+    it("never sends an OpenAI key when the provider has none", async () => {
+      await jest.isolateModulesAsync(async () => {
+        process.env.OPENAI_API_KEY = "openai-key";
+        const fresh = await import("./llm");
+
+        expect(() => fresh.getLlmClient()).toThrow("Missing credentials");
+      });
+    });
+  });
+});

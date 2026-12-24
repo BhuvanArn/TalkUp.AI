@@ -682,7 +682,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
       } catch (error) {
         // An abort surfaces here too; the flags below tell why it happened.
         if (!abort.signal.aborted) {
-          // A 429 here is Groq's own limit (tokens per minute of the
+          // A 429 here is the provider's own limit (tokens per minute of the
           // account, shared by every user), not the user's throttler, which
           // refuses before the stream: it has a code of its own. The SDK has
           // already waited its `retry-after` once (`maxRetries: 1`). Text

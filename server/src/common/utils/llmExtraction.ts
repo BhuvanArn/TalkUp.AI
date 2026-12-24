@@ -1,18 +1,21 @@
 import { InternalServerErrorException, Logger } from "@nestjs/common";
-import Groq from "groq-sdk";
+
+import {
+  briefReasoning,
+  getLlmClient,
+  getLlmModel,
+  getLlmProvider,
+  replyText,
+} from "./llm";
 
 // Cap raw text sent to the LLM to bound token cost on large documents.
 export const MAX_LLM_INPUT_CHARS = 8000;
 
-// Fail fast if Groq hangs — every other outbound call in this flow pins a
-// timeout, and unbounded LLM calls would tie up request handlers indefinitely.
-const GROQ_TIMEOUT_MS = 30000;
-
-// Room for the model's reasoning and its answer. Without it, Groq stops the
-// reply at about 3,000 tokens: a preparation path came back cut in the middle.
-// Only the tokens really used count against the quota per minute: measured on
-// 23/12/2026, a prompt of 3,079 tokens passed with a quota of 8,000.
-const MAX_REPLY_TOKENS = 6000;
+// Room for the model's reasoning and its answer: one of 90 replies of Mistral
+// Large 4 spent 5,400 tokens on reasoning alone and was cut at 6,000. A higher
+// cap costs nothing on the others: only the tokens really used are billed, or
+// count against a quota (measured on Groq, 23/12/2026).
+const MAX_REPLY_TOKENS = 12_000;
 
 /** Shape returned by the CV extraction prompt. All fields optional — the model
  * may omit any of them; defaults are applied at persistence time. */
@@ -49,7 +52,7 @@ function hasNonEmptyListItem(item: unknown): boolean {
   return false;
 }
 
-/** True when Groq returned no usable CV fields (typical of unreadable PDFs). */
+/** True when the LLM returned no usable CV fields (typical of unreadable PDFs). */
 export function isCvExtractionEmpty(data: CvExtraction): boolean {
   if (hasNonEmptyString(data.desired_job) || hasNonEmptyString(data.resume)) {
     return false;
@@ -144,43 +147,14 @@ export interface RoadmapExtraction {
   talking_points: RoadmapTalkingPoint[];
 }
 
-const logger = new Logger("GroqExtraction");
-
-// Groq retires model ids without notice (llama-3.3-70b-versatile 404'd in prod
-// once Meta's Llama line was pulled from the platform). Read the id from the
-// env at call time so a decommission is a config change, not a redeploy.
-const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
-
-/** Chat-completion model id used by every Groq call in the server. */
-export function getGroqModel(): string {
-  return process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
-}
-
-// Lazily built so a missing GROQ_API_KEY does not crash app bootstrap — the
-// groq-sdk constructor throws on an empty key. Callers surface the failure
-// instead of taking the server down.
-let groqClient: Groq | undefined;
+const logger = new Logger("LlmExtraction");
 
 /**
- * The server's shared Groq client. Its timeout and retries are defaults: a
- * caller with other needs (Tali's stream) passes its own per request.
- */
-export function getGroqClient(): Groq {
-  if (!groqClient) {
-    groqClient = new Groq({
-      apiKey: process.env.GROQ_API_KEY,
-      timeout: GROQ_TIMEOUT_MS,
-    });
-  }
-  return groqClient;
-}
-
-/**
- * Normalises a model reply into parseable JSON. Reasoning models (the default
- * openai/gpt-oss-120b included) usually return their chain of thought in a
- * separate `reasoning` field, but the format is model-dependent — a swap via
- * GROQ_MODEL can put a <think> block or a sentence of prose in `content`. So
- * strip the known wrappers, then fall back to the outermost {...} span.
+ * Normalises a model reply into parseable JSON. Reasoning models usually
+ * return their chain of thought apart from the answer, but the format is
+ * model-dependent: another model can put a <think> block or a sentence of
+ * prose in `content`. So strip the known wrappers, then fall back to the
+ * outermost {...} span.
  */
 export function cleanJsonReply(responseText: string): string {
   // Strip only a leading/trailing markdown code fence — a global strip would
@@ -209,29 +183,32 @@ export function cleanJsonReply(responseText: string): string {
 }
 
 /**
- * Sends a prompt to Groq, strips any markdown fences from the reply, and parses
- * it as JSON. Throws InternalServerErrorException on empty, cut or unparsable
- * output.
+ * Sends a prompt to the LLM, strips any markdown fences from the reply, and
+ * parses it as JSON. Throws InternalServerErrorException on empty, cut or
+ * unparsable output.
  */
-export async function extractWithGroq<T>(prompt: string): Promise<T> {
-  const completion = await getGroqClient().chat.completions.create({
-    model: getGroqModel(),
+export async function extractWithLlm<T>(prompt: string): Promise<T> {
+  const model = getLlmModel();
+  const completion = await getLlmClient().chat.completions.create({
+    model,
     messages: [{ role: "user", content: prompt }],
     temperature: 0,
     max_completion_tokens: MAX_REPLY_TOKENS,
+    // gpt-oss keeps its own effort here: a short one was never tried on a CV.
+    ...(getLlmProvider() === "mistral" ? briefReasoning(model) : {}),
   });
 
   // Checked first: the start of an answer is not one, and the parse error it
   // ends in says nothing of the cause.
   if (completion.choices[0]?.finish_reason === "length") {
-    logger.error(`Groq reply cut at ${MAX_REPLY_TOKENS} tokens`);
+    logger.error(`LLM reply cut at ${MAX_REPLY_TOKENS} tokens`);
     throw new InternalServerErrorException("The AI answer was cut short.");
   }
 
-  const responseText = completion.choices[0]?.message?.content;
+  const responseText = replyText(completion.choices[0]?.message?.content);
 
   if (!responseText) {
-    logger.error("Empty response from Groq");
+    logger.error("Empty response from the LLM");
     throw new InternalServerErrorException("Empty response from AI.");
   }
 
