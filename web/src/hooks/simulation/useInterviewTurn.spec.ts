@@ -301,6 +301,29 @@ describe('useInterviewTurn (#320)', () => {
     expect(result.current.turn).toBe('reconnecting');
   });
 
+  it('offers to resume again when the new attempt hangs', () => {
+    const { result, set } = setup({ message: greeting, hasStarted: true });
+    set({ connection: 'closed' });
+    expect(result.current.turn).toBe('disconnected');
+
+    set({ connection: 'opening' });
+    wait(LATE_AFTER_MS - 1);
+    expect(result.current.turn).toBe('reconnecting');
+    wait(1);
+    expect(result.current.turn).toBe('disconnected');
+  });
+
+  it('counts no wait before the call begins, in the queue', () => {
+    const { result, set } = setup({ connection: 'idle' });
+    wait(STUCK_AFTER_MS);
+    expect(result.current.turn).toBe('arriving');
+
+    set({ connection: 'opening' });
+    expect(result.current.turn).toBe('arriving');
+    wait(LATE_AFTER_MS);
+    expect(result.current.turn).toBe('unreachable');
+  });
+
   it('speaks of no saved answer when the call never started', () => {
     const { result, set } = setup({ connection: 'opening' });
 

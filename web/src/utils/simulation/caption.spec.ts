@@ -38,6 +38,9 @@ describe('captionOf', () => {
     expect(kept('Bien. Qui a convaincu M. Durand ?')).toBe(
       'Qui a convaincu M. Durand\u00a0?',
     );
+    expect(kept('Bien. Chez J. Dupont, que faisiez-vous ?')).toBe(
+      'Chez J. Dupont, que faisiez-vous\u00a0?',
+    );
   });
 
   it('keeps the question, over the words that follow it', () => {

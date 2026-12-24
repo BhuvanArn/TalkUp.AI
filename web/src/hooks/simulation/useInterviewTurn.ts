@@ -21,12 +21,21 @@ export type InterviewTurn =
   | 'unreachable';
 
 /**
- * The call's socket: not open yet, open, lost with retries going on, or closed
- * by the server, with none.
+ * The call's socket: no call yet, opening, open, lost with retries going on,
+ * or closed by the server. After that, only the candidate, or the network
+ * coming back, opens it again.
  */
-export type CallConnection = 'opening' | 'open' | 'retrying' | 'closed';
+export type CallConnection =
+  | 'idle'
+  | 'opening'
+  | 'open'
+  | 'retrying'
+  | 'closed';
 
-/** A wait longer than this is said: nearly every reply comes before. */
+/**
+ * A wait longer than this is said. A first choice, to adjust on the reply
+ * times of the production.
+ */
 export const LATE_AFTER_MS = 10_000;
 /** After this long, the candidate is told what they can do about it. */
 export const STUCK_AFTER_MS = 40_000;
@@ -152,8 +161,8 @@ export function useInterviewTurn({
   const isWaiting =
     connected && !isAiSpeaking && (isAwaitingReply || isRecruiterThinking);
   const waitingFor =
-    connection === 'retrying'
-      ? 'connection'
+    connection === 'opening' || connection === 'retrying'
+      ? connection
       : isArriving
         ? 'arrival'
         : isWaiting
@@ -165,6 +174,8 @@ export function useInterviewTurn({
     // Before the greeting, there is no answer to say that it is kept.
     const lost = hasStarted ? 'disconnected' : 'unreachable';
     if (connection === 'closed') return lost;
+    // An attempt can hang, with no error: the button has to come back.
+    if (connection === 'opening' && delay !== 'none') return lost;
     if (connection === 'retrying') {
       return delay === 'none' ? 'reconnecting' : lost;
     }

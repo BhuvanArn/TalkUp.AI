@@ -26,6 +26,10 @@ const playbackHolder = vi.hoisted(() => ({
     response: string;
     transcriptionShownEarly: boolean;
   },
+  speechReveal: null as null | {
+    id: number;
+    segments: { text: string; startTime: number; duration: number }[];
+  },
   candidateTurn: null as null | { id: number; text: string; merged?: boolean },
   liveReply: null as null | { id: number; text: string },
   isRecruiterThinking: false,
@@ -41,6 +45,8 @@ const packetHolder = vi.hoisted(() => ({
   packet: null as null | Record<string, unknown>,
 }));
 packetHolder.packet = errorPacket;
+/** The voice is one second into the interview. */
+const getAudioTime = () => 1;
 const analysis = { latest: null, aggregate: null, history: [] };
 
 const blocker = vi.hoisted(() => ({
@@ -109,6 +115,8 @@ vi.mock('@/hooks/simulation', () => ({
     liveReply: playbackHolder.liveReply,
     isRecruiterThinking: playbackHolder.isRecruiterThinking,
     speechTurn: null,
+    speechReveal: playbackHolder.speechReveal,
+    getAudioTime,
   }),
   useRecruiterAvatarCapability: () => ({
     mode: 'fallback',
@@ -211,6 +219,7 @@ describe('SimulationWorkspace', () => {
     playbackHolder.transcript = transcript;
     playbackHolder.candidateTurn = null;
     playbackHolder.liveReply = null;
+    playbackHolder.speechReveal = null;
     playbackHolder.isAiSpeaking = false;
   });
 
@@ -275,6 +284,30 @@ describe('SimulationWorkspace', () => {
     callHolder.isActive = false;
     callHolder.readyState = 3;
     blocker.status = 'idle';
+  });
+
+  it('captions the sentence being said, then the question (#320)', () => {
+    localStorage.setItem('talkup.simulation.captions', 'true');
+    callHolder.isActive = true;
+    transcriptHolder.complete = false;
+    playbackHolder.transcript = null;
+    playbackHolder.isAiSpeaking = true;
+    playbackHolder.liveReply = { id: 1, text: 'Thank you. And then?' };
+    playbackHolder.speechReveal = {
+      id: 1,
+      segments: [
+        { text: 'Thank you.', startTime: 0, duration: 5 },
+        { text: 'And then?', startTime: 5, duration: 5 },
+      ],
+    };
+    const { rerender } = render(workspace());
+    expect(videoArea.caption).toEqual({ said: 'Thank', unsaid: ' you.' });
+
+    playbackHolder.isAiSpeaking = false;
+    playbackHolder.speechReveal = null;
+    rerender(workspace());
+    expect(videoArea.caption).toEqual({ said: 'And then?', unsaid: '' });
+    callHolder.isActive = false;
   });
 
   it('keeps the question for the captions, off until asked for (#320)', () => {
@@ -521,6 +554,7 @@ describe('SimulationWorkspace', () => {
     });
 
     it('leaves a lost connection to the turn line, without a toast (#320)', () => {
+      callHolder.isActive = true;
       transcriptHolder.complete = false;
       renderWorkspace();
       vi.mocked(toast.error).mockClear();
@@ -534,9 +568,11 @@ describe('SimulationWorkspace', () => {
       act(() => socket.props?.onOpen?.());
       expect(turnHolder.connection).toBe('opening');
       expect(toast.error).not.toHaveBeenCalled();
+      callHolder.isActive = false;
     });
 
     it('opens the call again on demand (#320)', () => {
+      callHolder.isActive = true;
       transcriptHolder.complete = false;
       renderWorkspace();
       act(() =>
@@ -548,6 +584,7 @@ describe('SimulationWorkspace', () => {
 
       expect(socket.reconnect).toHaveBeenCalledOnce();
       expect(turnHolder.connection).toBe('opening');
+      callHolder.isActive = false;
     });
 
     it('logs an unknown error packet without its ids', async () => {

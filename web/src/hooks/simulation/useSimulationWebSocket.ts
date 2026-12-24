@@ -26,6 +26,11 @@ export interface UseSimulationWebSocketProps {
 /** A short cut is over before it is felt; then not to flood the server. */
 const FIRST_RETRY_MS = 1_000;
 const RETRY_MS = 5_000;
+/**
+ * A server that accepts the call and drops it at once gets no quick retry:
+ * the library counts its attempts from zero at every opening.
+ */
+const STEADY_MS = 5_000;
 
 export interface UseSimulationWebSocketReturn {
   isConnected: boolean;
@@ -121,12 +126,24 @@ export function useSimulationWebSocket(
   const [socketUrl, setSocketUrl] = useState<string | null>(null);
   const interviewIDRef = useRef(interviewID);
   interviewIDRef.current = interviewID;
+  const openedAtRef = useRef<number | null>(null);
+  /** The last connection dropped as soon as it opened. */
+  const isUnsteadyRef = useRef(false);
   const [lastMessage, setLastMessage] = useState<MessageEvent | null>(null);
 
   const { sendMessage, sendJsonMessage, readyState, getWebSocket } =
     useWebSocket(socketUrl, {
-      onOpen: () => onOpen?.(),
-      onClose: (closeEvent: CloseEvent) => onClose?.(closeEvent),
+      onOpen: () => {
+        openedAtRef.current = Date.now();
+        onOpen?.();
+      },
+      onClose: (closeEvent: CloseEvent) => {
+        if (openedAtRef.current !== null) {
+          isUnsteadyRef.current = Date.now() - openedAtRef.current < STEADY_MS;
+          openedAtRef.current = null;
+        }
+        onClose?.(closeEvent);
+      },
       onMessage: (message: MessageEvent) => {
         onMessage?.(message);
         // Each message renders before the next one is read. Left to React's
@@ -141,7 +158,7 @@ export function useSimulationWebSocket(
         !NORMAL_CLOSE_CODES.has(closeEvent.code),
       reconnectAttempts: Number.POSITIVE_INFINITY,
       reconnectInterval: (attempt: number) =>
-        attempt === 0 ? FIRST_RETRY_MS : RETRY_MS,
+        attempt === 0 && !isUnsteadyRef.current ? FIRST_RETRY_MS : RETRY_MS,
     });
 
   const lastJsonMessage = useMemo<unknown>(() => {

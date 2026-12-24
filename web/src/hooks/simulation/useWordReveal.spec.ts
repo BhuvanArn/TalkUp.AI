@@ -185,6 +185,16 @@ describe('useWordReveal', () => {
     expect(result.current?.shown).toBe(3);
   });
 
+  it('follows the voice with reduced motion too, for the captions', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const { result } = renderHook(() => useWordReveal(started(), getAudioTime));
+    expect(result.current?.shown).toBe(1);
+  });
+
   it('shows the full text when the turn has no words or no audio', () => {
     const { result: blank } = renderHook(() =>
       useWordReveal(started({ text: '   ' }), getAudioTime),

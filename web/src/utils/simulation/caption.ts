@@ -14,6 +14,8 @@ export interface Caption {
  */
 const ABBREVIATION =
   /(?:^|[\s('’«"])(?:mm?|mmes?|mlle|dr|pr|me|ste?|cf|ex|p|n|vs)\.$/i;
+/** Nor does it after an initial ("J. Dupont"). */
+const INITIAL = /(?:^|[\s('’«"-])\p{Lu}\.$/u;
 
 /** The sentences of a spoken text. Joined, they keep its words. */
 function splitSentences(text: string): string[] {
@@ -23,7 +25,10 @@ function splitSentences(text: string): string[] {
     .replace(/([.!?…](?:\s?[»”"])?)\s+(?=[«“"\p{Lu}\d])/gu, '$1\n')
     .split('\n')) {
     const last = sentences.length - 1;
-    if (last >= 0 && ABBREVIATION.test(sentences[last])) {
+    if (
+      last >= 0 &&
+      (ABBREVIATION.test(sentences[last]) || INITIAL.test(sentences[last]))
+    ) {
       sentences[last] = `${sentences[last]} ${part}`;
     } else {
       sentences.push(part);

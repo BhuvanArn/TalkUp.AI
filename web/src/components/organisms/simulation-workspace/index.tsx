@@ -326,7 +326,7 @@ export function SimulationWorkspace({
   // candidate cancelled by going on.
   const isRecruiterWaiting = isRecruiterThinking && isCallActive && !isResuming;
 
-  let connection: CallConnection = 'opening';
+  let connection: CallConnection = isCallActive ? 'opening' : 'idle';
   if (wsError?.key === SIMULATION_ERROR_KEYS.connectionClosed) {
     connection = 'closed';
   } else if (wsError) {
