@@ -786,6 +786,21 @@ describe('useAudioPlayback reply sentence by sentence', () => {
     expect(result.current.isAiSpeaking).toBe(false);
   });
 
+  it('does not cut the farewell when the call comes back during it', async () => {
+    const { result, rerender } = mount();
+    await send(rerender, sentence('Goodbye and thank you.'));
+    await send(rerender, end({ simulation_complete: true }));
+    await waitFor(() => expect(sources).toHaveLength(1));
+
+    // The answer to the session_start of the new connection.
+    await send(rerender, end({ response: '', simulation_complete: true }));
+    expect(result.current.isAiSpeaking).toBe(true);
+    expect(result.current.simulationComplete).toBe(false);
+
+    await act(async () => sources[0].onended?.());
+    expect(result.current.simulationComplete).toBe(true);
+  });
+
   it('keeps what was said when an error ends the reply', async () => {
     const { result, rerender } = mount();
     await send(rerender, sentence('Thank you.'));

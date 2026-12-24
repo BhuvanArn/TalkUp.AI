@@ -14,7 +14,10 @@ export interface Caption {
  */
 const ABBREVIATION =
   /(?:^|[\s('’«"])(?:mm?|mmes?|mlle|dr|pr|me|ste?|cf|ex|p|n|vs)\.$/i;
-/** Nor does it after an initial ("J. Dupont"). */
+/**
+ * Nor does it after an initial ("J. Dupont"). A sentence that ends on a single
+ * capital ("en C.") then keeps the next one with it: longer, but whole.
+ */
 const INITIAL = /(?:^|[\s('’«"-])\p{Lu}\.$/u;
 
 /** The sentences of a spoken text. Joined, they keep its words. */

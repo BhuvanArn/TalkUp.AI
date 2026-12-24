@@ -130,7 +130,7 @@ describe('useSimulationWebSocket, on the real library (#320)', () => {
     expect(result.current.isConnected).toBe(true);
   });
 
-  it('opens again a call closed by the server, on demand only', async () => {
+  it('does not retry a call closed by the server, but opens it on demand', async () => {
     const { result } = await openCall();
     await run(() => last().close(1000));
     await wait(60_000);
@@ -140,9 +140,12 @@ describe('useSimulationWebSocket, on the real library (#320)', () => {
     expect(FakeSocket.all).toHaveLength(2);
   });
 
-  it('does not wait for the next retry when the network is back', async () => {
+  it.each([
+    ['waiting for the next retry', 1006],
+    ['closed by the server', 1000],
+  ])('opens again when the network is back (%s)', async (_, code) => {
     await openCall();
-    await run(() => last().close(1006));
+    await run(() => last().close(code));
     await online();
     expect(FakeSocket.all).toHaveLength(2);
   });

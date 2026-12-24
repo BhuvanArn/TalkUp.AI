@@ -175,6 +175,8 @@ export function useInterviewTurn({
   const delay = useDelay(waitingFor);
 
   const pickTurn = (): InterviewTurn => {
+    // Even with the connection lost: there is nothing left to go back to.
+    if (isAiSpeaking && isFarewell) return 'farewell';
     // Before the greeting, there is no answer to say that it is kept.
     const lost = hasStarted ? 'disconnected' : 'unreachable';
     if (connection === 'closed') return lost;
@@ -185,7 +187,7 @@ export function useInterviewTurn({
     }
     const coming = hasStarted ? 'reconnecting' : 'arriving';
     if (!connected) return coming;
-    if (isAiSpeaking) return isFarewell ? 'farewell' : 'recruiter';
+    if (isAiSpeaking) return 'recruiter';
     if (isArriving) {
       if (hasStarted) return delay === 'none' ? coming : 'reconnectingLate';
       if (arrival === 'failed' || delay === 'stuck') return 'arrivingStuck';

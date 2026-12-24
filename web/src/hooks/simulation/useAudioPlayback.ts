@@ -713,6 +713,9 @@ export function useAudioPlayback({
 
     const chunks = answer.audio_chunks ?? [];
     if (chunks.length === 0) {
+      // The core says it again to a call that comes back during the goodbye:
+      // the end of its audio ends the interview.
+      if (answer.simulation_complete && isFarewell && isAiSpeaking) return;
       // No audio: the interview (if complete) can end right away.
       if (answer.simulation_complete) {
         setIsAiSpeaking(false);
@@ -736,6 +739,8 @@ export function useAudioPlayback({
     );
   }, [
     message,
+    isFarewell,
+    isAiSpeaking,
     appendSentence,
     finishStream,
     playAnswer,

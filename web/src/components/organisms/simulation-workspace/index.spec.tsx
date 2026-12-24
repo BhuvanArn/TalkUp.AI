@@ -75,6 +75,7 @@ const turnHolder = vi.hoisted(() => ({
   hasArrived: false,
   startedAt: null as number | null,
   connection: null as string | null,
+  isFarewell: null as boolean | null,
   turn: 'candidate',
 }));
 
@@ -110,6 +111,7 @@ vi.mock('@/hooks/simulation', () => ({
   useAudioPlayback: () => ({
     isAiSpeaking: playbackHolder.isAiSpeaking,
     simulationComplete: transcriptHolder.complete,
+    isFarewell: true,
     transcript: playbackHolder.transcript,
     candidateTurn: playbackHolder.candidateTurn,
     liveReply: playbackHolder.liveReply,
@@ -140,8 +142,9 @@ vi.mock('@/hooks/simulation', () => ({
     handleStreamToggle: mockHandleStreamToggle,
   }),
   useVerbalAnalysis: () => ({ analysis }),
-  useInterviewTurn: ({ connection }: { connection: string }) => {
-    turnHolder.connection = connection;
+  useInterviewTurn: (props: { connection: string; isFarewell: boolean }) => {
+    turnHolder.connection = props.connection;
+    turnHolder.isFarewell = props.isFarewell;
     return {
       turn: turnHolder.turn,
       hasArrived: turnHolder.hasArrived,
@@ -251,6 +254,17 @@ describe('SimulationWorkspace', () => {
       expect(turnHolder.startedAt !== 1).toBe(restarts);
     },
   );
+
+  it('has no connection to wait for before the call begins (#320)', () => {
+    callHolder.isActive = false;
+    renderWorkspace();
+    expect(turnHolder.connection).toBe('idle');
+  });
+
+  it('tells the turn line about the farewell (#320)', () => {
+    renderWorkspace();
+    expect(turnHolder.isFarewell).toBe(true);
+  });
 
   it('gives the floor to nobody after the farewell (#320)', () => {
     transcriptHolder.complete = true;

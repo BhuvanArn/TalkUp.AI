@@ -88,6 +88,11 @@ describe('useInterviewTurn (#320)', () => {
 
     set({ isFarewell: true });
     expect(result.current.turn).toBe('farewell');
+
+    // The connection is not needed any more.
+    set({ connection: 'retrying' });
+    wait(LATE_AFTER_MS);
+    expect(result.current.turn).toBe('farewell');
   });
 
   it('says a late reply, then what to do about it', () => {
