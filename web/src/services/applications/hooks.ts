@@ -197,7 +197,7 @@ export const useDeleteApplication = () => {
 /**
  * The server builds the roadmap in the background after creation; if it is
  * still missing, this call generates it, and afterwards returns the cache.
- * `retry: false` because a cache-miss GET triggers a Groq generation server
+ * `retry: false` because a cache-miss GET triggers an LLM generation server
  * side — the default 3 retries would fan a transient failure into 3 extra
  * LLM calls. The error state offers a manual Retry (regenerate) instead.
  */

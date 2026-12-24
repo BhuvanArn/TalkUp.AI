@@ -7,6 +7,8 @@ import {
 import type { Response } from "express";
 import { uuidv7 } from "uuidv7";
 
+import { describeProviderError } from "@common/utils/llm";
+
 import type { tali_conversation } from "@entities/taliConversation.entity";
 import {
   TaliContextRef,
@@ -23,7 +25,6 @@ import { RegenerateDto } from "./dto/regenerate.dto";
 import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import {
-  describeProviderError,
   isMalformedToolCall,
   TaliLlmMessage,
   TaliLlmService,

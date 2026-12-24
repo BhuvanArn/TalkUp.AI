@@ -1,7 +1,9 @@
 import { InternalServerErrorException, Logger } from "@nestjs/common";
+import type { ChatCompletion } from "openai/resources/chat/completions";
 
 import {
   briefReasoning,
+  describeProviderError,
   getLlmClient,
   getLlmModel,
   getLlmProvider,
@@ -184,19 +186,27 @@ export function cleanJsonReply(responseText: string): string {
 
 /**
  * Sends a prompt to the LLM, strips any markdown fences from the reply, and
- * parses it as JSON. Throws InternalServerErrorException on empty, cut or
- * unparsable output.
+ * parses it as JSON. Throws InternalServerErrorException on a failed call, and
+ * on empty, cut or unparsable output.
  */
 export async function extractWithLlm<T>(prompt: string): Promise<T> {
   const model = getLlmModel();
-  const completion = await getLlmClient().chat.completions.create({
-    model,
-    messages: [{ role: "user", content: prompt }],
-    temperature: 0,
-    max_completion_tokens: MAX_REPLY_TOKENS,
-    // gpt-oss keeps its own effort here: a short one was never tried on a CV.
-    ...(getLlmProvider() === "mistral" ? briefReasoning(model) : {}),
-  });
+  let completion: ChatCompletion;
+  try {
+    completion = await getLlmClient().chat.completions.create({
+      model,
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0,
+      max_completion_tokens: MAX_REPLY_TOKENS,
+      // gpt-oss keeps its own effort here: a short one was never tried on a CV.
+      ...(getLlmProvider() === "mistral" ? briefReasoning(model) : {}),
+    });
+  } catch (error) {
+    // Not the error itself: its message can quote the CV that was sent, and
+    // callers log messages.
+    logger.error(`LLM call failed: ${describeProviderError(error)}`);
+    throw new InternalServerErrorException("The AI could not answer.");
+  }
 
   // Checked first: the start of an answer is not one, and the parse error it
   // ends in says nothing of the cause.

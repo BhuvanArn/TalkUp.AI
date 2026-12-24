@@ -1,4 +1,4 @@
-import { InternalServerErrorException } from "@nestjs/common";
+import { InternalServerErrorException, Logger } from "@nestjs/common";
 
 jest.mock("openai", () => ({
   __esModule: true,
@@ -131,6 +131,23 @@ describe("extractWithLlm", () => {
     await expect(extractWithLlm("prompt")).rejects.toThrow(
       "The AI answer was cut short.",
     );
+  });
+
+  it("never lets a provider's error out: its message can quote the CV", async () => {
+    const logged = jest.spyOn(Logger.prototype, "error").mockReturnValue();
+    mockCreate.mockRejectedValue(
+      Object.assign(new Error("422 my whole CV"), {
+        status: 422,
+        error: { detail: [{ input: "my whole CV" }] },
+      }),
+    );
+
+    await expect(extractWithLlm("prompt")).rejects.toThrow(
+      "The AI could not answer.",
+    );
+    expect(JSON.stringify(logged.mock.calls)).toContain("status=422");
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("my whole CV");
+    logged.mockRestore();
   });
 
   it("throws InternalServerErrorException on empty response", async () => {

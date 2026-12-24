@@ -85,6 +85,8 @@ The server calls one model to read a CV and a job offer, to write the preparatio
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | The model used with Groq. |
 | `GROQ_VISION_MODEL` | none | With Groq only: the model that describes images (we use `qwen/qwen3.8-27b`). Without it, an image is read by OCR, its text only. |
 
+In the Mistral console, turn off the use of the data for training (*Admin > Privacy*).
+
 To go back to Groq, remove `MISTRAL_API_KEY`. Without any key, these features fail and the rest of the server works.
 
 A preparation path takes about 30 seconds with Mistral Large 4, sometimes 50. One request is given up after 90 seconds and tried again at most twice: a proxy in front of the server must allow for it.

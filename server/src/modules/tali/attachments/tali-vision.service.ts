@@ -2,13 +2,13 @@ import { Injectable, Logger } from "@nestjs/common";
 
 import {
   briefReasoning,
+  describeProviderError,
   getLlmClient,
   isLlmConfigured,
   replyText,
 } from "@common/utils/llm";
 
 import { TaliBudgetService } from "../tali-budget.service";
-import { describeProviderError } from "../tali-llm.service";
 import {
   getTaliVisionModel,
   TALI_VISION_MAX_OUTPUT_TOKENS,

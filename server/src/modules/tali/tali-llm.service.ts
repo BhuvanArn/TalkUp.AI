@@ -69,52 +69,6 @@ export const isMalformedToolCall = (error: unknown): boolean => {
   );
 };
 
-/** Text between quotes, which may echo the model's arguments. */
-const QUOTED = /"[^"]*"|'[^']*'/g;
-const PROVIDER_MESSAGE_MAX_CHARS = 200;
-
-/**
- * What the logs may say of a provider error: its HTTP status, type, code and
- * message, the message without anything between quotes and cut at 200
- * characters. Never the arguments or the text the model wrote
- * (`failed_generation`), never the user's content.
- */
-export const describeProviderError = (error: unknown): string => {
-  if (!error || typeof error !== "object") return "unknown";
-  const failure = error as {
-    name?: unknown;
-    status?: unknown;
-    providerError?: unknown;
-    error?: {
-      type?: unknown;
-      code?: unknown;
-      message?: unknown;
-      error?: { type?: unknown; code?: unknown; message?: unknown };
-    };
-  };
-  // Before the stream the body is `{error: {…}}`; in it, the error itself.
-  const body = failure.error?.error ?? failure.error ?? {};
-  const fields: string[] = [];
-  if (typeof failure.name === "string") fields.push(failure.name);
-  if (typeof failure.status === "number") {
-    fields.push(`status=${failure.status}`);
-  }
-  if (typeof body.type === "string") fields.push(`type=${body.type}`);
-  const code =
-    typeof body.code === "string" ? body.code : failure.providerError;
-  if (typeof code === "string") {
-    fields.push(`code=${code.replace(QUOTED, '"…"').slice(0, 60)}`);
-  }
-  if (typeof body.message === "string") {
-    const message = body.message
-      .replace(QUOTED, '"…"')
-      .replace(/\s+/g, " ")
-      .slice(0, PROVIDER_MESSAGE_MAX_CHARS);
-    fields.push(`message=${JSON.stringify(message)}`);
-  }
-  return fields.join(" ") || "unknown";
-};
-
 /** What Groq adds to the last chunk, or to the one that ends in an error. */
 interface GroqChunk extends ChatCompletionChunk {
   x_groq?: {

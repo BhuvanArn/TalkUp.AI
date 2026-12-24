@@ -943,7 +943,9 @@ describe("ApplicationsService", () => {
       // A first failure marks the row failed.
       applicationRepo.findOne = jest.fn().mockResolvedValue(pendingRow("a1"));
       mockGroqCreate.mockRejectedValueOnce(new Error("groq down"));
-      await expect(service.getRoadmap("u1", "a1")).rejects.toThrow("groq down");
+      await expect(service.getRoadmap("u1", "a1")).rejects.toThrow(
+        "The AI could not answer.",
+      );
       expect(service.matchScoreStatus(pendingRow("a1"))).toBe("failed");
 
       // Same offer sent again with another CV: the roadmap is reset and rebuilt.
@@ -1297,7 +1299,9 @@ describe("ApplicationsService", () => {
       } as unknown as application;
       applicationRepo.findOne = jest.fn().mockResolvedValue(row);
       mockGroqCreate.mockRejectedValueOnce(new Error("groq down"));
-      await expect(service.getRoadmap("u1", "a1")).rejects.toThrow("groq down");
+      await expect(service.getRoadmap("u1", "a1")).rejects.toThrow(
+        "The AI could not answer.",
+      );
       expect(service.matchScoreStatus(row)).toBe("failed");
 
       await service.remove("u1", "a1");

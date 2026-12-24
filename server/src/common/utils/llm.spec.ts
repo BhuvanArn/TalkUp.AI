@@ -1,5 +1,8 @@
+import { APIConnectionTimeoutError } from "openai";
+
 import {
   briefReasoning,
+  describeProviderError,
   getLlmClient,
   getLlmModel,
   getLlmProvider,
@@ -69,24 +72,24 @@ describe("llm", () => {
     expect(replyText(undefined)).toBe("");
   });
 
+  /** The shared client, its network replaced by one prepared answer. */
+  const answering = (status: number, body: unknown) =>
+    getLlmClient().withOptions({
+      maxRetries: 0,
+      fetch: fetchMock.mockResolvedValue(
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    });
+  const fetchMock = jest.fn();
+  const ask = (client: ReturnType<typeof getLlmClient>) =>
+    client.chat.completions.create({ model: "m", messages: [] });
+
+  beforeEach(() => fetchMock.mockReset());
+
   describe("getLlmClient", () => {
-    /** The shared client, its network replaced by one prepared answer. */
-    const answering = (status: number, body: unknown) =>
-      getLlmClient().withOptions({
-        maxRetries: 0,
-        fetch: fetchMock.mockResolvedValue(
-          new Response(JSON.stringify(body), {
-            status,
-            headers: { "content-type": "application/json" },
-          }),
-        ),
-      });
-    const fetchMock = jest.fn();
-    const ask = (client: ReturnType<typeof getLlmClient>) =>
-      client.chat.completions.create({ model: "m", messages: [] });
-
-    beforeEach(() => fetchMock.mockReset());
-
     it("builds one client per provider, with a 90 s timeout", () => {
       process.env.GROQ_API_KEY = "groq-key";
       const groq = getLlmClient();
@@ -129,6 +132,86 @@ describe("llm", () => {
 
         expect(() => fresh.getLlmClient()).toThrow("Missing credentials");
       });
+    });
+  });
+
+  describe("describeProviderError", () => {
+    it("gives the status, type, code and message of a 400, never the refused call", () => {
+      const error = Object.assign(new Error("400"), {
+        name: "BadRequestError",
+        status: 400,
+        error: {
+          error: {
+            message:
+              'Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of "sent", got "en cours"]',
+            type: "invalid_request_error",
+            code: "tool_use_failed",
+            failed_generation:
+              '{"name":"list_applications","arguments":{"status":"en cours"}}',
+          },
+        },
+      });
+
+      const out = describeProviderError(error);
+
+      expect(out).toBe(
+        'BadRequestError status=400 type=invalid_request_error code=tool_use_failed message="Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of \\"…\\", got \\"…\\"]"',
+      );
+      expect(out).not.toContain("en cours");
+      expect(out).not.toContain("arguments");
+    });
+
+    it("reads an error event of the stream, and a chunk's reason", () => {
+      expect(
+        describeProviderError(
+          Object.assign(new Error(), {
+            name: "Error",
+            error: { type: "invalid_request_error", code: "tool_use_failed" },
+          }),
+        ),
+      ).toBe("Error type=invalid_request_error code=tool_use_failed");
+      expect(
+        describeProviderError(
+          Object.assign(new Error("The provider stopped the stream early."), {
+            providerError: "tool_use_failed",
+          }),
+        ),
+      ).toBe("Error code=tool_use_failed");
+    });
+
+    it("says nothing of a body that copies the request (Mistral, 422)", async () => {
+      process.env.MISTRAL_API_KEY = "mistral-key";
+      const body = {
+        detail: [{ msg: "Field required", input: { contents: "my whole CV" } }],
+      };
+      const error = await ask(answering(422, body)).catch((e: unknown) => e);
+
+      expect((error as Error).message).toContain("my whole CV");
+      expect(describeProviderError(error)).not.toContain("my whole CV");
+      expect(describeProviderError(error)).toContain("status=422");
+    });
+
+    it("names a timeout, which has neither status nor body", () => {
+      expect(describeProviderError(new APIConnectionTimeoutError())).toBe(
+        "APIConnectionTimeoutError",
+      );
+    });
+
+    it("cuts a long message", () => {
+      const out = describeProviderError({
+        status: 500,
+        error: { error: { message: "x".repeat(500) } },
+      });
+
+      expect(out).toBe(`status=500 message="${"x".repeat(200)}"`);
+    });
+
+    it.each([
+      ["nothing", null],
+      ["a string", "boom"],
+      ["an empty object", {}],
+    ])("says unknown for %s", (_label, error) => {
+      expect(describeProviderError(error)).toBe("unknown");
     });
   });
 });

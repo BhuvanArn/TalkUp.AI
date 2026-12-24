@@ -122,7 +122,7 @@ Entités dans `server/src/entities/`, PK `uuidv7` (`@BeforeInsert`, comme les au
 
 Pas de `status` ni d'`error_code` : un fichier refusé n'est pas enregistré (§16).
 
-Le fichier brut n'est jamais écrit (ni disque, ni base, ni stockage objet) : il vit dans le buffer Multer le temps de l'extraction. Une image est envoyée au modèle de vision de Groq (§8) ; aucun autre fichier ne quitte le serveur.
+Le fichier brut n'est jamais écrit (ni disque, ni base, ni stockage objet) : il vit dans le buffer Multer le temps de l'extraction. Une image est envoyée au modèle qui la décrit (§8), chez Mistral, ou chez Groq sans clé Mistral ; aucun autre fichier ne quitte le serveur.
 
 ### `tali_action` (lot 7)
 
@@ -249,7 +249,7 @@ Liste fermée des codes :
 | `tali.nothing_to_regenerate` | 409 | `regenerate` sur une conversation sans message `user` |
 | `tali.quota_exceeded` | 429 | Budget du jour épuisé |
 | `tali.rate_limited` | 429 | Throttler de l'utilisatrice |
-| `tali.unavailable` | 503 | Redis indisponible, clé Groq absente |
+| `tali.unavailable` | 503 | Redis indisponible, aucune clé de modèle |
 | `tali.upstream_error` | (SSE) | Erreur de Groq pendant le flux |
 | `tali.provider_busy` | (SSE) | Lot 4 : 429 de Groq, la limite du compte (tokens par minute, partagée par toutes les utilisatrices) ; `groq-sdk` a déjà attendu son `retry-after` une fois. Le texte déjà diffusé est gardé |
 | `tali.truncated` | (SSE) | Lot 4 : la réponse a atteint le plafond de sortie (`finish_reason: "length"`) ; son texte est gardé et enregistré |
@@ -283,7 +283,7 @@ Corps :
 2. conversation à l'utilisatrice ;
 3. verrou Redis `SET tali:lock:<conversationId> <messageId> NX EX 120`, sinon 409 `tali.busy` ;
 4. budget du jour ;
-5. client Groq disponible.
+5. modèle configuré (une clé Mistral ou Groq).
 
 Ensuite :
 
@@ -444,7 +444,7 @@ Délai total : 30 s par fichier.
 | `image.unreadable` | ni le modèle de vision ni l'OCR n'ont rien lu | `chat.attach.error.image` |
 | `image.too_large` | plus de 50 millions de pixels, d'après l'en-tête | `chat.attach.error.imageSize` |
 
-**Anti-virus** : pas de ClamAV au départ. Le fichier n'est jamais gardé ni servi à quelqu'un ; seules des bibliothèques d'analyse le lisent, et une image réencodée part chez Groq. À revoir si on garde un jour les fichiers bruts.
+**Anti-virus** : pas de ClamAV au départ. Le fichier n'est jamais gardé ni servi à quelqu'un ; seules des bibliothèques d'analyse le lisent, et une image réencodée part chez le fournisseur du modèle. À revoir si on garde un jour les fichiers bruts.
 
 ## 9. Coûts, quotas, observabilité
 
@@ -524,8 +524,8 @@ Décidé avec Bhuvan le 2026-12-19. Le serveur est derrière `TALI_WRITE_TOOLS_E
 | Accès | Propriétaire vérifié partout, 404 pour autrui ; `userId` des outils pris dans la session |
 | Injection de prompt | Données hors du message système, entre balises ; libellés construits par le serveur ; liens externes non cliquables ; citations vérifiées ; lot 7 : écriture seulement à la demande de l'utilisatrice, 3 au plus par réponse, aucune suppression, agenda après Confirmer, toute écriture après Confirmer dès que la réponse a lu une offre ou un fichier, le reste annulable 24 h, chaque changement visible en reçu (§10) |
 | Journaux | Jamais de contenu |
-| Sous-traitant | Mistral, société française, par son adresse européenne `api.eu.mistral.ai` (#384). **Action humaine** : dans la console Mistral, couper l'usage des données pour l'entraînement (*Admin > Privacy*). Sans `MISTRAL_API_KEY` : Groq, aux États-Unis. Par défaut, Groq ne garde pas les requêtes d'inférence, mais peut les journaliser jusqu'à 30 jours pour la fiabilité et les abus. **Action humaine** : activer la conservation zéro (*Zero Data Retention*) dans *Data Controls* de la console Groq, vérifier le DPA et les garanties de transfert hors UE |
-| Page de confidentialité (FR et EN) | Dans l'issue des textes juridiques (D13), pas dans les lots de Tali. À y dire : §3 (conversations avec Tali), §6 (Tali lit vos données TalkUp pour répondre), §7 (fournisseur d'inférence aux États-Unis), §8 (30 jours, suppression à la main, survivance), §12 (transferts hors UE). Lot 5 : fichiers joints, texte extrait, images envoyées au modèle de vision |
+| Sous-traitant | Mistral, société française, par son adresse européenne `api.eu.mistral.ai` (#384). **Action humaine** : dans la console Mistral, couper l'usage des données pour l'entraînement (*Admin > Privacy*) et demander la conservation zéro : Mistral ne publie pas de durée de conservation des requêtes. Sans `MISTRAL_API_KEY` : Groq, aux États-Unis. Par défaut, Groq ne garde pas les requêtes d'inférence, mais peut les journaliser jusqu'à 30 jours pour la fiabilité et les abus. **Action humaine** : activer la conservation zéro (*Zero Data Retention*) dans *Data Controls* de la console Groq, vérifier le DPA et les garanties de transfert hors UE |
+| Page de confidentialité (FR et EN) | Dans l'issue des textes juridiques (D13), pas dans les lots de Tali. À y dire : §3 (conversations avec Tali), §6 (Tali lit vos données TalkUp pour répondre), §7 (fournisseur d'inférence : Mistral, en Europe depuis #384 ; Groq, aux États-Unis, sans clé Mistral), §8 (30 jours, suppression à la main, survivance), §12 (transferts hors UE : avec Groq seulement). Lot 5 : fichiers joints, texte extrait, images envoyées au modèle de vision |
 | Portabilité | Export des conversations : pas dans ces lots, à prévoir avec l'export général du compte |
 
 ## 12. Côté web
@@ -687,5 +687,6 @@ Dans les points plus haut, « Groq » décrit ce qui a été vérifié avec lui 
 - **Texte en parties** : dès que Large 4 raisonne, `content` est une liste où le raisonnement a ses propres parties (`thinking`). `replyText()` ne garde que le texte.
 - **Reprise d'une réponse** : Mistral refuse une demande qui finit par un message `assistant` (« Expected last role User or Tool »), et Large 4 n'accepte pas `prefix`. Après un tour aux arguments illisibles qui avait déjà écrit du texte, une consigne système « continuez là où la réponse s'arrête » suit donc ce texte. Vérifié sur le vrai modèle. Groq garde sa forme.
 - **Appel d'outil mal formé** : Mistral ne compare pas les arguments au schéma et n'a pas de `tool_use_failed`. Seul le contrôle du JSON par le serveur sert alors.
-- **Erreurs** : Mistral les décrit à la racine du corps, sans champ `error`. Le client les y remet, pour que les journaux en gardent la raison.
+- **Erreurs** : une erreur 422 de Mistral recopie la demande, et le SDK met ce corps dans le message de l'erreur. `extractWithLlm` journalise donc `describeProviderError` (statut, type, code) et relance une erreur neutre, comme Tali le faisait déjà.
 - **Images** : Large 4 les lit ; `GROQ_VISION_MODEL` ne sert qu'avec Groq. Environ 4 s par image avec `reasoning_effort: "low"`, 8 s sans.
+- **Plafonds de Tali inchangés** (4 096 tokens par appel, 2 048 pour une image) : à l'essai, Large 4 en a utilisé 464 au plus par appel sur six questions, raisonnement compris, et 357 pour une image.

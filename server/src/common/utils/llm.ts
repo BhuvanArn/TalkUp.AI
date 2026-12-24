@@ -58,22 +58,6 @@ export function briefReasoning(model: string): { reasoning_effort?: "low" } {
     : {};
 }
 
-/**
- * Mistral describes an error at the root of the body, where the SDK expects an
- * `error` field: without this, the logs would only have the HTTP status.
- */
-class LlmClient extends OpenAI {
-  protected override makeStatusError(
-    status: number,
-    body: object,
-    message: string | undefined,
-    headers: Headers,
-  ) {
-    const wrapped = body && !("error" in body) ? { error: body } : body;
-    return super.makeStatusError(status, wrapped, message, headers);
-  }
-}
-
 const clients = new Map<LlmProvider, OpenAI>();
 
 /**
@@ -85,7 +69,7 @@ export function getLlmClient(): OpenAI {
   const provider = getLlmProvider();
   let client = clients.get(provider);
   if (!client) {
-    client = new LlmClient({
+    client = new OpenAI({
       // Never undefined: the SDK would look for an OpenAI key instead.
       apiKey: apiKey(provider) ?? null,
       baseURL: BASE_URL[provider],
@@ -110,3 +94,52 @@ export function replyText(content: unknown): string {
     )
     .join("");
 }
+
+/** Text between quotes, which may echo the model's arguments. */
+const QUOTED = /"[^"]*"|'[^']*'/g;
+const PROVIDER_MESSAGE_MAX_CHARS = 200;
+
+/**
+ * What the logs may say of a provider error: its HTTP status, type, code and
+ * message, the message without anything between quotes and cut at 200
+ * characters. Never the arguments or the text the model wrote
+ * (`failed_generation`), never the user's content: Mistral copies the request
+ * into the body of a 422, and the SDK puts such a body in the error's message.
+ */
+export const describeProviderError = (error: unknown): string => {
+  if (!error || typeof error !== "object") return "unknown";
+  const failure = error as {
+    name?: unknown;
+    status?: unknown;
+    providerError?: unknown;
+    error?: {
+      type?: unknown;
+      code?: unknown;
+      message?: unknown;
+      error?: { type?: unknown; code?: unknown; message?: unknown };
+    };
+  };
+  // Before the stream the body is `{error: {…}}`; in it, the error itself.
+  const body = failure.error?.error ?? failure.error ?? {};
+  const fields: string[] = [];
+  // The SDK leaves "Error" in `name`; its class says a timeout from a refusal.
+  if (failure.name === "Error") fields.push(error.constructor.name);
+  else if (typeof failure.name === "string") fields.push(failure.name);
+  if (typeof failure.status === "number") {
+    fields.push(`status=${failure.status}`);
+  }
+  if (typeof body.type === "string") fields.push(`type=${body.type}`);
+  const code =
+    typeof body.code === "string" ? body.code : failure.providerError;
+  if (typeof code === "string") {
+    fields.push(`code=${code.replace(QUOTED, '"…"').slice(0, 60)}`);
+  }
+  if (typeof body.message === "string") {
+    const message = body.message
+      .replace(QUOTED, '"…"')
+      .replace(/\s+/g, " ")
+      .slice(0, PROVIDER_MESSAGE_MAX_CHARS);
+    fields.push(`message=${JSON.stringify(message)}`);
+  }
+  return fields.join(" ") || "unknown";
+};
