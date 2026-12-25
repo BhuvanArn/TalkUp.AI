@@ -1,6 +1,6 @@
-import { useRouterState } from '@tanstack/react-router';
+import { useRouter, useRouterState } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FileRouteTypes } from '../routeTree.gen';
@@ -8,7 +8,8 @@ import { isNotFound } from './-is-not-found';
 
 type RouteId = Exclude<FileRouteTypes['id'], '__root__'>;
 
-/** Every route needs a line, or the types fail. `null`: it only redirects. */
+/** Every route needs a line, or the types fail. `null`: it only redirects,
+ * so nobody stays on it. */
 const TITLE_KEYS: Record<RouteId, ParseKeys<'app'> | null> = {
   '/': 'pageTitles.home',
   '/about': 'pageTitles.about',
@@ -30,7 +31,7 @@ const TITLE_KEYS: Record<RouteId, ParseKeys<'app'> | null> = {
   '/notes/': 'pageTitles.notes',
   '/notes/$noteId': 'pageTitles.note',
   '/profile': 'pageTitles.profile',
-  '/organization/': 'pageTitles.organization',
+  '/organization/': null,
   '/organization/members': 'pageTitles.organizationMembers',
   '/organization/invites': 'pageTitles.organizationInvites',
   '/organization/settings': 'pageTitles.organizationSettings',
@@ -58,16 +59,24 @@ export const PageTitle = () => {
     document.title = title;
   }, [title]);
 
-  // The browser reads the first page's title itself: only a later one is
-  // announced.
-  const [visit, setVisit] = useState({ page, moved: false });
-  if (visit.page !== page) {
-    setVisit({ page, moved: visit.page !== undefined });
-  }
+  // Announced once the navigation has ended: `/` and a few others render, then
+  // redirect, and must not be read out. The browser reads the first page's
+  // title itself.
+  const router = useRouter();
+  const titleRef = useRef(title);
+  titleRef.current = title;
+  const [announced, setAnnounced] = useState('');
+  useEffect(
+    () =>
+      router.subscribe('onResolved', ({ fromLocation, pathChanged }) => {
+        if (fromLocation && pathChanged) setAnnounced(titleRef.current);
+      }),
+    [router],
+  );
 
   return (
     <p aria-live="polite" className="sr-only" data-testid="page-announcer">
-      {visit.moved ? title : ''}
+      {announced}
     </p>
   );
 };

@@ -19,6 +19,7 @@ vi.mock('@tanstack/react-router', () => ({
     // Every router location has a history state; the tests only name the path.
     return select({ ...state, location: { state: {}, ...state.location } });
   },
+  useRouter: () => ({ subscribe: () => () => {} }),
   Link: ({ children, to, ...rest }: any) => (
     <a href={to} {...rest}>
       {children}
@@ -135,6 +136,13 @@ describe('RootComponent not-found shell', () => {
     render(<RootComponent />);
     expect(screen.getByTestId('not-found')).toHaveTextContent('anon');
     expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+  });
+
+  it('names the page', () => {
+    useAuthStatusMock.mockReturnValue({ data: undefined, isLoading: false });
+    routerStateMock.mockReturnValue(notFoundState);
+    render(<RootComponent />);
+    expect(document.title).toBe('Page not found | TalkUp');
   });
 
   it('holds the anonymous 404 in the main landmark', () => {
