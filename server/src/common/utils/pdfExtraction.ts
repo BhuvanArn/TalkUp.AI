@@ -6,9 +6,9 @@ import {
   CvExtraction,
   MAX_LLM_INPUT_CHARS,
   MIN_CV_EXTRACTABLE_TEXT_CHARS,
-  extractWithGroq,
+  extractWithLlm,
   isCvExtractionEmpty,
-} from "./groqExtraction";
+} from "./llmExtraction";
 import { ocrPdf } from "./pdfOcr";
 import { readPdfText } from "./pdfText";
 
@@ -152,13 +152,13 @@ export async function extractCvFromPdf(
     throw new BadRequestException(CV_UNREADABLE_PDF_MESSAGE);
   }
 
-  const data = await extractWithGroq<CvExtraction>(
+  const data = await extractWithLlm<CvExtraction>(
     buildCvPrompt(text.substring(0, MAX_LLM_INPUT_CHARS)),
   );
 
   if (isCvExtractionEmpty(data)) {
     logger.warn(
-      `CV extraction: Groq returned an empty CV for user ${userId} (${text.length} chars of source text)`,
+      `CV extraction: the LLM returned an empty CV for user ${userId} (${text.length} chars of source text)`,
     );
     throw new BadRequestException(CV_LOW_QUALITY_MESSAGE);
   }

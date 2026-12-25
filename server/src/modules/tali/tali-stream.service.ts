@@ -7,6 +7,8 @@ import {
 import type { Response } from "express";
 import { uuidv7 } from "uuidv7";
 
+import { describeProviderError } from "@common/utils/llm";
+
 import type { tali_conversation } from "@entities/taliConversation.entity";
 import {
   TaliContextRef,
@@ -23,7 +25,6 @@ import { RegenerateDto } from "./dto/regenerate.dto";
 import { TaliBudgetService } from "./tali-budget.service";
 import { TaliConversationsService } from "./tali-conversations.service";
 import {
-  describeProviderError,
   isMalformedToolCall,
   TaliLlmMessage,
   TaliLlmService,
@@ -682,7 +683,7 @@ export class TaliStreamService implements BeforeApplicationShutdown {
       } catch (error) {
         // An abort surfaces here too; the flags below tell why it happened.
         if (!abort.signal.aborted) {
-          // A 429 here is Groq's own limit (tokens per minute of the
+          // A 429 here is the provider's own limit (tokens per minute of the
           // account, shared by every user), not the user's throttler, which
           // refuses before the stream: it has a code of its own. The SDK has
           // already waited its `retry-after` once (`maxRetries: 1`). Text

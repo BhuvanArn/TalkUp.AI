@@ -1,8 +1,9 @@
 import { Logger } from "@nestjs/common";
 
 const mockCreate = jest.fn();
-jest.mock("@common/utils/groqExtraction", () => ({
-  getGroqClient: () => ({ chat: { completions: { create: mockCreate } } }),
+jest.mock("@common/utils/llm", () => ({
+  ...jest.requireActual("@common/utils/llm"),
+  getLlmClient: () => ({ chat: { completions: { create: mockCreate } } }),
 }));
 
 import { TALI_VISION_PROMPT, TaliVisionService } from "./tali-vision.service";
@@ -18,6 +19,8 @@ describe("TaliVisionService", () => {
   beforeEach(() => {
     process.env.GROQ_VISION_MODEL = "qwen/qwen3.8-27b";
     process.env.GROQ_API_KEY = "test-key";
+    delete process.env.MISTRAL_API_KEY;
+    delete process.env.MISTRAL_MODEL;
     budget = {
       assertAvailable: jest.fn().mockResolvedValue(undefined),
       add: jest.fn().mockResolvedValue(undefined),
@@ -53,6 +56,31 @@ describe("TaliVisionService", () => {
     expect(budget.add).toHaveBeenCalledWith("user-1", 1300);
   });
 
+  it("uses Tali's own model with Mistral, whatever Groq's vision model is", async () => {
+    process.env.MISTRAL_API_KEY = "test-key";
+    delete process.env.GROQ_VISION_MODEL;
+    mockCreate.mockResolvedValue({
+      choices: [
+        {
+          message: {
+            content: [
+              { type: "thinking", thinking: [{ type: "text", text: "hmm" }] },
+              { type: "text", text: "A photo." },
+            ],
+          },
+        },
+      ],
+    });
+
+    await expect(service.describe("user-1", JPEG, signal)).resolves.toBe(
+      "A photo.",
+    );
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({
+      model: "mistral-large-4-0",
+      reasoning_effort: "low",
+    });
+  });
+
   it("drops a thinking model's reasoning from the reply", async () => {
     mockCreate.mockResolvedValue({
       choices: [{ message: { content: "<think>hmm</think>\nA photo." } }],
@@ -66,14 +94,14 @@ describe("TaliVisionService", () => {
   it.each([
     ["no model is set", () => delete process.env.GROQ_VISION_MODEL],
     ["the model is blank", () => (process.env.GROQ_VISION_MODEL = "  ")],
-    ["there is no Groq key", () => delete process.env.GROQ_API_KEY],
-  ])("gives null without calling Groq when %s", async (_label, setUp) => {
+    ["there is no key", () => delete process.env.GROQ_API_KEY],
+  ])("gives null without calling the model when %s", async (_label, setUp) => {
     setUp();
     await expect(service.describe("user-1", JPEG, signal)).resolves.toBeNull();
     expect(mockCreate).not.toHaveBeenCalled();
   });
 
-  it("gives null without calling Groq when the budget is spent", async () => {
+  it("gives null without calling the model when the budget is spent", async () => {
     budget.assertAvailable.mockRejectedValue(new Error("quota"));
     await expect(service.describe("user-1", JPEG, signal)).resolves.toBeNull();
     expect(mockCreate).not.toHaveBeenCalled();

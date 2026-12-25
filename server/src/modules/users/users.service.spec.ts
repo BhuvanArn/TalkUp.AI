@@ -22,7 +22,7 @@ import { UsersService } from "./users.service";
 import {
   CV_LOW_QUALITY_MESSAGE,
   CV_UNREADABLE_PDF_MESSAGE,
-} from "../../common/utils/groqExtraction";
+} from "../../common/utils/llmExtraction";
 
 const mockReadPdfText = jest.fn();
 // Lazy wrappers: the service now imports these at module-load time, so the mock
@@ -36,7 +36,7 @@ jest.mock("../../common/utils/pdfOcr", () => ({
   ocrPdf: (...args: unknown[]) => mockOcrPdf(...args),
 }));
 
-jest.mock("groq-sdk", () => ({
+jest.mock("openai", () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => ({
     chat: {

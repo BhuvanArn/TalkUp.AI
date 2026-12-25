@@ -1,4 +1,4 @@
-import type { RoadmapExtraction } from "@common/utils/groqExtraction";
+import type { RoadmapExtraction } from "@common/utils/llmExtraction";
 
 import {
   formatSimulationContext,

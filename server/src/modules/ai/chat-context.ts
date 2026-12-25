@@ -1,4 +1,4 @@
-import type { RoadmapExtraction } from "@common/utils/groqExtraction";
+import type { RoadmapExtraction } from "@common/utils/llmExtraction";
 import type { agenda_event } from "@entities/agenda.entity";
 
 import { formatTaliDateTime } from "../tali/tali-time";
