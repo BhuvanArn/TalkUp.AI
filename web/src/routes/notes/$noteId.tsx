@@ -90,8 +90,10 @@ export function NotePage() {
     const handleKeyDown = async (e: KeyboardEvent) => {
       if (
         e.key === 'Escape' &&
-        // Already used, by the delete dialog that has just closed.
-        !e.defaultPrevented &&
+        // Already used, by a dialog that has just closed. The editor marks every
+        // Escape as used too, but does nothing with it.
+        (!e.defaultPrevented ||
+          editorData.editor?.view.dom.contains(e.target as Node)) &&
         !isEditing &&
         !showDeleteModal &&
         !showColorPicker
@@ -112,6 +114,7 @@ export function NotePage() {
     isEditing,
     showDeleteModal,
     showColorPicker,
+    editorData.editor,
     navigateToNotesList,
     hasUnsavedChanges,
     saveNow,

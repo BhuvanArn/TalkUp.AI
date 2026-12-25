@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   updateNote: vi.fn(),
   setNote: vi.fn(),
   navigateToNotesList: vi.fn(),
+  editorDom: document.createElement('div'),
 }));
 
 const note = {
@@ -37,7 +38,7 @@ vi.mock('@/components/organisms/editor-toolbar', () => ({
   EditorToolbar: () => null,
 }));
 vi.mock('@/hooks/utils/useRichTextEditor', () => ({
-  useRichTextEditor: () => ({ editor: {} }),
+  useRichTextEditor: () => ({ editor: { view: { dom: mocks.editorDom } } }),
 }));
 vi.mock('@/hooks/notes/useNoteData', () => ({
   useNoteData: () => ({ note, setNote: mocks.setNote, isLoading: false }),
@@ -117,6 +118,20 @@ describe('note page delete dialog', () => {
     fireEvent(window, used);
     expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('note page editor', () => {
+  it('leaves the page on Escape from the text, though the editor marks the key', () => {
+    vi.clearAllMocks();
+    render(<NotePage />);
+    document.body.append(mocks.editorDom);
+    mocks.editorDom.addEventListener('keydown', (e) => e.preventDefault(), {
+      once: true,
+    });
+    fireEvent.keyDown(mocks.editorDom, { key: 'Escape' });
+    mocks.editorDom.remove();
     expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
   });
 });
