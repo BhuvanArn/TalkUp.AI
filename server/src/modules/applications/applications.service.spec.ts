@@ -1987,7 +1987,7 @@ describe("ApplicationsService", () => {
       expect(mockGroqCreate).not.toHaveBeenCalled();
     });
 
-    it("keeps the ready mark of the steps the new roadmap still has", async () => {
+    it("keeps the marks and the verdict of the steps the new roadmap still has", async () => {
       const row = {
         application_id: "a1",
         user_id: "u1",
@@ -1999,7 +1999,7 @@ describe("ApplicationsService", () => {
           topics: [
             { title: "Préparer l'oral.", ready: true },
             { title: "Gone", ready: true },
-            { title: "Kafka" },
+            { title: "Kafka", practice: { verdict: "to_improve" } },
           ],
           talking_points: [],
         },
@@ -2026,6 +2026,10 @@ describe("ApplicationsService", () => {
       expect(result.topics.map((t) => [t.title, t.ready])).toEqual([
         ["Préparer l’oral", true],
         ["Kafka", undefined],
+      ]);
+      expect(result.topics.map((t) => t.practice)).toEqual([
+        undefined,
+        { verdict: "to_improve" },
       ]);
     });
 
@@ -2362,6 +2366,105 @@ describe("ApplicationsService", () => {
         service.updateTopic("u1", "a1", { title: "SQL", ready: true }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(applicationRepo.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("savePractice", () => {
+    const practice = (over: object = {}) => ({
+      interview_id: "i2",
+      date: "2026-06-14T10:00:00.000Z",
+      verdict: "to_improve" as const,
+      quote: "q",
+      feedback: "f",
+      ...over,
+    });
+    const rowWith = (topics: object[]) =>
+      ({
+        application_id: "a1",
+        user_id: "u1",
+        roadmap: { match_score: 1, summary: "", topics, talking_points: [] },
+      }) as unknown as application;
+    const written = () =>
+      (applicationRepo.update as jest.Mock).mock.calls[0][1].roadmap.topics;
+
+    it("writes the verdict on its step and moves no mark", async () => {
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValue(
+          rowWith([{ title: "SQL", ready: true }, { title: "Kafka" }]),
+        );
+
+      await service.savePractice("u1", "a1", [
+        { title: "sql ", practice: practice() },
+        { title: "Renamed since", practice: practice() },
+      ]);
+
+      expect(written()).toEqual([
+        { title: "SQL", ready: true, practice: practice() },
+        { title: "Kafka" },
+      ]);
+    });
+
+    it("keeps what a newer simulation showed, and replaces an older one", async () => {
+      const newer = practice({
+        interview_id: "i3",
+        date: "2026-06-20T10:00:00.000Z",
+      });
+      const older = practice({
+        interview_id: "i1",
+        date: "2026-06-01T10:00:00.000Z",
+        answered: true,
+      });
+      applicationRepo.findOne = jest.fn().mockResolvedValue(
+        rowWith([
+          { title: "SQL", practice: newer },
+          { title: "Kafka", practice: older },
+        ]),
+      );
+
+      await service.savePractice("u1", "a1", [
+        { title: "SQL", practice: practice() },
+        { title: "Kafka", practice: practice() },
+      ]);
+
+      expect(written()[0].practice).toEqual(newer);
+      expect(written()[1].practice).toEqual(practice());
+    });
+
+    it("keeps the candidate's answer when the same simulation is read twice", async () => {
+      const answered = practice({ answered: true });
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValue(rowWith([{ title: "SQL", practice: answered }]));
+
+      await service.savePractice("u1", "a1", [
+        { title: "SQL", practice: practice() },
+      ]);
+
+      expect(written()[0].practice).toEqual(answered);
+    });
+
+    it("writes nothing when the roadmap is gone", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue(null);
+      await expect(
+        service.savePractice("u1", "a1", [
+          { title: "SQL", practice: practice() },
+        ]),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(applicationRepo.update).not.toHaveBeenCalled();
+    });
+
+    it("counts as answered once the candidate marks the step", async () => {
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValue(rowWith([{ title: "SQL", practice: practice() }]));
+
+      const result = await service.updateTopic("u1", "a1", {
+        title: "SQL",
+        ready: true,
+      });
+
+      expect(result.topics[0].practice?.answered).toBe(true);
     });
   });
 

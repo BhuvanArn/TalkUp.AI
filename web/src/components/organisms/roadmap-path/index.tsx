@@ -8,6 +8,9 @@ import {
   currentPosition,
   interviewCloseness,
   lacksGuidance,
+  lastPracticeDate,
+  lastReview,
+  needsWork,
   splitSteps,
 } from '@/services/applications/roadmap-path';
 import type {
@@ -18,6 +21,7 @@ import type {
 } from '@/services/applications/types';
 import { daysUntil } from '@/utils/date-input';
 import { frenchSpacing } from '@/utils/frenchSpacing';
+import { practiceDate } from '@/utils/practiceDate';
 import { Link } from '@tanstack/react-router';
 import { format } from 'date-fns';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -290,6 +294,44 @@ const Progress = ({
 );
 
 /**
+ * What the last simulation changed on the path, or that it is still being
+ * read. The verdicts land while the user is on the page: they are announced,
+ * so the live region stays there when it is empty.
+ */
+const ReviewLine = ({
+  topics,
+  reviewing,
+}: {
+  topics: RoadmapTopic[];
+  reviewing: boolean;
+}) => {
+  const { t } = useTranslation('app');
+  const { intlLocale } = useLocale();
+  const review = lastReview(topics);
+  let text = '';
+  if (reviewing) {
+    text = t('roadmap.practice.pending');
+  } else if (review) {
+    text = t('roadmap.practice.recap', {
+      date: practiceDate(review.date, intlLocale),
+      verdicts: [
+        review.solid > 0 &&
+          t('roadmap.practice.recapSolid', { count: review.solid }),
+        review.toImprove > 0 &&
+          t('roadmap.practice.recapToImprove', { count: review.toImprove }),
+      ]
+        .filter(Boolean)
+        .join(', '),
+    });
+  }
+  return (
+    <p role="status" className="text-body-m text-text-weak empty:sr-only">
+      {text}
+    </p>
+  );
+};
+
+/**
  * What to do with the few days left, in the header (pistes
  * roadmap-entretien-proche, B): the essentials first, and the rest of the path
  * only as a possibility. It follows what is done, like "Now: …" under it.
@@ -300,8 +342,7 @@ const useNearAdvice = (
 ): string => {
   const { t } = useTranslation('app');
   const { priorities, others } = splitSteps(topics);
-  const left = (steps: RoadmapTopic[]) =>
-    steps.filter((step) => !step.ready).length;
+  const left = (steps: RoadmapTopic[]) => steps.filter(needsWork).length;
   const count = left(priorities);
   const othersLeft = left(others);
   const essentials =
@@ -330,6 +371,8 @@ interface RoadmapPathProps {
   interviewAt: string | null;
   /** Simulations that took place for this application. */
   simulationsDone: number;
+  /** The last simulation is being matched to the steps. */
+  reviewing?: boolean;
   onTopicChange: (change: RoadmapTopicChange) => void;
   /** Opens Tali with the step's question, ready to send. */
   onAskTali: (topic: RoadmapTopic) => void;
@@ -361,6 +404,7 @@ export const RoadmapPath = ({
   roadmap,
   interviewAt,
   simulationsDone,
+  reviewing = false,
   onTopicChange,
   onAskTali,
   failedTitles = [],
@@ -413,7 +457,7 @@ export const RoadmapPath = ({
     if (closeness === 'today') return t(today.title);
     if (closeness === 'near') {
       return t(
-        priorities.some(isNow)
+        priorities.some(needsWork)
           ? 'roadmap.near.startTitle'
           : position.kind === 'simulation'
             ? 'roadmap.near.simulationTitle'
@@ -428,6 +472,20 @@ export const RoadmapPath = ({
   // closed until they do. Marking a step ready forgets that choice for it; one
   // to work on again, or whose mark failed, is open: its button is there.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
+
+  // Verdicts can land while the user reads a step, and make another one the
+  // step to do now. The one they were on stays open: closing it would take its
+  // text away, and the focus with it.
+  const nowTitle = position.kind === 'step' ? position.title : null;
+  const practicedAt = lastPracticeDate(topics);
+  const [before, setBefore] = useState({ nowTitle, practicedAt });
+  if (before.nowTitle !== nowTitle || before.practicedAt !== practicedAt) {
+    setBefore({ nowTitle, practicedAt });
+    const { nowTitle: left } = before;
+    if (left && left !== nowTitle && before.practicedAt !== practicedAt) {
+      setChosen((was) => ({ [left]: true, ...was }));
+    }
+  }
 
   // The button that marks a step ready closes with it: the focus goes to what
   // to do next, or to the step's title when it was marked out of turn. It
@@ -522,7 +580,8 @@ export const RoadmapPath = ({
         <Stop
           key={topic.title}
           label={index === 0 ? label : undefined}
-          tone={topic.ready ? 'done' : now ? 'now' : 'todo'}
+          // A step a simulation contests is both: to do now, and still ready.
+          tone={now ? 'now' : topic.ready ? 'done' : 'todo'}
           dot={topic.ready ? <CheckIcon size={16} /> : from + index + 1}
         >
           <RoadmapStep
@@ -561,6 +620,7 @@ export const RoadmapPath = ({
               {closeness === 'near' ? nearAdvice : t(today.advice)}
             </p>
           )}
+          <ReviewLine topics={topics} reviewing={reviewing} />
           {rereadToday && (
             <button
               type="button"

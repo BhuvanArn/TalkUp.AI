@@ -40,6 +40,11 @@ docs {
     priority (HIGH|MED|LOW), rationale, gap, actions, question, ready }.
     "actions" says how to work on the step, "question" is one the recruiter
     could ask, "ready" is the candidate's mark (see updateTopic).
+  - topics[].practice: what the last simulation that touched the step showed
+    { interview_id, date, verdict (solid|to_improve), quote, feedback,
+    answered }, or null. "quote" is what the candidate said, "answered" is
+    true once they have marked the step since. Written in the background
+    after a simulation (see getSimulations); it never changes "ready".
   - On roadmaps cached before these fields existed, "strengths" and "actions"
     are empty arrays and "question" an empty string: regenerate to get them.
   - talking_points: forward-looking interview points drawn from the offer's

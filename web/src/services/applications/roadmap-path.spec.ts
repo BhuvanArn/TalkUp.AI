@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { currentPosition, lacksGuidance, splitSteps } from './roadmap-path';
-import type { RoadmapTopic } from './types';
+import {
+  currentPosition,
+  isContested,
+  lacksGuidance,
+  lastReview,
+  splitSteps,
+} from './roadmap-path';
+import type { RoadmapPractice, RoadmapTopic } from './types';
 
 const step = (title: string, ready = false): RoadmapTopic => ({
   title,
@@ -12,6 +18,26 @@ const step = (title: string, ready = false): RoadmapTopic => ({
   question: '',
   ready,
 });
+
+const practice = (
+  verdict: RoadmapPractice['verdict'],
+  extra: Partial<RoadmapPractice> = {},
+): RoadmapPractice => ({
+  interview_id: 'i1',
+  date: '2026-06-14T10:00:00.000Z',
+  verdict,
+  quote: 'we restarted it',
+  feedback: 'Say how you found the cause.',
+  answered: false,
+  ...extra,
+});
+
+const tested = (
+  title: string,
+  ready: boolean,
+  verdict: RoadmapPractice['verdict'],
+  extra?: Partial<RoadmapPractice>,
+) => ({ ...step(title, ready), practice: practice(verdict, extra) });
 
 describe('splitSteps', () => {
   it('puts the first two steps before the simulation', () => {
@@ -65,6 +91,61 @@ describe('currentPosition', () => {
     const topics = [step('a', true), step('b', true), step('c', true)];
     expect(currentPosition(topics, 0)).toEqual({ kind: 'simulation' });
     expect(currentPosition(topics, 1)).toEqual({ kind: 'arrived' });
+  });
+});
+
+describe('after a simulation', () => {
+  it('puts first a step that went badly, ready or not', () => {
+    const last = tested('c', false, 'to_improve');
+    expect(currentPosition([step('a'), step('b'), last], 1)).toEqual({
+      kind: 'step',
+      title: 'c',
+    });
+    const contested = tested('b', true, 'to_improve');
+    expect(isContested(contested)).toBe(true);
+    expect(currentPosition([step('a'), contested, last], 1)).toEqual({
+      kind: 'step',
+      title: 'b',
+    });
+  });
+
+  it('moves on once the candidate kept it or worked on it', () => {
+    const kept = tested('a', true, 'to_improve', { answered: true });
+    expect(isContested(kept)).toBe(false);
+    expect(currentPosition([kept, step('b')], 1)).toEqual({
+      kind: 'step',
+      title: 'b',
+    });
+  });
+
+  it('never skips a solid step the candidate has not marked', () => {
+    expect(currentPosition([tested('a', false, 'solid')], 1)).toEqual({
+      kind: 'step',
+      title: 'a',
+    });
+  });
+
+  it('counts the verdicts of the last simulation only', () => {
+    const before = { date: '2026-06-01T10:00:00.000Z', interview_id: 'i0' };
+    expect(
+      lastReview([
+        tested('a', true, 'solid'),
+        tested('b', false, 'to_improve'),
+        tested('c', false, 'to_improve', before),
+        step('d'),
+      ]),
+    ).toEqual({ date: '2026-06-14T10:00:00.000Z', solid: 1, toImprove: 1 });
+  });
+
+  it('has nothing new to say once every verdict is dealt with', () => {
+    expect(lastReview([step('a')])).toBeNull();
+    expect(
+      lastReview([
+        tested('a', true, 'solid'),
+        tested('b', true, 'to_improve', { answered: true }),
+      ]),
+    ).toBeNull();
+    expect(lastReview([tested('a', false, 'solid')])).not.toBeNull();
   });
 });
 

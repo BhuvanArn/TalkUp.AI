@@ -10,6 +10,10 @@ get {
   auth: inherit
 }
 
+headers {
+  Accept-Language: fr
+}
+
 settings {
   encodeUrl: true
   timeout: 0
@@ -32,6 +36,15 @@ docs {
     strengths }. strengths merges, once each, the analyzer's
     detected_politeness, detected_professional_words and
     detected_job_keywords; [] when it reports none.
+
+  - pathReviewPending: true while the simulation's answers are being matched to
+    the steps of the preparation path. Read this list again until it is false,
+    then getRoadmap: the steps touched carry "practice". A simulation cut
+    short without an analysis is matched too, but is not in this list.
+
+  Reading this list also starts that match, in the background, for the last
+  simulation when it never ran (it expired, or the server restarted). The
+  feedback is written in the request's Accept-Language (fr or en, default en).
 
   The full transcript of one simulation is read with GET /ai/interviews/:id.
 }

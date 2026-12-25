@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/molecules/empty-state';
 import {
   useApplicationSimulations,
   useApplications,
+  useRoadmap,
 } from '@/services/applications/hooks';
 import { applicationName } from '@/utils/applicationName';
 import { Link } from '@tanstack/react-router';
@@ -83,15 +84,20 @@ export function SimulationAnalytics({
   const {
     data: simulations,
     isLoading,
-    isError,
     refetch,
   } = useApplicationSimulations(applicationId);
+  // Here and not in the detail, which is another one for each simulation: a
+  // missing roadmap is generated when it is read.
+  const { data: roadmap } = useRoadmap(applicationId, {
+    enabled: Boolean(simulations?.length),
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   if (isLoading) return <Skeleton />;
 
-  if (isError || !simulations) {
+  // Simulations already on screen stay when a later read fails.
+  if (!simulations) {
     return (
       <CenteredState>
         <h1 className="text-h4 text-text">{t('navigation.analytics')}</h1>
@@ -148,7 +154,9 @@ export function SimulationAnalytics({
       <div className={COLUMNS}>
         <SimulationDetail
           key={selected.interviewId}
+          applicationId={applicationId}
           simulation={selected}
+          topics={roadmap?.topics ?? []}
           headingRef={headingRef}
         />
         <div className="flex min-w-0 flex-col gap-4">

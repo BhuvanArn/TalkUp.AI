@@ -1,5 +1,6 @@
 import {
   MAX_SIMULATION_CONTEXT_CHARS,
+  SIMULATION_FOCUS_HEADING,
   buildSimulationContextFromApplication,
 } from "./simulation-application-context";
 import type { application } from "@entities/application.entity";
@@ -93,5 +94,51 @@ describe("buildSimulationContextFromApplication", () => {
     expect(context).toContain("A meaningful description");
     expect(context).not.toContain("{");
     expect(context).not.toContain('"description"');
+  });
+
+  describe("the points to test", () => {
+    const solid = { verdict: "solid" };
+    const toImprove = { verdict: "to_improve" };
+    const withTopics = (topics: object[], over: object = {}) =>
+      ({
+        job_title: "Dev",
+        roadmap: { topics },
+        ...over,
+      }) as unknown as application;
+
+    it("lists what went badly, then what is ready but untested, and never what is solid", () => {
+      const context = buildSimulationContextFromApplication(
+        withTopics([
+          { title: "Todo", question: "Pourquoi ?" },
+          { title: "Solid", ready: true, practice: solid },
+          { title: "Ready", ready: true },
+          { title: "Weak", practice: toImprove },
+          { title: "Fourth" },
+        ]),
+      );
+      expect(context).toContain(
+        `${SIMULATION_FOCUS_HEADING}\n- Weak\n- Ready\n- Todo (exemple : Pourquoi ?)`,
+      );
+      expect(context).not.toContain("Solid");
+      expect(context).not.toContain("Fourth");
+    });
+
+    it("survives the cut of a brief too long", () => {
+      const context = buildSimulationContextFromApplication(
+        withTopics([{ title: "Kafka" }], {
+          offer_details: { company_description: "x".repeat(20_000) },
+        }),
+      );
+      expect(context).toContain("- Kafka");
+      expect(context.length).toBeLessThanOrEqual(MAX_SIMULATION_CONTEXT_CHARS);
+    });
+
+    it("says nothing when every step is solid or there is no path", () => {
+      for (const topics of [[], [{ title: "SQL", practice: solid }]]) {
+        expect(
+          buildSimulationContextFromApplication(withTopics(topics)),
+        ).not.toContain(SIMULATION_FOCUS_HEADING);
+      }
+    });
   });
 });

@@ -24,7 +24,9 @@ import { UsePipes } from "@nestjs/common/decorators/core/use-pipes.decorator";
 
 import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { AccessTokenGuard } from "@common/guards/accessToken.guard";
+import { RequestLanguage } from "@common/decorators/requestLanguage.decorator";
 import { UserId } from "@common/decorators/userId.decorator";
+import { Language } from "@common/i18n/language";
 
 import { AiService } from "./ai.service";
 
@@ -110,10 +112,17 @@ export class AiController {
     return this.aiService.getInterviewSession(id, userId);
   }
 
-  @ApiOkResponse({ description: "Interview cancelled and slot released." })
+  @ApiOkResponse({
+    description:
+      "Interview cancelled and slot released. Its answers, if any, are matched to the steps of the preparation path in the background, as when it is completed.",
+  })
   @Post("interviews/:id/cancel")
-  async cancelInterview(@Param("id") id: string, @UserId() userId: string) {
-    return this.aiService.cancelInterview(id, userId);
+  async cancelInterview(
+    @Param("id") id: string,
+    @UserId() userId: string,
+    @RequestLanguage() language: Language,
+  ) {
+    return this.aiService.cancelInterview(id, userId, language);
   }
 
   @ApiOkResponse({
@@ -128,7 +137,8 @@ export class AiController {
   }
 
   @ApiOkResponse({
-    description: "The AI interview has been successfully edited.",
+    description:
+      "The AI interview has been successfully edited. Ending a simulation also starts, in the background, matching its answers to the steps of the application's preparation path; the feedback is written in the request's Accept-Language.",
     type: PutAiInterviewDto,
   })
   @ApiBadRequestResponse({
@@ -149,8 +159,14 @@ export class AiController {
     @Param("id") id: string,
     @Body() editAiInterviewDto: PutAiInterviewDto,
     @UserId() userId: string,
+    @RequestLanguage() language: Language,
   ) {
-    return this.aiService.editAiInterview(id, editAiInterviewDto, userId);
+    return this.aiService.editAiInterview(
+      id,
+      editAiInterviewDto,
+      userId,
+      language,
+    );
   }
 
   @ApiOkResponse({

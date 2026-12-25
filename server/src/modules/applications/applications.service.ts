@@ -19,6 +19,7 @@ import {
   JobOfferExtraction,
   MAX_LLM_INPUT_CHARS,
   RoadmapExtraction,
+  RoadmapPractice,
   RoadmapTalkingPoint,
   RoadmapTopic,
   byRoadmapPriority,
@@ -748,6 +749,38 @@ export class ApplicationsService {
         throw new NotFoundException("Roadmap step not found.");
       }
       topic.ready = change.ready;
+      if (topic.practice) topic.practice.answered = true;
+      return roadmap;
+    });
+  }
+
+  /**
+   * Writes on the steps what a simulation showed about them. A step rewritten
+   * meanwhile under another name is left out, and an older simulation never
+   * replaces what a newer one showed. Nor does the same one, read twice: the
+   * candidate may have answered it since. Their own marks do not move.
+   */
+  async savePractice(
+    userId: string,
+    applicationId: string,
+    verdicts: { title: string; practice: RoadmapPractice }[],
+  ): Promise<void> {
+    await this.changeRoadmap(userId, applicationId, (roadmap) => {
+      if (!roadmap) throw new NotFoundException("Roadmap not found.");
+      for (const { title, practice } of verdicts) {
+        const topic = roadmap.topics.find(
+          (t) => nameKey(t.title) === nameKey(title),
+        );
+        const shown = topic?.practice;
+        if (
+          topic &&
+          (!shown ||
+            (shown.date <= practice.date &&
+              shown.interview_id !== practice.interview_id))
+        ) {
+          topic.practice = practice;
+        }
+      }
       return roadmap;
     });
   }
@@ -794,13 +827,13 @@ export class ApplicationsService {
     roadmap: RoadmapExtraction,
     previous: RoadmapExtraction | null,
   ): RoadmapExtraction {
-    const readyTitles = new Set(
-      (previous?.topics ?? [])
-        .filter((t) => t.ready)
-        .map((t) => nameKey(t.title)),
+    const steps = new Map(
+      (previous?.topics ?? []).map((t) => [nameKey(t.title), t]),
     );
     for (const topic of roadmap.topics) {
-      if (readyTitles.has(nameKey(topic.title))) topic.ready = true;
+      const old = steps.get(nameKey(topic.title));
+      if (old?.ready) topic.ready = true;
+      if (old?.practice) topic.practice = old.practice;
     }
     // Only now is it known which steps are ticked.
     roadmap.topics = limitTopics(roadmap.topics);

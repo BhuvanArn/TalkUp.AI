@@ -2,6 +2,7 @@ import type { application } from "@entities/application.entity";
 import type {
   CvExtraction,
   JobOfferExtraction,
+  RoadmapTopic,
 } from "@common/utils/groqExtraction";
 
 /** Cap on the brief injected into the recruiter prompt. */
@@ -92,11 +93,47 @@ function appendCvSection(sections: string[], cv: CvExtraction): void {
   appendLine(sections, "Langues", cv.languages);
 }
 
+/** Opens the steps of the path to test; the prompt has a rule about it. */
+export const SIMULATION_FOCUS_HEADING = "## Points à vérifier";
+
+/** Enough to choose from in fifteen minutes, few enough to leave the rest room. */
+const MAX_FOCUS_STEPS = 3;
+
+/**
+ * The steps this simulation should test: those that went badly last time, then
+ * those the candidate says are ready but never had to prove, then the rest. A
+ * step already solid is left alone.
+ */
+export function focusSteps(topics: RoadmapTopic[]): RoadmapTopic[] {
+  const rank = (topic: RoadmapTopic) => {
+    if (topic.practice) return 0;
+    return topic.ready ? 1 : 2;
+  };
+  return topics
+    .filter((topic) => topic.title && topic.practice?.verdict !== "solid")
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, MAX_FOCUS_STEPS);
+}
+
+function appendFocusSection(sections: string[], topics: RoadmapTopic[]): void {
+  const steps = focusSteps(topics);
+  if (steps.length === 0) return;
+  sections.push(`\n${SIMULATION_FOCUS_HEADING}`);
+  for (const { title, question } of steps) {
+    sections.push(`- ${title}${question ? ` (exemple : ${question})` : ""}`);
+  }
+}
+
 /** What the brief reads of an application; a caller may hold only part of it. */
 export type SimulationContextSource = Partial<
   Pick<
     application,
-    "company_name" | "job_title" | "offer_url" | "offer_details" | "cv_details"
+    | "company_name"
+    | "job_title"
+    | "offer_url"
+    | "offer_details"
+    | "cv_details"
+    | "roadmap"
   >
 >;
 
@@ -118,6 +155,9 @@ export function buildSimulationContextFromApplication(
     appendLine(sections, "Entreprise", companyName);
     appendLine(sections, "URL", app.offer_url);
   }
+
+  // Before the offer and the CV: a brief too long is cut at its end.
+  appendFocusSection(sections, app.roadmap?.topics ?? []);
 
   if (app.offer_details) {
     appendOfferSection(sections, app.offer_details);

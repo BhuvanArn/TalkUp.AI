@@ -18,6 +18,8 @@ import {
   AiInterviewStatus,
 } from "@common/enums/AiInterviewStatus";
 
+import { DEFAULT_LANGUAGE, Language } from "@common/i18n/language";
+
 import { resolvePersona } from "../simulation/recruiter-personas";
 import { CreateAiInterviewDto } from "./dto/createAiInterview.dto";
 import { PutAiInterviewDto } from "./dto/putAiInterview.dto";
@@ -36,6 +38,7 @@ import { loadSimulationConfig } from "../simulation/simulation.config";
 import { ApplicationsService } from "../applications/applications.service";
 import { buildSimulationContextFromApplication } from "../simulation/simulation-application-context";
 import { InterviewReadService } from "./interview-read.service";
+import { PracticeReviewService } from "./practice-review.service";
 
 @Injectable()
 export class AiService {
@@ -50,6 +53,7 @@ export class AiService {
     private readonly verbalAnalysis: SimulationVerbalAnalysisService,
     private readonly applicationsService: ApplicationsService,
     private readonly interviewRead: InterviewReadService,
+    private readonly practiceReview: PracticeReviewService,
   ) {
     this.logger = new Logger(AiService.name);
   }
@@ -254,7 +258,11 @@ export class AiService {
     return { ok: true };
   }
 
-  async cancelInterview(interviewId: string, userId: string): Promise<true> {
+  async cancelInterview(
+    interviewId: string,
+    userId: string,
+    language: Language = DEFAULT_LANGUAGE,
+  ): Promise<true> {
     const interview = await this.getInterviewById(interviewId, userId);
 
     if (
@@ -278,6 +286,8 @@ export class AiService {
     interview.status = AiInterviewStatus.CANCELLED;
     interview.ended_at = new Date();
     await this.aiInterviewRepository.save(interview);
+    // Cut short, but its answers count.
+    this.practiceReview.reviewInBackground(interview, userId, language);
 
     return true;
   }
@@ -286,6 +296,7 @@ export class AiService {
     interviewId: string,
     dto: PutAiInterviewDto,
     userId: string,
+    language: Language = DEFAULT_LANGUAGE,
   ) {
     let alreadyExists = await this.getInterviewById(interviewId, userId);
 
@@ -318,6 +329,7 @@ export class AiService {
       dto.status === AiInterviewStatus.CANCELLED
     ) {
       await this.finalizeSimulation(interviewId, userId);
+      this.practiceReview.reviewInBackground(alreadyExists, userId, language);
     } else if (dto.status === AiInterviewStatus.IN_PROGRESS) {
       await this.capacity.touchHeartbeat(interviewId, userId);
     }

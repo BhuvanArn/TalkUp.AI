@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { AxiosError, type AxiosResponse } from 'axios';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import axiosInstance from '../axiosInstance';
 import {
+  useApplicationSimulations,
   useRegenerateRoadmap,
   useRoadmap,
   useUpdateRoadmapTopic,
@@ -326,6 +328,233 @@ describe('roadmap hooks', () => {
     );
     await waitFor(() => expect(result.current.point.saveFailed).toBe(true));
     expect(result.current.page.data).toEqual(full);
+  });
+
+  it('answers a verdict at once, and asks again when the save fails', async () => {
+    const practice = {
+      interview_id: 'i1',
+      date: '2026-06-14T10:00:00.000Z',
+      verdict: 'to_improve' as const,
+      quote: 'q',
+      feedback: 'f',
+      answered: false,
+    };
+    const contested = {
+      ...roadmap,
+      topics: [{ ...roadmap.topics[0], ready: true, practice }],
+    };
+    queryClient.setQueryData(['roadmap', 'app-1'], contested);
+    let fail = (_: Error) => {};
+    mockedAxios.patch.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    const { result } = renderHook(() => useUpdateRoadmapTopic('app-1'), {
+      wrapper,
+    });
+    const cached = () =>
+      queryClient.getQueryData<Roadmap>(['roadmap', 'app-1'])?.topics[0];
+
+    act(() =>
+      result.current.mutate({ title: contested.topics[0].title, ready: true }),
+    );
+    await waitFor(() => expect(cached()?.practice?.answered).toBe(true));
+    act(() => fail(new Error('down')));
+    await waitFor(() => expect(cached()).toEqual(contested.topics[0]));
+  });
+
+  it('reads the simulations again until the last one is matched, then the roadmap', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const item = { interviewId: 'i1' };
+    mockedAxios.get
+      .mockResolvedValueOnce({ data: [{ ...item, pathReviewPending: true }] })
+      .mockResolvedValue({ data: [{ ...item, pathReviewPending: false }] });
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useApplicationSimulations('app-1'), {
+      wrapper,
+    });
+    await waitFor(() =>
+      expect(result.current.data?.[0].pathReviewPending).toBe(true),
+    );
+    expect(invalidate).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() =>
+      expect(result.current.data?.[0].pathReviewPending).toBe(false),
+    );
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['roadmap', 'app-1'],
+    });
+    const calls = mockedAxios.get.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(calls);
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['stops when the application is gone', 404, 0],
+    ['asks again, less often, when the server is down', 502, 1],
+  ])('%s', async (_name, status, more) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mockedAxios.get
+      .mockResolvedValueOnce({
+        data: [{ interviewId: 'i1', pathReviewPending: true }],
+      })
+      .mockRejectedValue(
+        new AxiosError('down', undefined, undefined, undefined, {
+          status,
+        } as AxiosResponse),
+      );
+    const { result, unmount } = renderHook(
+      () => useApplicationSimulations('app-1'),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(['application-simulations', 'app-1'])?.status,
+      ).toBe('error'),
+    );
+    // What was read stays.
+    expect(result.current.data).toHaveLength(1);
+
+    const calls = mockedAxios.get.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(calls);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(calls + more);
+
+    unmount();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(mockedAxios.get).toHaveBeenCalledTimes(calls + more);
+    mockedAxios.get.mockReset();
+    vi.useRealTimers();
+  });
+
+  it('does not say a simulation is matched before the roadmap shows it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let pathReviewPending = true;
+    let loads = 0;
+    let land = (_: { data: Roadmap }) => {};
+    mockedAxios.get.mockImplementation((url: string) => {
+      if (!url.includes('roadmap')) {
+        return Promise.resolve({
+          data: [{ interviewId: 'i1', pathReviewPending }],
+        });
+      }
+      loads += 1;
+      return loads === 1
+        ? Promise.resolve({ data: roadmap })
+        : new Promise((resolve) => {
+            land = resolve;
+          });
+    });
+    const { result } = renderHook(
+      () => ({
+        list: useApplicationSimulations('app-1'),
+        page: useRoadmap('app-1'),
+      }),
+      { wrapper },
+    );
+    const pending = () => result.current.list.data?.[0].pathReviewPending;
+    await waitFor(() => expect(pending()).toBe(true));
+
+    pathReviewPending = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() => expect(loads).toBe(2));
+    expect(pending()).toBe(true);
+
+    act(() => land({ data: { ...roadmap, summary: 'with verdicts' } }));
+    await waitFor(() => expect(pending()).toBe(false));
+    expect(result.current.page.data?.summary).toBe('with verdicts');
+    mockedAxios.get.mockReset();
+    vi.useRealTimers();
+  });
+
+  it('reads the roadmap again when its reload after the verdicts was refused', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let pathReviewPending = true;
+    let refused = false;
+    mockedAxios.get.mockImplementation((url: string) => {
+      if (!url.includes('roadmap')) {
+        return Promise.resolve({
+          data: [{ interviewId: 'i1', pathReviewPending }],
+        });
+      }
+      if (pathReviewPending) return Promise.resolve({ data: roadmap });
+      if (!refused) {
+        refused = true;
+        return Promise.reject(
+          new AxiosError('later', undefined, undefined, undefined, {
+            status: 429,
+          } as AxiosResponse),
+        );
+      }
+      return Promise.resolve({ data: { ...roadmap, summary: 'verdicts' } });
+    });
+    const { result } = renderHook(
+      () => ({
+        list: useApplicationSimulations('app-1'),
+        page: useRoadmap('app-1'),
+      }),
+      { wrapper },
+    );
+    const pending = () => result.current.list.data?.[0].pathReviewPending;
+    await waitFor(() => expect(pending()).toBe(true));
+    await waitFor(() => expect(result.current.page.data).toBeDefined());
+
+    pathReviewPending = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() => expect(refused).toBe(true));
+    // Still being read, as far as the page can tell, and the roadmap stays.
+    expect(pending()).toBe(true);
+    expect(result.current.page.data?.summary).toBe(roadmap.summary);
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    await waitFor(() => expect(pending()).toBe(false));
+    expect(result.current.page.data?.summary).toBe('verdicts');
+    mockedAxios.get.mockReset();
+    vi.useRealTimers();
+  });
+
+  it('does not read the roadmap again once generating it has failed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let pathReviewPending = true;
+    let failures = 0;
+    mockedAxios.get.mockImplementation((url: string) => {
+      if (!url.includes('roadmap')) {
+        return Promise.resolve({
+          data: [{ interviewId: 'i1', pathReviewPending }],
+        });
+      }
+      if (pathReviewPending) return Promise.resolve({ data: roadmap });
+      failures += 1;
+      return Promise.reject(
+        new AxiosError('no', undefined, undefined, undefined, {
+          status: 500,
+        } as AxiosResponse),
+      );
+    });
+    const { result } = renderHook(
+      () => ({
+        list: useApplicationSimulations('app-1'),
+        page: useRoadmap('app-1'),
+      }),
+      { wrapper },
+    );
+    const pending = () => result.current.list.data?.[0].pathReviewPending;
+    await waitFor(() => expect(pending()).toBe(true));
+    await waitFor(() => expect(result.current.page.data).toBeDefined());
+
+    pathReviewPending = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() => expect(pending()).toBe(false));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(failures).toBe(1);
+    mockedAxios.get.mockReset();
+    vi.useRealTimers();
   });
 
   it('says which mark failed when another one is queued behind it', async () => {

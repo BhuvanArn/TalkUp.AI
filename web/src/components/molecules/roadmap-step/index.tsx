@@ -1,15 +1,21 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
+import { isContested } from '@/services/applications/roadmap-path';
 import type { RoadmapTopic } from '@/services/applications/types';
 import { frenchSpacing } from '@/utils/frenchSpacing';
 import { useId } from 'react';
 import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PracticeVerdict } from './practice-verdict';
+
 const CaretIcon = iconMap['caret-down'];
 const ReadyIcon = iconMap.check;
 const NotReadyIcon = iconMap.undo;
+
+const QUIET =
+  'border-border-strong text-text hover:border-accent hover:text-accent hover:bg-background border';
 
 interface RoadmapStepProps {
   topic: RoadmapTopic;
@@ -38,9 +44,10 @@ export const NowBadge = () => {
 
 /**
  * One step of the preparation path. Closed, it is its title and what sets it
- * apart (to do now, ready, missing from the CV). Open, it says why the step
- * matters, how to work on it and what the recruiter could ask, then offers to
- * rehearse it with Tali. The full text always shows: nothing is cut.
+ * apart (to do now, ready, missing from the CV, what the last simulation
+ * showed). Open, it says how that simulation went, why the step matters, how
+ * to work on it and what the recruiter could ask, then offers to rehearse it
+ * with Tali. The full text always shows: nothing is cut.
  */
 export const RoadmapStep = ({
   topic,
@@ -56,6 +63,14 @@ export const RoadmapStep = ({
   const id = useId();
   const panelId = `${id}-panel`;
   const titleId = `${id}-title`;
+  const { practice } = topic;
+  // Ready, but the last simulation went otherwise: the choice is offered
+  // beside the verdict, instead of the usual button.
+  const contested = isContested(topic);
+  // The simulation already proved it: marking it ready is the thing to do.
+  const proven = !topic.ready && practice?.verdict === 'solid';
+  // One filled button per step, and only on the one to do now.
+  const taliFirst = current && !contested && !proven;
 
   return (
     <article
@@ -83,16 +98,26 @@ export const RoadmapStep = ({
               {frenchSpacing(topic.title)}
             </span>
             {current && <NowBadge />}
-            {topic.ready ? (
+            {topic.ready && (
               <span className="text-body-s text-success-active">
                 {t('roadmap.step.ready')}
               </span>
-            ) : (
-              topic.gap && (
-                <span className="text-body-s text-text-weak">
-                  {t('roadmap.step.gap')}
-                </span>
-              )
+            )}
+            {proven && (
+              <span className="text-body-s text-success-active">
+                {t('roadmap.practice.solidTag')}
+              </span>
+            )}
+            {(contested ||
+              (!topic.ready && practice?.verdict === 'to_improve')) && (
+              <span className="text-body-s text-warning-active">
+                {t('roadmap.practice.toImproveTag')}
+              </span>
+            )}
+            {!topic.ready && !practice && topic.gap && (
+              <span className="text-body-s text-text-weak">
+                {t('roadmap.step.gap')}
+              </span>
             )}
           </span>
           <CaretIcon
@@ -114,6 +139,42 @@ export const RoadmapStep = ({
       <div id={panelId} hidden={!open}>
         {open && (
           <div className="flex flex-col gap-5 px-4 pb-5 sm:px-5">
+            {practice && (
+              <PracticeVerdict practice={practice}>
+                {proven && (
+                  <p className="text-body-m text-text">
+                    {t('roadmap.practice.confirm')}
+                  </p>
+                )}
+                {contested && (
+                  <>
+                    <p className="text-body-m text-text">
+                      {t('roadmap.practice.decide')}
+                    </p>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                      <Button
+                        color="accent"
+                        variant={current ? 'contained' : 'outlined'}
+                        className={current ? undefined : 'border'}
+                        aria-describedby={titleId}
+                        onClick={() => onReady(false)}
+                      >
+                        {t('roadmap.practice.rework')}
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        color="neutral"
+                        className={QUIET}
+                        aria-describedby={titleId}
+                        onClick={() => onReady(true)}
+                      >
+                        {t('roadmap.practice.keep')}
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </PracticeVerdict>
+            )}
             {topic.rationale && (
               <p className="text-body-m text-text-weak max-w-[68ch]">
                 {frenchSpacing(topic.rationale)}
@@ -148,30 +209,32 @@ export const RoadmapStep = ({
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button
                 color="accent"
-                variant={current ? 'contained' : 'outlined'}
-                className={current ? undefined : 'border'}
+                variant={taliFirst ? 'contained' : 'outlined'}
+                className={taliFirst ? undefined : 'border'}
                 aria-describedby={titleId}
                 onClick={onAskTali}
               >
                 <TaliAvatar size={24} />
                 {t('roadmap.step.askTali')}
               </Button>
-              <Button
-                variant="outlined"
-                color="neutral"
-                className="border-border-strong text-text hover:border-accent hover:text-accent hover:bg-background border"
-                aria-describedby={titleId}
-                onClick={() => onReady(!topic.ready)}
-              >
-                {topic.ready ? (
-                  <NotReadyIcon size={16} aria-hidden="true" />
-                ) : (
-                  <ReadyIcon size={16} aria-hidden="true" />
-                )}
-                {topic.ready
-                  ? t('roadmap.step.markNotReady')
-                  : t('roadmap.step.markReady')}
-              </Button>
+              {!contested && (
+                <Button
+                  variant={current && proven ? 'contained' : 'outlined'}
+                  color={current && proven ? 'accent' : 'neutral'}
+                  className={current && proven ? undefined : QUIET}
+                  aria-describedby={titleId}
+                  onClick={() => onReady(!topic.ready)}
+                >
+                  {topic.ready ? (
+                    <NotReadyIcon size={16} aria-hidden="true" />
+                  ) : (
+                    <ReadyIcon size={16} aria-hidden="true" />
+                  )}
+                  {topic.ready
+                    ? t('roadmap.step.markNotReady')
+                    : t('roadmap.step.markReady')}
+                </Button>
+              )}
             </div>
           </div>
         )}
