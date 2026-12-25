@@ -69,7 +69,7 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
 
         <NavMenu
           items={organizationItems}
-          label={t('pageTitles.organization')}
+          label={t('sidebar.organizationNav')}
           isCollapsed={isCollapsed}
         />
       </div>

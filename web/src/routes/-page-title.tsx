@@ -3,7 +3,13 @@ import type { ParseKeys } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const TITLE_KEYS: Partial<Record<string, ParseKeys<'app'>>> = {
+import type { FileRouteTypes } from '../routeTree.gen';
+import { isNotFound } from './-is-not-found';
+
+type RouteId = Exclude<FileRouteTypes['id'], '__root__'>;
+
+/** Every route needs a line, or the types fail. `null`: it only redirects. */
+const TITLE_KEYS: Record<RouteId, ParseKeys<'app'> | null> = {
   '/': 'pageTitles.home',
   '/about': 'pageTitles.about',
   '/privacy': 'pageTitles.privacy',
@@ -15,6 +21,7 @@ const TITLE_KEYS: Partial<Record<string, ParseKeys<'app'>>> = {
   '/reset-password': 'pageTitles.resetPassword',
   '/verify-email': 'pageTitles.verifyEmail',
   '/applications/': 'pageTitles.applications',
+  '/applications/$applicationId/': null,
   '/applications/$applicationId/roadmap': 'pageTitles.roadmap',
   '/applications/$applicationId/simulations': 'pageTitles.simulation',
   '/applications/$applicationId/analytics': 'pageTitles.analytics',
@@ -27,20 +34,21 @@ const TITLE_KEYS: Partial<Record<string, ParseKeys<'app'>>> = {
   '/organization/members': 'pageTitles.organizationMembers',
   '/organization/invites': 'pageTitles.organizationInvites',
   '/organization/settings': 'pageTitles.organizationSettings',
+  '/diary': 'diary.title',
+  '/settings/': null,
+  '/settings/$': null,
+  '/simulations': null,
 };
 
 /**
  * Names the page in the browser tab, and tells screen readers when it changes:
- * in a single-page app nothing else does. A route without a title here keeps
- * the product name.
+ * in a single-page app nothing else does.
  */
 export const PageTitle = () => {
   const { t } = useTranslation('app');
   const page = useRouterState({
-    select: (s): string | undefined =>
-      s.matches.some((m) => m.status === 'notFound' || m.globalNotFound)
-        ? 'notFound'
-        : s.matches.at(-1)?.routeId,
+    select: (s): RouteId | 'notFound' | undefined =>
+      isNotFound(s) ? 'notFound' : s.matches.at(-1)?.routeId,
   });
   const key =
     page === 'notFound' ? 'pageTitles.notFound' : page && TITLE_KEYS[page];

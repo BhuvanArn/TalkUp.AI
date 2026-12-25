@@ -928,7 +928,7 @@
     "organizationSettings": "Paramètres de l’organisation",
     "privacy": "Politique de confidentialité",
     "profile": "Profil",
-    "register": "Créer un compte",
+    "register": "Inscription",
     "registerOrganization": "Créer une organisation",
     "resetPassword": "Nouveau mot de passe",
     "roadmap": "Parcours de préparation",
@@ -1146,6 +1146,7 @@
     "collapse": "Réduire la barre latérale",
     "expand": "Développer la barre latérale",
     "loading": "Chargement…",
+    "organizationNav": "Navigation de l’organisation",
     "orgView": "Vue organisation",
     "picker": {
       "all": "Toutes les candidatures",

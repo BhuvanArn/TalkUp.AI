@@ -39,7 +39,7 @@ describe('PageTitle', () => {
     matches = at('/register');
     rerender(<PageTitle />);
     expect(screen.getByTestId('page-announcer')).toHaveTextContent(
-      'Create an account | TalkUp',
+      'Register | TalkUp',
     );
   });
 
@@ -49,8 +49,8 @@ describe('PageTitle', () => {
     expect(document.title).toBe('Page not found | TalkUp');
   });
 
-  it('keeps the product name on a route without a title', () => {
-    matches = at('/diary');
+  it('keeps the product name on a route that only redirects', () => {
+    matches = at('/simulations');
     render(<PageTitle />);
     expect(document.title).toBe('TalkUp');
   });

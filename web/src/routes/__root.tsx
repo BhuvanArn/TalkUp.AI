@@ -33,6 +33,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isNotFound } from './-is-not-found';
 import NotFoundPage from './-not-found';
 import { PageTitle } from './-page-title';
 
@@ -217,10 +218,7 @@ const RootComponent = () => {
   });
   // A 404 matches no path, so PUBLIC_SHELL_PATHS can't classify it — ask the
   // router directly. Verified against @tanstack/router-core Matches.d.ts:49,72.
-  const isNotFoundMatch = useRouterState({
-    select: (s) =>
-      s.matches.some((m) => m.status === 'notFound' || m.globalNotFound),
-  });
+  const isNotFoundMatch = useRouterState({ select: isNotFound });
   // 404s run no route guard, so AuthContext never populates — read the query.
   // `anonymousAllowed` stops a logged-out 401 from escalating to refresh-then-redirect:
   // the interceptor's no-redirect list is keyed on pathname and a 404 URL is never on it,
