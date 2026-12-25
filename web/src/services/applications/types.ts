@@ -105,11 +105,30 @@ export interface RoadmapTopic {
   priority: 'HIGH' | 'MED' | 'LOW';
   rationale: string;
   gap: boolean;
+  /** How to work on the step; empty on roadmaps written before the field. */
+  actions: string[];
+  /** One question the recruiter could ask; empty on older roadmaps. */
+  question: string;
+  /** Marked ready by the candidate. */
+  ready: boolean;
+}
+
+/** Marks one step ready, or not ready any more. */
+export interface RoadmapTopicChange {
+  title: string;
+  ready: boolean;
+}
+
+/** What the CV already brings to the job, with its proof in the CV. */
+export interface RoadmapStrength {
+  title: string;
+  evidence: string;
 }
 
 /**
  * A forward-looking interview talking point: a responsibility from the offer
- * plus your CV-grounded angle on it. Fuels the "Bring these to your interview"
+ * plus your angle on it, grounded in your CV (it says so when the CV shows
+ * nothing of it). Fuels the "Bring these to your interview"
  * section — distinct from the gap-driven `topics`.
  */
 export interface RoadmapTalkingPoint {
@@ -136,6 +155,8 @@ export interface TalkingPointChange {
 export interface Roadmap {
   match_score: number;
   summary: string;
+  /** Empty on roadmaps written before the field existed. */
+  strengths: RoadmapStrength[];
   topics: RoadmapTopic[];
   /** Empty when the offer lists no missions, or for pre-existing cached roadmaps. */
   talking_points: RoadmapTalkingPoint[];
