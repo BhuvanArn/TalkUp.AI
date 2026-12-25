@@ -39,9 +39,9 @@ export const OrganizationCreated = ({
     return (
       <div className="flex flex-col w-full gap-4 max-w-96">
         <header className="flex flex-col gap-1 items-start">
-          <h2 className="text-h3 text-idle">
+          <h1 className="text-h3 text-idle">
             {t('organizationCreated.title')}
-          </h2>
+          </h1>
           <p className="text-body-l text-idle">
             {t('organizationCreated.fallbackDescription')}
           </p>
@@ -59,7 +59,7 @@ export const OrganizationCreated = ({
   return (
     <div className="flex flex-col w-full gap-5 max-w-96">
       <header className="flex flex-col gap-1 items-start">
-        <h2 className="text-h3 text-idle">{t('organizationCreated.title')}</h2>
+        <h1 className="text-h3 text-idle">{t('organizationCreated.title')}</h1>
         <p className="text-body-l text-idle">
           <Trans
             t={t}

@@ -243,7 +243,7 @@ export function ApplicationsPage() {
     <div className="flex min-h-full flex-col p-6">
       <div className="mb-6 flex items-start justify-between gap-3 md:flex-wrap md:items-end">
         <div className="min-w-0">
-          <h2 className="text-h4 text-text">{t('applications.title')}</h2>
+          <h1 className="text-h4 text-text">{t('applications.title')}</h1>
           {hasApplications && (
             <p aria-live="polite" className="text-body-s text-text-weaker mt-1">
               {isFiltered ? (

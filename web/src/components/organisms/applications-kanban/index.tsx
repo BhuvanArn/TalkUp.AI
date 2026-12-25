@@ -150,7 +150,7 @@ const KanbanColumn = ({
       }`}
     >
       <div className="flex items-center gap-2">
-        <h3
+        <h2
           className="text-label-s text-text-idle flex min-w-0 flex-1 items-center gap-2 font-bold tracking-wide uppercase" // design-ok: existing Figma column header
         >
           <span
@@ -166,7 +166,7 @@ const KanbanColumn = ({
           <span className="bg-surface-card ml-auto rounded-full px-2">
             {applications.length}
           </span>
-        </h3>
+        </h2>
         {canFold && !isFolded && (
           <Button
             ref={toggleRef}
@@ -397,7 +397,7 @@ const PhoneTrack = ({
               aria-label={t(STATUS_LABEL_KEYS[status])}
               className="flex flex-col gap-2.5"
             >
-              <h3 className="text-button-s text-text-weak flex items-center gap-2 font-semibold">
+              <h2 className="text-button-s text-text-weak flex items-center gap-2 font-semibold">
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 rounded-full ${STATUS_DOT_CLASS[status]}`}
@@ -406,7 +406,7 @@ const PhoneTrack = ({
                 <span className="text-text-weaker font-normal tabular-nums">
                   {apps.length}
                 </span>
-              </h3>
+              </h2>
               {apps.map(card)}
             </section>
           ) : (

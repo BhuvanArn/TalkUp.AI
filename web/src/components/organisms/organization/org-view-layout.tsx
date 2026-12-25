@@ -26,11 +26,11 @@ export function OrgViewLayout({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <main className="mx-auto max-w-7xl px-6 py-10">
+      <div className="mx-auto max-w-7xl px-6 py-10">
         <p className="text-body-m text-text-weaker">
           {t('orgViewLayout.loading')}
         </p>
-      </main>
+      </div>
     );
   }
 
@@ -38,24 +38,24 @@ export function OrgViewLayout({ children }: { children: ReactNode }) {
   // hitting a transient error must not be told they're unaffiliated.
   if (isError) {
     return (
-      <main className="mx-auto max-w-7xl px-6 py-10">
+      <div className="mx-auto max-w-7xl px-6 py-10">
         <p className="text-body-m text-error">{t('orgViewLayout.loadError')}</p>
-      </main>
+      </div>
     );
   }
 
   if (!org) {
     return (
-      <main className="mx-auto max-w-7xl px-6 py-10">
+      <div className="mx-auto max-w-7xl px-6 py-10">
         <p className="text-body-m text-text-weaker">
           {t('orgViewLayout.notAffiliated')}
         </p>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-full">
+    <div className="min-h-full">
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-10">
         <header className="flex items-center gap-3 border-b border-border pb-4">
           <Avatar
@@ -69,12 +69,12 @@ export function OrgViewLayout({ children }: { children: ReactNode }) {
             <span className="text-label-s text-text-weaker">
               {t('organization.label')}
             </span>
-            <h2 className="text-h3 text-text">{org.organization_name}</h2>
+            <h1 className="text-h3 text-text">{org.organization_name}</h1>
           </div>
         </header>
         {children}
       </div>
-    </main>
+    </div>
   );
 }
 

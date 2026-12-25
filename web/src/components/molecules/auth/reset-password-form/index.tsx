@@ -98,7 +98,7 @@ export const ResetPasswordForm = ({ initialEmail }: ResetPasswordFormProps) => {
   return (
     <div className="flex flex-col w-full gap-6 max-w-96">
       <header className="flex flex-col gap-1 items-start">
-        <h2 className="text-h3 text-idle">{t('resetPasswordForm.title')}</h2>
+        <h1 className="text-h3 text-idle">{t('resetPasswordForm.title')}</h1>
         {emailTrimmed && !emailMissingOrInvalid ? (
           <p className="text-body-l text-idle">
             <Trans

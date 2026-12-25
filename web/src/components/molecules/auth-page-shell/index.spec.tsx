@@ -21,6 +21,17 @@ describe('AuthPageShell', () => {
     expect(screen.getByText('Form content')).toBeInTheDocument();
   });
 
+  it('holds the form in the main landmark', () => {
+    render(
+      <AuthPageShell>
+        <p>Form content</p>
+      </AuthPageShell>,
+    );
+    expect(screen.getByRole('main')).toContainElement(
+      screen.getByText('Form content'),
+    );
+  });
+
   it('renders a back-to-home link pointing to /', () => {
     render(
       <AuthPageShell>

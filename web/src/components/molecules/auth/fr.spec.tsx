@@ -103,6 +103,32 @@ describe('auth flows in French', () => {
     await act(() => i18next.changeLanguage('en'));
   });
 
+  it.each([
+    { page: 'login', form: <LoginForm /> },
+    { page: 'register', form: <RegisterForm /> },
+    { page: 'register an organization', form: <RegisterOrganizationForm /> },
+    { page: 'forgot password', form: <ForgotPasswordForm /> },
+    {
+      page: 'reset password',
+      form: <ResetPasswordForm initialEmail="user@example.com" />,
+    },
+    {
+      page: 'verify email',
+      form: (
+        <VerifyEmailForm initialEmail="user@example.com" redirectTo="/login" />
+      ),
+    },
+    {
+      page: 'organization created',
+      form: (
+        <OrganizationCreated organizationName="Acme" email="user@example.com" />
+      ),
+    },
+  ])('gives the $page page one main heading', ({ form }) => {
+    render(<AuthPageShell>{form}</AuthPageShell>);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   describe('LoginForm', () => {
     it('renders the form and its sign-up link in French', () => {
       render(<LoginForm />);
