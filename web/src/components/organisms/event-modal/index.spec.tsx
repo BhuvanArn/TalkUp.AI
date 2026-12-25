@@ -1,5 +1,11 @@
 import { EVENT_COLORS } from '@/utils/eventColors';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { vi } from 'vitest';
 
 // Mock child components to keep tests focused on the modal logic
@@ -432,6 +438,60 @@ describe('CalendarModal / event-modal', () => {
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
     escape();
     expect(closeModal).toHaveBeenCalledTimes(1);
+  });
+
+  /** The form over a store that opens and closes, as the real one does. */
+  const openStoredForm = async (handleDelete = vi.fn()) => {
+    const state = { open: true };
+    const mockHook = {
+      get isModalOpen() {
+        return state.open;
+      },
+      closeModal: vi.fn(),
+      modalEventToEdit: { id: '1', title: 't' },
+      formData: {
+        title: 'My title',
+        description: '',
+        color: 'green',
+        startDate: '2025-12-01',
+        startTime: '09:00',
+        endDate: '2025-12-01',
+        endTime: '10:00',
+      },
+      setFormData: vi.fn(),
+      errorMessage: '',
+      handleSubmit: vi.fn(),
+      handleDelete,
+    };
+    const CalendarModal = await loadComponentWithMock(mockHook);
+    const { rerender } = render(<CalendarModal />);
+    return (open: boolean) => {
+      state.open = open;
+      rerender(<CalendarModal />);
+    };
+  };
+  const askDelete = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+  it('goes back to Delete when the delete fails', async () => {
+    await openStoredForm();
+    askDelete();
+    const confirmation = screen.getByRole('dialog', { name: 'Delete Event' });
+    fireEvent.click(
+      within(confirmation).getByRole('button', { name: 'Delete' }),
+    );
+    await waitFor(() => expect(confirmation).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
+  });
+
+  it('starts on the title again once closed and reopened', async () => {
+    const setOpen = await openStoredForm();
+    askDelete();
+    escape();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
+    setOpen(false);
+    setOpen(true);
+    expect(screen.getByTestId('input-molecule')).toHaveFocus();
   });
 
   it('names the colours and says which one is chosen', async () => {

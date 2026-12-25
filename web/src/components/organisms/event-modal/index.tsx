@@ -106,7 +106,9 @@ const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
 
   const handleConfirmDelete = async () => {
     await handleDelete();
-    setDeletion('none');
+    // Still open: the delete failed. Not `none`, which would move the focus to
+    // the title, maybe while the user types elsewhere.
+    setDeletion((step) => (step === 'asked' ? 'cancelled' : step));
   };
 
   if (!isModalOpen || Boolean(fromTali) !== (host === 'tali')) return null;
