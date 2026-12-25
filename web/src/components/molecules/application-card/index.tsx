@@ -211,9 +211,7 @@ export const ApplicationCard = ({
     <div
       ref={setNodeRef}
       style={style}
-      // React sends the card the presses made in the delete modal: while it is
-      // open, the card neither drags nor shows its grab cursor and hover.
-      {...(isDeleteModalOpen || !canDrag ? {} : pressFromCardBody(listeners))}
+      {...(canDrag ? pressFromCardBody(listeners) : {})}
       data-testid="application-card"
       className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text [&_:is(input,textarea,[contenteditable])]:select-text ${
         isPending

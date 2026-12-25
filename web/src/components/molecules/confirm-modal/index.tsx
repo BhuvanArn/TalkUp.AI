@@ -83,8 +83,8 @@ export const ConfirmModal = ({
     }
   };
 
-  // At the root of the page: inside a scrolling or moved parent (the cards on
-  // a phone), `fixed` would be clipped by it.
+  // At the root of the page: inside a transformed parent (the cards' entrance
+  // animation on a phone), `fixed` is sized and placed by that parent.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <button
