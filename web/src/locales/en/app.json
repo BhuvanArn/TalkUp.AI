@@ -909,6 +909,32 @@
     "title": "My Notes",
     "untitled": "Untitled Note"
   },
+  "pageTitles": {
+    "about": "About",
+    "agenda": "Agenda",
+    "analytics": "Simulation analysis",
+    "applications": "Applications",
+    "cvAnalysis": "Add an offer",
+    "forgotPassword": "Forgotten password",
+    "home": "Prepare your job interviews",
+    "login": "Log in",
+    "note": "Note",
+    "notes": "My notes",
+    "notFound": "Page not found",
+    "organization": "Organization",
+    "organizationCreated": "Organization created",
+    "organizationInvites": "Organization invites",
+    "organizationMembers": "Organization members",
+    "organizationSettings": "Organization settings",
+    "privacy": "Privacy policy",
+    "profile": "Profile",
+    "register": "Create an account",
+    "registerOrganization": "Create an organization",
+    "resetPassword": "New password",
+    "roadmap": "Preparation path",
+    "simulation": "Interview simulation",
+    "verifyEmail": "Email verification"
+  },
   "profile": {
     "avatarAlt": "{{name}}'s avatar"
   },

@@ -909,6 +909,32 @@
     "title": "Mes notes",
     "untitled": "Note sans titre"
   },
+  "pageTitles": {
+    "about": "À propos",
+    "agenda": "Agenda",
+    "analytics": "Analyse de la simulation",
+    "applications": "Candidatures",
+    "cvAnalysis": "Ajouter une offre",
+    "forgotPassword": "Mot de passe oublié",
+    "home": "Préparez vos entretiens d’embauche",
+    "login": "Connexion",
+    "note": "Note",
+    "notes": "Mes notes",
+    "notFound": "Page introuvable",
+    "organization": "Organisation",
+    "organizationCreated": "Organisation créée",
+    "organizationInvites": "Invitations de l’organisation",
+    "organizationMembers": "Membres de l’organisation",
+    "organizationSettings": "Paramètres de l’organisation",
+    "privacy": "Politique de confidentialité",
+    "profile": "Profil",
+    "register": "Créer un compte",
+    "registerOrganization": "Créer une organisation",
+    "resetPassword": "Nouveau mot de passe",
+    "roadmap": "Parcours de préparation",
+    "simulation": "Simulation d’entretien",
+    "verifyEmail": "Vérification de l’e-mail"
+  },
   "profile": {
     "avatarAlt": "Avatar de {{name}}"
   },

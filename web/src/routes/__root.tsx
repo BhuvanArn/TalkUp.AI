@@ -34,6 +34,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import NotFoundPage from './-not-found';
+import { PageTitle } from './-page-title';
 
 const PUBLIC_SHELL_PATHS = new Set<string>([
   '/',
@@ -278,7 +279,9 @@ const RootComponent = () => {
       return (
         <NavigationProvider>
           <div className="min-h-screen w-full bg-background text-text">
-            <NotFoundPage isAuthenticated={false} />
+            <main>
+              <NotFoundPage isAuthenticated={false} />
+            </main>
             <TanStackRouterDevtools position="top-right" />
           </div>
         </NavigationProvider>
@@ -317,6 +320,13 @@ const RootComponent = () => {
   );
 };
 
+const Root = () => (
+  <>
+    <PageTitle />
+    <RootComponent />
+  </>
+);
+
 export const Route = createRootRoute({
-  component: RootComponent,
+  component: Root,
 });
