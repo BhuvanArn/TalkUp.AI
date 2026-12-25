@@ -90,6 +90,8 @@ export function NotePage() {
     const handleKeyDown = async (e: KeyboardEvent) => {
       if (
         e.key === 'Escape' &&
+        // Already used, by the delete dialog that has just closed.
+        !e.defaultPrevented &&
         !isEditing &&
         !showDeleteModal &&
         !showColorPicker

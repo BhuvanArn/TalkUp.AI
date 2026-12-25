@@ -1,6 +1,8 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
-import { useEffect } from 'react';
+import { ModalFocus } from '@/components/atoms/modal-focus';
+import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmModalProps } from './types';
@@ -13,7 +15,7 @@ import { ConfirmModalProps } from './types';
  * Renders a backdrop and a modal panel. When closed (isOpen === false) the component returns null.
  *
  * @remarks
- * - Keyboard: Pressing the Escape key when the modal is open will call `onCancel()` and prevents default/propagation.
+ * - Keyboard: the focus starts on Cancel and stays inside; Escape calls `onCancel()`; closing gives the focus back.
  * - Backdrop: Clicking the backdrop will call `onCancel()`.
  * - Scrolling: While the modal is open the document body overflow is set to "hidden"; on close (or unmount) it is restored.
  * - Effects: Event listeners and body style changes are cleaned up on unmount.
@@ -48,19 +50,10 @@ export const ConfirmModal = ({
 }: ConfirmModalProps) => {
   const { t } = useTranslation();
 
-  // Handle ESC key to close modal
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onCancel();
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [isOpen, onCancel]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const messageId = useId();
 
   // Prevent body scroll when modal is open
   useEffect(() => {
@@ -91,7 +84,9 @@ export const ConfirmModal = ({
     }
   };
 
-  return (
+  // At the root of the page: inside a scrolling or moved parent (the cards on
+  // a phone), `fixed` would be clipped by it.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <button
         type="button"
@@ -100,7 +95,19 @@ export const ConfirmModal = ({
         aria-label={t('confirmModal.close')}
       />
 
-      <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 animate-fadeIn">
+      <ModalFocus
+        dialogRef={dialogRef}
+        initialRef={cancelRef}
+        onEscape={onCancel}
+      />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
+        className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 animate-fadeIn"
+      >
         <div className="flex flex-col items-center p-6 pb-4">
           <div
             className={`w-12 h-12 rounded-full flex items-center justify-center mb-4 ${
@@ -113,18 +120,25 @@ export const ConfirmModal = ({
           >
             <Icon icon={icon} className={`w-6 h-6 ${getIconColor()}`} />
           </div>
-          <h2 className="text-h2 text-text-idle font-semibold text-center">
+          <h2
+            id={titleId}
+            className="text-h2 text-text-idle font-semibold text-center"
+          >
             {title}
           </h2>
         </div>
 
         <div className="px-6 pb-6">
-          <p className="text-body-m text-text-weaker text-center mb-6">
+          <p
+            id={messageId}
+            className="text-body-m text-text-weaker text-center mb-6"
+          >
             {message}
           </p>
 
           <div className="flex gap-3 justify-end">
             <Button
+              ref={cancelRef}
               variant="outlined"
               color="neutral"
               onClick={onCancel}
@@ -143,6 +157,7 @@ export const ConfirmModal = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
