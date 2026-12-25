@@ -62,7 +62,10 @@ describe('Diary', () => {
   it('renders the main heading correctly', async () => {
     renderWithProviders(<RouterProvider router={router} />);
     expect(
-      await screen.findByRole('heading', { name: /Input Molecule Showcase/i }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Input Molecule Showcase/i,
+      }),
     ).toBeInTheDocument();
   });
 

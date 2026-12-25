@@ -98,13 +98,12 @@ describe('NavMenu Component', () => {
       expect(screen.getByText('Settings')).toBeInTheDocument();
     });
 
-    it('renders nav element', () => {
-      const { container } = render(
-        <NavMenu label="Main navigation" items={mockNavigationItems} />,
-      );
+    it('renders a named nav element', () => {
+      render(<NavMenu label="Main navigation" items={mockNavigationItems} />);
 
-      const navElement = container.querySelector('nav');
-      expect(navElement).toBeInTheDocument();
+      expect(
+        screen.getByRole('navigation', { name: 'Main navigation' }),
+      ).toBeInTheDocument();
     });
 
     it('renders ul with space-y-2 class', () => {

@@ -451,6 +451,7 @@ describe('SimulationAnalytics', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Loading your simulations…',
     );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
   it('offers to retry after an error', async () => {

@@ -675,6 +675,24 @@ describe('Profile page in French', () => {
     localStorage.clear();
   });
 
+  it('has one main heading while it loads and when it cannot load', async () => {
+    fetchMyProfile.mockRejectedValueOnce(new Error('down'));
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <Profile />
+      </QueryClientProvider>,
+    );
+    const heading = () => screen.getByRole('heading', { level: 1 });
+    expect(heading().parentElement).toHaveTextContent(/loading/i);
+    await waitFor(() =>
+      expect(heading().parentElement).toHaveTextContent(/could not/i),
+    );
+  });
+
   it('renders the tabs and side card in French, without a goal card', async () => {
     await act(() => changeLanguage('fr'));
     renderProfile();

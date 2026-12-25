@@ -49,6 +49,7 @@ function Skeleton() {
   const block = 'bg-surface-raised rounded-card motion-safe:animate-pulse';
   return (
     <Frame>
+      <h1 className="sr-only">{t('navigation.analytics')}</h1>
       <p role="status" className="sr-only">
         {t('simulationAnalytics.loading')}
       </p>
