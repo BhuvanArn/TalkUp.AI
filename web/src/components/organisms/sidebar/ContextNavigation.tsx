@@ -67,7 +67,11 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
       <div className="flex flex-col gap-2">
         <hr className="border-border mb-2" />
 
-        <NavMenu items={organizationItems} isCollapsed={isCollapsed} />
+        <NavMenu
+          items={organizationItems}
+          label={t('pageTitles.organization')}
+          isCollapsed={isCollapsed}
+        />
       </div>
     );
   }
@@ -125,7 +129,10 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
           />
           {currentId && isCurrentListed && (
             <div className="pl-4">
-              <NavMenu items={navItemsOf(currentId)} />
+              <NavMenu
+                items={navItemsOf(currentId)}
+                label={t('mobileNav.applicationLabel')}
+              />
             </div>
           )}
         </div>
@@ -171,7 +178,11 @@ export const ContextNavigation = ({ isCollapsed = false }: NavigationProps) => {
 
               {isExpanded && (
                 <div className={isCollapsed ? '' : 'pl-4'}>
-                  <NavMenu items={appNavItems} isCollapsed={isCollapsed} />
+                  <NavMenu
+                    items={appNavItems}
+                    label={t('mobileNav.applicationLabel')}
+                    isCollapsed={isCollapsed}
+                  />
                 </div>
               )}
             </div>

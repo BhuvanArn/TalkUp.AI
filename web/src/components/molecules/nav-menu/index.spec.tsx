@@ -84,14 +84,14 @@ describe('NavMenu Component', () => {
 
     it('renders the labels in French', async () => {
       await act(() => changeLanguage('fr'));
-      render(<NavMenu items={mockNavigationItems} />);
+      render(<NavMenu label="Main navigation" items={mockNavigationItems} />);
 
       expect(screen.getByText('Accueil')).toBeInTheDocument();
       expect(screen.getByText('Paramètres')).toBeInTheDocument();
     });
 
     it('renders navigation items', () => {
-      render(<NavMenu items={mockNavigationItems} />);
+      render(<NavMenu label="Main navigation" items={mockNavigationItems} />);
 
       expect(screen.getByText('Home')).toBeInTheDocument();
       expect(screen.getByText('Notes')).toBeInTheDocument();
@@ -99,14 +99,18 @@ describe('NavMenu Component', () => {
     });
 
     it('renders nav element', () => {
-      const { container } = render(<NavMenu items={mockNavigationItems} />);
+      const { container } = render(
+        <NavMenu label="Main navigation" items={mockNavigationItems} />,
+      );
 
       const navElement = container.querySelector('nav');
       expect(navElement).toBeInTheDocument();
     });
 
     it('renders ul with space-y-2 class', () => {
-      const { container } = render(<NavMenu items={mockNavigationItems} />);
+      const { container } = render(
+        <NavMenu label="Main navigation" items={mockNavigationItems} />,
+      );
 
       const ulElement = container.querySelector('ul');
       expect(ulElement).toHaveClass('space-y-2');
@@ -114,7 +118,11 @@ describe('NavMenu Component', () => {
 
     it('applies custom className to nav element', () => {
       const { container } = render(
-        <NavMenu items={mockNavigationItems} className="custom-nav-class" />,
+        <NavMenu
+          label="Main navigation"
+          items={mockNavigationItems}
+          className="custom-nav-class"
+        />,
       );
 
       const navElement = container.querySelector('nav');
@@ -128,7 +136,10 @@ describe('NavMenu Component', () => {
    */
   describe('Active State', () => {
     it('marks current path as active', () => {
-      renderWithRouter(<NavMenu items={mockNavigationItems} />, '/home');
+      renderWithRouter(
+        <NavMenu label="Main navigation" items={mockNavigationItems} />,
+        '/home',
+      );
 
       const homeLink = screen.getByText('Home');
       expect(homeLink).toHaveAttribute('data-active', 'true');
@@ -136,14 +147,20 @@ describe('NavMenu Component', () => {
     });
 
     it('marks nested path as active', () => {
-      renderWithRouter(<NavMenu items={mockNavigationItems} />, '/notes/123');
+      renderWithRouter(
+        <NavMenu label="Main navigation" items={mockNavigationItems} />,
+        '/notes/123',
+      );
 
       const notesLink = screen.getByText('Notes');
       expect(notesLink).toHaveAttribute('data-active', 'true');
     });
 
     it('does not mark inactive paths as active', () => {
-      renderWithRouter(<NavMenu items={mockNavigationItems} />, '/home');
+      renderWithRouter(
+        <NavMenu label="Main navigation" items={mockNavigationItems} />,
+        '/home',
+      );
 
       const notesLink = screen.getByText('Notes');
       const settingsLink = screen.getByText('Settings');
@@ -159,14 +176,22 @@ describe('NavMenu Component', () => {
    */
   describe('Collapsed State', () => {
     it('passes isCollapsed=false by default', () => {
-      renderWithRouter(<NavMenu items={mockNavigationItems} />);
+      renderWithRouter(
+        <NavMenu label="Main navigation" items={mockNavigationItems} />,
+      );
 
       const homeLink = screen.getByText('Home');
       expect(homeLink).toHaveAttribute('data-collapsed', 'false');
     });
 
     it('passes isCollapsed=true when prop is set', () => {
-      renderWithRouter(<NavMenu items={mockNavigationItems} isCollapsed />);
+      renderWithRouter(
+        <NavMenu
+          label="Main navigation"
+          items={mockNavigationItems}
+          isCollapsed
+        />,
+      );
 
       const homeLink = screen.getByText('Home');
       expect(homeLink).toHaveAttribute('data-collapsed', 'true');
@@ -179,7 +204,9 @@ describe('NavMenu Component', () => {
    */
   describe('Empty State', () => {
     it('renders without items', () => {
-      const { container } = renderWithRouter(<NavMenu items={[]} />);
+      const { container } = renderWithRouter(
+        <NavMenu label="Main navigation" items={[]} />,
+      );
 
       const ulElement = container.querySelector('ul');
       expect(ulElement).toBeInTheDocument();
@@ -194,7 +221,7 @@ describe('NavMenu Component', () => {
   describe('Multiple Items', () => {
     it('renders all items in order', () => {
       const { container } = renderWithRouter(
-        <NavMenu items={mockNavigationItems} />,
+        <NavMenu label="Main navigation" items={mockNavigationItems} />,
       );
 
       const listItems = container.querySelectorAll('li');
@@ -203,7 +230,7 @@ describe('NavMenu Component', () => {
 
     it('assigns unique keys based on "to" prop', () => {
       const { container } = renderWithRouter(
-        <NavMenu items={mockNavigationItems} />,
+        <NavMenu label="Main navigation" items={mockNavigationItems} />,
       );
 
       const listItems = container.querySelectorAll('li');
