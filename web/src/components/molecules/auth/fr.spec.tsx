@@ -89,20 +89,7 @@ const typeThenClear = (input: HTMLElement) => {
   fireEvent.change(input, { target: { value: '' } });
 };
 
-describe('auth flows in French', () => {
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    await act(() => i18next.changeLanguage('fr'));
-  });
-
-  afterEach(async () => {
-    for (const hook of Object.values(services)) {
-      vi.mocked(hook as () => unknown).mockImplementation(mutation);
-    }
-    // setupTests pins English for every other test.
-    await act(() => i18next.changeLanguage('en'));
-  });
-
+describe('auth pages', () => {
   it.each([
     { page: 'login', form: <LoginForm /> },
     { page: 'register', form: <RegisterForm /> },
@@ -127,6 +114,21 @@ describe('auth flows in French', () => {
   ])('gives the $page page one main heading', ({ form }) => {
     render(<AuthPageShell>{form}</AuthPageShell>);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+});
+
+describe('auth flows in French', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await act(() => i18next.changeLanguage('fr'));
+  });
+
+  afterEach(async () => {
+    for (const hook of Object.values(services)) {
+      vi.mocked(hook as () => unknown).mockImplementation(mutation);
+    }
+    // setupTests pins English for every other test.
+    await act(() => i18next.changeLanguage('en'));
   });
 
   describe('LoginForm', () => {

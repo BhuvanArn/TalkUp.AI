@@ -137,6 +137,18 @@ describe('RootComponent not-found shell', () => {
     expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
   });
 
+  it('holds the anonymous 404 in the main landmark', () => {
+    useAuthStatusMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    });
+    routerStateMock.mockReturnValue(notFoundState);
+    render(<RootComponent />);
+    expect(screen.getByRole('main')).toContainElement(
+      screen.getByTestId('not-found'),
+    );
+  });
+
   it('renders the 404 shell for a nested notFound() throw', () => {
     routerStateMock.mockReturnValue(nestedNotFoundState);
     useAuthStatusMock.mockReturnValue({

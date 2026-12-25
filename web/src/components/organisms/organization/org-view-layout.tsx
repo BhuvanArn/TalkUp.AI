@@ -27,6 +27,7 @@ export function OrgViewLayout({ children }: { children: ReactNode }) {
   if (isLoading) {
     return (
       <div className="mx-auto max-w-7xl px-6 py-10">
+        <h1 className="sr-only">{t('organization.label')}</h1>
         <p className="text-body-m text-text-weaker">
           {t('orgViewLayout.loading')}
         </p>
@@ -39,6 +40,7 @@ export function OrgViewLayout({ children }: { children: ReactNode }) {
   if (isError) {
     return (
       <div className="mx-auto max-w-7xl px-6 py-10">
+        <h1 className="sr-only">{t('organization.label')}</h1>
         <p className="text-body-m text-error">{t('orgViewLayout.loadError')}</p>
       </div>
     );
@@ -47,6 +49,7 @@ export function OrgViewLayout({ children }: { children: ReactNode }) {
   if (!org) {
     return (
       <div className="mx-auto max-w-7xl px-6 py-10">
+        <h1 className="sr-only">{t('organization.label')}</h1>
         <p className="text-body-m text-text-weaker">
           {t('orgViewLayout.notAffiliated')}
         </p>
