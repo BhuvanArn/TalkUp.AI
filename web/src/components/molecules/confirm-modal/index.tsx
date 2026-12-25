@@ -18,7 +18,6 @@ import { ConfirmModalProps } from './types';
  * - Keyboard: the focus starts on Cancel and stays inside; Escape calls `onCancel()`; closing gives the focus back.
  * - Backdrop: Clicking the backdrop will call `onCancel()`.
  * - Scrolling: While the modal is open the document body overflow is set to "hidden"; on close (or unmount) it is restored.
- * - Effects: Event listeners and body style changes are cleaned up on unmount.
  *
  * @param props : ConfirmModalProps - Props for the confirmation modal component.
  *
