@@ -697,16 +697,9 @@
     },
     "or": "or",
     "processing": {
-      "message": "Reading the job offer and your CV…",
-      "title": "TalkUp.AI analysis in progress"
-    },
-    "result": {
-      "description": "Your profile has been fully processed. TalkUp has generated a personalized action plan based on your strengths and recruiter expectations.",
-      "ready": "Your custom training is ready.",
-      "retry": "Analyze another profile",
-      "start": "Start My Training",
-      "targetRole": "Your target role",
-      "title": "Analysis Complete!"
+      "late": "We are still reading.",
+      "next": "Then your path is written on its own page, in about {{seconds}} seconds.",
+      "title": "Reading the offer and your CV"
     },
     "saveCv": {
       "helper": "Next time, you won’t need to upload it again.",
@@ -1029,10 +1022,10 @@
     "regenerate": "Regenerate",
     "regenerateError": "Couldn't regenerate — try again in a minute.",
     "regenerating": "Regenerating…",
-    "retrying": "Retrying…",
     "score": {
       "explanation": "An AI reads your CV and the offer, then estimates from 0 to 100 how well your CV covers what the offer asks for. It’s an estimate, not a hiring probability.",
       "how": "How is it calculated?",
+      "lateHint": "3 more minutes at most",
       "loading": "Scoring…",
       "loadingHint": "The AI is comparing your CV with the offer",
       "partial": "Partial match",
@@ -1105,7 +1098,10 @@
     "update": {
       "action": "Complete the path",
       "text": "This path does not have its practical advice yet. Complete it to see how to work on each step."
-    }
+    },
+    "writeError": "The path could not be written. Your application is saved.",
+    "writingSummary": "The {{company}} offer and your CV have been read. Your path will show here as soon as it is written. You can leave this page and come back.",
+    "writingSummaryNoCompany": "The offer and your CV have been read. Your path will show here as soon as it is written. You can leave this page and come back."
   },
   "sidebar": {
     "applicationFallback": "Application",
@@ -1371,6 +1367,11 @@
     "muteSpeaker": "Mute speaker",
     "unmuteMic": "Unmute microphone",
     "unmuteSpeaker": "Unmute speaker"
+  },
+  "wait": {
+    "about": "About {{seconds}} seconds",
+    "late": "Longer than usual",
+    "soon": "A few more seconds"
   },
   "wsDebug": {
     "altServers": "Alternative test servers",

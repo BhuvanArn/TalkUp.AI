@@ -207,33 +207,106 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders the error state and retries via regenerate', async () => {
-    vi.mocked(useRoadmap).mockReturnValue({
-      data: undefined,
+  const loadingRoadmap = {
+    data: undefined,
+    isLoading: true,
+    isError: false,
+  } as unknown as ReturnType<typeof useRoadmap>;
+  const failedRoadmap = {
+    data: undefined,
+    isLoading: false,
+    isError: true,
+  } as unknown as ReturnType<typeof useRoadmap>;
+  const failedWith = (error: object) =>
+    ({
+      ...failedRoadmap,
+      error: Object.assign(new Error(), { isAxiosError: true, ...error }),
+    }) as unknown as ReturnType<typeof useRoadmap>;
+  const withApplication = (fields: object) =>
+    vi.mocked(useApplications).mockReturnValue({
+      data: [{ ...application, ...fields }],
       isLoading: false,
-      isError: true,
+    } as unknown as ReturnType<typeof useApplications>);
+  const secondsAgo = (seconds: number) =>
+    new Date(Date.now() - seconds * 1000).toISOString();
+  const scoreCard = async () =>
+    within(await screen.findByTestId('roadmap-score-card'));
+
+  it('says how long is left while the path is written, counted from its start', async () => {
+    vi.mocked(useRoadmap).mockReturnValue(loadingRoadmap);
+    withApplication({
+      matchScoreStatus: 'pending',
+      roadmapStartedAt: secondsAgo(15),
+    });
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(
+      (await scoreCard()).getByText('About 30 seconds'),
+    ).not.toHaveAttribute('aria-hidden');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'The Datadog offer and your CV have been read.',
+    );
+  });
+
+  it('starts the count at the opening when the server gives no start', async () => {
+    vi.mocked(useRoadmap).mockReturnValue(loadingRoadmap);
+    withApplication({ matchScoreStatus: 'failed' });
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(
+      (await scoreCard()).getByText('About 40 seconds'),
+    ).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('gives no duration for a finished path, nor with nothing to write', async () => {
+    vi.mocked(useRoadmap).mockReturnValue(loadingRoadmap);
+    withApplication({ matchScoreStatus: 'ready' });
+    const { unmount } = renderWithProviders(<RouterProvider router={router} />);
+    expect((await scoreCard()).getByText('Scoring…')).not.toHaveAttribute(
+      'aria-hidden',
+    );
+    unmount();
+
+    withApplication({ matchScoreStatus: 'failed', cvDetails: null });
+    renderWithProviders(<RouterProvider router={router} />);
+    expect((await scoreCard()).getByText('Scoring…')).not.toHaveAttribute(
+      'aria-hidden',
+    );
+  });
+
+  it('says the application is saved when the path could not be written', async () => {
+    vi.mocked(useRoadmap).mockReturnValue(
+      failedWith({ response: { status: 502 } }),
+    );
+    withApplication({ matchScoreStatus: 'pending' });
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(
+      await screen.findByText(
+        'The path could not be written. Your application is saved.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('About 40 seconds')).toBeInTheDocument();
+  });
+
+  it('does not say the writing failed when only the network dropped', async () => {
+    vi.mocked(useRoadmap).mockReturnValue(failedWith({ code: 'ERR_NETWORK' }));
+    withApplication({ matchScoreStatus: 'pending' });
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(
+      await screen.findByText('Could not load your preparation path.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('About 40 seconds')).toBeNull();
+  });
+
+  it('renders the error state and retries by reading the path again', async () => {
+    const refetch = vi.fn();
+    vi.mocked(useRoadmap).mockReturnValue({
+      ...failedRoadmap,
+      refetch,
     } as unknown as ReturnType<typeof useRoadmap>);
     renderWithProviders(<RouterProvider router={router} />);
     const retry = await screen.findByRole('button', { name: /retry/i });
     fireEvent.click(retry);
-    expect(mockRegenerate).toHaveBeenCalled();
-  });
-
-  it('surfaces a regenerate failure from the error state', async () => {
-    vi.mocked(useRoadmap).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-    } as unknown as ReturnType<typeof useRoadmap>);
-    vi.mocked(useRegenerateRoadmap).mockReturnValue({
-      mutate: mockRegenerate,
-      isPending: false,
-      isError: true,
-    } as unknown as ReturnType<typeof useRegenerateRoadmap>);
-    renderWithProviders(<RouterProvider router={router} />);
-    expect(
-      await screen.findByText(/couldn't regenerate — try again in a minute/i),
-    ).toBeInTheDocument();
+    expect(refetch).toHaveBeenCalled();
+    expect(mockRegenerate).not.toHaveBeenCalled();
   });
 
   it('renders the empty state when there is nothing to analyze', async () => {

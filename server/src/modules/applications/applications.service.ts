@@ -176,7 +176,7 @@ export class ApplicationsService {
   // (single instance); a multi-instance deploy would need a DB row lock instead.
   private readonly inFlightRoadmaps = new Map<
     string,
-    Promise<RoadmapExtraction>
+    { roadmap: Promise<RoadmapExtraction>; startedAt: Date }
   >();
 
   // Applications whose last generation failed. The list retries each one once,
@@ -598,6 +598,14 @@ export class ApplicationsService {
     return MatchScoreStatus.PENDING;
   }
 
+  /**
+   * When the generation now running for the row began, null when none is. Not
+   * the creation: a retry, or the same offer sent with another CV, starts later.
+   */
+  roadmapStartedAt(row: application): Date | null {
+    return this.inFlightRoadmaps.get(row.application_id)?.startedAt ?? null;
+  }
+
   private canGenerateRoadmap(row: application): boolean {
     return Boolean(row.offer_details || row.cv_details);
   }
@@ -829,7 +837,7 @@ export class ApplicationsService {
   ): Promise<RoadmapExtraction> {
     const id = row.application_id;
     const existing = this.inFlightRoadmaps.get(id);
-    if (existing) return existing;
+    if (existing) return existing.roadmap;
 
     const token = {};
     this.generationTokens.set(id, token);
@@ -856,7 +864,10 @@ export class ApplicationsService {
           this.generationTokens.delete(id);
         }
       });
-    this.inFlightRoadmaps.set(id, promise);
+    this.inFlightRoadmaps.set(id, {
+      roadmap: promise,
+      startedAt: new Date(Date.now()),
+    });
     return promise;
   }
 

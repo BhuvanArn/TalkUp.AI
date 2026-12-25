@@ -10,6 +10,8 @@ import {
 } from '@/components/organisms/roadmap-path';
 import { RoadmapSourcesModal } from '@/components/organisms/roadmap-sources-modal';
 import { RoadmapTalkingPoints } from '@/components/organisms/roadmap-talking-points';
+import { PATH_WRITING_SECONDS } from '@/config/analysis-wait';
+import { pathWritingSince } from '@/hooks/ui/useWaitStage';
 import {
   useApplicationSimulations,
   useApplications,
@@ -25,9 +27,10 @@ import type {
 } from '@/services/applications/types';
 import useTaliStore from '@/stores/useTaliStore';
 import { createAuthGuard } from '@/utils/auth.guards';
+import { httpErrorKind } from '@/utils/error';
 import { frenchSpacing } from '@/utils/frenchSpacing';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -88,8 +91,13 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const application = applications?.find(
     (item) => item.applicationId === applicationId,
   );
-  const { data: roadmap, isLoading } = useRoadmap(applicationId);
-  // Only offered when the generation failed, came back empty, or lacks the
+  const {
+    data: roadmap,
+    isLoading,
+    error,
+    refetch,
+  } = useRoadmap(applicationId);
+  // Only offered when the path came back empty, or lacks the
   // how-to of the steps: a complete roadmap is not rebuilt from the page
   // (backlog R2).
   const regenerate = useRegenerateRoadmap(applicationId);
@@ -100,6 +108,21 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const { data: simulations, isLoading: simulationsLoading } =
     useApplicationSimulations(applicationId);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  // Only an answer from the server says the writing failed: when the network
+  // drops, the path may still be being written.
+  const serverFailed = httpErrorKind(error) === 'server';
+  // The read of the path now running: the first one, then one per Retry or
+  // return to the tab after an error.
+  const [read, setRead] = useState(() => ({
+    isLoading,
+    startedAt: Date.now(),
+  }));
+  if (read.isLoading !== isLoading) {
+    setRead({
+      isLoading,
+      startedAt: isLoading ? Date.now() : read.startedAt,
+    });
+  }
 
   // Ghost-reopen guard: if the application drops out of the cache while the
   // modal is open, close it so a later cache refill can't resurrect it.
@@ -115,7 +138,34 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
     />
   );
 
-  if (isLoading || simulationsLoading) {
+  // When the AI started writing the path, null when it is not known to be: a
+  // finished path is only being loaded, so no duration may flash by. `failed`
+  // counts only with an offer or a CV: without them there is nothing to write.
+  const status = application?.matchScoreStatus;
+  const isWriting =
+    status === 'pending' ||
+    (status === 'failed' &&
+      Boolean(application?.offerDetails || application?.cvDetails));
+  const writingSince =
+    application && isWriting
+      ? pathWritingSince(application.roadmapStartedAt, read.startedAt)
+      : null;
+
+  // The page comes by itself after the analysis, and Retry leaves with the
+  // error: the focus is then nowhere. It follows the wait, then the path. Never
+  // taken from something the user is on, nor for a path that only loads.
+  const isWaiting = isLoading || simulationsLoading;
+  const isWaitingForWriting = isWaiting && writingSince !== null;
+  const hasWaited = useRef(false);
+  useEffect(() => {
+    if (isWaitingForWriting) hasWaited.current = true;
+    if (!hasWaited.current || document.activeElement !== document.body) return;
+    document
+      .getElementById(isWaiting ? 'roadmap-wait' : 'application-title')
+      ?.focus({ preventScroll: true });
+  }, [isWaiting, isWaitingForWriting]);
+
+  if (isWaiting) {
     // The finished page's layout, with what is already known shown for real
     // (title, interview pill, goal card, notes) and the AI's work shown on the
     // score ring and the path itself. Same state for a cached roadmap: it
@@ -128,20 +178,29 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
             {title}
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
               <div className="flex min-w-0 flex-[1_1_22rem] flex-col items-start gap-4">
+                {/* Its own key: the summary of the finished path must not reuse
+                    this element, and keep its focus. */}
                 <p
+                  key="wait"
+                  id="roadmap-wait"
                   role="status"
-                  className="text-body-m text-text-weak max-w-[38rem]"
+                  tabIndex={-1}
+                  className="text-body-m text-text-weak max-w-[38rem] outline-none"
                 >
-                  {company
-                    ? t('roadmap.loadingSummary', { company })
-                    : t('roadmap.loading')}
+                  {writingSince
+                    ? company
+                      ? t('roadmap.writingSummary', { company })
+                      : t('roadmap.writingSummaryNoCompany')
+                    : company
+                      ? t('roadmap.loadingSummary', { company })
+                      : t('roadmap.loading')}
                 </p>
                 <InterviewDatePill
                   applicationId={applicationId}
                   interviewAt={application?.interviewAt ?? null}
                 />
               </div>
-              <RoadmapScoreCard score={null} />
+              <RoadmapScoreCard score={null} waitingSince={writingSince} />
             </div>
           </div>
         }
@@ -154,24 +213,23 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   }
 
   // A roadmap already on screen stays when a reload fails (after a talking
-  // point could not be saved, say): its Retry would rebuild it with the LLM.
+  // point could not be saved, say).
   if (!roadmap) {
+    const writeFailed = isWriting && serverFailed;
     return (
       <RoadmapShell header={title}>
         <div className="border-border flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
-          <p className="text-body-l text-error">{t('roadmap.loadError')}</p>
-          <Button
-            color="accent"
-            onClick={() => regenerate.mutate()}
-            disabled={regenerate.isPending}
-          >
-            {regenerate.isPending
-              ? t('roadmap.retrying')
-              : t('common:actions.retry')}
+          <p role="alert" className="text-body-l text-error">
+            {t(writeFailed ? 'roadmap.writeError' : 'roadmap.loadError')}
+          </p>
+          {/* Reading it again is enough: the server returns the path, joins
+              the writing in progress, or starts it when there is none. */}
+          <Button color="accent" onClick={() => refetch()}>
+            {t('common:actions.retry')}
           </Button>
-          {regenerate.isError && (
-            <p className="text-body-s text-error">
-              {t('roadmap.regenerateError')}
+          {writeFailed && (
+            <p className="text-body-s text-text-weak">
+              {t('wait.about', { seconds: PATH_WRITING_SECONDS })}
             </p>
           )}
         </div>

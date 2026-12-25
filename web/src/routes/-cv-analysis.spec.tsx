@@ -6,6 +6,7 @@ import {
   RouterProvider,
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -78,7 +79,10 @@ const renderPage = async () => {
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { level: 1 });
+  return router;
 };
+
+const PATH_PAGE = '/applications/app-1/roadmap';
 
 const next = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -153,7 +157,7 @@ describe('CV analysis page (C3, three steps)', () => {
   });
 
   it('analyzes a link with the saved CV, without uploading a CV', async () => {
-    await renderPage();
+    const router = await renderPage();
     fillLink();
     next();
     // The saved CV is selected by default.
@@ -175,7 +179,7 @@ describe('CV analysis page (C3, three steps)', () => {
       saveCv: false,
       interviewAt: null,
     });
-    expect(await screen.findByText('Analysis Complete!')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(PATH_PAGE);
   });
 
   it('keeps Start disabled until consent is given', async () => {
@@ -411,7 +415,7 @@ describe('CV analysis page (C3, three steps)', () => {
 
   it('relaunches from step 1 once the other steps are done (C3)', async () => {
     mutateAsync.mockRejectedValueOnce(fieldError('offer'));
-    await renderPage();
+    const router = await renderPage();
     fillLink();
     next();
     next();
@@ -429,7 +433,7 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(mutateAsync).toHaveBeenLastCalledWith(
       expect.objectContaining({ url: `${URL}?v=2` }),
     );
-    expect(await screen.findByText('Analysis Complete!')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(PATH_PAGE);
   });
 
   it('names the PDF when an offer PDF cannot be read', async () => {
@@ -808,17 +812,68 @@ describe('CV analysis page (C3, three steps)', () => {
     expect(screen.getByLabelText('Job offer link')).toHaveValue(URL);
   });
 
-  it('starts over from the result card', async () => {
-    await renderPage();
+  it('opens the path page in place of the form once the application exists', async () => {
+    let resolve: (app: typeof application) => void = () => {};
+    mutateAsync.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    const router = await renderPage();
+    const entries = router.history.length;
     fillLink();
     next();
     next();
     await consentAndStart();
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Analyze another profile' }),
+    expect(
+      screen.getByRole('dialog', { name: 'Reading the offer and your CV' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+
+    await act(async () => resolve(application));
+    expect(router.state.location.pathname).toBe(PATH_PAGE);
+    // Replaced: Back must not lead to an empty form.
+    expect(router.history.length).toBe(entries);
+  });
+
+  it('leaves the user where they went during the analysis', async () => {
+    let resolve: (app: typeof application) => void = () => {};
+    mutateAsync.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
     );
-    expect(screen.getByLabelText('Job offer link')).toHaveValue('');
-    expect(screen.getByRole('radio', { name: 'Link' })).toBeChecked();
+    const rootRoute = createRootRoute();
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([
+        createRoute({
+          getParentRoute: () => rootRoute,
+          path: '/',
+          component: CVAnalysisPage,
+        }),
+        createRoute({
+          getParentRoute: () => rootRoute,
+          path: '/notes',
+          component: () => <p>My notes</p>,
+        }),
+      ]),
+      history: createMemoryHistory(),
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('heading', { level: 1 });
+    fillLink();
+    next();
+    next();
+    await consentAndStart();
+    await act(() => router.history.push('/notes'));
+    await screen.findByText('My notes');
+
+    await act(async () => resolve(application));
+    expect(router.state.location.pathname).toBe('/notes');
   });
 
   it('renders the steps and errors in French', async () => {

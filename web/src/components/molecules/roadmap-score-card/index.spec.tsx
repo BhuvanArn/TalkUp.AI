@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RoadmapScoreCard, scoreBand } from './index';
 
@@ -17,6 +17,10 @@ describe('scoreBand', () => {
 });
 
 describe('RoadmapScoreCard', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the score, its band label, and tints only a strong match', () => {
     const { rerender } = render(<RoadmapScoreCard score={74} />);
     expect(screen.getByText('74%')).toBeInTheDocument();
@@ -42,6 +46,27 @@ describe('RoadmapScoreCard', () => {
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('img')).toBeNull();
     expect(screen.getByTestId('roadmap-score-card')).toHaveClass('bg-surface');
+  });
+
+  it('says about how long is left while the path is being written', () => {
+    vi.useFakeTimers();
+    render(<RoadmapScoreCard score={null} waitingSince={Date.now()} />);
+    expect(screen.getByText('About 40 seconds')).not.toHaveAttribute(
+      'aria-hidden',
+    );
+    expect(screen.getByText('Scoring…')).toHaveAttribute('aria-hidden', 'true');
+
+    act(() => vi.advanceTimersByTime(56_000));
+    expect(screen.getByText('Longer than usual')).not.toHaveAttribute(
+      'aria-hidden',
+    );
+    expect(screen.getByText('3 more minutes at most')).not.toHaveAttribute(
+      'aria-hidden',
+    );
+    // Announced too, once.
+    expect(
+      screen.getByText('Longer than usual. 3 more minutes at most'),
+    ).toHaveAttribute('aria-live', 'polite');
   });
 
   it('keeps every label in place to hold the width, but shows only the current one', () => {

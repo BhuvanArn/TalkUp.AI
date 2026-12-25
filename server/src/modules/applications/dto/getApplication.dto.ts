@@ -98,10 +98,18 @@ export class GetApplicationDto {
       "ready: matchScore is set. pending: the roadmap is being generated (started at creation, or by this list read for older applications); poll the list until it changes. failed: no score on its way (generation failed, or nothing to compare); a list read retries a failed one once, 10 minutes after the failure, and opening the roadmap always retries it.",
   })
   matchScoreStatus: MatchScoreStatus;
+  @ApiProperty({
+    nullable: true,
+    type: Date,
+    description:
+      "When the roadmap now being generated was started, null when none is.",
+  })
+  roadmapStartedAt: Date | null;
 
   static fromEntity(
     row: application,
     matchScoreStatus: MatchScoreStatus,
+    roadmapStartedAt: Date | null,
   ): GetApplicationDto {
     const dto = new GetApplicationDto();
     dto.applicationId = row.application_id;
@@ -119,6 +127,7 @@ export class GetApplicationDto {
     // until it lands, the score is null and the status says why.
     dto.matchScore = row.roadmap?.match_score ?? null;
     dto.matchScoreStatus = matchScoreStatus;
+    dto.roadmapStartedAt = roadmapStartedAt;
     return dto;
   }
 }

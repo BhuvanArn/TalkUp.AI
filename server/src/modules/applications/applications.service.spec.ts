@@ -868,9 +868,11 @@ describe("ApplicationsService", () => {
       expect(mockGroqCreate).toHaveBeenCalledTimes(2);
       expect(row.roadmap).toBeFalsy();
       expect(service.matchScoreStatus(row)).toBe("pending");
+      expect(service.roadmapStartedAt(row)).toBeInstanceOf(Date);
 
       resolveRoadmap(roadmapReply);
       await flush();
+      expect(service.roadmapStartedAt(row)).toBeNull();
 
       expect(applicationRepo.update).toHaveBeenCalledWith(
         { application_id: "new" },
@@ -908,6 +910,7 @@ describe("ApplicationsService", () => {
 
       expect(row.roadmap).toBeFalsy();
       expect(service.matchScoreStatus(row)).toBe("failed");
+      expect(service.roadmapStartedAt(row)).toBeNull();
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("Roadmap not generated for application new"),
       );
@@ -1114,9 +1117,13 @@ describe("ApplicationsService", () => {
         applicationRepo.update = jest.fn(async () => {
           running.push(service["generationTokens"].has("a1"));
         }) as unknown as Repository<application>["update"];
+        await flush();
+        expect(service.roadmapStartedAt(existing)?.getTime()).toBe(now);
+        now += 39_000;
         await service.create("u1", { url: "https://example.com/job" });
         expect(running).toEqual([false]);
         expect(mockGroqCreate).toHaveBeenCalledTimes(2);
+        expect(service.roadmapStartedAt(existing)?.getTime()).toBe(now);
 
         // The old one lands first: not written, and it frees nothing.
         resolvers[0](roadmapReply);
@@ -1126,6 +1133,8 @@ describe("ApplicationsService", () => {
           expect.objectContaining({ roadmap: expect.anything() }),
         );
         expect(service.matchScoreStatus(existing)).toBe("pending");
+        // The start is still the new one's.
+        expect(service.roadmapStartedAt(existing)?.getTime()).toBe(now);
 
         // The re-create generation fails: failed, then one list retry later.
         mockGroqCreate.mockReset();

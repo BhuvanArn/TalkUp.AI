@@ -7,10 +7,12 @@ import {
   APPLICATIONS_QUERY_KEY,
   PENDING_SCORE_POLL_MS,
   pollWhilePending,
+  useCreateApplication,
   useRenameApplication,
   useUpdateApplicationStatus,
 } from './hooks';
 import {
+  createApplication,
   fetchApplications,
   updateApplicationName,
   updateApplicationStatus,
@@ -18,6 +20,7 @@ import {
 import type { Application } from './types';
 
 vi.mock('./http', () => ({
+  createApplication: vi.fn(),
   updateApplicationStatus: vi.fn(),
   updateApplicationName: vi.fn(),
   // onSettled invalidates the list; make that refetch deterministic so it
@@ -188,5 +191,50 @@ describe('useRenameApplication', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(cachedName(queryClient)).toBeNull();
+  });
+});
+
+describe('useCreateApplication', () => {
+  const create = async (created: Application) => {
+    vi.mocked(createApplication).mockResolvedValue(created);
+    const queryClient = new QueryClient();
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+    ]);
+    queryClient.setQueryData(['roadmap', 'a1'], { summary: 'old path' });
+    const { result } = renderHook(() => useCreateApplication(), {
+      wrapper: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          children,
+        ),
+    });
+
+    await result.current.mutateAsync({ url: 'https://example.com/job' });
+    return {
+      ids: queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
+        ?.map((app) => app.applicationId),
+      oldPath: queryClient.getQueryData(['roadmap', 'a1']),
+    };
+  };
+
+  it('puts the new application in the list before it is read again', async () => {
+    const { ids, oldPath } = await create({
+      ...application,
+      applicationId: 'a2',
+    });
+    expect(ids).toEqual(['a2', 'a1']);
+    expect(oldPath).toBeDefined();
+  });
+
+  it('keeps one row and drops the old path when the offer was known', async () => {
+    const { ids, oldPath } = await create({
+      ...application,
+      matchScoreStatus: 'pending',
+    });
+    expect(ids).toEqual(['a1']);
+    expect(oldPath).toBeUndefined();
   });
 });

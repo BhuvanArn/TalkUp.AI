@@ -697,16 +697,9 @@
     },
     "or": "ou",
     "processing": {
-      "message": "Lecture de l’offre et de votre CV…",
-      "title": "Analyse TalkUp.AI en cours"
-    },
-    "result": {
-      "description": "Votre profil a été entièrement analysé. TalkUp a préparé un plan d’action personnalisé à partir de vos points forts et des attentes des recruteurs.",
-      "ready": "Votre entraînement sur mesure est prêt.",
-      "retry": "Analyser un autre profil",
-      "start": "Commencer mon entraînement",
-      "targetRole": "Votre poste visé",
-      "title": "Analyse terminée !"
+      "late": "La lecture est toujours en cours.",
+      "next": "Ensuite, votre parcours s’écrit sur sa page, en {{seconds}} secondes environ.",
+      "title": "Lecture de l’offre et de votre CV"
     },
     "saveCv": {
       "helper": "La prochaine fois, vous n’aurez pas à le redéposer.",
@@ -1029,10 +1022,10 @@
     "regenerate": "Régénérer",
     "regenerateError": "Impossible de régénérer : réessayez dans une minute.",
     "regenerating": "Régénération…",
-    "retrying": "Nouvelle tentative…",
     "score": {
       "explanation": "Une IA lit votre CV et l’offre, puis estime de 0 à 100 à quel point votre CV couvre ce que l’offre demande. C’est une estimation, pas une probabilité d’embauche.",
       "how": "Comment est-il calculé ?",
+      "lateHint": "Encore 3 minutes au maximum",
       "loading": "Calcul du score…",
       "loadingHint": "L’IA compare votre CV à l’offre",
       "partial": "Correspondance partielle",
@@ -1105,7 +1098,10 @@
     "update": {
       "action": "Compléter le parcours",
       "text": "Il manque encore les conseils pratiques à ce parcours. Complétez-le pour savoir comment travailler chaque étape."
-    }
+    },
+    "writeError": "Le parcours n’a pas pu être écrit. Votre candidature est enregistrée.",
+    "writingSummary": "L’offre de {{company}} et votre CV sont lus. Votre parcours s’affichera ici dès qu’il sera écrit. Vous pouvez quitter cette page et revenir.",
+    "writingSummaryNoCompany": "L’offre et votre CV sont lus. Votre parcours s’affichera ici dès qu’il sera écrit. Vous pouvez quitter cette page et revenir."
   },
   "sidebar": {
     "applicationFallback": "Candidature",
@@ -1371,6 +1367,11 @@
     "muteSpeaker": "Couper le son",
     "unmuteMic": "Réactiver le micro",
     "unmuteSpeaker": "Réactiver le son"
+  },
+  "wait": {
+    "about": "Environ {{seconds}} secondes",
+    "late": "Plus long que prévu",
+    "soon": "Encore quelques secondes"
   },
   "wsDebug": {
     "altServers": "Autres serveurs de test",

@@ -1,6 +1,8 @@
 import { MatchGauge } from '@/components/atoms/match-gauge';
+import { PATH_WRITING_SECONDS } from '@/config/analysis-wait';
 import { GOOD_SCORE } from '@/config/score';
 import { useDismiss } from '@/hooks/ui/useDismiss';
+import { useWaitStage } from '@/hooks/ui/useWaitStage';
 import type { ParseKeys } from 'i18next';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,10 +10,13 @@ import { useTranslation } from 'react-i18next';
 interface RoadmapScoreCardProps {
   /** Match score 0-100, or null while the AI is still computing it. */
   score: number | null;
+  /** When the AI began (ms), if it is known to be working: the card then says
+   * about how long is left. Not set while a finished path is only loading. */
+  waitingSince?: number | null;
 }
 
 type Band = 'strong' | 'partial' | 'weak';
-type LabelKey = Band | 'loading';
+type LabelKey = Band | 'loading' | 'about' | 'soon' | 'late';
 
 /** Rounded like the ring, so the card and the ring always agree: 70 and up
  * reads as a strong match (green card, green ring), 50-69 as partial, below
@@ -27,6 +32,9 @@ const LABEL_KEYS = {
   partial: 'roadmap.score.partial',
   weak: 'roadmap.score.weak',
   loading: 'roadmap.score.loading',
+  about: 'wait.about',
+  soon: 'wait.soon',
+  late: 'wait.late',
 } as const satisfies Record<LabelKey, ParseKeys<'app'>>;
 
 /** Same box and stroke as the `md` MatchGauge: a quarter arc turning on the
@@ -63,17 +71,30 @@ const LoadingRing = () => (
  * Headline metric of the roadmap (Figma R1): the match score in its own card,
  * top right of the header, with a "How is it calculated?" disclosure that
  * says what the number is and is not. While the score is computed, the ring
- * turns and the card says so, at the same size as the finished card. On a phone
- * it is one line, without a box: the path must start on the first screen.
+ * turns and the card says about how long is left, at the same size as the
+ * finished card. On a phone it is one line, without a box: the path must start
+ * on the first screen.
  */
-export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
+export const RoadmapScoreCard = ({
+  score,
+  waitingSince = null,
+}: RoadmapScoreCardProps) => {
   const { t } = useTranslation('app');
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const isLoading = score === null;
-  const label: LabelKey = isLoading ? 'loading' : scoreBand(score);
+  const stage = useWaitStage(
+    isLoading ? waitingSince : null,
+    PATH_WRITING_SECONDS,
+  );
+  const isLate = stage === 'late';
+  const loadingLabel = typeof stage === 'number' ? 'about' : stage;
+  const label: LabelKey = isLoading
+    ? (loadingLabel ?? 'loading')
+    : scoreBand(score);
+  const seconds = typeof stage === 'number' ? stage : PATH_WRITING_SECONDS;
 
   // Escape listens on the whole page: give focus back to the button only if it
   // was still in this card (or dropped to the page), never take it from
@@ -111,20 +132,32 @@ export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
               aria-hidden={key === label ? undefined : true}
               className={`[grid-area:1/1] ${key === label ? '' : 'invisible'}`}
             >
-              {t(LABEL_KEYS[key])}
+              {t(LABEL_KEYS[key], { seconds })}
             </span>
           ))}
         </p>
         {/* Same trick for the second line: the hint and the link keep one
             width, whichever shows. */}
         <div className="grid">
-          <span
-            aria-hidden={isLoading ? undefined : true}
-            className={`text-body-s text-text-weak inline-flex min-h-6 items-center [grid-area:1/1] ${
-              isLoading ? '' : 'invisible'
-            }`}
-          >
-            {t('roadmap.score.loadingHint')}
+          {[false, true].map((late) => {
+            const shown = isLoading && late === isLate;
+            return (
+              <span
+                key={String(late)}
+                aria-hidden={shown ? undefined : true}
+                className={`text-body-s text-text-weak inline-flex min-h-6 items-center [grid-area:1/1] ${
+                  shown ? '' : 'invisible'
+                }`}
+              >
+                {t(
+                  late ? 'roadmap.score.lateHint' : 'roadmap.score.loadingHint',
+                )}
+              </span>
+            );
+          })}
+          {/* The seconds going down are not announced, only a long wait. */}
+          <span aria-live="polite" className="sr-only">
+            {isLate && `${t('wait.late')}. ${t('roadmap.score.lateHint')}`}
           </span>
           {isLoading ? (
             <span

@@ -18,7 +18,6 @@ import {
   OFFER_TEXT_MIN_CHARS,
   cleanOfferText,
 } from '@/services/applications/offer-text';
-import type { Application } from '@/services/applications/types';
 import { MY_CV_STATUS_QUERY_KEY, useMyCvStatus } from '@/services/users/hooks';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { cn } from '@/utils/cn';
@@ -31,7 +30,6 @@ import { useTranslation } from 'react-i18next';
 
 import { iconMap } from '../components/atoms/icon/icon-map';
 import { AIProcessingOverlay } from '../components/organisms/cv-import-ai-processing-overlay';
-import { AnalysisResultCard } from '../components/organisms/cv-import-analysis-result-card';
 
 const LinkIcon = iconMap.link;
 const CheckIcon = iconMap.check;
@@ -43,7 +41,8 @@ const WarningIcon = iconMap.warning;
  * @description Compatibility analysis (seminar items C1 and C3): three steps
  * that are the user's three inputs (job offer, CV, interview date), one at a
  * time, then one request that reads the offer and the CV and creates the
- * application.
+ * application. The page of its preparation path then opens right away: the
+ * path is still being written there (issue 385).
  *
  * NOTE: This page handles user CVs (PII), so the auth guard is mandatory.
  */
@@ -125,8 +124,6 @@ export function CVAnalysisPage() {
   const [saveCv, setSaveCv] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [startError, setStartError] = useState<StartError | null>(null);
-  const [createdApplication, setCreatedApplication] =
-    useState<Application | null>(null);
   // True once the user picked or removed a file on this step: the file card
   // and the drop zone swap places, so the new one takes the focus.
   const [fileSwapped, setFileSwapped] = useState(false);
@@ -163,6 +160,14 @@ export function CVAnalysisPage() {
   // StrictMode's double effect on mount does not focus it either.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const prevStep = useRef(step);
+  // Set again on mount: StrictMode runs the cleanup once, then mounts again.
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (prevStep.current === step) return;
     prevStep.current = step;
@@ -216,7 +221,15 @@ export function CVAnalysisPage() {
       if (newCv && saveCv) {
         queryClient.invalidateQueries({ queryKey: MY_CV_STATUS_QUERY_KEY });
       }
-      setCreatedApplication(app);
+      // The user went elsewhere meanwhile: the application waits in the list.
+      if (!isMounted.current) return;
+      // Replaces the form: Back must not lead to it, empty. Awaited, so the
+      // overlay stays until the page is there.
+      await navigate({
+        to: '/applications/$applicationId/roadmap',
+        params: { applicationId: app.applicationId },
+        replace: true,
+      });
     } catch (error) {
       const field = createApplicationErrorField(error);
       if (field === 'offer') {
@@ -238,49 +251,6 @@ export function CVAnalysisPage() {
       setIsAnalyzing(false);
     }
   };
-
-  /** Starts a new analysis from scratch (the result card's "Analyze another"). */
-  const handleReset = () => {
-    setCreatedApplication(null);
-    setStep('offer');
-    setVisited(new Set(['offer']));
-    setJobUrl('');
-    setUrlTouched(false);
-    setOfferMode('link');
-    setOfferText('');
-    setOfferFile(null);
-    setFailedOffer(null);
-    setPickedCv(null);
-    setCvFile(null);
-    setCvError(false);
-    setDeadline(null);
-    setConsent(false);
-    setSaveCv(false);
-    setFileSwapped(false);
-    setStartError(null);
-  };
-
-  const handleStartCourse = () => {
-    if (!createdApplication) return;
-    navigate({
-      to: '/applications/$applicationId/roadmap',
-      params: { applicationId: createdApplication.applicationId },
-    });
-  };
-
-  if (createdApplication) {
-    return (
-      <div className="bg-surface flex min-h-full flex-col px-5">
-        <div className="flex flex-1 items-center justify-center">
-          <AnalysisResultCard
-            application={createdApplication}
-            onRetry={handleReset}
-            onStartCourse={handleStartCourse}
-          />
-        </div>
-      </div>
-    );
-  }
 
   const showInvalidUrl = urlTouched && jobUrl.trim() !== '' && !urlValid;
   const urlHintId = 'job-url-hint';

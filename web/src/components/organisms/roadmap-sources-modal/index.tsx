@@ -59,6 +59,10 @@ export function RoadmapSourcesModal({
   const heading =
     formatJobAtCompany(application.jobTitle, application.companyName) ||
     t('roadmap.sourcesModal.jobOffer');
+  const offer = application.offerDetails;
+  const offerFacts = [offer?.sector, offer?.location, offer?.contract_type]
+    .filter(Boolean)
+    .join(' · ');
   const cv = application.cvDetails;
 
   const experiences = (cv?.experiences ?? []).filter((e) => expLabel(e) !== '');
@@ -108,6 +112,9 @@ export function RoadmapSourcesModal({
             {t('roadmap.sourcesModal.jobOffer')}
           </h3>
           <p className="text-body-l-strong text-text">{heading}</p>
+          {offerFacts && (
+            <p className="text-body-m text-text-weak">{offerFacts}</p>
+          )}
           {application.offerUrl ? (
             <a
               href={application.offerUrl}
