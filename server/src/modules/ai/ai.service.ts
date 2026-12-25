@@ -123,7 +123,10 @@ export class AiService {
             userId,
           );
           await this.aiInterviewRepository.update(
-            { interview_id: newInterview.interview_id },
+            {
+              interview_id: newInterview.interview_id,
+              status: AiInterviewStatus.QUEUED,
+            },
             { status: AiInterviewStatus.EXPIRED },
           );
           await this.promotion.promoteNextFromQueue();
@@ -265,19 +268,23 @@ export class AiService {
       return true;
     }
 
-    if (interview.status === AiInterviewStatus.QUEUED) {
-      await this.capacity.removeFromQueue(interviewId);
-    } else {
-      await this.capacity.releaseSlot(interviewId, userId);
-      await this.promotion.promoteNextFromQueue();
-    }
+    const wasQueued = interview.status === AiInterviewStatus.QUEUED;
+
+    // DB first: a promotion that takes the slot after the release below then
+    // sees the cancelled status and gives the slot back itself.
+    interview.status = AiInterviewStatus.CANCELLED;
+    interview.ended_at = new Date();
+    await this.aiInterviewRepository.save(interview);
+
+    if (wasQueued) await this.capacity.removeFromQueue(interviewId);
+    // A queued simulation can hold a slot too: its status only changes once the
+    // promotion has prepared it.
+    const freedSlot = await this.capacity.releaseSlot(interviewId, userId);
 
     await this.context.deleteContext(interviewId);
     await this.promotion.clearReady(interviewId);
 
-    interview.status = AiInterviewStatus.CANCELLED;
-    interview.ended_at = new Date();
-    await this.aiInterviewRepository.save(interview);
+    if (freedSlot) await this.promotion.promoteNextFromQueue();
 
     return true;
   }

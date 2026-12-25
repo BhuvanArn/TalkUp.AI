@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -60,7 +61,7 @@ export class SimulationPromotionService {
     interview: ai_interview,
     dto: SimulationPromptInput,
   ): Promise<ReadySessionPayload> {
-    const userId = interview.user_id as string;
+    const userId = interview.user_id;
     const systemPrompt = this.context.buildSystemPrompt(dto);
     const persona = this.context.resolveSessionPersona(dto);
     await this.context.storeContext(
@@ -85,10 +86,21 @@ export class SimulationPromotionService {
       wsTokenTtlSec,
     );
 
-    await this.interviewRepo.update(
-      { interview_id: interview.interview_id },
+    // Only while it still waits: the user may have cancelled during the AI
+    // initialization. Without this check the cancelled simulation came back as
+    // ready and kept its slot, so the user could not start another one.
+    const { affected } = await this.interviewRepo.update(
+      {
+        interview_id: interview.interview_id,
+        status: AiInterviewStatus.QUEUED,
+      },
       { status: AiInterviewStatus.ASKED },
     );
+    if (!affected) {
+      throw new ConflictException(
+        "The simulation was cancelled while it was being prepared.",
+      );
+    }
 
     return { entrypoint };
   }
@@ -114,7 +126,7 @@ export class SimulationPromotionService {
 
       const acquired = await this.capacity.tryAcquireSlot(
         nextId,
-        interview.user_id as string,
+        interview.user_id,
       );
 
       if (!acquired.acquired) {
@@ -134,9 +146,10 @@ export class SimulationPromotionService {
         this.logger.error(
           `Failed to promote interview ${nextId}: ${(err as Error).message}`,
         );
-        await this.rollbackPreparedSession(nextId, interview.user_id as string);
+        await this.rollbackPreparedSession(nextId, interview.user_id);
+        // A simulation cancelled in the meantime stays cancelled.
         await this.interviewRepo.update(
-          { interview_id: nextId },
+          { interview_id: nextId, status: AiInterviewStatus.QUEUED },
           { status: AiInterviewStatus.EXPIRED },
         );
         continue;

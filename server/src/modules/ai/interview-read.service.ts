@@ -65,8 +65,6 @@ export class InterviewReadService {
       where: {
         interview_id: In(interviews.map((item) => item.interview_id)),
       },
-      // `interview_id` is a relation: without this it is not loaded.
-      loadRelationIds: true,
     });
     const byInterview = new Map(
       analyses.map((record) => [record.interview_id, record]),

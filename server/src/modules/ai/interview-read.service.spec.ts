@@ -327,9 +327,6 @@ describe("InterviewReadService", () => {
         where: { user_id: "u1", application_id: "a1" },
         order: { created_at: "DESC" },
       });
-      expect(analysisRepo.find).toHaveBeenCalledWith(
-        expect.objectContaining({ loadRelationIds: true }),
-      );
       expect(result).toEqual({
         interviewId: "i1",
         createdAt: new Date("2026-12-13T10:00:00Z"),
