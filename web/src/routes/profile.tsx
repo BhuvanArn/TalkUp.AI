@@ -623,7 +623,7 @@ function Profile() {
                     tabIndex={-1}
                     onChange={handleAvatarFileChange}
                     data-testid="avatar-file-input"
-                    title={t('profile.avatar.uploadTitle')}
+                    aria-label={t('profile.avatar.uploadTitle')}
                   />
                   <Avatar
                     data-testid="user-avatar-initials"

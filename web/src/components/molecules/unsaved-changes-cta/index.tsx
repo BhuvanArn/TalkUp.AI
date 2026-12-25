@@ -103,6 +103,7 @@ export const UnsavedChangesCta = ({
     <div
       style={{ ...dockStyle, ...dockPositionStyle }}
       aria-hidden={!isVisible}
+      inert={!isVisible}
     >
       <div
         ref={containerRef}
