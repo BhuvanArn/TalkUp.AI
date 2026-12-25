@@ -8,6 +8,12 @@ export const MAX_LLM_INPUT_CHARS = 8000;
 // timeout, and unbounded LLM calls would tie up request handlers indefinitely.
 const GROQ_TIMEOUT_MS = 30000;
 
+// Room for the model's reasoning and its answer. Without it, Groq stops the
+// reply at about 3,000 tokens: a preparation path came back cut in the middle.
+// Only the tokens really used count against the quota per minute: measured on
+// 23/12/2026, a prompt of 3,079 tokens passed with a quota of 8,000.
+const MAX_REPLY_TOKENS = 6000;
+
 /** Shape returned by the CV extraction prompt. All fields optional — the model
  * may omit any of them; defaults are applied at persistence time. */
 export interface CvExtraction {
@@ -130,7 +136,8 @@ export interface RoadmapStrength {
 
 /**
  * One forward-looking interview talking point: a real responsibility from the
- * offer plus the candidate's own angle on it, grounded in their CV skills. Fuels
+ * offer plus the candidate's own angle on it, grounded in their CV (it says so
+ * when the CV shows nothing of it). Fuels
  * the "Bring these to your interview" section — distinct from `topics`, which
  * are gap-driven prep items.
  */
@@ -222,14 +229,23 @@ export function cleanJsonReply(responseText: string): string {
 
 /**
  * Sends a prompt to Groq, strips any markdown fences from the reply, and parses
- * it as JSON. Throws InternalServerErrorException on empty or unparsable output.
+ * it as JSON. Throws InternalServerErrorException on empty, cut or unparsable
+ * output.
  */
 export async function extractWithGroq<T>(prompt: string): Promise<T> {
   const completion = await getGroqClient().chat.completions.create({
     model: getGroqModel(),
     messages: [{ role: "user", content: prompt }],
     temperature: 0,
+    max_completion_tokens: MAX_REPLY_TOKENS,
   });
+
+  // Checked first: the start of an answer is not one, and the parse error it
+  // ends in says nothing of the cause.
+  if (completion.choices[0]?.finish_reason === "length") {
+    logger.error(`Groq reply cut at ${MAX_REPLY_TOKENS} tokens`);
+    throw new InternalServerErrorException("The AI answer was cut short.");
+  }
 
   const responseText = completion.choices[0]?.message?.content;
 

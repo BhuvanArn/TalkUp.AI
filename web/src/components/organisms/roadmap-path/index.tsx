@@ -2,12 +2,15 @@ import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { NowBadge, RoadmapStep } from '@/components/molecules/roadmap-step';
 import { useLocale } from '@/hooks/i18n/useLocale';
+import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import {
   type PathPosition,
   currentPosition,
+  interviewCloseness,
   lacksGuidance,
   lastPracticeDate,
   lastReview,
+  needsWork,
   splitSteps,
 } from '@/services/applications/roadmap-path';
 import type {
@@ -16,10 +19,11 @@ import type {
   RoadmapTopic,
   RoadmapTopicChange,
 } from '@/services/applications/types';
+import { daysUntil } from '@/utils/date-input';
 import { frenchSpacing } from '@/utils/frenchSpacing';
 import { practiceDate } from '@/utils/practiceDate';
 import { Link } from '@tanstack/react-router';
-import { format, isValid } from 'date-fns';
+import { format } from 'date-fns';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +42,10 @@ const LOADING_STEP_KEYS = [
 
 /** Delay between two dots lighting up while the path is built. */
 const LOADING_DOT_DELAY_S = 0.6;
+
+/** A text link of the header. */
+const HEADER_LINK =
+  'focus-ring rounded-button text-body-m text-accent-hover min-h-6 max-w-full cursor-pointer self-start text-left break-words underline underline-offset-[3px]';
 
 type DotTone = 'todo' | 'now' | 'done' | 'waiting';
 
@@ -127,15 +135,20 @@ const InterviewStop = ({
 }) => {
   const { t } = useTranslation('app');
   const { dateFnsLocale } = useLocale();
-  // An unparsable date falls back to the "set the date" line: format() would
+  // An unparsable date falls back to the "add the date" line: format() would
   // throw a RangeError and take the whole page down.
-  const date = interviewAt ? new Date(interviewAt) : null;
-  const when =
-    date && isValid(date)
-      ? t('roadmap.interview.date', {
-          date: format(date, 'EEEE d MMMM', { locale: dateFnsLocale }),
-        })
-      : t('roadmap.interview.noDate');
+  const days = daysUntil(interviewAt);
+  const when = () => {
+    if (interviewAt === null || days === null) {
+      return t('roadmap.interview.noDate');
+    }
+    if (days === 0) return t('roadmap.interview.today');
+    return t(days < 0 ? 'roadmap.interview.past' : 'roadmap.interview.date', {
+      date: format(new Date(interviewAt), 'EEEE d MMMM', {
+        locale: dateFnsLocale,
+      }),
+    });
+  };
   return (
     <Stop
       last
@@ -155,7 +168,7 @@ const InterviewStop = ({
               ? t('roadmap.interview.readyTitle')
               : t('roadmap.interview.title')}
           </h2>
-          <p className="text-body-s text-text-weak">{when}</p>
+          <p className="text-body-s text-text-weak">{when()}</p>
         </div>
         {children}
       </div>
@@ -259,23 +272,24 @@ const StrengthsCard = ({ strengths }: { strengths: RoadmapStrength[] }) => {
 /** One segment per step, in the path's order. The heading says it in words. */
 const Progress = ({
   topics,
-  position,
+  isNow,
 }: {
   topics: RoadmapTopic[];
-  position: PathPosition;
+  isNow: (topic: RoadmapTopic) => boolean;
 }) => (
   <div aria-hidden="true" className="flex max-w-md gap-1">
-    {topics.map((topic) => {
-      const now = position.kind === 'step' && position.title === topic.title;
-      return (
-        <span
-          key={topic.title}
-          className={`h-1.5 flex-1 rounded-full ${
-            topic.ready ? 'bg-success' : now ? 'bg-accent' : 'bg-border-strong'
-          }`}
-        />
-      );
-    })}
+    {topics.map((topic) => (
+      <span
+        key={topic.title}
+        className={`h-1.5 flex-1 rounded-full ${
+          topic.ready
+            ? 'bg-success'
+            : isNow(topic)
+              ? 'bg-accent'
+              : 'bg-border-strong'
+        }`}
+      />
+    ))}
   </div>
 );
 
@@ -317,10 +331,43 @@ const ReviewLine = ({
   );
 };
 
+/**
+ * What to do with the few days left, in the header (pistes
+ * roadmap-entretien-proche, B): the essentials first, and the rest of the path
+ * only as a possibility. It follows what is done, like "Now: …" under it.
+ */
+const useNearAdvice = (
+  topics: RoadmapTopic[],
+  simulationsDone: number,
+): string => {
+  const { t } = useTranslation('app');
+  const { priorities, others } = splitSteps(topics);
+  const left = (steps: RoadmapTopic[]) => steps.filter(needsWork).length;
+  const count = left(priorities);
+  const othersLeft = left(others);
+  const essentials =
+    count === 0
+      ? t(
+          simulationsDone > 0
+            ? 'roadmap.near.essentialsDone'
+            : 'roadmap.near.simulation',
+          { count: priorities.length },
+        )
+      : t(
+          simulationsDone > 0
+            ? 'roadmap.near.priorities'
+            : 'roadmap.near.prioritiesThenSimulation',
+          { count },
+        );
+  return othersLeft > 0
+    ? `${essentials} ${t('roadmap.near.others', { count: othersLeft })}`
+    : essentials;
+};
+
 interface RoadmapPathProps {
   applicationId: string;
   roadmap: Roadmap;
-  /** ISO string or null, for the last stop only. */
+  /** ISO string or null: the last stop, and the header once it is close. */
   interviewAt: string | null;
   /** Simulations that took place for this application. */
   simulationsDone: number;
@@ -337,7 +384,8 @@ interface RoadmapPathProps {
   updateFailed?: boolean;
   /** Moves to the talking points, when the page has some. */
   onShowTalkingPoints?: () => void;
-  /** Quiet page actions (notes, sources), at the top right of the track. */
+  /** Quiet page actions (notes, sources), at the top right of the track; under
+   * the path on a phone, where they would push it below the screen. */
   toolbar?: ReactNode;
 }
 
@@ -348,7 +396,8 @@ interface RoadmapPathProps {
  * do now": it is open, outlined, and holds the only filled button. The header
  * names it and leads to it: on a phone, or further down the path, it is below
  * the screen. Marking a step ready closes it and opens the next one. Nothing
- * is locked, and nothing scrolls sideways.
+ * is locked, and nothing scrolls sideways. In the last days the header speaks
+ * of the time left; the path itself stays whole.
  */
 export const RoadmapPath = ({
   applicationId,
@@ -370,9 +419,54 @@ export const RoadmapPath = ({
   const { priorities, others } = splitSteps(topics);
   const position = currentPosition(topics, simulationsDone);
   const readyCount = topics.filter((topic) => topic.ready).length;
-  const simulationIsNow = position.kind === 'simulation';
+  const isPhone = useMediaQuery(PHONE_QUERY);
+
+  const days = daysUntil(interviewAt);
+  // Nothing to advise on without steps, nor once all is done, except on the
+  // day: the talking points are still worth a last look.
+  const close = topics.length > 0 ? interviewCloseness(days) : null;
+  const closeness =
+    position.kind === 'arrived' && close === 'near' ? null : close;
+  const nearAdvice = useNearAdvice(topics, simulationsDone);
+  // On the day, going over the talking points beats starting a step: no stop is
+  // the one to do now, and they all wait closed.
+  const rereadToday = closeness === 'today' && !!onShowTalkingPoints;
+  const simulationIsNow = !rereadToday && position.kind === 'simulation';
   const isNow = (topic: RoadmapTopic) =>
-    position.kind === 'step' && position.title === topic.title;
+    !rereadToday && position.kind === 'step' && position.title === topic.title;
+  const today =
+    !rereadToday && readyCount === 0
+      ? // Nothing to go over: the only thing left is to start.
+        {
+          title: 'roadmap.near.todayStartTitle' as const,
+          advice: 'roadmap.near.todayStart' as const,
+        }
+      : {
+          title: 'roadmap.near.todayTitle' as const,
+          advice: !rereadToday
+            ? ('roadmap.near.todayNoPoints' as const)
+            : strengths.length > 0
+              ? ('roadmap.near.today' as const)
+              : ('roadmap.near.todayNoStrengths' as const),
+        };
+  const progress =
+    readyCount === 0
+      ? t('roadmap.progressStart', { count: topics.length })
+      : t('roadmap.progress', { count: readyCount, total: topics.length });
+  const heading = () => {
+    if (closeness === 'today') return t(today.title);
+    if (closeness === 'near') {
+      return t(
+        priorities.some(needsWork)
+          ? 'roadmap.near.startTitle'
+          : position.kind === 'simulation'
+            ? 'roadmap.near.simulationTitle'
+            : 'roadmap.near.doneTitle',
+        { count: days ?? 0 },
+      );
+    }
+    return progress;
+  };
 
   // The step to do now is open until the user says otherwise; the others are
   // closed until they do. Marking a step ready forgets that choice for it; one
@@ -511,23 +605,32 @@ export const RoadmapPath = ({
 
   return (
     <Track ref={trackRef}>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2">
           <h2
             ref={progressRef}
             tabIndex={-1}
-            aria-live="polite"
+            aria-live={closeness ? undefined : 'polite'}
             className="text-h6 text-text tabular-nums focus:outline-none"
           >
-            {readyCount === 0
-              ? t('roadmap.progressStart', { count: topics.length })
-              : t('roadmap.progress', {
-                  count: readyCount,
-                  total: topics.length,
-                })}
+            {heading()}
           </h2>
+          {closeness && (
+            <p className="text-body-m text-text-weak max-w-[68ch]">
+              {closeness === 'near' ? nearAdvice : t(today.advice)}
+            </p>
+          )}
           <ReviewLine topics={topics} reviewing={reviewing} />
-          {position.kind !== 'arrived' && (
+          {rereadToday && (
+            <button
+              type="button"
+              onClick={onShowTalkingPoints}
+              className={HEADER_LINK}
+            >
+              {t('roadmap.interview.talkingPoints')}
+            </button>
+          )}
+          {position.kind !== 'arrived' && !rereadToday && (
             <button
               type="button"
               onClick={() => {
@@ -537,7 +640,7 @@ export const RoadmapPath = ({
                 }
                 focusOn(position);
               }}
-              className="focus-ring rounded-button text-body-m text-accent-hover min-h-6 max-w-full cursor-pointer self-start text-left break-words underline underline-offset-[3px]"
+              className={HEADER_LINK}
             >
               {t('roadmap.next', {
                 title: frenchSpacing(
@@ -548,9 +651,18 @@ export const RoadmapPath = ({
               })}
             </button>
           )}
-          <Progress topics={topics} position={position} />
+          <Progress topics={topics} isNow={isNow} />
+          {/* The segments are drawn only: the count stays in words. */}
+          {closeness && (
+            <p
+              aria-live="polite"
+              className="text-body-s text-text-weak tabular-nums"
+            >
+              {progress}
+            </p>
+          )}
         </div>
-        {toolbar}
+        {!isPhone && toolbar}
       </div>
 
       {incomplete && (
@@ -649,7 +761,11 @@ export const RoadmapPath = ({
           </div>
         </Stop>
 
-        {renderSteps(others, priorities.length, t('roadmap.phase.others'))}
+        {renderSteps(
+          others,
+          priorities.length,
+          t(closeness ? 'roadmap.phase.othersIfTime' : 'roadmap.phase.others'),
+        )}
 
         <InterviewStop
           interviewAt={interviewAt}
@@ -666,6 +782,7 @@ export const RoadmapPath = ({
           )}
         </InterviewStop>
       </ol>
+      {isPhone && toolbar}
     </Track>
   );
 };
