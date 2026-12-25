@@ -1,4 +1,5 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
+import { useModalFocus } from '@/hooks/ui/useModalFocus';
 import type {
   Application,
   CvEducation,
@@ -6,7 +7,7 @@ import type {
   CvLanguage,
 } from '@/services/applications/types';
 import { formatJobAtCompany } from '@/utils/jobAtCompany';
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -48,13 +49,9 @@ export function RoadmapSourcesModal({
 }) {
   const { t } = useTranslation('app');
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalFocus(dialogRef, closeRef, onClose);
 
   const heading =
     formatJobAtCompany(application.jobTitle, application.companyName) ||
@@ -74,6 +71,7 @@ export function RoadmapSourcesModal({
         className="absolute inset-0 h-full w-full bg-scrim/40"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="roadmap-sources-title"
@@ -93,6 +91,7 @@ export function RoadmapSourcesModal({
             {t('roadmap.sourcesModal.title')}
           </h2>
           <button
+            ref={closeRef}
             type="button"
             aria-label={t('roadmap.sourcesModal.close')}
             onClick={onClose}
@@ -167,7 +166,11 @@ export function RoadmapSourcesModal({
               )}
               {experiences.length > 0 && (
                 <details className="text-text">
-                  <summary className="text-body-s-strong text-text-weak hover:text-text marker:text-text-weakest w-fit transition-colors">
+                  {/* A stop for useModalFocus, which does not know `summary`. */}
+                  <summary
+                    tabIndex={0}
+                    className="text-body-s-strong text-text-weak hover:text-text marker:text-text-weakest w-fit transition-colors"
+                  >
                     {t('roadmap.sourcesModal.experiences', {
                       count: experiences.length,
                     })}
@@ -187,7 +190,11 @@ export function RoadmapSourcesModal({
               )}
               {education.length > 0 && (
                 <details className="text-text">
-                  <summary className="text-body-s-strong text-text-weak hover:text-text marker:text-text-weakest w-fit transition-colors">
+                  {/* A stop for useModalFocus, which does not know `summary`. */}
+                  <summary
+                    tabIndex={0}
+                    className="text-body-s-strong text-text-weak hover:text-text marker:text-text-weakest w-fit transition-colors"
+                  >
                     {t('roadmap.sourcesModal.education', {
                       count: education.length,
                     })}

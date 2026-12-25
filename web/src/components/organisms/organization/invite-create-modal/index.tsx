@@ -1,6 +1,7 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
-import { useEffect, useState } from 'react';
+import { ModalFocus } from '@/components/atoms/modal-focus';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -30,14 +31,8 @@ export const InviteCreateModal = ({
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'user' | 'employee'>('user');
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   // Reset the form whenever the modal opens so a fresh invite starts clean.
   useEffect(() => {
@@ -59,7 +54,13 @@ export const InviteCreateModal = ({
         className="absolute inset-0 bg-scrim/60 backdrop-blur-sm"
         onClick={onClose}
       />
+      <ModalFocus
+        dialogRef={dialogRef}
+        initialRef={emailRef}
+        onEscape={onClose}
+      />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('inviteCreateModal.title')}
@@ -99,6 +100,7 @@ export const InviteCreateModal = ({
           <label className="flex flex-col gap-1.5 text-body-s text-text-weaker">
             {t('inviteCreateModal.email')}
             <input
+              ref={emailRef}
               type="email"
               aria-label={t('inviteCreateModal.emailLabel')}
               value={email}

@@ -102,6 +102,18 @@ describe('RoadmapSourcesModal', () => {
     expect(screen.queryByText(/experiences \(/i)).not.toBeInTheDocument();
   });
 
+  it('starts on ✕ and goes round through the disclosures', () => {
+    render(
+      <RoadmapSourcesModal application={baseApplication} onClose={vi.fn()} />,
+    );
+    const close = screen.getByRole('button', { name: /^close sources$/i });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(screen.getByText(/^education/i)).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(close).toHaveFocus();
+  });
+
   it('calls onClose on the ✕ button, scrim click, and Escape', () => {
     const onClose = vi.fn();
     const { rerender } = render(
