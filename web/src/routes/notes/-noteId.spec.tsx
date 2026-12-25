@@ -113,11 +113,11 @@ describe('note page delete dialog', () => {
   it('leaves the page on Escape, unless a dialog has used the key', () => {
     vi.clearAllMocks();
     render(<NotePage />);
-    const used = createEvent.keyDown(window, { key: 'Escape' });
+    const used = createEvent.keyDown(document.body, { key: 'Escape' });
     used.preventDefault();
-    fireEvent(window, used);
+    fireEvent(document.body, used);
     expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
   });
 });
