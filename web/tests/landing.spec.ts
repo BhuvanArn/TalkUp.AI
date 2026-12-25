@@ -17,6 +17,8 @@ test.describe('Landing page', () => {
 
   test('does not render the app sidebar on /', async ({ page }) => {
     await page.goto('/');
+    // Counting on a page that has not rendered yet would always pass.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('aside')).toHaveCount(0);
   });
 
@@ -61,7 +63,9 @@ test.describe('Auth pages shell', () => {
 
     test(`does not render the app sidebar on ${path}`, async ({ page }) => {
       await page.goto(path);
-      await expect(page.locator('aside')).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // The benefits panel is an `aside` too: the sidebar is the one with a nav.
+      await expect(page.getByRole('navigation')).toHaveCount(0);
     });
   }
 });
