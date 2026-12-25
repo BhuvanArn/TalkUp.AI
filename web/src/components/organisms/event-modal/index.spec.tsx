@@ -1,5 +1,5 @@
 import { EVENT_COLORS } from '@/utils/eventColors';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
 // Mock child components to keep tests focused on the modal logic
@@ -123,7 +123,7 @@ describe('CalendarModal / event-modal', () => {
     };
 
     const CalendarModal = await loadComponentWithMock(mockHook);
-    const { container } = render(<CalendarModal />);
+    render(<CalendarModal />);
 
     // Heading for create
     expect(screen.getByText('Create Event')).toBeInTheDocument();
@@ -156,9 +156,9 @@ describe('CalendarModal / event-modal', () => {
     expect(submitBtn.closest('button')).toBeDisabled();
 
     // Color buttons exist
-    const colorContainer = container.querySelector('#event-modal-color-inputs');
-    expect(colorContainer).toBeTruthy();
-    const colorButtons = colorContainer?.querySelectorAll('button') ?? [];
+    const colorButtons = within(
+      screen.getByRole('group', { name: 'Color' }),
+    ).getAllByRole('button');
     expect(colorButtons.length).toBe(Object.keys(EVENT_COLORS).length);
 
     // Click a color button and ensure setFormData was called with updater
@@ -379,6 +379,77 @@ describe('CalendarModal / event-modal', () => {
       '15:30',
     );
   }, 20000);
+
+  const openForm = async (closeModal = vi.fn()) => {
+    const CalendarModal = await loadComponentWithMock({
+      isModalOpen: true,
+      closeModal,
+      modalEventToEdit: { id: '1', title: 't' },
+      formData: {
+        title: 'My title',
+        description: '',
+        color: 'green',
+        startDate: '2025-12-01',
+        startTime: '09:00',
+        endDate: '2025-12-01',
+        endTime: '10:00',
+      },
+      setFormData: vi.fn(),
+      errorMessage: '',
+      handleSubmit: vi.fn(),
+      handleDelete: vi.fn(),
+    });
+    render(<CalendarModal />);
+    return closeModal;
+  };
+  const escape = () => fireEvent.keyDown(document, { key: 'Escape' });
+
+  it('is a named dialog that starts on the title and closes on Escape', async () => {
+    const closeModal = await openForm();
+    expect(
+      screen.getByRole('dialog', { name: 'Edit Event' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('input-molecule')).toHaveFocus();
+    escape();
+    expect(closeModal).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the keyboard to the delete confirmation while it is open', async () => {
+    const closeModal = await openForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const confirmation = screen.getByRole('dialog', { name: 'Delete Event' });
+    const [cancel, confirm] = within(confirmation).getAllByRole('button');
+    expect(cancel).toHaveFocus();
+    // Tab goes round the confirmation, not back to the form behind it.
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(confirm).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(cancel).toHaveFocus();
+
+    escape();
+    expect(confirmation).not.toBeInTheDocument();
+    expect(closeModal).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
+    escape();
+    expect(closeModal).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the colours and says which one is chosen', async () => {
+    await openForm();
+    const colours = within(
+      screen.getByRole('group', { name: 'Color' }),
+    ).getAllByRole('button');
+    expect(colours.map((c) => c.getAttribute('aria-label'))).toEqual([
+      'Blue',
+      'Green',
+      'Red',
+      'Purple',
+    ]);
+    expect(
+      screen.getByRole('button', { name: 'Green', pressed: true }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1);
+  });
 
   it('opens from Tali on any page, without Delete, and only there', async () => {
     const mockHook = {

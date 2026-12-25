@@ -37,6 +37,12 @@
     "eventModal": {
       "close": "Close event modal",
       "color": "Color",
+      "colors": {
+        "blue": "Blue",
+        "green": "Green",
+        "purple": "Purple",
+        "red": "Red"
+      },
       "create": "Create",
       "createTitle": "Create Event",
       "deleteMessage": "Are you sure you want to delete this event? This action cannot be undone.",

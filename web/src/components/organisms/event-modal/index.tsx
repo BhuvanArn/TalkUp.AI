@@ -2,6 +2,7 @@ import { Button } from '@/components/atoms/button';
 import ConfirmationModal from '@/components/atoms/confirmation-modal';
 import { Icon } from '@/components/atoms/icon';
 import IconAction from '@/components/atoms/icon-action';
+import { ModalFocus } from '@/components/atoms/modal-focus';
 import { TextArea } from '@/components/atoms/text-area';
 import { TimeComboBox } from '@/components/atoms/time-combobox';
 import { DateField } from '@/components/molecules/date-field';
@@ -9,7 +10,7 @@ import { InputMolecule } from '@/components/molecules/input-molecule';
 import { useCalendarEventModal } from '@/hooks/calendar/useCalendarEventModal';
 import { changeEventStart } from '@/utils/event-start';
 import { EVENT_COLORS, EventColorName } from '@/utils/eventColors';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -34,8 +35,13 @@ interface CalendarModalProps {
  */
 const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
   const { t } = useTranslation(['app', 'common']);
-  const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] =
-    useState(false);
+  const [deletion, setDeletion] = useState<'none' | 'asked' | 'cancelled'>(
+    'none',
+  );
+  const isDeleteConfirmationOpen = deletion === 'asked';
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const deleteRef = useRef<HTMLButtonElement>(null);
 
   const {
     isModalOpen,
@@ -49,6 +55,10 @@ const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
     handleDelete,
     clearError,
   } = useCalendarEventModal();
+
+  useEffect(() => {
+    if (!isModalOpen) setDeletion('none');
+  }, [isModalOpen]);
 
   const { title, description, color, startDate, startTime, endDate, endTime } =
     formData;
@@ -87,16 +97,16 @@ const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
   };
 
   const handleDeleteClick = () => {
-    setIsDeleteConfirmationOpen(true);
+    setDeletion('asked');
   };
 
   const handleCancelDelete = () => {
-    setIsDeleteConfirmationOpen(false);
+    setDeletion('cancelled');
   };
 
   const handleConfirmDelete = async () => {
     await handleDelete();
-    setIsDeleteConfirmationOpen(false);
+    setDeletion('none');
   };
 
   if (!isModalOpen || Boolean(fromTali) !== (host === 'tali')) return null;
@@ -110,9 +120,26 @@ const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
           onClick={closeModal}
           aria-label={t('agenda.eventModal.close')}
         />
-        <div className="relative z-10 bg-white rounded-xl p-4 w-96 flex flex-col gap-3 animate-fadeIn">
+        {/* The confirmation takes the keyboard over while it is open. */}
+        {!isDeleteConfirmationOpen && (
+          <ModalFocus
+            dialogRef={dialogRef}
+            initialRef={deletion === 'cancelled' ? deleteRef : titleRef}
+            onEscape={closeModal}
+          />
+        )}
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="event-modal-title"
+          className="relative z-10 bg-white rounded-xl p-4 w-96 flex flex-col gap-3 animate-fadeIn"
+        >
           <div className="flex items-center justify-between">
-            <h2 className="text-body-xl-strong text-active flex items-center gap-2">
+            <h2
+              id="event-modal-title"
+              className="text-body-xl-strong text-active flex items-center gap-2"
+            >
               <Icon icon="schedule" size="lg" />
               {modalEventToEdit
                 ? t('agenda.eventModal.editTitle')
@@ -132,6 +159,7 @@ const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
 
           <div className="flex flex-col gap-3 mb-3">
             <InputMolecule
+              ref={titleRef}
               label={t('agenda.eventModal.titleLabel')}
               inputType="base"
               name="title"
@@ -207,20 +235,23 @@ const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
             </div>
 
             <div>
-              <label
+              <span
                 className="text-label-m text-idle"
-                htmlFor="event-modal-color-inputs"
+                id="event-modal-color-label"
               >
                 {t('agenda.eventModal.color')}
-              </label>
+              </span>
               <div
                 className="flex gap-1 flex-wrap"
-                id="event-modal-color-inputs"
+                role="group"
+                aria-labelledby="event-modal-color-label"
               >
                 {(Object.keys(EVENT_COLORS) as EventColorName[]).map((c) => (
                   <button
                     key={c}
                     type="button"
+                    aria-label={t(`agenda.eventModal.colors.${c}`)}
+                    aria-pressed={color === c}
                     className="w-8 h-8 rounded-full cursor-pointer border-2 border-border"
                     style={{ backgroundColor: EVENT_COLORS[c].border }}
                     onClick={() => handleChange('color', c)}
@@ -239,6 +270,7 @@ const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
           <div className="flex justify-end gap-3">
             {modalEventToEdit && !fromTali && (
               <Button
+                ref={deleteRef}
                 color="error"
                 onClick={handleDeleteClick}
                 className="mr-auto"

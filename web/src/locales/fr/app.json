@@ -37,6 +37,12 @@
     "eventModal": {
       "close": "Fermer la fenêtre de l’événement",
       "color": "Couleur",
+      "colors": {
+        "blue": "Bleu",
+        "green": "Vert",
+        "purple": "Violet",
+        "red": "Rouge"
+      },
       "create": "Créer",
       "createTitle": "Créer un événement",
       "deleteMessage": "Voulez-vous vraiment supprimer cet événement ? Cette action est irréversible.",
