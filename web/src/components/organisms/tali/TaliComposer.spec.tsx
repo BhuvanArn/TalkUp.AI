@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -206,5 +207,91 @@ describe('TaliComposer', () => {
     // Enter does not send while Tali answers.
     fireEvent.keyDown(field(), { key: 'Enter' });
     expect(onSend).not.toHaveBeenCalled();
+  });
+
+  describe('arrow up', () => {
+    const SENT = ['First', 'Second', 'Second', '', 'Third'];
+    const Recall = ({ initial = '' }: { initial?: string }) => {
+      const [value, setValue] = useState(initial);
+      return (
+        <TaliComposer
+          value={value}
+          onChange={setValue}
+          onSend={() => {}}
+          sent={SENT}
+        />
+      );
+    };
+
+    it('walks back through the messages sent, and forward to the empty field', async () => {
+      const user = userEvent.setup();
+      render(<Recall />);
+      await user.click(field());
+      const steps: [string, string][] = [
+        ['{ArrowUp}', 'Third'],
+        ['{ArrowUp}', 'Second'],
+        // Sent twice in a row: one step.
+        ['{ArrowUp}', 'First'],
+        ['{ArrowUp}', 'First'],
+        ['{ArrowDown}', 'Second'],
+        ['{ArrowDown}', 'Third'],
+        ['{ArrowDown}', ''],
+        ['{ArrowDown}', ''],
+        ['{ArrowUp}', 'Third'],
+      ];
+      for (const [key, shown] of steps) {
+        await user.keyboard(key);
+        expect(field()).toHaveValue(shown);
+      }
+    });
+
+    it('never replaces a draft, nor a recalled message once edited', async () => {
+      const user = userEvent.setup();
+      render(<Recall initial="My draft" />);
+      await user.click(field());
+      await user.keyboard('{ArrowUp}');
+      expect(field()).toHaveValue('My draft');
+
+      await user.clear(field());
+      await user.keyboard('{ArrowUp}!');
+      expect(field()).toHaveValue('Third!');
+      await user.keyboard('{ArrowUp}');
+      expect(field()).toHaveValue('Third!');
+    });
+
+    it('puts the caret at the end, and in view', async () => {
+      render(<Recall />);
+      const el = field() as HTMLTextAreaElement;
+      vi.spyOn(el, 'scrollHeight', 'get').mockReturnValue(320);
+      fireEvent.keyDown(el, { key: 'ArrowUp' });
+      el.setSelectionRange(0, 0);
+      await waitFor(() => expect(el.selectionStart).toBe('Third'.length));
+      expect(el.scrollTop).toBe(320);
+    });
+
+    it('leaves the arrow to an input method and to a modifier key', () => {
+      render(<Recall />);
+      for (const init of [
+        { isComposing: true },
+        { keyCode: 229 },
+        { shiftKey: true },
+        { altKey: true },
+        { ctrlKey: true },
+        { metaKey: true },
+      ]) {
+        fireEvent.keyDown(field(), { key: 'ArrowUp', ...init });
+        expect(field()).toHaveValue('');
+      }
+    });
+
+    it('moves the caret as usual once it left the end', () => {
+      render(<Recall />);
+      fireEvent.keyDown(field(), { key: 'ArrowUp' });
+      expect(field()).toHaveValue('Third');
+      (field() as HTMLTextAreaElement).setSelectionRange(2, 2);
+      const event = fireEvent.keyDown(field(), { key: 'ArrowUp' });
+      expect(event).toBe(true);
+      expect(field()).toHaveValue('Third');
+    });
   });
 });
