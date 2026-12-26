@@ -66,6 +66,7 @@ describe("ApplicationsController", () => {
       getRoadmap: jest.fn().mockResolvedValue(roadmapFixture),
       regenerateRoadmap: jest.fn().mockResolvedValue(roadmapFixture),
       updateTalkingPoint: jest.fn().mockResolvedValue(roadmapFixture),
+      updateTopic: jest.fn().mockResolvedValue(roadmapFixture),
       matchScoreStatus: jest.fn((r: application) =>
         r.roadmap ? MatchScoreStatus.READY : MatchScoreStatus.PENDING,
       ),
@@ -237,6 +238,18 @@ describe("ApplicationsController", () => {
       understood: false,
       hidden: false,
     });
+  });
+
+  it("marks a roadmap step ready and returns the roadmap", async () => {
+    const dto = await controller.updateTopic(mockUser, "a1", {
+      title: "Kubernetes fundamentals",
+      ready: true,
+    });
+    expect(mockService.updateTopic).toHaveBeenCalledWith("u1", "a1", {
+      title: "Kubernetes fundamentals",
+      ready: true,
+    });
+    expect(dto.topics[0].title).toBe("Kubernetes fundamentals");
   });
 
   it("regenerates the roadmap", async () => {
