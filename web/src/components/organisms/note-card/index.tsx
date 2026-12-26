@@ -5,6 +5,7 @@ import {
   TaliChangedTag,
   useTaliChangedMark,
 } from '@/components/molecules/tali-changed-tag';
+import { isNoteBlank } from '@/utils/noteHtml';
 import { formatRelativeDate } from '@/utils/time';
 import DOMPurify from 'dompurify';
 import { useState } from 'react';
@@ -77,11 +78,7 @@ export const NoteCard = ({
     onClick?.(id);
   };
 
-  // Check if preview is empty or contains only empty HTML tags
-  const isPreviewEmpty =
-    !preview ||
-    preview.trim() === '' ||
-    preview.replace(/<[^>]*>/g, '').trim() === '';
+  const isPreviewEmpty = isNoteBlank(preview);
 
   return (
     <div

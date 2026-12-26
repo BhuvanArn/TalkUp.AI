@@ -279,6 +279,9 @@ export default function SimulationBriefing({
                   </li>
                 ))}
               </ol>
+              <p className="text-body-m text-text-weak mt-3">
+                {t('simulations.briefing.how.cheatSheet')}
+              </p>
             </div>
           </Step>
         </ol>

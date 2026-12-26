@@ -83,6 +83,27 @@
   gap: 0.5rem !important;
 }
 
+/* A note shown read-only (utils/noteHtml.ts) has no checkbox: draw its state. */
+.rich-editor-prose li[data-type='taskItem']:not(:has(input)) {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: 0;
+}
+
+.rich-editor-prose li[data-type='taskItem']:not(:has(input))::before {
+  content: '☐';
+}
+
+.rich-editor-prose
+  li[data-type='taskItem'][data-checked='true']:not(:has(input))::before {
+  content: '☑';
+}
+
+.rich-editor-prose li[data-type='taskItem']:not(:has(input)) > div {
+  display: block !important;
+  min-width: 0;
+}
+
 .rich-editor-prose li:has(input[type='checkbox']) > label p,
 .rich-editor-prose li[data-type='taskItem'] > label p,
 .rich-editor-prose .taskItem > label p {

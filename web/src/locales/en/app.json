@@ -1260,7 +1260,8 @@
       },
       "how": {
         "title": "How it goes",
-        "text": "{{name}} speaks, then waits for your answer. Answer in one go: a short silence tells them you are done. Six steps, about 15 min, and the time left stays on screen."
+        "text": "{{name}} speaks, then waits for your answer. Answer in one go: a short silence tells them you are done. Six steps, about 15 min, and the time left stays on screen.",
+        "cheatSheet": "Your notes, talking points, CV and the job offer stay within reach in the room’s Prep tab."
       }
     },
     "room": {
@@ -1300,9 +1301,26 @@
       "tabs": {
         "transcript": "Transcript",
         "notes": "Notes",
+        "cheatSheet": "Prep",
         "analysis": "Analysis"
       },
-      "leave": "Leave"
+      "leave": "Leave",
+      "cheatSheet": {
+        "notes": "Your notes",
+        "pastNotes": "Notes from past simulations",
+        "cv": "Your CV",
+        "offer": "The job offer",
+        "experiences": "Experience",
+        "skills": "Skills",
+        "education": "Education",
+        "languages": "Languages",
+        "company": "The company",
+        "missions": "Responsibilities",
+        "requiredSkills": "Required skills",
+        "loading": "Loading your prep…",
+        "failed": "Some of your prep could not be loaded.",
+        "empty": "Nothing to show yet. Before your next interview, write a note on this application: you will find it here."
+      }
     },
     "exit": {
       "title": "Leave the interview?",
