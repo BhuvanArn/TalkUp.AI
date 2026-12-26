@@ -211,9 +211,7 @@ export const ApplicationCard = ({
     <div
       ref={setNodeRef}
       style={style}
-      // The delete modal renders inside the card (no portal): while it is
-      // open, the card neither drags nor shows its grab cursor and hover.
-      {...(isDeleteModalOpen || !canDrag ? {} : pressFromCardBody(listeners))}
+      {...(canDrag ? pressFromCardBody(listeners) : {})}
       data-testid="application-card"
       className={`bg-surface-card border-border rounded-card border p-3 transition-colors select-none [-webkit-touch-callout:none] [&_[role=menu]]:select-text [&_:is(input,textarea,[contenteditable])]:select-text ${
         isPending
@@ -352,6 +350,9 @@ export const ApplicationCard = ({
                 role="menuitem"
                 onClick={() => {
                   closeMenu();
+                  // The menu item goes away: the dialog gives the focus back
+                  // to the menu's button.
+                  triggerRef.current?.focus();
                   setIsDeleteModalOpen(true);
                 }}
                 className="text-body-s text-error hover:bg-error-weaker focus-visible:bg-error-weaker flex w-full cursor-pointer items-center gap-2.5 px-3 py-1.5 text-left outline-none"

@@ -110,6 +110,7 @@ export const UserProfileSwitcher = ({
   const { logout } = useLogout();
   const { theme, toggleTheme } = useTheme();
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const { data: profile } = useQuery({
     queryKey: ['user-profile'],
     queryFn: fetchMyProfile,
@@ -186,6 +187,7 @@ export const UserProfileSwitcher = ({
         // The avatar alone opens the menu: in the icon rail, and in the
         // phone's top bar where the button is a 44 px target.
         <button
+          ref={triggerRef}
           type="button"
           className={cn(
             'flex cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface-sidebar-hover focus-ring',
@@ -207,6 +209,7 @@ export const UserProfileSwitcher = ({
         </button>
       ) : (
         <button
+          ref={triggerRef}
           type="button"
           className="flex w-full min-w-0 items-center justify-between gap-2 rounded-lg py-0.5 pl-0.5 pr-1 text-left transition-colors hover:bg-surface-sidebar-hover focus-ring cursor-pointer"
           aria-expanded={menuOpen}
@@ -368,6 +371,9 @@ export const UserProfileSwitcher = ({
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-body-s font-medium text-error transition-colors hover:bg-error-weaker/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
                   onClick={() => {
                     closeMenu();
+                    // The menu item goes away: the dialog gives the focus back
+                    // to the menu's button.
+                    triggerRef.current?.focus();
                     setShowLogoutModal(true);
                   }}
                 >

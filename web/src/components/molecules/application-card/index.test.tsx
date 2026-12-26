@@ -104,6 +104,25 @@ describe('ApplicationCard', () => {
     expect(onStatusChange).toHaveBeenCalledWith('a1', 'interview');
   });
 
+  it('gives the focus back to the menu button when the delete is cancelled', async () => {
+    const user = userEvent.setup();
+    wrap(
+      <ApplicationCard
+        application={app}
+        isPending={false}
+        onStatusChange={noop}
+        onDelete={noop}
+        onInterviewAtChange={noop}
+        onOpenTraining={noop}
+      />,
+    );
+    await user.click(screen.getByLabelText('Application actions'));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByLabelText('Application actions')).toHaveFocus();
+  });
+
   it('closes the menu on an outside press but keeps it open for inside presses', async () => {
     const user = userEvent.setup();
     wrap(

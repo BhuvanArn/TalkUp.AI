@@ -1,7 +1,8 @@
 import { Icon } from '@/components/atoms/icon';
+import { ModalFocus } from '@/components/atoms/modal-focus';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import type { OrganizationMemberDetail } from '@/services/organization/types';
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -34,14 +35,8 @@ export const MemberDetail = ({
   const { t } = useTranslation(['settings', 'common']);
   const { intlLocale } = useLocale();
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   if (!isOpen) return null;
 
@@ -55,13 +50,20 @@ export const MemberDetail = ({
         className="absolute inset-0 bg-scrim/60 backdrop-blur-sm"
         onClick={onClose}
       />
+      <ModalFocus
+        dialogRef={dialogRef}
+        initialRef={closeRef}
+        onEscape={onClose}
+      />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('memberDetail.title')}
         className="animate-fadeIn relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-background p-6 shadow-lg"
       >
         <button
+          ref={closeRef}
           type="button"
           aria-label={t('common:actions.close')}
           onClick={onClose}
