@@ -548,6 +548,7 @@ function Profile() {
   if (profileQuery.isPending) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center p-6 text-text-weaker">
+        <h1 style={srOnlyStyle}>{t('profile.title')}</h1>
         {t('profile.loading')}
       </div>
     );
@@ -555,7 +556,10 @@ function Profile() {
 
   if (profileQuery.isError || !profileQuery.data) {
     return (
-      <div className="p-6 text-body-s text-error">{t('profile.loadError')}</div>
+      <div className="p-6 text-body-s text-error">
+        <h1 style={srOnlyStyle}>{t('profile.title')}</h1>
+        {t('profile.loadError')}
+      </div>
     );
   }
 
@@ -623,7 +627,7 @@ function Profile() {
                     tabIndex={-1}
                     onChange={handleAvatarFileChange}
                     data-testid="avatar-file-input"
-                    title={t('profile.avatar.uploadTitle')}
+                    aria-label={t('profile.avatar.uploadTitle')}
                   />
                   <Avatar
                     data-testid="user-avatar-initials"

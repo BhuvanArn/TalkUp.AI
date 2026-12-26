@@ -89,6 +89,34 @@ const typeThenClear = (input: HTMLElement) => {
   fireEvent.change(input, { target: { value: '' } });
 };
 
+describe('auth pages', () => {
+  it.each([
+    { page: 'login', form: <LoginForm /> },
+    { page: 'register', form: <RegisterForm /> },
+    { page: 'register an organization', form: <RegisterOrganizationForm /> },
+    { page: 'forgot password', form: <ForgotPasswordForm /> },
+    {
+      page: 'reset password',
+      form: <ResetPasswordForm initialEmail="user@example.com" />,
+    },
+    {
+      page: 'verify email',
+      form: (
+        <VerifyEmailForm initialEmail="user@example.com" redirectTo="/login" />
+      ),
+    },
+    {
+      page: 'organization created',
+      form: (
+        <OrganizationCreated organizationName="Acme" email="user@example.com" />
+      ),
+    },
+  ])('gives the $page page one main heading', ({ form }) => {
+    render(<AuthPageShell>{form}</AuthPageShell>);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+});
+
 describe('auth flows in French', () => {
   beforeEach(async () => {
     vi.clearAllMocks();

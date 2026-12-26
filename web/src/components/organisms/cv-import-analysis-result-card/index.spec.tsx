@@ -64,6 +64,11 @@ describe('AnalysisResultCard', () => {
       expect(screen.getByText('Analysis Complete!')).toBeInTheDocument();
     });
 
+    it('is the main heading of the page', () => {
+      render(<AnalysisResultCard {...defaultProps} />);
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    });
+
     it('renders the subtitle description', () => {
       render(<AnalysisResultCard {...defaultProps} />);
       expect(

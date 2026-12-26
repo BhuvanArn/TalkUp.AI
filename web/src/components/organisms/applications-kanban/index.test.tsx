@@ -402,7 +402,7 @@ describe('ApplicationsKanban card drag', () => {
     // The modal sits inside the card: no grab cursor or hover under it.
     expect(card).not.toHaveClass('cursor-grab');
     expect(card).not.toHaveClass('hover:border-border-strong');
-    pressAndMove(screen.getByRole('heading', { level: 2 }), 40);
+    pressAndMove(screen.getByRole('heading', { name: /delete/i }), 40);
     expect(handle).not.toHaveAttribute('aria-pressed', 'true');
     act(release);
   });

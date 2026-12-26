@@ -78,6 +78,13 @@ describe('ApplicationsPage', () => {
     localStorage.clear();
   });
 
+  it('has one main heading', () => {
+    render(<ApplicationsPage />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Applications',
+    );
+  });
+
   it('names the add button after what the user brings: a job offer', () => {
     render(<ApplicationsPage />);
     expect(

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   updateNote: vi.fn(),
   setNote: vi.fn(),
   navigateToNotesList: vi.fn(),
+  isLoading: vi.fn(() => false),
 }));
 
 const note = {
@@ -34,7 +35,11 @@ vi.mock('@/hooks/utils/useRichTextEditor', () => ({
   useRichTextEditor: () => ({ editor: {} }),
 }));
 vi.mock('@/hooks/notes/useNoteData', () => ({
-  useNoteData: () => ({ note, setNote: mocks.setNote, isLoading: false }),
+  useNoteData: () => ({
+    note,
+    setNote: mocks.setNote,
+    isLoading: mocks.isLoading(),
+  }),
 }));
 vi.mock('@/hooks/notes/useNoteAutoSave', () => ({
   useNoteAutoSave: () => ({
@@ -91,6 +96,19 @@ describe('note page title', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.updateNote.mockResolvedValue({});
+  });
+
+  it('has one main heading while it loads and while the title is edited', async () => {
+    const user = userEvent.setup();
+    const heading = () => screen.getByRole('heading', { level: 1 });
+    mocks.isLoading.mockReturnValueOnce(true);
+    const { unmount } = render(<NotePage />);
+    expect(heading()).toHaveTextContent('Note');
+    unmount();
+
+    render(<NotePage />);
+    await user.click(screen.getByRole('button', { name: note.title }));
+    expect(heading()).toHaveTextContent(note.title);
   });
 
   it('opens the field when the title is clicked, focused, and saves on Enter', async () => {

@@ -1,5 +1,11 @@
 import { Button } from '@/components/atoms/button';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** When set, the dock is fixed to this viewport rectangle (e.g. main content column), not the full window. */
@@ -88,6 +94,21 @@ export const UnsavedChangesCta = ({
     [],
   );
 
+  // The bar hides under the button that was just pressed. With the keyboard,
+  // go back to where the user came from instead of the top of the page. Not
+  // after a tap: focusing a field would open the phone's keyboard again.
+  const cameFromRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (isVisible) return;
+    const active = document.activeElement;
+    if (
+      containerRef.current?.contains(active) &&
+      active?.matches(':focus-visible')
+    ) {
+      cameFromRef.current?.focus();
+    }
+  }, [isVisible]);
+
   const dockPositionStyle: CSSProperties = anchorRect
     ? {
         left: anchorRect.left,
@@ -103,6 +124,12 @@ export const UnsavedChangesCta = ({
     <div
       style={{ ...dockStyle, ...dockPositionStyle }}
       aria-hidden={!isVisible}
+      inert={!isVisible}
+      onFocus={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          cameFromRef.current = e.relatedTarget as HTMLElement | null;
+        }
+      }}
     >
       <div
         ref={containerRef}

@@ -59,7 +59,7 @@ export const InvitesPanel = ({
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-h4 text-text">{t('invitesPanel.title')}</h3>
+        <h2 className="text-h4 text-text">{t('invitesPanel.title')}</h2>
         {canInvite && (
           <Button color="accent" size="sm" onClick={() => setIsModalOpen(true)}>
             <span className="inline-flex items-center gap-1.5">

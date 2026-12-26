@@ -6,6 +6,8 @@ import { NavItem } from '@/types/navigation';
 export interface NavMenuProps {
   /** Navigation items to render */
   items: NavItem[];
+  /** Names the menu for screen readers: a page can show two of them. */
+  label: string;
   /** Additional CSS classes */
   className?: string;
   /**

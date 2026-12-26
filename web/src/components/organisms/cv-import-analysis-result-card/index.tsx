@@ -55,7 +55,7 @@ export const AnalysisResultCard = ({
         </div>
       </div>
 
-      <h2 className="text-h4 text-text mb-3">{t('cv.result.title')}</h2>
+      <h1 className="text-h4 text-text mb-3">{t('cv.result.title')}</h1>
       <p className="text-body-l-strong text-text mb-1">
         {application.jobTitle ?? t('cv.result.targetRole')}
         {application.companyName ? ` · ${application.companyName}` : ''}

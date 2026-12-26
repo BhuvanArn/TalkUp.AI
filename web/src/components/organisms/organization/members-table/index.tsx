@@ -87,7 +87,7 @@ export const MembersTable = ({
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-h4 text-text">{t('membersTable.title')}</h3>
+        <h2 className="text-h4 text-text">{t('membersTable.title')}</h2>
         {isAdmin && (
           <label className="flex items-center gap-2 text-body-s text-text-weaker">
             {t('membersTable.filterByRole')}
