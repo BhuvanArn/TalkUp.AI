@@ -4,11 +4,22 @@ import { act, renderHook } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useAgendaEvents } from './useAgendaEvents';
 import { useCalendarList } from './useCalendarList';
 
 vi.mock('@/stores/useCalendarStore', () => ({
   useCalendarStore: vi.fn(),
 }));
+
+vi.mock('./useAgendaEvents', () => ({
+  useAgendaEvents: vi.fn(() => []),
+  useIsAgendaKnown: () => true,
+}));
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
+
+/** A Monday morning. */
+const NOW = new Date(2025, 10, 17, 8);
 
 describe('useCalendarList', () => {
   const mockOpenModalForCreation = vi.fn();
@@ -16,13 +27,34 @@ describe('useCalendarList', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    vi.mocked(useAgendaEvents).mockReturnValue([]);
     (useCalendarStore as any).mockReturnValue({
-      currentDate: new Date('2025-11-17'), // Monday
-      weekStart: new Date('2025-11-17'),
-      events: [],
+      currentDate: NOW,
+      weekStart: new Date(2025, 10, 17),
+      calendarViewMode: 'week',
       openModalForCreation: mockOpenModalForCreation,
       openModalForEdit: mockOpenModalForEdit,
     });
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('leaves out the days gone by with nothing on them', () => {
+    vi.setSystemTime(new Date(2025, 10, 20, 8));
+    vi.mocked(useAgendaEvents).mockReturnValue([
+      {
+        id: 'e',
+        title: 'e',
+        start: new Date(2025, 10, 18, 9),
+        end: new Date(2025, 10, 18, 10),
+      } as any,
+    ]);
+    const { result } = renderHook(() => useCalendarList());
+
+    expect(result.current.filteredDaysData.map((day) => day.date)).toEqual([
+      18, 20, 21, 22, 23,
+    ]);
   });
 
   it('should return week days data', () => {

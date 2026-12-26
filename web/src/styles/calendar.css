@@ -9,7 +9,8 @@
 
 /* Header (Day names) */
 .rbc-header {
-  padding: 12px 0;
+  padding: 4px 0;
+  overflow: visible;
   font-weight: 600;
   color: var(--color-text-idle);
   border-bottom: none !important; /* Remove header bottom border */
@@ -57,8 +58,36 @@
   border-bottom: none !important;
 }
 
-/* Hide all day row */
+/* Whole days (interviews, Tali's), and what goes past midnight: the row shows
+   when it holds something. */
 .rbc-time-view .rbc-allday-cell {
+  height: auto;
+  padding-bottom: 6px;
+}
+
+/* Never squeezed by the row under it. */
+.rbc-time-header-cell {
+  flex: 0 0 auto;
+}
+
+.rbc-time-view .rbc-allday-cell:not(:has(.rbc-event)) {
+  display: none !important;
+}
+
+.rbc-allday-cell .rbc-row-bg {
+  display: none !important;
+}
+
+.rbc-allday-cell .rbc-row-segment {
+  padding: 0 2px 2px !important;
+}
+
+.rbc-allday-cell .rbc-event-content {
+  white-space: normal !important;
+}
+
+/* react-big-calendar keeps two rows, even for one event. */
+.rbc-allday-cell .rbc-row:not(:has(.rbc-event)) {
   display: none !important;
 }
 
@@ -99,8 +128,10 @@
   outline: none !important;
   box-shadow: none !important;
   border-radius: 0 !important;
-  width: 100% !important;
-  left: 0 !important;
+}
+
+.rbc-day-slot .rbc-event {
+  padding-right: 2px !important;
 }
 
 /* Event content to fill the event box */
@@ -109,9 +140,24 @@
   height: 100%;
 }
 
-/* Remove focus outline */
-.rbc-event:focus {
-  outline: none !important;
+.rbc-event:focus-visible {
+  outline: 2px solid var(--color-accent) !important;
+  outline-offset: -2px;
+  z-index: 5;
+}
+
+/* The event the form just saved: its edge shows, then fades. */
+.agenda-revealed {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  animation: agenda-revealed 4s ease-out;
+}
+
+@keyframes agenda-revealed {
+  0%,
+  70% {
+    outline-color: var(--color-accent);
+  }
 }
 
 /* Hide event labels */
@@ -121,7 +167,7 @@
 
 /* Current time indicator */
 .rbc-current-time-indicator {
-  background-color: red !important;
+  background-color: var(--color-error) !important;
   height: 2px;
   position: absolute;
   width: 100%;
@@ -138,7 +184,7 @@
   height: 0;
   border-top: 5px solid transparent;
   border-bottom: 5px solid transparent;
-  border-left: 6px solid red;
+  border-left: 6px solid var(--color-error);
 }
 
 /* Force the time view to fit the container and scroll internally */
@@ -181,9 +227,9 @@
   display: none;
 }
 
-/* Make the slots taller to show only ~6 hours on screen */
+/* Two hours: half an hour stays a 24 px target. */
 .rbc-timeslot-group {
-  min-height: 100px !important;
+  min-height: 108px !important;
   border-left: none !important;
 }
 

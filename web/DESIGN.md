@@ -241,6 +241,16 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
 - `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.
 
+### Agenda (`routes/agenda.tsx`)
+
+- The page keeps the calendar people know, in order (decision: `docs/design/pistes/agenda-lisible/`). The period on screen is the title; arrows, Today and the creation of an event sit with it. The grid, the list and the small calendar start on Monday in every language; the date picker of the form follows the language, as everywhere (`atoms/date-calendar`).
+- On a phone the week is always a list, a row per day (`organisms/calendar-list`), and the title unfolds the month. The choice of views is not offered there, and the one made on a wider screen is kept. In the list, a past day with nothing on it is left out, and every day has its own "+", never behind a hover.
+- The room the nav and Tali leave (`@container`), not the window, sets the page: the margins and the grey frame from 42rem, two columns from 64rem; below, the column goes under the calendar. The column says first what comes next, once the events and the interviews are both known, then the month (a dot per busy day), then the private link.
+- An event that goes past midnight shows above the hours, with the hour it starts, or ends once in the next period; the list and the small calendar have it on both days.
+- The hours open on 8:00, on the first event if it is earlier, or low enough to show the present hour, or the first event of a period that only has late ones, which wins (`hooks/calendar/useOpeningHour`); after that the scroll is the person's.
+- The interviews dated on the applications show there as whole days, `bg-accent` in the grid: the only solid blocks. They lead to the application, where their date is changed; they do not move on the grid, and never show an hour, since only the day is known ("No time set").
+- An event saved from its form, or opened from Tali's receipt or the "next event" card, is brought into view, whatever its week, focused, with an accent edge that fades in 4 s (`agenda-revealed`), and a status names it. Not after a drag: it is under the pointer; nor once the person went to another page, week or form while it was being saved.
+
 ### Agenda outside TalkUp (`organisms/agenda-share-dialog`)
 
 - One private link serves both needs: following the agenda from Google, Apple or Outlook, and sending it to someone. Two entries open the same dialog: "Share my agenda" and the column card (decision: `docs/design/pistes/agenda-lien-calendrier/`).

@@ -2,6 +2,9 @@ import {
   TaliChangedTag,
   useTaliChangedMark,
 } from '@/components/molecules/tali-changed-tag';
+import { eventClass } from '@/hooks/calendar/useRevealEvent';
+import { useCalendarStore } from '@/stores/useCalendarStore';
+import { cn } from '@/utils/cn';
 import { getEventColorData } from '@/utils/eventColors';
 import { useTranslation } from 'react-i18next';
 
@@ -9,52 +12,73 @@ import { ListEventBlockProps } from './types';
 
 /**
  * ListEventBlock component.
- * Displays a single, color-coded calendar event block for the vertical list view.
- * It combines the time range and the event details.
+ * An event of the calendar list: a bar of its colour, its hours, its title. An
+ * application's interview says where it leads instead.
  *
  * @param {ListEventBlockProps} props The properties object.
  * @returns {JSX.Element} The rendered event block for the list view.
  */
-const ListEventBlock = ({
-  id,
-  title,
-  subtitle,
-  color,
-  startTime,
-  endTime,
-}: ListEventBlockProps) => {
+const ListEventBlock = ({ event, onClick }: ListEventBlockProps) => {
   const { t } = useTranslation('app');
-  const colors = getEventColorData(color);
+  const { revealedId } = useCalendarStore();
+  const { title, subtitle, color, startTime, endTime, originalEvent } = event;
+  const { id, allDay, applicationId, user_id } = originalEvent;
   const tali = useTaliChangedMark('agenda_event', id, 'inset');
 
   return (
-    <div
-      className={`relative -full overflow-hidden rounded-[5px] hover:bg-surface ${tali.className}`}
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'relative block w-full overflow-hidden rounded-button py-2 pr-3 pl-5 text-left cursor-pointer transition-colors hover:bg-surface-hover focus-ring',
+        eventClass(id),
+        revealedId === id && 'agenda-revealed',
+        user_id === 'temp-user' && 'opacity-60 cursor-wait',
+        tali.className,
+      )}
     >
       <span
-        className="absolute left-0 top-3 bottom-3 w-[3px]"
-        style={{ backgroundColor: colors.border }}
+        className={cn(
+          'absolute left-1 top-2 bottom-2 w-[3px] rounded-full',
+          applicationId && 'bg-accent',
+        )}
+        style={
+          applicationId
+            ? undefined
+            : { backgroundColor: getEventColorData(color).border }
+        }
         aria-hidden="true"
       />
-      <div className="py-3 pr-3 pl-6 flex flex-col justify-center">
-        <p className="text-body-s text-idle/70 mb-1">
-          {t('agenda.timeRange', { start: startTime, end: endTime })}
-        </p>
-        <h4 className="text-body-s-strong text-idle">{title}</h4>
-        {tali.change && (
-          <TaliChangedTag
-            kind="agenda_event"
-            change={tali.change}
-            className="mt-1"
-          />
-        )}
-        {subtitle && (
-          <p className="text-body-s text-idle/50 leading-snug line-clamp-2">
-            {subtitle}
-          </p>
-        )}
-      </div>
-    </div>
+      <span className="block text-body-s text-text-weak">
+        {allDay
+          ? t(applicationId ? 'agenda.interview.noTime' : 'agenda.allDay')
+          : t('agenda.timeRange', { start: startTime, end: endTime })}
+      </span>
+      <span className="block text-body-m font-semibold text-text break-words">
+        {title}
+      </span>
+      {tali.change && (
+        <TaliChangedTag
+          kind="agenda_event"
+          change={tali.change}
+          className="mt-1"
+        />
+      )}
+      {subtitle && (
+        <span className="text-body-s text-text-weak line-clamp-2 break-words">
+          {subtitle}
+        </span>
+      )}
+      {applicationId && (
+        <span className="block text-body-s font-semibold text-text-link">
+          {t(
+            originalEvent.end > new Date()
+              ? 'agenda.interview.prepare'
+              : 'agenda.interview.past',
+          )}
+        </span>
+      )}
+    </button>
   );
 };
 

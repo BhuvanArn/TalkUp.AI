@@ -1,13 +1,14 @@
 import { changeLanguage } from '@/i18n';
+import { useApplications } from '@/services/applications/hooks';
 import { useCalendarStore } from '@/stores/useCalendarStore';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Agenda } from './agenda';
+import { Agenda, Route } from './agenda';
 
 vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => () => ({}),
+  createFileRoute: () => (options: object) => ({ options }),
 }));
 
 vi.mock('@/utils/auth.guards', () => ({
@@ -15,7 +16,11 @@ vi.mock('@/utils/auth.guards', () => ({
 }));
 
 vi.mock('@/stores/useCalendarStore', () => ({
-  useCalendarStore: vi.fn(),
+  useCalendarStore: Object.assign(vi.fn(), { setState: vi.fn() }),
+}));
+
+vi.mock('@/services/applications/hooks', () => ({
+  useApplications: vi.fn(() => ({ data: [], isError: false })),
 }));
 
 vi.mock('@/components/molecules/calendar-control-bar', () => ({
@@ -59,8 +64,11 @@ describe('Agenda', () => {
       error: 'agenda.errors.fetch',
     });
 
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
     render(<Agenda />);
     expect(screen.getByText('Failed to fetch events')).toBeInTheDocument();
+    // A phone may be far down the list.
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
 
     await act(() => changeLanguage('fr'));
 
@@ -70,6 +78,41 @@ describe('Agenda', () => {
     expect(
       screen.queryByText('Failed to fetch events'),
     ).not.toBeInTheDocument();
+  });
+
+  it('tells the store when it is on screen, and drops the mark on leaving', () => {
+    const { onEnter, onLeave } = Route.options as unknown as Record<
+      'onEnter' | 'onLeave',
+      () => void
+    >;
+    onEnter();
+    expect(useCalendarStore.setState).toHaveBeenLastCalledWith({
+      isOnScreen: true,
+    });
+    onLeave();
+    expect(useCalendarStore.setState).toHaveBeenLastCalledWith({
+      isOnScreen: false,
+      revealedId: null,
+    });
+  });
+
+  it.each([
+    ['says so when the interviews are missing', undefined, 1],
+    ['keeps quiet when it still has the ones read before', [], 0],
+  ])('%s', (_, data, alerts) => {
+    vi.mocked(useCalendarStore).mockReturnValue({
+      fetchEvents: vi.fn(),
+      error: null,
+    });
+    vi.mocked(useApplications).mockReturnValueOnce({
+      data,
+      isError: true,
+    } as never);
+    render(<Agenda />);
+
+    expect(
+      screen.queryAllByText('Failed to load your interviews'),
+    ).toHaveLength(alerts);
   });
 
   it.each(['Share my agenda', 'feed card'])(

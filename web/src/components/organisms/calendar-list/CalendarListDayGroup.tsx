@@ -1,104 +1,60 @@
-import CalendarListAddButton from './CalendarListAddButton';
+import IconAction from '@/components/atoms/icon-action';
+import { useLocale } from '@/hooks/i18n/useLocale';
+import { useTranslation } from 'react-i18next';
+
 import CalendarListDayHeader from './CalendarListDayHeader';
 import ListEventBlock from './ListEventBlock';
 import { CalendarListDayGroupProps } from './types';
 
 /**
  * CalendarListDayGroup component.
- * Displays a group of events for a specific day, including the day header and add event button.
+ * A day of the calendar list: its name, what it holds, and the way to add to
+ * it, always in view (there is no hover on a touch screen).
  *
  * @param props - The properties for the component.
  * @returns The rendered day group component.
  */
 const CalendarListDayGroup = ({
   day,
-  calendarViewMode,
   onEventClick,
   onCreateEvent,
   onDayClick,
 }: CalendarListDayGroupProps) => {
-  const renderEventButton = (
-    event: (typeof day.events)[number],
-    index: number,
-  ) => {
-    const isOptimistic = event.originalEvent.user_id === 'temp-user';
-
-    return (
-      <button
-        key={`${event.title}-${index}`}
-        onClick={() => onEventClick(event)}
-        className={`w-full h-full text-left transform transition-transform ${
-          isOptimistic ? 'opacity-60 cursor-wait' : 'cursor-pointer'
-        }`}
-      >
-        <ListEventBlock
-          id={event.originalEvent.id}
-          title={event.title}
-          subtitle={event.subtitle}
-          color={event.color}
-          startTime={event.startTime}
-          endTime={event.endTime}
-        />
-      </button>
-    );
-  };
-
-  const firstEvent = day.events[0];
-  const remainingEvents = day.events.slice(1);
-  const hasEvents = day.events.length > 0;
+  const { t } = useTranslation('app');
+  const { intlLocale } = useLocale();
 
   return (
-    <div
-      className={`group flex flex-col gap-2 rounded-[6px] ${
-        day.isToday ? 'bg-surface' : ''
-      }`}
-    >
-      <div className="grid grid-cols-[180px_1fr] gap-3">
-        <CalendarListDayHeader
-          dayName={day.dayName}
-          date={day.date}
-          isToday={day.isToday}
-          fullDate={day.fullDate}
-          calendarViewMode={calendarViewMode}
-          hasEvents={hasEvents}
-          onDayClick={onDayClick}
-          onCreateEvent={onCreateEvent}
-        />
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 border-b border-border py-2 last:border-b-0 md:grid-cols-[10rem_minmax(0,1fr)_auto]">
+      <CalendarListDayHeader day={day} onDayClick={onDayClick} />
 
-        <div /*className="min-w-0"*/>
-          {firstEvent && renderEventButton(firstEvent, 0)}
-        </div>
-      </div>
+      <IconAction
+        icon="plus"
+        color="text-weak"
+        size="sm"
+        className="size-10 md:col-start-3"
+        onClick={() => onCreateEvent(day.fullDate)}
+        aria-label={t('agenda.addEventOn', {
+          date: day.fullDate.toLocaleDateString(intlLocale, {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          }),
+        })}
+      />
 
-      {remainingEvents.length > 0 && (
-        <div className="grid grid-cols-[180px_1fr] gap-3">
-          <div aria-hidden="true" />
-          <div className="flex flex-col gap-2 min-w-0">
-            {remainingEvents.map((event, eventIndex) =>
-              renderEventButton(event, eventIndex + 1),
-            )}
-          </div>
-        </div>
+      {day.events.length > 0 && (
+        <ul className="col-span-2 flex min-w-0 flex-col gap-1 pb-1 md:col-span-1 md:col-start-2 md:row-start-1 md:pb-0">
+          {day.events.map((event) => (
+            <li key={event.originalEvent.id}>
+              <ListEventBlock
+                event={event}
+                onClick={() => onEventClick(event)}
+              />
+            </li>
+          ))}
+        </ul>
       )}
-
-      {(calendarViewMode === 'day' ||
-        (calendarViewMode === 'week' && hasEvents)) && (
-        <div
-          className={`grid grid-cols-[180px_1fr] gap-3 items-start overflow-hidden transition-all duration-300 ease-out origin-top ${
-            calendarViewMode === 'week'
-              ? 'max-h-0 opacity-0 -translate-y-4 group-hover:max-h-[60px] group-hover:opacity-100 group-hover:translate-y-0'
-              : 'max-h-[60px] opacity-100 translate-y-0'
-          }`}
-        >
-          <div aria-hidden="true" />
-          <div className="py-1">
-            <CalendarListAddButton
-              onClick={() => onCreateEvent(day.fullDate)}
-            />
-          </div>
-        </div>
-      )}
-    </div>
+    </li>
   );
 };
 
