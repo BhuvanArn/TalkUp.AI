@@ -39,6 +39,9 @@ const openAt = async (path: string) => {
   });
   render(<RouterProvider router={router as never} />);
   const announcer = await screen.findByTestId('page-announcer');
+  // The page shows before its load has ended. Leaving then, the router has no
+  // previous page, so nothing is announced.
+  await waitFor(() => expect(router.state.resolvedLocation).toBeDefined());
   const heard: string[] = [];
   new MutationObserver(() => heard.push(announcer.textContent ?? '')).observe(
     announcer,
