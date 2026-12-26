@@ -51,6 +51,7 @@ import { UpdateApplicationStatusDto } from "./dto/updateApplicationStatus.dto";
 import { GetApplicationDto } from "./dto/getApplication.dto";
 import { GetRoadmapDto } from "./dto/getRoadmap.dto";
 import { UpdateTalkingPointDto } from "./dto/updateTalkingPoint.dto";
+import { UpdateTopicDto } from "./dto/updateTopic.dto";
 
 /** Documents the header a new roadmap is written from. */
 const ROADMAP_LANGUAGE_HEADER = {
@@ -304,6 +305,34 @@ export class ApplicationsController {
       user.user_id,
       id,
       { mission: dto.mission, understood: dto.understood, hidden: dto.hidden },
+    );
+    return GetRoadmapDto.fromExtraction(roadmap);
+  }
+
+  @ApiOperation({
+    summary:
+      "Mark one step of the roadmap ready, or not ready any more (saved on the roadmap)",
+  })
+  @ApiOkResponse({ description: "The updated roadmap", type: GetRoadmapDto })
+  @ApiBadRequestResponse({
+    description: "Empty title, or ready not a boolean",
+  })
+  @ApiUnprocessableEntityResponse({ description: "Missing title or ready" })
+  @ApiNotFoundResponse({
+    description: "Application, roadmap or step not found",
+  })
+  @ApiUnauthorizedResponse()
+  @UsePipes(new PostValidationPipe())
+  @Patch(":id/roadmap/topics")
+  async updateTopic(
+    @CurrentUser() user: user,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateTopicDto,
+  ): Promise<GetRoadmapDto> {
+    const roadmap = await this.applicationsService.updateTopic(
+      user.user_id,
+      id,
+      { title: dto.title, ready: dto.ready },
     );
     return GetRoadmapDto.fromExtraction(roadmap);
   }

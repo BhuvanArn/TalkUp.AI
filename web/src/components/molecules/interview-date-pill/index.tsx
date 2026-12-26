@@ -2,29 +2,26 @@ import { iconMap } from '@/components/atoms/icon/icon-map';
 import { DatePickerPanel } from '@/components/molecules/date-field';
 import { useLocale } from '@/hooks/i18n/useLocale';
 import { useUpdateApplicationInterviewAt } from '@/services/applications/hooks';
-import { dateInputToIso, isoToDateInput } from '@/utils/date-input';
-import { format } from 'date-fns';
+import { dateInputToIso, daysUntil, isoToDateInput } from '@/utils/date-input';
+import { format, isThisYear } from 'date-fns';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const PlusIcon = iconMap.plus;
+const CalendarIcon = iconMap.schedule;
 
 interface InterviewDatePillProps {
   applicationId: string;
   /** ISO string, null until scheduled (application.interviewAt). */
   interviewAt: string | null;
-  /** Number of roadmap topics — used to suggest a preparation pace. */
-  topicsCount: number;
 }
 
-const MS_PER_DAY = 86_400_000;
-
 /**
- * Interview-date pill. One clickable control in both states:
- * - unset: dashed "Add interview date" with a leading + icon.
- * - set: date + countdown + suggested pace (all computed client-side).
+ * The interview's date, at the top of the path. One clickable control in both
+ * states:
+ * - unset: dashed "Add the interview date".
+ * - set: the day and how far it is, in calendar days, as one sentence.
  *
- * Either way the whole pill is a button that opens the date panel (a typed
+ * Either way the whole control is a button that opens the date panel (a typed
  * field above a calendar, see DateField) on the current date, to SET a date
  * when unset or to EDIT it. Writes `interview_at` via the existing mutation,
  * once per complete day: never per digit typed.
@@ -32,7 +29,6 @@ const MS_PER_DAY = 86_400_000;
 export const InterviewDatePill = ({
   applicationId,
   interviewAt,
-  topicsCount,
 }: InterviewDatePillProps) => {
   const { t } = useTranslation('app');
   const { dateFnsLocale } = useLocale();
@@ -42,49 +38,31 @@ export const InterviewDatePill = ({
   const contentId = useId();
   const updateInterviewAt = useUpdateApplicationInterviewAt();
 
-  const pillClass = interviewAt
-    ? 'bg-accent-weak text-accent-hover border-transparent hover:border-accent'
-    : 'border-border border-dashed text-text-weak hover:border-accent hover:text-accent hover:bg-accent-weak';
+  // An unreadable date counts as none: format() would throw on it.
+  const days = daysUntil(interviewAt);
+  const isSet = interviewAt !== null && days !== null;
 
-  let content;
-  if (interviewAt) {
-    const daysLeft = Math.max(
-      0,
-      Math.ceil((new Date(interviewAt).getTime() - Date.now()) / MS_PER_DAY),
-    );
-    const weeks = Math.max(1, daysLeft / 7);
-    const pace =
-      topicsCount > 0 ? Math.max(1, Math.ceil(topicsCount / weeks)) : 0;
-    content = (
-      <>
-        <span className="text-label-m">
-          {t('applications.interviewPill.date', {
-            date: format(new Date(interviewAt), 'd MMM yyyy', {
-              locale: dateFnsLocale,
-            }),
-          })}
-        </span>
-        <span className="text-body-s">
-          • {t('applications.interviewPill.daysLeft', { count: daysLeft })}
-        </span>
-        {pace > 0 && (
-          <span className="text-body-s">
-            • {t('applications.interviewPill.pace', { count: pace })}
-          </span>
-        )}
-        <span className="text-body-s underline">
-          • {t('applications.interviewPill.edit')}
-        </span>
-      </>
-    );
-  } else {
-    content = (
-      <span className="text-label-m flex items-center gap-1.5">
-        <PlusIcon size={14} aria-hidden="true" />
-        {t('applications.interviewPill.add')}
-      </span>
-    );
-  }
+  const sentence = () => {
+    if (!isSet) return t('applications.interviewPill.add');
+    const date = new Date(interviewAt);
+    const day = (pattern: string) =>
+      format(date, pattern, { locale: dateFnsLocale });
+    if (days < 0) {
+      return t('applications.interviewPill.past', {
+        date: day(isThisYear(date) ? 'd MMMM' : 'd MMMM yyyy'),
+      });
+    }
+    if (days === 0) return t('applications.interviewPill.today');
+    return t('applications.interviewPill.ahead', {
+      count: days,
+      // Far away, the year shows a mistyped one.
+      date: day(days < 365 ? 'EEEE d MMMM' : 'EEEE d MMMM yyyy'),
+    });
+  };
+
+  const tone = isSet
+    ? 'bg-accent-weak text-accent-hover border-transparent hover:border-accent'
+    : 'border-border-input border-dashed text-text-weak hover:border-accent hover:text-accent-hover';
 
   return (
     <>
@@ -94,25 +72,38 @@ export const InterviewDatePill = ({
         aria-haspopup="dialog"
         aria-expanded={open}
         // Set: named « Interview date » then what it shows, as the native
-        // input was; unset, « Add interview date » already says it.
-        aria-labelledby={interviewAt ? `${nameId} ${contentId}` : undefined}
+        // input was; unset, « Add the interview date » already says it.
+        aria-labelledby={isSet ? `${nameId} ${contentId}` : undefined}
         onClick={() => setOpen((was) => !was)}
-        className={`relative flex cursor-pointer flex-wrap items-center gap-2 rounded-full border px-4 py-2 text-left transition-colors focus-ring ${pillClass}`}
+        className={`focus-ring rounded-button text-body-m relative flex min-h-10 cursor-pointer items-start gap-2 border px-3 py-2 text-left transition-colors ${tone}`}
       >
-        {interviewAt && (
+        <CalendarIcon
+          size={16}
+          aria-hidden="true"
+          className="mt-0.5 shrink-0"
+        />
+        {isSet && (
           <span id={nameId} className="sr-only">
             {t('applications.card.interviewDate')}
           </span>
         )}
-        <span id={contentId} className="contents">
-          {content}
+        <span id={contentId} className="min-w-0">
+          {sentence()}
+          {isSet && (
+            <>
+              {' '}
+              <span className="whitespace-nowrap underline underline-offset-[3px]">
+                {t('applications.interviewPill.edit')}
+              </span>
+            </>
+          )}
         </span>
       </button>
       {open && (
         <DatePickerPanel
           anchorRef={buttonRef}
           label={t('applications.card.interviewDate')}
-          value={isoToDateInput(interviewAt)}
+          value={isSet ? isoToDateInput(interviewAt) : ''}
           onChange={(day) => {
             if (!day) return;
             updateInterviewAt.mutate({
