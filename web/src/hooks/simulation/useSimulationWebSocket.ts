@@ -1,5 +1,5 @@
 import { NORMAL_CLOSE_CODES } from '@/utils/simulation/simulation-errors';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import useWebSocket, { ReadyState } from 'react-use-websocket';
 
@@ -21,15 +21,24 @@ export interface UseSimulationWebSocketProps {
   onClose?: (event: CloseEvent) => void;
   onMessage?: (message: MessageEvent) => void;
   onError?: (event: Event) => void;
-  /** Every automatic reconnect failed: the socket stays closed. */
-  onReconnectStop?: (attempts: number) => void;
 }
+
+/** A short cut is over before it is felt; then not to flood the server. */
+const FIRST_RETRY_MS = 1_000;
+const RETRY_MS = 5_000;
+/**
+ * A server that accepts the call and drops it at once gets no quick retry:
+ * the library counts its attempts from zero at every opening.
+ */
+const STEADY_MS = 5_000;
 
 export interface UseSimulationWebSocketReturn {
   isConnected: boolean;
   readyState: ReadyState;
   socketUrl: string | null;
   connect: (url?: string) => void;
+  /** Opens the same call again now, without waiting for the next retry. */
+  reconnect: () => void;
   disconnect: (code?: number, reason?: string) => void;
   sendMessage: (message: string) => void;
   sendJsonMessage: (message: object) => void;
@@ -60,7 +69,9 @@ export interface UseSimulationWebSocketReturn {
  * - `sendMessage` sends a raw string message; `sendJsonMessage` sends a JSON-serializable object.
  * - `sendPing(payload?)` sends a JSON object with `{ type: 'ping', timestamp: string }`
  *   and an optional `payload` field. It only sends when the socket is open.
- * - Reconnection is attempted automatically unless the socket closed with code `1000` or `1001`.
+ * - Reconnection is attempted automatically, for as long as the room is open, unless the socket
+ *   closed with code `1000` or `1001`. It does not wait for the next attempt when the browser
+ *   gets its network back.
  *
  * @param props - Optional configuration and lifecycle handlers.
  * @param props.defaultUrl - Default WebSocket URL used when `connect()` is called without an argument.
@@ -74,6 +85,7 @@ export interface UseSimulationWebSocketReturn {
  * - `readyState: ReadyState` — current ready state from the underlying hook.
  * - `socketUrl: string | null` — currently used URL or `null` if disconnected.
  * - `connect(url?: string): void` — open (or switch) the connection to `url` or `defaultUrl`.
+ * - `reconnect(): void` — open the current URL again now, after a loss or a close by the server.
  * - `disconnect(code?: number, reason?: string): void` — close the connection and clear `socketUrl`.
  * - `sendMessage(message: string): void` — send a raw text message.
  * - `sendJsonMessage(data: unknown): void` — send JSON-serializable data.
@@ -109,18 +121,29 @@ export function useSimulationWebSocket(
     onClose,
     onMessage,
     onError,
-    onReconnectStop,
   } = props;
 
   const [socketUrl, setSocketUrl] = useState<string | null>(null);
   const interviewIDRef = useRef(interviewID);
   interviewIDRef.current = interviewID;
+  const openedAtRef = useRef<number | null>(null);
+  /** The last connection dropped as soon as it opened. */
+  const isUnsteadyRef = useRef(false);
   const [lastMessage, setLastMessage] = useState<MessageEvent | null>(null);
 
   const { sendMessage, sendJsonMessage, readyState, getWebSocket } =
     useWebSocket(socketUrl, {
-      onOpen: () => onOpen?.(),
-      onClose: (closeEvent: CloseEvent) => onClose?.(closeEvent),
+      onOpen: () => {
+        openedAtRef.current = Date.now();
+        onOpen?.();
+      },
+      onClose: (closeEvent: CloseEvent) => {
+        if (openedAtRef.current !== null) {
+          isUnsteadyRef.current = Date.now() - openedAtRef.current < STEADY_MS;
+          openedAtRef.current = null;
+        }
+        onClose?.(closeEvent);
+      },
       onMessage: (message: MessageEvent) => {
         onMessage?.(message);
         // Each message renders before the next one is read. Left to React's
@@ -133,7 +156,9 @@ export function useSimulationWebSocket(
       onError: (event: Event) => onError?.(event),
       shouldReconnect: (closeEvent: CloseEvent) =>
         !NORMAL_CLOSE_CODES.has(closeEvent.code),
-      onReconnectStop: (attempts: number) => onReconnectStop?.(attempts),
+      reconnectAttempts: Number.POSITIVE_INFINITY,
+      reconnectInterval: (attempt: number) =>
+        attempt === 0 && !isUnsteadyRef.current ? FIRST_RETRY_MS : RETRY_MS,
     });
 
   const lastJsonMessage = useMemo<unknown>(() => {
@@ -153,6 +178,19 @@ export function useSimulationWebSocket(
     },
     [defaultUrl],
   );
+
+  const reconnect = useCallback(() => {
+    if (!socketUrl) return;
+    // The library only opens a socket for a URL that changes.
+    flushSync(() => setSocketUrl(null));
+    setSocketUrl(socketUrl);
+  }, [socketUrl]);
+
+  useEffect(() => {
+    if (!socketUrl || readyState !== ReadyState.CLOSED) return;
+    window.addEventListener('online', reconnect);
+    return () => window.removeEventListener('online', reconnect);
+  }, [socketUrl, readyState, reconnect]);
 
   const disconnect = useCallback(
     (code = 1000, reason = 'Client disconnect') => {
@@ -196,6 +234,7 @@ export function useSimulationWebSocket(
     readyState,
     socketUrl,
     connect,
+    reconnect,
     disconnect,
     sendMessage,
     sendJsonMessage,

@@ -6,7 +6,6 @@ import { cn } from '@/utils/cn';
 import { useTranslation } from 'react-i18next';
 
 interface RecruiterAvatarFallbackProps {
-  isAiSpeaking: boolean;
   recruiterName?: string;
   recruiterRole?: string;
   portraitUrl?: string;
@@ -19,7 +18,6 @@ interface RecruiterAvatarFallbackProps {
  * Uses the existing interviewer photo asset.
  */
 export function RecruiterAvatarFallback({
-  isAiSpeaking,
   recruiterName = RECRUITER_DISPLAY_NAME,
   recruiterRole,
   portraitUrl = '/recruiters/sophie-martin.jpg',
@@ -44,27 +42,11 @@ export function RecruiterAvatarFallback({
         <p className="text-xs text-on-media/80">{role}</p>
       </div>
 
-      {isAiSpeaking ? <SpeakingBadge label={t('recruiter.speaking')} /> : null}
-
       {fallbackReason ? (
-        <p className="absolute top-3 right-3 max-w-[12rem] rounded bg-surface/90 px-2 py-1 text-[10px] text-text-weak">
+        <p className="absolute top-3 left-3 max-w-[12rem] rounded bg-surface/90 px-2 py-1 text-[10px] text-text-weak">
           {fallbackReason}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-// Same chip as "Preparing a reply…" on the video: the corner keeps one look.
-function SpeakingBadge({ label }: { label: string }) {
-  return (
-    <div className="bg-night text-on-media text-body-s rounded-button absolute top-4 left-4 flex items-center gap-2 px-2 py-1">
-      <span className="flex gap-0.5" aria-hidden="true">
-        <span className="h-3 w-1 rounded-full bg-accent motion-safe:animate-pulse" />
-        <span className="h-3 w-1 rounded-full bg-accent motion-safe:animate-pulse [animation-delay:150ms]" />
-        <span className="h-3 w-1 rounded-full bg-accent motion-safe:animate-pulse [animation-delay:300ms]" />
-      </span>
-      {label}
     </div>
   );
 }

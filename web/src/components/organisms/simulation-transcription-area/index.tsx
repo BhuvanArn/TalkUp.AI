@@ -1,6 +1,7 @@
 import { Icon } from '@/components/atoms/icon';
 import { ThinkingDots } from '@/components/atoms/thinking-dots';
 import type { WordReveal } from '@/hooks/simulation/useWordReveal';
+import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +26,9 @@ const SimulationTranscriptionArea = ({
 }: TranscriptionAreaProps) => {
   const { t } = useTranslation('app');
   const scrollerRef = useRef<HTMLDivElement>(null);
+
+  // The words come out of their bars with a movement: shown at once without.
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   const lastIndex = transcriptions.length - 1;
   // A reply arriving sentence by sentence grows its turn: follow it too.
@@ -64,6 +68,7 @@ const SimulationTranscriptionArea = ({
             <p lang="fr" className="text-body-m text-text mt-1">
               {index === lastIndex &&
               turn.isIA &&
+              !reducedMotion &&
               reveal?.text === turn.text ? (
                 <RevealingText reveal={reveal} />
               ) : (

@@ -8,7 +8,7 @@ function secondsLeft(startedAt: number | null): number {
 }
 
 /**
- * Seconds left in the interview, from the moment the call went live. Read from
+ * Seconds left in the interview, from the recruiter's arrival. Read from
  * the clock rather than counted, so a reload or a throttled tab stays right.
  */
 export function useTimeLeft(startedAt: number | null): number {
