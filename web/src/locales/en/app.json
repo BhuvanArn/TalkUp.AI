@@ -182,13 +182,12 @@
       "title": "No applications yet"
     },
     "interviewPill": {
-      "add": "Add interview date",
-      "date": "Interview {{date}}",
-      "daysLeft_one": "{{count}} day left",
-      "daysLeft_other": "{{count}} days left",
-      "edit": "Edit",
-      "pace_one": "≈{{count}} topic/week",
-      "pace_other": "≈{{count}} topics/week"
+      "add": "Add the interview date",
+      "ahead_one": "Interview tomorrow, {{date}}",
+      "ahead_other": "Interview on {{date}}, in {{count}} days",
+      "edit": "Change",
+      "past": "Interview held on {{date}}",
+      "today": "Interview today"
     },
     "jobAtCompany": "{{jobTitle}} at {{companyName}}",
     "loadError": "Couldn't load your applications. Please try again in a moment.",
@@ -1023,6 +1022,15 @@
     },
     "emptyWithOffer": "Couldn't build a path from this offer yet — try Regenerate.",
     "goToCvAnalysis": "Create an application",
+    "interview": {
+      "date": "It’s on {{date}}.",
+      "noDate": "Add its date at the top of the page: the path will tell you where to start when it gets close.",
+      "past": "It was on {{date}}.",
+      "readyTitle": "You are ready for your interview",
+      "talkingPoints": "Go over your talking points",
+      "title": "Your interview",
+      "today": "It’s today."
+    },
     "loadError": "Could not load your preparation path.",
     "loading": "Building your preparation path…",
     "loadingSteps": {
@@ -1032,11 +1040,42 @@
     },
     "loadingSummary": "We are building your preparation path from your CV and the {{company}} offer.",
     "myNotes": "My notes",
-    "priority": {
-      "high": "HIGH",
-      "low": "LOW",
-      "med": "MED"
+    "near": {
+      "doneTitle_one": "It’s tomorrow: the essentials are ready",
+      "doneTitle_other": "{{count}} days left: the essentials are ready",
+      "essentialsDone_one": "Your priority and your simulation are done.",
+      "essentialsDone_other": "Your priorities and your simulation are done.",
+      "others_one": "The other step is below, if you have time.",
+      "others_other": "The {{count}} other steps are below, if you have time.",
+      "priorities_one": "Work on your priority.",
+      "priorities_other": "Work on your {{count}} priorities.",
+      "prioritiesThenSimulation_one": "Work on your priority, then run a simulation.",
+      "prioritiesThenSimulation_other": "Work on your {{count}} priorities, then run a simulation.",
+      "simulation_one": "Your priority is ready: a simulation will show you what is left to review.",
+      "simulation_other": "Your priorities are ready: a simulation will show you what is left to review.",
+      "simulationTitle_one": "It’s tomorrow: test yourself",
+      "simulationTitle_other": "{{count}} days left: test yourself",
+      "startTitle_one": "It’s tomorrow: start with what matters most",
+      "startTitle_other": "{{count}} days left: start with what matters most",
+      "today": "Your strengths and your talking points are enough. The path stays open if a step reassures you.",
+      "todayNoPoints": "Go over what you have prepared. The path stays open if a step reassures you.",
+      "todayNoStrengths": "Your talking points are enough. The path stays open if a step reassures you.",
+      "todayStart": "If you have a moment left, work on this step: no need to do it all.",
+      "todayStartTitle": "It’s today: stick to what matters most",
+      "todayTitle": "It’s today: go over the essentials"
     },
+    "next": "Now: {{title}}",
+    "phase": {
+      "first_one": "First, your priority",
+      "first_other": "First, your {{count}} priorities",
+      "others": "After that, to go further",
+      "othersIfTime": "After that, if you have time",
+      "simulation": "Then, test yourself"
+    },
+    "progressStart_one": "{{count}} step to prepare",
+    "progressStart_other": "{{count}} steps to prepare",
+    "progress_one": "{{count}} of {{total}} steps ready",
+    "progress_other": "{{count}} of {{total}} steps ready",
     "regenerate": "Regenerate",
     "regenerateError": "Couldn't regenerate — try again in a minute.",
     "regenerating": "Regenerating…",
@@ -1050,6 +1089,13 @@
       "strong": "Strong match",
       "value": "Match score {{score}}%",
       "weak": "Weak match"
+    },
+    "simulation": {
+      "done_one": "{{count}} simulation done. Do another one once you have made progress.",
+      "done_other": "{{count}} simulations done. Do another one once you have made progress.",
+      "hint": "A recruiter interviews you for this job. No need to have prepared everything: you will see what is left to work on.",
+      "results": "See your results",
+      "title": "A simulation with the recruiter"
     },
     "sources": "Sources",
     "sourcesModal": {
@@ -1068,6 +1114,23 @@
       "title": "Sources used"
     },
     "startSimulation": "Start simulation",
+    "step": {
+      "askTali": "Prepare with Tali",
+      "askTaliPrompt": "Help me prepare the step \"{{title}}\" for my interview.",
+      "askTaliQuestion": "Ask me this question the way a recruiter would, then help me improve my answer: \"{{question}}\"",
+      "gap": "In the offer, missing from your CV",
+      "howTo": "How to work on it",
+      "markNotReady": "Work on it again",
+      "markReady": "I’m ready",
+      "now": "Do this now",
+      "question": "You could be asked",
+      "ready": "Ready",
+      "saveError": "Couldn’t save that change. Try again."
+    },
+    "strengths": {
+      "title_one": "Your strength for this job",
+      "title_other": "Your {{count}} strengths for this job"
+    },
     "talkingPoints": {
       "allHidden_one": "You hid the only point.",
       "allHidden_other": "You hid all {{count}} points.",
@@ -1089,16 +1152,9 @@
       "toBring_other": "{{count}} to bring to your interview",
       "understood": "Got it"
     },
-    "timeline": {
-      "goalDate": "on {{date}}",
-      "goalNoDate": "Set the interview date to plan your weeks.",
-      "goalTitle": "Ready for the interview"
-    },
-    "topic": {
-      "details": "{{title}} details",
-      "gap": "Gap to close",
-      "readMore": "Read more",
-      "step": "Step {{step}}"
+    "update": {
+      "action": "Complete the path",
+      "text": "This path does not have its practical advice yet. Complete it to see how to work on each step."
     }
   },
   "sidebar": {
