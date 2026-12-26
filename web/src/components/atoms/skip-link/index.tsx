@@ -12,7 +12,7 @@ interface SkipLinkProps {
 /**
  * The first stop of the keyboard on a page with a menu: it jumps over the menu,
  * to the page's `<main>`. Off screen until it has the focus, then laid over the
- * logo, so nothing moves (issue 391).
+ * top left corner, so nothing moves (issue 391).
  */
 export const SkipLink = ({ inert }: SkipLinkProps) => {
   const { t } = useTranslation('common');
@@ -40,7 +40,7 @@ export const SkipLink = ({ inert }: SkipLinkProps) => {
       className="fixed top-4 left-4 z-50 -translate-y-20 transition-none focus:translate-y-0"
     >
       <a href={`#${MAIN_ID}`} inert={inert} onClick={skip}>
-        {t('skipToContent')}
+        {t('skipLink.label')}
       </a>
     </Button>
   );

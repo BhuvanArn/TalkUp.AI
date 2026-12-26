@@ -52,7 +52,9 @@
     "unsaved": "Unsaved changes",
     "error": "Failed to save"
   },
-  "skipToContent": "Skip to content",
+  "skipLink": {
+    "label": "Skip to content"
+  },
   "themeToggle": {
     "toggle": "Toggle theme",
     "dark": "Dark Mode",

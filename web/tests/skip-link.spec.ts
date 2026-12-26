@@ -36,10 +36,8 @@ const skipsTheMenu = async (page: Page) => {
 
   await page.keyboard.press('Enter');
   await expect(link).not.toBeInViewport();
+  await expect(page.getByRole('main')).toBeFocused();
   expect(page.url()).toBe(url);
-
-  await page.keyboard.press('Tab');
-  await expect(page.locator('main :focus')).toHaveCount(1);
 };
 
 for (const [device, viewport] of [
@@ -51,11 +49,23 @@ for (const [device, viewport] of [
     await signIn(page);
     await page.goto('/applications');
     await skipsTheMenu(page);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('main :focus')).toHaveCount(1);
   });
 
   test(`skips the menu of the landing page on ${device}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/');
+    await skipsTheMenu(page);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('main :focus')).toHaveCount(1);
+  });
+}
+
+// Each of these pages names its own `<main>`: without the id, the link is dead.
+for (const path of ['/about', '/privacy']) {
+  test(`skips the menu of ${path}`, async ({ page }) => {
+    await page.goto(path);
     await skipsTheMenu(page);
   });
 }

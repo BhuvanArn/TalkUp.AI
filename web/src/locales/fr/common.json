@@ -52,7 +52,9 @@
     "unsaved": "Modifications non enregistrées",
     "error": "Échec de l’enregistrement"
   },
-  "skipToContent": "Aller au contenu",
+  "skipLink": {
+    "label": "Aller au contenu"
+  },
   "themeToggle": {
     "toggle": "Changer de thème",
     "dark": "Mode sombre",
