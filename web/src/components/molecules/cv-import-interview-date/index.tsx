@@ -1,6 +1,7 @@
 import { DateField } from '@/components/molecules/date-field';
+import { NEAR_DAYS } from '@/services/applications/roadmap-path';
 import { cn } from '@/utils/cn';
-import { dateToDay, dayToDate } from '@/utils/date-input';
+import { dateToDay, dayToDate, daysUntil } from '@/utils/date-input';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,16 +19,6 @@ interface InterviewDateFieldProps {
 /** Date → `YYYY-MM-DD` for the date field, in local time. */
 const toDay = (date: Date | null): string =>
   date && !isNaN(date.getTime()) ? dateToDay(date) : '';
-
-/** Whole days from today to `date` (negative once it has passed). */
-const daysUntil = (date: Date | null): number | null => {
-  if (!date || isNaN(date.getTime())) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const target = new Date(date);
-  target.setHours(0, 0, 0, 0);
-  return Math.ceil((target.getTime() - today.getTime()) / 86_400_000);
-};
 
 /**
  * InterviewDateField Molecule
@@ -61,7 +52,7 @@ export const InterviewDateField = ({
                   ? t('cv.date.urgency.tomorrow')
                   : t('cv.date.urgency.daysLeft', { count: days }),
             tone:
-              days <= 3
+              days <= NEAR_DAYS
                 ? 'bg-warning-weak text-warning'
                 : 'bg-success-weak text-success',
           };

@@ -80,7 +80,7 @@ export const ApplicationTitle = ({
           tali.className ? `${tali.className} -ml-2 self-start pl-2` : ''
         }`}
       >
-        <h1 className="text-h1 text-text-idle min-w-0 [overflow-wrap:anywhere]">
+        <h1 className="text-h1 text-text-idle min-w-0 [overflow-wrap:anywhere] max-md:text-[length:var(--font-size-h3)]!">
           {title}
         </h1>
         {application && (
