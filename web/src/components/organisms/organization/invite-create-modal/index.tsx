@@ -66,6 +66,7 @@ export const InviteCreateModal = ({
         role="dialog"
         aria-modal="true"
         aria-label={t('inviteCreateModal.title')}
+        aria-describedby="invite-create-desc"
         className="animate-fadeIn relative z-10 flex w-full max-w-lg flex-col gap-4 rounded-xl border border-border bg-background p-6 shadow-lg"
       >
         <button
@@ -85,7 +86,7 @@ export const InviteCreateModal = ({
           >
             {t('inviteCreateModal.title')}
           </h3>
-          <p className="text-body-s text-text-weaker">
+          <p id="invite-create-desc" className="text-body-s text-text-weaker">
             {t('inviteCreateModal.desc')}
           </p>
         </header>
