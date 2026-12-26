@@ -10,6 +10,7 @@ export type InterviewTurn =
   | 'arrivingLate'
   | 'arrivingStuck'
   | 'recruiter'
+  | 'farewell'
   | 'candidate'
   | 'repeat'
   | 'preparing'
@@ -17,16 +18,26 @@ export type InterviewTurn =
   | 'stuck'
   | 'reconnecting'
   | 'reconnectingLate'
-  | 'disconnected';
+  | 'disconnected'
+  | 'unreachable';
 
 /**
- * The call's socket: not open yet, open, lost with retries going on, or lost
- * for good.
+ * The call's socket: no call yet, opening, open, lost with retries going on,
+ * or closed by the server. After that, only the candidate, or the network
+ * coming back, opens it again.
  */
-export type CallConnection = 'opening' | 'open' | 'retrying' | 'gone';
+export type CallConnection =
+  | 'idle'
+  | 'opening'
+  | 'open'
+  | 'retrying'
+  | 'closed';
 
-/** A wait longer than this is said: nearly every reply comes before. */
-export const LATE_AFTER_MS = 15_000;
+/**
+ * A wait longer than this is said. A first choice, to adjust on the reply
+ * times of the production.
+ */
+export const LATE_AFTER_MS = 10_000;
 /** After this long, the candidate is told what they can do about it. */
 export const STUCK_AFTER_MS = 40_000;
 
@@ -50,20 +61,25 @@ type Delay = 'none' | 'late' | 'stuck';
 
 /** How long the current wait has lasted, from the moment it began. */
 function useDelay(waitingFor: string | null): Delay {
-  const [delay, setDelay] = useState<Delay>('none');
+  const [state, setState] = useState<{ of: string | null; delay: Delay }>({
+    of: null,
+    delay: 'none',
+  });
 
   useEffect(() => {
-    setDelay('none');
+    const say = (delay: Delay) => setState({ of: waitingFor, delay });
+    say('none');
     if (!waitingFor) return;
-    const late = window.setTimeout(() => setDelay('late'), LATE_AFTER_MS);
-    const stuck = window.setTimeout(() => setDelay('stuck'), STUCK_AFTER_MS);
+    const late = window.setTimeout(() => say('late'), LATE_AFTER_MS);
+    const stuck = window.setTimeout(() => say('stuck'), STUCK_AFTER_MS);
     return () => {
       window.clearTimeout(late);
       window.clearTimeout(stuck);
     };
   }, [waitingFor]);
 
-  return delay;
+  // The delay of another wait says nothing of this one, not even for a render.
+  return state.of === waitingFor ? state.delay : 'none';
 }
 
 export interface UseInterviewTurnProps {
@@ -74,6 +90,8 @@ export interface UseInterviewTurnProps {
   /** The recruiter came once already, maybe before a page reload. */
   hasStarted: boolean;
   isAiSpeaking: boolean;
+  /** What the recruiter says is their goodbye: no turn follows. */
+  isFarewell: boolean;
   /** An answer left and its reply has neither started nor failed. */
   isAwaitingReply: boolean;
   /** The candidate is speaking an answer that has not left yet. */
@@ -106,6 +124,7 @@ export function useInterviewTurn({
   connection,
   hasStarted,
   isAiSpeaking,
+  isFarewell,
   isAwaitingReply,
   isAnswering,
   isRecruiterThinking,
@@ -145,11 +164,27 @@ export function useInterviewTurn({
   const isArriving = connected && !hasArrived && !isAiSpeaking;
   const isWaiting =
     connected && !isAiSpeaking && (isAwaitingReply || isRecruiterThinking);
-  const delay = useDelay(isArriving ? 'arrival' : isWaiting ? 'reply' : null);
+  const waitingFor =
+    connection === 'opening' || connection === 'retrying'
+      ? connection
+      : isArriving
+        ? 'arrival'
+        : isWaiting
+          ? 'reply'
+          : null;
+  const delay = useDelay(waitingFor);
 
   const pickTurn = (): InterviewTurn => {
-    if (connection === 'gone') return 'disconnected';
-    if (connection === 'retrying') return 'reconnecting';
+    // Even with the connection lost: there is nothing left to go back to.
+    if (isAiSpeaking && isFarewell) return 'farewell';
+    // Before the greeting, there is no answer to say that it is kept.
+    const lost = hasStarted ? 'disconnected' : 'unreachable';
+    if (connection === 'closed') return lost;
+    // An attempt can hang, with no error: the button has to come back.
+    if (connection === 'opening' && delay !== 'none') return lost;
+    if (connection === 'retrying') {
+      return delay === 'none' ? 'reconnecting' : lost;
+    }
     const coming = hasStarted ? 'reconnecting' : 'arriving';
     if (!connected) return coming;
     if (isAiSpeaking) return 'recruiter';
@@ -158,8 +193,9 @@ export function useInterviewTurn({
       if (arrival === 'failed' || delay === 'stuck') return 'arrivingStuck';
       return delay === 'late' ? 'arrivingLate' : coming;
     }
-    if (isWaiting && delay !== 'none') return delay;
-    if (isRecruiterThinking) return 'preparing';
+    // From the moment the answer left, not once it is transcribed: "your turn"
+    // over an answer already given reads as "we did not hear you".
+    if (isWaiting) return delay === 'none' ? 'preparing' : delay;
     return isAnswerLost ? 'repeat' : 'candidate';
   };
 

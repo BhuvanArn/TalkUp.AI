@@ -30,6 +30,7 @@ import {
   PiCheck,
   PiCheckCircle,
   PiClock,
+  PiClosedCaptioning,
   PiCopy,
   PiDeviceMobile,
   PiDotsThreeVertical,
@@ -204,6 +205,7 @@ export const iconMap = {
   'mic-off': PiMicrophoneSlashFill,
   video: PiVideoCameraFill,
   'video-off': PiVideoCameraSlashFill,
+  captions: PiClosedCaptioning,
 
   // Notes icons
   share: PiShare,

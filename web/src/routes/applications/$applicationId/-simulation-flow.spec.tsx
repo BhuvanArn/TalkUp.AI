@@ -98,6 +98,7 @@ const mockHandleStreamToggle = vi.fn();
 const defaultAudioPlaybackReturn = {
   isAiSpeaking: false,
   simulationComplete: false,
+  isFarewell: false,
   stopPlayback: vi.fn(),
   error: null,
   transcript: null,

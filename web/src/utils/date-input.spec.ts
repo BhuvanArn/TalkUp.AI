@@ -4,6 +4,7 @@ import {
   dateInputToIso,
   dayOrderFor,
   dayPattern,
+  daysUntil,
   formatDay,
   isDayAhead,
   isoToDateInput,
@@ -177,5 +178,23 @@ describe('toTyped', () => {
   it('cleans spaces and other separators', () => {
     expect(toTyped('01 / 08 / 2027', 'dmy')).toBe('01/08/2027');
     expect(toTyped('0108', 'dmy')).toBe('01/08');
+  });
+});
+
+describe('daysUntil', () => {
+  const evening = new Date(2026, 11, 23, 23, 59);
+
+  it.each([
+    ['2026-12-23', 0],
+    ['2026-12-24', 1],
+    ['2026-12-31', 8],
+    ['2026-12-22', -1],
+  ])('counts calendar days to %s, whatever the hour', (day, days) => {
+    expect(daysUntil(dateInputToIso(day), evening)).toBe(days);
+  });
+
+  it('has no answer without a readable date', () => {
+    expect(daysUntil(null, evening)).toBeNull();
+    expect(daysUntil('nope', evening)).toBeNull();
   });
 });

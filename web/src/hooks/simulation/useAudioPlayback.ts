@@ -90,6 +90,8 @@ export interface UseAudioPlaybackReturn {
   isRecruiterThinking: boolean;
   /** True when the AI has signaled the interview is complete. */
   simulationComplete: boolean;
+  /** The reply being heard is the recruiter's goodbye. */
+  isFarewell: boolean;
   /** Last interview phase the AI reported, null before the first. */
   phase: InterviewPhase | null;
   /** Latest decoded AI speech turn for avatar playback (avatar mode only). */
@@ -211,6 +213,7 @@ export function useAudioPlayback({
   const [liveReply, setLiveReply] = useState<LiveReply | null>(null);
   const [isRecruiterThinking, setIsRecruiterThinking] = useState(false);
   const [simulationComplete, setSimulationComplete] = useState(false);
+  const [isFarewell, setIsFarewell] = useState(false);
   const [speechTurn, setSpeechTurn] = useState<AiSpeechTurn | null>(null);
   const [phase, setPhase] = useState<InterviewPhase | null>(null);
   const [speechReveal, setSpeechReveal] = useState<SpeechReveal | null>(null);
@@ -579,6 +582,7 @@ export function useAudioPlayback({
     cancelStream();
     stalledRef.current = null;
     setSimulationComplete(false);
+    setIsFarewell(false);
     setTranscript(null);
     setCandidateTurn(null);
     setLiveReply(null);
@@ -661,6 +665,8 @@ export function useAudioPlayback({
       return;
     }
 
+    if (answer.simulation_complete) setIsFarewell(true);
+
     const nextPhase = answer.phase;
     if (isInterviewPhase(nextPhase)) {
       setPhase(nextPhase);
@@ -707,6 +713,9 @@ export function useAudioPlayback({
 
     const chunks = answer.audio_chunks ?? [];
     if (chunks.length === 0) {
+      // The core says it again to a call that comes back during the goodbye:
+      // the end of its audio ends the interview.
+      if (answer.simulation_complete && isFarewell && isAiSpeaking) return;
       // No audio: the interview (if complete) can end right away.
       if (answer.simulation_complete) {
         setIsAiSpeaking(false);
@@ -730,6 +739,8 @@ export function useAudioPlayback({
     );
   }, [
     message,
+    isFarewell,
+    isAiSpeaking,
     appendSentence,
     finishStream,
     playAnswer,
@@ -798,6 +809,7 @@ export function useAudioPlayback({
     liveReply,
     isRecruiterThinking,
     simulationComplete,
+    isFarewell,
     phase,
     speechTurn,
     setAvatarSpeaking,

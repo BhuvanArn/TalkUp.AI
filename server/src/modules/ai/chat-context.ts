@@ -43,7 +43,8 @@ export const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
     lines.push("Preparation topics (priority — title — why):");
     for (const t of roadmap.topics) {
       const gap = t.gap ? " [gap]" : "";
-      lines.push(`- ${t.priority}${gap} — ${t.title}: ${t.rationale}`);
+      const ready = t.ready ? " [the candidate marked it ready]" : "";
+      lines.push(`- ${t.priority}${gap} — ${t.title}${ready}: ${t.rationale}`);
     }
   }
 

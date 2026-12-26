@@ -43,7 +43,7 @@ export function RecruiterAvatarFallback({
       </div>
 
       {fallbackReason ? (
-        <p className="absolute top-3 right-3 max-w-[12rem] rounded bg-surface/90 px-2 py-1 text-[10px] text-text-weak">
+        <p className="absolute top-3 left-3 max-w-[12rem] rounded bg-surface/90 px-2 py-1 text-[10px] text-text-weak">
           {fallbackReason}
         </p>
       ) : null}

@@ -14,6 +14,7 @@ const indicator = (
     isMicActive
     level={0}
     onUnmute={vi.fn()}
+    onReconnect={vi.fn()}
     {...props}
   />
 );
@@ -27,16 +28,16 @@ describe('SimulationTurnIndicator (#320)', () => {
       'Sophie is not joining. Leave, then start the interview again.',
     ],
     ['recruiter', 'Sophie is speaking, you’re next'],
+    ['farewell', 'Sophie is wrapping up the interview'],
     ['candidate', 'Your turn, we’re listening'],
     ['repeat', 'We’re listening. Repeat your last answer.'],
-    ['preparing', 'Sophie is preparing a reply. You can still add something.'],
+    ['preparing', 'Sophie is preparing a reply'],
     ['late', 'Sophie is taking longer than usual. We’re still listening.'],
     ['reconnecting', 'Reconnecting…'],
     [
       'reconnectingLate',
       'Resuming takes a while. Wait, or leave: your answers are saved.',
     ],
-    ['disconnected', 'Connection lost. Leave, then start the interview again.'],
   ])('announces the turn %s', (turn, text) => {
     render(indicator(turn));
 
@@ -52,14 +53,29 @@ describe('SimulationTurnIndicator (#320)', () => {
     );
   });
 
-  it.each<[InterviewTurn, string]>([
-    ['preparing', 'Sophie is preparing a reply. Your microphone is off.'],
-    ['late', 'Sophie is taking longer than usual. Your microphone is off.'],
-  ])('does not invite to speak with the microphone off (%s)', (turn, text) => {
-    render(indicator(turn, { isMicActive: false }));
+  it('does not invite to speak with the microphone off', () => {
+    render(indicator('late', { isMicActive: false }));
 
-    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sophie is taking longer than usual. Your microphone is off.',
+    );
   });
+
+  it.each<[InterviewTurn, boolean, string]>([
+    ['disconnected', true, 'Connection lost, your answers are saved'],
+    ['disconnected', false, 'Connection lost, your answers are saved'],
+    ['unreachable', true, 'Can’t connect for now'],
+  ])(
+    'offers to connect again (%s, microphone on: %s)',
+    (turn, isMicActive, text) => {
+      const onReconnect = vi.fn();
+      render(indicator(turn, { isMicActive, onReconnect }));
+
+      expect(screen.getByRole('status')).toHaveTextContent(text);
+      fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+      expect(onReconnect).toHaveBeenCalledOnce();
+    },
+  );
 
   it.each<[InterviewTurn, string]>([
     ['candidate', 'Your microphone is off'],
@@ -100,7 +116,7 @@ describe('SimulationTurnIndicator (#320)', () => {
 
     rerender(indicator('candidate', { level: 40 }));
 
-    expect(quiet).toHaveLength(3);
+    expect(quiet).toHaveLength(5);
     heights().forEach((height, bar) => {
       expect(height).toBeGreaterThan(quiet[bar]);
     });

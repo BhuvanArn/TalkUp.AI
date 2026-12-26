@@ -132,13 +132,12 @@
       "title": "Aucune candidature pour l’instant"
     },
     "interviewPill": {
-      "add": "Ajouter une date d’entretien",
-      "date": "Entretien le {{date}}",
-      "daysLeft_one": "{{count}} jour restant",
-      "daysLeft_other": "{{count}} jours restants",
+      "add": "Ajouter la date de l’entretien",
+      "ahead_one": "Entretien demain, {{date}}",
+      "ahead_other": "Entretien {{date}}, dans {{count}} jours",
       "edit": "Modifier",
-      "pace_one": "≈{{count}} sujet/semaine",
-      "pace_other": "≈{{count}} sujets/semaine"
+      "past": "Entretien passé, le {{date}}",
+      "today": "Entretien aujourd’hui"
     },
     "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
@@ -972,6 +971,15 @@
     },
     "emptyWithOffer": "Impossible de créer un parcours à partir de cette offre pour l’instant : essayez « Régénérer ».",
     "goToCvAnalysis": "Créer une candidature",
+    "interview": {
+      "date": "C’est le {{date}}.",
+      "noDate": "Ajoutez sa date en haut de la page : le parcours vous dira par où commencer quand elle approche.",
+      "past": "C’était le {{date}}.",
+      "readyTitle": "Tout est prêt pour votre entretien",
+      "talkingPoints": "Relire vos points à aborder",
+      "title": "Votre entretien",
+      "today": "C’est aujourd’hui."
+    },
     "loadError": "Impossible de charger votre parcours de préparation.",
     "loading": "Création de votre parcours de préparation…",
     "loadingSteps": {
@@ -981,11 +989,42 @@
     },
     "loadingSummary": "Nous construisons votre parcours de préparation à partir de votre CV et de l’offre de {{company}}.",
     "myNotes": "Mes notes",
-    "priority": {
-      "high": "HAUTE",
-      "low": "BASSE",
-      "med": "MOYENNE"
+    "near": {
+      "doneTitle_one": "C’est demain : l’essentiel est prêt",
+      "doneTitle_other": "Plus que {{count}} jours : l’essentiel est prêt",
+      "essentialsDone_one": "Votre priorité et votre simulation sont faites.",
+      "essentialsDone_other": "Vos priorités et votre simulation sont faites.",
+      "others_one": "L’autre étape attend en dessous, si vous avez le temps.",
+      "others_other": "Les {{count}} autres étapes attendent en dessous, si vous avez le temps.",
+      "priorities_one": "Travaillez votre priorité.",
+      "priorities_other": "Travaillez vos {{count}} priorités.",
+      "prioritiesThenSimulation_one": "Travaillez votre priorité, puis faites une simulation.",
+      "prioritiesThenSimulation_other": "Travaillez vos {{count}} priorités, puis faites une simulation.",
+      "simulation_one": "Votre priorité est prête : une simulation vous dira ce qu’il reste à revoir.",
+      "simulation_other": "Vos priorités sont prêtes : une simulation vous dira ce qu’il reste à revoir.",
+      "simulationTitle_one": "C’est demain : testez-vous",
+      "simulationTitle_other": "Plus que {{count}} jours : testez-vous",
+      "startTitle_one": "C’est demain : commencez par l’essentiel",
+      "startTitle_other": "Plus que {{count}} jours : commencez par l’essentiel",
+      "today": "Vos atouts et vos points à aborder suffisent. Le parcours reste ouvert si une étape vous rassure.",
+      "todayNoPoints": "Relisez ce que vous avez préparé. Le parcours reste ouvert si une étape vous rassure.",
+      "todayNoStrengths": "Vos points à aborder suffisent. Le parcours reste ouvert si une étape vous rassure.",
+      "todayStart": "S’il vous reste un moment, travaillez cette étape : inutile de tout faire.",
+      "todayStartTitle": "C’est aujourd’hui : allez à l’essentiel",
+      "todayTitle": "C’est aujourd’hui : relisez l’essentiel"
     },
+    "next": "Maintenant : {{title}}",
+    "phase": {
+      "first_one": "D’abord, votre priorité",
+      "first_other": "D’abord, vos {{count}} priorités",
+      "others": "Ensuite, pour aller plus loin",
+      "othersIfTime": "Ensuite, si vous avez le temps",
+      "simulation": "Puis, testez-vous"
+    },
+    "progressStart_one": "{{count}} étape à préparer",
+    "progressStart_other": "{{count}} étapes à préparer",
+    "progress_one": "{{count}} étape prête sur {{total}}",
+    "progress_other": "{{count}} étapes prêtes sur {{total}}",
     "regenerate": "Régénérer",
     "regenerateError": "Impossible de régénérer : réessayez dans une minute.",
     "regenerating": "Régénération…",
@@ -999,6 +1038,13 @@
       "strong": "Bonne correspondance",
       "value": "Score de compatibilité {{score}} %",
       "weak": "Correspondance faible"
+    },
+    "simulation": {
+      "done_one": "{{count}} simulation faite. Refaites-en une dès que vous avez avancé.",
+      "done_other": "{{count}} simulations faites. Refaites-en une dès que vous avez avancé.",
+      "hint": "Un recruteur vous interroge sur ce poste. Pas besoin d’avoir tout préparé : vous verrez ce qu’il vous reste à travailler.",
+      "results": "Voir vos résultats",
+      "title": "Une simulation avec le recruteur"
     },
     "sources": "Sources",
     "sourcesModal": {
@@ -1017,6 +1063,23 @@
       "title": "Sources utilisées"
     },
     "startSimulation": "Lancer la simulation",
+    "step": {
+      "askTali": "Préparer avec Tali",
+      "askTaliPrompt": "Aide-moi à préparer l’étape « {{title}} » pour mon entretien.",
+      "askTaliQuestion": "Pose-moi cette question comme le ferait un recruteur, puis aide-moi à améliorer ma réponse : « {{question}} »",
+      "gap": "Demandé par l’offre, absent de votre CV",
+      "howTo": "Comment la travailler",
+      "markNotReady": "À retravailler",
+      "markReady": "C’est prêt",
+      "now": "À faire maintenant",
+      "question": "On pourrait vous demander",
+      "ready": "Prête",
+      "saveError": "La modification n’a pas été enregistrée. Réessayez."
+    },
+    "strengths": {
+      "title_one": "Votre atout pour ce poste",
+      "title_other": "Vos {{count}} atouts pour ce poste"
+    },
     "talkingPoints": {
       "allHidden_one": "Vous avez masqué le seul point.",
       "allHidden_other": "Vous avez masqué les {{count}} points.",
@@ -1038,16 +1101,9 @@
       "toBring_other": "{{count}} à aborder en entretien",
       "understood": "Compris"
     },
-    "timeline": {
-      "goalDate": "le {{date}}",
-      "goalNoDate": "Fixez la date d’entretien pour planifier vos semaines.",
-      "goalTitle": "Prêt pour l’entretien"
-    },
-    "topic": {
-      "details": "Détails : {{title}}",
-      "gap": "Lacune à combler",
-      "readMore": "Lire la suite",
-      "step": "Étape {{step}}"
+    "update": {
+      "action": "Compléter le parcours",
+      "text": "Il manque encore les conseils pratiques à ce parcours. Complétez-le pour savoir comment travailler chaque étape."
     }
   },
   "sidebar": {
@@ -1224,19 +1280,21 @@
         "arrivingLate": "{{name}} met plus de temps que prévu à arriver",
         "arrivingStuck": "{{name}} n’arrive pas. Quittez, puis relancez l’entretien.",
         "recruiter": "{{name}} parle, à vous ensuite",
+        "farewell": "{{name}} conclut l’entretien",
         "candidate": "À vous, on vous écoute",
         "repeat": "On vous écoute. Répétez votre dernière réponse.",
         "muted": "Votre micro est coupé",
         "unmute": "Réactiver",
-        "preparing": "{{name}} prépare sa réponse. Vous pouvez encore compléter.",
-        "preparingMuted": "{{name}} prépare sa réponse. Votre micro est coupé.",
+        "preparing": "{{name}} prépare sa réponse",
         "late": "{{name}} met plus de temps que d’habitude. On vous écoute toujours.",
         "lateMuted": "{{name}} met plus de temps que d’habitude. Votre micro est coupé.",
         "stuck": "Pas de réponse. Répétez votre phrase, ou quittez : vos réponses sont gardées.",
         "stuckMuted": "Toujours pas de réponse, et votre micro est coupé",
         "reconnecting": "Reconnexion en cours…",
         "reconnectingLate": "La reprise prend du temps. Patientez, ou quittez : vos réponses sont gardées.",
-        "disconnected": "Connexion perdue. Quittez, puis relancez l’entretien."
+        "disconnected": "Connexion perdue, vos réponses sont gardées",
+        "unreachable": "Connexion impossible pour l’instant",
+        "reconnect": "Reprendre"
       },
       "panel": "Panneau de l’entretien",
       "closePanel": "Fermer le panneau",
@@ -1286,7 +1344,7 @@
       "sessionInvalid": "Cette session d’entretien n’est plus valide. Quittez la salle et démarrez un nouvel entretien.",
       "unknown": "Un problème est survenu pendant l’entretien. Redonnez votre réponse.",
       "connectionLost": "La connexion à l’entretien a été perdue. Reconnexion en cours… Vérifiez votre connexion internet.",
-      "connectionFailed": "Connexion perdue. Quittez et relancez la simulation.",
+      "connectionClosed": "Le serveur a fermé la connexion.",
       "queueTimedOut": "L’attente dans la file a été trop longue. Réessayez dans quelques minutes.",
       "sessionEnded": "L’entretien s’est fermé avant de commencer. Démarrez-en un nouveau.",
       "offline": "L’entretien n’a pas pu démarrer : vous semblez hors ligne. Vérifiez votre connexion internet, puis réessayez."
@@ -1344,6 +1402,7 @@
     "warnings": "Alertes"
   },
   "videoControls": {
+    "captions": "Sous-titres",
     "cameraOff": "Désactiver la caméra",
     "cameraOn": "Activer la caméra",
     "muteMic": "Couper le micro",

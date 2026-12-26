@@ -79,7 +79,7 @@ describe('SimulationVideoArea', () => {
     );
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Sophie is preparing a reply. You can still add something.',
+      'Sophie is preparing a reply',
     );
   });
 
@@ -96,6 +96,59 @@ describe('SimulationVideoArea', () => {
       screen.getByRole('button', { name: 'Unmute microphone' }),
     ).toHaveFocus();
     mic.active = true;
+  });
+
+  it('resumes from the line, and moves the focus to the microphone (#320)', () => {
+    const onReconnect = vi.fn();
+    render(
+      <SimulationVideoArea turn="disconnected" onReconnect={onReconnect} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+
+    expect(onReconnect).toHaveBeenCalledOnce();
+    expect(
+      screen.getByRole('button', { name: 'Mute microphone' }),
+    ).toHaveFocus();
+  });
+
+  it('shows the recruiter’s sentence only while captions are on (#320)', () => {
+    const onToggleCaptions = vi.fn();
+    const caption = { said: 'Pourquoi', unsaid: ' ce poste ?' };
+    const { rerender } = render(
+      <SimulationVideoArea
+        caption={caption}
+        onToggleCaptions={onToggleCaptions}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Captions' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByTestId('simulation-caption')).not.toBeInTheDocument();
+
+    fireEvent.click(button);
+    expect(onToggleCaptions).toHaveBeenCalledOnce();
+
+    rerender(<SimulationVideoArea caption={caption} areCaptionsOn />);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    const line = screen.getByTestId('simulation-caption');
+    expect(line).toHaveAttribute('lang', 'fr');
+    expect(screen.getByText('ce poste ?')).toHaveClass('invisible');
+  });
+
+  it('hides the captions button where the open panel lies over it', () => {
+    const { rerender } = render(<SimulationVideoArea />);
+    const button = screen.getByRole('button', { name: 'Captions' });
+    expect(button).not.toHaveClass('max-lg:invisible');
+
+    rerender(<SimulationVideoArea openTab="notes" />);
+    expect(button).toHaveClass('max-lg:invisible');
+  });
+
+  it('has no captions button under the connection screen', () => {
+    render(<SimulationVideoArea overlay={<p>Connecting</p>} />);
+    expect(
+      screen.queryByRole('button', { name: 'Captions' }),
+    ).not.toBeInTheDocument();
   });
 
   it('frames the self-view with the voice only while the app listens (#320)', () => {

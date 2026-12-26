@@ -58,6 +58,27 @@ describe("chat-context formatters", () => {
       expect(out).toContain("on-call");
     });
 
+    it("says which topics the candidate marked ready", () => {
+      const topic = {
+        priority: "HIGH",
+        rationale: "asked",
+        gap: true,
+      } as const;
+      const lines = roadmapLines({
+        match_score: 40,
+        summary: "",
+        topics: [
+          { ...topic, title: "Kubernetes", ready: true },
+          { ...topic, title: "Kafka", ready: false },
+        ],
+        talking_points: [],
+      });
+      expect(lines).toContain(
+        "- HIGH [gap] — Kubernetes [the candidate marked it ready]: asked",
+      );
+      expect(lines).toContain("- HIGH [gap] — Kafka: asked");
+    });
+
     it("leaves out hidden talking points and flags the ready ones", () => {
       const out = roadmapLines({
         match_score: 72,
