@@ -40,6 +40,13 @@ const skipsTheMenu = async (page: Page) => {
   expect(page.url()).toBe(url);
 };
 
+/** The title is below the sticky header, not under it. */
+const showsTheTitle = async (page: Page) => {
+  const header = await page.getByRole('banner').boundingBox();
+  const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+  expect(title!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+};
+
 for (const [device, viewport] of [
   ['a computer', { width: 1280, height: 800 }],
   ['a phone', { width: 390, height: 844 }],
@@ -65,7 +72,26 @@ for (const [device, viewport] of [
 // Each of these pages names its own `<main>`: without the id, the link is dead.
 for (const path of ['/about', '/privacy']) {
   test(`skips the menu of ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
     await skipsTheMenu(page);
+    await showsTheTitle(page);
   });
 }
+
+test('goes to the start of a scrolled page, and closes the phone menu', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/about');
+  const toggle = page.getByRole('button', { name: /toggle menu/i });
+  await toggle.click();
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+
+  await page.getByRole('link', { name: 'Skip to content' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await showsTheTitle(page);
+});

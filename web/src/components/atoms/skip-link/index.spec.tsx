@@ -53,6 +53,19 @@ describe('SkipLink', () => {
     expect(screen.getByRole('main')).not.toHaveAttribute('tabindex');
   });
 
+  it('goes back to the start of a page already scrolled', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const main = screen.getByRole('main');
+    main.scrollTop = 500;
+    document.documentElement.scrollTop = 900;
+
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(main.scrollTop).toBe(0);
+    expect(document.documentElement.scrollTop).toBe(0);
+  });
+
   it('does nothing while the page has no main area yet', async () => {
     const user = userEvent.setup();
     render(<SkipLink />);
