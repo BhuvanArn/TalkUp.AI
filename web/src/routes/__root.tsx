@@ -1,3 +1,5 @@
+import { SkipLink } from '@/components/atoms/skip-link';
+import { MAIN_ID } from '@/components/atoms/skip-link/main-id';
 import { ChatWidget } from '@/components/organisms/chatbot/ChatWidget';
 import { ApplicationTabs } from '@/components/organisms/mobile-nav/ApplicationTabs';
 import { MobileTabBar } from '@/components/organisms/mobile-nav/MobileTabBar';
@@ -156,12 +158,14 @@ const AppShell = ({
   if (isPhone) {
     return (
       <div className="flex h-dvh w-full flex-col bg-surface-sidebar">
+        <SkipLink key="skip-link" inert={taliCovers} />
         <MobileTopBar key="top-bar" inert={taliCovers} />
         {contextType === 'application' && (
           <ApplicationTabs key="application-tabs" inert={taliCovers} />
         )}
         <main
           key="main"
+          id={MAIN_ID}
           inert={taliCovers}
           className="min-h-0 w-full flex-1 overflow-auto bg-white" // design-ok: bg-white is the signed-in page surface, as on wider screens
           {...pageScroll}
@@ -181,6 +185,7 @@ const AppShell = ({
         isCollapsed ? '[--nav:64px]' : '[--nav:256px]'
       } ${taliPushes ? '[--tali:27rem]' : '[--tali:0px]'} grid-cols-[var(--nav)_minmax(0,1fr)_var(--tali)]`}
     >
+      <SkipLink key="skip-link" inert={taliCovers} />
       <Sidebar
         key="sidebar"
         isCollapsed={isCollapsed}
@@ -191,6 +196,7 @@ const AppShell = ({
       />
       <main
         key="main"
+        id={MAIN_ID}
         inert={taliCovers}
         className={`${MAIN_CLASS} ${
           taliPushes

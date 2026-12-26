@@ -52,6 +52,7 @@
     "unsaved": "Unsaved changes",
     "error": "Failed to save"
   },
+  "skipToContent": "Skip to content",
   "themeToggle": {
     "toggle": "Toggle theme",
     "dark": "Dark Mode",

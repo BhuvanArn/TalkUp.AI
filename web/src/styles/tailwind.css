@@ -386,6 +386,12 @@
     cursor: pointer;
   }
 
+  /* The skip link gives `<main>` the focus only to start from there. An
+     outline around the whole page would say nothing. */
+  main[tabindex='-1']:focus {
+    outline: none;
+  }
+
   button:disabled,
   [role='button'][aria-disabled='true'],
   select:disabled,

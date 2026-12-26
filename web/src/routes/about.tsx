@@ -1,3 +1,4 @@
+import { MAIN_ID } from '@/components/atoms/skip-link/main-id';
 import LandingFooter from '@/components/organisms/landing-footer';
 import LandingNav from '@/components/organisms/landing-nav';
 import {
@@ -98,7 +99,7 @@ function About() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-text">
       <LandingNav />
-      <main className="flex-1">
+      <main id={MAIN_ID} className="flex-1">
         <section className="pt-12 pb-14">
           <div className={CONTAINER}>
             {/* Navy in light; the primary token is too dim on the dark canvas, so flip to text. */}
