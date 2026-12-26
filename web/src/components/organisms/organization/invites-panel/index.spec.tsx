@@ -60,7 +60,10 @@ describe('InvitesPanel', () => {
     expect(screen.queryByLabelText(/invite role/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /create invite/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toHaveFocus();
+    // Not the optional email: a phone would open its keyboard over the form.
+    expect(
+      screen.getByRole('heading', { name: /create invite/i }),
+    ).toHaveFocus();
     expect(screen.getByLabelText(/invite role/i)).toBeInTheDocument();
   });
 
