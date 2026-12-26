@@ -159,5 +159,9 @@ relying on it for anything beyond the beta.
 Query strings are stripped before sending (`data-exclude-search="true"`):
 `/verify-email?email=…` and `/register?code=…` would otherwise leak emails and
 invite codes to Umami.
+What follows the `#` is stripped too (`data-exclude-hash="true"`): on
+`/shared-note#<token>` it opens someone's note, and Umami sends the previous page
+as the referrer. A self-hosted Umami must support that attribute: look for
+`exclude-hash` in its `/script.js`.
 It is disclosed in the privacy policy (`web/src/routes/privacy.tsx`, "Cookies and
 similar technologies"): update that paragraph if the tracked pages or events change.

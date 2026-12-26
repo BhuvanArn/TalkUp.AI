@@ -2,12 +2,14 @@ import { Test, TestingModule } from "@nestjs/testing";
 
 import { applyMockAccessTokenGuard } from "@src/test/utils/mock-guards";
 
+import { NoteShareService } from "./note-share.service";
 import { NotesController } from "./notes.controller";
 import { NotesService } from "./notes.service";
 
 describe("NotesController", () => {
   let controller: NotesController;
   let service: jest.Mocked<NotesService>;
+  const shares = { get: jest.fn(), create: jest.fn(), remove: jest.fn() };
 
   beforeEach(async () => {
     const mockService = {
@@ -20,7 +22,10 @@ describe("NotesController", () => {
 
     const moduleBuilder = Test.createTestingModule({
       controllers: [NotesController],
-      providers: [{ provide: NotesService, useValue: mockService }],
+      providers: [
+        { provide: NotesService, useValue: mockService },
+        { provide: NoteShareService, useValue: shares },
+      ],
     });
 
     // override the real guard so JwtService and DB repos are not required in unit tests
@@ -67,5 +72,28 @@ describe("NotesController", () => {
     service.remove.mockResolvedValue(true);
     await controller.remove("user-1", "n1");
     expect(service.remove).toHaveBeenCalledWith("user-1", "n1");
+  });
+
+  describe("the read-only link", () => {
+    it("is null while the note is not shared", async () => {
+      shares.get.mockResolvedValue(null);
+
+      expect(await controller.getShare("user-1", "n1")).toEqual({
+        share: null,
+      });
+      expect(shares.get).toHaveBeenCalledWith("user-1", "n1");
+    });
+
+    it("is created and stopped for the caller's note", async () => {
+      shares.create.mockResolvedValue({ token: "t" });
+
+      expect(await controller.createShare("user-1", "n1")).toEqual({
+        token: "t",
+      });
+      await controller.removeShare("user-1", "n1");
+
+      expect(shares.create).toHaveBeenCalledWith("user-1", "n1");
+      expect(shares.remove).toHaveBeenCalledWith("user-1", "n1");
+    });
   });
 });

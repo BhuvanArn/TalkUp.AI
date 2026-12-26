@@ -268,6 +268,26 @@ describe('useNoteAutoSave', () => {
     });
   });
 
+  it('tells when the note was last saved, and nothing about another one', async () => {
+    const at = '2024-01-02T00:00:00Z';
+    vi.mocked(updateNote).mockResolvedValue({ ...mockNote, updated_at: at });
+    const { result, rerender } = renderHook(
+      ({ id }) => useNoteAutoSave(id, mockNote, mockEditor as any),
+      { initialProps: { id: 'note-1' } },
+    );
+    expect(result.current.savedAt).toBeUndefined();
+
+    mockEditor.getHTML.mockReturnValue('<p>More</p>');
+    act(emitUpdate);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(result.current.savedAt).toBe(at);
+    rerender({ id: 'note-2' });
+    expect(result.current.savedAt).toBeUndefined();
+  });
+
   it('sends what was typed while a save was out', async () => {
     let resolveFirst: () => void = () => undefined;
     (updateNote as any)
@@ -340,11 +360,12 @@ describe('useNoteAutoSave', () => {
   it('saves immediately when saveNow is called', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     (updateNote as any).mockResolvedValue(undefined);
-    mockEditor.getHTML.mockReturnValue('<p>Immediate content</p>');
 
     const { result, unmount } = renderHook(() =>
       useNoteAutoSave('note-1', mockNote, mockEditor as any),
     );
+    mockEditor.getHTML.mockReturnValue('<p>Immediate content</p>');
+    act(() => emitUpdate());
 
     await act(async () => {
       await result.current.saveNow();
@@ -358,5 +379,192 @@ describe('useNoteAutoSave', () => {
     // Clean unmount to avoid error logs
     unmount();
     consoleSpy.mockRestore();
+  });
+
+  it('says that the save before leaving failed, and keeps the text unsaved (#377)', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(updateNote).mockRejectedValue(new Error('offline'));
+    const { result, unmount } = renderHook(() =>
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
+    );
+    mockEditor.getHTML.mockReturnValue('<p>Typed</p>');
+    act(() => emitUpdate());
+
+    let isSaved: boolean | undefined;
+    await act(async () => {
+      isSaved = await result.current.saveNow();
+    });
+
+    expect(isSaved).toBe(false);
+    expect(result.current.saveStatus).toBe('error');
+    expect(result.current.hasUnsavedChanges.current).toBe(true);
+    unmount();
+    await vi.advanceTimersByTimeAsync(0);
+    consoleSpy.mockRestore();
+  });
+
+  it('saves again what is typed while it saves before leaving (#377)', async () => {
+    let answer: () => void = () => undefined;
+    vi.mocked(updateNote)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = () => resolve(undefined as never);
+        }),
+      )
+      .mockRejectedValueOnce(new Error('offline'));
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { result, unmount } = renderHook(() =>
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
+    );
+    mockEditor.getHTML.mockReturnValue('<p>A</p>');
+    act(() => emitUpdate());
+    let leaving: Promise<boolean> | undefined;
+    act(() => {
+      leaving = result.current.saveNow();
+    });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    mockEditor.getHTML.mockReturnValue('<p>A B</p>');
+    act(() => emitUpdate());
+
+    await act(async () => {
+      answer();
+      // The rest did not go through: not everything is stored.
+      expect(await leaving).toBe(false);
+    });
+    expect(updateNote).toHaveBeenLastCalledWith('note-1', {
+      content: '<p>A B</p>',
+    });
+    unmount();
+    await vi.advanceTimersByTimeAsync(0);
+    consoleSpy.mockRestore();
+  });
+
+  it('sends nothing more when the save already out had it all (#377)', async () => {
+    vi.mocked(updateNote).mockResolvedValue(undefined as never);
+    const { result } = renderHook(() =>
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
+    );
+    mockEditor.getHTML.mockReturnValue('<p>A</p>');
+    act(() => emitUpdate());
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    await act(async () => {
+      expect(await result.current.saveNow()).toBe(true);
+    });
+    expect(updateNote).toHaveBeenCalledTimes(1);
+  });
+
+  it('never sends the text of a page left behind over a newer one (#377)', async () => {
+    let fail: () => void = () => undefined;
+    vi.mocked(updateNote)
+      .mockReturnValueOnce(
+        new Promise((_, reject) => {
+          fail = () => reject(new Error('connection lost'));
+        }),
+      )
+      .mockResolvedValue(undefined as never);
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const page = () =>
+      renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
+
+    const left = page();
+    mockEditor.getHTML.mockReturnValue('<p>Old</p>');
+    act(() => emitUpdate());
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    left.unmount();
+
+    mockEditor.on.mockClear();
+    page();
+    mockEditor.getHTML.mockReturnValue('<p>New</p>');
+    act(() => emitUpdate());
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    fail();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    expect(vi.mocked(updateNote).mock.calls).toEqual([
+      ['note-1', { content: '<p>Old</p>' }],
+      ['note-1', { content: '<p>New</p>' }],
+    ]);
+    consoleSpy.mockRestore();
+  });
+
+  it('stops saving a page left behind once the note is typed in again (#377)', async () => {
+    let answer: () => void = () => undefined;
+    vi.mocked(updateNote)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = () => resolve(undefined as never);
+        }),
+      )
+      .mockResolvedValue(undefined as never);
+    const page = () =>
+      renderHook(() => useNoteAutoSave('note-1', mockNote, mockEditor as any));
+
+    const left = page();
+    mockEditor.getHTML.mockReturnValue('<p>Old</p>');
+    act(() => emitUpdate());
+    let leaving: Promise<boolean> | undefined;
+    act(() => {
+      leaving = left.result.current.saveNow();
+    });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    mockEditor.getHTML.mockReturnValue('<p>Old, more</p>');
+    act(() => emitUpdate());
+    left.unmount();
+
+    // Stored, but the answer comes after the note was typed in again.
+    mockEditor.on.mockClear();
+    page();
+    mockEditor.getHTML.mockReturnValue('<p>New</p>');
+    act(() => emitUpdate());
+    await act(async () => {
+      answer();
+      expect(await leaving).toBe(false);
+    });
+    expect(updateNote).toHaveBeenCalledTimes(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(updateNote).toHaveBeenCalledTimes(2);
+  });
+
+  it('saves after the save already out, and not again on leaving (#377)', async () => {
+    let answerFirst: () => void = () => undefined;
+    vi.mocked(updateNote)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerFirst = () => resolve(undefined as never);
+        }),
+      )
+      .mockResolvedValue(undefined as never);
+    const { result, unmount } = renderHook(() =>
+      useNoteAutoSave('note-1', mockNote, mockEditor as any),
+    );
+
+    mockEditor.getHTML.mockReturnValue('<p>First</p>');
+    act(() => emitUpdate());
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(updateNote).toHaveBeenCalledTimes(1);
+
+    mockEditor.getHTML.mockReturnValue('<p>Second</p>');
+    act(() => emitUpdate());
+    let leaving: Promise<boolean> | undefined;
+    act(() => {
+      leaving = result.current.saveNow();
+    });
+    expect(updateNote).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      answerFirst();
+      await leaving;
+    });
+    unmount();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(vi.mocked(updateNote).mock.calls).toEqual([
+      ['note-1', { content: '<p>First</p>' }],
+      ['note-1', { content: '<p>Second</p>' }],
+    ]);
   });
 });

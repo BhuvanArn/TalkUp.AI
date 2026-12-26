@@ -80,6 +80,13 @@ $ npm run test:cov
 - Its table, `agenda_feed`, is created by TypeORM `synchronize`, so only when `POSTGRES_SYNC=true`: without it these routes answer 500.
 - The feed is limited to 600 reads per minute per client address, so `TRUST_PROXY` must be set behind a proxy: without it every reader shares the proxy's address and its limit.
 
+## Shared notes
+
+`/v1/api/notes/:id/share` creates, reads and stops the read-only link of a note; `/v1/api/shared-notes/<token>` is what the public page reads.
+
+- Its table, `note_share`, is created by TypeORM `synchronize`, so only when `POSTGRES_SYNC=true`: without it these routes answer 500.
+- Reading is limited to 60 per minute per client address: `TRUST_PROXY` must be set behind a proxy, as for the calendar link.
+
 ## Tali (coaching assistant)
 
 The `tali` module stores the conversations with Tali and streams its replies (`/v1/api/tali/...`).

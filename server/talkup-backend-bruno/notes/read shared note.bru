@@ -1,0 +1,27 @@
+meta {
+  name: read shared note
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{host}}/shared-notes/{{noteToken}}
+  body: none
+  auth: none
+}
+
+vars:pre-request {
+  noteToken: q3Zk0m1cJ8b2nYw7rT5vXhL9sPdE4aUgKfQoRi6MtNw
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Public: the token is the access control. Answers `{title, content,
+  updated_at}`, never who wrote the note. `content` is HTML to sanitize.
+
+  404 for an unknown or stopped link. Limit: 60 per minute per address.
+}

@@ -18,6 +18,7 @@ export const routeConfigs: RouteConfig[] = [
   { path: '/about', requiresAuth: false },
   { path: '/privacy', requiresAuth: false },
   { path: '/register-organization', requiresAuth: false },
+  { path: '/shared-note', requiresAuth: false },
 
   // Protected routes - Main pages
   { path: '/profile', requiresAuth: true },

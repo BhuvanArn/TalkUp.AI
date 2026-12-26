@@ -1,0 +1,72 @@
+import type { RichText } from './clipboard';
+
+const isChecked = (item: Element) =>
+  item.getAttribute('data-checked') === 'true';
+
+const inlineText = (element: Element): string => {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  return copy.textContent ?? '';
+};
+
+/** Its own text, and the lists under it. */
+const itemLines = (item: Element, mark: string, indent: string): string[] => {
+  const lines: string[] = [];
+  const read = (parent: Element) => {
+    for (const child of parent.children) {
+      if (child.matches('label')) continue;
+      if (child.matches('div, blockquote')) {
+        read(child);
+      } else if (child.matches('ul, ol')) {
+        lines.push(...blockLines(child, `${indent}  `));
+      } else {
+        const lead = lines.length === 0 ? `${indent}${mark}` : `${indent} `;
+        const text = inlineText(child).replace(/\n/g, `\n${indent}  `);
+        lines.push(`${lead} ${text}`);
+      }
+    }
+  };
+  read(item);
+  return lines;
+};
+
+const blockLines = (block: Element, indent = ''): string[] => {
+  if (block.matches('ul, ol')) {
+    const isTasks = block.getAttribute('data-type') === 'taskList';
+    const start = Number(block.getAttribute('start') ?? 1);
+    return [...block.children].flatMap((item, index) => {
+      let mark = '-';
+      if (isTasks) mark = isChecked(item) ? '☑' : '☐';
+      else if (block.matches('ol')) mark = `${start + index}.`;
+      return itemLines(item, mark, indent);
+    });
+  }
+  if (block.matches('blockquote')) {
+    return [...block.children].flatMap((child) => blockLines(child, indent));
+  }
+  if (block.matches('hr')) return ['---'];
+  if (block.matches('h1, h2, h3')) return ['', inlineText(block)];
+  return [`${indent}${inlineText(block)}`];
+};
+
+/**
+ * A note ready to paste elsewhere. The boxes of a checklist become characters:
+ * Word, Notion or an e-mail drop the fields, and with them what is done.
+ */
+export const noteCopy = (title: string, content: string): RichText => {
+  const { body } = new DOMParser().parseFromString(content, 'text/html');
+  const lines = [...body.children].flatMap((block) => blockLines(block));
+  if (lines[0] !== '') lines.unshift('');
+  const text = [title, ...lines].join('\n').trimEnd();
+
+  body.querySelectorAll('ul[data-type="taskList"] > li').forEach((item) => {
+    item.querySelector(':scope > label')?.remove();
+    const first = item.querySelector('p') ?? item;
+    first.prepend(isChecked(item) ? '☑ ' : '☐ ');
+  });
+  const heading = document.createElement('h1');
+  heading.textContent = title;
+  body.prepend(heading);
+
+  return { html: body.innerHTML, text };
+};

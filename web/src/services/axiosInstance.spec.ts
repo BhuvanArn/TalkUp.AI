@@ -64,7 +64,7 @@ describe('axiosInstance 401 handling', () => {
     expect(assigned).toEqual(['/login']);
   });
 
-  it.each(['/about', '/privacy'])(
+  it.each(['/about', '/privacy', '/shared-note'])(
     'refreshes but does not redirect a logged-out visitor on %s',
     async (pathname) => {
       const assigned = setLocation(pathname);

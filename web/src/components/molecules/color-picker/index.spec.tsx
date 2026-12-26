@@ -168,9 +168,14 @@ describe('ColorPicker', () => {
         />,
       );
 
+      // The note page listens there, and leaves on Escape.
+      const onWindow = vi.fn();
+      window.addEventListener('keydown', onWindow);
       await user.keyboard('{Escape}');
+      window.removeEventListener('keydown', onWindow);
 
       expect(mockOnClose).toHaveBeenCalledTimes(1);
+      expect(onWindow).not.toHaveBeenCalled();
     });
 
     it('does not call onClose for other keys', async () => {

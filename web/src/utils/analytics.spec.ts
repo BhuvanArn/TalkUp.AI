@@ -269,6 +269,8 @@ describe('analytics', () => {
       expect(script.dataset.autoPageview).toBe('false');
       expect(script.dataset.autoTrack).toBeUndefined();
       expect(script.dataset.excludeSearch).toBe('true');
+      // The hash of a shared note opens it (#377).
+      expect(script.dataset.excludeHash).toBe('true');
     });
 
     it('does nothing without a website id', () => {

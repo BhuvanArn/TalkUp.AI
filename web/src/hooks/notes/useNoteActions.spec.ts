@@ -173,6 +173,51 @@ describe('useNoteActions', () => {
     consoleError.mockRestore();
   });
 
+  it('takes the time of the change from the server (#377)', async () => {
+    const updated_at = '2026-12-23T10:00:00.000Z';
+    mocks.updateNote.mockResolvedValueOnce({ updated_at });
+    mockSetNote.mockClear();
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+
+    await act(() => result.current.handleColorChange('green'));
+    expect(mockSetNote).toHaveBeenLastCalledWith({
+      ...mockNote,
+      color: 'green',
+      updated_at,
+    });
+
+    mocks.updateNote.mockResolvedValueOnce({ updated_at });
+    act(() => result.current.handleTitleEdit());
+    act(() => result.current.setEditedTitle('Renamed'));
+    expect(result.current.isTitleChanged).toBe(true);
+    await act(async () => {
+      expect(await result.current.handleTitleSave()).toBe(true);
+    });
+    expect(mockSetNote).toHaveBeenLastCalledWith({
+      ...mockNote,
+      title: 'Renamed',
+      updated_at,
+    });
+  });
+
+  it('says that the title is not stored when its save failed (#377)', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    mocks.updateNote.mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderHook(() =>
+      useNoteActions('1', mockNote, mockSetNote),
+    );
+    act(() => result.current.handleTitleEdit());
+    act(() => result.current.setEditedTitle('Renamed'));
+
+    await act(async () => {
+      expect(await result.current.handleTitleSave()).toBe(false);
+    });
+    expect(result.current.isTitleChanged).toBe(true);
+    consoleError.mockRestore();
+  });
+
   it('ignores Escape while the title is saving', async () => {
     let resolveSave: () => void = () => {};
     mocks.updateNote.mockClear();
@@ -187,7 +232,7 @@ describe('useNoteActions', () => {
       result.current.handleTitleEdit();
       result.current.setEditedTitle('New Title');
     });
-    let saving: Promise<void> = Promise.resolve();
+    let saving: Promise<boolean> = Promise.resolve(true);
     act(() => {
       saving = result.current.handleTitleSave();
     });
