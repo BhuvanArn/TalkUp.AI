@@ -61,7 +61,9 @@ describe('useCalendarEventModal', () => {
       await result.current.handleSubmit();
     });
 
-    expect(mockAddEvent).toHaveBeenCalled();
+    expect(mockAddEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ all_day: false }),
+    );
   });
 
   it('should validate multi-day events', async () => {

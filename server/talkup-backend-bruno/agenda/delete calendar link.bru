@@ -1,0 +1,20 @@
+meta {
+  name: delete calendar link
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{host}}/agenda/feed
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Removes the link. 204, also when there was none.
+}

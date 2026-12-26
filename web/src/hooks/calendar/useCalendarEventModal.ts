@@ -163,6 +163,8 @@ export const useCalendarEventModal = (): UseCalendarEventModalReturn => {
       color: EVENT_COLORS[color].hex,
       start_at: startDateTime.toISOString(),
       end_at: endDateTime.toISOString(),
+      // The form always gives hours, even to an event Tali made all day.
+      all_day: false,
     };
 
     // Read before saving: the store forgets it once the form closes.

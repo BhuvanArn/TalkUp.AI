@@ -1,0 +1,22 @@
+meta {
+  name: get calendar link
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{host}}/agenda/feed
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  The private link other calendars follow: `{feed: {token, last_read_at}}`, or
+  `{feed: null}` when there is none. `last_read_at` is the last time it was
+  read, by a calendar or a person.
+}

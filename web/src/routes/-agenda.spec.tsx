@@ -1,6 +1,6 @@
 import { changeLanguage } from '@/i18n';
 import { useCalendarStore } from '@/stores/useCalendarStore';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,6 +31,21 @@ vi.mock('@/components/organisms/calendar-container', () => ({
   default: () => null,
 }));
 
+vi.mock('@/components/molecules/agenda-feed-card', () => ({
+  default: ({ onOpen }: { onOpen: () => void }) => (
+    <button type="button" onClick={onOpen}>
+      feed card
+    </button>
+  ),
+}));
+vi.mock('@/components/organisms/agenda-share-dialog', () => ({
+  default: ({ onClose }: { onClose: () => void }) => (
+    <button type="button" onClick={onClose}>
+      close dialog
+    </button>
+  ),
+}));
+
 describe('Agenda', () => {
   afterEach(async () => {
     await act(() => i18next.changeLanguage('en'));
@@ -56,4 +71,22 @@ describe('Agenda', () => {
       screen.queryByText('Failed to fetch events'),
     ).not.toBeInTheDocument();
   });
+
+  it.each(['Share my agenda', 'feed card'])(
+    'opens the share dialog from "%s"',
+    (name) => {
+      vi.mocked(useCalendarStore).mockReturnValue({
+        fetchEvents: vi.fn(),
+        isLoading: false,
+        error: null,
+      });
+      render(<Agenda />);
+      expect(screen.queryByText('close dialog')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name }));
+      fireEvent.click(screen.getByText('close dialog'));
+
+      expect(screen.queryByText('close dialog')).not.toBeInTheDocument();
+    },
+  );
 });

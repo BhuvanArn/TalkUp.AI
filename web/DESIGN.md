@@ -241,6 +241,14 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
 - `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.
 
+### Agenda outside TalkUp (`organisms/agenda-share-dialog`)
+
+- One private link serves both needs: following the agenda from Google, Apple or Outlook, and sending it to someone. Two entries open the same dialog: "Share my agenda" and the column card (decision: `docs/design/pistes/agenda-lien-calendrier/`).
+- Nothing is shared until "Create the link", and the dialog says first what the link shows and what it never does.
+- No "connected" state: TalkUp cannot know it. The dialog says when the link was last opened, by a calendar or a person.
+- Changing or stopping the link cuts off whoever follows it: a second press confirms, in place, with the focus on "Keep the link". While it runs, the dialog cannot be closed, so that a failure is always said.
+- `hooks/ui/useModalFocus` holds the keyboard side of a modal (first focus, Tab, Escape, focus back to the opener); `simulation-exit-dialog` uses it too.
+
 ### Tali's panel (`organisms/chatbot/ChatWidget`)
 
 - From `lg` (1024 px), Tali is a third column of the shell, `27rem` (432 px) wide, that **pushes** the page instead of covering it. While it is open the nav folds into its rail (and gets its own state back on close, unless the user changed it meanwhile), and the page sits in a bordered window: `my-2`, `rounded-card` (12 px), `border-border`, on the `surface-sidebar` shell.

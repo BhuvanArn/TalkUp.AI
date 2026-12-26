@@ -45,6 +45,19 @@ describe('useCalendarTable', () => {
     });
   });
 
+  it('takes the all-day mark off an event dropped on the hours', async () => {
+    const { result } = renderHook(() => useCalendarTable());
+    const event = { id: '1', title: 'Test', all_day: true } as any;
+    const start = new Date('2025-11-17T10:00:00');
+    const end = new Date('2025-11-17T11:00:00');
+
+    await act(async () => {
+      await result.current.onEventDrop({ event, start, end });
+    });
+
+    expect(mockUpdateEvent.mock.calls[0][1]).toMatchObject({ all_day: false });
+  });
+
   it('should prevent drop across multiple days', async () => {
     const { result } = renderHook(() => useCalendarTable());
     const event = { id: '1', title: 'Test' } as any;
