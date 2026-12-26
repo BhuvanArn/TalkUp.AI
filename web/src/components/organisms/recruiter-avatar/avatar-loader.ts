@@ -3,11 +3,75 @@ import type { RecruiterFallbackReasonKey } from './types';
 /** Avaturn recruiter model is ~14 MB; allow time on slower connections. */
 const AVATAR_LOAD_TIMEOUT_MS = 45_000;
 
+interface AvatarDownload {
+  blob: Promise<Blob>;
+  progress: number;
+  listeners: Set<(pct: number) => void>;
+  controller: AbortController;
+}
+
+/** Models being downloaded, or kept, for an open simulation page. */
+const preloads = new Map<string, AvatarDownload>();
+
+/**
+ * Starts downloading a model ahead of the room. The returned function drops it,
+ * and stops the download if it is still running.
+ */
+function preloadAvatar(url: string): () => void {
+  const controller = new AbortController();
+  const listeners: AvatarDownload['listeners'] = new Set();
+  const download: AvatarDownload = {
+    controller,
+    listeners,
+    progress: 0,
+    blob: downloadAvatar(
+      url,
+      (pct) => {
+        download.progress = pct;
+        listeners.forEach((listener) => listener(pct));
+      },
+      controller.signal,
+    ),
+  };
+  preloads.set(url, download);
+  // Failed ahead of time: the room tries again by itself.
+  download.blob.catch(() => dropPreload(url, download));
+  return () => dropPreload(url, download);
+}
+
+function dropPreload(url: string, download: AvatarDownload) {
+  download.controller.abort();
+  if (preloads.get(url) === download) preloads.delete(url);
+}
+
+/** The model, from its early download when there is one. */
 async function fetchAvatarBlob(
   url: string,
   onProgress?: (pct: number) => void,
-) {
-  const response = await fetch(url, { cache: 'no-store' });
+): Promise<Blob> {
+  const preload = preloads.get(url);
+  if (!preload) return downloadAvatar(url, onProgress);
+
+  onProgress?.(preload.progress);
+  if (onProgress) preload.listeners.add(onProgress);
+  try {
+    return await preload.blob;
+  } catch (error) {
+    // Stopped because the page was left: nobody waits for the model any more.
+    if ((error as DOMException).name === 'AbortError') throw error;
+    return downloadAvatar(url, onProgress);
+  } finally {
+    if (onProgress) preload.listeners.delete(onProgress);
+  }
+}
+
+async function downloadAvatar(
+  url: string,
+  onProgress?: (pct: number) => void,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  // The URL carries a version: the browser may keep the file.
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`Avatar model HTTP ${response.status} for ${url}`);
   }
@@ -104,6 +168,7 @@ export {
   AVATAR_LOAD_TIMEOUT_MS,
   TimeoutError,
   fetchAvatarBlob,
+  preloadAvatar,
   toFallbackReasonKey,
   waitForElementSize,
   withTimeout,

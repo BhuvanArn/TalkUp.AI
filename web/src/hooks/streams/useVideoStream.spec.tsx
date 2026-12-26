@@ -69,25 +69,51 @@ describe('useVideoStream', () => {
     expect(getUserMedia).toHaveBeenCalledOnce();
   });
 
-  it('keeps the microphone when the camera is refused', async () => {
-    const stream = {
+  it('opens the microphone picked in the briefing', async () => {
+    localStorage.setItem('talkup.mic', 'headset');
+    const getUserMedia = vi.fn().mockResolvedValue({
       getTracks: () => [],
       getAudioTracks: () => [],
       getVideoTracks: () => [],
-    };
-    const getUserMedia = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('NotAllowedError'))
-      .mockResolvedValue(stream);
+    });
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
 
-    const { result } = renderHook(() => useVideoStream({ autoStart: true }));
+    const { result } = renderHook(() =>
+      useVideoStream({ autoStart: true, shouldStartWithCamera: false }),
+    );
 
     await waitFor(() => expect(result.current.isStreaming).toBe(true));
-    expect(getUserMedia).toHaveBeenLastCalledWith({
-      audio: expect.any(Object),
+    expect(getUserMedia).toHaveBeenCalledWith({
+      audio: expect.objectContaining({ deviceId: { exact: 'headset' } }),
     });
+    localStorage.removeItem('talkup.mic');
   });
+
+  it.each(['NotAllowedError', 'NotReadableError'])(
+    'keeps the picked microphone when the camera fails (%s)',
+    async (name) => {
+      localStorage.setItem('talkup.mic', 'headset');
+      const stream = {
+        getTracks: () => [],
+        getAudioTracks: () => [],
+        getVideoTracks: () => [],
+      };
+      const getUserMedia = vi
+        .fn()
+        .mockRejectedValueOnce(new DOMException('camera', name))
+        .mockResolvedValue(stream);
+      vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+
+      const { result } = renderHook(() => useVideoStream({ autoStart: true }));
+
+      await waitFor(() => expect(result.current.isStreaming).toBe(true));
+      expect(getUserMedia).toHaveBeenCalledTimes(2);
+      expect(getUserMedia).toHaveBeenLastCalledWith({
+        audio: expect.objectContaining({ deviceId: { exact: 'headset' } }),
+      });
+      localStorage.removeItem('talkup.mic');
+    },
+  );
 
   it('asks for the microphone alone when the camera is not wanted', async () => {
     const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [] });

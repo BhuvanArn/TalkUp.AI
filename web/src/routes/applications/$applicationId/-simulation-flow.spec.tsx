@@ -1,3 +1,4 @@
+import { useAvatarPreload } from '@/components/organisms/recruiter-avatar/useAvatarPreload';
 import { AuthProvider } from '@/contexts/AuthContext';
 import {
   useAudioPlayback,
@@ -103,6 +104,10 @@ const defaultAudioPlaybackReturn = {
   getAudioTime: () => null,
 };
 
+vi.mock('@/components/organisms/recruiter-avatar/useAvatarPreload', () => ({
+  useAvatarPreload: vi.fn(),
+}));
+
 vi.mock('@/hooks/simulation', () => ({
   useSimulationWebSocket: vi.fn(() => ({
     sendMessage: vi.fn(),
@@ -151,7 +156,11 @@ vi.mock('@/hooks/simulation', () => ({
   useDeviceCheck: vi.fn(() => ({
     micState: 'granted',
     micStream: null,
+    mics: [],
+    mic: null,
+    micSwitchFailed: false,
     requestMic: vi.fn(),
+    chooseMic: vi.fn(),
     cameraStream: null,
     cameraFailed: false,
     toggleCamera: vi.fn(),
@@ -310,12 +319,51 @@ describe('Simulation flow', () => {
     } as ReturnType<typeof useApplications>);
   });
 
+  it("downloads the recruiter's model from the briefing on, room included", async () => {
+    const lastModel = () =>
+      vi.mocked(useAvatarPreload).mock.lastCall?.[0] ?? null;
+    await openBriefing();
+    expect(lastModel()).toContain('recruiter-professional.glb');
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the interview' }),
+    );
+    await screen.findByRole('button', { name: 'Transcript' });
+    expect(lastModel()).toContain('recruiter-professional.glb');
+  });
+
   it('does not start the call before the button of the briefing', async () => {
     await openBriefing();
 
     await screen.findByRole('button', { name: 'Start the interview' });
     expect(useInterviewSession).not.toHaveBeenCalled();
     expect(mockHandleStreamToggle).not.toHaveBeenCalled();
+  });
+
+  it('opens each step at its top, both ways', async () => {
+    renderWithProviders(
+      <main>
+        <RouterProvider router={router} />
+      </main>,
+    );
+    const main = screen.getByRole('main');
+    const confirm = await screen.findByRole('button', {
+      name: /use this recruiter/i,
+    });
+
+    main.scrollTop = 400;
+    fireEvent.click(screen.getByRole('radio', { name: /Marc Bernard/i }));
+    expect(main.scrollTop).toBe(400);
+    fireEvent.click(confirm);
+    const change = await screen.findByRole('button', {
+      name: 'Change recruiter',
+    });
+    expect(main.scrollTop).toBe(0);
+
+    main.scrollTop = 400;
+    fireEvent.click(change);
+    await screen.findByRole('radio', { name: /Marc Bernard/i });
+    expect(main.scrollTop).toBe(0);
   });
 
   it('goes back to the recruiter page from the briefing', async () => {

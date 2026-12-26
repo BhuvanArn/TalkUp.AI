@@ -1,21 +1,42 @@
+import { setCheckedMic } from '@/utils/simulation/micPreference';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import SimulationBriefing from './index';
+import { MicLevel } from './mic-check';
 
 vi.mock('@/hooks/streams/useAudioAnalyzer', () => ({
-  useAudioAnalyzer: () => ({ isSpeaking: true, audioLevel: 20 }),
+  useAudioAnalyzer: () => sound,
 }));
 
+const sound = { isSpeaking: true, audioLevel: 20 };
+
 const stop = vi.fn();
-const stream = { getTracks: () => [{ stop }] } as unknown as MediaStream;
+const track = {
+  stop,
+  label: 'Laptop microphone',
+  getSettings: () => ({ deviceId: 'laptop' }),
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+};
+const stream = {
+  id: 'stream',
+  getTracks: () => [track],
+  getAudioTracks: () => [track],
+} as unknown as MediaStream;
 
 function stubDevices(
   getUserMedia: ReturnType<typeof vi.fn>,
   permission?: { state: PermissionState; onchange: (() => void) | null },
+  mics: { deviceId: string; label: string }[] = [],
 ) {
   vi.stubGlobal('navigator', {
-    mediaDevices: { getUserMedia },
+    mediaDevices: {
+      getUserMedia,
+      enumerateDevices: vi
+        .fn()
+        .mockResolvedValue(mics.map((mic) => ({ ...mic, kind: 'audioinput' }))),
+    },
     permissions: permission
       ? { query: vi.fn().mockResolvedValue(permission) }
       : undefined,
@@ -44,6 +65,10 @@ describe('SimulationBriefing', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+    vi.useRealTimers();
+    localStorage.clear();
+    setCheckedMic(null);
+    sound.isSpeaking = true;
   });
 
   it('keeps the start button disabled until the microphone is allowed', async () => {
@@ -124,5 +149,89 @@ describe('SimulationBriefing', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'You can do the interview without it.',
     );
+  });
+
+  it('names the only microphone, and offers no choice', async () => {
+    stubDevices(vi.fn().mockResolvedValue(stream), undefined, [
+      { deviceId: 'laptop', label: 'Laptop microphone' },
+    ]);
+    renderBriefing();
+    await click('Allow the microphone');
+
+    expect(
+      screen.getByText('Microphone in use: Laptop microphone'),
+    ).toBeVisible();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('switches to another microphone, or says it could not', async () => {
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    stubDevices(getUserMedia, undefined, [
+      { deviceId: 'laptop', label: 'Laptop microphone' },
+      { deviceId: 'headset', label: '' },
+    ]);
+    renderBriefing();
+    await click('Allow the microphone');
+
+    const select = screen.getByRole('combobox', { name: 'Microphone in use' });
+    expect(select).toHaveValue('laptop');
+    expect(
+      screen.getByRole('option', { name: 'Microphone 2' }),
+    ).toBeInTheDocument();
+
+    getUserMedia.mockRejectedValueOnce(new Error('NotReadableError'));
+    await act(async () => {
+      fireEvent.change(select, { target: { value: 'headset' } });
+    });
+
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      audio: { deviceId: { exact: 'headset' } },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'This microphone could not be opened.',
+    );
+    expect(select).toHaveValue('laptop');
+    expect(start()).toBeEnabled();
+  });
+
+  it('says once it hears the candidate', async () => {
+    vi.useFakeTimers();
+    stubDevices(vi.fn().mockResolvedValue(stream));
+    renderBriefing();
+    await click('Allow the microphone');
+    expect(screen.getByRole('status')).toHaveTextContent('Say something');
+
+    act(() => vi.advanceTimersByTime(300));
+    expect(screen.getByRole('status')).toHaveTextContent('We hear you well.');
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(screen.getByRole('status')).toHaveTextContent('We hear you well.');
+  });
+
+  it('forgets what it heard when the microphone closes', () => {
+    vi.useFakeTimers();
+    const onHearingChange = vi.fn();
+    const view = render(
+      <MicLevel stream={stream} onHearingChange={onHearingChange} />,
+    );
+    act(() => vi.advanceTimersByTime(300));
+    expect(onHearingChange).toHaveBeenLastCalledWith('heard');
+
+    // Else the next one shows as heard until its own meter says otherwise.
+    view.unmount();
+    expect(onHearingChange).toHaveBeenLastCalledWith('waiting');
+  });
+
+  it('says what to check after a silence, without blocking the start', async () => {
+    vi.useFakeTimers();
+    sound.isSpeaking = false;
+    stubDevices(vi.fn().mockResolvedValue(stream));
+    renderBriefing();
+    await click('Allow the microphone');
+
+    act(() => vi.advanceTimersByTime(6_000));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'We cannot hear you. Say a few words, and check that the microphone is not muted.',
+    );
+    expect(start()).toBeEnabled();
   });
 });
