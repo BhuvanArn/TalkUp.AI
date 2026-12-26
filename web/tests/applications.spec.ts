@@ -103,7 +103,7 @@ test.describe('applications kanban', () => {
       .getByRole('button', { name: 'I don’t know yet' })
       .click();
     await expect(
-      interviewColumn.getByRole('button', { name: 'Add interview date' }),
+      interviewColumn.getByRole('button', { name: 'Add the interview date' }),
     ).toBeVisible();
 
     // Reload: the mocked list now serves the updated status — the card stays.

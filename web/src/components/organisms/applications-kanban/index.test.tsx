@@ -457,7 +457,9 @@ describe('ApplicationsKanban card drag', () => {
         onOpenTraining={noop}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Add interview date' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Add the interview date' }),
+    );
     pressAndMove(screen.getByRole('dialog'), 40);
     expect(
       screen.getByRole('button', { name: 'Move Co a2' }),

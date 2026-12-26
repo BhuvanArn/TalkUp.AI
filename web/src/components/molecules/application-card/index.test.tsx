@@ -264,7 +264,7 @@ describe('ApplicationCard', () => {
       />,
     );
     expect(screen.queryByText('No interview scheduled')).toBeNull();
-    const add = screen.getByRole('button', { name: 'Add interview date' });
+    const add = screen.getByRole('button', { name: 'Add the interview date' });
     await user.click(add);
     await user.type(
       screen.getByRole('textbox', { name: 'Interview date' }),
@@ -294,7 +294,7 @@ describe('ApplicationCard', () => {
       );
     };
     wrap(<Card />);
-    const add = screen.getByRole('button', { name: 'Add interview date' });
+    const add = screen.getByRole('button', { name: 'Add the interview date' });
     await user.click(add);
     await user.keyboard('08012027{Enter}');
     expect(add).toHaveFocus();
@@ -316,7 +316,7 @@ describe('ApplicationCard', () => {
     );
     expect(screen.getByText('No interview scheduled')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Add interview date' }),
+      screen.queryByRole('button', { name: 'Add the interview date' }),
     ).toBeNull();
   });
 
