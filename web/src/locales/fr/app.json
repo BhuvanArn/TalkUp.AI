@@ -76,6 +76,16 @@
   },
   "applications": {
     "board": {
+      "drag": {
+        "cancelled": "{{name}} : retour à sa place.",
+        "dropped": "{{name}} : carte déposée, colonne {{column}}.",
+        "handle": "Déplacer {{name}}",
+        "instructions": "Espace pour prendre la carte, une flèche pour changer de colonne, Espace pour la déposer, Échap pour annuler.",
+        "outside": "{{name}} : hors des colonnes.",
+        "over": "{{name}} : colonne {{column}}.",
+        "picked": "{{name}} : carte prise.",
+        "role": "carte à déplacer"
+      },
       "emptyHints": {
         "accepted": "Déposez une carte ici quand c’est gagné 🎉",
         "interview": "Déposez une carte ici quand un entretien est prévu",
@@ -91,7 +101,7 @@
       "tabCount_other": "{{count}} candidatures",
       "tabEmpty": {
         "answer": "Aucune réponse pour l’instant. Les offres comme les refus arriveront ici.",
-        "interview": "Aucun entretien prévu. Passez une carte ici depuis son menu quand une date est fixée.",
+        "interview": "Aucune candidature à cette étape. Passez une carte ici depuis son menu dès que vous décrochez un entretien.",
         "sent": "Aucune candidature envoyée. Lancez une nouvelle analyse pour en ajouter une."
       }
     },
@@ -102,7 +112,7 @@
       "interviewOn": "Entretien le {{date}}",
       "moveTo": "Déplacer vers",
       "noInterview": "Aucun entretien prévu",
-      "resumeTraining": "Reprendre l’entraînement",
+      "openRoadmap": "Ouvrir le parcours",
       "sentAgo": "Envoyée {{distance}}",
       "unknownCompany": "Entreprise inconnue",
       "unknownRole": "Poste non précisé"
@@ -131,6 +141,12 @@
       "description": "Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.",
       "title": "Aucune candidature pour l’instant"
     },
+    "interviewDialog": {
+      "save": "Enregistrer la date",
+      "skip": "Je ne la connais pas encore",
+      "title": "Quand a lieu l’entretien ?",
+      "why": "TalkUp compte les jours restants et rythme votre préparation. Vous pourrez ajouter ou changer la date plus tard, sur la carte."
+    },
     "interviewPill": {
       "add": "Ajouter la date de l’entretien",
       "ahead_one": "Entretien demain, {{date}}",
@@ -149,9 +165,12 @@
       "inDays_one": "dans {{count}} jour",
       "inDays_other": "dans {{count}} jours",
       "interviewTitle": "Prochain entretien",
-      "open": "Ouvrir la candidature",
       "today": "aujourd’hui",
       "tomorrow": "demain"
+    },
+    "notSaved": {
+      "date": "La date d’entretien de {{name}} n’a pas été enregistrée. Réessayez.",
+      "status": "Le statut de {{name}} n’a pas été enregistré. Réessayez."
     },
     "results": {
       "bringsBack_one": "ramène 1 candidature : {{name}}",

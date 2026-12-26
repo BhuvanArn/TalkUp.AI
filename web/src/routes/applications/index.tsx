@@ -1,10 +1,15 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { Illustration } from '@/components/atoms/illustration';
+import { applicationCardId } from '@/components/molecules/application-card';
 import { ApplicationsToolbar } from '@/components/molecules/applications-toolbar';
 import { NextStepCard } from '@/components/molecules/next-step-card';
-import { ApplicationsKanban } from '@/components/organisms/applications-kanban';
+import {
+  ApplicationsKanban,
+  REJECTED_TOGGLE_ID,
+} from '@/components/organisms/applications-kanban';
 import { ApplicationsTable } from '@/components/organisms/applications-table';
+import { InterviewDateDialog } from '@/components/organisms/interview-date-dialog';
 import { PHONE_QUERY, useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import {
   DEFAULT_SORT,
@@ -26,12 +31,14 @@ import {
   useUpdateApplicationStatus,
 } from '@/services/applications/hooks';
 import { pickNextStep } from '@/services/applications/next-step';
+import type { ApplicationStatus } from '@/services/applications/types';
 import useTabBarActionStore from '@/stores/useTabBarActionStore';
 import { applicationName } from '@/utils/applicationName';
 import { createAuthGuard } from '@/utils/auth.guards';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import type { ParseKeys } from 'i18next';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/applications/')({
@@ -80,14 +87,31 @@ export function ApplicationsPage() {
   const [rejectedCollapsed, setRejectedCollapsed] = useState(
     readRejectedCollapsed,
   );
-  const updateStatus = useUpdateApplicationStatus();
-  const updateInterviewAt = useUpdateApplicationInterviewAt();
+  const nameOf = (applicationId: string) => {
+    const application = applications?.find(
+      (a) => a.applicationId === applicationId,
+    );
+    return (
+      (application && applicationName(application)) ??
+      t('applications.card.unknownCompany')
+    );
+  };
+  const updateStatus = useUpdateApplicationStatus((id) =>
+    toast.error(t('applications.notSaved.status', { name: nameOf(id) })),
+  );
+  const updateInterviewAt = useUpdateApplicationInterviewAt((id) =>
+    toast.error(t('applications.notSaved.date', { name: nameOf(id) })),
+  );
   const deleteApplication = useDeleteApplication();
+  // The application that has just moved to the interview step without a date.
+  // Asked here, not in the card: on a phone the card leaves the list it was in.
+  const [askingDateOf, setAskingDateOf] = useState<string | null>(null);
   // A phone shows the statuses as tabs over one list (backlog M1): no table.
   const isPhone = useMediaQuery(PHONE_QUERY);
   const view = isPhone ? 'board' : (search.view ?? 'board');
   const PlusIcon = iconMap.plus;
   const setTabBarAction = useTabBarActionStore((s) => s.setAction);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const pendingIds = new Set<string>();
   if (updateStatus.isPending && updateStatus.variables) {
@@ -107,6 +131,67 @@ export function ApplicationsPage() {
     });
   };
 
+  /** Where the focus goes once a card has moved: the card, or what is left of
+   * it on screen. */
+  const cardFocusTarget = (applicationId: string) =>
+    document.getElementById(applicationCardId(applicationId)) ??
+    // On a phone the card is now under another step.
+    document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ??
+    // A filter no longer keeps it, or its column is folded.
+    (applications?.find((a) => a.applicationId === applicationId)?.status ===
+    'rejected'
+      ? document.getElementById(REJECTED_TOGGLE_ID)
+      : null) ??
+    titleRef.current;
+
+  // Moved from the keyboard: the card is mounted again in its new column, and
+  // the focus with it lost. The date dialog, when open, keeps the focus.
+  const movedRef = useRef<{ id: string; status: ApplicationStatus } | null>(
+    null,
+  );
+  useEffect(() => {
+    const moved = movedRef.current;
+    if (!moved) return;
+    const application = applications?.find((a) => a.applicationId === moved.id);
+    if (application?.status !== moved.status) return;
+    movedRef.current = null;
+    if (document.activeElement === document.body) {
+      cardFocusTarget(moved.id)?.focus();
+    }
+    // Only when the list changes: that is when the card moves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applications]);
+
+  const changeStatus = (applicationId: string, status: ApplicationStatus) => {
+    // A mouse or a finger keeps its place: focusing the card would scroll to it.
+    const byKeyboard =
+      document.activeElement?.matches(':focus-visible') ?? false;
+    movedRef.current = byKeyboard ? { id: applicationId, status } : null;
+    const moved = applications?.find((a) => a.applicationId === applicationId);
+    updateStatus.mutate(
+      { applicationId, status },
+      {
+        onError: () => {
+          // The card goes back to where it was: no interview, no date to ask.
+          setAskingDateOf(null);
+          if (byKeyboard && moved) {
+            movedRef.current = { id: applicationId, status: moved.status };
+          }
+        },
+      },
+    );
+    if (status === 'interview' && !moved?.interviewAt) {
+      setAskingDateOf(applicationId);
+    }
+  };
+
+  const changeInterviewAt = (
+    applicationId: string,
+    interviewAt: string | null,
+  ) => {
+    updateInterviewAt.mutate({ applicationId, interviewAt });
+  };
+
   const interviewCount =
     applications?.filter((app) => app.status === 'interview').length ?? 0;
 
@@ -114,6 +199,7 @@ export function ApplicationsPage() {
   const isEmpty = Boolean(applications && applications.length === 0);
 
   const all = applications ?? [];
+  const askingDate = all.find((a) => a.applicationId === askingDateOf);
   const showFilters = all.length >= MIN_APPLICATIONS_FOR_FILTERS;
   // Under the threshold the toolbar has no search or filters, so a stale URL
   // must not narrow the list either.
@@ -243,7 +329,13 @@ export function ApplicationsPage() {
     <div className="flex min-h-full flex-col p-6">
       <div className="mb-6 flex items-start justify-between gap-3 md:flex-wrap md:items-end">
         <div className="min-w-0">
-          <h2 className="text-h4 text-text">{t('applications.title')}</h2>
+          <h2
+            ref={titleRef}
+            tabIndex={-1}
+            className="text-h4 text-text rounded-sm focus-ring"
+          >
+            {t('applications.title')}
+          </h2>
           {hasApplications && (
             <p aria-live="polite" className="text-body-s text-text-weaker mt-1">
               {isFiltered ? (
@@ -394,9 +486,7 @@ export function ApplicationsPage() {
             onSortChange={(sort, dir) => setSearch({ sort, dir })}
             query={effective.q}
             onOpenTraining={openTraining}
-            onInterviewAtChange={(applicationId, interviewAt) =>
-              updateInterviewAt.mutate({ applicationId, interviewAt })
-            }
+            onInterviewAtChange={changeInterviewAt}
             emptyState={noResults}
           />
         )}
@@ -413,18 +503,26 @@ export function ApplicationsPage() {
             }
             onRejectedCollapsedChange={changeRejectedCollapsed}
             pendingIds={pendingIds}
-            onStatusChange={(applicationId, status) =>
-              updateStatus.mutate({ applicationId, status })
-            }
+            onStatusChange={changeStatus}
             onDelete={(applicationId) =>
               deleteApplication.mutate(applicationId)
             }
-            onInterviewAtChange={(applicationId, interviewAt) =>
-              updateInterviewAt.mutate({ applicationId, interviewAt })
-            }
+            onInterviewAtChange={changeInterviewAt}
             onOpenTraining={openTraining}
           />
         )}
+
+      {askingDate && (
+        <InterviewDateDialog
+          application={askingDate}
+          onSave={(interviewAt) => {
+            changeInterviewAt(askingDate.applicationId, interviewAt);
+            setAskingDateOf(null);
+          }}
+          onSkip={() => setAskingDateOf(null)}
+          returnFocus={() => cardFocusTarget(askingDate.applicationId)}
+        />
+      )}
     </div>
   );
 }

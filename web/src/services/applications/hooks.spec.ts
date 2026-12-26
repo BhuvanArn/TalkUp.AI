@@ -8,10 +8,12 @@ import {
   PENDING_SCORE_POLL_MS,
   pollWhilePending,
   useRenameApplication,
+  useUpdateApplicationInterviewAt,
   useUpdateApplicationStatus,
 } from './hooks';
 import {
   fetchApplications,
+  updateApplicationInterviewAt,
   updateApplicationName,
   updateApplicationStatus,
 } from './http';
@@ -20,6 +22,7 @@ import type { Application } from './types';
 vi.mock('./http', () => ({
   updateApplicationStatus: vi.fn(),
   updateApplicationName: vi.fn(),
+  updateApplicationInterviewAt: vi.fn(),
   // onSettled invalidates the list; make that refetch deterministic so it
   // never clobbers the cache we assert on with a real network call.
   fetchApplications: vi.fn(),
@@ -129,6 +132,140 @@ describe('useUpdateApplicationStatus', () => {
     // since the server never applied the change).
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(cachedStatus(queryClient, 'a1')).toBe('sent');
+  });
+});
+
+describe('two changes in a row', () => {
+  it('keeps a newer date on screen when the one before it is refused', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+    ]);
+    let refuse: (error: Error) => void = () => {};
+    vi.mocked(updateApplicationInterviewAt)
+      .mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
+      .mockReturnValueOnce(new Promise(() => {}));
+    const onRefused = vi.fn();
+    const { result } = renderHook(
+      () => useUpdateApplicationInterviewAt(onRefused),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(
+            QueryClientProvider,
+            { client: queryClient },
+            children,
+          ),
+      },
+    );
+    const date = () =>
+      queryClient.getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)![0]
+        .interviewAt;
+    const [first, second] = ['2027-01-12', '2027-01-20'];
+    result.current.mutate({ applicationId: 'a1', interviewAt: first });
+    await waitFor(() => expect(date()).toBe(first));
+    result.current.mutate({ applicationId: 'a1', interviewAt: second });
+    await waitFor(() => expect(date()).toBe(second));
+    refuse(new Error('no'));
+    await waitFor(() => expect(onRefused).toHaveBeenCalledOnce());
+    expect(date()).toBe(second);
+  });
+
+  it('undoes only the refused one, and reports each refusal', async () => {
+    const other = { ...application, applicationId: 'a2' };
+    const { queryClient } = renderWithClient();
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+      other,
+    ]);
+    vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
+    let refuse: (error: Error) => void = () => {};
+    vi.mocked(updateApplicationStatus)
+      .mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
+      .mockResolvedValue(other);
+    vi.mocked(updateApplicationInterviewAt).mockRejectedValue(new Error('no'));
+    const onRefused = vi.fn();
+    const { result } = renderHook(
+      () => ({
+        status: useUpdateApplicationStatus(onRefused),
+        date: useUpdateApplicationInterviewAt(onRefused),
+      }),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(
+            QueryClientProvider,
+            { client: queryClient },
+            children,
+          ),
+      },
+    );
+    const list = () =>
+      queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)!
+        .map((app) => [app.status, app.interviewAt]);
+    result.current.status.mutate({ applicationId: 'a1', status: 'interview' });
+    result.current.date.mutate({
+      applicationId: 'a1',
+      interviewAt: '2027-01-12T11:00:00.000Z',
+    });
+    result.current.status.mutate({ applicationId: 'a2', status: 'accepted' });
+    await waitFor(() =>
+      expect(list()).toEqual([
+        ['interview', '2027-01-12T11:00:00.000Z'],
+        ['accepted', null],
+      ]),
+    );
+    refuse(new Error('no'));
+    // The date is refused in turn, and does not bring the refused move back.
+    await waitFor(() => expect(onRefused).toHaveBeenCalledTimes(2));
+    expect(list()).toEqual([
+      ['sent', null],
+      ['accepted', null],
+    ]);
+  });
+
+  it('re-reads the list only after the last one, so a new date does not vanish', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    });
+    queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, [
+      application,
+    ]);
+    const reread = vi.spyOn(queryClient, 'invalidateQueries');
+    let answerMove: (app: Application) => void = () => {};
+    let answerDate: (app: Application) => void = () => {};
+    vi.mocked(updateApplicationStatus).mockReturnValue(
+      new Promise((resolve) => (answerMove = resolve)),
+    );
+    vi.mocked(updateApplicationInterviewAt).mockReturnValue(
+      new Promise((resolve) => (answerDate = resolve)),
+    );
+    const { result } = renderHook(
+      () => ({
+        status: useUpdateApplicationStatus(),
+        date: useUpdateApplicationInterviewAt(),
+      }),
+      {
+        wrapper: ({ children }: { children: React.ReactNode }) =>
+          React.createElement(
+            QueryClientProvider,
+            { client: queryClient },
+            children,
+          ),
+      },
+    );
+    result.current.status.mutate({ applicationId: 'a1', status: 'interview' });
+    result.current.date.mutate({
+      applicationId: 'a1',
+      interviewAt: '2027-01-12T11:00:00.000Z',
+    });
+    await waitFor(() => expect(updateApplicationStatus).toHaveBeenCalled());
+    answerMove(application);
+    await waitFor(() =>
+      expect(updateApplicationInterviewAt).toHaveBeenCalled(),
+    );
+    expect(reread).not.toHaveBeenCalled();
+    answerDate(application);
+    await waitFor(() => expect(reread).toHaveBeenCalledOnce());
   });
 });
 

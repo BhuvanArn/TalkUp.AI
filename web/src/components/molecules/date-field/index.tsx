@@ -10,6 +10,7 @@ import {
   dayOrderFor,
   dayPattern,
   dayToDate,
+  formatDay,
 } from '@/utils/date-input';
 import { format } from 'date-fns';
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
@@ -45,10 +46,15 @@ interface DateFieldProps {
    * screen and never reported through `onChange`, so a form must block its
    * submit while this is false. */
   onValidityChange?: (valid: boolean) => void;
+  /** The value belongs to a form not sent yet, not to a saved date: a half-typed
+   * or refused date stays on screen and is reported as `''`, instead of going back to the
+   * last whole one, which the form would then save. */
+  isFormDraft?: boolean;
   /** Focus the field on mount. */
   focusOnMount?: boolean;
-  /** Enter in the field (the form is not submitted when this is set). */
-  onEnter?: () => void;
+  /** Enter in the field (the form is not submitted when this is set), with the
+   * day it held: `''` when it was empty or half typed. */
+  onEnter?: (day: string) => void;
   className?: string;
 }
 
@@ -70,6 +76,7 @@ export const DateField = ({
   'aria-describedby': describedBy,
   size = 'lg',
   calendar = true,
+  isFormDraft,
   focusOnMount,
   onValidityChange,
   onEnter,
@@ -82,6 +89,7 @@ export const DateField = ({
     value,
     order,
     onChange,
+    isFormDraft,
   );
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -146,8 +154,7 @@ export const DateField = ({
               // A refused date keeps the field, its error and the focus: the
               // compact panel must not close on it without a word.
               if (error) return;
-              leave();
-              onEnter();
+              onEnter(leave());
             }
           }}
           className={cn(
@@ -193,7 +200,9 @@ export const DateField = ({
               value={value}
               focusOnMount
               onSelect={(day) => {
-                if (day !== value) onChange(day);
+                // As if typed: the pick replaces a refused text, even when it
+                // is the day already held.
+                change(formatDay(day, order));
                 close(true);
               }}
             />
@@ -216,8 +225,9 @@ export const DateField = ({
 
 /**
  * The same panel opened from a compact trigger (the roadmap's interview
- * pill, the table's "add a date" button): no room for a field there, so the
- * panel holds the typed field, focused, above the calendar.
+ * pill, the table's "add a date" button, the board card's date): no room for
+ * a field there, so the panel holds the typed field, focused, above the
+ * calendar.
  */
 export const DatePickerPanel = ({
   anchorRef,
