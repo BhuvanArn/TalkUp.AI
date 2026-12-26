@@ -63,7 +63,8 @@ const LoadingRing = () => (
  * Headline metric of the roadmap (Figma R1): the match score in its own card,
  * top right of the header, with a "How is it calculated?" disclosure that
  * says what the number is and is not. While the score is computed, the ring
- * turns and the card says so, at the same size as the finished card.
+ * turns and the card says so, at the same size as the finished card. On a phone
+ * it is one line, without a box: the path must start on the first screen.
  */
 export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
   const { t } = useTranslation('app');
@@ -92,7 +93,7 @@ export const RoadmapScoreCard = ({ score }: RoadmapScoreCardProps) => {
     <div
       ref={rootRef}
       data-testid="roadmap-score-card"
-      className={`rounded-card relative flex w-full items-center gap-4 border px-5 py-4 sm:w-auto ${
+      className={`rounded-card relative flex w-full items-center gap-4 border px-5 py-4 max-md:border-0 max-md:bg-transparent max-md:p-0 sm:w-auto ${
         label === 'strong'
           ? 'border-success-weak bg-success-weaker'
           : 'border-border bg-surface'

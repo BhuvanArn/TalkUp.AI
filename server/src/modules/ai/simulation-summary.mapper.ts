@@ -1,5 +1,6 @@
 import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_verbal_analysis } from "@entities/aiVerbalAnalysis.entity";
+import { foldText } from "@common/utils/foldText";
 
 import { resolvePersona } from "../simulation/recruiter-personas";
 import {
@@ -26,19 +27,11 @@ const asStrings = (value: unknown): string[] =>
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 
-/** Same key as the web's `foldTerm`: case, accents and ’/' ignored. */
-const foldWord = (word: string): string =>
-  word
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/’/g, "'")
-    .toLowerCase();
-
 /** Listed once each, whatever the analyzer list, case or accents: first spelling kept. */
 const unique = (words: string[]): string[] => {
   const kept = new Map<string, string>();
   for (const word of words.map((w) => w.trim()).filter(Boolean)) {
-    const key = foldWord(word);
+    const key = foldText(word);
     if (!kept.has(key)) kept.set(key, word);
   }
   return [...kept.values()];
