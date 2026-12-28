@@ -98,6 +98,21 @@ describe('NoteShareDialog (#377)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('still says who can read the note once the link is copied', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    open();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy' }));
+
+    expect(await screen.findByText('Link copied.')).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith((await linkField()).value);
+    expect(
+      screen.getByText(/^Anyone who has this link can read the note/),
+    ).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it('asks before stopping, then goes back to no link', async () => {
     open();
 
