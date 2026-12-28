@@ -27,6 +27,7 @@ describe('CalendarControlBar', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: NOW });
     useCalendarStore.setState({
       currentDate: NOW,
+      weekStart: new Date(2026, 11, 21),
       calendarViewMode: 'week',
       calendarLayoutMode: 'table',
     });
