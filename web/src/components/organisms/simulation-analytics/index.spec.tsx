@@ -147,20 +147,19 @@ describe('SimulationAnalytics', () => {
     mockSimulations({
       data: [{ ...unanalyzed, status: 'cancelled', pathReviewPending: true }],
     });
+    const Again = () => {
+      const [, again] = useState(0);
+      return (
+        <>
+          <button type="button" onClick={() => again((n) => n + 1)}>
+            Read again
+          </button>
+          <SimulationAnalytics applicationId="app-1" />
+        </>
+      );
+    };
     const router = createRouter({
-      routeTree: createRootRoute({
-        component: () => {
-          const [, again] = useState(0);
-          return (
-            <>
-              <button type="button" onClick={() => again((n) => n + 1)}>
-                Read again
-              </button>
-              <SimulationAnalytics applicationId="app-1" />
-            </>
-          );
-        },
-      }),
+      routeTree: createRootRoute({ component: Again }),
       history: createMemoryHistory(),
     });
     await act(async () => {

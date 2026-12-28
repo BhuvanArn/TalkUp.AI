@@ -299,7 +299,7 @@ describe('RoadmapPath after a simulation', () => {
 
   it('gives them too when they were there before the page', async () => {
     const landed = done.map((topic, i) =>
-      i === 0 ? { ...topic, practice: practice('to_improve') } : topic,
+      i === 2 ? { ...topic, practice: practice('to_improve') } : topic,
     );
     await renderReading(landed, landed);
     expect(screen.getByRole('status')).toHaveTextContent(

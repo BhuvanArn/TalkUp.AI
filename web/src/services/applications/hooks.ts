@@ -397,6 +397,9 @@ export const useApplicationSimulations = (applicationId: string) => {
       const now = await fetchSimulations(applicationId);
       if (isReviewing(was) && !isReviewing(now)) {
         const roadmapKey = ['roadmap', applicationId];
+        // No page shows it, so the line below would only mark it old: the path
+        // would open on what it said before the verdicts.
+        queryClient.removeQueries({ queryKey: roadmapKey, type: 'inactive' });
         await queryClient.invalidateQueries({ queryKey: roadmapKey });
         // Not thrown by the line above. Failing here keeps the simulation
         // pending in the cache, so the next read tries the roadmap again.

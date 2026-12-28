@@ -433,6 +433,31 @@ describe('roadmap hooks', () => {
     vi.useRealTimers();
   });
 
+  it('forgets a roadmap no page shows once the simulation is matched', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    queryClient.setQueryData(['roadmap', 'app-1'], roadmap);
+    mockedAxios.get
+      .mockResolvedValueOnce({
+        data: [{ interviewId: 'i1', pathReviewPending: true }],
+      })
+      .mockResolvedValue({ data: [] });
+    const { result } = renderHook(
+      () => ({
+        list: useApplicationSimulations('app-1'),
+        // The analytics page, which has nothing to show from it yet.
+        page: useRoadmap('app-1', { enabled: false }),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.list.data).toHaveLength(1));
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() => expect(result.current.list.data).toEqual([]));
+    // The path opens on a loading state, not on what it said before.
+    expect(queryClient.getQueryData(['roadmap', 'app-1'])).toBeUndefined();
+    mockedAxios.get.mockReset();
+    vi.useRealTimers();
+  });
+
   it('does not say a simulation is matched before the roadmap shows it', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let pathReviewPending = true;
