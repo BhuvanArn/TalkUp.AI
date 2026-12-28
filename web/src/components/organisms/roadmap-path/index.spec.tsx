@@ -185,6 +185,40 @@ describe('RoadmapPath after a simulation', () => {
     expect(button).toHaveFocus();
   });
 
+  it('opens no step on the day when verdicts land', async () => {
+    let land = () => {};
+    const Live = () => {
+      const [topics, setTopics] = useState(roadmap.topics);
+      land = () =>
+        setTopics(
+          roadmap.topics.map((topic) =>
+            topic.title === 'Kafka'
+              ? { ...topic, practice: practice('to_improve') }
+              : topic,
+          ),
+        );
+      return (
+        <RoadmapPath
+          applicationId="app-1"
+          interviewAt={inDays(0)}
+          simulationsDone={1}
+          onAskTali={vi.fn()}
+          onUpdate={vi.fn()}
+          onTopicChange={vi.fn()}
+          onShowTalkingPoints={vi.fn()}
+          roadmap={{ ...roadmap, topics }}
+        />
+      );
+    };
+    await renderRoot(Live);
+    await screen.findByRole('heading', { name: /^It’s today/ });
+
+    act(() => land());
+    for (const { title } of roadmap.topics) {
+      expect(toggle(title)).toHaveAttribute('aria-expanded', 'false');
+    }
+  });
+
   it('says the simulation is being read, until its verdicts land', async () => {
     await renderPath({ simulationsDone: 1, reviewing: true });
     expect(screen.getByRole('status')).toHaveTextContent(

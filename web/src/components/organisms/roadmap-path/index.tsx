@@ -476,7 +476,8 @@ export const RoadmapPath = ({
   // Verdicts can land while the user reads a step, and make another one the
   // step to do now. The one they were on stays open: closing it would take its
   // text away, and the focus with it.
-  const nowTitle = position.kind === 'step' ? position.title : null;
+  const nowTitle =
+    !rereadToday && position.kind === 'step' ? position.title : null;
   const practicedAt = lastPracticeDate(topics);
   const [before, setBefore] = useState({ nowTitle, practicedAt });
   if (before.nowTitle !== nowTitle || before.practicedAt !== practicedAt) {
