@@ -224,9 +224,11 @@ export function CopyLink({ url, label, help }: CopyLinkProps) {
           {t('sharing.copy')}
         </Button>
       </div>
-      <p className="text-body-s text-text-weak" role="status">
-        {state === 'idle' ? help : t(`sharing.${state}`)}
+      <p className="text-body-s text-text" role="status">
+        {state === 'idle' ? null : t(`sharing.${state}`)}
       </p>
+      {/* Stays once copied: that is when the link can go astray. */}
+      <p className="text-body-s text-text-weak">{help}</p>
     </div>
   );
 }

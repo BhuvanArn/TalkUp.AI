@@ -106,9 +106,9 @@ function LastRead({ feed }: { feed: AgendaFeed }) {
 }
 
 /**
- * The agenda outside TalkUp: one private link, to follow from one's own
- * calendar or to send to someone (pistes agenda-lien-calendrier, B). Nothing
- * is shared until the link is created, and what it shows is said first.
+ * The agenda in the calendar the person already uses: one private link, for them
+ * alone (pistes agenda-lien-calendrier, B). Whoever has it reads the whole
+ * agenda, so nothing exists until it is created, and what it shows is said first.
  */
 export default function AgendaShareDialog({
   onClose,
@@ -178,7 +178,7 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
                   },
                   {
                     id: 'stop',
-                    label: t('sharing.stop'),
+                    label: t('agenda.shareDialog.stop'),
                     question: t('agenda.shareDialog.stopConfirm'),
                     isDanger: true,
                   },

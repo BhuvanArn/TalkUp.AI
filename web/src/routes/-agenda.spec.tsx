@@ -72,8 +72,8 @@ describe('Agenda', () => {
     ).not.toBeInTheDocument();
   });
 
-  it.each(['Share my agenda', 'feed card'])(
-    'opens the share dialog from "%s"',
+  it.each(['Add to my calendar', 'feed card'])(
+    'opens the calendar link dialog from "%s"',
     (name) => {
       vi.mocked(useCalendarStore).mockReturnValue({
         fetchEvents: vi.fn(),

@@ -53,7 +53,7 @@
     },
     "feedCard": {
       "add": "Add to my calendar",
-      "linked": "A private link shows your events and interviews in your own calendar.",
+      "linked": "Your private link is ready: add it to your calendars to see your events and interviews there.",
       "manage": "Manage the link",
       "text": "See your events and interviews in Google Calendar, Apple Calendar or Outlook.",
       "title": "In your calendar"
@@ -69,27 +69,27 @@
       "title": "Next Event",
       "unknownDate": "Unknown date"
     },
-    "share": "Share my agenda",
     "shareDialog": {
-      "addTitle": "Add to your calendar",
+      "addTitle": "Choose your calendar",
       "calendars": {
         "apple": "Apple Calendar",
         "google": "Google Calendar",
         "outlook": "Outlook"
       },
       "change": "Change the link",
-      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars, and send it again to anyone who uses it.",
+      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars, and remove the old one.",
       "delay": "Your changes reach the calendars within a few hours, up to a day with Google.",
       "googleHint": "Do this on a computer, your phone will follow",
       "hidden": "Never: your descriptions, notes or documents",
-      "intro": "A private link shows your agenda in Google Calendar, Apple Calendar or Outlook, and keeps it up to date. You can also send it to a friend or a coach.",
+      "intro": "A private link shows your TalkUp agenda in Google Calendar, Apple Calendar or Outlook, and keeps it up to date.",
       "lastRead": "Link last opened {{distance}}.",
-      "linkHelp": "Anyone who has this link can read your agenda, but not change it.",
+      "linkHelp": "For another calendar. Keep this link to yourself: anyone who has it can read your agenda.",
       "linkLabel": "Private link",
       "neverRead": "This link has not been opened yet.",
       "shown": "Visible: title, time and place of your events; day of your interviews and name of the application, so often the company",
-      "stopConfirm": "The link will stop working at once, for you and for anyone who received it. What a calendar has already copied may stay there.",
-      "title": "Share my agenda"
+      "stop": "Delete the link",
+      "stopConfirm": "The link will stop working at once. What a calendar has already copied may stay there.",
+      "title": "Add to my calendar"
     },
     "subtitle": "Plan and Organize your journey",
     "timeRange": "{{start}} to {{end}}",
