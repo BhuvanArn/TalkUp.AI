@@ -7,6 +7,7 @@ import {
   getLlmModel,
   getLlmProvider,
   isLlmConfigured,
+  outputCap,
   replyText,
 } from "@common/utils/llm";
 
@@ -95,10 +96,10 @@ interface PendingToolCall {
 /**
  * Tali's calls to the model, on the server's shared client. Unlike the one-shot
  * callers it streams, and it pins its own timeout and a single retry on each
- * request. The retry covers a 429 before the stream starts: the SDK waits
- * the provider's `retry-after` (its own short backoff without one, or past a
- * minute) and asks once more;
- * a second 429 reaches the caller (`tali.provider_busy`).
+ * request. The retry covers a 429 before the stream starts: the SDK waits the
+ * provider's `retry-after` (its own short backoff without one, or past a
+ * minute) and asks once more; a second 429 reaches the caller
+ * (`tali.provider_busy`).
  */
 @Injectable()
 export class TaliLlmService {
@@ -139,7 +140,7 @@ export class TaliLlmService {
         messages: mistral ? forMistral(messages) : messages,
         ...(tools?.length ? { tools, tool_choice: "auto" as const } : {}),
         temperature: 0.6,
-        max_completion_tokens: TALI_MAX_OUTPUT_TOKENS,
+        ...outputCap(TALI_MAX_OUTPUT_TOKENS),
         stream: true,
         ...briefReasoning(model),
       },

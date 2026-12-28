@@ -5,6 +5,7 @@ import {
   describeProviderError,
   getLlmClient,
   isLlmConfigured,
+  outputCap,
   replyText,
 } from "@common/utils/llm";
 
@@ -71,7 +72,7 @@ export class TaliVisionService {
               ],
             },
           ],
-          max_completion_tokens: TALI_VISION_MAX_OUTPUT_TOKENS,
+          ...outputCap(TALI_VISION_MAX_OUTPUT_TOKENS),
           temperature: 0.2,
           ...briefReasoning(model),
         },

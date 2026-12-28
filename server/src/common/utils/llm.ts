@@ -5,8 +5,8 @@ export type LlmProvider = "mistral" | "groq";
 
 /**
  * Longest wait for one request: a preparation path took up to 47 s with Mistral
- * Large 4 (24/12/2026, ten CVs). Asked again once at most, so that a request
- * handler is held three minutes at worst.
+ * Large 4 (24/12/2026, ten CVs). Asked again once at most: three minutes at
+ * worst per call, and an application sent with a CV makes two in a row.
  */
 const LLM_TIMEOUT_MS = 90_000;
 
@@ -59,6 +59,18 @@ export function briefReasoning(model: string): { reasoning_effort?: "low" } {
   return /gpt-oss|^mistral-large-(4|latest)/.test(model)
     ? { reasoning_effort: "low" }
     : {};
+}
+
+/**
+ * The most a reply may use, reasoning included. Each provider has its own name
+ * for it: Mistral documents `max_tokens` only, Groq has deprecated that one.
+ */
+export function outputCap(
+  tokens: number,
+): { max_tokens: number } | { max_completion_tokens: number } {
+  return getLlmProvider() === "mistral"
+    ? { max_tokens: tokens }
+    : { max_completion_tokens: tokens };
 }
 
 const clients = new Map<LlmProvider, OpenAI>();
