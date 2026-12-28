@@ -115,6 +115,7 @@ describe("extractWithLlm", () => {
     expect(mockCreate.mock.calls[0][0]).toMatchObject({
       model: "mistral-large-4-0",
       reasoning_effort: "low",
+      max_tokens: 12000,
     });
     expect(mockCreate.mock.calls[1][0].model).toBe("openai/gpt-oss-120b");
     expect(mockCreate.mock.calls[1][0]).not.toHaveProperty("reasoning_effort");

@@ -250,8 +250,8 @@ Liste fermée des codes :
 | `tali.quota_exceeded` | 429 | Budget du jour épuisé |
 | `tali.rate_limited` | 429 | Throttler de l'utilisatrice |
 | `tali.unavailable` | 503 | Redis indisponible, aucune clé de modèle |
-| `tali.upstream_error` | (SSE) | Erreur de Groq pendant le flux |
-| `tali.provider_busy` | (SSE) | Lot 4 : 429 de Groq, la limite du compte (tokens par minute, partagée par toutes les utilisatrices) ; `groq-sdk` a déjà attendu son `retry-after` une fois. Le texte déjà diffusé est gardé |
+| `tali.upstream_error` | (SSE) | Erreur du fournisseur pendant le flux |
+| `tali.provider_busy` | (SSE) | Lot 4 : 429 du fournisseur, la limite du compte (tokens par minute, partagée par toutes les utilisatrices) ; le SDK a déjà attendu son `retry-after` une fois. Le texte déjà diffusé est gardé |
 | `tali.truncated` | (SSE) | Lot 4 : la réponse a atteint le plafond de sortie (`finish_reason: "length"`) ; son texte est gardé et enregistré |
 | `tali.timeout` | (SSE) | Coupure à 90 s |
 | `tali.conversation_deleted` | (SSE) | Conversation supprimée pendant le flux |
@@ -344,7 +344,7 @@ Ordre de grandeur, sans fichiers : 6 éléments × 6 à 8 000 caractères, plus 
 - **Un seul client pour le serveur** : `TaliLlmService` passe par `getLlmClient()` (`common/utils/llm.ts`), le client paresseux des extractions, chez Mistral ou chez Groq (§16, « Mistral »). Les réglages de Tali sont des options de requête du SDK : `{ signal, timeout: 60_000, maxRetries: 1 }`. Le client d'`AiService` (`/ai/chat`) n'est pas touché : il disparaît au lot 3.
 - Les deux modèles raisonnent, et leur raisonnement compte dans `max_tokens`. Fixer `reasoning_effort: "low"` et ne jamais lire ni transmettre le raisonnement (`delta.reasoning` chez Groq, les parties `thinking` de `delta.content` chez Mistral).
 - `max_tokens` de la réponse finale : 1 500 (le chat actuel en a 512, trop peu pour une liste de questions). Porté à 4 096 au lot 4, pour chaque appel : à 1 500, raisonnement compris, des réponses étaient coupées en pleine phrase (§16). Une réponse qui atteint encore le plafond finit en `tali.truncated`, son texte gardé.
-- **Usage** : lire l'usage du dernier morceau du flux (sur Groq, `x_groq.usage` : à vérifier sur la version de `groq-sdk`). S'il manque, estimer avec `ceil(caractères / 4)`. Un usage reçu est gardé quel que soit le statut final (§9).
+- **Usage** : lire l'usage du dernier morceau du flux (`usage` à la racine chez Mistral, `x_groq.usage` chez Groq). S'il manque, estimer avec `ceil(caractères / 4)`. Un usage reçu est gardé quel que soit le statut final (§9).
 
 ### 7.3 Outils en lecture (lot 4)
 

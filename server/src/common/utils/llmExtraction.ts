@@ -8,6 +8,7 @@ import {
   getLlmModel,
   getLlmProvider,
   isLlmConfigured,
+  outputCap,
   replyText,
 } from "./llm";
 
@@ -201,7 +202,7 @@ export async function extractWithLlm<T>(prompt: string): Promise<T> {
       model,
       messages: [{ role: "user", content: prompt }],
       temperature: 0,
-      max_completion_tokens: MAX_REPLY_TOKENS,
+      ...outputCap(MAX_REPLY_TOKENS),
       // gpt-oss keeps its own effort here: a short one was never tried on a CV.
       ...(getLlmProvider() === "mistral" ? briefReasoning(model) : {}),
     });

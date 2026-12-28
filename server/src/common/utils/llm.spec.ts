@@ -7,6 +7,7 @@ import {
   getLlmModel,
   getLlmProvider,
   isLlmConfigured,
+  outputCap,
   replyText,
 } from "./llm";
 
@@ -96,6 +97,14 @@ describe("llm", () => {
     client.chat.completions.create({ model: "m", messages: [] });
 
   beforeEach(() => fetchMock.mockReset());
+
+  it("caps a reply under the name each provider documents", () => {
+    process.env.GROQ_API_KEY = "groq-key";
+    expect(outputCap(20)).toEqual({ max_completion_tokens: 20 });
+
+    process.env.MISTRAL_API_KEY = "mistral-key";
+    expect(outputCap(20)).toEqual({ max_tokens: 20 });
+  });
 
   describe("getLlmClient", () => {
     it("builds one client per provider, with a 90 s timeout and one more try", () => {
