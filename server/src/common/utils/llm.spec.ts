@@ -154,7 +154,7 @@ describe("llm", () => {
   });
 
   describe("describeProviderError", () => {
-    it("gives the status, type, code and message of a 400, never the refused call", () => {
+    it("gives the status, type and code of a 400, never the refused call", () => {
       const error = Object.assign(new Error("400"), {
         name: "BadRequestError",
         status: 400,
@@ -171,7 +171,7 @@ describe("llm", () => {
       const out = describeProviderError(error);
 
       expect(out).toBe(
-        'BadRequestError status=400 type=invalid_request_error code=tool_use_failed message="Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of …"',
+        "BadRequestError status=400 type=invalid_request_error code=tool_use_failed",
       );
       expect(out).not.toContain("en cours");
       expect(out).not.toContain("arguments");
@@ -208,37 +208,26 @@ describe("llm", () => {
     });
 
     it.each([
-      ["an apostrophe", `got 'Camille, l'équipe "Numa" à Lyon'`],
-      ["a quote never closed", `got "Camille à Lyon`],
-      ["French quotes", "got « Camille à Lyon »"],
-    ])("keeps no text of the user after %s", (_label, message) => {
-      const out = describeProviderError({ status: 400, error: { message } });
+      ["quoted", `got 'Camille, l'équipe "Numa" à Lyon'`],
+      ["unquoted", "Invalid input: Camille, camille@example.org"],
+    ])("keeps the user's text out, %s", (_label, message) => {
+      const error = { message, type: message, code: message };
 
-      expect(out).toBe('status=400 message="got …"');
+      expect(describeProviderError({ status: 400, error })).toBe("status=400");
+      // An error sent inside a stream has no status.
+      expect(describeProviderError({ error })).toBe("unknown");
     });
 
-    it("leaves out the message of a 422, which may copy the CV unquoted", () => {
-      const out = describeProviderError({
-        status: 422,
-        error: { message: "Invalid input: Camille à Lyon", code: "3051" },
-      });
-
-      expect(out).toBe("status=422 code=3051");
+    it("keeps Mistral's numeric codes", () => {
+      expect(
+        describeProviderError({ status: 422, error: { code: "3051" } }),
+      ).toBe("status=422 code=3051");
     });
 
     it("names a timeout, which has neither status nor body", () => {
       expect(describeProviderError(new APIConnectionTimeoutError())).toBe(
         "APIConnectionTimeoutError",
       );
-    });
-
-    it("cuts a long message", () => {
-      const out = describeProviderError({
-        status: 500,
-        error: { message: "x".repeat(500) },
-      });
-
-      expect(out).toBe(`status=500 message="${"x".repeat(200)}"`);
     });
 
     it.each([
