@@ -171,7 +171,7 @@ describe("llm", () => {
       const out = describeProviderError(error);
 
       expect(out).toBe(
-        'BadRequestError status=400 type=invalid_request_error code=tool_use_failed message="Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of \\"…\\", got \\"…\\"]"',
+        'BadRequestError status=400 type=invalid_request_error code=tool_use_failed message="Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of …"',
       );
       expect(out).not.toContain("en cours");
       expect(out).not.toContain("arguments");
@@ -205,6 +205,25 @@ describe("llm", () => {
       expect((error as Error).message).toContain("my whole CV");
       expect(describeProviderError(error)).not.toContain("my whole CV");
       expect(describeProviderError(error)).toContain("status=422");
+    });
+
+    it.each([
+      ["an apostrophe", `got 'Camille, l'équipe "Numa" à Lyon'`],
+      ["a quote never closed", `got "Camille à Lyon`],
+      ["French quotes", "got « Camille à Lyon »"],
+    ])("keeps no text of the user after %s", (_label, message) => {
+      const out = describeProviderError({ status: 400, error: { message } });
+
+      expect(out).toBe('status=400 message="got …"');
+    });
+
+    it("leaves out the message of a 422, which may copy the CV unquoted", () => {
+      const out = describeProviderError({
+        status: 422,
+        error: { message: "Invalid input: Camille à Lyon", code: "3051" },
+      });
+
+      expect(out).toBe("status=422 code=3051");
     });
 
     it("names a timeout, which has neither status nor body", () => {
