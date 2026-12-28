@@ -53,7 +53,7 @@
     },
     "feedCard": {
       "add": "Add to my calendar",
-      "linked": "A private link shows your events and interviews in your own calendar.",
+      "linked": "Your private link is ready: add it to your calendars to see your events and interviews there.",
       "manage": "Manage the link",
       "text": "See your events and interviews in Google Calendar, Apple Calendar or Outlook.",
       "title": "In your calendar"
@@ -77,7 +77,7 @@
         "outlook": "Outlook"
       },
       "change": "Change the link",
-      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars.",
+      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars, and remove the old one.",
       "close": "Close",
       "copied": "Link copied.",
       "copy": "Copy",

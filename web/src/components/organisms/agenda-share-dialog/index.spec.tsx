@@ -183,7 +183,7 @@ describe('AgendaShareDialog (#363)', () => {
     }
   });
 
-  it('forgets a failed change once sharing stops', async () => {
+  it('forgets a failed change once the link is deleted', async () => {
     vi.mocked(createAgendaFeed).mockRejectedValue(new Error('500'));
     open();
 
@@ -234,7 +234,7 @@ describe('AgendaShareDialog (#363)', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('asks before stopping, then goes back to no link', async () => {
+  it('asks before deleting, then goes back to no link', async () => {
     open();
 
     fireEvent.click(await button('Delete the link'));
@@ -245,7 +245,7 @@ describe('AgendaShareDialog (#363)', () => {
     expect(deleteAgendaFeed).toHaveBeenCalledOnce();
   });
 
-  it('keeps the link and says so when stopping fails', async () => {
+  it('keeps the link and says so when deleting fails', async () => {
     vi.mocked(deleteAgendaFeed).mockRejectedValue(new Error('500'));
     open();
 
@@ -268,6 +268,7 @@ describe('AgendaShareDialog (#363)', () => {
 
     expect(await screen.findByText('Link copied.')).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith((await linkField()).value);
+    expect(screen.getByText(/Keep this link to yourself/)).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 

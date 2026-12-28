@@ -130,10 +130,12 @@ function CopyLink({ url }: { url: string }) {
           {t('agenda.shareDialog.copy')}
         </Button>
       </div>
-      <p className="text-body-s text-text-weak" role="status">
-        {state === 'idle'
-          ? t('agenda.shareDialog.linkHelp')
-          : t(`agenda.shareDialog.${state}`)}
+      <p className="text-body-s text-text" role="status">
+        {state === 'idle' ? null : t(`agenda.shareDialog.${state}`)}
+      </p>
+      {/* Stays once copied: that is when the link can go astray. */}
+      <p className="text-body-s text-text-weak">
+        {t('agenda.shareDialog.linkHelp')}
       </p>
     </div>
   );
@@ -160,7 +162,7 @@ function LastRead({ feed }: { feed: AgendaFeed }) {
 
 type Pending = 'change' | 'stop';
 
-/** Changing or stopping the link cuts off whoever follows it: asked twice. */
+/** Changing or deleting the link cuts off whoever follows it: asked twice. */
 function LinkActions({
   onConfirm,
   onDone,

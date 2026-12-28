@@ -53,7 +53,7 @@
     },
     "feedCard": {
       "add": "Ajouter à mon calendrier",
-      "linked": "Un lien privé montre vos événements et vos entretiens dans votre calendrier.",
+      "linked": "Votre lien privé est prêt : ajoutez-le à vos calendriers pour y voir vos événements et vos entretiens.",
       "manage": "Gérer le lien",
       "text": "Retrouvez vos événements et vos entretiens dans Google Agenda, Apple Calendar ou Outlook.",
       "title": "Dans votre calendrier"
@@ -77,7 +77,7 @@
         "outlook": "Outlook"
       },
       "change": "Changer le lien",
-      "changeConfirm": "L’ancien lien cessera de fonctionner tout de suite. Il faudra ajouter le nouveau dans vos calendriers.",
+      "changeConfirm": "L’ancien lien cessera de fonctionner tout de suite. Il faudra ajouter le nouveau dans vos calendriers, et en retirer l’ancien.",
       "close": "Fermer",
       "copied": "Lien copié.",
       "copy": "Copier",
