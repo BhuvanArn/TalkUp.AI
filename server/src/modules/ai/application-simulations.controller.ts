@@ -48,10 +48,13 @@ export class ApplicationSimulationsController {
     @UserId() userId: string,
     @RequestLanguage() language: Language,
   ): Promise<SimulationSummaryDto[]> {
+    // First: the simulation it starts on may be one cut short without an
+    // analysis, listed only while it runs so that the page can say so.
+    await this.practiceReview.catchUp(userId, applicationId, language);
     const simulations = await this.interviewRead.listSimulations(userId, {
       applicationId,
+      keep: (id) => this.practiceReview.isRunning(id),
     });
-    await this.practiceReview.catchUp(userId, applicationId, language);
     return simulations.map((simulation) => ({
       ...simulation,
       pathReviewPending: this.practiceReview.isRunning(simulation.interviewId),

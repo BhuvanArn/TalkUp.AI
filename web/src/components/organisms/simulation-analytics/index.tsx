@@ -5,6 +5,7 @@ import {
   useApplications,
   useRoadmap,
 } from '@/services/applications/hooks';
+import { tookPlace } from '@/services/applications/roadmap-path';
 import { applicationName } from '@/utils/applicationName';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
@@ -82,10 +83,11 @@ export function SimulationAnalytics({
   const { t } = useTranslation(['app', 'common']);
   const { data: applications } = useApplications();
   const {
-    data: simulations,
+    data: listed,
     isLoading,
     refetch,
   } = useApplicationSimulations(applicationId);
+  const simulations = listed?.filter(tookPlace);
   // Here and not in the detail, which is another one for each simulation: a
   // missing roadmap is generated when it is read.
   const { data: roadmap } = useRoadmap(applicationId, {

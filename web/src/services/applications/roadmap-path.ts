@@ -26,13 +26,17 @@ export const isContested = ({ ready, practice }: RoadmapTopic) =>
   ready && practice?.verdict === 'to_improve' && !practice.answered;
 
 /** Went badly in the last simulation, and not dealt with since. */
-const isWeak = (topic: RoadmapTopic) =>
+export const isWeak = (topic: RoadmapTopic) =>
   isContested(topic) ||
   (!topic.ready && topic.practice?.verdict === 'to_improve');
 
+/** Went well in the last simulation, but the candidate has not marked it. */
+export const isToConfirm = ({ ready, practice }: RoadmapTopic) =>
+  !ready && practice?.verdict === 'solid' && !practice.answered;
+
 /** Not ready yet, or contested by the last simulation: work is left on it. */
 export const needsWork = (topic: RoadmapTopic) =>
-  !topic.ready || isContested(topic);
+  isContested(topic) || (!topic.ready && !isToConfirm(topic));
 
 /**
  * What to do now: first what the last simulation showed to be weak, then the
@@ -73,6 +77,13 @@ export const interviewCloseness = (
 const MIN_SIMULATION_SECONDS = 60;
 
 /**
+ * The simulation took place. One cut short without an analysis is in the list
+ * only while the server matches it to the path.
+ */
+export const tookPlace = ({ status, analysis }: SimulationSummary) =>
+  status === 'completed' || analysis !== null;
+
+/**
  * The simulations that count as a rehearsal. The room marks a simulation
  * completed however it is left, so one opened and closed is listed too: it
  * must not tick this stop of the path. The length counts for one whose
@@ -80,10 +91,12 @@ const MIN_SIMULATION_SECONDS = 60;
  * one barely started.
  */
 export const countSimulations = (simulations: SimulationSummary[]) =>
-  simulations.filter(
-    ({ analysis, durationSeconds }) =>
-      analysis !== null || (durationSeconds ?? 0) >= MIN_SIMULATION_SECONDS,
-  ).length;
+  simulations
+    .filter(tookPlace)
+    .filter(
+      ({ analysis, durationSeconds }) =>
+        analysis !== null || (durationSeconds ?? 0) >= MIN_SIMULATION_SECONDS,
+    ).length;
 
 /** When the last simulation that touched the path took place, ISO 8601. */
 export const lastPracticeDate = (topics: RoadmapTopic[]) =>

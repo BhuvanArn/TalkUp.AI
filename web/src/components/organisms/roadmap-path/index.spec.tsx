@@ -222,8 +222,42 @@ describe('RoadmapPath after a simulation', () => {
   it('says the simulation is being read, until its verdicts land', async () => {
     await renderPath({ simulationsDone: 1, reviewing: true });
     expect(screen.getByRole('status')).toHaveTextContent(
-      /reading your last simulation/,
+      /^We’re studying your last simulation\./,
     );
+    expect(
+      screen.getByText(/You have done a simulation\. We’re studying/),
+    ).toBeInTheDocument();
+  });
+
+  const done = roadmap.topics.map((topic, i) => ({ ...topic, ready: i < 2 }));
+
+  it('asks for no other simulation while one that does not count is read', async () => {
+    await renderPath({
+      roadmap: { ...roadmap, topics: done },
+      reviewing: true,
+    });
+    expect(
+      screen.getByRole('button', { name: 'Now: Terraform' }),
+    ).toBeInTheDocument();
+    // Nothing to see there yet.
+    expect(
+      screen.queryByRole('link', { name: 'See your results' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('counts a simulation that left a verdict, however short', async () => {
+    await renderPath({
+      roadmap: {
+        ...roadmap,
+        topics: done.map((topic, i) =>
+          i === 0 ? { ...topic, practice: practice('solid') } : topic,
+        ),
+      },
+    });
+    expect(
+      screen.getByRole('button', { name: 'Now: Terraform' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/1 simulation done/)).toBeInTheDocument();
   });
 });
 
@@ -556,8 +590,8 @@ describe('RoadmapPath, when the interview is close', () => {
         i === 3 ? { ...topic, practice: practice('to_improve') } : topic,
       ),
       'Now: D',
-      '2 days left: start with what matters most',
-      /^Work on your priority\. The 3 other steps/,
+      '2 days left: go back to what went badly',
+      /^Go back to the step that went badly first, then work on your priority\. The 2 other steps/,
     ],
     [
       'contests a later step once the priorities are ready',
@@ -565,8 +599,26 @@ describe('RoadmapPath, when the interview is close', () => {
         i === 3 ? { ...topic, practice: practice('to_improve') } : topic,
       ),
       'Now: D',
-      '2 days left: the essentials are ready',
-      /^Your priorities and your simulation are done\. The other step is/,
+      '2 days left: go back to what went badly',
+      /^Go back to the step that went badly in your simulation\.$/,
+    ],
+    [
+      'finds solid a priority not marked yet',
+      ready(0).map((topic, i) =>
+        i === 0 ? { ...topic, practice: practice('solid') } : topic,
+      ),
+      'Now: A',
+      '2 days left: start with what matters most',
+      /^This step went well.* Work on your priority\. The 3 other steps/,
+    ],
+    [
+      'finds solid the last priority left',
+      ready(1).map((topic, i) =>
+        i === 1 ? { ...topic, practice: practice('solid') } : topic,
+      ),
+      'Now: B',
+      '2 days left: confirm what is ready',
+      /^This step went well in your simulation: mark it ready if you agree\. The 3 other steps/,
     ],
   ])(
     'never calls ready what is left to work on, when a simulation %s',
@@ -581,6 +633,57 @@ describe('RoadmapPath, when the interview is close', () => {
       expect(screen.getByText(advice)).toBeInTheDocument();
     },
   );
+
+  it('leaves out "if you have time" over a later step to go back to', async () => {
+    await renderPath({
+      roadmap: {
+        ...roadmap,
+        topics: ready(5).map((topic, i) =>
+          i === 3 ? { ...topic, practice: practice('to_improve') } : topic,
+        ),
+      },
+      interviewAt: inDays(2),
+      simulationsDone: 1,
+    });
+    expect(heading('After that, to go further')).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'some steps left',
+      2,
+      /^You have done your simulation.* The 3 other steps/,
+    ],
+    ['every step ready', 5, /^You have done your simulation.*to review\.$/],
+  ])(
+    'waits for the results of the simulation, with %s',
+    async (_, count, advice) => {
+      await renderPath({
+        roadmap: { ...roadmap, topics: ready(count) },
+        interviewAt: inDays(2),
+        reviewing: true,
+      });
+      expect(
+        heading('2 days left: your results are on their way'),
+      ).toBeInTheDocument();
+      expect(screen.getByText(advice)).toBeInTheDocument();
+    },
+  );
+
+  it('asks only to confirm a solid step on the day', async () => {
+    await renderPath({
+      roadmap: {
+        ...roadmap,
+        topics: ready(0).map((topic, i) =>
+          i === 0 ? { ...topic, practice: practice('solid') } : topic,
+        ),
+      },
+      interviewAt: inDays(0),
+      simulationsDone: 1,
+    });
+    expect(screen.getByText(/^This step went well/)).toBeInTheDocument();
+    expect(screen.queryByText(/work on this step/)).not.toBeInTheDocument();
+  });
 
   it('sends to the talking points on the day', async () => {
     const onShowTalkingPoints = vi.fn();

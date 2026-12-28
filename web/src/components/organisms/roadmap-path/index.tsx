@@ -7,6 +7,8 @@ import {
   type PathPosition,
   currentPosition,
   interviewCloseness,
+  isToConfirm,
+  isWeak,
   lacksGuidance,
   lastPracticeDate,
   lastReview,
@@ -293,6 +295,14 @@ const Progress = ({
   </div>
 );
 
+/** Turns while the server reads a simulation; the words next to it say so. */
+const Spinner = () => (
+  <span
+    aria-hidden="true"
+    className="border-border-strong border-t-accent h-4.5 w-4.5 shrink-0 rounded-full border-2 motion-safe:animate-spin"
+  />
+);
+
 /**
  * What the last simulation changed on the path, or that it is still being
  * read. The verdicts land while the user is on the page: they are announced,
@@ -325,43 +335,90 @@ const ReviewLine = ({
     });
   }
   return (
-    <p role="status" className="text-body-m text-text-weak empty:sr-only">
-      {text}
-    </p>
+    <div
+      role="status"
+      className={
+        reviewing
+          ? 'text-body-m text-text bg-surface-card rounded-card flex max-w-[68ch] items-center gap-3 px-4 py-3'
+          : 'text-body-m text-text-weak empty:sr-only'
+      }
+    >
+      {reviewing && <Spinner />}
+      {text && <p>{text}</p>}
+    </div>
   );
 };
 
 /**
  * What to do with the few days left, in the header (pistes
  * roadmap-entretien-proche, B): the essentials first, and the rest of the path
- * only as a possibility. It follows what is done, like "Now: …" under it.
+ * only as a possibility. It follows what is done and names the same thing as
+ * "Now: …" under it: a step that went badly comes before the priorities, and
+ * one that went well only waits for the user's word.
  */
-const useNearAdvice = (
-  topics: RoadmapTopic[],
-  simulationsDone: number,
-): string => {
+const useNearHeader = ({
+  topics,
+  position,
+  nowTopic,
+  retrying,
+  practiced,
+  reviewing,
+  days,
+}: {
+  topics: RoadmapTopic[];
+  position: PathPosition;
+  /** The step to do now, if it is one. */
+  nowTopic?: RoadmapTopic;
+  /** That step went badly, and is not a priority. */
+  retrying: boolean;
+  practiced: boolean;
+  reviewing: boolean;
+  days: number;
+}): { title: string; advice: string } => {
   const { t } = useTranslation('app');
   const { priorities, others } = splitSteps(topics);
-  const left = (steps: RoadmapTopic[]) => steps.filter(needsWork).length;
-  const count = left(priorities);
-  const othersLeft = left(others);
-  const essentials =
-    count === 0
-      ? t(
-          simulationsDone > 0
-            ? 'roadmap.near.essentialsDone'
-            : 'roadmap.near.simulation',
-          { count: priorities.length },
-        )
-      : t(
-          simulationsDone > 0
-            ? 'roadmap.near.priorities'
-            : 'roadmap.near.prioritiesThenSimulation',
-          { count },
-        );
-  return othersLeft > 0
-    ? `${essentials} ${t('roadmap.near.others', { count: othersLeft })}`
-    : essentials;
+  const confirming = !!nowTopic && isToConfirm(nowTopic);
+  const count = priorities.filter(needsWork).length;
+  const othersLeft = others.filter(
+    (step) =>
+      (needsWork(step) || isToConfirm(step)) &&
+      !(step === nowTopic && (retrying || confirming)),
+  ).length;
+
+  const title = () => {
+    if (retrying) return t('roadmap.near.retryTitle', { count: days });
+    if (count > 0) return t('roadmap.near.startTitle', { count: days });
+    if (confirming) return t('roadmap.near.confirmTitle', { count: days });
+    if (reviewing) return t('roadmap.near.reviewTitle', { count: days });
+    return position.kind === 'simulation'
+      ? t('roadmap.near.simulationTitle', { count: days })
+      : t('roadmap.near.doneTitle', { count: days });
+  };
+  const essentials = () => {
+    if (retrying) {
+      return count > 0
+        ? t('roadmap.near.retryThenPriorities', { count })
+        : t('roadmap.near.retry');
+    }
+    if (count > 0) {
+      const work = practiced
+        ? t('roadmap.near.priorities', { count })
+        : t('roadmap.near.prioritiesThenSimulation', { count });
+      return confirming ? `${t('roadmap.near.confirm')} ${work}` : work;
+    }
+    if (confirming) return t('roadmap.near.confirm');
+    if (reviewing) return t('roadmap.near.reviewing');
+    return practiced
+      ? t('roadmap.near.essentialsDone', { count: priorities.length })
+      : t('roadmap.near.simulation', { count: priorities.length });
+  };
+  return {
+    title: title(),
+    advice:
+      othersLeft > 0
+        ? `${essentials()} ${t('roadmap.near.others', { count: othersLeft })}`
+        : essentials(),
+  };
 };
 
 interface RoadmapPathProps {
@@ -403,7 +460,7 @@ export const RoadmapPath = ({
   applicationId,
   roadmap,
   interviewAt,
-  simulationsDone,
+  simulationsDone: counted,
   reviewing = false,
   onTopicChange,
   onAskTali,
@@ -417,6 +474,12 @@ export const RoadmapPath = ({
   const { t } = useTranslation('app');
   const { topics, strengths } = roadmap;
   const { priorities, others } = splitSteps(topics);
+  // One being read, or that left a verdict, took place even when it does not
+  // count yet: the page must not ask for the simulation it speaks of.
+  const simulationsDone = Math.max(
+    counted,
+    reviewing || lastPracticeDate(topics) ? 1 : 0,
+  );
   const position = currentPosition(topics, simulationsDone);
   const readyCount = topics.filter((topic) => topic.ready).length;
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -426,8 +489,23 @@ export const RoadmapPath = ({
   // day: the talking points are still worth a last look.
   const close = topics.length > 0 ? interviewCloseness(days) : null;
   const closeness =
-    position.kind === 'arrived' && close === 'near' ? null : close;
-  const nearAdvice = useNearAdvice(topics, simulationsDone);
+    position.kind === 'arrived' && close === 'near' && !reviewing
+      ? null
+      : close;
+  const nowTopic =
+    position.kind === 'step'
+      ? topics.find(({ title }) => title === position.title)
+      : undefined;
+  const retrying = !!nowTopic && isWeak(nowTopic) && others.includes(nowTopic);
+  const near = useNearHeader({
+    topics,
+    position,
+    nowTopic,
+    retrying,
+    practiced: simulationsDone > 0,
+    reviewing,
+    days: days ?? 0,
+  });
   // On the day, going over the talking points beats starting a step: no stop is
   // the one to do now, and they all wait closed.
   const rereadToday = closeness === 'today' && !!onShowTalkingPoints;
@@ -439,7 +517,10 @@ export const RoadmapPath = ({
       ? // Nothing to go over: the only thing left is to start.
         {
           title: 'roadmap.near.todayStartTitle' as const,
-          advice: 'roadmap.near.todayStart' as const,
+          advice:
+            nowTopic && isToConfirm(nowTopic)
+              ? ('roadmap.near.confirm' as const)
+              : ('roadmap.near.todayStart' as const),
         }
       : {
           title: 'roadmap.near.todayTitle' as const,
@@ -455,16 +536,7 @@ export const RoadmapPath = ({
       : t('roadmap.progress', { count: readyCount, total: topics.length });
   const heading = () => {
     if (closeness === 'today') return t(today.title);
-    if (closeness === 'near') {
-      return t(
-        priorities.some(needsWork)
-          ? 'roadmap.near.startTitle'
-          : position.kind === 'simulation'
-            ? 'roadmap.near.simulationTitle'
-            : 'roadmap.near.doneTitle',
-        { count: days ?? 0 },
-      );
-    }
+    if (closeness === 'near') return near.title;
     return progress;
   };
 
@@ -618,7 +690,7 @@ export const RoadmapPath = ({
           </h2>
           {closeness && (
             <p className="text-body-m text-text-weak max-w-[68ch]">
-              {closeness === 'near' ? nearAdvice : t(today.advice)}
+              {closeness === 'near' ? near.advice : t(today.advice)}
             </p>
           )}
           <ReviewLine topics={topics} reviewing={reviewing} />
@@ -732,11 +804,13 @@ export const RoadmapPath = ({
                 {simulationIsNow && <NowBadge />}
               </div>
               <p className="text-body-s text-text-weak max-w-[68ch]">
-                {simulationsDone > 0
-                  ? t('roadmap.simulation.done', { count: simulationsDone })
-                  : t('roadmap.simulation.hint')}
+                {reviewing
+                  ? t('roadmap.simulation.reviewing')
+                  : simulationsDone > 0
+                    ? t('roadmap.simulation.done', { count: simulationsDone })
+                    : t('roadmap.simulation.hint')}
               </p>
-              {simulationsDone > 0 && (
+              {counted > 0 && (
                 <Link
                   to="/applications/$applicationId/analytics"
                   params={{ applicationId }}
@@ -765,7 +839,12 @@ export const RoadmapPath = ({
         {renderSteps(
           others,
           priorities.length,
-          t(closeness ? 'roadmap.phase.othersIfTime' : 'roadmap.phase.others'),
+          // Not "if you have time" over the step to do now.
+          t(
+            closeness && !retrying
+              ? 'roadmap.phase.othersIfTime'
+              : 'roadmap.phase.others',
+          ),
         )}
 
         <InterviewStop

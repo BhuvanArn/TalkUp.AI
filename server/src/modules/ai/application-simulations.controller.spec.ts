@@ -35,6 +35,16 @@ describe("ApplicationSimulationsController", () => {
     expect(catchUp).toHaveBeenCalledWith("u1", "a1", "fr");
     expect(listSimulations).toHaveBeenCalledWith("u1", {
       applicationId: "a1",
+      keep: expect.any(Function) as unknown,
     });
+    // One started by this very read is listed too.
+    expect(catchUp.mock.invocationCallOrder[0]).toBeLessThan(
+      listSimulations.mock.invocationCallOrder[0],
+    );
+    const [, { keep }] = listSimulations.mock.calls[0] as [
+      string,
+      { keep: (id: string) => boolean },
+    ];
+    expect([keep("i2"), keep("i1")]).toEqual([true, false]);
   });
 });

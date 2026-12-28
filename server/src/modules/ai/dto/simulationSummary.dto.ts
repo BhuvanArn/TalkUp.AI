@@ -160,7 +160,7 @@ export class SimulationSummaryDto {
 
   @ApiPropertyOptional({
     description:
-      "Its answers are being matched to the steps of the preparation path: read the roadmap again once this is false. Only on an application's list.",
+      "Its answers are being matched to the steps of the preparation path: read the roadmap again once this is false. Only on an application's list, where a simulation cut short without an analysis shows up only while this is true.",
   })
   @IsOptional()
   @IsBoolean()

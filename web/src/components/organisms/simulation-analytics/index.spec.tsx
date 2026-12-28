@@ -72,7 +72,7 @@ const unanalyzed: SimulationSummary = {
   interviewId: 'i0',
   createdAt: '2026-12-01T12:00:00.000Z',
   personaId: 'louis-moreau',
-  status: 'expired',
+  status: 'completed',
   durationSeconds: null,
   analysis: null,
 };
@@ -124,6 +124,14 @@ describe('SimulationAnalytics', () => {
     mockSimulations({ data: [latest, first, unanalyzed] });
     mockInterview({ isLoading: true });
     mockRoadmap([]);
+  });
+
+  it('waits for the analysis of one cut short before showing it', async () => {
+    mockSimulations({
+      data: [{ ...unanalyzed, status: 'cancelled', pathReviewPending: true }],
+    });
+    await renderPage();
+    expect(screen.queryByText(/Louis Moreau/)).not.toBeInTheDocument();
   });
 
   describe('what it changes on the path', () => {
@@ -500,9 +508,14 @@ describe('SimulationAnalytics', () => {
     expect(
       screen.getByText('No analysis for this simulation'),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('Interrupted')).toHaveLength(2);
     expect(screen.queryByText('Speaking score')).not.toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('says a simulation was cut short, in the list and the detail', async () => {
+    mockSimulations({ data: [{ ...latest, status: 'expired' }, first] });
+    await renderPage();
+    expect(screen.getAllByText('Interrupted')).toHaveLength(2);
   });
 
   it('offers to start a simulation when there is none', async () => {

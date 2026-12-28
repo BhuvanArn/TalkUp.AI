@@ -420,10 +420,12 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     vi.mocked(useApplicationSimulations).mockReturnValue({
       data: [
         { analysis: { answers: [] }, durationSeconds: 30 },
-        { analysis: null, durationSeconds: 600 },
+        { status: 'completed', analysis: null, durationSeconds: 600 },
         // Opened, then closed: not a rehearsal.
-        { analysis: null, durationSeconds: 5 },
-        { analysis: null, durationSeconds: null },
+        { status: 'completed', analysis: null, durationSeconds: 5 },
+        { status: 'completed', analysis: null, durationSeconds: null },
+        // Listed only while it is matched to the path.
+        { status: 'cancelled', analysis: null, durationSeconds: 600 },
       ],
     } as unknown as ReturnType<typeof useApplicationSimulations>);
     renderWithProviders(<RouterProvider router={router} />);
