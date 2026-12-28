@@ -69,16 +69,15 @@
       "title": "Prochain événement",
       "unknownDate": "Date inconnue"
     },
-    "share": "Partager mon agenda",
     "shareDialog": {
-      "addTitle": "Ajouter à votre calendrier",
+      "addTitle": "Choisissez votre calendrier",
       "calendars": {
         "apple": "Apple Calendar",
         "google": "Google Agenda",
         "outlook": "Outlook"
       },
       "change": "Changer le lien",
-      "changeConfirm": "L’ancien lien cessera de fonctionner tout de suite. Il faudra ajouter le nouveau dans vos calendriers, et le renvoyer aux personnes qui l’utilisent.",
+      "changeConfirm": "L’ancien lien cessera de fonctionner tout de suite. Il faudra ajouter le nouveau dans vos calendriers.",
       "close": "Fermer",
       "copied": "Lien copié.",
       "copy": "Copier",
@@ -88,18 +87,18 @@
       "failed": "La copie n’a pas marché. Sélectionnez le lien pour le copier.",
       "googleHint": "À faire sur un ordinateur, votre téléphone suivra",
       "hidden": "Jamais : vos descriptions, vos notes, vos documents",
-      "intro": "Un lien privé montre votre agenda dans Google Agenda, Apple Calendar ou Outlook, et le tient à jour. Vous pouvez aussi l’envoyer à un proche ou à un coach.",
+      "intro": "Un lien privé montre votre agenda TalkUp dans Google Agenda, Apple Calendar ou Outlook, et le tient à jour.",
       "keep": "Garder le lien",
       "lastRead": "Lien ouvert pour la dernière fois {{distance}}.",
-      "linkHelp": "Toute personne qui a ce lien peut lire votre agenda, sans rien modifier.",
+      "linkHelp": "Pour un autre calendrier. Gardez ce lien pour vous : toute personne qui l’a peut lire votre agenda.",
       "linkLabel": "Lien privé",
       "loading": "Chargement…",
       "neverRead": "Ce lien n’a pas encore été ouvert.",
       "retry": "Réessayer",
       "shown": "Visible : titre, heure et lieu de vos événements ; jour de vos entretiens et nom de la candidature, donc souvent l’entreprise",
-      "stop": "Arrêter le partage",
-      "stopConfirm": "Le lien cessera de fonctionner tout de suite, pour vous et pour les personnes qui l’ont reçu. Ce qu’un calendrier a déjà copié peut y rester.",
-      "title": "Partager mon agenda"
+      "stop": "Supprimer le lien",
+      "stopConfirm": "Le lien cessera de fonctionner tout de suite. Ce qu’un calendrier a déjà copié peut y rester.",
+      "title": "Ajouter à mon calendrier"
     },
     "subtitle": "Planifiez et organisez votre parcours",
     "timeRange": "{{start}} – {{end}}",

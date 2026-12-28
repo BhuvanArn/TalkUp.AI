@@ -250,9 +250,9 @@ function LinkActions({
 }
 
 /**
- * The agenda outside TalkUp: one private link, to follow from one's own
- * calendar or to send to someone (pistes agenda-lien-calendrier, B). Nothing
- * is shared until the link is created, and what it shows is said first.
+ * The agenda in the calendar the person already uses: one private link, for them
+ * alone (pistes agenda-lien-calendrier, B). Whoever has it reads the whole
+ * agenda, so nothing exists until it is created, and what it shows is said first.
  */
 export default function AgendaShareDialog({
   onClose,
@@ -420,7 +420,7 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
           key={feed.token}
           onConfirm={(action) => {
             if (action === 'change') return create.mutateAsync(true);
-            // A change that failed before is not the news once sharing stops.
+            // A change that failed before is not the news once the link is gone.
             create.reset();
             return remove.mutateAsync();
           }}

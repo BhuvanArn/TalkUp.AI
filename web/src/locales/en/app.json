@@ -69,16 +69,15 @@
       "title": "Next Event",
       "unknownDate": "Unknown date"
     },
-    "share": "Share my agenda",
     "shareDialog": {
-      "addTitle": "Add to your calendar",
+      "addTitle": "Choose your calendar",
       "calendars": {
         "apple": "Apple Calendar",
         "google": "Google Calendar",
         "outlook": "Outlook"
       },
       "change": "Change the link",
-      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars, and send it again to anyone who uses it.",
+      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars.",
       "close": "Close",
       "copied": "Link copied.",
       "copy": "Copy",
@@ -88,18 +87,18 @@
       "failed": "Copying didn’t work. Select the link to copy it.",
       "googleHint": "Do this on a computer, your phone will follow",
       "hidden": "Never: your descriptions, notes or documents",
-      "intro": "A private link shows your agenda in Google Calendar, Apple Calendar or Outlook, and keeps it up to date. You can also send it to a friend or a coach.",
+      "intro": "A private link shows your TalkUp agenda in Google Calendar, Apple Calendar or Outlook, and keeps it up to date.",
       "keep": "Keep the link",
       "lastRead": "Link last opened {{distance}}.",
-      "linkHelp": "Anyone who has this link can read your agenda, but not change it.",
+      "linkHelp": "For another calendar. Keep this link to yourself: anyone who has it can read your agenda.",
       "linkLabel": "Private link",
       "loading": "Loading…",
       "neverRead": "This link has not been opened yet.",
       "retry": "Try again",
       "shown": "Visible: title, time and place of your events; day of your interviews and name of the application, so often the company",
-      "stop": "Stop sharing",
-      "stopConfirm": "The link will stop working at once, for you and for anyone who received it. What a calendar has already copied may stay there.",
-      "title": "Share my agenda"
+      "stop": "Delete the link",
+      "stopConfirm": "The link will stop working at once. What a calendar has already copied may stay there.",
+      "title": "Add to my calendar"
     },
     "subtitle": "Plan and Organize your journey",
     "timeRange": "{{start}} to {{end}}",

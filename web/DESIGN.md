@@ -243,10 +243,10 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 ### Agenda outside TalkUp (`organisms/agenda-share-dialog`)
 
-- One private link serves both needs: following the agenda from Google, Apple or Outlook, and sending it to someone. Two entries open the same dialog: "Share my agenda" and the column card (decision: `docs/design/pistes/agenda-lien-calendrier/`).
-- Nothing is shared until "Create the link", and the dialog says first what the link shows and what it never does.
+- One private link, for the person alone: it shows their agenda in Google, Apple or Outlook. It opens the whole agenda, so the copy never suggests sending it; sharing one event is done from their own calendar. Two entries open the same dialog: "Add to my calendar" in the header and the column card (decision: `docs/design/pistes/agenda-lien-calendrier/`).
+- Nothing leaves TalkUp until "Create the link", and the dialog says first what the link shows and what it never does.
 - No "connected" state: TalkUp cannot know it. The dialog says when the link was last opened, by a calendar or a person.
-- Changing or stopping the link cuts off whoever follows it: a second press confirms, in place, with the focus on "Keep the link". While it runs, the dialog cannot be closed, so that a failure is always said.
+- Changing or deleting the link cuts off whoever follows it: a second press confirms, in place, with the focus on "Keep the link". While it runs, the dialog cannot be closed, so that a failure is always said.
 - `hooks/ui/useModalFocus` holds the keyboard side of a modal (first focus, Tab, Escape, focus back to the opener); `simulation-exit-dialog` uses it too.
 
 ### Tali's panel (`organisms/chatbot/ChatWidget`)
