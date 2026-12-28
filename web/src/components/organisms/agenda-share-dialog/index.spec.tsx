@@ -58,7 +58,7 @@ describe('AgendaShareDialog (#363)', () => {
     expect((await linkField()).value).toMatch(/calendar\/second\.ics$/);
     // The button is gone: the focus must not fall back to the page.
     expect(
-      screen.getByRole('heading', { name: 'Share my agenda' }),
+      screen.getByRole('heading', { name: 'Add to my calendar' }),
     ).toHaveFocus();
   });
 
@@ -104,7 +104,7 @@ describe('AgendaShareDialog (#363)', () => {
     );
     expect(createAgendaFeed).toHaveBeenCalledWith(true);
     expect(
-      screen.getByRole('heading', { name: 'Share my agenda' }),
+      screen.getByRole('heading', { name: 'Add to my calendar' }),
     ).toHaveFocus();
   });
 
@@ -122,7 +122,7 @@ describe('AgendaShareDialog (#363)', () => {
     // It did work: neither the error nor the question stays.
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Share my agenda' }),
+      screen.getByRole('heading', { name: 'Add to my calendar' }),
     ).toHaveFocus();
   });
 
@@ -153,28 +153,28 @@ describe('AgendaShareDialog (#363)', () => {
     expect(await screen.findByText(/That didn’t work/)).toBeInTheDocument();
   });
 
-  it('shows that sharing stopped when only the answer was lost', async () => {
+  it('shows that the link is gone when only the answer was lost', async () => {
     vi.mocked(deleteAgendaFeed).mockRejectedValue(new Error('network'));
     open();
 
-    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Delete the link'));
     vi.mocked(getAgendaFeed).mockResolvedValue(null);
-    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Delete the link'));
 
     expect(await button('Create the link')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Share my agenda' }),
+      screen.getByRole('heading', { name: 'Add to my calendar' }),
     ).toHaveFocus();
   });
 
   it('says at once that a change failed when offline', async () => {
     vi.mocked(deleteAgendaFeed).mockRejectedValue(new Error('network'));
     open();
-    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Delete the link'));
 
     onlineManager.setOnline(false);
     try {
-      fireEvent.click(await button('Stop sharing'));
+      fireEvent.click(await button('Delete the link'));
 
       expect(await screen.findByText(/That didn’t work/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled();
@@ -183,7 +183,7 @@ describe('AgendaShareDialog (#363)', () => {
     }
   });
 
-  it('forgets a failed change once sharing stops', async () => {
+  it('forgets a failed change once the link is deleted', async () => {
     vi.mocked(createAgendaFeed).mockRejectedValue(new Error('500'));
     open();
 
@@ -191,8 +191,8 @@ describe('AgendaShareDialog (#363)', () => {
     fireEvent.click(await button('Change the link'));
     await screen.findByText(/That didn’t work/);
     fireEvent.click(await button('Keep the link'));
-    fireEvent.click(await button('Stop sharing'));
-    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Delete the link'));
+    fireEvent.click(await button('Delete the link'));
 
     expect(await button('Create the link')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -219,8 +219,8 @@ describe('AgendaShareDialog (#363)', () => {
       new Promise((resolve) => (finish = resolve)),
     );
     open();
-    fireEvent.click(await button('Stop sharing'));
-    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Delete the link'));
+    fireEvent.click(await button('Delete the link'));
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled(),
@@ -234,29 +234,29 @@ describe('AgendaShareDialog (#363)', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('asks before stopping, then goes back to no link', async () => {
+  it('asks before deleting, then goes back to no link', async () => {
     open();
 
-    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Delete the link'));
     expect(deleteAgendaFeed).not.toHaveBeenCalled();
-    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Delete the link'));
 
     expect(await button('Create the link')).toBeInTheDocument();
     expect(deleteAgendaFeed).toHaveBeenCalledOnce();
   });
 
-  it('keeps the link and says so when stopping fails', async () => {
+  it('keeps the link and says so when deleting fails', async () => {
     vi.mocked(deleteAgendaFeed).mockRejectedValue(new Error('500'));
     open();
 
-    fireEvent.click(await button('Stop sharing'));
-    fireEvent.click(await button('Stop sharing'));
+    fireEvent.click(await button('Delete the link'));
+    fireEvent.click(await button('Delete the link'));
 
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('That didn’t work.'),
     );
     expect((await linkField()).value).toMatch(/first\.ics$/);
-    expect(await button('Stop sharing')).toHaveFocus();
+    expect(await button('Delete the link')).toHaveFocus();
   });
 
   it('copies the link and says it', async () => {
@@ -268,6 +268,7 @@ describe('AgendaShareDialog (#363)', () => {
 
     expect(await screen.findByText('Link copied.')).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith((await linkField()).value);
+    expect(screen.getByText(/Keep this link to yourself/)).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 
@@ -278,7 +279,7 @@ describe('AgendaShareDialog (#363)', () => {
     fireEvent.click(await button('Try again'));
 
     expect(
-      screen.getByRole('heading', { name: 'Share my agenda' }),
+      screen.getByRole('heading', { name: 'Add to my calendar' }),
     ).toHaveFocus();
     expect(await linkField()).toBeInTheDocument();
   });

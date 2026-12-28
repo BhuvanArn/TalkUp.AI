@@ -2,7 +2,7 @@ import { API_BASE_URL } from '@/config/env';
 import { BASE_ROUTE } from '@/services/api';
 
 export interface CalendarLinks {
-  /** The address itself, to copy or to send. */
+  /** The address itself, to copy into any other calendar. */
   feed: string;
   google: string;
   apple: string;

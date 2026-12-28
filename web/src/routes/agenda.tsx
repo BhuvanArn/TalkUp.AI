@@ -57,12 +57,12 @@ export function Agenda() {
             variant="text"
             color="black"
             className="shrink-0"
-            aria-label={t('agenda.share')}
+            aria-label={t('agenda.feedCard.add')}
             onClick={() => setIsShareOpen(true)}
           >
-            <Icon icon="share" aria-hidden="true" />
+            <Icon icon="calendar-plus" aria-hidden="true" />
             <span className="hidden sm:inline text-idle text-button-s">
-              {t('agenda.share')}
+              {t('agenda.feedCard.add')}
             </span>
           </Button>
         </div>

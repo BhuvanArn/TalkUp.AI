@@ -130,10 +130,12 @@ function CopyLink({ url }: { url: string }) {
           {t('agenda.shareDialog.copy')}
         </Button>
       </div>
-      <p className="text-body-s text-text-weak" role="status">
-        {state === 'idle'
-          ? t('agenda.shareDialog.linkHelp')
-          : t(`agenda.shareDialog.${state}`)}
+      <p className="text-body-s text-text" role="status">
+        {state === 'idle' ? null : t(`agenda.shareDialog.${state}`)}
+      </p>
+      {/* Stays once copied: that is when the link can go astray. */}
+      <p className="text-body-s text-text-weak">
+        {t('agenda.shareDialog.linkHelp')}
       </p>
     </div>
   );
@@ -160,7 +162,7 @@ function LastRead({ feed }: { feed: AgendaFeed }) {
 
 type Pending = 'change' | 'stop';
 
-/** Changing or stopping the link cuts off whoever follows it: asked twice. */
+/** Changing or deleting the link cuts off whoever follows it: asked twice. */
 function LinkActions({
   onConfirm,
   onDone,
@@ -250,9 +252,9 @@ function LinkActions({
 }
 
 /**
- * The agenda outside TalkUp: one private link, to follow from one's own
- * calendar or to send to someone (pistes agenda-lien-calendrier, B). Nothing
- * is shared until the link is created, and what it shows is said first.
+ * The agenda in the calendar the person already uses: one private link, for them
+ * alone (pistes agenda-lien-calendrier, B). Whoever has it reads the whole
+ * agenda, so nothing exists until it is created, and what it shows is said first.
  */
 export default function AgendaShareDialog({
   onClose,
@@ -420,7 +422,7 @@ function DialogBody({ onSwitch }: { onSwitch: () => void }) {
           key={feed.token}
           onConfirm={(action) => {
             if (action === 'change') return create.mutateAsync(true);
-            // A change that failed before is not the news once sharing stops.
+            // A change that failed before is not the news once the link is gone.
             create.reset();
             return remove.mutateAsync();
           }}
