@@ -273,16 +273,36 @@ describe('RoadmapPath after a simulation', () => {
     // As on the page: the verdicts are there before the reading is over.
     act(() => set({ topics: after, reviewingId: 'i1' }));
     act(() => set({ topics: after }));
-    return button;
+    return {
+      button,
+      show: (topics: RoadmapTopic[]) => act(() => set({ topics })),
+    };
   };
 
   it('says so when the simulation gave no verdict, and closes nothing', async () => {
-    const button = await renderReading(done);
+    const { button } = await renderReading(done);
     expect(screen.getByRole('status')).toHaveTextContent(
       'Your last simulation gave no verdict on your steps.',
     );
     expect(toggle('Terraform')).toHaveAttribute('aria-expanded', 'true');
     expect(button).toHaveFocus();
+  });
+
+  it('gives the verdicts of another simulation, read elsewhere, after that', async () => {
+    const { show } = await renderReading(done);
+    show(
+      done.map((topic, i) =>
+        i === 2
+          ? {
+              ...topic,
+              practice: { ...practice('to_improve'), interview_id: 'i2' },
+            }
+          : topic,
+      ),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your June 14 simulation: 1 step to work on.',
+    );
   });
 
   it('gives the verdicts once the reading is over', async () => {

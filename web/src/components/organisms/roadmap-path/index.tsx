@@ -564,6 +564,9 @@ export const RoadmapPath = ({
     !rereadToday && position.kind === 'step' ? position.title : null;
   const practicedAt = lastPracticeDate(topics);
   const [before, setBefore] = useState({ nowTitle, practicedAt, reviewing });
+  // The last simulation read while the user was here, to say so when no step
+  // holds a verdict from it.
+  const [readId, setReadId] = useState(reviewingId);
   if (
     before.nowTitle !== nowTitle ||
     before.practicedAt !== practicedAt ||
@@ -578,11 +581,13 @@ export const RoadmapPath = ({
     ) {
       setChosen((was) => ({ [left]: true, ...was }));
     }
+    // Verdicts that change outside a reading come from another simulation or
+    // another roadmap: that one is no longer the news.
+    if (before.practicedAt !== practicedAt && !before.reviewing && !reviewing) {
+      setReadId(undefined);
+    }
   }
 
-  // The last simulation read while the user was here, to say so when no step
-  // holds a verdict from it.
-  const [readId, setReadId] = useState(reviewingId);
   if (reviewingId && reviewingId !== readId) setReadId(reviewingId);
   const fruitless =
     !reviewing &&
