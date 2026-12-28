@@ -58,9 +58,9 @@ export const useCreateApplication = () => {
     mutationFn: (input: CreateApplicationInput) => createApplication(input),
     onSuccess: (created) => {
       // The path page opens right after: it needs the name and when the
-      // writing started before the list is read again (when it was read at all: a list of
-      // one would pass for the whole). An offer analyzed before comes back
-      // as the same application, and its old path may still be in the cache.
+      // writing started before the list is read again (when it was read at all:
+      // a list of one would pass for the whole). An offer analyzed before comes
+      // back as the same application, and its old path may still be in the cache.
       queryClient.setQueryData<Application[]>(
         APPLICATIONS_QUERY_KEY,
         (old) =>
@@ -221,7 +221,7 @@ export const useDeleteApplication = () => {
  * it started: the next one would be counted from there until the list is read
  * again. Done here and not in the page, which may have been left by then. The
  * list is read again too: an answer on its way could bring that start back.
- * Except while a change is being sent, whose own refetch does it.
+ * Except while a change of the list is being sent, whose own refetch does it.
  */
 export const useRoadmap = (applicationId: string) => {
   const queryClient = useQueryClient();
@@ -241,7 +241,10 @@ export const useRoadmap = (applicationId: string) => {
                   : app,
               ),
           );
-          if (queryClient.isMutating() === 0) {
+          const listChanges = queryClient.isMutating({
+            predicate: ({ options }) => options.scope?.id === 'applications',
+          });
+          if (listChanges === 0) {
             queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
           }
         }

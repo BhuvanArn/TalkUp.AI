@@ -237,6 +237,23 @@ describe('the wait for the path', () => {
     await says('About 20 seconds');
   });
 
+  it('reads the list again after a failure, even while something else is sent', async () => {
+    const queryClient = new QueryClient();
+    // Never answered, and it does not read the list again by itself.
+    void queryClient
+      .getMutationCache()
+      .build(queryClient, { mutationFn: () => new Promise(() => {}) })
+      .execute(undefined);
+    await renderPage(queryClient);
+    const before = vi.mocked(fetchApplications).mock.calls.length;
+
+    await failWriting(0);
+
+    await waitFor(() =>
+      expect(vi.mocked(fetchApplications).mock.calls.length).toBe(before + 1),
+    );
+  });
+
   it('starts again when the writing failed while the network was down', async () => {
     await renderPage();
     await answer(0, (read) => read.reject(networkError));
