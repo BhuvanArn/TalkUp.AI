@@ -220,7 +220,7 @@ describe('RoadmapPath after a simulation', () => {
   });
 
   it('says the simulation is being read, until its verdicts land', async () => {
-    await renderPath({ simulationsDone: 1, reviewing: true });
+    await renderPath({ simulationsDone: 1, reviewingId: 'i1' });
     expect(screen.getByRole('status')).toHaveTextContent(
       /^We’re studying your last simulation\./,
     );
@@ -234,7 +234,7 @@ describe('RoadmapPath after a simulation', () => {
   it('asks for no other simulation while one that does not count is read', async () => {
     await renderPath({
       roadmap: { ...roadmap, topics: done },
-      reviewing: true,
+      reviewingId: 'i1',
     });
     expect(
       screen.getByRole('button', { name: 'Now: Terraform' }),
@@ -246,17 +246,20 @@ describe('RoadmapPath after a simulation', () => {
   });
 
   /** A reading that ends while the user is on the page. */
-  const renderReading = async (after: RoadmapTopic[]) => {
-    let set: (state: { topics: RoadmapTopic[]; reviewing: boolean }) => void;
+  const renderReading = async (after: RoadmapTopic[], before = done) => {
+    let set: (state: { topics: RoadmapTopic[]; reviewingId?: string }) => void;
     const Live = () => {
-      const [state, setState] = useState({ topics: done, reviewing: true });
+      const [state, setState] = useState<{
+        topics: RoadmapTopic[];
+        reviewingId?: string;
+      }>({ topics: before, reviewingId: 'i1' });
       set = setState;
       return (
         <RoadmapPath
           applicationId="app-1"
           interviewAt={null}
           simulationsDone={0}
-          reviewing={state.reviewing}
+          reviewingId={state.reviewingId}
           onAskTali={vi.fn()}
           onUpdate={vi.fn()}
           onTopicChange={vi.fn()}
@@ -268,15 +271,15 @@ describe('RoadmapPath after a simulation', () => {
     const button = await screen.findByRole('button', { name: 'I’m ready' });
     button.focus();
     // As on the page: the verdicts are there before the reading is over.
-    act(() => set({ topics: after, reviewing: true }));
-    act(() => set({ topics: after, reviewing: false }));
+    act(() => set({ topics: after, reviewingId: 'i1' }));
+    act(() => set({ topics: after }));
     return button;
   };
 
   it('says so when the simulation gave no verdict, and closes nothing', async () => {
     const button = await renderReading(done);
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Your last simulation showed nothing new about your steps.',
+      'Your last simulation gave no verdict on your steps.',
     );
     expect(toggle('Terraform')).toHaveAttribute('aria-expanded', 'true');
     expect(button).toHaveFocus();
@@ -292,6 +295,16 @@ describe('RoadmapPath after a simulation', () => {
       'Your June 14 simulation: 1 step to work on.',
     );
     expect(toggle('Terraform')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('gives them too when they were there before the page', async () => {
+    const landed = done.map((topic, i) =>
+      i === 0 ? { ...topic, practice: practice('to_improve') } : topic,
+    );
+    await renderReading(landed, landed);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your June 14 simulation: 1 step to work on.',
+    );
   });
 
   it('counts a simulation that left a verdict, however short', async () => {
@@ -661,6 +674,15 @@ describe('RoadmapPath, when the interview is close', () => {
       /^Go back to the 2 steps that went badly first, then work on your 2 priorities\. The other step is/,
     ],
     [
+      'contests two later steps once the priorities are ready',
+      ready(5).map((topic, i) =>
+        i > 2 ? { ...topic, practice: practice('to_improve') } : topic,
+      ),
+      'Now: D',
+      '2 days left: go back to what went badly',
+      /^Go back to the 2 steps that went badly in your simulation\.$/,
+    ],
+    [
       'finds solid a later step not marked yet',
       ready(2).map((topic, i) =>
         i === 2 ? { ...topic, practice: practice('solid') } : topic,
@@ -728,7 +750,7 @@ describe('RoadmapPath, when the interview is close', () => {
       await renderPath({
         roadmap: { ...roadmap, topics: ready(count) },
         interviewAt: inDays(2),
-        reviewing: true,
+        reviewingId: 'i1',
       });
       expect(
         heading('2 days left: your results are on their way'),

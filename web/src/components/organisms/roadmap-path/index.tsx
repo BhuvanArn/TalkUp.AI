@@ -439,8 +439,8 @@ interface RoadmapPathProps {
   interviewAt: string | null;
   /** Simulations that took place for this application. */
   simulationsDone: number;
-  /** The last simulation is being matched to the steps. */
-  reviewing?: boolean;
+  /** The last simulation, while it is being matched to the steps. */
+  reviewingId?: string;
   onTopicChange: (change: RoadmapTopicChange) => void;
   /** Opens Tali with the step's question, ready to send. */
   onAskTali: (topic: RoadmapTopic) => void;
@@ -472,7 +472,7 @@ export const RoadmapPath = ({
   roadmap,
   interviewAt,
   simulationsDone: counted,
-  reviewing = false,
+  reviewingId,
   onTopicChange,
   onAskTali,
   failedTitles = [],
@@ -485,6 +485,7 @@ export const RoadmapPath = ({
   const { t } = useTranslation('app');
   const { topics, strengths } = roadmap;
   const { priorities, others } = splitSteps(topics);
+  const reviewing = !!reviewingId;
   // One being read, or that left a verdict, took place even when it does not
   // count yet: the page must not ask for the simulation it speaks of.
   const simulationsDone = Math.max(
@@ -563,22 +564,30 @@ export const RoadmapPath = ({
     !rereadToday && position.kind === 'step' ? position.title : null;
   const practicedAt = lastPracticeDate(topics);
   const [before, setBefore] = useState({ nowTitle, practicedAt, reviewing });
-  // The verdicts there were when the reading began: they land before it ends.
-  const [readSince, setReadSince] = useState(practicedAt);
-  const [fruitless, setFruitless] = useState(false);
-  const landed = before.practicedAt !== practicedAt;
-  const switched = before.reviewing !== reviewing;
-  if (before.nowTitle !== nowTitle || landed || switched) {
+  if (
+    before.nowTitle !== nowTitle ||
+    before.practicedAt !== practicedAt ||
+    before.reviewing !== reviewing
+  ) {
     setBefore({ nowTitle, practicedAt, reviewing });
     const { nowTitle: left } = before;
-    if (left && left !== nowTitle && (landed || switched)) {
+    if (
+      left &&
+      left !== nowTitle &&
+      (before.practicedAt !== practicedAt || before.reviewing !== reviewing)
+    ) {
       setChosen((was) => ({ [left]: true, ...was }));
     }
-    if (switched && reviewing) setReadSince(before.practicedAt);
-    if (switched || landed) {
-      setFruitless(switched && !reviewing && readSince === practicedAt);
-    }
   }
+
+  // The last simulation read while the user was here, to say so when no step
+  // holds a verdict from it.
+  const [readId, setReadId] = useState(reviewingId);
+  if (reviewingId && reviewingId !== readId) setReadId(reviewingId);
+  const fruitless =
+    !reviewing &&
+    !!readId &&
+    !topics.some(({ practice }) => practice?.interview_id === readId);
 
   // The button that marks a step ready closes with it: the focus goes to what
   // to do next, or to the step's title when it was marked out of turn. It

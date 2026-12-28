@@ -434,7 +434,14 @@ describe('ApplicationRoadmap (roadmap page)', () => {
 
   it('says that one cut short is being studied', async () => {
     vi.mocked(useApplicationSimulations).mockReturnValue({
-      data: [{ status: 'cancelled', analysis: null, pathReviewPending: true }],
+      data: [
+        {
+          interviewId: 'i1',
+          status: 'cancelled',
+          analysis: null,
+          pathReviewPending: true,
+        },
+      ],
     } as unknown as ReturnType<typeof useApplicationSimulations>);
     renderWithProviders(<RouterProvider router={router} />);
     expect(

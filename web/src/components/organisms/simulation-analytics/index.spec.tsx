@@ -12,6 +12,7 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SimulationAnalytics } from '.';
@@ -140,6 +141,39 @@ describe('SimulationAnalytics', () => {
     expect(
       screen.queryByRole('link', { name: 'Start a simulation' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('still leads to the path once that one has been studied', async () => {
+    mockSimulations({
+      data: [{ ...unanalyzed, status: 'cancelled', pathReviewPending: true }],
+    });
+    const router = createRouter({
+      routeTree: createRootRoute({
+        component: () => {
+          const [, again] = useState(0);
+          return (
+            <>
+              <button type="button" onClick={() => again((n) => n + 1)}>
+                Read again
+              </button>
+              <SimulationAnalytics applicationId="app-1" />
+            </>
+          );
+        },
+      }),
+      history: createMemoryHistory(),
+    });
+    await act(async () => {
+      render(<RouterProvider router={router} />);
+    });
+    mockSimulations({ data: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Read again' }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^We’ve finished studying your last simulation\./,
+    );
+    expect(
+      screen.getByRole('link', { name: 'See my path' }),
+    ).toBeInTheDocument();
   });
 
   describe('what it changes on the path', () => {

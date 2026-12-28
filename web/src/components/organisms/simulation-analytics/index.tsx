@@ -95,6 +95,13 @@ export function SimulationAnalytics({
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // One cut short without an analysis leaves the list once it is read: the
+  // page must not say then that there was none.
+  const reading =
+    simulations?.length === 0 &&
+    listed?.some((item) => item.pathReviewPending) === true;
+  const [hasRead, setHasRead] = useState(false);
+  if (reading && !hasRead) setHasRead(true);
 
   if (isLoading) return <Skeleton />;
 
@@ -113,16 +120,16 @@ export function SimulationAnalytics({
     );
   }
 
-  // The only one was cut short: it is on the path that it shows something.
-  if (
-    simulations.length === 0 &&
-    listed?.some((item) => item.pathReviewPending)
-  ) {
+  if (simulations.length === 0 && (reading || hasRead)) {
     return (
       <CenteredState>
         <h1 className="text-h4 text-text">{t('navigation.analytics')}</h1>
         <p role="status" className="text-body-l text-text-weak">
-          {t('simulationAnalytics.empty.pending')}
+          {t(
+            reading
+              ? 'simulationAnalytics.empty.pending'
+              : 'simulationAnalytics.empty.read',
+          )}
         </p>
         <Button asChild color="accent">
           <Link

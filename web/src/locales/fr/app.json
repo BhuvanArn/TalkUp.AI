@@ -1040,7 +1040,7 @@
       "confirm": "Marquez l’étape prête si vous êtes d’accord.",
       "decide": "Vous aviez marqué cette étape prête. À vous de choisir.",
       "keep": "La garder prête",
-      "none": "Votre dernière simulation n’a rien montré de nouveau sur vos étapes.",
+      "none": "Votre dernière simulation n’a pas donné de verdict sur vos étapes.",
       "pending": "Nous étudions votre dernière simulation. Vos étapes se mettront à jour toutes seules.",
       "recap": "Votre simulation du {{date}} : {{verdicts}}.",
       "recapSolid_one": "{{count}} étape solide",
@@ -1222,7 +1222,8 @@
       "title": "Aucune simulation pour l’instant",
       "body": "Faites une première simulation pour cette candidature : vos réponses seront annotées ici.",
       "action": "Démarrer une simulation",
-      "pending": "Nous étudions votre dernière simulation. Ce qu’elle montre apparaîtra sur votre parcours."
+      "pending": "Nous étudions votre dernière simulation. Ce qu’elle montre apparaîtra sur votre parcours.",
+      "read": "Nous avons fini d’étudier votre dernière simulation. S’il en ressort quelque chose, c’est sur votre parcours."
     },
     "loading": "Chargement de vos simulations…",
     "error": "Vos simulations n’ont pas pu être chargées.",

@@ -1040,7 +1040,7 @@
       "confirm": "Mark the step ready if you agree.",
       "decide": "You had marked this step ready. It’s your call.",
       "keep": "Keep it ready",
-      "none": "Your last simulation showed nothing new about your steps.",
+      "none": "Your last simulation gave no verdict on your steps.",
       "pending": "We’re studying your last simulation. Your steps will update by themselves.",
       "recap": "Your {{date}} simulation: {{verdicts}}.",
       "recapSolid_one": "{{count}} solid step",
@@ -1222,7 +1222,8 @@
       "title": "No simulation yet",
       "body": "Run a first simulation for this application and your answers will be annotated here.",
       "action": "Start a simulation",
-      "pending": "We’re studying your last simulation. What it shows will appear on your path."
+      "pending": "We’re studying your last simulation. What it shows will appear on your path.",
+      "read": "We’ve finished studying your last simulation. If it showed anything, it is on your path."
     },
     "loading": "Loading your simulations…",
     "error": "Your simulations could not be loaded.",
