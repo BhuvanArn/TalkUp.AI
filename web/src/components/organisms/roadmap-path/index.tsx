@@ -311,9 +311,12 @@ const Spinner = () => (
 const ReviewLine = ({
   topics,
   reviewing,
+  fruitless,
 }: {
   topics: RoadmapTopic[];
   reviewing: boolean;
+  /** Read while the user was here, it gave no verdict. */
+  fruitless: boolean;
 }) => {
   const { t } = useTranslation('app');
   const { intlLocale } = useLocale();
@@ -321,6 +324,8 @@ const ReviewLine = ({
   let text = '';
   if (reviewing) {
     text = t('roadmap.practice.pending');
+  } else if (fruitless) {
+    text = t('roadmap.practice.none');
   } else if (review) {
     text = t('roadmap.practice.recap', {
       date: practiceDate(review.date, intlLocale),
@@ -379,10 +384,13 @@ const useNearHeader = ({
   const { priorities, others } = splitSteps(topics);
   const confirming = !!nowTopic && isToConfirm(nowTopic);
   const count = priorities.filter(needsWork).length;
+  const failed = others.filter(isWeak).length;
+  // Those the advice has not spoken of yet.
   const othersLeft = others.filter(
     (step) =>
       (needsWork(step) || isToConfirm(step)) &&
-      !(step === nowTopic && (retrying || confirming)),
+      !(retrying && isWeak(step)) &&
+      !(confirming && step === nowTopic),
   ).length;
 
   const title = () => {
@@ -397,8 +405,11 @@ const useNearHeader = ({
   const essentials = () => {
     if (retrying) {
       return count > 0
-        ? t('roadmap.near.retryThenPriorities', { count })
-        : t('roadmap.near.retry');
+        ? t('roadmap.near.retryFirst', {
+            count: failed,
+            work: t('roadmap.near.thenPriorities', { count }),
+          })
+        : t('roadmap.near.retry', { count: failed });
     }
     if (count > 0) {
       const work = practiced
@@ -545,18 +556,27 @@ export const RoadmapPath = ({
   // to work on again, or whose mark failed, is open: its button is there.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
 
-  // Verdicts can land while the user reads a step, and make another one the
-  // step to do now. The one they were on stays open: closing it would take its
-  // text away, and the focus with it.
+  // The reading of a simulation can end while the user reads a step, and make
+  // another stop the one to do now. The step they were on stays open: closing
+  // it would take its text away, and the focus with it.
   const nowTitle =
     !rereadToday && position.kind === 'step' ? position.title : null;
   const practicedAt = lastPracticeDate(topics);
-  const [before, setBefore] = useState({ nowTitle, practicedAt });
-  if (before.nowTitle !== nowTitle || before.practicedAt !== practicedAt) {
-    setBefore({ nowTitle, practicedAt });
+  const [before, setBefore] = useState({ nowTitle, practicedAt, reviewing });
+  // The verdicts there were when the reading began: they land before it ends.
+  const [readSince, setReadSince] = useState(practicedAt);
+  const [fruitless, setFruitless] = useState(false);
+  const landed = before.practicedAt !== practicedAt;
+  const switched = before.reviewing !== reviewing;
+  if (before.nowTitle !== nowTitle || landed || switched) {
+    setBefore({ nowTitle, practicedAt, reviewing });
     const { nowTitle: left } = before;
-    if (left && left !== nowTitle && before.practicedAt !== practicedAt) {
+    if (left && left !== nowTitle && (landed || switched)) {
       setChosen((was) => ({ [left]: true, ...was }));
+    }
+    if (switched && reviewing) setReadSince(before.practicedAt);
+    if (switched || landed) {
+      setFruitless(switched && !reviewing && readSince === practicedAt);
     }
   }
 
@@ -693,7 +713,11 @@ export const RoadmapPath = ({
               {closeness === 'near' ? near.advice : t(today.advice)}
             </p>
           )}
-          <ReviewLine topics={topics} reviewing={reviewing} />
+          <ReviewLine
+            topics={topics}
+            reviewing={reviewing}
+            fruitless={fruitless}
+          />
           {rereadToday && (
             <button
               type="button"
@@ -839,9 +863,9 @@ export const RoadmapPath = ({
         {renderSteps(
           others,
           priorities.length,
-          // Not "if you have time" over the step to do now.
+          // Not "if you have time" over a failed step to do now.
           t(
-            closeness && !retrying
+            closeness && (!retrying || rereadToday)
               ? 'roadmap.phase.othersIfTime'
               : 'roadmap.phase.others',
           ),

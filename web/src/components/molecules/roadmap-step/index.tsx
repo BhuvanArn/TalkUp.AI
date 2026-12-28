@@ -1,7 +1,7 @@
 import { Button } from '@/components/atoms/button';
 import { iconMap } from '@/components/atoms/icon/icon-map';
 import { TaliAvatar } from '@/components/atoms/tali-avatar';
-import { isContested } from '@/services/applications/roadmap-path';
+import { isContested, isToConfirm } from '@/services/applications/roadmap-path';
 import type { RoadmapTopic } from '@/services/applications/types';
 import { frenchSpacing } from '@/utils/frenchSpacing';
 import { useId } from 'react';
@@ -67,8 +67,9 @@ export const RoadmapStep = ({
   // Ready, but the last simulation went otherwise: the choice is offered
   // beside the verdict, instead of the usual button.
   const contested = isContested(topic);
-  // The simulation already proved it: marking it ready is the thing to do.
-  const proven = !topic.ready && practice?.verdict === 'solid';
+  // The simulation already proved it: marking it ready is the thing to do,
+  // unless the user has said otherwise since.
+  const proven = isToConfirm(topic);
   // One filled button per step, and only on the one to do now.
   const taliFirst = current && !contested && !proven;
 
@@ -103,7 +104,7 @@ export const RoadmapStep = ({
                 {t('roadmap.step.ready')}
               </span>
             )}
-            {proven && (
+            {!topic.ready && practice?.verdict === 'solid' && (
               <span className="text-body-s text-success-active">
                 {t('roadmap.practice.solidTag')}
               </span>

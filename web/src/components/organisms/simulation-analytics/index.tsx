@@ -113,6 +113,29 @@ export function SimulationAnalytics({
     );
   }
 
+  // The only one was cut short: it is on the path that it shows something.
+  if (
+    simulations.length === 0 &&
+    listed?.some((item) => item.pathReviewPending)
+  ) {
+    return (
+      <CenteredState>
+        <h1 className="text-h4 text-text">{t('navigation.analytics')}</h1>
+        <p role="status" className="text-body-l text-text-weak">
+          {t('simulationAnalytics.empty.pending')}
+        </p>
+        <Button asChild color="accent">
+          <Link
+            to="/applications/$applicationId/roadmap"
+            params={{ applicationId }}
+          >
+            {t('simulationAnalytics.path.open')}
+          </Link>
+        </Button>
+      </CenteredState>
+    );
+  }
+
   if (simulations.length === 0) {
     return (
       <Frame centered>

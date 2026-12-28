@@ -137,6 +137,14 @@ describe('RoadmapStep', () => {
       expect(onReady).toHaveBeenCalledWith(true);
     });
 
+    it('asks for no confirmation once the candidate unmarked a solid step', () => {
+      setup(with_(false, 'solid', { answered: true }));
+      expect(
+        screen.queryByText('Mark the step ready if you agree.'),
+      ).not.toBeInTheDocument();
+      expect(button('Prepare with Tali')).toHaveClass('bg-accent');
+    });
+
     it('asks what to do of a ready step that went badly', () => {
       const { onReady } = setup(with_(true, 'to_improve'));
       const toggle = screen.getByRole('button', { name: /explain how/i });

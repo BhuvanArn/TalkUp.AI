@@ -126,12 +126,20 @@ describe('SimulationAnalytics', () => {
     mockRoadmap([]);
   });
 
-  it('waits for the analysis of one cut short before showing it', async () => {
+  it('says that the only one, cut short, is being studied', async () => {
     mockSimulations({
       data: [{ ...unanalyzed, status: 'cancelled', pathReviewPending: true }],
     });
     await renderPage();
-    expect(screen.queryByText(/Louis Moreau/)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^We’re studying your last simulation\./,
+    );
+    expect(
+      screen.getByRole('link', { name: 'See my path' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Start a simulation' }),
+    ).not.toBeInTheDocument();
   });
 
   describe('what it changes on the path', () => {
