@@ -30,6 +30,7 @@ import {
   PiCheck,
   PiCheckCircle,
   PiClock,
+  PiClosedCaptioning,
   PiCopy,
   PiDeviceMobile,
   PiDotsSixVertical,
@@ -63,6 +64,7 @@ import {
   PiMagnifyingGlass,
   PiMicrophoneFill,
   PiMicrophoneSlashFill,
+  PiMicrosoftOutlookLogoFill,
   PiMinus,
   PiMonitorPlay,
   PiMonitorPlayFill,
@@ -206,6 +208,7 @@ export const iconMap = {
   'mic-off': PiMicrophoneSlashFill,
   video: PiVideoCameraFill,
   'video-off': PiVideoCameraSlashFill,
+  captions: PiClosedCaptioning,
 
   // Notes icons
   share: PiShare,
@@ -237,6 +240,7 @@ export const iconMap = {
   github: PiGithubLogo,
   instagram: PiInstagramLogo,
   apple: PiAppleLogoFill,
+  outlook: PiMicrosoftOutlookLogoFill,
 } as const;
 
 export type IconName = keyof typeof iconMap;

@@ -30,6 +30,7 @@ describe('VideoAreaControlsBar', () => {
       'Mute speaker',
       'Transcript',
       'Notes',
+      'Prep',
       'Leave',
     ]) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
@@ -56,6 +57,8 @@ describe('VideoAreaControlsBar', () => {
     expect(props.toggleSpeaker).toHaveBeenCalled();
     click('Notes');
     expect(props.onTogglePanel).toHaveBeenCalledWith('notes');
+    click('Prep');
+    expect(props.onTogglePanel).toHaveBeenCalledWith('cheatSheet');
     click('Leave');
     expect(props.onLeave).toHaveBeenCalled();
   });

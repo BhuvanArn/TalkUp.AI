@@ -8,7 +8,7 @@ describe('useTimeLeft', () => {
     vi.useRealTimers();
   });
 
-  it('counts down from 15 minutes once the call is live', () => {
+  it('counts down from 15 minutes once the recruiter arrived', () => {
     vi.useFakeTimers();
     vi.setSystemTime(100_000);
     const { result, rerender } = renderHook(
