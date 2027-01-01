@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import {
@@ -11,6 +12,7 @@ import {
   updateApplicationInterviewAt,
   updateApplicationName,
   updateApplicationStatus,
+  updateRoadmapTopic,
   updateTalkingPoint,
 } from './http';
 import type {
@@ -18,6 +20,7 @@ import type {
   ApplicationStatus,
   CreateApplicationInput,
   Roadmap,
+  RoadmapTopicChange,
   TalkingPointChange,
 } from './types';
 
@@ -49,6 +52,49 @@ export const useApplications = (options?: { enabled?: boolean }) => {
   });
 };
 
+/** Changes to the list run one at a time. */
+const APPLICATIONS_SCOPE = { id: 'applications' };
+
+/**
+ * Re-reads the list once the last queued change is done. A refetch between two
+ * of them would put back what the next one has already changed on screen: a
+ * date given right after a move would vanish, then come back.
+ */
+const refetchAfterLast = (queryClient: QueryClient) => {
+  const queued = queryClient.isMutating({
+    predicate: ({ options }) => options.scope?.id === APPLICATIONS_SCOPE.id,
+  });
+  // The one that is settling still counts.
+  if (queued > 1) return;
+  queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
+};
+
+/**
+ * Undoes one refused change: only its own field of its own application, and
+ * only while it still shows what was refused. Another change may be on screen
+ * since, on this application or another, and must stay. Two refusals in a row
+ * on one field show the first refused value until the re-read that follows.
+ */
+const putBack = <K extends 'status' | 'interviewAt' | 'customName'>(
+  queryClient: QueryClient,
+  previous: Application | undefined,
+  field: K,
+  refused: Application[K],
+) => {
+  if (!previous) return;
+  queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
+    old?.map((app) =>
+      app.applicationId === previous.applicationId && app[field] === refused
+        ? { ...app, [field]: previous[field] }
+        : app,
+    ),
+  );
+};
+
+/** Told of each refused change, even when another one followed or the page was
+ * left, unlike the `onError` given to `mutate`. */
+type OnRefused = (applicationId: string) => void;
+
 export const useCreateApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -63,13 +109,13 @@ export const useCreateApplication = () => {
  * Optimistic status change: the kanban card moves immediately, rolls back on
  * error, and always reconverges with the server (onSettled invalidation).
  */
-export const useUpdateApplicationStatus = () => {
+export const useUpdateApplicationStatus = (onRefused?: OnRefused) => {
   const queryClient = useQueryClient();
   return useMutation({
     // Shared scope serializes status/delete mutations so concurrent card ops
     // run one at a time — prevents in-flight cards from racing each other and
     // keeps pendingIds (derived from mutation.variables) correct per card.
-    scope: { id: 'applications' },
+    scope: APPLICATIONS_SCOPE,
     mutationFn: ({
       applicationId,
       status,
@@ -79,9 +125,9 @@ export const useUpdateApplicationStatus = () => {
     }) => updateApplicationStatus(applicationId, status),
     onMutate: async ({ applicationId, status }) => {
       await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<Application[]>(
-        APPLICATIONS_QUERY_KEY,
-      );
+      const previous = queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
+        ?.find((app) => app.applicationId === applicationId);
       queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
         old?.map((app) =>
           app.applicationId === applicationId ? { ...app, status } : app,
@@ -89,14 +135,11 @@ export const useUpdateApplicationStatus = () => {
       );
       return { previous };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
-      }
+    onError: (_error, { applicationId, status }, context) => {
+      putBack(queryClient, context?.previous, 'status', status);
+      onRefused?.(applicationId);
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    onSettled: () => refetchAfterLast(queryClient),
   });
 };
 
@@ -104,10 +147,10 @@ export const useUpdateApplicationStatus = () => {
  * Optimistic interview-date change: the card updates immediately, rolls back on
  * error, and reconverges with the server (onSettled invalidation).
  */
-export const useUpdateApplicationInterviewAt = () => {
+export const useUpdateApplicationInterviewAt = (onRefused?: OnRefused) => {
   const queryClient = useQueryClient();
   return useMutation({
-    scope: { id: 'applications' },
+    scope: APPLICATIONS_SCOPE,
     mutationFn: ({
       applicationId,
       interviewAt,
@@ -117,9 +160,9 @@ export const useUpdateApplicationInterviewAt = () => {
     }) => updateApplicationInterviewAt(applicationId, interviewAt),
     onMutate: async ({ applicationId, interviewAt }) => {
       await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<Application[]>(
-        APPLICATIONS_QUERY_KEY,
-      );
+      const previous = queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
+        ?.find((app) => app.applicationId === applicationId);
       queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
         old?.map((app) =>
           app.applicationId === applicationId ? { ...app, interviewAt } : app,
@@ -127,14 +170,11 @@ export const useUpdateApplicationInterviewAt = () => {
       );
       return { previous };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
-      }
+    onError: (_error, { applicationId, interviewAt }, context) => {
+      putBack(queryClient, context?.previous, 'interviewAt', interviewAt);
+      onRefused?.(applicationId);
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    onSettled: () => refetchAfterLast(queryClient),
   });
 };
 
@@ -146,7 +186,7 @@ export const useUpdateApplicationInterviewAt = () => {
 export const useRenameApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    scope: { id: 'applications' },
+    scope: APPLICATIONS_SCOPE,
     mutationFn: ({
       applicationId,
       customName,
@@ -156,9 +196,9 @@ export const useRenameApplication = () => {
     }) => updateApplicationName(applicationId, customName?.trim() || null),
     onMutate: async ({ applicationId, customName }) => {
       await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-      const previous = queryClient.getQueryData<Application[]>(
-        APPLICATIONS_QUERY_KEY,
-      );
+      const previous = queryClient
+        .getQueryData<Application[]>(APPLICATIONS_QUERY_KEY)
+        ?.find((app) => app.applicationId === applicationId);
       queryClient.setQueryData<Application[]>(APPLICATIONS_QUERY_KEY, (old) =>
         old?.map((app) =>
           app.applicationId === applicationId
@@ -168,14 +208,15 @@ export const useRenameApplication = () => {
       );
       return { previous };
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(APPLICATIONS_QUERY_KEY, context.previous);
-      }
+    onError: (_error, { customName }, context) => {
+      putBack(
+        queryClient,
+        context?.previous,
+        'customName',
+        customName?.trim() || null,
+      );
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    onSettled: () => refetchAfterLast(queryClient),
   });
 };
 
@@ -184,11 +225,9 @@ export const useDeleteApplication = () => {
   return useMutation({
     // Same scope as status updates — serialized against them so a delete and a
     // status change on different cards don't run concurrently.
-    scope: { id: 'applications' },
+    scope: APPLICATIONS_SCOPE,
     mutationFn: (applicationId: string) => deleteApplication(applicationId),
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    onSettled: () => refetchAfterLast(queryClient),
   });
 };
 
@@ -199,10 +238,11 @@ export const useDeleteApplication = () => {
  * side — the default 3 retries would fan a transient failure into 3 extra
  * LLM calls. The error state offers a manual Retry (regenerate) instead.
  */
-export const useRoadmap = (applicationId: string) =>
+export const useRoadmap = (applicationId: string, { enabled = true } = {}) =>
   useQuery({
     queryKey: ['roadmap', applicationId],
     queryFn: () => fetchRoadmap(applicationId),
+    enabled,
     retry: false,
   });
 
@@ -217,61 +257,130 @@ export const useRegenerateRoadmap = (applicationId: string) => {
 };
 
 /**
- * Marks a talking point "Got it" or hidden (backlog R2). The card changes at
- * once; a failure reloads the roadmap, so the card shows what was saved. The
- * server rewrites the whole roadmap for each change, so the changes of one
- * application run one after another (`scope`): two quick clicks must not
- * overwrite each other.
+ * A mark the candidate leaves on the roadmap (a step, a talking point). The
+ * page changes at once; a failure takes that one change back, then reloads the
+ * roadmap, so it shows what was saved. The server rewrites the whole roadmap
+ * for each mark, so all the marks of one application run one after another
+ * (`scope`): two quick clicks must not overwrite each other, whichever part of
+ * the page they are on.
  */
-export const useUpdateTalkingPoint = (applicationId: string) => {
+const useRoadmapMark = <TChange>(
+  applicationId: string,
+  {
+    save,
+    apply,
+    undo,
+    markOf,
+  }: {
+    save: (applicationId: string, change: TChange) => Promise<Roadmap>;
+    apply: (roadmap: Roadmap, change: TChange) => Roadmap;
+    /** The change that puts back what `change` replaces in this roadmap. */
+    undo: (roadmap: Roadmap, change: TChange) => TChange;
+    /** Names what the change marks: two changes of one mark share it. */
+    markOf: (change: TChange) => string;
+  },
+) => {
   const queryClient = useQueryClient();
   const queryKey = ['roadmap', applicationId];
-  const mutationKey = ['talking-point', applicationId];
-  // Set by any failed change, not only the last one (the mutation's own
-  // `isError` follows the last call only); cleared by the next change.
-  const [saveFailed, setSaveFailed] = useState(false);
+  const mutationKey = ['roadmap-mark', applicationId];
+  // Every failed change, not only the last one (the mutation's own `isError`
+  // follows the last call only); cleared by the next change, or once a later
+  // change of the same mark is saved.
+  const [failed, setFailed] = useState<TChange[]>([]);
   const mutation = useMutation({
     mutationKey,
-    scope: { id: `talking-points-${applicationId}` },
-    mutationFn: (change: TalkingPointChange) =>
-      updateTalkingPoint(applicationId, change),
+    scope: { id: `roadmap-marks-${applicationId}` },
+    mutationFn: (change: TChange) => save(applicationId, change),
     onMutate: async (change) => {
-      setSaveFailed(false);
+      setFailed([]);
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Roadmap>(queryKey);
       if (previous) {
-        queryClient.setQueryData<Roadmap>(queryKey, {
-          ...previous,
-          talking_points: previous.talking_points.map((point) =>
-            point.mission === change.mission
-              ? {
-                  ...point,
-                  understood: change.understood ?? point.understood,
-                  hidden: change.hidden ?? point.hidden,
-                }
-              : point,
-          ),
-        });
+        queryClient.setQueryData<Roadmap>(queryKey, apply(previous, change));
       }
+      return previous && undo(previous, change);
     },
-    onError: () => {
-      setSaveFailed(true);
+    onError: (_error, change, undoing) => {
+      setFailed((was) => [...was, change]);
+      // Not left to the reload below, which may fail too. Only this change:
+      // the others still queued stay on the page.
+      if (undoing) {
+        queryClient.setQueryData<Roadmap>(
+          queryKey,
+          (now) => now && apply(now, undoing),
+        );
+      }
       // A later change still queued answers with what the server saved; a
       // reload now would only undo it on screen in the meantime.
       if (queryClient.isMutating({ mutationKey }) === 1) {
         queryClient.invalidateQueries({ queryKey });
       }
     },
-    onSuccess: (roadmap) => {
-      // A later change still queued already shows on the cards: the answer to
+    onSuccess: (roadmap, change) => {
+      setFailed((was) =>
+        was.filter((other) => markOf(other) !== markOf(change)),
+      );
+      // A later change still queued already shows on the page: the answer to
       // this one, which does not have it yet, must not undo it.
       if (queryClient.isMutating({ mutationKey }) === 1) {
         queryClient.setQueryData(queryKey, roadmap);
       }
     },
   });
-  return { ...mutation, saveFailed };
+  return { ...mutation, failed, saveFailed: failed.length > 0 };
 };
+
+/** Marks a talking point "Got it" or hidden (backlog R2). */
+export const useUpdateTalkingPoint = (applicationId: string) =>
+  useRoadmapMark<TalkingPointChange>(applicationId, {
+    save: updateTalkingPoint,
+    apply: (roadmap, change) => ({
+      ...roadmap,
+      talking_points: roadmap.talking_points.map((point) =>
+        point.mission === change.mission
+          ? {
+              ...point,
+              understood: change.understood ?? point.understood,
+              hidden: change.hidden ?? point.hidden,
+            }
+          : point,
+      ),
+    }),
+    undo: (roadmap, { mission, ...marks }) => {
+      const before = roadmap.talking_points.find(
+        (point) => point.mission === mission,
+      );
+      return {
+        mission,
+        ...(marks.understood !== undefined && {
+          understood: before?.understood,
+        }),
+        ...(marks.hidden !== undefined && { hidden: before?.hidden }),
+      };
+    },
+    markOf: ({ mission, ...marks }) =>
+      [...Object.keys(marks), mission].join(' '),
+  });
+
+/** Marks a step of the path ready, or not ready any more. */
+export const useUpdateRoadmapTopic = (applicationId: string) =>
+  useRoadmapMark<RoadmapTopicChange>(applicationId, {
+    save: updateRoadmapTopic,
+    apply: (roadmap, change) => ({
+      ...roadmap,
+      topics: roadmap.topics.map((topic) =>
+        topic.title === change.title
+          ? { ...topic, ready: change.ready }
+          : topic,
+      ),
+    }),
+    undo: (roadmap, { title }) => ({
+      title,
+      ready:
+        roadmap.topics.find((topic) => topic.title === title)?.ready ?? false,
+    }),
+    markOf: ({ title }) => title,
+  });
 
 /**
  * The application's simulations, newest first. No automatic retry: a 404

@@ -18,16 +18,21 @@ let mockOnClose: ((event: CloseEvent) => void) | undefined;
 let mockOnMessage: ((event: MessageEvent) => void) | undefined;
 let mockOnError: ((event: Event) => void) | undefined;
 let mockShouldReconnect: ((event: CloseEvent) => boolean) | undefined;
-let mockOnReconnectStop: ((attempts: number) => void) | undefined;
+let mockUrls: (string | null)[] = [];
+let mockRetry: { attempts?: number; interval?: (attempt: number) => number };
 
 vi.mock('react-use-websocket', () => ({
-  default: vi.fn((_url: string | null, options?: any) => {
+  default: vi.fn((url: string | null, options?: any) => {
+    mockUrls.push(url);
     mockOnOpen = options?.onOpen;
     mockOnClose = options?.onClose;
     mockOnMessage = options?.onMessage;
     mockOnError = options?.onError;
     mockShouldReconnect = options?.shouldReconnect;
-    mockOnReconnectStop = options?.onReconnectStop;
+    mockRetry = {
+      attempts: options?.reconnectAttempts,
+      interval: options?.reconnectInterval,
+    };
 
     return {
       sendMessage: mockSendMessage,
@@ -48,6 +53,7 @@ vi.mock('react-use-websocket', () => ({
 describe('useSimulationWebSocket', () => {
   beforeEach(() => {
     mockReadyState = ReadyState.UNINSTANTIATED;
+    mockUrls = [];
     mockSendMessage.mockClear();
     mockSendJsonMessage.mockClear();
     mockGetWebSocket.mockClear();
@@ -226,18 +232,47 @@ describe('useSimulationWebSocket', () => {
 
       expect(onError).toHaveBeenCalledWith(errorEvent);
     });
-
-    it('should call onReconnectStop once every reconnect failed', () => {
-      const onReconnectStop = vi.fn();
-      renderHook(() => useSimulationWebSocket({ onReconnectStop }));
-
-      mockOnReconnectStop?.(20);
-
-      expect(onReconnectStop).toHaveBeenCalledWith(20);
-    });
   });
 
   describe('Reconnection Logic', () => {
+    it('retries soon after a cut, then for as long as the room is open (#320)', () => {
+      renderHook(() => useSimulationWebSocket());
+
+      expect(mockRetry.attempts).toBe(Number.POSITIVE_INFINITY);
+      expect(mockRetry.interval?.(0)).toBe(1000);
+      expect(mockRetry.interval?.(1)).toBe(5000);
+      expect(mockRetry.interval?.(200)).toBe(5000);
+    });
+
+    it('opens the same URL again on demand (#320)', () => {
+      const { result } = renderHook(() => useSimulationWebSocket());
+      act(() => result.current.reconnect());
+      expect(mockUrls.every((url) => url === null)).toBe(true);
+
+      act(() => result.current.connect('ws://example.com'));
+      mockUrls = [];
+      act(() => result.current.reconnect());
+
+      expect(mockUrls).toEqual([null, 'ws://example.com']);
+    });
+
+    it.each([
+      [ReadyState.CLOSED, [null, 'ws://example.com']],
+      [ReadyState.OPEN, []],
+    ])(
+      'opens it again when the network is back, if closed (state %s, #320)',
+      (state, urls) => {
+        mockReadyState = state;
+        const { result } = renderHook(() => useSimulationWebSocket());
+        act(() => result.current.connect('ws://example.com'));
+        mockUrls = [];
+
+        act(() => void window.dispatchEvent(new Event('online')));
+
+        expect(mockUrls).toEqual(urls);
+      },
+    );
+
     it('should reconnect on abnormal closure', () => {
       renderHook(() => useSimulationWebSocket());
 

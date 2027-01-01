@@ -176,7 +176,8 @@ describe('ApplicationsTable', () => {
         {...props}
       />,
     );
-    expect(document.activeElement).toHaveTextContent('12 Jan 2027');
+    // Without the year, which only shows when it is not this one.
+    expect(document.activeElement).toHaveTextContent('12 Jan');
   });
 
   it('shows a custom name first and the company in the role cell', () => {

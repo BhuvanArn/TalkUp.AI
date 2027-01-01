@@ -9,6 +9,7 @@ import {
   taliToolLabel,
 } from '@/services/tali/labels';
 import type { TaliMessage } from '@/services/tali/types';
+import { copyRichText } from '@/utils/clipboard';
 import {
   isInternalPath,
   renderTaliMarkdown,
@@ -120,32 +121,16 @@ export const TaliAssistantMessage = ({
 
   // Copies what the answer shows, never its Markdown: an external link's
   // address stays out of the clipboard as it stays off the screen. Plain text
-  // and HTML together, so a mail or a document keeps the formatting. The
-  // ClipboardItem is built before any await (Safari wants it in the click).
+  // and HTML together, so a mail or a document keeps the formatting.
   const copy = async () => {
-    const text = taliAnswerText(html);
-    const { clipboard } = navigator;
     try {
-      if (typeof ClipboardItem === 'undefined' || !clipboard.write) {
-        throw new Error('No rich clipboard');
-      }
-      await clipboard.write([
-        new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob(
-            [taliAnswerClipboardHtml(html, window.location.origin)],
-            { type: 'text/html' },
-          ),
-        }),
-      ]);
+      await copyRichText({
+        html: taliAnswerClipboardHtml(html, window.location.origin),
+        text: taliAnswerText(html),
+      });
       setCopied(true);
     } catch {
-      try {
-        await clipboard.writeText(text);
-        setCopied(true);
-      } catch {
-        // Clipboard refused (permissions, insecure context): nothing to undo.
-      }
+      // Clipboard refused (permissions, insecure context): nothing to undo.
     }
   };
 

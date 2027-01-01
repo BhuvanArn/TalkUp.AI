@@ -1,0 +1,32 @@
+meta {
+  name: updateTopic
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{host}}/applications/{{applicationId}}/roadmap/topics
+  body: json
+  auth: inherit
+}
+
+# "title" names the step, as the roadmap gives it.
+body:json {
+  {
+    "title": "Kubernetes fundamentals",
+    "ready": true
+  }
+}
+
+docs {
+  Response: the roadmap, same shape as getRoadmap. Each step carries "ready" (false when never set).
+
+  The mark survives a regenerate for the steps whose title is unchanged. Tali sees which steps are ready.
+
+  422 when "title" or "ready" is missing. 400 when "title" is empty or "ready" is not a boolean. 404 when the application, its roadmap or the step is not found.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

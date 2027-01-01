@@ -46,6 +46,7 @@ const PUBLIC_SHELL_PATHS = new Set<string>([
   '/forgot-password',
   '/reset-password',
   '/verify-email',
+  '/shared-note',
 ]);
 
 /**
@@ -136,9 +137,10 @@ const AppShell = ({
   if (focus) {
     return (
       <div className="h-dvh w-full">
+        {/* Keeps a focused control clear of a StickyAction. */}
         <main
           {...pageScroll}
-          className="bg-surface h-full w-full overflow-auto"
+          className="bg-surface h-full w-full overflow-auto max-lg:has-data-sticky-action:scroll-pb-32"
         >
           {children}
         </main>

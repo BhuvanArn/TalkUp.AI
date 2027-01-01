@@ -5,6 +5,7 @@ import type {
   RoadmapTalkingPoint,
   TalkingPointChange,
 } from '@/services/applications/types';
+import { frenchSpacing } from '@/utils/frenchSpacing';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -228,13 +229,15 @@ function TalkingPointCard({
         id={titleId}
         className={`text-h6 ${point.hidden ? 'text-text-weaker' : 'text-text'}`}
       >
-        {point.mission}
+        {frenchSpacing(point.mission)}
       </h3>
 
       <div id={detailId} hidden={!open} className="flex flex-col gap-3">
         {open && (
           <>
-            <p className="text-body-s text-text-weak">{point.angle}</p>
+            <p className="text-body-s text-text-weak">
+              {frenchSpacing(point.angle)}
+            </p>
             {!point.hidden && (
               <button
                 type="button"

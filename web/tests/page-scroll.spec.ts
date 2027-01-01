@@ -39,6 +39,9 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/v1/api/applications/*/roadmap', (route) =>
     route.fulfill({ status: 404, json: {} }),
   );
+  await page.route('**/v1/api/applications/*/simulations', (route) =>
+    route.fulfill({ json: [] }),
+  );
 });
 
 test('a new page opens at the top and Back returns to the place in the list', async ({
@@ -50,7 +53,7 @@ test('a new page opens at the top and Back returns to the place in the list', as
   const main = page.getByRole('main');
   const scrollTop = () => main.evaluate((el) => el.scrollTop);
 
-  const train = main.getByRole('button', { name: /training/i }).nth(20);
+  const train = main.getByRole('button', { name: /open the roadmap/i }).nth(20);
   await train.scrollIntoViewIfNeeded();
   const left = await scrollTop();
   expect(left).toBeGreaterThan(200);

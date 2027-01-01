@@ -1,10 +1,10 @@
 import { iconMap } from '@/components/atoms/icon/icon-map';
-import type {
-  Application,
-  CvEducation,
-  CvExperience,
-  CvLanguage,
-} from '@/services/applications/types';
+import {
+  educationLabel,
+  experienceLabel,
+  languageLabel,
+} from '@/services/applications/cv-labels';
+import type { Application } from '@/services/applications/types';
 import { formatJobAtCompany } from '@/utils/jobAtCompany';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,19 +13,6 @@ import { useTranslation } from 'react-i18next';
 const CloseIcon = iconMap.times;
 const ExternalIcon = iconMap['arrow-right-up'];
 const SourcesIcon = iconMap.cv;
-
-function expLabel(e: CvExperience): string {
-  return [e.title, e.company].filter(Boolean).join(' · ');
-}
-
-function eduLabel(e: CvEducation): string {
-  return [e.degree, e.school_name].filter(Boolean).join(' · ');
-}
-
-function langLabel(l: CvLanguage): string {
-  if (l.language && l.level) return `${l.language} (${l.level})`;
-  return l.language ?? l.level ?? '';
-}
 
 /**
  * "Sources used" modal for the roadmap page: the job-offer URL that seeded the
@@ -61,9 +48,15 @@ export function RoadmapSourcesModal({
     t('roadmap.sourcesModal.jobOffer');
   const cv = application.cvDetails;
 
-  const experiences = (cv?.experiences ?? []).filter((e) => expLabel(e) !== '');
-  const education = (cv?.education ?? []).filter((e) => eduLabel(e) !== '');
-  const languages = (cv?.languages ?? []).filter((l) => langLabel(l) !== '');
+  const experiences = (cv?.experiences ?? []).filter(
+    (e) => experienceLabel(e) !== '',
+  );
+  const education = (cv?.education ?? []).filter(
+    (e) => educationLabel(e) !== '',
+  );
+  const languages = (cv?.languages ?? []).filter(
+    (l) => languageLabel(l) !== '',
+  );
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -157,10 +150,10 @@ export function RoadmapSourcesModal({
                 <div className="flex flex-wrap gap-2">
                   {languages.map((l, i) => (
                     <span
-                      key={`${langLabel(l)}-${i}`}
+                      key={`${languageLabel(l)}-${i}`}
                       className="border-border bg-background text-text-weak text-body-s rounded-full border px-3 py-1"
                     >
-                      {langLabel(l)}
+                      {languageLabel(l)}
                     </span>
                   ))}
                 </div>
@@ -175,10 +168,10 @@ export function RoadmapSourcesModal({
                   <ul className="mt-2 flex flex-col gap-2">
                     {experiences.map((e, i) => (
                       <li
-                        key={`${expLabel(e)}-${i}`}
+                        key={`${experienceLabel(e)}-${i}`}
                         className="text-body-s text-text-weaker"
                       >
-                        <span className="text-text">{expLabel(e)}</span>
+                        <span className="text-text">{experienceLabel(e)}</span>
                         {e.duration ? ` · ${e.duration}` : ''}
                       </li>
                     ))}
@@ -195,10 +188,10 @@ export function RoadmapSourcesModal({
                   <ul className="mt-2 flex flex-col gap-2">
                     {education.map((e, i) => (
                       <li
-                        key={`${eduLabel(e)}-${i}`}
+                        key={`${educationLabel(e)}-${i}`}
                         className="text-body-s text-text-weaker"
                       >
-                        <span className="text-text">{eduLabel(e)}</span>
+                        <span className="text-text">{educationLabel(e)}</span>
                         {e.duration ? ` · ${e.duration}` : ''}
                       </li>
                     ))}

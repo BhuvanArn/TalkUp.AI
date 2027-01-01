@@ -206,6 +206,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Light: white or `surface` with a `border` hairline, `rounded-card`.
 - Dark: cards inside a raised column are inset wells (`bg-surface-card` → `#111c31`) with a `border` hairline.
 - Exception, step cards on a grey track (roadmap path, Figma R1): `bg-surface-card` on `bg-surface-raised`, no hairline; the surface step separates them, like the board columns.
+- A path (reference: `organisms/roadmap-path`, #358) runs straight down, never sideways: dots on one line, a card per stop. One stop is "to do now", the only one with an `accent` outline, its body open and the filled button. Done stops get a green dot with a check and say "Ready" in words. Nothing is locked: every stop opens. When a mark closes the button that made it, the focus goes to the next thing to do. Three days or less before the interview, the path's heading speaks of the deadline ("2 days left: start with what matters most") and says what to do first; on the day it leads to the talking points, and no stop is "to do now" any more (without points to go over, the stop to do now stays). Every step stays: nothing is hidden, and no modal or banner.
 
 ### Navigation and shell
 
@@ -223,6 +224,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - No sidebar. A top bar (`mobile-nav/MobileTopBar`: logo, search, avatar) and a bottom tab bar (`mobile-nav/MobileTabBar`: the context's nav items, then Tali), `bg-surface-sidebar`, 56 px targets, safe-area padding. The current tab gets an `accent-weak` pill behind its filled icon.
 - Inside an application, its pages (Roadmap, Simulations, Analytics) are tabs under the top bar (`mobile-nav/ApplicationTabs`).
+- On the roadmap, the first step must come early: the application's title drops to 28 px (`--font-size-h3`, the only title that does), the match score loses its box, and "My notes" and "Sources" go under the path.
 - The org view switch and the "New" banner move into the avatar menu (`UserProfileSwitcher placement="down"`, `menuTop`).
 - The Tali tab opens the panel full screen; the bars behind it go `inert`.
 - A page may lend the tab bar one action (`useTabBarActionStore`), shown astride its top edge and cleared when the page leaves. Only Applications does ("Add a job offer"), once an application exists.
@@ -230,16 +232,61 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Above the list, while it is not filtered, a next-step card (`molecules/next-step-card`): the next interview within 14 days, otherwise the oldest application sent 7 or more days ago with no interview, otherwise nothing.
 - Motion (`rise-in`, `track-pop`, `indicator-in`, `bar-action-in` in `tailwind.css`) only behind `motion-safe:`.
 
+### Applications board (`organisms/applications-kanban`)
+
+- An application card: its name (two lines at most) is a button that opens the application.
+- The whole card drags with a pointer, name included. The keyboard drags it from the handle at the bottom right (`drag-handle`, 24 px), one column per arrow. Neither exists on a phone, where the menu moves the card.
+- Moving a card to Interview without a date asks for the date, on every width (`organisms/interview-date-dialog`, `docs/design/pistes/candidatures-date-entretien`, piste B). Without one, the card carries "Add the interview date" instead of saying that nothing is planned.
+- An empty column is a plain line of text: its dashed drop zone shows only while a card is dragged.
+
 ### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
 
 - The simulation routes have no sidebar and no Tali: the briefing and the room take the whole window (`h-dvh`).
+- Choosing the recruiter: four equal cards, the random one last (one row from `lg`, two columns from `sm`, one below).
 - Briefing: three numbered cards (microphone, optional camera, how it goes) beside the recruiter card. The start button waits for the microphone.
+- Microphone card: one line says whether the candidate is heard ("We hear you well.") or, after 6 s of silence, what to check, in `text-warning`. It never blocks the start. Under the level, the name of the microphone in use, as a select when there are several; the choice is kept on the browser and used by the room (decision: `docs/design/pistes/simulation-preparer-salle/`).
+- Below `lg`, the main action of these two pages stays at the bottom of the screen (`atoms/sticky-action`), and the page scrolls with a matching `scroll-padding` so the bar never hides the focus. Each step opens at its top, and its buttons are at least 44 px high.
+- The 3D recruiter (5 to 14 MB) downloads as soon as a recruiter is chosen, while the candidate prepares; the room joins that download. Nothing is downloaded early with `Save-Data` or without WebGL.
 - Room: top bar (title, step track, time left), recruiter tile with the self-view, control bar. Controls are 48 px; a muted device is filled `night-danger`; "Leave" is labelled and alone on the right.
-- Transcript, notes and speech analysis live in a 360 px side panel that pushes the stage (below `lg` it lies over it).
-- The candidate's answer shows in the transcript as soon as it is transcribed. Until the reply arrives, a "Preparing a reply…" line holds its place, and the same chip sits at the top left of the video when the transcript is not open; one `role="status"` region announces the wait (decision: `docs/design/pistes/simulation-recruteur-reflechit/`).
+- Transcript, notes, cheat sheet and speech analysis live in a 360 px side panel that pushes the stage. Below `lg` it lies over the header and the video, and leaves the captions, the turn line and the control bar in sight.
+- The cheat sheet (« Repères » / "Prep", `interview-cheat-sheet`) shows, read-only, what the candidate prepared: notes on the application and talking points not hidden, then, folded, the notes of past simulations (dated: they share one title), the CV and the offer. It never asks for a missing preparation path, which would be generated. A note keeps its text and structure, not its links, images, colours or sizes (`utils/noteHtml.ts`): nothing in it leaves the room. A request that fails says so, with "Retry"; a CV or an offer that cannot be read says so. Neither hides the rest (decision: `docs/design/pistes/simulation-reperes/`).
+- The candidate's answer shows in the transcript as soon as it is transcribed. Until the reply arrives, or the turn line says that none came, a "Preparing a reply…" line holds its place (decision: `docs/design/pistes/simulation-recruteur-reflechit/`).
+- Captions (« Sous-titres », `simulation-caption`, decision: `docs/design/pistes/simulation-sous-titres/`) are off until the candidate turns them on with the button in the corner of the video (40 px, `on-media` border when on, like the bar's open buttons; the bar has no room left on a phone); the choice is kept for the next interviews. Between the video and the turn line, they show the sentence the recruiter is saying, word by word, then the recruiter's question while the candidate answers. They hold room for two lines (three on a phone), not to resize the video at every sentence; a longer sentence takes the room it needs.
+- One line between the video and the control bar says whose turn it is (`simulation-turn-indicator`, decision: `docs/design/pistes/simulation-tour-de-parole/`): recruiter speaking (or saying goodbye, with no "you're next"), candidate's turn, reply being prepared (from the moment the answer leaves), reply late (10 s) or stuck (40 s, with what to do), connection coming back (then the answer to repeat, when it was lost, or its reply), or still lost after 10 s, with a "Reconnect" button. The room goes on retrying by itself for as long as it is open; a lost connection raises no toast. With the microphone off, no turn invites the candidate to speak. It keeps to two lines on a phone and one from `sm` up, not to resize the video. It is white, the only light block of the room, only when the candidate can speak, and `night-danger` with a button when their microphone is off. Once the call is live, it is the room's one `role="status"` region. The microphone button never changes on its own: it shows the candidate's choice, not the turn.
+- The microphone listens, and the time left runs, from the recruiter's greeting on, not from the connection. When the service says that no greeting will come, both stay stopped and the line says to leave and start again. The green frame of the self-view shows only while the app listens.
 - Time left counts down from 15:00, turns into a warning badge at 2:00 and into "Time's up" at 0:00. Nothing is cut.
 - Leaving asks first (`simulation-exit-dialog`): the focus starts on "Keep going" and Escape keeps going.
 - `simulation-exit-dialog` is the model for an accessible modal, to follow when `ConfirmModal` is aligned: rendered in a portal on `body`; `role="dialog"`, `aria-modal`, labelled and described; initial focus on the safe choice; Tab trapped inside; Escape cancels; focus returns to the opener on close; while the action runs, the confirming button shows `loading` and the safe one is disabled.
+
+### Agenda (`routes/agenda.tsx`)
+
+- The page keeps the calendar people know, in order (decision: `docs/design/pistes/agenda-lisible/`). The period on screen is the title; arrows, Today and the creation of an event sit with it. The grid, the list and the small calendar start on Monday in every language; the date picker of the form follows the language, as everywhere (`atoms/date-calendar`).
+- On a phone the week is always a list, a row per day (`organisms/calendar-list`), and the title unfolds the month. The choice of views is not offered there, and the one made on a wider screen is kept. In the list, a past day with nothing on it is left out, and every day has its own "+", never behind a hover.
+- The room the nav and Tali leave (`@container`), not the window, sets the page: the margins and the grey frame from 42rem, two columns from 64rem; below, the column goes under the calendar. The column says first what comes next, once the events and the interviews are both known, then the month (a dot per busy day), then the private link.
+- An event that goes past midnight shows above the hours, with the hour it starts, or ends once in the next period; the list and the small calendar have it on both days.
+- The hours open on 8:00, on the first event if it is earlier, or low enough to show the present hour, or the first event of a period that only has late ones, which wins (`hooks/calendar/useOpeningHour`); after that the scroll is the person's.
+- The interviews dated on the applications show there as whole days, `bg-accent` in the grid: the only solid blocks. They lead to the application, where their date is changed; they do not move on the grid, and never show an hour, since only the day is known ("No time set").
+- An event saved from its form, or opened from Tali's receipt or the "next event" card, is brought into view, whatever its week, focused, with an accent edge that fades in 4 s (`agenda-revealed`), and a status names it. Not after a drag: it is under the pointer; nor once the person went to another page, week or form while it was being saved.
+
+### Agenda outside TalkUp (`organisms/agenda-share-dialog`)
+
+- One private link, for the person alone: it shows their agenda in Google, Apple or Outlook. It opens the whole agenda, so the copy never suggests sending it; sharing one event is done from their own calendar. Two entries open the same dialog: "Add to my calendar" in the header and the column card (decision: `docs/design/pistes/agenda-lien-calendrier/`).
+- Nothing leaves TalkUp until "Create the link", and the dialog says first what the link shows and what it never does.
+- No "connected" state: TalkUp cannot know it. The dialog says when the link was last opened, by a calendar or a person.
+- Changing or deleting the link cuts off whoever follows it: a second press confirms, in place, with the focus on "Keep the link". While it runs, the dialog cannot be closed, so that a failure is always said.
+- What every sharing dialog has in common (frame, loading and failure, copying the link, asking twice) is in `molecules/share-dialog`, over `hooks/share/useShareLink`.
+- `hooks/ui/useModalFocus` holds the keyboard side of a modal (first focus, Tab, Escape, focus back to the opener); `simulation-exit-dialog` uses it too.
+
+### A note, and a note outside TalkUp (`routes/notes/$noteId`, `organisms/note-share-dialog`, `routes/shared-note`)
+
+- One sheet: back and actions, title, state, then the text. The page scrolls, not the sheet, and the tools stay at the top. On a phone the text takes the whole width, without the tinted frame, and the toolbar keeps lists and undo; the rest is under "More options" (decision: `docs/design/pistes/notes-partage/`).
+- Back leads to the list the note was opened from: the application and the kind follow in the address. Escape goes to the same place, unless something is open over the note.
+- Typing shows "Saving…", never a warning: it is saved within a second.
+- Leaving (back link or Escape) saves first, so that the list is up to date. When the save fails or takes more than 4 s, the person stays and is told; leaving a second time, once there was time to read, goes through (`useLeaveNote`).
+- "Share" offers a link to read and a copy to paste. The dialog says who can read the note before the link exists; once it does, the button says "Shared", in words on a phone too.
+- The public page shows text and structure only (`utils/sharedNoteHtml.ts`): the author's colours, fonts, sizes and alignment are dropped, for safety and for the dark theme. It says that TalkUp does not check the content, offers to report it, and is not indexed.
+- The link's secret comes after the `#`, which the browser keeps to itself. Never read or send that address in an analytics event.
+- Editor and public page share `rich-text-editor.css`: headings 24 / 20 / 18 px, checklists with the box beside a text that wraps in its own column.
 
 ### Analysis of a simulation (`organisms/simulation-analytics`)
 

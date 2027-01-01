@@ -93,9 +93,9 @@ describe('CalendarModal / event-modal', () => {
     };
 
     const CalendarModal = await loadComponentWithMock(mockHook);
-    const { container } = render(<CalendarModal />);
+    render(<CalendarModal />);
     // When closed, nothing should be rendered
-    expect(container.firstChild).toBeNull();
+    expect(document.querySelector('.fixed')).toBeNull();
   });
 
   it('renders create mode, shows fields and Cancel triggers closeModal', async () => {
@@ -123,7 +123,7 @@ describe('CalendarModal / event-modal', () => {
     };
 
     const CalendarModal = await loadComponentWithMock(mockHook);
-    const { container } = render(<CalendarModal />);
+    render(<CalendarModal />);
 
     // Heading for create
     expect(screen.getByText('Create Event')).toBeInTheDocument();
@@ -156,7 +156,7 @@ describe('CalendarModal / event-modal', () => {
     expect(submitBtn.closest('button')).toBeDisabled();
 
     // Color buttons exist
-    const colorContainer = container.querySelector('#event-modal-color-inputs');
+    const colorContainer = document.querySelector('#event-modal-color-inputs');
     expect(colorContainer).toBeTruthy();
     const colorButtons = colorContainer?.querySelectorAll('button') ?? [];
     expect(colorButtons.length).toBe(Object.keys(EVENT_COLORS).length);
@@ -408,8 +408,8 @@ describe('CalendarModal / event-modal', () => {
     };
     const CalendarModal = await loadComponentWithMock(mockHook);
     // The agenda page's form stays closed: Tali's one shows.
-    const { container } = render(<CalendarModal />);
-    expect(container.firstChild).toBeNull();
+    render(<CalendarModal />);
+    expect(document.querySelector('.fixed')).toBeNull();
 
     render(<CalendarModal host="tali" />);
     expect(screen.getByText('Edit Event')).toBeInTheDocument();

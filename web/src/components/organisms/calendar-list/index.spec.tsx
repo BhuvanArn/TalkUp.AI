@@ -3,6 +3,12 @@ import { vi } from 'vitest';
 
 import CalendarList from './index';
 
+const list = vi.hoisted(() => ({
+  isPhone: false,
+  empty: false,
+  known: true,
+}));
+
 // Prepare controllable mocks for the hook's handlers and data
 const handleEventClick = vi.fn();
 const handleCreateEvent = vi.fn();
@@ -29,8 +35,10 @@ const filteredDaysData = [
 vi.mock('@/hooks/calendar/useCalendarList', () => ({
   __esModule: true,
   useCalendarList: () => ({
-    filteredDaysData,
-    calendarViewMode: 'week',
+    filteredDaysData: list.empty ? [] : filteredDaysData,
+    isKnown: list.known,
+    viewMode: 'week',
+    isPhone: list.isPhone,
     handleEventClick,
     handleCreateEvent,
     handleDayClick,
@@ -72,6 +80,9 @@ vi.mock('./CalendarListDayGroup', () => ({
 describe('CalendarList', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    list.isPhone = false;
+    list.empty = false;
+    list.known = true;
   });
 
   it('renders day groups from the hook', () => {
@@ -92,6 +103,29 @@ describe('CalendarList', () => {
 
     fireEvent.click(screen.getByTestId('day-Tue'));
     expect(handleDayClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens no single day on a phone, which has no such view', () => {
+    list.isPhone = true;
+    render(<CalendarList />);
+
+    fireEvent.click(screen.getByTestId('day-Tue'));
+    expect(handleDayClick).not.toHaveBeenCalled();
+  });
+
+  it('says so when a week gone by held nothing', () => {
+    list.empty = true;
+    render(<CalendarList />);
+
+    expect(screen.getByText('No events that week.')).toBeInTheDocument();
+  });
+
+  it('does not say so before it knows', () => {
+    list.empty = true;
+    list.known = false;
+    const { container } = render(<CalendarList />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

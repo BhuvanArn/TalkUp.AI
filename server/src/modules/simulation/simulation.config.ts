@@ -54,9 +54,10 @@ export function loadSimulationConfig(): SimulationConfig {
 }
 
 /**
- * Whether the stale-slot cron should run. `SIM_CRON_ENABLED` wins when set;
- * otherwise it is off in Railway PR preview environments so idle previews
- * emit no Redis traffic and App Sleeping can suspend them.
+ * Whether the cron that expires stale slots and gives the free ones to the queue
+ * should run. `SIM_CRON_ENABLED` wins when set; otherwise it is off in Railway PR
+ * preview environments so idle previews emit no Redis traffic and App Sleeping
+ * can suspend them.
  */
 export function isSimulationCronEnabled(): boolean {
   return isCronEnabled("SIM_CRON_ENABLED");

@@ -9,29 +9,28 @@
     "title": "Statut : {{status}}"
   },
   "agenda": {
-    "addEvent": "Ajouter un événement",
-    "addEventTitle": "Ajouter un événement",
-    "backToWeek": "Revenir à la semaine",
-    "connections": {
-      "appleConnected": "iOS connecté",
-      "connectApple": "Connecter Apple",
-      "connectGoogle": "Connecter Google",
-      "googleConnected": "Google connecté",
-      "title": "Connexions"
-    },
+    "addEventOn": "Ajouter un événement le {{date}}",
+    "allDay": "Toute la journée",
     "controlBar": {
       "createEvent": "Créer un événement",
       "day": "Jour",
-      "filters": "Filtres",
+      "layout": "Présentation",
       "list": "Liste",
+      "nextDay": "Jour suivant",
+      "nextWeek": "Semaine suivante",
+      "period": "Période affichée",
+      "previousDay": "Jour précédent",
+      "previousWeek": "Semaine précédente",
       "table": "Tableau",
-      "title": "Calendrier",
+      "today": "Aujourd’hui",
       "week": "Semaine"
     },
+    "emptyWeek": "Aucun événement cette semaine-là.",
     "errors": {
       "create": "Impossible de créer l’événement",
       "delete": "Impossible de supprimer l’événement",
       "fetch": "Impossible de récupérer les événements",
+      "interviews": "Impossible de récupérer vos entretiens",
       "update": "Impossible de modifier l’événement"
     },
     "eventModal": {
@@ -58,24 +57,75 @@
       "titlePlaceholder": "Ajouter un titre",
       "update": "Mettre à jour"
     },
+    "feedCard": {
+      "add": "Ajouter à mon calendrier",
+      "linked": "Votre lien privé est prêt : ajoutez-le à vos calendriers pour y voir vos événements et vos entretiens.",
+      "manage": "Gérer le lien",
+      "text": "Retrouvez vos événements et vos entretiens dans Google Agenda, Apple Calendar ou Outlook.",
+      "title": "Dans votre calendrier"
+    },
+    "interview": {
+      "noTime": "Heure non précisée",
+      "past": "Voir la candidature",
+      "prepare": "Préparer l’entretien",
+      "title": "Entretien · {{name}}",
+      "untitled": "Entretien"
+    },
     "loading": "Chargement des événements…",
     "miniCalendar": {
+      "dayWithEvents_one": "{{date}}, {{count}} événement",
+      "dayWithEvents_other": "{{date}}, {{count}} événements",
       "nextMonth": "Mois suivant",
       "previousMonth": "Mois précédent"
     },
     "nextEvent": {
+      "dayAndTime": "{{day}}, {{time}}",
       "empty": "Aucun événement à venir.",
-      "goToWeek": "Voir la semaine",
+      "show": "Voir dans l’agenda",
       "title": "Prochain événement",
-      "unknownDate": "Date inconnue"
+      "today": "Aujourd’hui",
+      "tomorrow": "Demain"
     },
-    "share": "Partager mon agenda",
+    "shareDialog": {
+      "addTitle": "Choisissez votre calendrier",
+      "calendars": {
+        "apple": "Apple Calendar",
+        "google": "Google Agenda",
+        "outlook": "Outlook"
+      },
+      "change": "Changer le lien",
+      "changeConfirm": "L’ancien lien cessera de fonctionner tout de suite. Il faudra ajouter le nouveau dans vos calendriers, et en retirer l’ancien.",
+      "delay": "Vos changements arrivent dans les calendriers en quelques heures, parfois un jour chez Google.",
+      "googleHint": "À faire sur un ordinateur, votre téléphone suivra",
+      "hidden": "Jamais : vos descriptions, vos notes, vos documents",
+      "intro": "Un lien privé montre votre agenda TalkUp dans Google Agenda, Apple Calendar ou Outlook, et le tient à jour.",
+      "lastRead": "Lien ouvert pour la dernière fois {{distance}}.",
+      "linkHelp": "Pour un autre calendrier. Gardez ce lien pour vous : toute personne qui l’a peut lire votre agenda.",
+      "linkLabel": "Lien privé",
+      "neverRead": "Ce lien n’a pas encore été ouvert.",
+      "shown": "Visible : titre, heure et lieu de vos événements ; jour de vos entretiens et nom de la candidature, donc souvent l’entreprise",
+      "stop": "Supprimer le lien",
+      "stopConfirm": "Le lien cessera de fonctionner tout de suite. Ce qu’un calendrier a déjà copié peut y rester.",
+      "title": "Ajouter à mon calendrier"
+    },
+    "shown": "Affiché : {{title}}, {{date}}",
     "subtitle": "Planifiez et organisez votre parcours",
     "timeRange": "{{start}} – {{end}}",
+    "until": "Jusqu’à {{time}}",
     "title": "Agenda TalkUp"
   },
   "applications": {
     "board": {
+      "drag": {
+        "cancelled": "{{name}} : retour à sa place.",
+        "dropped": "{{name}} : carte déposée, colonne {{column}}.",
+        "handle": "Déplacer {{name}}",
+        "instructions": "Espace pour prendre la carte, une flèche pour changer de colonne, Espace pour la déposer, Échap pour annuler.",
+        "outside": "{{name}} : hors des colonnes.",
+        "over": "{{name}} : colonne {{column}}.",
+        "picked": "{{name}} : carte prise.",
+        "role": "carte à déplacer"
+      },
       "emptyHints": {
         "accepted": "Déposez une carte ici quand c’est gagné 🎉",
         "interview": "Déposez une carte ici quand un entretien est prévu",
@@ -91,7 +141,7 @@
       "tabCount_other": "{{count}} candidatures",
       "tabEmpty": {
         "answer": "Aucune réponse pour l’instant. Les offres comme les refus arriveront ici.",
-        "interview": "Aucun entretien prévu. Passez une carte ici depuis son menu quand une date est fixée.",
+        "interview": "Aucune candidature à cette étape. Passez une carte ici depuis son menu dès que vous décrochez un entretien.",
         "sent": "Aucune candidature envoyée. Lancez une nouvelle analyse pour en ajouter une."
       }
     },
@@ -102,7 +152,7 @@
       "interviewOn": "Entretien le {{date}}",
       "moveTo": "Déplacer vers",
       "noInterview": "Aucun entretien prévu",
-      "resumeTraining": "Reprendre l’entraînement",
+      "openRoadmap": "Ouvrir le parcours",
       "sentAgo": "Envoyée {{distance}}",
       "unknownCompany": "Entreprise inconnue",
       "unknownRole": "Poste non précisé"
@@ -131,14 +181,19 @@
       "description": "Importez votre CV et une offre d’emploi qui vous intéresse : TalkUp crée votre candidature avec un parcours d’entraînement sur mesure.",
       "title": "Aucune candidature pour l’instant"
     },
+    "interviewDialog": {
+      "save": "Enregistrer la date",
+      "skip": "Je ne la connais pas encore",
+      "title": "Quand a lieu l’entretien ?",
+      "why": "TalkUp compte les jours restants et rythme votre préparation. Vous pourrez ajouter ou changer la date plus tard, sur la carte."
+    },
     "interviewPill": {
-      "add": "Ajouter une date d’entretien",
-      "date": "Entretien le {{date}}",
-      "daysLeft_one": "{{count}} jour restant",
-      "daysLeft_other": "{{count}} jours restants",
+      "add": "Ajouter la date de l’entretien",
+      "ahead_one": "Entretien demain, {{date}}",
+      "ahead_other": "Entretien {{date}}, dans {{count}} jours",
       "edit": "Modifier",
-      "pace_one": "≈{{count}} sujet/semaine",
-      "pace_other": "≈{{count}} sujets/semaine"
+      "past": "Entretien passé, le {{date}}",
+      "today": "Entretien aujourd’hui"
     },
     "jobAtCompany": "{{jobTitle}} chez {{companyName}}",
     "loadError": "Impossible de charger vos candidatures. Veuillez réessayer dans un instant.",
@@ -150,9 +205,12 @@
       "inDays_one": "dans {{count}} jour",
       "inDays_other": "dans {{count}} jours",
       "interviewTitle": "Prochain entretien",
-      "open": "Ouvrir la candidature",
       "today": "aujourd’hui",
       "tomorrow": "demain"
+    },
+    "notSaved": {
+      "date": "La date d’entretien de {{name}} n’a pas été enregistrée. Réessayez.",
+      "status": "Le statut de {{name}} n’a pas été enregistré. Réessayez."
     },
     "results": {
       "bringsBack_one": "ramène 1 candidature : {{name}}",
@@ -844,7 +902,6 @@
   },
   "notes": {
     "addNote": "Ajouter une note",
-    "backToAll": "Retour à toutes les notes",
     "badges": {
       "application": "Candidature",
       "simulation": "Prise pendant une simulation"
@@ -860,13 +917,19 @@
       "changeColor": "Changer la couleur de la note",
       "delete": "Supprimer la note",
       "editTitle": "Renommer la note",
-      "lastUpdated": "Dernière modification : {{date}}",
+      "lastUpdated": "Modifiée le {{date}}",
       "loading": "Chargement de la note…",
+      "leaveUnsaved": "Vos dernières modifications ne sont pas enregistrées. Pour quitter la note quand même, revenez en arrière une deuxième fois.",
       "saveTitle": "Enregistrer le titre",
       "share": "Partager la note",
       "shareLabel": "Partager",
       "titleLabel": "Titre de la note",
-      "titleSaveError": "Le titre n’a pas été enregistré. Réessayez."
+      "titleSaveError": "Le titre n’a pas été enregistré. Réessayez.",
+      "shared": "Partagée",
+      "notFound": {
+        "title": "Cette note ne s’ouvre pas",
+        "description": "Elle a peut-être été supprimée, ou la connexion a coupé."
+      }
     },
     "empty": {
       "cta": "Créer votre première note",
@@ -905,10 +968,52 @@
     "loading": "Chargement des notes…",
     "showingFor": "Notes pour <application/>",
     "simulationTitle": "Notes de simulation",
-    "subtitle": "Ajoutez des notes, partagez-les et retrouvez-les pendant vos entraînements.",
+    "subtitle": "Vos idées et vos réponses, à relire, à partager et à garder sous les yeux pendant l’entretien.",
     "thisApplication": "cette candidature",
     "title": "Mes notes",
-    "untitled": "Note sans titre"
+    "untitled": "Note sans titre",
+    "back": {
+      "all": "Toutes les notes",
+      "application": "Retour à la candidature",
+      "scoped": "Notes de la candidature"
+    },
+    "shareDialog": {
+      "copy": "Copier la note",
+      "copied": "Note copiée. Collez-la où vous voulez.",
+      "copyFailed": "La copie n’a pas marché. Dans la note, sélectionnez le texte pour le copier.",
+      "copyIntro": "Pour la coller dans Notion, Word ou un e-mail, avec ses titres et ses listes.",
+      "copyTitle": "Une copie",
+      "intro": "Toute personne qui a ce lien peut lire la note, sans compte et sans rien modifier. Elle verra aussi vos prochains changements. Votre nom n’apparaît pas.",
+      "linkHelp": "Toute personne qui a ce lien peut lire la note, et vos prochains changements. Votre nom n’apparaît pas.",
+      "linkLabel": "Lien vers la note",
+      "linkTitle": "Un lien à lire",
+      "open": "Voir la page partagée",
+      "send": "Envoyer…",
+      "stopConfirm": "Le lien cessera de fonctionner tout de suite. Un nouveau partage donnera un autre lien.",
+      "title": "Partager la note"
+    },
+    "sharedPage": {
+      "badge": "Note partagée, en lecture seule",
+      "gone": {
+        "title": "Cette note n’est plus partagée",
+        "description": "Son lien a été arrêté, ou il est incomplet. Demandez-en un nouveau à la personne qui vous l’a envoyé."
+      },
+      "error": {
+        "title": "La note n’a pas pu être chargée",
+        "description": "Vérifiez votre connexion, puis réessayez."
+      },
+      "empty": "Cette note est vide pour l’instant.",
+      "home": "TalkUp, accueil",
+      "invite": {
+        "title": "TalkUp prépare aux entretiens d’embauche",
+        "description": "Entraînez-vous à l’oral avec un recruteur virtuel, et gardez vos notes à côté.",
+        "cta": "Découvrir TalkUp"
+      },
+      "report": "Signaler cette note",
+      "reportSubject": "Signaler une note partagée",
+      "updated": "Modifiée le {{date}}",
+      "writtenBy": "Cette note a été écrite par une personne qui utilise TalkUp. TalkUp n’en vérifie pas le contenu."
+    }
   },
   "profile": {
     "avatarAlt": "Avatar de {{name}}"
@@ -962,7 +1067,6 @@
         "description": "Challenge les raisonnements faibles et demande de justifier les choix."
       }
     },
-    "speaking": "Parle…",
     "unavailable": "Avatar 3D indisponible"
   },
   "roadmap": {
@@ -973,6 +1077,15 @@
     },
     "emptyWithOffer": "Impossible de créer un parcours à partir de cette offre pour l’instant : essayez « Régénérer ».",
     "goToCvAnalysis": "Créer une candidature",
+    "interview": {
+      "date": "C’est le {{date}}.",
+      "noDate": "Ajoutez sa date en haut de la page : le parcours vous dira par où commencer quand elle approche.",
+      "past": "C’était le {{date}}.",
+      "readyTitle": "Tout est prêt pour votre entretien",
+      "talkingPoints": "Relire vos points à aborder",
+      "title": "Votre entretien",
+      "today": "C’est aujourd’hui."
+    },
     "loadError": "Impossible de charger votre parcours de préparation.",
     "loading": "Création de votre parcours de préparation…",
     "loadingSteps": {
@@ -982,11 +1095,42 @@
     },
     "loadingSummary": "Nous construisons votre parcours de préparation à partir de votre CV et de l’offre de {{company}}.",
     "myNotes": "Mes notes",
-    "priority": {
-      "high": "HAUTE",
-      "low": "BASSE",
-      "med": "MOYENNE"
+    "near": {
+      "doneTitle_one": "C’est demain : l’essentiel est prêt",
+      "doneTitle_other": "Plus que {{count}} jours : l’essentiel est prêt",
+      "essentialsDone_one": "Votre priorité et votre simulation sont faites.",
+      "essentialsDone_other": "Vos priorités et votre simulation sont faites.",
+      "others_one": "L’autre étape attend en dessous, si vous avez le temps.",
+      "others_other": "Les {{count}} autres étapes attendent en dessous, si vous avez le temps.",
+      "priorities_one": "Travaillez votre priorité.",
+      "priorities_other": "Travaillez vos {{count}} priorités.",
+      "prioritiesThenSimulation_one": "Travaillez votre priorité, puis faites une simulation.",
+      "prioritiesThenSimulation_other": "Travaillez vos {{count}} priorités, puis faites une simulation.",
+      "simulation_one": "Votre priorité est prête : une simulation vous dira ce qu’il reste à revoir.",
+      "simulation_other": "Vos priorités sont prêtes : une simulation vous dira ce qu’il reste à revoir.",
+      "simulationTitle_one": "C’est demain : testez-vous",
+      "simulationTitle_other": "Plus que {{count}} jours : testez-vous",
+      "startTitle_one": "C’est demain : commencez par l’essentiel",
+      "startTitle_other": "Plus que {{count}} jours : commencez par l’essentiel",
+      "today": "Vos atouts et vos points à aborder suffisent. Le parcours reste ouvert si une étape vous rassure.",
+      "todayNoPoints": "Relisez ce que vous avez préparé. Le parcours reste ouvert si une étape vous rassure.",
+      "todayNoStrengths": "Vos points à aborder suffisent. Le parcours reste ouvert si une étape vous rassure.",
+      "todayStart": "S’il vous reste un moment, travaillez cette étape : inutile de tout faire.",
+      "todayStartTitle": "C’est aujourd’hui : allez à l’essentiel",
+      "todayTitle": "C’est aujourd’hui : relisez l’essentiel"
     },
+    "next": "Maintenant : {{title}}",
+    "phase": {
+      "first_one": "D’abord, votre priorité",
+      "first_other": "D’abord, vos {{count}} priorités",
+      "others": "Ensuite, pour aller plus loin",
+      "othersIfTime": "Ensuite, si vous avez le temps",
+      "simulation": "Puis, testez-vous"
+    },
+    "progressStart_one": "{{count}} étape à préparer",
+    "progressStart_other": "{{count}} étapes à préparer",
+    "progress_one": "{{count}} étape prête sur {{total}}",
+    "progress_other": "{{count}} étapes prêtes sur {{total}}",
     "regenerate": "Régénérer",
     "regenerateError": "Impossible de régénérer : réessayez dans une minute.",
     "regenerating": "Régénération…",
@@ -1000,6 +1144,13 @@
       "strong": "Bonne correspondance",
       "value": "Score de compatibilité {{score}} %",
       "weak": "Correspondance faible"
+    },
+    "simulation": {
+      "done_one": "{{count}} simulation faite. Refaites-en une dès que vous avez avancé.",
+      "done_other": "{{count}} simulations faites. Refaites-en une dès que vous avez avancé.",
+      "hint": "Un recruteur vous interroge sur ce poste. Pas besoin d’avoir tout préparé : vous verrez ce qu’il vous reste à travailler.",
+      "results": "Voir vos résultats",
+      "title": "Une simulation avec le recruteur"
     },
     "sources": "Sources",
     "sourcesModal": {
@@ -1018,6 +1169,23 @@
       "title": "Sources utilisées"
     },
     "startSimulation": "Lancer la simulation",
+    "step": {
+      "askTali": "Préparer avec Tali",
+      "askTaliPrompt": "Aide-moi à préparer l’étape « {{title}} » pour mon entretien.",
+      "askTaliQuestion": "Pose-moi cette question comme le ferait un recruteur, puis aide-moi à améliorer ma réponse : « {{question}} »",
+      "gap": "Demandé par l’offre, absent de votre CV",
+      "howTo": "Comment la travailler",
+      "markNotReady": "À retravailler",
+      "markReady": "C’est prêt",
+      "now": "À faire maintenant",
+      "question": "On pourrait vous demander",
+      "ready": "Prête",
+      "saveError": "La modification n’a pas été enregistrée. Réessayez."
+    },
+    "strengths": {
+      "title_one": "Votre atout pour ce poste",
+      "title_other": "Vos {{count}} atouts pour ce poste"
+    },
     "talkingPoints": {
       "allHidden_one": "Vous avez masqué le seul point.",
       "allHidden_other": "Vous avez masqué les {{count}} points.",
@@ -1039,16 +1207,9 @@
       "toBring_other": "{{count}} à aborder en entretien",
       "understood": "Compris"
     },
-    "timeline": {
-      "goalDate": "le {{date}}",
-      "goalNoDate": "Fixez la date d’entretien pour planifier vos semaines.",
-      "goalTitle": "Prêt pour l’entretien"
-    },
-    "topic": {
-      "details": "Détails : {{title}}",
-      "gap": "Lacune à combler",
-      "readMore": "Lire la suite",
-      "step": "Étape {{step}}"
+    "update": {
+      "action": "Compléter le parcours",
+      "text": "Il manque encore les conseils pratiques à ce parcours. Complétez-le pour savoir comment travailler chaque étape."
     }
   },
   "sidebar": {
@@ -1192,7 +1353,14 @@
         "missing": "Aucun micro utilisable. Branchez-en un, fermez les applications qui l’utilisent, puis réessayez.",
         "allow": "Autoriser le micro",
         "retry": "Réessayer",
-        "level": "Niveau du micro"
+        "level": "Niveau du micro",
+        "heard": "Nous vous entendons bien.",
+        "silent": "Nous ne vous entendons pas. Parlez un peu, et vérifiez que le micro n’est pas coupé.",
+        "silentChoose": "Nous ne vous entendons pas. Parlez un peu, vérifiez que le micro n’est pas coupé ou choisissez-en un autre.",
+        "inUse": "Micro utilisé : {{name}}",
+        "choose": "Micro utilisé",
+        "unnamed": "Micro {{number}}",
+        "switchFailed": "Ce micro ne s’ouvre pas. Nous gardons le précédent."
       },
       "camera": {
         "title": "Votre caméra (facultative)",
@@ -1205,7 +1373,8 @@
       },
       "how": {
         "title": "Comment ça se passe",
-        "text": "{{name}} parle, puis attend votre réponse. Répondez d’une traite : un court silence lui indique que vous avez fini. Six étapes, environ 15 min, le temps restant reste affiché."
+        "text": "{{name}} parle, puis attend votre réponse. Répondez d’une traite : un court silence lui indique que vous avez fini. Six étapes, environ 15 min, le temps restant reste affiché.",
+        "cheatSheet": "Vos notes, vos points à aborder, votre CV et l’offre restent à portée dans l’onglet Repères de la salle."
       }
     },
     "room": {
@@ -1219,15 +1388,52 @@
       "connecting": "Connexion avec {{name}}…",
       "selfView": "Votre caméra",
       "preparingReply": "Prépare sa réponse…",
-      "recruiterThinking": "{{name}} prépare sa réponse",
+      "turn": {
+        "arriving": "{{name}} arrive dans un instant",
+        "arrivingLate": "{{name}} met plus de temps que prévu à arriver",
+        "arrivingStuck": "{{name}} n’arrive pas. Quittez, puis relancez l’entretien.",
+        "recruiter": "{{name}} parle, à vous ensuite",
+        "farewell": "{{name}} conclut l’entretien",
+        "candidate": "À vous, on vous écoute",
+        "repeat": "On vous écoute. Répétez votre dernière réponse.",
+        "muted": "Votre micro est coupé",
+        "unmute": "Réactiver",
+        "preparing": "{{name}} prépare sa réponse",
+        "late": "{{name}} met plus de temps que d’habitude. On vous écoute toujours.",
+        "lateMuted": "{{name}} met plus de temps que d’habitude. Votre micro est coupé.",
+        "stuck": "Pas de réponse. Répétez votre phrase, ou quittez : vos réponses sont gardées.",
+        "stuckMuted": "Toujours pas de réponse, et votre micro est coupé",
+        "reconnecting": "Reconnexion en cours…",
+        "reconnectingLate": "La reprise prend du temps. Patientez, ou quittez : vos réponses sont gardées.",
+        "disconnected": "Connexion perdue, vos réponses sont gardées",
+        "unreachable": "Connexion impossible pour l’instant",
+        "reconnect": "Reprendre"
+      },
       "panel": "Panneau de l’entretien",
       "closePanel": "Fermer le panneau",
       "tabs": {
         "transcript": "Transcription",
         "notes": "Notes",
+        "cheatSheet": "Repères",
         "analysis": "Analyse"
       },
-      "leave": "Quitter"
+      "leave": "Quitter",
+      "cheatSheet": {
+        "notes": "Vos notes",
+        "pastNotes": "Notes de vos simulations passées",
+        "cv": "Votre CV",
+        "offer": "L’offre",
+        "experiences": "Expériences",
+        "skills": "Compétences",
+        "education": "Formation",
+        "languages": "Langues",
+        "company": "L’entreprise",
+        "missions": "Missions",
+        "requiredSkills": "Compétences demandées",
+        "loading": "Chargement de vos repères…",
+        "failed": "Une partie de vos repères n’a pas pu être chargée.",
+        "empty": "Rien à afficher pour l’instant. Avant votre prochain entretien, écrivez une note sur cette candidature : vous la retrouverez ici."
+      }
     },
     "exit": {
       "title": "Quitter l’entretien ?",
@@ -1251,7 +1457,7 @@
       "sessionInvalid": "Cette session d’entretien n’est plus valide. Quittez la salle et démarrez un nouvel entretien.",
       "unknown": "Un problème est survenu pendant l’entretien. Redonnez votre réponse.",
       "connectionLost": "La connexion à l’entretien a été perdue. Reconnexion en cours… Vérifiez votre connexion internet.",
-      "connectionFailed": "Connexion perdue. Quittez et relancez la simulation.",
+      "connectionClosed": "Le serveur a fermé la connexion.",
       "queueTimedOut": "L’attente dans la file a été trop longue. Réessayez dans quelques minutes.",
       "sessionEnded": "L’entretien s’est fermé avant de commencer. Démarrez-en un nouveau.",
       "offline": "L’entretien n’a pas pu démarrer : vous semblez hors ligne. Vérifiez votre connexion internet, puis réessayez."
@@ -1309,6 +1515,7 @@
     "warnings": "Alertes"
   },
   "videoControls": {
+    "captions": "Sous-titres",
     "cameraOff": "Désactiver la caméra",
     "cameraOn": "Activer la caméra",
     "muteMic": "Couper le micro",
@@ -1350,5 +1557,17 @@
     "status": "Statut :",
     "wsError": "Erreur WebSocket :",
     "closeCode": "(code {{code}} : {{reason}})"
+  },
+  "sharing": {
+    "close": "Fermer",
+    "copied": "Lien copié.",
+    "copy": "Copier",
+    "create": "Créer le lien",
+    "error": "Ça n’a pas marché. Vérifiez votre connexion, puis réessayez.",
+    "failed": "La copie n’a pas marché. Sélectionnez le lien pour le copier.",
+    "keep": "Garder le lien",
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "stop": "Arrêter le partage"
   }
 }
