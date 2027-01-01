@@ -21,11 +21,11 @@ import { NotificationBannerProps } from './types';
  * ```tsx
  * <NotificationBanner
  *   badge="New"
- *   title="TalkUp new AI content"
- *   description="Explore the new AI content we have prepared for you in 2026"
- *   ctaText="Try it out"
- *   onCtaClick={() => console.log('CTA clicked')}
- *   onDismiss={() => console.log('Dismissed')}
+ *   title="No link for the offer? Add it anyway"
+ *   description="Paste the text of the job offer or drop its PDF: TalkUp reads both."
+ *   ctaText="Try it"
+ *   onCtaClick={openIt}
+ *   onDismiss={closeIt}
  * />
  * ```
  */

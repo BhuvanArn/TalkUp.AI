@@ -1,5 +1,6 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
+import { useMessageRecall } from '@/hooks/tali/useMessageRecall';
 import { useMediaQuery } from '@/hooks/ui/useMediaQuery';
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,8 @@ import { useTranslation } from 'react-i18next';
  * menu of the documents Tali can read; the menu itself is drawn by the panel,
  * above the card.
  *
+ * Arrow up in the empty field brings back the messages already sent.
+ *
  * The files of the message (lot 5) sit at the top of the card, above the
  * field; pasting a file (a screenshot) in the field adds it.
  *
@@ -35,6 +38,8 @@ interface TaliComposerProps {
   onChange: (value: string) => void;
   /** Callback fired when the user sends a message */
   onSend: () => void;
+  /** The messages the person sent in this conversation, oldest first */
+  sent?: string[];
   /** When true, blocks sending while Tali answers */
   isLoading?: boolean;
   /** Stops the answer: while `isLoading`, the send button becomes Stop */
@@ -73,6 +78,7 @@ export const TaliComposer = ({
   value,
   onChange,
   onSend,
+  sent = [],
   isLoading = false,
   onStop,
   blockedBy,
@@ -88,6 +94,7 @@ export const TaliComposer = ({
   const touch = useMediaQuery('(pointer: coarse)');
   const canSend = value.trim().length > 0 && !isLoading && !blockedBy;
   const canStop = isLoading && !!onStop;
+  const recall = useMessageRecall({ sent, value, onChange, fieldRef });
 
   const send = () => {
     if (!canSend) return;
@@ -137,6 +144,7 @@ export const TaliComposer = ({
     // so it only shows in `keyCode` 229.
     const composing =
       e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229;
+    if (!composing && recall(e)) return;
     if (e.key === 'Enter' && !e.shiftKey && !composing && !touch) {
       e.preventDefault();
       send();

@@ -35,7 +35,7 @@ export const CheckboxInput: React.FC<CheckboxInputProps> = ({
       name={name}
       type="checkbox"
       className={cn(
-        'w-4 h-4 text-accent border-border-input rounded focus:ring-accent focus:ring-2 disabled:cursor-not-allowed disabled:bg-disabled',
+        'w-4 h-4 text-accent border-border-input rounded focus:outline-none focus:ring-accent focus:ring-2 disabled:cursor-not-allowed disabled:bg-disabled',
         className,
       )}
     />

@@ -1,11 +1,14 @@
+import { useAvatarPreload } from '@/components/organisms/recruiter-avatar/useAvatarPreload';
 import { AuthProvider } from '@/contexts/AuthContext';
 import {
   useAudioPlayback,
   useAudioStreaming,
   useInterviewSession,
+  useInterviewTurn,
 } from '@/hooks/simulation';
 import { changeLanguage } from '@/i18n';
 import { useApplications } from '@/services/applications/hooks';
+import { getUserNotes } from '@/services/notes/http';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   RouterProvider,
@@ -49,6 +52,13 @@ Object.defineProperty(window, 'localStorage', {
 
 vi.mock('@/services/applications/hooks', () => ({
   useApplications: vi.fn(() => ({ data: undefined })),
+  useRoadmap: vi.fn(() => ({ data: undefined })),
+}));
+
+vi.mock('@/services/notes/http', () => ({
+  getUserNotes: vi.fn(async () => []),
+  createNote: vi.fn(),
+  updateNote: vi.fn(),
 }));
 
 vi.mock('@/utils/auth.guards', () => ({
@@ -89,6 +99,7 @@ const mockHandleStreamToggle = vi.fn();
 const defaultAudioPlaybackReturn = {
   isAiSpeaking: false,
   simulationComplete: false,
+  isFarewell: false,
   stopPlayback: vi.fn(),
   error: null,
   transcript: null,
@@ -102,6 +113,10 @@ const defaultAudioPlaybackReturn = {
   speechReveal: null,
   getAudioTime: () => null,
 };
+
+vi.mock('@/components/organisms/recruiter-avatar/useAvatarPreload', () => ({
+  useAvatarPreload: vi.fn(),
+}));
 
 vi.mock('@/hooks/simulation', () => ({
   useSimulationWebSocket: vi.fn(() => ({
@@ -142,7 +157,14 @@ vi.mock('@/hooks/simulation', () => ({
     },
   })),
   useTimeLeft: vi.fn(() => 900),
+  useInterviewTurn: vi.fn(() => ({
+    turn: 'candidate',
+    hasArrived: true,
+    isFloorOpen: true,
+  })),
   useTurnResume: vi.fn(() => ({
+    isAwaitingReply: false,
+    isAnswering: false,
     isResuming: false,
     onUtteranceSent: vi.fn(),
     onSpeechConfirmed: vi.fn(),
@@ -151,7 +173,11 @@ vi.mock('@/hooks/simulation', () => ({
   useDeviceCheck: vi.fn(() => ({
     micState: 'granted',
     micStream: null,
+    mics: [],
+    mic: null,
+    micSwitchFailed: false,
     requestMic: vi.fn(),
+    chooseMic: vi.fn(),
     cameraStream: null,
     cameraFailed: false,
     toggleCamera: vi.fn(),
@@ -310,12 +336,51 @@ describe('Simulation flow', () => {
     } as ReturnType<typeof useApplications>);
   });
 
+  it("downloads the recruiter's model from the briefing on, room included", async () => {
+    const lastModel = () =>
+      vi.mocked(useAvatarPreload).mock.lastCall?.[0] ?? null;
+    await openBriefing();
+    expect(lastModel()).toContain('recruiter-professional.glb');
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Start the interview' }),
+    );
+    await screen.findByRole('button', { name: 'Transcript' });
+    expect(lastModel()).toContain('recruiter-professional.glb');
+  });
+
   it('does not start the call before the button of the briefing', async () => {
     await openBriefing();
 
     await screen.findByRole('button', { name: 'Start the interview' });
     expect(useInterviewSession).not.toHaveBeenCalled();
     expect(mockHandleStreamToggle).not.toHaveBeenCalled();
+  });
+
+  it('opens each step at its top, both ways', async () => {
+    renderWithProviders(
+      <main>
+        <RouterProvider router={router} />
+      </main>,
+    );
+    const main = screen.getByRole('main');
+    const confirm = await screen.findByRole('button', {
+      name: /use this recruiter/i,
+    });
+
+    main.scrollTop = 400;
+    fireEvent.click(screen.getByRole('radio', { name: /Marc Bernard/i }));
+    expect(main.scrollTop).toBe(400);
+    fireEvent.click(confirm);
+    const change = await screen.findByRole('button', {
+      name: 'Change recruiter',
+    });
+    expect(main.scrollTop).toBe(0);
+
+    main.scrollTop = 400;
+    fireEvent.click(change);
+    await screen.findByRole('radio', { name: /Marc Bernard/i });
+    expect(main.scrollTop).toBe(0);
   });
 
   it('goes back to the recruiter page from the briefing', async () => {
@@ -362,6 +427,48 @@ describe('Simulation flow', () => {
       screen.getByRole('button', { name: /Send JSON Message/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Verbal analysis/i)).toBeInTheDocument();
+  });
+
+  it('shows the notes prepared in the Prep tab, not the one of this call', async () => {
+    vi.mocked(useInterviewSession).mockReturnValue({
+      isCallActive: false,
+      interviewID: 'now',
+      handleStreamToggle: mockHandleStreamToggle,
+    } as unknown as ReturnType<typeof useInterviewSession>);
+    const note = (id: string, interview_id: string | null) => ({
+      note_id: id,
+      title: id,
+      content: `<p>Content of ${id}</p>`,
+      interview_id,
+      application_id: 'a1',
+      created_at: '2026-12-01T10:00:00Z',
+      updated_at: '2026-12-01T10:00:00Z',
+    });
+    vi.mocked(getUserNotes).mockImplementation(async (params) =>
+      params?.applicationId === 'a1'
+        ? ([
+            note('prepared', null),
+            note('past', 'old'),
+            note('current', 'now'),
+          ] as Awaited<ReturnType<typeof getUserNotes>>)
+        : [],
+    );
+
+    await enterRoom();
+    await openTab('Notes');
+    expect(getUserNotes).not.toHaveBeenCalledWith({ applicationId: 'a1' });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Prep' }));
+    expect(await screen.findByText('Content of prepared')).toBeVisible();
+    expect(screen.getByText('Content of past')).toBeInTheDocument();
+    expect(screen.queryByText('Content of current')).not.toBeInTheDocument();
+
+    vi.mocked(getUserNotes).mockResolvedValue([]);
+    vi.mocked(useInterviewSession).mockReturnValue({
+      isCallActive: false,
+      inputUrl: '',
+      handleStreamToggle: mockHandleStreamToggle,
+    } as unknown as ReturnType<typeof useInterviewSession>);
   });
 
   it('asks before leaving, and says what will be analysed', async () => {
@@ -445,12 +552,17 @@ describe('Simulation flow', () => {
     });
   });
 
-  describe('mic gating while AI speaks', () => {
+  describe('mic gating', () => {
     // Restore the factory defaults so the surrounding suite keeps observing
     // isAiSpeaking=false / isCallActive=false (vi.clearAllMocks resets call
     // history but not the implementations declared in the vi.mock factory).
     afterEach(() => {
       vi.mocked(useAudioPlayback).mockReturnValue(defaultAudioPlaybackReturn);
+      vi.mocked(useInterviewTurn).mockReturnValue({
+        turn: 'candidate',
+        hasArrived: true,
+        isFloorOpen: true,
+      });
       vi.mocked(useInterviewSession).mockReturnValue({
         isCallActive: false,
         inputUrl: '',
@@ -461,9 +573,7 @@ describe('Simulation flow', () => {
       });
     });
 
-    // Force the call active + socket open so the mic would otherwise stream;
-    // the AI speaking is then the only thing that can flip isActive to false.
-    it('pauses mic streaming (isActive false) when AI is speaking', async () => {
+    const micIsOpen = async () => {
       vi.mocked(useInterviewSession).mockReturnValue({
         isCallActive: true,
         inputUrl: '',
@@ -472,20 +582,24 @@ describe('Simulation flow', () => {
         queuePosition: 0,
         handleStreamToggle: mockHandleStreamToggle,
       });
-      vi.mocked(useAudioPlayback).mockReturnValue({
-        ...defaultAudioPlaybackReturn,
-        isAiSpeaking: true,
+      await enterRoom();
+      await screen.findByRole('button', { name: 'Leave' });
+      return vi.mocked(useAudioStreaming).mock.calls.at(-1)?.[0].isActive;
+    };
+
+    it('listens on the candidate’s turn', async () => {
+      expect(await micIsOpen()).toBe(true);
+    });
+
+    // useInterviewTurn.spec says when the floor is open.
+    it('does not listen while the floor is closed (#320)', async () => {
+      vi.mocked(useInterviewTurn).mockReturnValue({
+        turn: 'recruiter',
+        hasArrived: true,
+        isFloorOpen: false,
       });
 
-      await enterRoom();
-
-      await screen.findByRole('button', { name: 'Leave' });
-
-      const lastCall = vi.mocked(useAudioStreaming).mock.calls.at(-1);
-      expect(lastCall?.[0].isActive).toBe(false);
-      // Sanity: with the call active + socket open, the only thing forcing the
-      // mic off here is the AI speaking, so this asserts the gate, not the setup.
-      expect(lastCall?.[0].isActive).not.toBe(true);
+      expect(await micIsOpen()).toBe(false);
     });
   });
 });

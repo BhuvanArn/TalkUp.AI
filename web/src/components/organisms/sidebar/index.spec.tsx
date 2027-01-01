@@ -25,6 +25,7 @@ vi.mock('@/hooks/organization/useServices', () => ({
 
 // The navigations and the profile control read the router and the user:
 // stand-ins keep this spec on what the sidebar itself decides.
+vi.mock('./NewsBanner', () => ({ NewsBanner: () => 'News' }));
 vi.mock('./RootNavigation', () => ({ RootNavigation: () => null }));
 vi.mock('./ContextNavigation', () => ({ ContextNavigation: () => null }));
 vi.mock('./PublicNavigation', () => ({ PublicNavigation: () => null }));
@@ -48,6 +49,15 @@ describe('Sidebar', () => {
     expect(
       screen.getByRole('button', { name: 'Ask Tali' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows the news in the open sidebar, not in its rail', () => {
+    const { rerender } = render(
+      <Sidebar isCollapsed={false} setIsCollapsed={vi.fn()} />,
+    );
+    expect(screen.getByText('News')).toBeInTheDocument();
+    rerender(<Sidebar isCollapsed setIsCollapsed={vi.fn()} />);
+    expect(screen.queryByText('News')).toBeNull();
   });
 
   // Integrations moved to Settings (backlog G1): the nav keeps only pages.

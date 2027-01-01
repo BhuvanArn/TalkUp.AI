@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as SimulationsRouteImport } from './routes/simulations'
+import { Route as SharedNoteRouteImport } from './routes/shared-note'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RegisterOrganizationRouteImport } from './routes/register-organization'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -46,6 +47,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const SimulationsRoute = SimulationsRouteImport.update({
   id: '/simulations',
   path: '/simulations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SharedNoteRoute = SharedNoteRouteImport.update({
+  id: '/shared-note',
+  path: '/shared-note',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/shared-note': typeof SharedNoteRoute
   '/simulations': typeof SimulationsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/shared-note': typeof SharedNoteRoute
   '/simulations': typeof SimulationsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
@@ -258,6 +266,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/register-organization': typeof RegisterOrganizationRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/shared-note': typeof SharedNoteRoute
   '/simulations': typeof SimulationsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
@@ -290,6 +299,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/register-organization'
     | '/reset-password'
+    | '/shared-note'
     | '/simulations'
     | '/verify-email'
     | '/notes/$noteId'
@@ -320,6 +330,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/register-organization'
     | '/reset-password'
+    | '/shared-note'
     | '/simulations'
     | '/verify-email'
     | '/notes/$noteId'
@@ -350,6 +361,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/register-organization'
     | '/reset-password'
+    | '/shared-note'
     | '/simulations'
     | '/verify-email'
     | '/notes/$noteId'
@@ -381,6 +393,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   RegisterOrganizationRoute: typeof RegisterOrganizationRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SharedNoteRoute: typeof SharedNoteRoute
   SimulationsRoute: typeof SimulationsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   NotesNoteIdRoute: typeof NotesNoteIdRoute
@@ -412,6 +425,13 @@ declare module '@tanstack/react-router' {
       path: '/simulations'
       fullPath: '/simulations'
       preLoaderRoute: typeof SimulationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shared-note': {
+      id: '/shared-note'
+      path: '/shared-note'
+      fullPath: '/shared-note'
+      preLoaderRoute: typeof SharedNoteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -613,6 +633,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   RegisterOrganizationRoute: RegisterOrganizationRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SharedNoteRoute: SharedNoteRoute,
   SimulationsRoute: SimulationsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   NotesNoteIdRoute: NotesNoteIdRoute,
