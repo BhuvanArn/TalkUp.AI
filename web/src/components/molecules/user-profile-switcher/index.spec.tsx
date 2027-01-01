@@ -65,6 +65,19 @@ describe('UserProfileSwitcher', () => {
     expect(items.at(-1)).toHaveAccessibleName(/^Version /);
   });
 
+  it('gives the focus back to the account button when logging out is cancelled', () => {
+    render(<UserProfileSwitcher isCollapsed={false} />);
+    const account = screen.getByRole('button', {
+      name: 'Open account menu, Camille Martin',
+    });
+    fireEvent.click(account);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(account).toHaveFocus();
+  });
+
   // Backlog M1: the rail's avatar opens the menu too, now that 768–1023 px
   // starts on the rail.
   it('opens the menu from the avatar in the icon rail', () => {

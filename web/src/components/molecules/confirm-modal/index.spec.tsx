@@ -24,11 +24,9 @@ describe('ConfirmModal', () => {
 
   describe('Rendering', () => {
     it('renders nothing when isOpen is false', () => {
-      const { container } = render(
-        <ConfirmModal {...defaultProps} isOpen={false} />,
-      );
+      render(<ConfirmModal {...defaultProps} isOpen={false} />);
 
-      expect(container).toBeEmptyDOMElement();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('renders the modal when isOpen is true', () => {
@@ -67,37 +65,31 @@ describe('ConfirmModal', () => {
     });
 
     it('renders with default warning icon', () => {
-      const { container } = render(<ConfirmModal {...defaultProps} />);
+      render(<ConfirmModal {...defaultProps} />);
 
       // Check for icon with warning class
-      const iconContainer = container.querySelector('.bg-warning-weaker');
+      const iconContainer = document.body.querySelector('.bg-warning-weaker');
       expect(iconContainer).toBeInTheDocument();
     });
 
     it('renders with error icon when specified', () => {
-      const { container } = render(
-        <ConfirmModal {...defaultProps} icon="error" />,
-      );
+      render(<ConfirmModal {...defaultProps} icon="error" />);
 
-      const iconContainer = container.querySelector('.bg-error-weaker');
+      const iconContainer = document.body.querySelector('.bg-error-weaker');
       expect(iconContainer).toBeInTheDocument();
     });
 
     it('renders with trash icon when specified', () => {
-      const { container } = render(
-        <ConfirmModal {...defaultProps} icon="trash" />,
-      );
+      render(<ConfirmModal {...defaultProps} icon="trash" />);
 
-      const iconContainer = container.querySelector('.bg-error-weaker');
+      const iconContainer = document.body.querySelector('.bg-error-weaker');
       expect(iconContainer).toBeInTheDocument();
     });
 
     it('renders with info icon when specified', () => {
-      const { container } = render(
-        <ConfirmModal {...defaultProps} icon="info" />,
-      );
+      render(<ConfirmModal {...defaultProps} icon="info" />);
 
-      const iconContainer = container.querySelector('.bg-accent-weaker');
+      const iconContainer = document.body.querySelector('.bg-accent-weaker');
       expect(iconContainer).toBeInTheDocument();
     });
 
@@ -175,9 +167,8 @@ describe('ConfirmModal', () => {
 
       render(<ConfirmModal {...defaultProps} />);
 
-      await user.keyboard('{Enter}');
       await user.keyboard('a');
-      await user.keyboard('{Space}');
+      await user.keyboard('{Tab}');
 
       expect(mockOnCancel).not.toHaveBeenCalled();
       expect(mockOnConfirm).not.toHaveBeenCalled();
@@ -275,9 +266,9 @@ describe('ConfirmModal', () => {
 
   describe('Visual State', () => {
     it('applies correct positioning classes', () => {
-      const { container } = render(<ConfirmModal {...defaultProps} />);
+      render(<ConfirmModal {...defaultProps} />);
 
-      const modalContainer = container.querySelector('.fixed.inset-0');
+      const modalContainer = document.body.querySelector('.fixed.inset-0');
       expect(modalContainer).toBeInTheDocument();
       expect(modalContainer).toHaveClass(
         'z-50',
@@ -288,36 +279,30 @@ describe('ConfirmModal', () => {
     });
 
     it('applies animation class to modal content', () => {
-      const { container } = render(<ConfirmModal {...defaultProps} />);
+      render(<ConfirmModal {...defaultProps} />);
 
-      const modalContent = container.querySelector('.animate-fadeIn');
+      const modalContent = document.body.querySelector('.animate-fadeIn');
       expect(modalContent).toBeInTheDocument();
     });
 
     it('renders icon with correct color class for warning', () => {
-      const { container } = render(
-        <ConfirmModal {...defaultProps} icon="warning" />,
-      );
+      render(<ConfirmModal {...defaultProps} icon="warning" />);
 
-      const icon = container.querySelector('.text-warning');
+      const icon = document.body.querySelector('.text-warning');
       expect(icon).toBeInTheDocument();
     });
 
     it('renders icon with correct color class for error', () => {
-      const { container } = render(
-        <ConfirmModal {...defaultProps} icon="error" />,
-      );
+      render(<ConfirmModal {...defaultProps} icon="error" />);
 
-      const icon = container.querySelector('.text-error');
+      const icon = document.body.querySelector('.text-error');
       expect(icon).toBeInTheDocument();
     });
 
     it('renders icon with correct color class for info', () => {
-      const { container } = render(
-        <ConfirmModal {...defaultProps} icon="info" />,
-      );
+      render(<ConfirmModal {...defaultProps} icon="info" />);
 
-      const icon = container.querySelector('.text-accent');
+      const icon = document.body.querySelector('.text-accent');
       expect(icon).toBeInTheDocument();
     });
   });
@@ -335,6 +320,22 @@ describe('ConfirmModal', () => {
       expect(
         screen.getByRole('button', { name: 'Close modal' }),
       ).toBeInTheDocument();
+    });
+
+    it('is a named dialog that starts on Cancel and gives the focus back', () => {
+      const opener = document.body.appendChild(
+        document.createElement('button'),
+      );
+      opener.focus();
+      const { rerender } = render(<ConfirmModal {...defaultProps} />);
+
+      const dialog = screen.getByRole('dialog', { name: 'Confirm Action' });
+      expect(dialog).toHaveAccessibleDescription(defaultProps.message);
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+
+      rerender(<ConfirmModal {...defaultProps} isOpen={false} />);
+      expect(opener).toHaveFocus();
+      opener.remove();
     });
 
     it('displays title as heading', () => {

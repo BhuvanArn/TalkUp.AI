@@ -67,6 +67,34 @@ test.describe('applications kanban', () => {
     ).toHaveCount(0);
   });
 
+  // A real browser: jsdom neither clips the dialog nor moves the focus on Tab.
+  test('keeps the keyboard in the delete dialog, shown whole on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/v1/api/applications', (route) =>
+      route.fulfill({ json: [app] }),
+    );
+    await page.goto('/applications');
+    const actions = page.getByLabel('Application actions');
+    await actions.click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+
+    const dialog = page.getByRole('dialog');
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    const confirm = dialog.getByRole('button', { name: 'Delete' });
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(cancel).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(actions).toBeFocused();
+  });
+
   test('renders a card in its column and persists a menu status change', async ({
     page,
   }) => {

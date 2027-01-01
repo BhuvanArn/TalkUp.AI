@@ -1,5 +1,6 @@
 import {
   act,
+  createEvent,
   fireEvent,
   render,
   screen,
@@ -141,6 +142,34 @@ describe('note page favourite', () => {
   it('shows an outline bookmark otherwise', () => {
     render(<NotePage />);
     expect(bookmarkPath()).toBe(glyphPath(PiBookmarkSimple));
+  });
+});
+
+describe('note page delete dialog', () => {
+  it('closes alone on Escape, and the page stays open', async () => {
+    vi.clearAllMocks();
+    const user = userEvent.setup();
+    render(<NotePage />);
+    const trash = screen.getByTitle('Delete note');
+    await user.click(trash);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trash).toHaveFocus();
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+  });
+
+  // In a browser the page renders between the dialog's Escape listener and
+  // the page's own: the closed dialog no longer holds it back.
+  it('leaves the page on Escape, unless a dialog has used the key', () => {
+    vi.clearAllMocks();
+    render(<NotePage />);
+    const used = createEvent.keyDown(document.body, { key: 'Escape' });
+    used.preventDefault();
+    fireEvent(document.body, used);
+    expect(mocks.navigateToNotesList).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(mocks.navigateToNotesList).toHaveBeenCalledTimes(1);
   });
 });
 

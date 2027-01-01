@@ -1,5 +1,6 @@
 import { Button } from '@/components/atoms/button';
-import { useEffect } from 'react';
+import { ModalFocus } from '@/components/atoms/modal-focus';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -24,36 +25,31 @@ const ConfirmationModal = ({
 }: ConfirmationModalProps) => {
   const { t } = useTranslation();
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onCancel();
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onCancel]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   if (!isOpen) return null;
 
   return createPortal(
     <div
       className="bg-scrim/50 fixed inset-0 z-[100] flex items-center justify-center p-4"
-      onClick={onCancel}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onCancel();
+      }}
       role="presentation"
     >
+      <ModalFocus
+        dialogRef={dialogRef}
+        initialRef={cancelRef}
+        onEscape={onCancel}
+      />
       <div
+        ref={dialogRef}
         className="bg-surface rounded-lg shadow-xl border border-white/10 p-6 w-full max-w-md"
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirmation-modal-title"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
+        aria-describedby="confirmation-modal-message"
       >
         <h3
           id="confirmation-modal-title"
@@ -61,10 +57,16 @@ const ConfirmationModal = ({
         >
           {title}
         </h3>
-        <p className="mt-2 text-body-m text-idle">{message}</p>
+        <p
+          id="confirmation-modal-message"
+          className="mt-2 text-body-m text-idle"
+        >
+          {message}
+        </p>
 
         <div className="mt-6 flex justify-end gap-3">
           <Button
+            ref={cancelRef}
             variant="outlined"
             color="neutral"
             className="border border-border text-idle"

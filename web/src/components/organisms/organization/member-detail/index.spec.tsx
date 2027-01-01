@@ -61,6 +61,11 @@ describe('MemberDetail', () => {
     expect(interviewScore('behavioral')).toHaveTextContent(/^72\.5$/);
   });
 
+  it('starts on Close', () => {
+    renderDetail();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
   it('shows the placeholder for a null score', () => {
     renderDetail();
     expect(interviewScore('technical')).toHaveTextContent(/^·$/);

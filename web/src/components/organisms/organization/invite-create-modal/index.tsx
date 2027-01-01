@@ -1,6 +1,7 @@
 import { Button } from '@/components/atoms/button';
 import { Icon } from '@/components/atoms/icon';
-import { useEffect, useState } from 'react';
+import { ModalFocus } from '@/components/atoms/modal-focus';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -30,14 +31,8 @@ export const InviteCreateModal = ({
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'user' | 'employee'>('user');
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   // Reset the form whenever the modal opens so a fresh invite starts clean.
   useEffect(() => {
@@ -59,10 +54,19 @@ export const InviteCreateModal = ({
         className="absolute inset-0 bg-scrim/60 backdrop-blur-sm"
         onClick={onClose}
       />
+      {/* The title, not the email: it is optional, and focusing it would open a
+          phone's keyboard over the form. */}
+      <ModalFocus
+        dialogRef={dialogRef}
+        initialRef={titleRef}
+        onEscape={onClose}
+      />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('inviteCreateModal.title')}
+        aria-describedby="invite-create-desc"
         className="animate-fadeIn relative z-10 flex w-full max-w-lg flex-col gap-4 rounded-xl border border-border bg-background p-6 shadow-lg"
       >
         <button
@@ -75,8 +79,14 @@ export const InviteCreateModal = ({
         </button>
 
         <header className="pr-8">
-          <h3 className="text-h4 text-text">{t('inviteCreateModal.title')}</h3>
-          <p className="text-body-s text-text-weaker">
+          <h3
+            ref={titleRef}
+            tabIndex={-1}
+            className="text-h4 text-text focus:outline-none"
+          >
+            {t('inviteCreateModal.title')}
+          </h3>
+          <p id="invite-create-desc" className="text-body-s text-text-weaker">
             {t('inviteCreateModal.desc')}
           </p>
         </header>

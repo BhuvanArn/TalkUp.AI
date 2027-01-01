@@ -7,6 +7,7 @@ import React from 'react';
  */
 export interface BaseInputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
+  ref?: React.Ref<HTMLInputElement>;
   /* The unique ID for the input element. */
   id?: string;
   /* Form field name. Never the accessible name: use aria-label, aria-labelledby, or a <label>. */

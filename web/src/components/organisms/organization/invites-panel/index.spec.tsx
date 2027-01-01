@@ -1,6 +1,7 @@
 import { changeLanguage } from '@/i18n';
 import type { OrganizationInvite } from '@/services/organization/types';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import InvitesPanel from './index';
@@ -59,8 +60,46 @@ describe('InvitesPanel', () => {
     // Modal (and its role select) is not mounted until the button is clicked.
     expect(screen.queryByLabelText(/invite role/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /create invite/i }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      /generate a code/i,
+    );
+    // Not the optional email: a phone would open its keyboard over the form.
+    expect(
+      screen.getByRole('heading', { name: /create invite/i }),
+    ).toHaveFocus();
     expect(screen.getByLabelText(/invite role/i)).toBeInTheDocument();
+  });
+
+  it('keeps the keyboard inside the create modal, and Escape goes back to the button', async () => {
+    const user = userEvent.setup();
+    render(
+      <InvitesPanel
+        invites={[]}
+        isAdmin={true}
+        callerRole="admin"
+        onCreate={vi.fn()}
+        onRevoke={vi.fn()}
+        isCreating={false}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /create invite/i }));
+    const dialog = screen.getByRole('dialog');
+
+    // The heading sits between the close button and the email field.
+    await user.tab();
+    expect(within(dialog).getByRole('textbox')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(
+      within(dialog).getByRole('button', { name: /close/i }),
+    ).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /create invite/i }),
+    ).toHaveFocus();
   });
 
   it('offers employee role option to admins only', () => {
