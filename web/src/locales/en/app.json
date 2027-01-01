@@ -12,13 +12,6 @@
     "addEvent": "Add Event",
     "addEventTitle": "Add event",
     "backToWeek": "Go back to Week",
-    "connections": {
-      "appleConnected": "iOS Connected",
-      "connectApple": "Connect Apple",
-      "connectGoogle": "Connect Google",
-      "googleConnected": "Google Connected",
-      "title": "Connections"
-    },
     "controlBar": {
       "createEvent": "Create Event",
       "day": "Day",
@@ -58,6 +51,13 @@
       "titlePlaceholder": "Add title",
       "update": "Update"
     },
+    "feedCard": {
+      "add": "Add to my calendar",
+      "linked": "Your private link is ready: add it to your calendars to see your events and interviews there.",
+      "manage": "Manage the link",
+      "text": "See your events and interviews in Google Calendar, Apple Calendar or Outlook.",
+      "title": "In your calendar"
+    },
     "loading": "Loading agenda events...",
     "miniCalendar": {
       "nextMonth": "Next month",
@@ -69,7 +69,37 @@
       "title": "Next Event",
       "unknownDate": "Unknown date"
     },
-    "share": "Share my agenda",
+    "shareDialog": {
+      "addTitle": "Choose your calendar",
+      "calendars": {
+        "apple": "Apple Calendar",
+        "google": "Google Calendar",
+        "outlook": "Outlook"
+      },
+      "change": "Change the link",
+      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars, and remove the old one.",
+      "close": "Close",
+      "copied": "Link copied.",
+      "copy": "Copy",
+      "create": "Create the link",
+      "delay": "Your changes reach the calendars within a few hours, up to a day with Google.",
+      "error": "That didn’t work. Check your connection, then try again.",
+      "failed": "Copying didn’t work. Select the link to copy it.",
+      "googleHint": "Do this on a computer, your phone will follow",
+      "hidden": "Never: your descriptions, notes or documents",
+      "intro": "A private link shows your TalkUp agenda in Google Calendar, Apple Calendar or Outlook, and keeps it up to date.",
+      "keep": "Keep the link",
+      "lastRead": "Link last opened {{distance}}.",
+      "linkHelp": "For another calendar. Keep this link to yourself: anyone who has it can read your agenda.",
+      "linkLabel": "Private link",
+      "loading": "Loading…",
+      "neverRead": "This link has not been opened yet.",
+      "retry": "Try again",
+      "shown": "Visible: title, time and place of your events; day of your interviews and name of the application, so often the company",
+      "stop": "Delete the link",
+      "stopConfirm": "The link will stop working at once. What a calendar has already copied may stay there.",
+      "title": "Add to my calendar"
+    },
     "subtitle": "Plan and Organize your journey",
     "timeRange": "{{start}} to {{end}}",
     "title": "Agenda TalkUp"

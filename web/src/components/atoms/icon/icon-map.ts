@@ -62,6 +62,7 @@ import {
   PiMagnifyingGlass,
   PiMicrophoneFill,
   PiMicrophoneSlashFill,
+  PiMicrosoftOutlookLogoFill,
   PiMinus,
   PiMonitorPlay,
   PiMonitorPlayFill,
@@ -235,6 +236,7 @@ export const iconMap = {
   github: PiGithubLogo,
   instagram: PiInstagramLogo,
   apple: PiAppleLogoFill,
+  outlook: PiMicrosoftOutlookLogoFill,
 } as const;
 
 export type IconName = keyof typeof iconMap;
