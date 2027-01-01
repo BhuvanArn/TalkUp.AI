@@ -39,6 +39,9 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/v1/api/applications/*/roadmap', (route) =>
     route.fulfill({ status: 404, json: {} }),
   );
+  await page.route('**/v1/api/applications/*/simulations', (route) =>
+    route.fulfill({ json: [] }),
+  );
 });
 
 test('a new page opens at the top and Back returns to the place in the list', async ({

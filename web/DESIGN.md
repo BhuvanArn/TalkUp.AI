@@ -205,6 +205,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Light: white or `surface` with a `border` hairline, `rounded-card`.
 - Dark: cards inside a raised column are inset wells (`bg-surface-card` → `#111c31`) with a `border` hairline.
 - Exception, step cards on a grey track (roadmap path, Figma R1): `bg-surface-card` on `bg-surface-raised`, no hairline; the surface step separates them, like the board columns.
+- A path (reference: `organisms/roadmap-path`, #358) runs straight down, never sideways: dots on one line, a card per stop. One stop is "to do now", the only one with an `accent` outline, its body open and the filled button. Done stops get a green dot with a check and say "Ready" in words. Nothing is locked: every stop opens. When a mark closes the button that made it, the focus goes to the next thing to do. Three days or less before the interview, the path's heading speaks of the deadline ("2 days left: start with what matters most") and says what to do first; on the day it leads to the talking points, and no stop is "to do now" any more (without points to go over, the stop to do now stays). Every step stays: nothing is hidden, and no modal or banner.
 
 ### Navigation and shell
 
@@ -221,6 +222,7 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 
 - No sidebar. A top bar (`mobile-nav/MobileTopBar`: logo, search, avatar) and a bottom tab bar (`mobile-nav/MobileTabBar`: the context's nav items, then Tali), `bg-surface-sidebar`, 56 px targets, safe-area padding. The current tab gets an `accent-weak` pill behind its filled icon.
 - Inside an application, its pages (Roadmap, Simulations, Analytics) are tabs under the top bar (`mobile-nav/ApplicationTabs`).
+- On the roadmap, the first step must come early: the application's title drops to 28 px (`--font-size-h3`, the only title that does), the match score loses its box, and "My notes" and "Sources" go under the path.
 - The org view switch and the "New" banner move into the avatar menu (`UserProfileSwitcher placement="down"`, `menuTop`).
 - The Tali tab opens the panel full screen; the bars behind it go `inert`.
 - A page may lend the tab bar one action (`useTabBarActionStore`), shown astride its top edge and cleared when the page leaves. Only Applications does ("Add a job offer"), once an application exists.

@@ -64,6 +64,7 @@ const validRoadmapResponse = JSON.stringify({
       priority: "HIGH",
       rationale: "Required by the offer, absent from the CV.",
       gap: true,
+      question: "What happens when a pod dies?",
     },
   ],
   talking_points: [
@@ -99,6 +100,13 @@ describe("ApplicationsService", () => {
       remove: jest.fn(),
       update: jest.fn(),
     };
+    // A transaction hands back the same repository, without the lock.
+    Object.assign(applicationRepo, {
+      manager: {
+        transaction: (run: (manager: unknown) => unknown) =>
+          run({ getRepository: () => applicationRepo }),
+      },
+    });
     cvRepo = {
       findOne: jest.fn().mockResolvedValue(null),
       create: jest.fn(
@@ -1099,7 +1107,13 @@ describe("ApplicationsService", () => {
         const resolvers = deferGroq();
         const stale = service.getRoadmap("u1", "a1");
         cvRepo.findOne = jest.fn().mockResolvedValue(cv("new role"));
+        // Stale before the row changes, or it could still be written after.
+        const running: boolean[] = [];
+        applicationRepo.update = jest.fn(async () => {
+          running.push(service["generationTokens"].has("a1"));
+        }) as unknown as Repository<application>["update"];
         await service.create("u1", { url: "https://example.com/job" });
+        expect(running).toEqual([false]);
         expect(mockGroqCreate).toHaveBeenCalledTimes(2);
 
         // The old one lands first: not written, and it frees nothing.
@@ -1511,6 +1525,7 @@ describe("ApplicationsService", () => {
       expect(result).toEqual({
         match_score: 0,
         summary: "",
+        strengths: [],
         topics: [],
         talking_points: [],
       });
@@ -1730,7 +1745,7 @@ describe("ApplicationsService", () => {
         };
         const prompt = callArg.messages[0].content;
         expect(prompt).toContain(
-          `"summary", "title", "rationale", "mission" and "angle" ${expected}`,
+          `"summary", "title", "evidence", "rationale", "actions" item, "question", "mission" and "angle" ${expected}`,
         );
         expect(prompt).not.toContain(absent);
       },
@@ -1767,7 +1782,7 @@ describe("ApplicationsService", () => {
       expect(prompt).toContain('"talking_points"');
       expect(prompt).toContain('the offer\'s "missions"');
       expect(prompt).toContain(
-        "draw on a concrete skill or experience from YOUR CV",
+        "draws on a concrete skill or experience from YOUR CV",
       );
       expect(prompt).toContain('return "talking_points": []');
     });
@@ -1808,9 +1823,63 @@ describe("ApplicationsService", () => {
       expect(result).toEqual({
         match_score: 0,
         summary: "",
+        strengths: [],
         topics: [],
         talking_points: [],
       });
+    });
+
+    it("puts the steps in priority order, once per title, with their how-to", async () => {
+      const row = ownedRow();
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      mockGroqCreate.mockResolvedValue({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                match_score: 50,
+                summary: "s",
+                strengths: [
+                  { title: " APIs in production ", evidence: "Two years." },
+                  { title: "No proof", evidence: "" },
+                  "noise",
+                ],
+                topics: [
+                  { title: "Company", priority: "LOW", rationale: "r" },
+                  {
+                    title: "SQL",
+                    priority: "HIGH",
+                    rationale: "first",
+                    gap: true,
+                    actions: ["Do a.", " ", 3, "Do b.", "Do c.", "Do d."],
+                    question: " Pourquoi « SQL » ? ",
+                  },
+                  { title: "", priority: "HIGH", rationale: "no title" },
+                  { title: "Kafka", priority: "HIGH", rationale: "r" },
+                  { title: "SQL", priority: "MED", rationale: "again" },
+                ],
+              }),
+            },
+          },
+        ],
+      });
+
+      const result = await service.getRoadmap("u1", "a1");
+
+      expect(result.strengths).toEqual([
+        { title: "APIs in production", evidence: "Two years." },
+      ]);
+      expect(result.topics.map((t) => t.title)).toEqual([
+        "SQL",
+        "Kafka",
+        "Company",
+      ]);
+      expect(result.topics[0]).toMatchObject({
+        rationale: "first",
+        actions: ["Do a.", "Do b.", "Do c."],
+        question: "Pourquoi « SQL » ?",
+      });
+      expect(result.topics[1]).toMatchObject({ actions: [], question: "" });
     });
 
     it("sanitizes a malformed topic instead of persisting it as-is", async () => {
@@ -1840,7 +1909,14 @@ describe("ApplicationsService", () => {
       const result = await service.getRoadmap("u1", "a1");
 
       expect(result.topics).toEqual([
-        { title: "123", priority: "LOW", rationale: "", gap: true },
+        {
+          title: "123",
+          priority: "LOW",
+          rationale: "",
+          gap: true,
+          actions: [],
+          question: "",
+        },
       ]);
       expect(row.roadmap).toEqual(result);
       expect(applicationRepo.update).toHaveBeenCalledWith(
@@ -1909,6 +1985,254 @@ describe("ApplicationsService", () => {
         service.regenerateRoadmap("u1", "nope"),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockGroqCreate).not.toHaveBeenCalled();
+    });
+
+    it("keeps the ready mark of the steps the new roadmap still has", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: {
+          match_score: 10,
+          summary: "stale",
+          topics: [
+            { title: "Préparer l'oral.", ready: true },
+            { title: "Gone", ready: true },
+            { title: "Kafka" },
+          ],
+          talking_points: [],
+        },
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      mockGroqCreate.mockResolvedValue({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                topics: [
+                  // Same step: only its typography changed.
+                  { title: "Préparer l’oral", priority: "HIGH", question: "q" },
+                  { title: "Kafka", priority: "HIGH" },
+                ],
+              }),
+            },
+          },
+        ],
+      });
+
+      const result = await service.regenerateRoadmap("u1", "a1");
+
+      expect(result.topics.map((t) => [t.title, t.ready])).toEqual([
+        ["Préparer l’oral", true],
+        ["Kafka", undefined],
+      ]);
+    });
+
+    it("asks the LLM to reuse the names of the existing steps and points", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: {
+          match_score: 10,
+          summary: "stale",
+          topics: [{ title: "PostgreSQL en profondeur" }],
+          talking_points: [{ mission: "Tenir l'astreinte", angle: "a" }],
+        },
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: validRoadmapResponse } }],
+      });
+
+      await service.regenerateRoadmap("u1", "a1");
+
+      const prompt = JSON.stringify(mockGroqCreate.mock.calls[0]);
+      expect(prompt).toContain("EXISTING PLAN");
+      expect(prompt).toContain("PostgreSQL en profondeur");
+      expect(prompt).toContain("Tenir l'astreinte");
+    });
+
+    it.each([
+      ["nothing usable", {}],
+      ["steps without advice", { topics: [{ title: "SQL" }] }],
+    ])(
+      "keeps the roadmap when the LLM answers with %s",
+      async (_case, answer) => {
+        const row = {
+          application_id: "a1",
+          user_id: "u1",
+          offer_details: { job_title: "SRE" },
+          cv_details: null,
+          roadmap: {
+            match_score: 10,
+            summary: "stale",
+            topics: [{ title: "SQL", ready: true }],
+            talking_points: [],
+          },
+        } as unknown as application;
+        applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+        mockGroqCreate.mockResolvedValue({
+          choices: [{ message: { content: JSON.stringify(answer) } }],
+        });
+
+        await expect(
+          service.regenerateRoadmap("u1", "a1"),
+        ).rejects.toBeInstanceOf(InternalServerErrorException);
+        expect(applicationRepo.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it("does not write over an application changed while it waits for the row", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: null,
+      } as unknown as application;
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValueOnce(row)
+        .mockImplementationOnce(async () => {
+          service["forgetRoadmap"]("a1");
+          return row;
+        });
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: validRoadmapResponse } }],
+      });
+
+      await expect(service.regenerateRoadmap("u1", "a1")).rejects.toThrow(
+        "changed meanwhile",
+      );
+      expect(applicationRepo.update).not.toHaveBeenCalled();
+      expect(service["failedRoadmaps"].size).toBe(0);
+    });
+
+    it("bounds what the LLM returns", async () => {
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: null,
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      const strength = { title: "SQL", evidence: "e" };
+      const topics = [
+        { title: { fr: "SQL" }, priority: "HIGH" },
+        { title: "x".repeat(3000), priority: "HIGH", actions: ["a", "a", "b"] },
+        ...Array.from({ length: 20 }, (_, i) => ({ title: `Step ${i}` })),
+      ];
+      mockGroqCreate.mockResolvedValue({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                strengths: [strength, strength],
+                topics,
+              }),
+            },
+          },
+        ],
+      });
+
+      const result = await service.regenerateRoadmap("u1", "a1");
+
+      expect(result.strengths).toEqual([strength]);
+      expect(result.topics).toHaveLength(5);
+      expect(result.topics[0]).toMatchObject({
+        title: "x".repeat(500),
+        actions: ["a", "b"],
+      });
+    });
+
+    it.each([
+      ["cuts a longer path nobody started", 0, 5],
+      ["never cuts a ticked step, even the last one", 1, 5],
+      ["leaves room for a step to do beside the ticked ones", 6, 7],
+    ])("%s", async (_, ticked, length) => {
+      const topics = Array.from({ length: 8 }, (_, i) => ({
+        title: `Step ${i}`,
+        priority: "MED",
+        actions: ["a"],
+      }));
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: {
+          match_score: 10,
+          summary: "",
+          topics: topics.map((topic, i) => ({
+            ...topic,
+            ready: i >= 8 - ticked,
+          })),
+          talking_points: [],
+        },
+      } as unknown as application;
+      applicationRepo.findOne = jest.fn().mockResolvedValue(row);
+      mockGroqCreate.mockResolvedValue({
+        choices: [{ message: { content: JSON.stringify({ topics }) } }],
+      });
+
+      const result = await service.regenerateRoadmap("u1", "a1");
+
+      expect(result.topics).toHaveLength(length);
+      expect(result.topics.filter((topic) => topic.ready)).toHaveLength(ticked);
+      // The model is told which steps it must not drop.
+      const done = topics.slice(8 - ticked).map(({ title }) => title);
+      expect(mockGroqCreate.mock.calls[0][0].messages[0].content).toContain(
+        `"doneTitles":${JSON.stringify(done)}`,
+      );
+      expect(mockGroqCreate.mock.calls[0][0].messages[0].content).toContain(
+        `3 to ${length} items`,
+      );
+    });
+
+    it("keeps a mark made while the new roadmap was being written", async () => {
+      const roadmapWith = (topic: object) => ({
+        match_score: 10,
+        summary: "stale",
+        topics: [topic],
+        talking_points: [],
+      });
+      const row = {
+        application_id: "a1",
+        user_id: "u1",
+        offer_details: { job_title: "SRE" },
+        cv_details: null,
+        roadmap: roadmapWith({ title: "SQL" }),
+      } as unknown as application;
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValueOnce(row)
+        .mockResolvedValueOnce({
+          ...row,
+          roadmap: roadmapWith({ title: "SQL", ready: true }),
+        });
+      mockGroqCreate.mockResolvedValue({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify(
+                roadmapWith({ title: "SQL", question: "q" }),
+              ),
+            },
+          },
+        ],
+      });
+
+      const result = await service.regenerateRoadmap("u1", "a1");
+
+      expect(result.topics[0].ready).toBe(true);
+      expect(applicationRepo.findOne).toHaveBeenLastCalledWith({
+        where: { application_id: "a1", user_id: "u1" },
+        lock: { mode: "pessimistic_write" },
+      });
     });
 
     it("keeps the marks of the talking points the new roadmap still has", async () => {
@@ -1980,6 +2304,65 @@ describe("ApplicationsService", () => {
     expect(result.talking_points).toEqual([
       { mission: "Pipeline", angle: "first" },
     ]);
+  });
+
+  describe("updateTopic", () => {
+    const rowWithTopics = () =>
+      ({
+        application_id: "a1",
+        user_id: "u1",
+        roadmap: {
+          match_score: 70,
+          summary: "s",
+          topics: [{ title: "SQL" }, { title: "Kafka", ready: true }],
+          talking_points: [],
+        },
+      }) as unknown as application;
+
+    it("marks the step by its title and writes the roadmap column only", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue(rowWithTopics());
+
+      const result = await service.updateTopic("u1", "a1", {
+        title: "SQL",
+        ready: true,
+      });
+
+      expect(result.topics.map((t) => t.ready)).toEqual([true, true]);
+      expect(applicationRepo.findOne).toHaveBeenCalledWith({
+        where: { application_id: "a1", user_id: "u1" },
+        lock: { mode: "pessimistic_write" },
+      });
+      expect(applicationRepo.update).toHaveBeenCalledWith(
+        { application_id: "a1" },
+        { roadmap: result, updated_at: expect.any(Function) },
+      );
+    });
+
+    it("takes the mark back", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue(rowWithTopics());
+
+      const result = await service.updateTopic("u1", "a1", {
+        title: "Kafka",
+        ready: false,
+      });
+
+      expect(result.topics[1].ready).toBe(false);
+    });
+
+    it("throws NotFound for an unknown step or a missing roadmap", async () => {
+      applicationRepo.findOne = jest.fn().mockResolvedValue(rowWithTopics());
+      await expect(
+        service.updateTopic("u1", "a1", { title: "Nope", ready: true }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+
+      applicationRepo.findOne = jest
+        .fn()
+        .mockResolvedValue({ ...rowWithTopics(), roadmap: null });
+      await expect(
+        service.updateTopic("u1", "a1", { title: "SQL", ready: true }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(applicationRepo.update).not.toHaveBeenCalled();
+    });
   });
 
   describe("updateTalkingPoint", () => {

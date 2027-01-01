@@ -8,6 +8,7 @@ import type {
   CreateApplicationField,
   CreateApplicationInput,
   Roadmap,
+  RoadmapTopicChange,
   SimulationSummary,
   TalkingPointChange,
 } from './types';
@@ -117,11 +118,27 @@ export async function deleteApplication(applicationId: string): Promise<void> {
   await axiosInstance.delete(`${API_ROUTES.applications}/${applicationId}`);
 }
 
+/**
+ * Fills the fields a server older than the web does not send yet: the two are
+ * deployed apart, and the page must not break in between.
+ */
+const withDefaults = (roadmap: Roadmap): Roadmap => ({
+  ...roadmap,
+  strengths: roadmap.strengths ?? [],
+  topics: roadmap.topics.map((topic) => ({
+    ...topic,
+    actions: topic.actions ?? [],
+    question: topic.question ?? '',
+    ready: topic.ready ?? false,
+  })),
+  talking_points: roadmap.talking_points ?? [],
+});
+
 export async function fetchRoadmap(applicationId: string): Promise<Roadmap> {
   const { data } = await axiosInstance.get<Roadmap>(
     `${API_ROUTES.applications}/${applicationId}/roadmap`,
   );
-  return data;
+  return withDefaults(data);
 }
 
 export async function fetchSimulations(
@@ -141,7 +158,18 @@ export async function updateTalkingPoint(
     `${API_ROUTES.applications}/${applicationId}/roadmap/talking-points`,
     change,
   );
-  return data;
+  return withDefaults(data);
+}
+
+export async function updateRoadmapTopic(
+  applicationId: string,
+  change: RoadmapTopicChange,
+): Promise<Roadmap> {
+  const { data } = await axiosInstance.patch<Roadmap>(
+    `${API_ROUTES.applications}/${applicationId}/roadmap/topics`,
+    change,
+  );
+  return withDefaults(data);
 }
 
 export async function regenerateRoadmap(
@@ -150,5 +178,5 @@ export async function regenerateRoadmap(
   const { data } = await axiosInstance.post<Roadmap>(
     `${API_ROUTES.applications}/${applicationId}/roadmap/regenerate`,
   );
-  return data;
+  return withDefaults(data);
 }
