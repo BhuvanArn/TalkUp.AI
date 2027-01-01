@@ -51,6 +51,7 @@ describe('SimulationBriefing', () => {
     const onStart = vi.fn();
     const view = renderBriefing(onStart);
     expect(screen.getByText('SRE at Datadog · about 15 min')).toBeVisible();
+    expect(screen.getByText(/in the room’s Prep tab/)).toBeVisible();
     expect(start()).toBeDisabled();
 
     await click('Allow the microphone');

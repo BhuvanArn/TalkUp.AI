@@ -88,7 +88,7 @@ function VideoAreaControlsBar({
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 px-4 pt-3 pb-5 sm:grid sm:grid-cols-[1fr_auto_1fr]">
-      <div className="flex items-center gap-2 sm:col-start-2">
+      <div className="flex items-center gap-1 sm:col-start-2 sm:gap-2">
         <Control
           ref={micButtonRef}
           icon={isMicActive ? 'mic-on' : 'mic-off'}
@@ -118,7 +118,10 @@ function VideoAreaControlsBar({
           )}
           onClick={toggleSpeaker}
         />
-        <span aria-hidden="true" className="bg-night-line mx-2 h-8 w-px" />
+        <span
+          aria-hidden="true"
+          className="bg-night-line mx-1 h-8 w-px sm:mx-2"
+        />
         <Control
           icon="conversation"
           label={t('simulations.room.tabs.transcript')}
@@ -132,6 +135,13 @@ function VideoAreaControlsBar({
           open={openTab === 'notes'}
           controls={panelId}
           onClick={() => onTogglePanel('notes')}
+        />
+        <Control
+          icon="cv"
+          label={t('simulations.room.tabs.cheatSheet')}
+          open={openTab === 'cheatSheet'}
+          controls={panelId}
+          onClick={() => onTogglePanel('cheatSheet')}
         />
       </div>
       <Button

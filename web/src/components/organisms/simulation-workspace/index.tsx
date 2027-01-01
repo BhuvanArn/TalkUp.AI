@@ -2,6 +2,7 @@ import NotesEditor from '@/components/molecules/notes-editor/notes-editor';
 import SimulationQueueBanner from '@/components/molecules/simulation-queue-banner';
 import SimulationStepTrack from '@/components/molecules/simulation-step-track';
 import SimulationTimeLeft from '@/components/molecules/simulation-time-left';
+import InterviewCheatSheet from '@/components/organisms/interview-cheat-sheet';
 import type { RecruiterFallbackReasonKey } from '@/components/organisms/recruiter-avatar/types';
 import SimulationExitDialog from '@/components/organisms/simulation-exit-dialog';
 import SimulationSidePanel from '@/components/organisms/simulation-side-panel';
@@ -669,6 +670,13 @@ export function SimulationWorkspace({
           ),
           notes: (
             <NotesEditor interviewID={interviewID} draftScope={applicationId} />
+          ),
+          cheatSheet: (
+            <InterviewCheatSheet
+              applicationId={applicationId}
+              interviewId={interviewID}
+              active={openTab === 'cheatSheet'}
+            />
           ),
           analysis: (
             <>

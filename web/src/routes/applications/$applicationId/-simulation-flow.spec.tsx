@@ -7,6 +7,7 @@ import {
 } from '@/hooks/simulation';
 import { changeLanguage } from '@/i18n';
 import { useApplications } from '@/services/applications/hooks';
+import { getUserNotes } from '@/services/notes/http';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   RouterProvider,
@@ -50,6 +51,13 @@ Object.defineProperty(window, 'localStorage', {
 
 vi.mock('@/services/applications/hooks', () => ({
   useApplications: vi.fn(() => ({ data: undefined })),
+  useRoadmap: vi.fn(() => ({ data: undefined })),
+}));
+
+vi.mock('@/services/notes/http', () => ({
+  getUserNotes: vi.fn(async () => []),
+  createNote: vi.fn(),
+  updateNote: vi.fn(),
 }));
 
 vi.mock('@/utils/auth.guards', () => ({
@@ -371,6 +379,48 @@ describe('Simulation flow', () => {
       screen.getByRole('button', { name: /Send JSON Message/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Verbal analysis/i)).toBeInTheDocument();
+  });
+
+  it('shows the notes prepared in the Prep tab, not the one of this call', async () => {
+    vi.mocked(useInterviewSession).mockReturnValue({
+      isCallActive: false,
+      interviewID: 'now',
+      handleStreamToggle: mockHandleStreamToggle,
+    } as unknown as ReturnType<typeof useInterviewSession>);
+    const note = (id: string, interview_id: string | null) => ({
+      note_id: id,
+      title: id,
+      content: `<p>Content of ${id}</p>`,
+      interview_id,
+      application_id: 'a1',
+      created_at: '2026-12-01T10:00:00Z',
+      updated_at: '2026-12-01T10:00:00Z',
+    });
+    vi.mocked(getUserNotes).mockImplementation(async (params) =>
+      params?.applicationId === 'a1'
+        ? ([
+            note('prepared', null),
+            note('past', 'old'),
+            note('current', 'now'),
+          ] as Awaited<ReturnType<typeof getUserNotes>>)
+        : [],
+    );
+
+    await enterRoom();
+    await openTab('Notes');
+    expect(getUserNotes).not.toHaveBeenCalledWith({ applicationId: 'a1' });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Prep' }));
+    expect(await screen.findByText('Content of prepared')).toBeVisible();
+    expect(screen.getByText('Content of past')).toBeInTheDocument();
+    expect(screen.queryByText('Content of current')).not.toBeInTheDocument();
+
+    vi.mocked(getUserNotes).mockResolvedValue([]);
+    vi.mocked(useInterviewSession).mockReturnValue({
+      isCallActive: false,
+      inputUrl: '',
+      handleStreamToggle: mockHandleStreamToggle,
+    } as unknown as ReturnType<typeof useInterviewSession>);
   });
 
   it('asks before leaving, and says what will be analysed', async () => {
