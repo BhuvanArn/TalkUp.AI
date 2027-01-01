@@ -1,18 +1,35 @@
-import { Suspense, lazy, useCallback, useState } from 'react';
+import {
+  type ComponentType,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import RecruiterAvatarFallback from './recruiter-avatar-fallback';
 import RecruiterAvatarLoading from './recruiter-avatar-loading';
 import type {
+  RecruiterAvatar3DProps,
   RecruiterAvatarPanelProps,
   RecruiterFallbackReasonKey,
 } from './types';
 
-const RecruiterAvatar3D = lazy(() =>
-  import('./recruiter-avatar-3d').then((module) => ({
-    default: module.RecruiterAvatar3D,
-  })),
-);
+/** Stands in for the 3D panel when its code could not be downloaded. */
+function RecruiterAvatar3DMissing({ onLoadError }: RecruiterAvatar3DProps) {
+  useEffect(() => onLoadError('recruiter.fallback.loadFailed'), [onLoadError]);
+  return null;
+}
+
+const lazyRecruiterAvatar3D = () =>
+  lazy<ComponentType<RecruiterAvatar3DProps>>(() =>
+    import('./recruiter-avatar-3d').then(
+      (module) => ({ default: module.RecruiterAvatar3D }),
+      // The interview goes on with the picture.
+      () => ({ default: RecruiterAvatar3DMissing }),
+    ),
+  );
 
 /**
  * Chooses between the interactive 3D avatar and a static fallback image.
@@ -32,6 +49,8 @@ export function RecruiterAvatarPanel({
   onFallbackRequest,
 }: RecruiterAvatarPanelProps) {
   const { t } = useTranslation('app');
+  // One per interview: React keeps the result, a failure included.
+  const [RecruiterAvatar3D] = useState(lazyRecruiterAvatar3D);
   const [runtimeFallback, setRuntimeFallback] =
     useState<RecruiterFallbackReasonKey | null>(null);
 
