@@ -1,10 +1,6 @@
 import { CalendarEvent } from '@/stores/useCalendarStore';
 
-import {
-  getListWeekDaysData,
-  getMiniCalendarDays,
-  getMiniCalendarDaysData,
-} from './calendarUtils';
+import { getListWeekDaysData, getMiniCalendarDays } from './calendarUtils';
 
 describe('calendarUtils', () => {
   describe('getMiniCalendarDays', () => {
@@ -73,31 +69,33 @@ describe('calendarUtils', () => {
       expect(tuesday.events).toHaveLength(1);
       expect(tuesday.events[0].title).toBe('Test Event');
     });
-  });
 
-  describe('getMiniCalendarDaysData', () => {
-    it('should return 42 days with event markers', () => {
-      const date = new Date('2023-10-15');
-      const eventDate = new Date('2023-10-05T10:00:00');
-      const events: CalendarEvent[] = [
-        {
-          id: '1',
-          start: eventDate,
-          end: eventDate,
-        } as any,
-      ];
+    it('puts what lasts the day before what has an hour', () => {
+      const event = (title: string, start: Date, allDay: boolean) =>
+        ({ id: title, title, start, end: start, allDay }) as any;
+      const [monday] = getListWeekDaysData(new Date(2023, 9, 2), [
+        event('early', new Date(2023, 9, 2), false),
+        event('interview', new Date(2023, 9, 2), true),
+      ]);
+      expect(monday.events.map((e) => e.title)).toEqual(['interview', 'early']);
+    });
 
-      const days = getMiniCalendarDaysData(date, events);
-      expect(days).toHaveLength(42);
+    it('carries an event past midnight over to the next day', () => {
+      const train = {
+        id: 't',
+        title: 'Night train',
+        start: new Date(2023, 9, 2, 22),
+        end: new Date(2023, 9, 3, 6),
+      } as any;
+      const hours = getListWeekDaysData(new Date(2023, 9, 2), [train]).map(
+        ({ events }) => events.map((e) => [e.startTime, e.endTime]).flat(),
+      );
 
-      // Find Oct 5th
-      // Start index was 6 (Sep 25).
-      // Sep 25, 26, 27, 28, 29, 30. (6 days)
-      // Oct 1, 2, 3, 4, 5.
-      // Index for Oct 5 should be 6 + 4 = 10.
-      const dayWithEvent = days.find((d) => d.date === 5 && !d.isGray);
-      expect(dayWithEvent).toBeDefined();
-      expect(dayWithEvent?.hasEvent).toBe(true);
+      expect(hours.slice(0, 3)).toEqual([
+        ['22:00', '06:00'],
+        ['00:00', '06:00'],
+        [],
+      ]);
     });
   });
 });
