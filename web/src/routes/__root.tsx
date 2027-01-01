@@ -46,6 +46,7 @@ const PUBLIC_SHELL_PATHS = new Set<string>([
   '/forgot-password',
   '/reset-password',
   '/verify-email',
+  '/shared-note',
 ]);
 
 /**

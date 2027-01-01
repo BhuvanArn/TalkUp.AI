@@ -324,20 +324,23 @@ describe('RootComponent not-found shell', () => {
     expect(emitAuthMock).not.toHaveBeenCalled();
   });
 
-  it('leaves a matched public route on the public shell', () => {
-    routerStateMock.mockReturnValue({
-      matches: [{ status: 'success' }],
-      location: { pathname: '/login' },
-    });
-    useAuthStatusMock.mockReturnValue({
-      data: { isAuthenticated: false },
-      isLoading: false,
-    });
-    render(<RootComponent />);
-    expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
-    expect(screen.getByTestId('outlet')).toBeInTheDocument();
-    expect(screen.queryByTestId('not-found')).not.toBeInTheDocument();
-  });
+  it.each(['/login', '/shared-note'])(
+    'leaves %s on the public shell',
+    (pathname) => {
+      routerStateMock.mockReturnValue({
+        matches: [{ status: 'success' }],
+        location: { pathname },
+      });
+      useAuthStatusMock.mockReturnValue({
+        data: { isAuthenticated: false },
+        isLoading: false,
+      });
+      render(<RootComponent />);
+      expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
+      expect(screen.getByTestId('outlet')).toBeInTheDocument();
+      expect(screen.queryByTestId('not-found')).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('RootComponent page scroll', () => {
