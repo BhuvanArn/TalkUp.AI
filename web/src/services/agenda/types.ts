@@ -26,6 +26,14 @@ export interface CreateEventDto {
  */
 export interface UpdateEventDto extends Partial<CreateEventDto> {}
 
+/** The private link other calendars follow. */
+export interface AgendaFeed {
+  /** Secret part of the address, see `calendarLinks`. */
+  token: string;
+  /** Last time it was read, by a calendar or a person; null if never. */
+  last_read_at: string | null;
+}
+
 /**
  * Represents an agenda event as returned by the API.
  */

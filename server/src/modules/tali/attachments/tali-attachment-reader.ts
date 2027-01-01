@@ -99,8 +99,8 @@ async function withDecodeSlot<T>(work: () => Promise<T>): Promise<T> {
 
 /**
  * Re-encodes an image as a JPEG at most 2 000 px on its long side: that drops
- * its metadata (EXIF, GPS position) and keeps it under Groq's size for an
- * image sent inline. Throws for bytes that do not decode.
+ * its metadata (EXIF, GPS position) and keeps it under the provider's
+ * size for an image sent inline. Throws for bytes that do not decode.
  */
 export async function reencodeImage(buffer: Buffer): Promise<Buffer> {
   const image = await loadImage(buffer);

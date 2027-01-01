@@ -78,6 +78,20 @@ describe('DateField', () => {
     expect(onValidityChange).toHaveBeenLastCalledWith(true);
   });
 
+  it('replaces a refused text with the day picked, even the one it held', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Harness initial="2027-01-12" onChange={onChange} />);
+    await user.click(field());
+    await user.paste('02/31/2027');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    await user.click(calendarButton());
+    await user.keyboard('{Enter}');
+    expect(field()).toHaveValue('01/12/2027');
+    expect(field()).not.toHaveAttribute('aria-invalid');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('calls onEnter on Enter', async () => {
     const user = userEvent.setup();
     const onEnter = vi.fn();

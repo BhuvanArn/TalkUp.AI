@@ -97,6 +97,15 @@ test.describe('applications kanban', () => {
     const interviewColumn = page.getByTestId('kanban-column-interview');
     await expect(interviewColumn.getByText('Datadog Paris')).toBeVisible();
 
+    // The interview step asks for the date; it can wait.
+    await page
+      .getByRole('dialog', { name: 'When is the interview?' })
+      .getByRole('button', { name: 'I don’t know yet' })
+      .click();
+    await expect(
+      interviewColumn.getByRole('button', { name: 'Add the interview date' }),
+    ).toBeVisible();
+
     // Reload: the mocked list now serves the updated status — the card stays.
     await page.reload();
     await expect(
@@ -123,32 +132,82 @@ test.describe('applications kanban', () => {
       page.getByTestId('kanban-column-sent').getByText('Datadog Paris'),
     ).toBeVisible();
 
-    // dnd-kit KeyboardSensor: focus the draggable handle, Space to pick up,
-    // arrows to move toward the next column, Space to drop.
+    // dnd-kit KeyboardSensor: focus the card's handle, Space to pick up, one
+    // arrow per column, Space to drop.
     const handle = page.getByTestId('kanban-column-sent').getByRole('button', {
-      name: 'Datadog Paris',
+      name: 'Move Datadog Paris',
     });
     await handle.focus();
     await page.keyboard.press('Space');
-    // Move right across columns; several steps to clear the 25px keyboard delta.
-    for (let i = 0; i < 12; i++) {
-      await page.keyboard.press('ArrowRight');
-    }
+    await expect(handle).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowRight');
+    await expect(
+      page.getByText('Datadog Paris is over Interview.'),
+    ).toBeAttached();
     await page.keyboard.press('Space');
 
-    // The status PATCH fired and the card landed in a later column.
+    // The status PATCH fired and the card landed in the next column.
     await expect
       .poll(() => patchBody?.status, { timeout: 5000 })
-      .not.toBeUndefined();
+      .toBe('interview');
     await expect(
-      page
-        .getByTestId(`kanban-column-${current.status}`)
-        .getByText('Datadog Paris'),
+      page.getByTestId('kanban-column-interview').getByText('Datadog Paris'),
     ).toBeVisible();
-    expect(current.status).not.toBe('sent');
+    // The date question keeps the focus dnd-kit gives back to the card.
+    await expect(
+      page.getByRole('textbox', { name: 'Interview date' }),
+    ).toBeFocused();
   });
 
-  test('drags a card by its body into another column (#284)', async ({
+  test('keeps a card on screen and focused through a keyboard drag on a long board', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 700 });
+    let current = Array.from({ length: 8 }, (_, i) => ({
+      ...app,
+      applicationId: app.applicationId.replace(/1$/, String(i + 1)),
+      companyName: `Company ${i + 1}`,
+      interviewAt: '2027-01-12T11:00:00.000Z',
+    }));
+    await page.route('**/v1/api/applications', (route) =>
+      route.fulfill({ json: current }),
+    );
+    await page.route('**/v1/api/applications/*', (route) => {
+      const { status } = route.request().postDataJSON() as { status: string };
+      const id = route.request().url().split('/').at(-1);
+      current = current.map((a) =>
+        a.applicationId === id ? { ...a, status } : a,
+      );
+      return route.fulfill({
+        json: current.find((a) => a.applicationId === id),
+      });
+    });
+    await page.goto('/applications');
+    const handle = page.getByRole('button', { name: 'Move Company 8' });
+    await handle.focus();
+    await page.keyboard.press('Space');
+    await expect(handle).toHaveAttribute('aria-pressed', 'true');
+    // Accepted is on the second row at this width.
+    for (const column of ['Interview', 'Accepted']) {
+      await page.keyboard.press('ArrowRight');
+      await expect(
+        page.getByText(`Company 8 is over ${column}.`),
+      ).toBeAttached();
+      await expect(handle).toBeInViewport({ ratio: 1 });
+    }
+    // Up to the first row and dropped as fast as a hand can: a scroll still
+    // running would leave the card over the row below.
+    await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(50);
+    await page.keyboard.press('Space');
+    const name = page
+      .getByTestId('kanban-column-interview')
+      .getByRole('button', { name: /^Company 8/ });
+    await expect(name).toBeFocused();
+    await expect(name).toBeInViewport();
+  });
+
+  test('drags a card by its name into another column, without opening it (#284, #379)', async ({
     page,
   }) => {
     let current = { ...app };
@@ -165,15 +224,11 @@ test.describe('applications kanban', () => {
     await page.goto('/applications');
     const sentColumn = page.getByTestId('kanban-column-sent');
     const interviewColumn = page.getByTestId('kanban-column-interview');
-    // Grab the card by its "Sent …" line, well away from the header.
-    const body = sentColumn.getByText(/^Sent /);
+    // Grab the card by its name, which is also the button that opens it.
+    const body = sentColumn.getByRole('button', { name: /^Datadog Paris/ });
     await expect(body).toBeVisible();
-
-    // The header (role="button" from dnd-kit) shows the card's grab cursor,
-    // not the base pointer of buttons.
-    const header = sentColumn.getByRole('button', { name: 'Datadog Paris' });
-    const cursor = () => header.evaluate((el) => getComputedStyle(el).cursor);
-    expect(await cursor()).toBe('grab');
+    const cursor = () => body.evaluate((el) => getComputedStyle(el).cursor);
+    expect(await cursor()).toBe('pointer');
 
     const from = await body.boundingBox();
     const to = await interviewColumn.boundingBox();
@@ -204,6 +259,10 @@ test.describe('applications kanban', () => {
     await page.goto('/applications');
     await page.getByLabel('Application actions').click();
     await page.getByRole('menuitem', { name: 'Interview' }).click();
+    await expect(
+      page.getByText('The status of Datadog Paris wasn’t saved.'),
+    ).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // After the failed PATCH, onError restores the snapshot: card is back in
     // "sent" and absent from "interview".
@@ -213,5 +272,36 @@ test.describe('applications kanban', () => {
     await expect(
       page.getByTestId('kanban-column-interview').getByText('Datadog Paris'),
     ).toBeHidden();
+  });
+
+  test('gives the focus back to the card when a keyboard move is refused', async ({
+    page,
+  }) => {
+    await page.route('**/v1/api/applications', (route) =>
+      route.fulfill({ json: [app] }),
+    );
+    await page.route(`**/v1/api/applications/${app.applicationId}`, (route) =>
+      route.fulfill({ status: 500, json: { message: 'boom' } }),
+    );
+    await page.goto('/applications');
+    const handle = page.getByRole('button', { name: 'Move Datadog Paris' });
+    await handle.focus();
+    await page.keyboard.press('Space');
+    await expect(handle).toHaveAttribute('aria-pressed', 'true');
+    for (const column of ['Interview', 'Accepted']) {
+      await page.keyboard.press('ArrowRight');
+      await expect(
+        page.getByText(`Datadog Paris is over ${column}.`),
+      ).toBeAttached();
+    }
+    await page.keyboard.press('Space');
+    await expect(
+      page.getByText('The status of Datadog Paris wasn’t saved.'),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByTestId('kanban-column-sent')
+        .getByRole('button', { name: /^Datadog Paris/ }),
+    ).toBeFocused();
   });
 });

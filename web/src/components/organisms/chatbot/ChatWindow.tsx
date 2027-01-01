@@ -392,6 +392,7 @@ export const ChatWindow = ({
   // a question waits there.
   const gaze = isStreaming ? 'text' : inputValue.trim() ? 'field' : 'person';
   const kept = keptFiles(messages);
+  const sent = messages.flatMap((m) => (m.role === 'user' ? m.content : []));
 
   // Files land in the card from anywhere on the panel, not in the history.
   const dropHandlers = historyOpen
@@ -690,6 +691,7 @@ export const ChatWindow = ({
               value={inputValue}
               onChange={onInputChange}
               onSend={onSend}
+              sent={sent}
               // Sending also waits for the conversation to load.
               isLoading={isStreaming || nav.loading || nav.loadFailed}
               onStop={stopHere ? onStop : undefined}

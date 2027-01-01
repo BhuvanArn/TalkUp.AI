@@ -1255,7 +1255,7 @@ describe("TaliStreamService", () => {
       describe("malformed tool calls", () => {
         const refused = Object.assign(new Error("400"), {
           status: 400,
-          error: { error: { code: "tool_use_failed" } },
+          error: { code: "tool_use_failed" },
         });
 
         it("plays the round again once without tools when Groq refuses the call", async () => {
@@ -1317,7 +1317,7 @@ describe("TaliStreamService", () => {
             failingStream(
               Object.assign(new Error("400"), {
                 status: 400,
-                error: { error: { code: "context_length_exceeded" } },
+                error: { code: "context_length_exceeded" },
               }),
             ),
           );
@@ -1475,12 +1475,10 @@ describe("TaliStreamService", () => {
                 name: "BadRequestError",
                 status: 400,
                 error: {
-                  error: {
-                    type: "invalid_request_error",
-                    code: "tool_use_failed",
-                    message: "parameters did not match schema",
-                    failed_generation: '{"status":"en cours"}',
-                  },
+                  type: "invalid_request_error",
+                  code: "tool_use_failed",
+                  message: "parameters did not match schema",
+                  failed_generation: '{"status":"en cours"}',
                 },
               }),
             ),
@@ -1773,7 +1771,7 @@ describe("TaliStreamService", () => {
         // no usage, no text. The estimate is neither debited nor stored.
         const refused = Object.assign(new Error("400"), {
           status: 400,
-          error: { error: { code: "tool_use_failed" } },
+          error: { code: "tool_use_failed" },
         });
         llm.stream.mockImplementation(failingStream(refused));
 

@@ -19,12 +19,13 @@ import {
   JobOfferExtraction,
   MAX_LLM_INPUT_CHARS,
   RoadmapExtraction,
+  RoadmapPractice,
   RoadmapTalkingPoint,
   RoadmapTopic,
   byRoadmapPriority,
-  extractWithGroq,
+  extractWithLlm,
   isCvExtractionEmpty,
-} from "../../common/utils/groqExtraction";
+} from "../../common/utils/llmExtraction";
 import {
   scrapeLinkedin,
   scrapeAxios,
@@ -57,7 +58,7 @@ export const MAX_ROADMAPS_IN_FLIGHT_PER_USER = 2;
 
 /**
  * How long a failed roadmap waits before the list may try it again, once. A
- * transient Groq error (429, timeout) then heals on its own, while a broken
+ * transient LLM error (429, timeout) then heals on its own, while a broken
  * offer costs at most one extra call.
  */
 export const FAILED_ROADMAP_RETRY_MS = 10 * 60_000;
@@ -171,12 +172,12 @@ export class ApplicationsService {
 
   // In-flight generation lock, keyed by application id. Concurrent cache-miss
   // requests for the SAME row would each read `roadmap: null` and fire their own
-  // Groq call (N requests → N calls, last-write-wins). We coalesce them onto one
+  // LLM call (N requests → N calls, last-write-wins). We coalesce them onto one
   // shared promise so a row is generated exactly once at a time. Process-local
   // (single instance); a multi-instance deploy would need a DB row lock instead.
   private readonly inFlightRoadmaps = new Map<
     string,
-    Promise<RoadmapExtraction>
+    { roadmap: Promise<RoadmapExtraction>; startedAt: Date }
   >();
 
   // Applications whose last generation failed. The list retries each one once,
@@ -420,7 +421,7 @@ export class ApplicationsService {
   }
 
   private extractOffer(text: string): Promise<JobOfferExtraction> {
-    return extractWithGroq<JobOfferExtraction>(
+    return extractWithLlm<JobOfferExtraction>(
       this.buildOfferPrompt(text.substring(0, MAX_LLM_INPUT_CHARS)),
     );
   }
@@ -598,6 +599,14 @@ export class ApplicationsService {
     return MatchScoreStatus.PENDING;
   }
 
+  /**
+   * When the generation now running for the row began, null when none is. Not
+   * the creation: a retry, or the same offer sent with another CV, starts later.
+   */
+  roadmapStartedAt(row: application): Date | null {
+    return this.inFlightRoadmaps.get(row.application_id)?.startedAt ?? null;
+  }
+
   private canGenerateRoadmap(row: application): boolean {
     return Boolean(row.offer_details || row.cv_details);
   }
@@ -748,6 +757,38 @@ export class ApplicationsService {
         throw new NotFoundException("Roadmap step not found.");
       }
       topic.ready = change.ready;
+      if (topic.practice) topic.practice.answered = true;
+      return roadmap;
+    });
+  }
+
+  /**
+   * Writes on the steps what a simulation showed about them. A step rewritten
+   * meanwhile under another name is left out, and an older simulation never
+   * replaces what a newer one showed. Nor does the same one, read twice: the
+   * candidate may have answered it since. Their own marks do not move.
+   */
+  async savePractice(
+    userId: string,
+    applicationId: string,
+    verdicts: { title: string; practice: RoadmapPractice }[],
+  ): Promise<void> {
+    await this.changeRoadmap(userId, applicationId, (roadmap) => {
+      if (!roadmap) throw new NotFoundException("Roadmap not found.");
+      for (const { title, practice } of verdicts) {
+        const topic = roadmap.topics.find(
+          (t) => nameKey(t.title) === nameKey(title),
+        );
+        const shown = topic?.practice;
+        if (
+          topic &&
+          (!shown ||
+            (shown.date <= practice.date &&
+              shown.interview_id !== practice.interview_id))
+        ) {
+          topic.practice = practice;
+        }
+      }
       return roadmap;
     });
   }
@@ -794,13 +835,13 @@ export class ApplicationsService {
     roadmap: RoadmapExtraction,
     previous: RoadmapExtraction | null,
   ): RoadmapExtraction {
-    const readyTitles = new Set(
-      (previous?.topics ?? [])
-        .filter((t) => t.ready)
-        .map((t) => nameKey(t.title)),
+    const steps = new Map(
+      (previous?.topics ?? []).map((t) => [nameKey(t.title), t]),
     );
     for (const topic of roadmap.topics) {
-      if (readyTitles.has(nameKey(topic.title))) topic.ready = true;
+      const old = steps.get(nameKey(topic.title));
+      if (old?.ready) topic.ready = true;
+      if (old?.practice) topic.practice = old.practice;
     }
     // Only now is it known which steps are ticked.
     roadmap.topics = limitTopics(roadmap.topics);
@@ -816,7 +857,7 @@ export class ApplicationsService {
   }
 
   /**
-   * Coalesces concurrent generations for one application onto a single Groq
+   * Coalesces concurrent generations for one application onto a single LLM
    * call: the first caller registers an in-flight promise, later callers await
    * it instead of firing their own. Cleared in `finally` so the next request
    * (e.g. a regenerate) can start fresh. The roadmap is written once, in the
@@ -829,7 +870,7 @@ export class ApplicationsService {
   ): Promise<RoadmapExtraction> {
     const id = row.application_id;
     const existing = this.inFlightRoadmaps.get(id);
-    if (existing) return existing;
+    if (existing) return existing.roadmap;
 
     const token = {};
     this.generationTokens.set(id, token);
@@ -856,7 +897,10 @@ export class ApplicationsService {
           this.generationTokens.delete(id);
         }
       });
-    this.inFlightRoadmaps.set(id, promise);
+    this.inFlightRoadmaps.set(id, {
+      roadmap: promise,
+      startedAt: new Date(Date.now()),
+    });
     return promise;
   }
 
@@ -884,7 +928,7 @@ export class ApplicationsService {
     isCurrent: () => boolean,
     language: Language,
   ): Promise<RoadmapExtraction> {
-    const raw = await extractWithGroq<RoadmapExtraction>(
+    const raw = await extractWithLlm<RoadmapExtraction>(
       this.buildRoadmapPrompt(
         row.offer_details,
         row.cv_details,

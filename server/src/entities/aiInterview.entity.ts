@@ -21,9 +21,16 @@ export class ai_interview {
   @Column({ type: "varchar", length: 50 })
   type: string;
 
-  @ManyToOne(() => user, (user) => user.user_id, { onDelete: "CASCADE" })
-  @JoinColumn({ name: "user_id" })
+  // The FK is a plain @Column next to its relation: a relation-only property
+  // stays undefined on a find() without `relations`, and a simulation leaving
+  // the queue then signed its WebSocket token without a user (#242). Nullable,
+  // as the relation made it, so synchronize plans no schema change.
+  @Column({ type: "uuid", nullable: true })
   user_id: string;
+
+  @ManyToOne(() => user, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id" })
+  user?: user;
 
   @Column({ type: "varchar", length: 30, default: "French" })
   language: string;
@@ -73,6 +80,13 @@ export class ai_interview {
 
   @Column({ type: "timestamp with time zone", nullable: true })
   ended_at?: Date;
+
+  /**
+   * When its answers were matched to the steps of the preparation path; null
+   * until then. Applied by TypeORM synchronize — no migration.
+   */
+  @Column({ type: "timestamp with time zone", nullable: true })
+  path_reviewed_at: Date | null;
 
   // ------ UUID manual generation to ensure V7 format ------ //
 

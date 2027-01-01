@@ -1,13 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { browserTimeZone } from '../../utils/time-zone';
 import { refreshSession } from '../axiosInstance';
-import {
-  TaliHttpError,
-  browserTimeZone,
-  parseSseBlock,
-  readSse,
-  streamTali,
-} from './stream';
+import { TaliHttpError, parseSseBlock, readSse, streamTali } from './stream';
 import type { TaliStreamEvent } from './types';
 
 vi.mock('../axiosInstance', () => ({

@@ -38,6 +38,7 @@ import { PostValidationPipe } from "@common/pipes/PostValidationPipe";
 import { RequestLanguage } from "@common/decorators/requestLanguage.decorator";
 import { Language } from "@common/i18n/language";
 import { CurrentUser } from "@common/decorators/currentUser.decorator";
+import { application } from "@entities/application.entity";
 import { user } from "@entities/user.entity";
 import {
   MAX_PDF_UPLOAD_BYTES,
@@ -144,10 +145,7 @@ export class ApplicationsController {
       interviewAt: dto.interviewAt,
       language,
     });
-    return GetApplicationDto.fromEntity(
-      row,
-      this.applicationsService.matchScoreStatus(row),
-    );
+    return this.toDto(row);
   }
 
   @ApiOperation({ summary: "List the current user's applications" })
@@ -163,12 +161,7 @@ export class ApplicationsController {
       user.user_id,
       language,
     );
-    return rows.map((row) =>
-      GetApplicationDto.fromEntity(
-        row,
-        this.applicationsService.matchScoreStatus(row),
-      ),
-    );
+    return rows.map((row) => this.toDto(row));
   }
 
   @ApiOperation({
@@ -201,10 +194,7 @@ export class ApplicationsController {
         customName: dto.customName,
       },
     );
-    return GetApplicationDto.fromEntity(
-      row,
-      this.applicationsService.matchScoreStatus(row),
-    );
+    return this.toDto(row);
   }
 
   @ApiOperation({ summary: "Delete an application" })
@@ -227,7 +217,7 @@ export class ApplicationsController {
   @ApiOkResponse({ description: "The roadmap", type: GetRoadmapDto })
   @ApiNotFoundResponse({ description: "Application not found" })
   @ApiUnauthorizedResponse()
-  // A cache-miss GET reaches the same Groq generation as regenerate, so it needs
+  // A cache-miss GET reaches the same LLM generation as regenerate, so it needs
   // its own limit — otherwise spamming GET on an uncached row bypasses the
   // regenerate throttle. The service also coalesces concurrent same-row misses
   // onto one call; this bounds the sustained rate. Route-level guard because the
@@ -260,7 +250,7 @@ export class ApplicationsController {
   @ApiUnauthorizedResponse()
   // Route-level guard ADDS to the class-level AccessTokenGuard. @Throttle
   // alone would be a no-op on this controller (no global ThrottlerGuard) —
-  // an unthrottled LLM endpoint means unbounded Groq spend. The limit is keyed
+  // an unthrottled LLM endpoint means unbounded LLM spend. The limit is keyed
   // per-IP (app-wide ThrottlerModule.getTracker uses req.ip), so co-located
   // users behind one NAT share the budget — acceptable for a cost ceiling.
   @UseGuards(ThrottlerGuard)
@@ -335,5 +325,13 @@ export class ApplicationsController {
       { title: dto.title, ready: dto.ready },
     );
     return GetRoadmapDto.fromExtraction(roadmap);
+  }
+
+  private toDto(row: application): GetApplicationDto {
+    return GetApplicationDto.fromEntity(
+      row,
+      this.applicationsService.matchScoreStatus(row),
+      this.applicationsService.roadmapStartedAt(row),
+    );
   }
 }

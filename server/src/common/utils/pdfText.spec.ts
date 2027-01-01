@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 
-import { MAX_LLM_INPUT_CHARS } from "./groqExtraction";
+import { MAX_LLM_INPUT_CHARS } from "./llmExtraction";
 import {
   MAX_PDF_TEXT_PAGES,
   pdfJsFolder,

@@ -1,9 +1,15 @@
 import { Injectable, Logger } from "@nestjs/common";
 
-import { getGroqClient } from "@common/utils/groqExtraction";
+import {
+  briefReasoning,
+  describeProviderError,
+  getLlmClient,
+  isLlmConfigured,
+  outputCap,
+  replyText,
+} from "@common/utils/llm";
 
 import { TaliBudgetService } from "../tali-budget.service";
-import { describeProviderError } from "../tali-llm.service";
 import {
   getTaliVisionModel,
   TALI_VISION_MAX_OUTPUT_TOKENS,
@@ -23,8 +29,8 @@ export const TALI_VISION_PROMPT =
 const THINKING = /<think>[\s\S]*?(<\/think>|$)/gi;
 
 /**
- * Describes an image with Groq's vision model (`GROQ_VISION_MODEL`), for
- * Tali's attachments. Never throws: null when no model is set, the user's
+ * Describes an image with the vision model (`getTaliVisionModel`), for Tali's
+ * attachments. Never throws: null when no model is set, the user's
  * budget of the day is spent or unknown, or the call fails, and the caller
  * reads the image by OCR instead. The call's usage is debited from the user's
  * daily budget.
@@ -41,7 +47,7 @@ export class TaliVisionService {
     signal: AbortSignal,
   ): Promise<string | null> {
     const model = getTaliVisionModel();
-    if (!model || !process.env.GROQ_API_KEY) return null;
+    if (!model || !isLlmConfigured()) return null;
     try {
       await this.budget.assertAvailable(userId);
     } catch {
@@ -49,7 +55,7 @@ export class TaliVisionService {
     }
 
     try {
-      const completion = await getGroqClient().chat.completions.create(
+      const completion = await getLlmClient().chat.completions.create(
         {
           model,
           messages: [
@@ -66,14 +72,15 @@ export class TaliVisionService {
               ],
             },
           ],
-          max_completion_tokens: TALI_VISION_MAX_OUTPUT_TOKENS,
+          ...outputCap(TALI_VISION_MAX_OUTPUT_TOKENS),
           temperature: 0.2,
+          ...briefReasoning(model),
         },
         { signal, timeout: TALI_VISION_TIMEOUT_MS, maxRetries: 0 },
       );
       const tokens = completion.usage?.total_tokens ?? 0;
       await this.budget.add(userId, tokens);
-      const text = (completion.choices[0]?.message?.content ?? "")
+      const text = replyText(completion.choices[0]?.message?.content)
         .replace(THINKING, "")
         .trim();
       this.logger.log(
