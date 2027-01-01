@@ -1,3 +1,4 @@
+import { MAIN_ID } from '@/components/atoms/skip-link/main-id';
 import LandingFooter from '@/components/organisms/landing-footer';
 import LandingNav from '@/components/organisms/landing-nav';
 import { CONTACT_EMAIL } from '@/components/organisms/landing-nav/landing-links';
@@ -125,7 +126,7 @@ function PrivacyPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-text">
       <LandingNav />
-      <main className="flex-1">
+      <main id={MAIN_ID} className="flex-1">
         <article className="mx-auto max-w-3xl px-6 py-14 lg:py-20">
           <header className="mb-10 border-b border-border pb-8">
             <p className="text-body-s text-text-weakest uppercase tracking-wider">

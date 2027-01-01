@@ -455,6 +455,8 @@ describe('RootComponent with Tali open', () => {
   });
 
   const sidebar = () => screen.getByTestId('sidebar');
+  const skipLink = () =>
+    screen.getByRole('link', { name: 'Skip to content', hidden: true });
   const shell = () => sidebar().parentElement!;
 
   it('pushes the page, frames it and folds the nav, then restores the nav', () => {
@@ -555,8 +557,10 @@ describe('RootComponent with Tali open', () => {
     expect(sidebar()).toHaveAttribute('data-collapsed', 'true');
     expect(sidebar()).toHaveAttribute('data-inert', 'true');
     expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
+    expect(skipLink()).toHaveAttribute('inert');
 
     act(() => useTaliStore.getState().close());
+    expect(skipLink()).not.toHaveAttribute('inert');
     expect(sidebar()).toHaveAttribute('data-inert', 'false');
     expect(screen.getByRole('main')).not.toHaveAttribute('inert');
   });
@@ -606,6 +610,9 @@ describe('RootComponent on a phone (backlog M1)', () => {
 
   it('swaps the sidebar for a top bar and a bottom tab bar with Tali', () => {
     render(<RootComponent />);
+    expect(
+      screen.getByRole('link', { name: 'Skip to content' }).nextElementSibling,
+    ).toBe(screen.getByTestId('mobile-top-bar'));
     expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
     expect(screen.getByTestId('mobile-top-bar')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-tab-bar')).toHaveAttribute(
@@ -672,5 +679,7 @@ describe('RootComponent in French', () => {
     expect(screen.getByTestId('outlet')).toBeInTheDocument();
     expect(screen.queryByTestId('sidebar')).not.toBeInTheDocument();
     expect(screen.queryByTestId('tali-panel')).not.toBeInTheDocument();
+    // No menu, so nothing to skip.
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
