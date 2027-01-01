@@ -1,3 +1,5 @@
+import { SkipLink } from '@/components/atoms/skip-link';
+import { MAIN_ID } from '@/components/atoms/skip-link/main-id';
 import { ChatWidget } from '@/components/organisms/chatbot/ChatWidget';
 import { ApplicationTabs } from '@/components/organisms/mobile-nav/ApplicationTabs';
 import { MobileTabBar } from '@/components/organisms/mobile-nav/MobileTabBar';
@@ -33,7 +35,9 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isNotFound } from './-is-not-found';
 import NotFoundPage from './-not-found';
+import { PageTitle } from './-page-title';
 
 const PUBLIC_SHELL_PATHS = new Set<string>([
   '/',
@@ -46,6 +50,7 @@ const PUBLIC_SHELL_PATHS = new Set<string>([
   '/forgot-password',
   '/reset-password',
   '/verify-email',
+  '/shared-note',
 ]);
 
 /**
@@ -136,9 +141,10 @@ const AppShell = ({
   if (focus) {
     return (
       <div className="h-dvh w-full">
+        {/* Keeps a focused control clear of a StickyAction. */}
         <main
           {...pageScroll}
-          className="bg-surface h-full w-full overflow-auto"
+          className="bg-surface h-full w-full overflow-auto max-lg:has-data-sticky-action:scroll-pb-32"
         >
           {children}
         </main>
@@ -154,12 +160,14 @@ const AppShell = ({
   if (isPhone) {
     return (
       <div className="flex h-dvh w-full flex-col bg-surface-sidebar">
+        <SkipLink key="skip-link" inert={taliCovers} />
         <MobileTopBar key="top-bar" inert={taliCovers} />
         {contextType === 'application' && (
           <ApplicationTabs key="application-tabs" inert={taliCovers} />
         )}
         <main
           key="main"
+          id={MAIN_ID}
           inert={taliCovers}
           className="min-h-0 w-full flex-1 overflow-auto bg-white" // design-ok: bg-white is the signed-in page surface, as on wider screens
           {...pageScroll}
@@ -179,6 +187,7 @@ const AppShell = ({
         isCollapsed ? '[--nav:64px]' : '[--nav:256px]'
       } ${taliPushes ? '[--tali:27rem]' : '[--tali:0px]'} grid-cols-[var(--nav)_minmax(0,1fr)_var(--tali)]`}
     >
+      <SkipLink key="skip-link" inert={taliCovers} />
       <Sidebar
         key="sidebar"
         isCollapsed={isCollapsed}
@@ -189,6 +198,7 @@ const AppShell = ({
       />
       <main
         key="main"
+        id={MAIN_ID}
         inert={taliCovers}
         className={`${MAIN_CLASS} ${
           taliPushes
@@ -216,10 +226,7 @@ const RootComponent = () => {
   });
   // A 404 matches no path, so PUBLIC_SHELL_PATHS can't classify it — ask the
   // router directly. Verified against @tanstack/router-core Matches.d.ts:49,72.
-  const isNotFoundMatch = useRouterState({
-    select: (s) =>
-      s.matches.some((m) => m.status === 'notFound' || m.globalNotFound),
-  });
+  const isNotFoundMatch = useRouterState({ select: isNotFound });
   // 404s run no route guard, so AuthContext never populates — read the query.
   // `anonymousAllowed` stops a logged-out 401 from escalating to refresh-then-redirect:
   // the interceptor's no-redirect list is keyed on pathname and a 404 URL is never on it,
@@ -278,7 +285,9 @@ const RootComponent = () => {
       return (
         <NavigationProvider>
           <div className="min-h-screen w-full bg-background text-text">
-            <NotFoundPage isAuthenticated={false} />
+            <main>
+              <NotFoundPage isAuthenticated={false} />
+            </main>
             <TanStackRouterDevtools position="top-right" />
           </div>
         </NavigationProvider>
@@ -317,6 +326,13 @@ const RootComponent = () => {
   );
 };
 
+const Root = () => (
+  <>
+    <PageTitle />
+    <RootComponent />
+  </>
+);
+
 export const Route = createRootRoute({
-  component: RootComponent,
+  component: Root,
 });

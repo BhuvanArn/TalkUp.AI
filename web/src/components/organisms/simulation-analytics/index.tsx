@@ -3,7 +3,9 @@ import { EmptyState } from '@/components/molecules/empty-state';
 import {
   useApplicationSimulations,
   useApplications,
+  useRoadmap,
 } from '@/services/applications/hooks';
+import { tookPlace } from '@/services/applications/roadmap-path';
 import { applicationName } from '@/utils/applicationName';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
@@ -49,6 +51,7 @@ function Skeleton() {
   const block = 'bg-surface-raised rounded-card motion-safe:animate-pulse';
   return (
     <Frame>
+      <h1 className="sr-only">{t('navigation.analytics')}</h1>
       <p role="status" className="sr-only">
         {t('simulationAnalytics.loading')}
       </p>
@@ -81,17 +84,30 @@ export function SimulationAnalytics({
   const { t } = useTranslation(['app', 'common']);
   const { data: applications } = useApplications();
   const {
-    data: simulations,
+    data: listed,
     isLoading,
-    isError,
     refetch,
   } = useApplicationSimulations(applicationId);
+  const simulations = listed?.filter(tookPlace);
+  // Here and not in the detail, which is another one for each simulation: a
+  // missing roadmap is generated when it is read.
+  const { data: roadmap } = useRoadmap(applicationId, {
+    enabled: Boolean(simulations?.length),
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // One cut short without an analysis leaves the list once it is read: the
+  // page must not say then that there was none.
+  const reading =
+    simulations?.length === 0 &&
+    listed?.some((item) => item.pathReviewPending) === true;
+  const [hasRead, setHasRead] = useState(false);
+  if (reading && !hasRead) setHasRead(true);
 
   if (isLoading) return <Skeleton />;
 
-  if (isError || !simulations) {
+  // Simulations already on screen stay when a later read fails.
+  if (!simulations) {
     return (
       <CenteredState>
         <h1 className="text-h4 text-text">{t('navigation.analytics')}</h1>
@@ -100,6 +116,29 @@ export function SimulationAnalytics({
         </p>
         <Button color="accent" onClick={() => void refetch()}>
           {t('common:actions.retry')}
+        </Button>
+      </CenteredState>
+    );
+  }
+
+  if (simulations.length === 0 && (reading || hasRead)) {
+    return (
+      <CenteredState>
+        <h1 className="text-h4 text-text">{t('navigation.analytics')}</h1>
+        <p role="status" className="text-body-l text-text-weak">
+          {t(
+            reading
+              ? 'simulationAnalytics.empty.pending'
+              : 'simulationAnalytics.empty.read',
+          )}
+        </p>
+        <Button asChild color="accent">
+          <Link
+            to="/applications/$applicationId/roadmap"
+            params={{ applicationId }}
+          >
+            {t('simulationAnalytics.path.open')}
+          </Link>
         </Button>
       </CenteredState>
     );
@@ -148,7 +187,9 @@ export function SimulationAnalytics({
       <div className={COLUMNS}>
         <SimulationDetail
           key={selected.interviewId}
+          applicationId={applicationId}
           simulation={selected}
+          topics={roadmap?.topics ?? []}
           headingRef={headingRef}
         />
         <div className="flex min-w-0 flex-col gap-4">

@@ -12,6 +12,7 @@ import { AiController } from "./ai.controller";
 import { ApplicationSimulationsController } from "./application-simulations.controller";
 import { AiService } from "./ai.service";
 import { InterviewReadService } from "./interview-read.service";
+import { PracticeReviewService } from "./practice-review.service";
 import { SimulationModule } from "../simulation/simulation.module";
 import { ApplicationsModule } from "../applications/applications.module";
 
@@ -24,7 +25,12 @@ import { ApplicationsModule } from "../applications/applications.module";
       timeout: 5000,
     }),
   ],
-  providers: [AiService, InterviewReadService, AccessTokenGuard],
+  providers: [
+    AiService,
+    InterviewReadService,
+    PracticeReviewService,
+    AccessTokenGuard,
+  ],
   controllers: [AiController, ApplicationSimulationsController],
   exports: [InterviewReadService],
 })

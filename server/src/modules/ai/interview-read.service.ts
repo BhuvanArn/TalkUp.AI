@@ -42,11 +42,14 @@ export class InterviewReadService {
    * them, or one application's (404 when it is missing or someone else's).
    * Only simulations that took place: completed ones, and those cut short
    * after at least one analyzed answer. A request left in the queue or
-   * cancelled before the first answer is not one.
+   * cancelled before the first answer is not one, unless `keep` asks for it.
    */
   async listSimulations(
     userId: string,
-    { applicationId }: { applicationId?: string } = {},
+    {
+      applicationId,
+      keep = () => false,
+    }: { applicationId?: string; keep?: (interviewId: string) => boolean } = {},
   ): Promise<SimulationSummaryDto[]> {
     if (applicationId !== undefined) {
       await this.applicationsService.findOwnedRaw(userId, applicationId);
@@ -65,8 +68,6 @@ export class InterviewReadService {
       where: {
         interview_id: In(interviews.map((item) => item.interview_id)),
       },
-      // `interview_id` is a relation: without this it is not loaded.
-      loadRelationIds: true,
     });
     const byInterview = new Map(
       analyses.map((record) => [record.interview_id, record]),
@@ -79,7 +80,8 @@ export class InterviewReadService {
       .filter(
         (simulation) =>
           simulation.status === AiInterviewStatus.COMPLETED ||
-          simulation.analysis !== null,
+          simulation.analysis !== null ||
+          keep(simulation.interviewId),
       );
   }
 

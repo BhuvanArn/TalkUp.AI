@@ -3,6 +3,7 @@ import {
   Illustration,
   type IllustrationName,
 } from '@/components/atoms/illustration';
+import { MAIN_ID } from '@/components/atoms/skip-link/main-id';
 import LandingFooter from '@/components/organisms/landing-footer';
 import LandingNav from '@/components/organisms/landing-nav';
 import { useAuthStatus } from '@/hooks/auth/useServices';
@@ -162,7 +163,7 @@ const PLANS: Plan[] = [
 const LandingPage = () => (
   <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-text">
     <LandingNav />
-    <main className="flex-1">
+    <main id={MAIN_ID} className="flex-1">
       <Hero />
       <ProblemBand />
       <HowItWorks />

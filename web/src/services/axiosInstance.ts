@@ -66,6 +66,8 @@ const NO_LOGIN_REDIRECT_AFTER_REFRESH_FAIL = new Set([
   '/verify-email',
   '/forgot-password',
   '/reset-password',
+  // A note read through its link, often by someone without an account.
+  '/shared-note',
 ]);
 
 // The refresh in flight, shared by every caller: two refreshes in parallel would

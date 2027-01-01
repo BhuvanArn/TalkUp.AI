@@ -1,4 +1,4 @@
-import type { RoadmapExtraction } from "@common/utils/groqExtraction";
+import type { RoadmapExtraction } from "@common/utils/llmExtraction";
 
 import {
   formatSimulationContext,
@@ -70,6 +70,17 @@ describe("chat-context formatters", () => {
         topics: [
           { ...topic, title: "Kubernetes", ready: true },
           { ...topic, title: "Kafka", ready: false },
+          {
+            ...topic,
+            title: "SQL",
+            practice: {
+              interview_id: "i1",
+              date: "2026-06-14T10:00:00Z",
+              verdict: "to_improve",
+              quote: "q",
+              feedback: "Give a figure.",
+            },
+          },
         ],
         talking_points: [],
       });
@@ -77,6 +88,9 @@ describe("chat-context formatters", () => {
         "- HIGH [gap] — Kubernetes [the candidate marked it ready]: asked",
       );
       expect(lines).toContain("- HIGH [gap] — Kafka: asked");
+      expect(lines).toContain(
+        "- HIGH [gap] — SQL [last simulation: to work on — Give a figure.]: asked",
+      );
     });
 
     it("leaves out hidden talking points and flags the ready ones", () => {

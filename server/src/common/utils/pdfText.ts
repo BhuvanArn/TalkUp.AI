@@ -1,7 +1,7 @@
 import { dirname, join, sep } from "path";
 import type * as PdfJs from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import { MAX_LLM_INPUT_CHARS } from "./groqExtraction";
+import { MAX_LLM_INPUT_CHARS } from "./llmExtraction";
 
 /** Pages read at most: a CV or a job offer fits in far fewer. */
 export const MAX_PDF_TEXT_PAGES = 20;

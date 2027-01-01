@@ -99,9 +99,9 @@ describe('CalendarModal / event-modal', () => {
     };
 
     const CalendarModal = await loadComponentWithMock(mockHook);
-    const { container } = render(<CalendarModal />);
+    render(<CalendarModal />);
     // When closed, nothing should be rendered
-    expect(container.firstChild).toBeNull();
+    expect(document.querySelector('.fixed')).toBeNull();
   });
 
   it('renders create mode, shows fields and Cancel triggers closeModal', async () => {
@@ -539,8 +539,8 @@ describe('CalendarModal / event-modal', () => {
     };
     const CalendarModal = await loadComponentWithMock(mockHook);
     // The agenda page's form stays closed: Tali's one shows.
-    const { container } = render(<CalendarModal />);
-    expect(container.firstChild).toBeNull();
+    render(<CalendarModal />);
+    expect(document.querySelector('.fixed')).toBeNull();
 
     render(<CalendarModal host="tali" />);
     expect(screen.getByText('Edit Event')).toBeInTheDocument();

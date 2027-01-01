@@ -1,4 +1,7 @@
 import { useCalendarList } from '@/hooks/calendar/useCalendarList';
+import { useRevealEvent } from '@/hooks/calendar/useRevealEvent';
+import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import CalendarListDayGroup from './CalendarListDayGroup';
 
@@ -10,27 +13,45 @@ import CalendarListDayGroup from './CalendarListDayGroup';
  * @returns The rendered CalendarList component.
  */
 const CalendarList = () => {
+  const { t } = useTranslation('app');
+  const list = useRef<HTMLUListElement>(null);
   const {
     filteredDaysData,
-    calendarViewMode,
+    isKnown,
+    viewMode,
+    isPhone,
     handleEventClick,
     handleCreateEvent,
     handleDayClick,
   } = useCalendarList();
+  useRevealEvent(list);
+
+  if (filteredDaysData.length === 0) {
+    if (!isKnown) return null;
+    return (
+      <p className="py-8 text-center text-body-m text-text-weak">
+        {t('agenda.emptyWeek')}
+      </p>
+    );
+  }
 
   return (
-    <div className="pt-3 flex flex-col gap-6 h-full overflow-y-auto custom-scrollbar">
+    <ul
+      ref={list}
+      className="flex h-full flex-col overflow-y-auto custom-scrollbar"
+    >
       {filteredDaysData.map((day) => (
         <CalendarListDayGroup
-          key={day.dayName + day.date}
+          key={day.fullDate.getTime()}
           day={day}
-          calendarViewMode={calendarViewMode}
           onEventClick={handleEventClick}
           onCreateEvent={handleCreateEvent}
-          onDayClick={handleDayClick}
+          onDayClick={
+            viewMode === 'week' && !isPhone ? handleDayClick : undefined
+          }
         />
       ))}
-    </div>
+    </ul>
   );
 };
 

@@ -39,10 +39,9 @@ Created by #208 (foundations). Items that #208 implemented are not listed.
 Not seminar decisions, but listed so they are not lost. The code wins until
 someone picks them up.
 
-- One-off radii in page-level components: `rounded-[10px]` (agenda,
-  notes, note-card, editor-toolbar, next-event-card, unsaved-changes-cta,
-  AppearanceSettings), `rounded-[20px]` (agenda),
-  `rounded-[5px]`/`[6px]` (calendar-list), `rounded-[15px]` (notes-editor).
+- One-off radii in page-level components: `rounded-[10px]` (notes,
+  note-card, editor-toolbar, unsaved-changes-cta, AppearanceSettings),
+  `rounded-[15px]` (notes-editor).
   Map them to `rounded-button` / `rounded-card`.
 - Toaster is hard-coded white with `#24242d` text in every theme
   (`atoms/toaster`).

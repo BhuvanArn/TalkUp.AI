@@ -3,6 +3,7 @@ import { Icon } from '@/components/atoms/icon';
 import type { IconName } from '@/components/atoms/icon/icon-map';
 import type { PanelTab } from '@/config/panel-tabs';
 import { cn } from '@/utils/cn';
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface VideoAreaControlsBarProps {
@@ -16,7 +17,7 @@ interface VideoAreaControlsBarProps {
   panelId: string;
   onTogglePanel: (tab: PanelTab) => void;
   onLeave: () => void;
-  className?: string;
+  micButtonRef?: Ref<HTMLButtonElement>;
 }
 
 interface ControlProps {
@@ -28,11 +29,21 @@ interface ControlProps {
   /** Whether the panel tab this button shows is open. */
   open?: boolean;
   controls?: string;
+  ref?: Ref<HTMLButtonElement>;
 }
 
-function Control({ icon, label, onClick, off, open, controls }: ControlProps) {
+function Control({
+  icon,
+  label,
+  onClick,
+  off,
+  open,
+  controls,
+  ref,
+}: ControlProps) {
   return (
     <Button
+      ref={ref}
       type="button"
       variant="text"
       color="neutral"
@@ -71,19 +82,15 @@ function VideoAreaControlsBar({
   panelId,
   onTogglePanel,
   onLeave,
-  className,
+  micButtonRef,
 }: VideoAreaControlsBarProps): React.ReactElement {
   const { t } = useTranslation('app');
 
   return (
-    <div
-      className={cn(
-        'flex flex-wrap items-center justify-center gap-2 px-4 py-5 sm:grid sm:grid-cols-[1fr_auto_1fr]',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-2 sm:col-start-2">
+    <div className="flex flex-wrap items-center justify-center gap-2 px-4 pt-3 pb-5 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+      <div className="flex items-center gap-1 sm:col-start-2 sm:gap-2">
         <Control
+          ref={micButtonRef}
           icon={isMicActive ? 'mic-on' : 'mic-off'}
           off={!isMicActive}
           label={t(
@@ -111,7 +118,10 @@ function VideoAreaControlsBar({
           )}
           onClick={toggleSpeaker}
         />
-        <span aria-hidden="true" className="bg-night-line mx-2 h-8 w-px" />
+        <span
+          aria-hidden="true"
+          className="bg-night-line mx-1 h-8 w-px sm:mx-2"
+        />
         <Control
           icon="conversation"
           label={t('simulations.room.tabs.transcript')}
@@ -125,6 +135,13 @@ function VideoAreaControlsBar({
           open={openTab === 'notes'}
           controls={panelId}
           onClick={() => onTogglePanel('notes')}
+        />
+        <Control
+          icon="cv"
+          label={t('simulations.room.tabs.cheatSheet')}
+          open={openTab === 'cheatSheet'}
+          controls={panelId}
+          onClick={() => onTogglePanel('cheatSheet')}
         />
       </div>
       <Button

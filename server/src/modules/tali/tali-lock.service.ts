@@ -29,7 +29,7 @@ export class TaliLockService {
 
   /**
    * False when a stream already holds the conversation. Throws 503 when Redis
-   * cannot answer: without the lock, Groq must not be called.
+   * cannot answer: without the lock, the model must not be called.
    */
   async acquire(conversationId: string, owner: string): Promise<boolean> {
     try {

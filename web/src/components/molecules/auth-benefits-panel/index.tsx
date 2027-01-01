@@ -28,7 +28,7 @@ const AuthBenefitsPanel = () => {
   const { t } = useTranslation('auth');
 
   return (
-    <div className="hidden items-center justify-center bg-accent px-4 py-12 text-on-accent md:flex">
+    <aside className="hidden items-center justify-center bg-accent px-4 py-12 text-on-accent md:flex">
       <div className="flex w-full flex-col items-center gap-4 text-center">
         <Illustration name="bubbles" size={160} />
         <h2 className="text-h2 text-balance">{t('benefitsPanel.title')}</h2>
@@ -42,7 +42,7 @@ const AuthBenefitsPanel = () => {
           ))}
         </ul>
       </div>
-    </div>
+    </aside>
   );
 };
 

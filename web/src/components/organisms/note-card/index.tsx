@@ -5,6 +5,7 @@ import {
   TaliChangedTag,
   useTaliChangedMark,
 } from '@/components/molecules/tali-changed-tag';
+import { isNoteBlank } from '@/utils/noteHtml';
 import { formatRelativeDate } from '@/utils/time';
 import DOMPurify from 'dompurify';
 import { useState } from 'react';
@@ -77,11 +78,7 @@ export const NoteCard = ({
     onClick?.(id);
   };
 
-  // Check if preview is empty or contains only empty HTML tags
-  const isPreviewEmpty =
-    !preview ||
-    preview.trim() === '' ||
-    preview.replace(/<[^>]*>/g, '').trim() === '';
+  const isPreviewEmpty = isNoteBlank(preview);
 
   return (
     <div
@@ -103,9 +100,9 @@ export const NoteCard = ({
       <div className="flex items-center pl-1 justify-between gap-3">
         <div className="flex items-center gap-4">
           <Bubble size="sm" color={color} />
-          <h3 className="text-h3 text-text-idle font-semibold line-clamp-2 flex-1">
+          <h2 className="text-h3 text-text-idle font-semibold line-clamp-2 flex-1">
             {title}
-          </h3>
+          </h2>
         </div>
         <Button
           onClick={handleBookmarkClick}

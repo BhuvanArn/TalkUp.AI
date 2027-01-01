@@ -79,6 +79,9 @@ export interface Application {
   /** Whether the score is on its way: the server generates it in the
    * background after creation, and the list polls while one is pending. */
   matchScoreStatus: MatchScoreStatus;
+  /** When the roadmap being generated was started, null when none is. Absent
+   * from a server that does not send it yet. */
+  roadmapStartedAt?: string | null;
 }
 
 /** What the compatibility analysis sends to create an application. */
@@ -100,6 +103,20 @@ export interface CreateApplicationInput {
 /** Form input a failed creation points at (the server's 400 `field`). */
 export type CreateApplicationField = 'offer' | 'cv';
 
+/** What the last simulation that touched a step showed about it. */
+export interface RoadmapPractice {
+  interview_id: string;
+  /** ISO 8601. */
+  date: string;
+  verdict: 'solid' | 'to_improve';
+  /** The candidate's words the verdict rests on. */
+  quote: string;
+  /** One sentence: what worked, or what to change. */
+  feedback: string;
+  /** The candidate has marked the step since. */
+  answered: boolean;
+}
+
 export interface RoadmapTopic {
   title: string;
   priority: 'HIGH' | 'MED' | 'LOW';
@@ -111,6 +128,8 @@ export interface RoadmapTopic {
   question: string;
   /** Marked ready by the candidate. */
   ready: boolean;
+  /** Missing until a simulation touches the step. Never changes `ready`. */
+  practice?: RoadmapPractice | null;
 }
 
 /** Marks one step ready, or not ready any more. */
@@ -206,4 +225,6 @@ export interface SimulationSummary {
   durationSeconds: number | null;
   /** Null when no answer was analyzed. */
   analysis: SimulationAnalysis | null;
+  /** Its answers are being matched to the steps of the path. */
+  pathReviewPending?: boolean;
 }

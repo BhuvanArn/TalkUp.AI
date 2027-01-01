@@ -1,14 +1,14 @@
-import { getGroqClient } from "@common/utils/groqExtraction";
+import { getLlmClient } from "@common/utils/llm";
 
 import {
-  describeProviderError,
   isMalformedToolCall,
+  TaliLlmMessage,
   TaliLlmService,
 } from "./tali-llm.service";
 
 const mockCreate = jest.fn();
 
-jest.mock("groq-sdk", () => ({
+jest.mock("openai", () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => ({
     chat: { completions: { create: mockCreate } },
@@ -19,9 +19,12 @@ async function* chunks(...items: unknown[]) {
   for (const item of items) yield item;
 }
 
-const collect = async (service: TaliLlmService, signal?: AbortSignal) => {
+const collect = async (
+  service: TaliLlmService,
+  signal?: AbortSignal,
+  messages: TaliLlmMessage[] = [{ role: "user", content: "Hi" }],
+) => {
   const events = [];
-  const messages = [{ role: "user" as const, content: "Hi" }];
   for await (const event of service.stream(
     messages,
     signal ?? new AbortController().signal,
@@ -40,6 +43,8 @@ describe("TaliLlmService", () => {
     mockCreate.mockReset();
     process.env.GROQ_API_KEY = "test-key";
     delete process.env.GROQ_MODEL;
+    delete process.env.MISTRAL_API_KEY;
+    delete process.env.MISTRAL_MODEL;
     service = new TaliLlmService();
   });
 
@@ -56,14 +61,14 @@ describe("TaliLlmService", () => {
     expect(service.isAvailable()).toBe(false);
   });
 
-  it("calls Groq through the server's shared client", async () => {
+  it("calls the model through the server's shared client", async () => {
     mockCreate.mockResolvedValue(chunks());
 
     await collect(service);
     await collect(service);
 
     expect(mockCreate).toHaveBeenCalledTimes(2);
-    expect(getGroqClient().chat.completions.create).toBe(mockCreate);
+    expect(getLlmClient().chat.completions.create).toBe(mockCreate);
   });
 
   it("asks for a stream, capped at 4 096 tokens, with low reasoning effort, a 60 s timeout and one retry", async () => {
@@ -257,7 +262,7 @@ describe("TaliLlmService", () => {
   it.each([
     [
       "a 400 before the stream",
-      { status: 400, error: { error: { code: "tool_use_failed" } } },
+      { status: 400, error: { code: "tool_use_failed" } },
       true,
     ],
     [
@@ -267,11 +272,7 @@ describe("TaliLlmService", () => {
     ],
     ["a chunk's error", { providerError: "tool_use_failed" }, true],
     ["a code on the error", { code: "tool_use_failed" }, true],
-    [
-      "another 400",
-      { status: 400, error: { error: { code: "invalid_request" } } },
-      false,
-    ],
+    ["another 400", { status: 400, error: { code: "invalid_request" } }, false],
     ["a rate limit", { status: 429 }, false],
     ["nothing", null, false],
     ["a string", "tool_use_failed", false],
@@ -304,65 +305,110 @@ describe("TaliLlmService", () => {
     expect(await collect(service)).toEqual([{ text: "Done." }]);
   });
 
-  describe("describeProviderError", () => {
-    it("gives the status, type, code and message of a 400, never the refused call", () => {
-      const error = Object.assign(new Error("400"), {
-        name: "BadRequestError",
-        status: 400,
-        error: {
-          error: {
-            message:
-              'Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of "sent", got "en cours"]',
-            type: "invalid_request_error",
-            code: "tool_use_failed",
-            failed_generation:
-              '{"name":"list_applications","arguments":{"status":"en cours"}}',
+  describe("with Mistral", () => {
+    beforeEach(() => (process.env.MISTRAL_API_KEY = "test-key"));
+    afterEach(() => delete process.env.MISTRAL_API_KEY);
+
+    it("is available without a Groq key, on Mistral Large 4 with low reasoning effort", async () => {
+      delete process.env.GROQ_API_KEY;
+      mockCreate.mockResolvedValue(chunks());
+
+      await collect(service);
+
+      expect(service.isAvailable()).toBe(true);
+      expect(service.model()).toBe("mistral-large-4-0");
+      expect(mockCreate.mock.calls[0][0]).toMatchObject({
+        model: "mistral-large-4-0",
+        reasoning_effort: "low",
+      });
+    });
+
+    it("yields the text sent in parts, never the reasoning, and the usage at the root of the last chunk", async () => {
+      const thinking = {
+        type: "thinking",
+        thinking: [{ type: "text", text: "private thoughts" }],
+      };
+      mockCreate.mockResolvedValue(
+        chunks(
+          { choices: [{ delta: { content: [thinking] } }] },
+          {
+            choices: [
+              { delta: { content: [thinking, { type: "text", text: "Hel" }] } },
+            ],
           },
-        },
-      });
-
-      const out = describeProviderError(error);
-
-      expect(out).toBe(
-        'BadRequestError status=400 type=invalid_request_error code=tool_use_failed message="Tool call validation failed: parameters for tool list_applications did not match schema: errors: [`/status`: value must be one of \\"…\\", got \\"…\\"]"',
+          {
+            choices: [{ delta: { content: "lo" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 21, completion_tokens: 9 },
+          },
+        ),
       );
-      expect(out).not.toContain("en cours");
-      expect(out).not.toContain("arguments");
+
+      const events = await collect(service);
+
+      expect(events).toEqual([
+        { text: "Hel" },
+        { text: "lo" },
+        { usage: { in: 21, out: 9 } },
+      ]);
     });
 
-    it("reads an error event of the stream, and a chunk's reason", () => {
-      expect(
-        describeProviderError(
-          Object.assign(new Error(), {
-            name: "Error",
-            error: { type: "invalid_request_error", code: "tool_use_failed" },
-          }),
-        ),
-      ).toBe("Error type=invalid_request_error code=tool_use_failed");
-      expect(
-        describeProviderError(
-          Object.assign(new Error("The provider stopped the stream early."), {
-            providerError: "tool_use_failed",
-          }),
-        ),
-      ).toBe("Error code=tool_use_failed");
-    });
+    it("asks it to carry on from the start of a reply, which it refuses as a last message", async () => {
+      mockCreate.mockResolvedValue(chunks());
+      const messages: TaliLlmMessage[] = [
+        { role: "user", content: "Hi" },
+        { role: "assistant", content: "Hello th" },
+      ];
 
-    it("cuts a long message", () => {
-      const out = describeProviderError({
-        status: 500,
-        error: { error: { message: "x".repeat(500) } },
-      });
+      await collect(service, undefined, messages);
+      delete process.env.MISTRAL_API_KEY;
+      await collect(service, undefined, messages);
 
-      expect(out).toBe(`status=500 message="${"x".repeat(200)}"`);
+      const [toMistral, toGroq] = mockCreate.mock.calls.map(
+        ([body]) => body.messages,
+      );
+      expect(toMistral).toEqual([
+        ...messages,
+        { role: "system", content: expect.stringContaining("Carry on") },
+      ]);
+      expect(toGroq).toEqual(messages);
     });
 
     it.each([
-      ["nothing", null],
-      ["a string", "boom"],
-      ["an empty object", {}],
-    ])("says unknown for %s", (_label, error) => {
-      expect(describeProviderError(error)).toBe("unknown");
+      [
+        "puts back the space Mistral leaves out",
+        "I see",
+        "two jobs",
+        " two jobs",
+      ],
+      ["adds none before a punctuation mark", "I see", ", then", ", then"],
+      ["adds none after a line break", "I see:\n", "two jobs", "two jobs"],
+    ])("when it carries on, %s", async (_label, start, sent, expected) => {
+      mockCreate.mockResolvedValue(
+        chunks(
+          { choices: [{ delta: { content: sent } }] },
+          { choices: [{ delta: { content: "x" } }] },
+        ),
+      );
+
+      const events = await collect(service, undefined, [
+        { role: "user", content: "Hi" },
+        { role: "assistant", content: start },
+      ]);
+
+      expect(events).toEqual([{ text: expected }, { text: "x" }]);
+    });
+  });
+
+  it("fails when Mistral ends the stream on an error, instead of calling the reply complete", async () => {
+    mockCreate.mockResolvedValue(
+      chunks(
+        { choices: [{ delta: { content: "Half an ans" } }] },
+        { choices: [{ delta: { content: "" }, finish_reason: "error" }] },
+      ),
+    );
+
+    await expect(collect(service)).rejects.toMatchObject({
+      providerError: "error",
     });
   });
 

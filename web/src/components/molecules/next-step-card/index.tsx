@@ -21,8 +21,8 @@ interface NextStepCardProps {
 
 /**
  * The top of the applications list on a phone (pistes m1-mobile-bis, B): what
- * to do now. The closest interview, with how soon it is and the way back into
- * its training; or, with none coming, the application waiting longest for an
+ * to do now. The closest interview, with how soon it is and the way to its
+ * roadmap; or, with none coming, the application waiting longest for an
  * answer, as a nudge to follow up.
  */
 export const NextStepCard = ({ step, onOpen }: NextStepCardProps) => {
@@ -45,11 +45,11 @@ export const NextStepCard = ({ step, onOpen }: NextStepCardProps) => {
       className="bg-surface-raised rounded-card flex flex-col gap-3 p-4 motion-safe:animate-[rise-in_320ms_ease-out_both]"
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 id={titleId} className="text-button-m text-text-weak font-semibold">
+        <h2 id={titleId} className="text-button-m text-text-weak font-semibold">
           {isInterview
             ? t('applications.nextStep.interviewTitle')
             : t('applications.nextStep.followUpTitle')}
-        </h3>
+        </h2>
         {isInterview && (
           <span className="bg-warning-weak text-text text-body-s rounded-button shrink-0 px-2 py-0.5 font-semibold">
             {when}
@@ -91,9 +91,7 @@ export const NextStepCard = ({ step, onOpen }: NextStepCardProps) => {
         className="w-full"
         onClick={() => onOpen(application.applicationId)}
       >
-        {isInterview
-          ? t('applications.card.resumeTraining')
-          : t('applications.nextStep.open')}
+        {t('applications.card.openRoadmap')}
       </Button>
     </section>
   );
