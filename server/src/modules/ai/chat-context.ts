@@ -1,4 +1,4 @@
-import type { RoadmapExtraction } from "@common/utils/groqExtraction";
+import type { RoadmapExtraction } from "@common/utils/llmExtraction";
 import type { agenda_event } from "@entities/agenda.entity";
 
 import { formatTaliDateTime } from "../tali/tali-time";
@@ -44,7 +44,12 @@ export const roadmapLines = (roadmap: RoadmapExtraction): string[] => {
     for (const t of roadmap.topics) {
       const gap = t.gap ? " [gap]" : "";
       const ready = t.ready ? " [the candidate marked it ready]" : "";
-      lines.push(`- ${t.priority}${gap} — ${t.title}${ready}: ${t.rationale}`);
+      const practice = t.practice
+        ? ` [last simulation: ${t.practice.verdict === "solid" ? "solid" : "to work on"} — ${t.practice.feedback}]`
+        : "";
+      lines.push(
+        `- ${t.priority}${gap} — ${t.title}${ready}${practice}: ${t.rationale}`,
+      );
     }
   }
 

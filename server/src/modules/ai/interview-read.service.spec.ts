@@ -327,9 +327,6 @@ describe("InterviewReadService", () => {
         where: { user_id: "u1", application_id: "a1" },
         order: { created_at: "DESC" },
       });
-      expect(analysisRepo.find).toHaveBeenCalledWith(
-        expect.objectContaining({ loadRelationIds: true }),
-      );
       expect(result).toEqual({
         interviewId: "i1",
         createdAt: new Date("2026-12-13T10:00:00Z"),
@@ -432,6 +429,27 @@ describe("InterviewReadService", () => {
         durationSeconds: null,
         analysis: null,
       });
+    });
+
+    it("keeps one cut short without analysis when asked to", async () => {
+      interviewRepo.find.mockResolvedValue([
+        simulation({
+          interview_id: "left",
+          status: AiInterviewStatus.CANCELLED,
+        }),
+        simulation({
+          interview_id: "other",
+          status: AiInterviewStatus.CANCELLED,
+        }),
+      ]);
+      analysisRepo.find.mockResolvedValue([]);
+
+      const result = await service.listSimulations("u1", {
+        applicationId: "a1",
+        keep: (id) => id === "left",
+      });
+
+      expect(result.map((item) => item.interviewId)).toEqual(["left"]);
     });
 
     it("survives a malformed analysis", async () => {

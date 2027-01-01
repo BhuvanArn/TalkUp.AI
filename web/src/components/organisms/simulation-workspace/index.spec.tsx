@@ -26,8 +26,14 @@ const playbackHolder = vi.hoisted(() => ({
     response: string;
     transcriptionShownEarly: boolean;
   },
+  speechReveal: null as null | {
+    id: number;
+    segments: { text: string; startTime: number; duration: number }[];
+  },
   candidateTurn: null as null | { id: number; text: string; merged?: boolean },
   liveReply: null as null | { id: number; text: string },
+  isRecruiterThinking: false,
+  isAiSpeaking: false,
 }));
 playbackHolder.transcript = transcript;
 // As the server relays it: the AI's French text, JSON-encoded in `data`.
@@ -39,6 +45,8 @@ const packetHolder = vi.hoisted(() => ({
   packet: null as null | Record<string, unknown>,
 }));
 packetHolder.packet = errorPacket;
+/** The voice is one second into the interview. */
+const getAudioTime = () => 1;
 const analysis = { latest: null, aggregate: null, history: [] };
 
 const blocker = vi.hoisted(() => ({
@@ -61,17 +69,30 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }));
 
+const callHolder = vi.hoisted(() => ({ isActive: false, readyState: 3 }));
+
+const turnHolder = vi.hoisted(() => ({
+  hasArrived: false,
+  startedAt: null as number | null,
+  connection: null as string | null,
+  isFarewell: null as boolean | null,
+  turn: 'candidate',
+}));
+
 const socket = vi.hoisted(() => ({
+  reconnect: vi.fn(),
   props: null as null | {
     onOpen?: () => void;
     onClose?: (event: CloseEvent) => void;
     onError?: (event: Event) => void;
-    onReconnectStop?: (attempts: number) => void;
   },
 }));
 
 vi.mock('@/hooks/simulation', () => ({
-  useTimeLeft: () => 900,
+  useTimeLeft: (startedAt: number | null) => {
+    turnHolder.startedAt = startedAt;
+    return 900;
+  },
   useSimulationWebSocket: (props: NonNullable<typeof socket.props>) => {
     socket.props = props;
     return {
@@ -81,18 +102,23 @@ vi.mock('@/hooks/simulation', () => ({
       sendSessionStart: vi.fn(),
       lastMessage: null,
       lastJsonMessage: packetHolder.packet,
-      readyState: 3,
+      readyState: callHolder.readyState,
       connect: vi.fn(),
+      reconnect: socket.reconnect,
       disconnect: vi.fn(),
     };
   },
   useAudioPlayback: () => ({
-    isAiSpeaking: false,
+    isAiSpeaking: playbackHolder.isAiSpeaking,
     simulationComplete: transcriptHolder.complete,
+    isFarewell: true,
     transcript: playbackHolder.transcript,
     candidateTurn: playbackHolder.candidateTurn,
     liveReply: playbackHolder.liveReply,
+    isRecruiterThinking: playbackHolder.isRecruiterThinking,
     speechTurn: null,
+    speechReveal: playbackHolder.speechReveal,
+    getAudioTime,
   }),
   useRecruiterAvatarCapability: () => ({
     mode: 'fallback',
@@ -108,7 +134,7 @@ vi.mock('@/hooks/simulation', () => ({
     error: null,
   }),
   useInterviewSession: () => ({
-    isCallActive: false,
+    isCallActive: callHolder.isActive,
     isQueued: false,
     queuePosition: 0,
     inputUrl: '',
@@ -116,7 +142,18 @@ vi.mock('@/hooks/simulation', () => ({
     handleStreamToggle: mockHandleStreamToggle,
   }),
   useVerbalAnalysis: () => ({ analysis }),
+  useInterviewTurn: (props: { connection: string; isFarewell: boolean }) => {
+    turnHolder.connection = props.connection;
+    turnHolder.isFarewell = props.isFarewell;
+    return {
+      turn: turnHolder.turn,
+      hasArrived: turnHolder.hasArrived,
+      isFloorOpen: turnHolder.hasArrived,
+    };
+  },
   useTurnResume: () => ({
+    isAwaitingReply: false,
+    isAnswering: false,
     isResuming: false,
     onUtteranceSent: () => {},
     onSpeechConfirmed: () => {},
@@ -124,11 +161,32 @@ vi.mock('@/hooks/simulation', () => ({
   }),
 }));
 
-const videoArea = vi.hoisted(() => ({ onMediaError: () => {} }));
+const videoArea = vi.hoisted(() => ({
+  onMediaError: () => {},
+  onReconnect: () => {},
+  onToggleCaptions: () => {},
+  areCaptionsOn: false,
+  caption: null as null | { said: string; unsaid: string },
+  turn: null as string | null,
+  turns: [] as (string | null)[],
+}));
 
 vi.mock('@/components/organisms/simulation-video-area', () => ({
-  default: (props: { onMediaError: () => void }) => {
+  default: (props: {
+    onMediaError: () => void;
+    onReconnect: () => void;
+    onToggleCaptions: () => void;
+    areCaptionsOn: boolean;
+    caption: null | { said: string; unsaid: string };
+    turn: string | null;
+  }) => {
     videoArea.onMediaError = props.onMediaError;
+    videoArea.onReconnect = props.onReconnect;
+    videoArea.onToggleCaptions = props.onToggleCaptions;
+    videoArea.areCaptionsOn = props.areCaptionsOn;
+    videoArea.caption = props.caption;
+    videoArea.turn = props.turn;
+    videoArea.turns.push(props.turn);
     return null;
   },
 }));
@@ -137,7 +195,7 @@ vi.mock('@/components/molecules/notes-editor/notes-editor', () => ({
   default: () => null,
 }));
 
-const workspace = () => (
+const workspace = (call: { startedAt?: number; answers?: number } = {}) => (
   <SimulationWorkspace
     call={{
       applicationId: 'a1',
@@ -146,6 +204,7 @@ const workspace = () => (
       startedAt: null,
       phase: 'presentation',
       answers: 0,
+      ...call,
     }}
     title="Interview"
     onExit={vi.fn()}
@@ -163,6 +222,123 @@ describe('SimulationWorkspace', () => {
     playbackHolder.transcript = transcript;
     playbackHolder.candidateTurn = null;
     playbackHolder.liveReply = null;
+    playbackHolder.speechReveal = null;
+    playbackHolder.isAiSpeaking = false;
+  });
+
+  it('starts the time left when the recruiter arrives (#320)', () => {
+    turnHolder.hasArrived = false;
+    const { rerender } = render(workspace());
+    expect(turnHolder.startedAt).toBeNull();
+
+    turnHolder.hasArrived = true;
+    rerender(workspace());
+
+    expect(turnHolder.startedAt).toEqual(expect.any(Number));
+  });
+
+  it.each([
+    { answers: 0, isAiSpeaking: true, restarts: true },
+    // The first answer reached the server, not its transcription back.
+    { answers: 0, isAiSpeaking: false, restarts: false },
+    { answers: 1, isAiSpeaking: true, restarts: false },
+  ])(
+    'starts the time again only with the greeting (#320): %o',
+    ({ answers, isAiSpeaking, restarts }) => {
+      playbackHolder.transcript = null;
+      playbackHolder.isAiSpeaking = isAiSpeaking;
+      turnHolder.hasArrived = true;
+
+      render(workspace({ startedAt: 1, answers }));
+
+      expect(turnHolder.startedAt !== 1).toBe(restarts);
+    },
+  );
+
+  it('has no connection to wait for before the call begins (#320)', () => {
+    callHolder.isActive = false;
+    renderWorkspace();
+    expect(turnHolder.connection).toBe('idle');
+  });
+
+  it('tells the turn line about the farewell (#320)', () => {
+    renderWorkspace();
+    expect(turnHolder.isFarewell).toBe(true);
+  });
+
+  it('gives the floor to nobody after the farewell (#320)', () => {
+    transcriptHolder.complete = true;
+    callHolder.isActive = true;
+    videoArea.turns = [];
+    renderWorkspace();
+
+    expect(videoArea.turns).not.toHaveLength(0);
+    expect(videoArea.turns.every((turn) => turn === null)).toBe(true);
+    callHolder.isActive = false;
+  });
+
+  it('empties the turn line while the call is being closed (#320)', async () => {
+    transcriptHolder.complete = false;
+    blocker.status = 'blocked';
+    callHolder.isActive = true;
+    callHolder.readyState = 1;
+    renderWorkspace();
+    expect(turnHolder.connection).toBe('open');
+    expect(videoArea.turn).toBe('candidate');
+
+    // The server takes its time to end the interview.
+    mockHandleStreamToggle.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Leave the interview' }),
+      );
+    });
+
+    expect(videoArea.turn).toBeNull();
+    callHolder.isActive = false;
+    callHolder.readyState = 3;
+    blocker.status = 'idle';
+  });
+
+  it('captions the sentence being said, then the question (#320)', () => {
+    localStorage.setItem('talkup.simulation.captions', 'true');
+    callHolder.isActive = true;
+    transcriptHolder.complete = false;
+    playbackHolder.transcript = null;
+    playbackHolder.isAiSpeaking = true;
+    playbackHolder.liveReply = { id: 1, text: 'Thank you. And then?' };
+    playbackHolder.speechReveal = {
+      id: 1,
+      segments: [
+        { text: 'Thank you.', startTime: 0, duration: 5 },
+        { text: 'And then?', startTime: 5, duration: 5 },
+      ],
+    };
+    const { rerender } = render(workspace());
+    expect(videoArea.caption).toEqual({ said: 'Thank', unsaid: ' you.' });
+
+    playbackHolder.isAiSpeaking = false;
+    playbackHolder.speechReveal = null;
+    rerender(workspace());
+    expect(videoArea.caption).toEqual({ said: 'And then?', unsaid: '' });
+    callHolder.isActive = false;
+  });
+
+  it('keeps the question for the captions, off until asked for (#320)', () => {
+    const { unmount } = render(workspace());
+    expect(videoArea.areCaptionsOn).toBe(false);
+
+    act(() => videoArea.onToggleCaptions());
+    expect(videoArea.areCaptionsOn).toBe(true);
+    expect(videoArea.caption).toEqual({
+      said: 'What was the hardest part?',
+      unsaid: '',
+    });
+    unmount();
+
+    // The next interview keeps the choice.
+    render(workspace());
+    expect(videoArea.areCaptionsOn).toBe(true);
   });
 
   it('grows the reply in one turn as its sentences arrive', () => {
@@ -241,6 +417,23 @@ describe('SimulationWorkspace', () => {
       localStorage.getItem('talkup.simulation.call') ?? '{}',
     ) as { answers?: number };
     expect(saved.answers).toBe(1);
+    transcriptHolder.complete = true;
+  });
+
+  it('stops announcing a reply in the transcript once none came (#320)', () => {
+    transcriptHolder.complete = false;
+    callHolder.isActive = true;
+    playbackHolder.isRecruiterThinking = true;
+    const { rerender } = render(workspace());
+    expect(screen.getByText('Preparing a reply…')).toBeInTheDocument();
+
+    turnHolder.turn = 'stuck';
+    rerender(workspace());
+
+    expect(screen.queryByText('Preparing a reply…')).not.toBeInTheDocument();
+    turnHolder.turn = 'candidate';
+    playbackHolder.isRecruiterThinking = false;
+    callHolder.isActive = false;
     transcriptHolder.complete = true;
   });
 
@@ -374,7 +567,8 @@ describe('SimulationWorkspace', () => {
       );
     });
 
-    it('shows one translated toast for a lost connection, gone once back', () => {
+    it('leaves a lost connection to the turn line, without a toast (#320)', () => {
+      callHolder.isActive = true;
       transcriptHolder.complete = false;
       renderWorkspace();
       vi.mocked(toast.error).mockClear();
@@ -383,45 +577,28 @@ describe('SimulationWorkspace', () => {
       act(() =>
         socket.props?.onClose?.(new CloseEvent('close', { code: 1006 })),
       );
-      expect(toast.error).toHaveBeenCalledTimes(2);
-      expect(toast.error).toHaveBeenLastCalledWith(
-        'The connection to the interview was lost. Reconnecting… Check your internet connection.',
-        { id: 'sim-connection', duration: Infinity },
-      );
+      expect(turnHolder.connection).toBe('retrying');
 
       act(() => socket.props?.onOpen?.());
-      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
-    });
-
-    it('keeps a final toast once every reconnect failed, gone when leaving', async () => {
-      transcriptHolder.complete = false;
-      blocker.status = 'idle';
-      renderWorkspace();
-      vi.mocked(toast.error).mockClear();
-      vi.mocked(toast.dismiss).mockClear();
-
-      act(() => socket.props?.onReconnectStop?.(20));
-      expect(toast.error).toHaveBeenLastCalledWith(
-        'Connection lost. Leave and start the simulation again.',
-        { id: 'sim-connection', duration: Infinity },
-      );
-
-      // No interview yet: a failing microphone aborts the room.
-      await act(async () => videoArea.onMediaError());
-      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
-    });
-
-    it('says nothing for the socket closed by the room unmounting', () => {
-      transcriptHolder.complete = false;
-      const { unmount } = renderWorkspace();
-      vi.mocked(toast.error).mockClear();
-
-      unmount();
-      // react-use-websocket closes without a code on cleanup: 1005 / 1006.
-      socket.props?.onClose?.(new CloseEvent('close', { code: 1006 }));
-      socket.props?.onError?.(new Event('error'));
+      expect(turnHolder.connection).toBe('opening');
       expect(toast.error).not.toHaveBeenCalled();
-      expect(toast.dismiss).toHaveBeenCalledWith('sim-connection');
+      callHolder.isActive = false;
+    });
+
+    it('opens the call again on demand (#320)', () => {
+      callHolder.isActive = true;
+      transcriptHolder.complete = false;
+      renderWorkspace();
+      act(() =>
+        socket.props?.onClose?.(new CloseEvent('close', { code: 1000 })),
+      );
+      expect(turnHolder.connection).toBe('closed');
+
+      act(() => videoArea.onReconnect());
+
+      expect(socket.reconnect).toHaveBeenCalledOnce();
+      expect(turnHolder.connection).toBe('opening');
+      callHolder.isActive = false;
     });
 
     it('logs an unknown error packet without its ids', async () => {
@@ -432,7 +609,7 @@ describe('SimulationWorkspace', () => {
         key: 'secret-key',
         data: 'something odd',
       };
-      renderWorkspace();
+      render(workspace({ startedAt: 1, answers: 1 }));
       expect(toast.error).toHaveBeenCalledWith(
         i18next.t('app:simulations.errors.unknown'),
       );
@@ -446,7 +623,25 @@ describe('SimulationWorkspace', () => {
       warn.mockRestore();
     });
 
-    it('says nothing when the socket closes normally', () => {
+    it('does not ask for an answer again before the recruiter came (#320)', () => {
+      transcriptHolder.complete = false;
+      turnHolder.hasArrived = false;
+      packetHolder.packet = {
+        type: 'error',
+        data: '{"type":"error","error":"Read timeout"}',
+      };
+      const { unmount } = renderWorkspace();
+      expect(toast.error).not.toHaveBeenCalled();
+      unmount();
+
+      render(workspace({ startedAt: 1, answers: 1 }));
+      expect(toast.error).toHaveBeenCalledWith(
+        i18next.t('app:simulations.errors.timeout'),
+      );
+      packetHolder.packet = errorPacket;
+    });
+
+    it('raises no toast when the server closes the call, which is over', () => {
       transcriptHolder.complete = false;
       renderWorkspace();
       vi.mocked(toast.error).mockClear();
@@ -455,6 +650,7 @@ describe('SimulationWorkspace', () => {
         socket.props?.onClose?.(new CloseEvent('close', { code: 1000 })),
       );
       expect(toast.error).not.toHaveBeenCalled();
+      expect(turnHolder.connection).toBe('closed');
     });
   });
 });

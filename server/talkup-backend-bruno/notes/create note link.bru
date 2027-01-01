@@ -1,0 +1,25 @@
+meta {
+  name: create note link
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{host}}/notes/:id/share
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-23819f37ab90
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Creates the link, or gives the existing one back. Whoever has it reads the
+  note, and its next changes, without an account. Answers `{token}`.
+}

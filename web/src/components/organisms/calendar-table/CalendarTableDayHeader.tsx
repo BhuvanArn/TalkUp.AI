@@ -1,5 +1,4 @@
-import IconAction from '@/components/atoms/icon-action';
-import { useTranslation } from 'react-i18next';
+import { cn } from '@/utils/cn';
 
 import { CalendarTableDayHeaderProps } from './types';
 
@@ -13,47 +12,20 @@ const CalendarTableDayHeader = ({
   dayName,
   date,
   isToday = false,
-  view = 'week',
-  onBackToWeek,
-}: CalendarTableDayHeaderProps) => {
-  const { t } = useTranslation('app');
-
-  if (view === 'day') {
-    return (
-      <div className="pl-2 grid grid-cols-[100px_100px_1fr] items-center justify-center pt-3 pb-6">
-        <span className="text-body-m text-idle">{dayName}</span>
-        <div
-          className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-body-xl-strong 
-            ${isToday ? 'bg-accent text-on-accent' : 'text-idle'}`}
-        >
-          <span>{date}</span>
-        </div>
-        <div className="w-full flex justify-end">
-          <IconAction
-            onClick={(e) => {
-              e.stopPropagation();
-              onBackToWeek?.();
-            }}
-            className="hover:bg-surface-raised z-10 mr-1 rounded-full p-1 text-idle"
-            title={t('agenda.backToWeek')}
-            icon="arrow-left"
-          />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col items-center gap-1 py-3">
-      <span className="text-body-m text-idle">{dayName}</span>
-      <div
-        className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-body-xl-strong
-          ${isToday ? 'bg-accent text-on-accent' : 'text-idle'}`}
-      >
-        {date}
-      </div>
+}: CalendarTableDayHeaderProps) => (
+  <div className="flex flex-col items-center gap-1 pb-2">
+    <span className="text-body-s text-text-weak normal-case font-normal">
+      {dayName}
+    </span>
+    <div
+      className={cn(
+        'size-8 rounded-full flex items-center justify-center text-body-m font-bold',
+        isToday ? 'bg-accent text-on-accent' : 'text-text',
+      )}
+    >
+      {date}
     </div>
-  );
-};
+  </div>
+);
 
 export default CalendarTableDayHeader;

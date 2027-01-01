@@ -1,5 +1,5 @@
 import { GetRoadmapDto } from "./getRoadmap.dto";
-import type { RoadmapExtraction } from "@common/utils/groqExtraction";
+import type { RoadmapExtraction } from "@common/utils/llmExtraction";
 
 describe("GetRoadmapDto.fromExtraction", () => {
   it("defaults the marks of points cached before they existed", () => {
@@ -29,7 +29,7 @@ describe("GetRoadmapDto.fromExtraction", () => {
     });
     expect(dto.strengths).toEqual([]);
     expect(dto.topics).toEqual([
-      { ...step, actions: [], question: "", ready: false },
+      { ...step, actions: [], question: "", ready: false, practice: null },
     ]);
   });
 

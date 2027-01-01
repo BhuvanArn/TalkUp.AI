@@ -9,29 +9,28 @@
     "title": "Status: {{status}}"
   },
   "agenda": {
-    "addEvent": "Add Event",
-    "addEventTitle": "Add event",
-    "backToWeek": "Go back to Week",
-    "connections": {
-      "appleConnected": "iOS Connected",
-      "connectApple": "Connect Apple",
-      "connectGoogle": "Connect Google",
-      "googleConnected": "Google Connected",
-      "title": "Connections"
-    },
+    "addEventOn": "Add an event on {{date}}",
+    "allDay": "All day",
     "controlBar": {
       "createEvent": "Create Event",
       "day": "Day",
-      "filters": "Filters",
+      "layout": "Layout",
       "list": "List",
+      "nextDay": "Next day",
+      "nextWeek": "Next week",
+      "period": "Period shown",
+      "previousDay": "Previous day",
+      "previousWeek": "Previous week",
       "table": "Table",
-      "title": "Calendar",
+      "today": "Today",
       "week": "Week"
     },
+    "emptyWeek": "No events that week.",
     "errors": {
       "create": "Failed to create event",
       "delete": "Failed to delete event",
       "fetch": "Failed to fetch events",
+      "interviews": "Failed to load your interviews",
       "update": "Failed to update event"
     },
     "eventModal": {
@@ -58,24 +57,75 @@
       "titlePlaceholder": "Add title",
       "update": "Update"
     },
+    "feedCard": {
+      "add": "Add to my calendar",
+      "linked": "Your private link is ready: add it to your calendars to see your events and interviews there.",
+      "manage": "Manage the link",
+      "text": "See your events and interviews in Google Calendar, Apple Calendar or Outlook.",
+      "title": "In your calendar"
+    },
+    "interview": {
+      "noTime": "No time set",
+      "past": "View the application",
+      "prepare": "Prepare for the interview",
+      "title": "Interview · {{name}}",
+      "untitled": "Interview"
+    },
     "loading": "Loading agenda events...",
     "miniCalendar": {
+      "dayWithEvents_one": "{{date}}, {{count}} event",
+      "dayWithEvents_other": "{{date}}, {{count}} events",
       "nextMonth": "Next month",
       "previousMonth": "Previous month"
     },
     "nextEvent": {
+      "dayAndTime": "{{day}}, {{time}}",
       "empty": "No upcoming events.",
-      "goToWeek": "Go to week",
+      "show": "Show in the agenda",
       "title": "Next Event",
-      "unknownDate": "Unknown date"
+      "today": "Today",
+      "tomorrow": "Tomorrow"
     },
-    "share": "Share my agenda",
+    "shareDialog": {
+      "addTitle": "Choose your calendar",
+      "calendars": {
+        "apple": "Apple Calendar",
+        "google": "Google Calendar",
+        "outlook": "Outlook"
+      },
+      "change": "Change the link",
+      "changeConfirm": "The old link will stop working at once. You will need to add the new one to your calendars, and remove the old one.",
+      "delay": "Your changes reach the calendars within a few hours, up to a day with Google.",
+      "googleHint": "Do this on a computer, your phone will follow",
+      "hidden": "Never: your descriptions, notes or documents",
+      "intro": "A private link shows your TalkUp agenda in Google Calendar, Apple Calendar or Outlook, and keeps it up to date.",
+      "lastRead": "Link last opened {{distance}}.",
+      "linkHelp": "For another calendar. Keep this link to yourself: anyone who has it can read your agenda.",
+      "linkLabel": "Private link",
+      "neverRead": "This link has not been opened yet.",
+      "shown": "Visible: title, time and place of your events; day of your interviews and name of the application, so often the company",
+      "stop": "Delete the link",
+      "stopConfirm": "The link will stop working at once. What a calendar has already copied may stay there.",
+      "title": "Add to my calendar"
+    },
+    "shown": "Showing {{title}}, {{date}}",
     "subtitle": "Plan and Organize your journey",
     "timeRange": "{{start}} to {{end}}",
+    "until": "Until {{time}}",
     "title": "Agenda TalkUp"
   },
   "applications": {
     "board": {
+      "drag": {
+        "cancelled": "{{name}} put back where it was.",
+        "dropped": "{{name}} dropped in {{column}}.",
+        "handle": "Move {{name}}",
+        "instructions": "Press Space to pick the card up, an arrow to go to another column, Space again to drop it, Escape to cancel.",
+        "outside": "{{name}} is outside the columns.",
+        "over": "{{name}} is over {{column}}.",
+        "picked": "{{name}} picked up.",
+        "role": "draggable card"
+      },
       "emptyHints": {
         "accepted": "Drop a card here when it's a win 🎉",
         "interview": "Drop a card here when an interview is scheduled",
@@ -91,7 +141,7 @@
       "tabCount_other": "{{count}} applications",
       "tabEmpty": {
         "answer": "No answer yet. Offers and refusals alike will land here.",
-        "interview": "No interview planned. Move a card here from its menu once one is set.",
+        "interview": "No application at this step. Move a card here from its menu as soon as you get an interview.",
         "sent": "No application sent. Start a new analysis to add one."
       }
     },
@@ -102,7 +152,7 @@
       "interviewOn": "Interview on {{date}}",
       "moveTo": "Move to",
       "noInterview": "No interview scheduled",
-      "resumeTraining": "Resume training",
+      "openRoadmap": "Open the roadmap",
       "sentAgo": "Sent {{distance}}",
       "unknownCompany": "Unknown company",
       "unknownRole": "Role not specified"
@@ -131,6 +181,12 @@
       "description": "Import your CV and a job offer that interests you, and TalkUp creates your application with a tailored training path.",
       "title": "No applications yet"
     },
+    "interviewDialog": {
+      "save": "Save the date",
+      "skip": "I don’t know yet",
+      "title": "When is the interview?",
+      "why": "TalkUp counts the days left and paces your preparation. You can add or change the date later on the card."
+    },
     "interviewPill": {
       "add": "Add the interview date",
       "ahead_one": "Interview tomorrow, {{date}}",
@@ -149,9 +205,12 @@
       "inDays_one": "in {{count}} day",
       "inDays_other": "in {{count}} days",
       "interviewTitle": "Next interview",
-      "open": "Open the application",
       "today": "today",
       "tomorrow": "tomorrow"
+    },
+    "notSaved": {
+      "date": "The interview date of {{name}} wasn’t saved. Please try again.",
+      "status": "The status of {{name}} wasn’t saved. Please try again."
     },
     "results": {
       "bringsBack_one": "brings back 1 application: {{name}}",
@@ -697,16 +756,9 @@
     },
     "or": "or",
     "processing": {
-      "message": "Reading the job offer and your CV…",
-      "title": "TalkUp.AI analysis in progress"
-    },
-    "result": {
-      "description": "Your profile has been fully processed. TalkUp has generated a personalized action plan based on your strengths and recruiter expectations.",
-      "ready": "Your custom training is ready.",
-      "retry": "Analyze another profile",
-      "start": "Start My Training",
-      "targetRole": "Your target role",
-      "title": "Analysis Complete!"
+      "late": "We are still reading.",
+      "next": "Then your path is written on its own page, in about {{seconds}} seconds.",
+      "title": "Reading the offer and your CV"
     },
     "saveCv": {
       "helper": "Next time, you won’t need to upload it again.",
@@ -843,7 +895,6 @@
   },
   "notes": {
     "addNote": "Add new note",
-    "backToAll": "Back to all notes",
     "badges": {
       "application": "Application",
       "simulation": "Taken during simulation"
@@ -859,13 +910,19 @@
       "changeColor": "Change note color",
       "delete": "Delete note",
       "editTitle": "Edit note name",
-      "lastUpdated": "Last updated {{date}}",
+      "lastUpdated": "Changed on {{date}}",
       "loading": "Loading note...",
+      "leaveUnsaved": "Your last changes are not saved. To leave the note anyway, go back once more.",
       "saveTitle": "Save title",
       "share": "Share note",
       "shareLabel": "Share",
       "titleLabel": "Note title",
-      "titleSaveError": "The title wasn’t saved. Try again."
+      "titleSaveError": "The title wasn’t saved. Try again.",
+      "shared": "Shared",
+      "notFound": {
+        "title": "This note can’t be opened",
+        "description": "It may have been deleted, or the connection dropped."
+      }
     },
     "empty": {
       "cta": "Create your first note",
@@ -904,10 +961,52 @@
     "loading": "Loading notes...",
     "showingFor": "Showing notes for <application/>",
     "simulationTitle": "Simulation notes",
-    "subtitle": "Add Notes, Share them and Access them during Practice !",
+    "subtitle": "Your ideas and answers, to read again, share and keep in sight during the interview.",
     "thisApplication": "this application",
     "title": "My Notes",
-    "untitled": "Untitled Note"
+    "untitled": "Untitled Note",
+    "back": {
+      "all": "All notes",
+      "application": "Back to the application",
+      "scoped": "Notes for the application"
+    },
+    "shareDialog": {
+      "copy": "Copy the note",
+      "copied": "Note copied. Paste it wherever you like.",
+      "copyFailed": "Copying didn’t work. Select the text in the note to copy it.",
+      "copyIntro": "To paste it into Notion, Word or an email, with its headings and lists.",
+      "copyTitle": "A copy",
+      "intro": "Anyone who has this link can read the note, without an account and without changing anything. They will also see your next changes. Your name is not shown.",
+      "linkHelp": "Anyone who has this link can read the note, and your next changes. Your name is not shown.",
+      "linkLabel": "Link to the note",
+      "linkTitle": "A link to read",
+      "open": "See the shared page",
+      "send": "Send…",
+      "stopConfirm": "The link will stop working at once. Sharing again will give another link.",
+      "title": "Share the note"
+    },
+    "sharedPage": {
+      "badge": "Shared note, read only",
+      "gone": {
+        "title": "This note is no longer shared",
+        "description": "Its link was stopped, or it is incomplete. Ask the person who sent it for a new one."
+      },
+      "error": {
+        "title": "The note could not be loaded",
+        "description": "Check your connection, then try again."
+      },
+      "empty": "This note is empty for now.",
+      "home": "TalkUp, home",
+      "invite": {
+        "title": "TalkUp prepares you for job interviews",
+        "description": "Practise out loud with a virtual recruiter, with your notes at your side.",
+        "cta": "Discover TalkUp"
+      },
+      "report": "Report this note",
+      "reportSubject": "Report a shared note",
+      "updated": "Changed on {{date}}",
+      "writtenBy": "This note was written by someone who uses TalkUp. TalkUp does not check its content."
+    }
   },
   "pageTitles": {
     "about": "About",
@@ -931,6 +1030,7 @@
     "registerOrganization": "Create an organization",
     "resetPassword": "New password",
     "roadmap": "Preparation path",
+    "sharedNote": "Shared note",
     "simulation": "Interview simulation",
     "verifyEmail": "Email verification"
   },
@@ -986,7 +1086,6 @@
         "description": "Challenges weak reasoning and asks you to justify your choices."
       }
     },
-    "speaking": "Speaking…",
     "unavailable": "3D avatar unavailable"
   },
   "roadmap": {
@@ -1016,6 +1115,9 @@
     "loadingSummary": "We are building your preparation path from your CV and the {{company}} offer.",
     "myNotes": "My notes",
     "near": {
+      "confirm": "This step went well in your simulation: mark it ready if you agree.",
+      "confirmTitle_one": "It’s tomorrow: confirm what is ready",
+      "confirmTitle_other": "{{count}} days left: confirm what is ready",
       "doneTitle_one": "It’s tomorrow: the essentials are ready",
       "doneTitle_other": "{{count}} days left: the essentials are ready",
       "essentialsDone_one": "Your priority and your simulation are done.",
@@ -1026,12 +1128,23 @@
       "priorities_other": "Work on your {{count}} priorities.",
       "prioritiesThenSimulation_one": "Work on your priority, then run a simulation.",
       "prioritiesThenSimulation_other": "Work on your {{count}} priorities, then run a simulation.",
+      "retry_one": "Go back to the step that went badly in your simulation.",
+      "retry_other": "Go back to the {{count}} steps that went badly in your simulation.",
+      "retryFirst_one": "Go back to the step that went badly first, then work on {{work}}.",
+      "retryFirst_other": "Go back to the {{count}} steps that went badly first, then work on {{work}}.",
+      "retryTitle_one": "It’s tomorrow: go back to what went badly",
+      "retryTitle_other": "{{count}} days left: go back to what went badly",
+      "reviewing": "You have done your simulation: its results will tell you what is left to review.",
+      "reviewTitle_one": "It’s tomorrow: your results are on their way",
+      "reviewTitle_other": "{{count}} days left: your results are on their way",
       "simulation_one": "Your priority is ready: a simulation will show you what is left to review.",
       "simulation_other": "Your priorities are ready: a simulation will show you what is left to review.",
       "simulationTitle_one": "It’s tomorrow: test yourself",
       "simulationTitle_other": "{{count}} days left: test yourself",
       "startTitle_one": "It’s tomorrow: start with what matters most",
       "startTitle_other": "{{count}} days left: start with what matters most",
+      "thenPriorities_one": "your priority",
+      "thenPriorities_other": "your {{count}} priorities",
       "today": "Your strengths and your talking points are enough. The path stays open if a step reassures you.",
       "todayNoPoints": "Go over what you have prepared. The path stays open if a step reassures you.",
       "todayNoStrengths": "Your talking points are enough. The path stays open if a step reassures you.",
@@ -1047,6 +1160,24 @@
       "othersIfTime": "After that, if you have time",
       "simulation": "Then, test yourself"
     },
+    "practice": {
+      "confirm": "Mark the step ready if you agree.",
+      "decide": "You had marked this step ready. It’s your call.",
+      "keep": "Keep it ready",
+      "none": "Your last simulation gave no verdict on your steps.",
+      "pending": "We’re studying your last simulation. Your steps will update by themselves.",
+      "recap": "Your {{date}} simulation: {{verdicts}}.",
+      "recapSolid_one": "{{count}} solid step",
+      "recapSolid_other": "{{count}} solid steps",
+      "recapToImprove_one": "{{count}} step to work on",
+      "recapToImprove_other": "{{count}} steps to work on",
+      "rework": "Work on it again",
+      "said": "You said: “{{quote}}”",
+      "solid": "{{date}} simulation: solid",
+      "solidTag": "Solid in your simulation",
+      "toImprove": "{{date}} simulation: to work on",
+      "toImproveTag": "To work on after your simulation"
+    },
     "progressStart_one": "{{count}} step to prepare",
     "progressStart_other": "{{count}} steps to prepare",
     "progress_one": "{{count}} of {{total}} steps ready",
@@ -1054,10 +1185,10 @@
     "regenerate": "Regenerate",
     "regenerateError": "Couldn't regenerate — try again in a minute.",
     "regenerating": "Regenerating…",
-    "retrying": "Retrying…",
     "score": {
       "explanation": "An AI reads your CV and the offer, then estimates from 0 to 100 how well your CV covers what the offer asks for. It’s an estimate, not a hiring probability.",
       "how": "How is it calculated?",
+      "lateHint": "3 more minutes at most",
       "loading": "Scoring…",
       "loadingHint": "The AI is comparing your CV with the offer",
       "partial": "Partial match",
@@ -1070,6 +1201,7 @@
       "done_other": "{{count}} simulations done. Do another one once you have made progress.",
       "hint": "A recruiter interviews you for this job. No need to have prepared everything: you will see what is left to work on.",
       "results": "See your results",
+      "reviewing": "You have done a simulation. We’re studying your answers…",
       "title": "A simulation with the recruiter"
     },
     "sources": "Sources",
@@ -1130,7 +1262,10 @@
     "update": {
       "action": "Complete the path",
       "text": "This path does not have its practical advice yet. Complete it to see how to work on each step."
-    }
+    },
+    "writeError": "The path could not be written. Your application is saved.",
+    "writingSummary": "The {{company}} offer and your CV have been read. Your path will show here as soon as it is written. You can leave this page and come back.",
+    "writingSummaryNoCompany": "The offer and your CV have been read. Your path will show here as soon as it is written. You can leave this page and come back."
   },
   "sidebar": {
     "applicationFallback": "Application",
@@ -1138,9 +1273,9 @@
     "applicationsCount_other": "{{count}} applications",
     "banner": {
       "badge": "New",
-      "cta": "Try it out",
-      "description": "Explore the new AI content we have prepared for you in 2026",
-      "title": "TalkUp new AI content"
+      "cta": "Try it",
+      "description": "Paste the text of the job offer or drop its PDF: TalkUp reads both.",
+      "title": "No link for the offer? Add it anyway"
     },
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
@@ -1214,10 +1349,20 @@
     "empty": {
       "title": "No simulation yet",
       "body": "Run a first simulation for this application and your answers will be annotated here.",
-      "action": "Start a simulation"
+      "action": "Start a simulation",
+      "pending": "We’re studying your last simulation. What it shows will appear on your path.",
+      "read": "We’ve finished studying your last simulation. If it showed anything, it is on your path."
     },
     "loading": "Loading your simulations…",
-    "error": "Your simulations could not be loaded."
+    "error": "Your simulations could not be loaded.",
+    "path": {
+      "open": "See my path",
+      "pending": "We’re matching your answers to the steps of your path…",
+      "solid": "Solid",
+      "title": "On your path",
+      "toImprove": "To work on",
+      "updated": "Your path is up to date."
+    }
   },
   "simulations": {
     "description": "Practice interview scenarios in a safe environment.",
@@ -1274,7 +1419,14 @@
         "missing": "No usable microphone was found. Plug one in, close the apps that use it, then try again.",
         "allow": "Allow the microphone",
         "retry": "Try again",
-        "level": "Microphone level"
+        "level": "Microphone level",
+        "heard": "We hear you well.",
+        "silent": "We cannot hear you. Say a few words, and check that the microphone is not muted.",
+        "silentChoose": "We cannot hear you. Say a few words, check that the microphone is not muted, or choose another one.",
+        "inUse": "Microphone in use: {{name}}",
+        "choose": "Microphone in use",
+        "unnamed": "Microphone {{number}}",
+        "switchFailed": "This microphone could not be opened. We kept the previous one."
       },
       "camera": {
         "title": "Your camera (optional)",
@@ -1287,7 +1439,8 @@
       },
       "how": {
         "title": "How it goes",
-        "text": "{{name}} speaks, then waits for your answer. Answer in one go: a short silence tells them you are done. Six steps, about 15 min, and the time left stays on screen."
+        "text": "{{name}} speaks, then waits for your answer. Answer in one go: a short silence tells them you are done. Six steps, about 15 min, and the time left stays on screen.",
+        "cheatSheet": "Your notes, talking points, CV and the job offer stay within reach in the room’s Prep tab."
       }
     },
     "room": {
@@ -1301,15 +1454,52 @@
       "connecting": "Connecting to {{name}}…",
       "selfView": "Your camera",
       "preparingReply": "Preparing a reply…",
-      "recruiterThinking": "{{name}} is preparing a reply",
+      "turn": {
+        "arriving": "{{name}} will be with you in a moment",
+        "arrivingLate": "{{name}} is taking longer than usual to join",
+        "arrivingStuck": "{{name}} is not joining. Leave, then start the interview again.",
+        "recruiter": "{{name}} is speaking, you’re next",
+        "farewell": "{{name}} is wrapping up the interview",
+        "candidate": "Your turn, we’re listening",
+        "repeat": "We’re listening. Repeat your last answer.",
+        "muted": "Your microphone is off",
+        "unmute": "Turn it on",
+        "preparing": "{{name}} is preparing a reply",
+        "late": "{{name}} is taking longer than usual. We’re still listening.",
+        "lateMuted": "{{name}} is taking longer than usual. Your microphone is off.",
+        "stuck": "No reply. Repeat your last sentence, or leave: your answers are saved.",
+        "stuckMuted": "Still no reply, and your microphone is off",
+        "reconnecting": "Reconnecting…",
+        "reconnectingLate": "Resuming takes a while. Wait, or leave: your answers are saved.",
+        "disconnected": "Connection lost, your answers are saved",
+        "unreachable": "Can’t connect for now",
+        "reconnect": "Reconnect"
+      },
       "panel": "Interview panel",
       "closePanel": "Close the panel",
       "tabs": {
         "transcript": "Transcript",
         "notes": "Notes",
+        "cheatSheet": "Prep",
         "analysis": "Analysis"
       },
-      "leave": "Leave"
+      "leave": "Leave",
+      "cheatSheet": {
+        "notes": "Your notes",
+        "pastNotes": "Notes from past simulations",
+        "cv": "Your CV",
+        "offer": "The job offer",
+        "experiences": "Experience",
+        "skills": "Skills",
+        "education": "Education",
+        "languages": "Languages",
+        "company": "The company",
+        "missions": "Responsibilities",
+        "requiredSkills": "Required skills",
+        "loading": "Loading your prep…",
+        "failed": "Some of your prep could not be loaded.",
+        "empty": "Nothing to show yet. Before your next interview, write a note on this application: you will find it here."
+      }
     },
     "exit": {
       "title": "Leave the interview?",
@@ -1333,7 +1523,7 @@
       "sessionInvalid": "This interview session is no longer valid. Leave the room and start a new interview.",
       "unknown": "Something went wrong during the interview. Give your answer again.",
       "connectionLost": "The connection to the interview was lost. Reconnecting… Check your internet connection.",
-      "connectionFailed": "Connection lost. Leave and start the simulation again.",
+      "connectionClosed": "The server closed the connection.",
       "queueTimedOut": "The wait in the queue was too long. Try again in a few minutes.",
       "sessionEnded": "The interview closed before it started. Start a new one.",
       "offline": "The interview could not start: you seem to be offline. Check your internet connection, then try again."
@@ -1391,12 +1581,18 @@
     "warnings": "Alerts"
   },
   "videoControls": {
+    "captions": "Captions",
     "cameraOff": "Turn off camera",
     "cameraOn": "Turn on camera",
     "muteMic": "Mute microphone",
     "muteSpeaker": "Mute speaker",
     "unmuteMic": "Unmute microphone",
     "unmuteSpeaker": "Unmute speaker"
+  },
+  "wait": {
+    "about": "About {{seconds}} seconds",
+    "late": "Longer than usual",
+    "soon": "A few more seconds"
   },
   "wsDebug": {
     "altServers": "Alternative test servers",
@@ -1432,5 +1628,17 @@
     "status": "Status:",
     "wsError": "WebSocket Error:",
     "closeCode": "(code {{code}}: {{reason}})"
+  },
+  "sharing": {
+    "close": "Close",
+    "copied": "Link copied.",
+    "copy": "Copy",
+    "create": "Create the link",
+    "error": "That didn’t work. Check your connection, then try again.",
+    "failed": "Copying didn’t work. Select the link to copy it.",
+    "keep": "Keep the link",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "stop": "Stop sharing"
   }
 }

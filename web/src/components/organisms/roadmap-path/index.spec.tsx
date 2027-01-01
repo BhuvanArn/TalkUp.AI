@@ -28,6 +28,15 @@ const step = (
   ...extra,
 });
 
+const practice = (verdict: 'solid' | 'to_improve') => ({
+  interview_id: 'i1',
+  date: '2026-06-14T10:00:00.000Z',
+  verdict,
+  quote: 'I know a bit',
+  feedback: 'Give an example.',
+  answered: false,
+});
+
 const roadmap: Roadmap = {
   match_score: 62,
   summary: '',
@@ -59,7 +68,14 @@ const Page = (props: Partial<PathProps>) => {
         setTopics((was) =>
           was.map((topic) =>
             topic.title === change.title
-              ? { ...topic, ready: change.ready }
+              ? {
+                  ...topic,
+                  ready: change.ready,
+                  practice: topic.practice && {
+                    ...topic.practice,
+                    answered: true,
+                  },
+                }
               : topic,
           ),
         );
@@ -86,6 +102,246 @@ const renderPath = async (props: Partial<PathProps> = {}) => {
 
 const toggle = (title: string) =>
   screen.getByRole('button', { name: new RegExp(`^${title}`) });
+
+describe('RoadmapPath after a simulation', () => {
+  const reviewed: Roadmap = {
+    ...roadmap,
+    topics: [
+      step('Kubernetes', { ready: true, practice: practice('solid') }),
+      step('Kafka', { ready: true, practice: practice('to_improve') }),
+      step('Terraform'),
+    ],
+  };
+
+  it('sums it up and opens the ready step that went badly', async () => {
+    await renderPath({ roadmap: reviewed, simulationsDone: 1 });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your June 14 simulation: 1 solid step, 1 step to work on.',
+    );
+    expect(screen.getByText('2 of 3 steps ready')).toBeInTheDocument();
+    expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('Kubernetes')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('takes no mark away from the step that went badly', async () => {
+    await renderPath({ roadmap: reviewed, simulationsDone: 1 });
+    const dot = toggle('Kafka').closest('li')?.querySelector('[data-rail-dot]');
+    expect(dot).toHaveAttribute('data-rail-dot', 'now');
+    expect(dot?.querySelector('svg')).toBeInTheDocument();
+  });
+
+  it('keeps it ready on demand, and moves the focus on', async () => {
+    const onTopicChange = vi.fn();
+    await renderPath({ roadmap: reviewed, simulationsDone: 1, onTopicChange });
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it ready' }));
+    expect(onTopicChange).toHaveBeenCalledWith({ title: 'Kafka', ready: true });
+    expect(toggle('Terraform')).toHaveFocus();
+    expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('works on it again on demand, and stays on it', async () => {
+    await renderPath({ roadmap: reviewed, simulationsDone: 1 });
+    fireEvent.click(screen.getByRole('button', { name: 'Work on it again' }));
+    expect(toggle('Kafka')).toHaveFocus();
+    expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('1 of 3 steps ready')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'I’m ready' }),
+    ).toBeInTheDocument();
+  });
+
+  it('leaves the step being read open when verdicts land on another one', async () => {
+    let land = () => {};
+    const Live = () => {
+      const [topics, setTopics] = useState(roadmap.topics);
+      land = () =>
+        setTopics(
+          roadmap.topics.map((topic) =>
+            topic.title === 'Kafka'
+              ? { ...topic, practice: practice('to_improve') }
+              : topic,
+          ),
+        );
+      return (
+        <RoadmapPath
+          applicationId="app-1"
+          interviewAt={null}
+          simulationsDone={1}
+          onAskTali={vi.fn()}
+          onUpdate={vi.fn()}
+          onTopicChange={vi.fn()}
+          roadmap={{ ...roadmap, topics }}
+        />
+      );
+    };
+    await renderRoot(Live);
+    const button = await screen.findByRole('button', { name: 'I’m ready' });
+    button.focus();
+
+    act(() => land());
+    expect(toggle('Kafka')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle('Kubernetes')).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveFocus();
+  });
+
+  it('opens no step on the day when verdicts land', async () => {
+    let land = () => {};
+    const Live = () => {
+      const [topics, setTopics] = useState(roadmap.topics);
+      land = () =>
+        setTopics(
+          roadmap.topics.map((topic) =>
+            topic.title === 'Kafka'
+              ? { ...topic, practice: practice('to_improve') }
+              : topic,
+          ),
+        );
+      return (
+        <RoadmapPath
+          applicationId="app-1"
+          interviewAt={inDays(0)}
+          simulationsDone={1}
+          onAskTali={vi.fn()}
+          onUpdate={vi.fn()}
+          onTopicChange={vi.fn()}
+          onShowTalkingPoints={vi.fn()}
+          roadmap={{ ...roadmap, topics }}
+        />
+      );
+    };
+    await renderRoot(Live);
+    await screen.findByRole('heading', { name: /^It’s today/ });
+
+    act(() => land());
+    for (const { title } of roadmap.topics) {
+      expect(toggle(title)).toHaveAttribute('aria-expanded', 'false');
+    }
+  });
+
+  it('says the simulation is being read, until its verdicts land', async () => {
+    await renderPath({ simulationsDone: 1, reviewingId: 'i1' });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^We’re studying your last simulation\./,
+    );
+    expect(
+      screen.getByText(/You have done a simulation\. We’re studying/),
+    ).toBeInTheDocument();
+  });
+
+  const done = roadmap.topics.map((topic, i) => ({ ...topic, ready: i < 2 }));
+
+  it('asks for no other simulation while one that does not count is read', async () => {
+    await renderPath({
+      roadmap: { ...roadmap, topics: done },
+      reviewingId: 'i1',
+    });
+    expect(
+      screen.getByRole('button', { name: 'Now: Terraform' }),
+    ).toBeInTheDocument();
+    // Nothing to see there yet.
+    expect(
+      screen.queryByRole('link', { name: 'See your results' }),
+    ).not.toBeInTheDocument();
+  });
+
+  /** A reading that ends while the user is on the page. */
+  const renderReading = async (after: RoadmapTopic[], before = done) => {
+    let set: (state: { topics: RoadmapTopic[]; reviewingId?: string }) => void;
+    const Live = () => {
+      const [state, setState] = useState<{
+        topics: RoadmapTopic[];
+        reviewingId?: string;
+      }>({ topics: before, reviewingId: 'i1' });
+      set = setState;
+      return (
+        <RoadmapPath
+          applicationId="app-1"
+          interviewAt={null}
+          simulationsDone={0}
+          reviewingId={state.reviewingId}
+          onAskTali={vi.fn()}
+          onUpdate={vi.fn()}
+          onTopicChange={vi.fn()}
+          roadmap={{ ...roadmap, topics: state.topics }}
+        />
+      );
+    };
+    await renderRoot(Live);
+    const button = await screen.findByRole('button', { name: 'I’m ready' });
+    button.focus();
+    // As on the page: the verdicts are there before the reading is over.
+    act(() => set({ topics: after, reviewingId: 'i1' }));
+    act(() => set({ topics: after }));
+    return {
+      button,
+      show: (topics: RoadmapTopic[]) => act(() => set({ topics })),
+    };
+  };
+
+  it('says so when the simulation gave no verdict, and closes nothing', async () => {
+    const { button } = await renderReading(done);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your last simulation gave no verdict on your steps.',
+    );
+    expect(toggle('Terraform')).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveFocus();
+  });
+
+  it('gives the verdicts of another simulation, read elsewhere, after that', async () => {
+    const { show } = await renderReading(done);
+    show(
+      done.map((topic, i) =>
+        i === 2
+          ? {
+              ...topic,
+              practice: { ...practice('to_improve'), interview_id: 'i2' },
+            }
+          : topic,
+      ),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your June 14 simulation: 1 step to work on.',
+    );
+  });
+
+  it('gives the verdicts once the reading is over', async () => {
+    await renderReading(
+      done.map((topic, i) =>
+        i === 0 ? { ...topic, practice: practice('to_improve') } : topic,
+      ),
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your June 14 simulation: 1 step to work on.',
+    );
+    expect(toggle('Terraform')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('gives them too when they were there before the page', async () => {
+    const landed = done.map((topic, i) =>
+      i === 2 ? { ...topic, practice: practice('to_improve') } : topic,
+    );
+    await renderReading(landed, landed);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your June 14 simulation: 1 step to work on.',
+    );
+  });
+
+  it('counts a simulation that left a verdict, however short', async () => {
+    await renderPath({
+      roadmap: {
+        ...roadmap,
+        topics: done.map((topic, i) =>
+          i === 0 ? { ...topic, practice: practice('solid') } : topic,
+        ),
+      },
+    });
+    expect(
+      screen.getByRole('button', { name: 'Now: Terraform' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/1 simulation done/)).toBeInTheDocument();
+  });
+});
 
 describe('RoadmapPath', () => {
   it('goes from the strengths to the interview, the simulation after two steps', async () => {
@@ -399,6 +655,159 @@ describe('RoadmapPath, when the interview is close', () => {
       expect(screen.getByText(text)).toBeInTheDocument();
     },
   );
+
+  it.each([
+    [
+      'contests a priority marked ready',
+      ready(2).map((topic, i) =>
+        i === 0 ? { ...topic, practice: practice('to_improve') } : topic,
+      ),
+      'Now: A',
+      '2 days left: start with what matters most',
+      /^Work on your priority\. The 3 other steps/,
+    ],
+    [
+      'puts a later step before a priority left to do',
+      ready(1).map((topic, i) =>
+        i === 3 ? { ...topic, practice: practice('to_improve') } : topic,
+      ),
+      'Now: D',
+      '2 days left: go back to what went badly',
+      /^Go back to the step that went badly first, then work on your priority\. The 2 other steps/,
+    ],
+    [
+      'contests a later step once the priorities are ready',
+      ready(5).map((topic, i) =>
+        i === 3 ? { ...topic, practice: practice('to_improve') } : topic,
+      ),
+      'Now: D',
+      '2 days left: go back to what went badly',
+      /^Go back to the step that went badly in your simulation\.$/,
+    ],
+    [
+      'contests two later steps before the priorities',
+      ready(0).map((topic, i) =>
+        i > 2 ? { ...topic, practice: practice('to_improve') } : topic,
+      ),
+      'Now: D',
+      '2 days left: go back to what went badly',
+      /^Go back to the 2 steps that went badly first, then work on your 2 priorities\. The other step is/,
+    ],
+    [
+      'contests two later steps once the priorities are ready',
+      ready(5).map((topic, i) =>
+        i > 2 ? { ...topic, practice: practice('to_improve') } : topic,
+      ),
+      'Now: D',
+      '2 days left: go back to what went badly',
+      /^Go back to the 2 steps that went badly in your simulation\.$/,
+    ],
+    [
+      'finds solid a later step not marked yet',
+      ready(2).map((topic, i) =>
+        i === 2 ? { ...topic, practice: practice('solid') } : topic,
+      ),
+      'Now: C',
+      '2 days left: confirm what is ready',
+      /^This step went well in your simulation: mark it ready if you agree\. The 2 other steps/,
+    ],
+    [
+      'finds solid a priority not marked yet',
+      ready(0).map((topic, i) =>
+        i === 0 ? { ...topic, practice: practice('solid') } : topic,
+      ),
+      'Now: A',
+      '2 days left: start with what matters most',
+      /^This step went well.* Work on your priority\. The 3 other steps/,
+    ],
+    [
+      'finds solid the last priority left',
+      ready(1).map((topic, i) =>
+        i === 1 ? { ...topic, practice: practice('solid') } : topic,
+      ),
+      'Now: B',
+      '2 days left: confirm what is ready',
+      /^This step went well in your simulation: mark it ready if you agree\. The 3 other steps/,
+    ],
+  ])(
+    'never calls ready what is left to work on, when a simulation %s',
+    async (_, steps, now, title, advice) => {
+      await renderPath({
+        roadmap: { ...roadmap, topics: steps },
+        interviewAt: inDays(2),
+        simulationsDone: 1,
+      });
+      expect(screen.getByRole('button', { name: now })).toBeInTheDocument();
+      expect(heading(title)).toBeInTheDocument();
+      expect(screen.getByText(advice)).toBeInTheDocument();
+    },
+  );
+
+  it('leaves out "if you have time" over a later step to go back to', async () => {
+    await renderPath({
+      roadmap: {
+        ...roadmap,
+        topics: ready(5).map((topic, i) =>
+          i === 3 ? { ...topic, practice: practice('to_improve') } : topic,
+        ),
+      },
+      interviewAt: inDays(2),
+      simulationsDone: 1,
+    });
+    expect(heading('After that, to go further')).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'some steps left',
+      2,
+      /^You have done your simulation.* The 3 other steps/,
+    ],
+    ['every step ready', 5, /^You have done your simulation.*to review\.$/],
+  ])(
+    'waits for the results of the simulation, with %s',
+    async (_, count, advice) => {
+      await renderPath({
+        roadmap: { ...roadmap, topics: ready(count) },
+        interviewAt: inDays(2),
+        reviewingId: 'i1',
+      });
+      expect(
+        heading('2 days left: your results are on their way'),
+      ).toBeInTheDocument();
+      expect(screen.getByText(advice)).toBeInTheDocument();
+    },
+  );
+
+  it('keeps the other steps optional on the day, even one that went badly', async () => {
+    await renderPath({
+      roadmap: {
+        ...roadmap,
+        topics: ready(5).map((topic, i) =>
+          i === 3 ? { ...topic, practice: practice('to_improve') } : topic,
+        ),
+      },
+      interviewAt: inDays(0),
+      simulationsDone: 1,
+      onShowTalkingPoints: vi.fn(),
+    });
+    expect(heading('After that, if you have time')).toBeInTheDocument();
+  });
+
+  it('asks only to confirm a solid step on the day', async () => {
+    await renderPath({
+      roadmap: {
+        ...roadmap,
+        topics: ready(0).map((topic, i) =>
+          i === 0 ? { ...topic, practice: practice('solid') } : topic,
+        ),
+      },
+      interviewAt: inDays(0),
+      simulationsDone: 1,
+    });
+    expect(screen.getByText(/^This step went well/)).toBeInTheDocument();
+    expect(screen.queryByText(/work on this step/)).not.toBeInTheDocument();
+  });
 
   it('sends to the talking points on the day', async () => {
     const onShowTalkingPoints = vi.fn();

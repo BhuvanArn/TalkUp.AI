@@ -254,6 +254,22 @@ describe('ChatWidget', () => {
     expect(panel()).not.toHaveAttribute('inert');
   });
 
+  it('brings back with the arrow up what the person sent, not what Tali said', async () => {
+    replyWith(answer('Here is my answer.'));
+    render(<ChatWidget />);
+    openChat();
+    const input = screen.getByLabelText('Chat message input');
+    fireEvent.change(input, { target: { value: 'My question' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await screen.findByText('Here is my answer.');
+    expect(input).toHaveValue('');
+
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input).toHaveValue('My question');
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input).toHaveValue('My question');
+  });
+
   it('closes from its own close button and keeps the conversation', async () => {
     replyWith(answer('Kept.'));
     render(<ChatWidget />);

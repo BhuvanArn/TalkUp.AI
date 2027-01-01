@@ -21,7 +21,7 @@ const app: Application = {
 };
 
 describe('NextStepCard', () => {
-  it('shows the next interview, how soon, and resumes its training', () => {
+  it('shows the next interview, how soon, and opens its roadmap', () => {
     const onOpen = vi.fn();
     render(
       <NextStepCard
@@ -34,7 +34,7 @@ describe('NextStepCard', () => {
     ).toHaveTextContent('Qonto');
     expect(screen.getByText('in 2 days')).toBeInTheDocument();
     expect(screen.getByText('Tuesday 22 December')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Resume training' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the roadmap' }));
     expect(onOpen).toHaveBeenCalledWith('q1');
   });
 
@@ -70,7 +70,7 @@ describe('NextStepCard', () => {
       screen.getByRole('region', { name: 'Worth a follow-up' }),
     ).toHaveTextContent('No news for 12 days');
     expect(
-      screen.getByRole('button', { name: 'Open the application' }),
+      screen.getByRole('button', { name: 'Open the roadmap' }),
     ).toBeInTheDocument();
   });
 });

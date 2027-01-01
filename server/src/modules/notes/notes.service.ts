@@ -55,13 +55,10 @@ export class NotesService {
     userId: string,
     interviewId: string,
   ): Promise<string | null> {
-    // user_id is a relation-only property on ai_interview (no plain @Column),
-    // so a bare findOne leaves interview.user_id undefined. loadRelationIds
-    // hydrates the FK onto that property so the ownership check is meaningful
-    // while still distinguishing 404 (missing) from 403 (foreign).
+    // Read by id alone, then compared: that tells 404 (missing) from 403
+    // (foreign).
     const interview = await this.interviewRepo.findOne({
       where: { interview_id: interviewId },
-      loadRelationIds: { relations: ["user_id"] },
     });
     if (!interview) throw new NotFoundException("Interview not found.");
     if (interview.user_id !== userId) {
@@ -71,9 +68,6 @@ export class NotesService {
   }
 
   private async assertOwnedApplication(userId: string, applicationId: string) {
-    // user_id is a plain @Column on application (the relation is `user`), so a
-    // bare findOne already hydrates it — no loadRelationIds needed, matching how
-    // applications.service.ts reads ownership.
     const app = await this.applicationRepo.findOne({
       where: { application_id: applicationId },
     });

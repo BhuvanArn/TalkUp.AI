@@ -30,6 +30,7 @@ const TITLE_KEYS: Record<RouteId, ParseKeys<'app'> | null> = {
   '/agenda': 'pageTitles.agenda',
   '/notes/': 'pageTitles.notes',
   '/notes/$noteId': 'pageTitles.note',
+  '/shared-note': 'pageTitles.sharedNote',
   '/profile': 'pageTitles.profile',
   '/organization/': null,
   '/organization/members': 'pageTitles.organizationMembers',

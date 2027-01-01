@@ -1,3 +1,4 @@
+import { openPreferredMic } from '@/utils/simulation/micPreference';
 import { useEffect, useRef, useState } from 'react';
 
 interface UseVideoStreamOptions {
@@ -38,10 +39,10 @@ export const useVideoStream = (options?: UseVideoStreamOptions) => {
     try {
       // The camera is optional: a refused or absent one must not stop the call.
       const stream = shouldStartWithCameraRef.current
-        ? await navigator.mediaDevices
-            .getUserMedia({ video: true, audio })
-            .catch(() => navigator.mediaDevices.getUserMedia({ audio }))
-        : await navigator.mediaDevices.getUserMedia({ audio });
+        ? await openPreferredMic({ video: true, audio }).catch(() =>
+            openPreferredMic({ audio }),
+          )
+        : await openPreferredMic({ audio });
 
       if (isCancelled()) {
         stream.getTracks().forEach((track) => track.stop());

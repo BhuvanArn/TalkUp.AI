@@ -48,6 +48,40 @@ describe('useTurnResume (#321)', () => {
     expect(result.current.keepShortUtterance()).toBe(false);
   });
 
+  it('says a reply is awaited until it starts, fails or is cancelled (#320)', () => {
+    const { result, receive } = setup();
+    expect(result.current.isAwaitingReply).toBe(false);
+
+    act(() => result.current.onUtteranceSent('a'));
+    expect(result.current.isAwaitingReply).toBe(true);
+    receive(packet('transcription', { turn_id: 'a' }));
+    expect(result.current.isAwaitingReply).toBe(true);
+    receive(packet('sts_chunk', { turn_id: 'a' }));
+    expect(result.current.isAwaitingReply).toBe(false);
+
+    act(() => result.current.onUtteranceSent('b'));
+    receive(packet('error', { turn_id: 'b' }));
+    expect(result.current.isAwaitingReply).toBe(false);
+
+    act(() => result.current.onUtteranceSent('c'));
+    act(() => result.current.onSpeechConfirmed());
+    expect(result.current.isAwaitingReply).toBe(false);
+  });
+
+  it('says an answer is being spoken until it leaves or is lost (#320)', () => {
+    const { result, rerender } = setup();
+    expect(result.current.isAnswering).toBe(false);
+
+    act(() => result.current.onSpeechConfirmed());
+    expect(result.current.isAnswering).toBe(true);
+    act(() => result.current.onUtteranceSent('a'));
+    expect(result.current.isAnswering).toBe(false);
+
+    act(() => result.current.onSpeechConfirmed());
+    rerender({ message: null, connected: false, interviewID: 'int-1' });
+    expect(result.current.isAnswering).toBe(false);
+  });
+
   it('cancels a turn once, however long the candidate speaks', () => {
     const { result, sendCancel } = setup();
 
@@ -116,6 +150,7 @@ describe('useTurnResume (#321)', () => {
     act(() => result.current.onUtteranceSent('a'));
     act(() => result.current.onUtteranceSent('b'));
     receive(packet('error', { error: 'Read timeout' }));
+    expect(result.current.isAwaitingReply).toBe(true);
     act(() => result.current.onSpeechConfirmed());
 
     expect(sendCancel.mock.calls).toEqual([['b']]);
@@ -137,7 +172,9 @@ describe('useTurnResume (#321)', () => {
     act(() => result.current.onUtteranceSent('a'));
     act(() => result.current.onSpeechConfirmed());
     act(() => result.current.onUtteranceSent('b'));
+    expect(result.current.isAwaitingReply).toBe(true);
     rerender({ message: null, connected: false, interviewID: 'int-1' });
+    expect(result.current.isAwaitingReply).toBe(false);
     rerender({ message: null, connected: true, interviewID: 'int-1' });
     sendCancel.mockClear();
     act(() => result.current.onSpeechConfirmed());
