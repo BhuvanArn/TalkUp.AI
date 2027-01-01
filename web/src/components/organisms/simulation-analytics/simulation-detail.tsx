@@ -3,7 +3,10 @@ import { Tabs } from '@/components/molecules/tabs';
 import { getRecruiterPersona } from '@/config/recruiter-personas';
 import { GOOD_SCORE } from '@/config/score';
 import { useLocale } from '@/hooks/i18n/useLocale';
-import type { SimulationSummary } from '@/services/applications/types';
+import type {
+  RoadmapTopic,
+  SimulationSummary,
+} from '@/services/applications/types';
 import type { ParseKeys } from 'i18next';
 import { useState } from 'react';
 import type { ReactNode, Ref } from 'react';
@@ -12,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { AnswerCard, type NumberedAnswer, foundStrengths } from './answer-card';
 import { shortDate } from './format';
 import { InterruptedBadge } from './interrupted-badge';
+import { PathCard } from './path-card';
 import { Transcript } from './transcript';
 
 /** How many of the best answers « What worked » shows. */
@@ -33,10 +37,15 @@ type TabKey = (typeof TABS)[number]['key'];
 
 /** Title, facts and content of the simulation being shown. */
 export function SimulationDetail({
+  applicationId,
   simulation,
+  topics,
   headingRef,
 }: {
+  applicationId: string;
   simulation: SimulationSummary;
+  /** The steps of the application's preparation path. */
+  topics: RoadmapTopic[];
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const { t } = useTranslation('app');
@@ -75,6 +84,12 @@ export function SimulationDetail({
           <p className="text-body-m text-text-weak">{facts.join(' · ')}</p>
         </div>
       </header>
+
+      <PathCard
+        applicationId={applicationId}
+        simulation={simulation}
+        topics={topics}
+      />
 
       {analysis ? (
         <AnalysisTabs simulation={simulation} />

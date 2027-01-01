@@ -79,7 +79,12 @@ export const formatApplicationContext = (
     );
   }
 
-  const brief = buildSimulationContextFromApplication(app);
+  // Without the roadmap: it is above in full, and the brief would add the steps
+  // the recruiter of a simulation has to test.
+  const brief = buildSimulationContextFromApplication({
+    ...app,
+    roadmap: null,
+  });
   if (brief) sections.push(brief);
 
   if (!sections.length) {

@@ -103,8 +103,9 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
   const regenerate = useRegenerateRoadmap(applicationId);
   const updateTalkingPoint = useUpdateTalkingPoint(applicationId);
   const updateTopic = useUpdateRoadmapTopic(applicationId);
-  // Only counted. The page waits for it, or "to do now" would point at the
-  // simulation, then jump; if it fails, the path reads as before the first one.
+  // Counted, and watched while the last one is matched to the steps. The page
+  // waits for it, or "to do now" would point at the simulation, then jump; if
+  // it fails, the path reads as before the first one.
   const { data: simulations, isLoading: simulationsLoading } =
     useApplicationSimulations(applicationId);
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -374,6 +375,9 @@ export function RoadmapPage({ applicationId }: { applicationId: string }) {
               roadmap={roadmap}
               interviewAt={application?.interviewAt ?? null}
               simulationsDone={countSimulations(simulations ?? [])}
+              reviewingId={
+                simulations?.find((item) => item.pathReviewPending)?.interviewId
+              }
               onTopicChange={(change) => updateTopic.mutate(change)}
               onAskTali={askAboutStep}
               failedTitles={updateTopic.failed.map(({ title }) => title)}

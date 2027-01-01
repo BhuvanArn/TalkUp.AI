@@ -1,6 +1,7 @@
 import { httpErrorKind } from '@/utils/error';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { useState } from 'react';
 
 import {
@@ -22,6 +23,7 @@ import type {
   CreateApplicationInput,
   Roadmap,
   RoadmapTopicChange,
+  SimulationSummary,
   TalkingPointChange,
 } from './types';
 
@@ -260,10 +262,7 @@ export const useDeleteApplication = () => {
  * list is read again too: an answer on its way could bring that start back.
  * Except while a change of the list is being sent, whose own refetch does it.
  */
-export const useRoadmap = (
-  applicationId: string,
-  { enabled = true } = {},
-) => {
+export const useRoadmap = (applicationId: string, { enabled = true } = {}) => {
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: ['roadmap', applicationId],
@@ -282,7 +281,8 @@ export const useRoadmap = (
               ),
           );
           const listChanges = queryClient.isMutating({
-            predicate: ({ options }) => options.scope?.id === APPLICATIONS_SCOPE.id,
+            predicate: ({ options }) =>
+              options.scope?.id === APPLICATIONS_SCOPE.id,
           });
           if (listChanges === 0) {
             queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
@@ -414,32 +414,95 @@ export const useUpdateTalkingPoint = (applicationId: string) =>
 
 /** Marks a step of the path ready, or not ready any more. */
 export const useUpdateRoadmapTopic = (applicationId: string) =>
-  useRoadmapMark<RoadmapTopicChange>(applicationId, {
-    save: updateRoadmapTopic,
+  useRoadmapMark<RoadmapTopicChange & { answered?: boolean }>(applicationId, {
+    save: (id, { title, ready }) => updateRoadmapTopic(id, { title, ready }),
     apply: (roadmap, change) => ({
       ...roadmap,
       topics: roadmap.topics.map((topic) =>
         topic.title === change.title
-          ? { ...topic, ready: change.ready }
+          ? {
+              ...topic,
+              ready: change.ready,
+              practice: topic.practice && {
+                ...topic.practice,
+                answered: change.answered ?? true,
+              },
+            }
           : topic,
       ),
     }),
-    undo: (roadmap, { title }) => ({
-      title,
-      ready:
-        roadmap.topics.find((topic) => topic.title === title)?.ready ?? false,
-    }),
+    undo: (roadmap, { title }) => {
+      const before = roadmap.topics.find((topic) => topic.title === title);
+      return {
+        title,
+        ready: before?.ready ?? false,
+        answered: before?.practice?.answered,
+      };
+    },
     markOf: ({ title }) => title,
   });
 
+/** How often a list with a simulation still being read is loaded again. */
+const PATH_REVIEW_POLL_MS = 3000;
+/** The same once a read failed: the server or the network may come back. */
+const FAILED_POLL_MS = 15_000;
+
+/** The answer's status; 0 without an answer (network), undefined otherwise. */
+const statusOf = (error: unknown) =>
+  isAxiosError(error) ? (error.response?.status ?? 0) : undefined;
+
 /**
- * The application's simulations, newest first. No automatic retry: a 404
- * (application deleted or not owned) would keep the skeleton up for ~7 s
- * before the error; the error state offers a manual Retry instead.
+ * The roadmap was not read, but the same read may work in a moment. Not after
+ * a 500: a missing roadmap is generated when it is read, and that failed.
  */
-export const useApplicationSimulations = (applicationId: string) =>
-  useQuery({
-    queryKey: ['application-simulations', applicationId],
-    queryFn: () => fetchSimulations(applicationId),
+const isPassing = (error: unknown) =>
+  [0, 429, 502, 503, 504].includes(statusOf(error) ?? -1);
+
+const isReviewing = (simulations?: SimulationSummary[]) =>
+  Boolean(simulations?.some(({ pathReviewPending }) => pathReviewPending));
+
+/**
+ * The application's simulations, newest first. While the server matches the
+ * last one to the steps of the path, the list is read again; once it is done,
+ * the roadmap holds the verdicts and is reloaded first, so no page says "done"
+ * before it can show them. If that reload fails for a moment, both are read
+ * again; after any other failure the list is returned as it is.
+ *
+ * No automatic retry: a 404 (application deleted or not owned) would keep the
+ * skeleton up for ~7 s before the error; the error state offers a manual Retry
+ * instead.
+ */
+export const useApplicationSimulations = (applicationId: string) => {
+  const queryClient = useQueryClient();
+  const queryKey = ['application-simulations', applicationId];
+  return useQuery({
+    queryKey,
+    queryFn: async () => {
+      const was = queryClient.getQueryData<SimulationSummary[]>(queryKey);
+      const now = await fetchSimulations(applicationId);
+      if (isReviewing(was) && !isReviewing(now)) {
+        const roadmapKey = ['roadmap', applicationId];
+        // No page shows it, so the line below would only mark it old: the path
+        // would open on what it said before the verdicts.
+        queryClient.removeQueries({ queryKey: roadmapKey, type: 'inactive' });
+        await queryClient.invalidateQueries({ queryKey: roadmapKey });
+        // Not thrown by the line above. Failing here keeps the simulation
+        // pending in the cache, so the next read tries the roadmap again.
+        const failed = queryClient.getQueryState(roadmapKey)?.error;
+        if (isPassing(failed)) throw failed;
+      }
+      return now;
+    },
     retry: false,
+    refetchInterval: ({ state: { data, error } }) => {
+      if (!isReviewing(data)) return false;
+      if (!error) return PATH_REVIEW_POLL_MS;
+      const status = statusOf(error) ?? 0;
+      // Refused (application deleted, signed out): asking again changes nothing,
+      // unless it was only too soon (429).
+      return status >= 400 && status < 500 && status !== 429
+        ? false
+        : FAILED_POLL_MS;
+    },
   });
+};

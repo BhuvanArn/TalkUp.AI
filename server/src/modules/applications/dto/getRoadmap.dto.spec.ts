@@ -29,7 +29,7 @@ describe("GetRoadmapDto.fromExtraction", () => {
     });
     expect(dto.strengths).toEqual([]);
     expect(dto.topics).toEqual([
-      { ...step, actions: [], question: "", ready: false },
+      { ...step, actions: [], question: "", ready: false, practice: null },
     ]);
   });
 

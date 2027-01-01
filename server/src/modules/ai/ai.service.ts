@@ -18,6 +18,8 @@ import {
   AiInterviewStatus,
 } from "@common/enums/AiInterviewStatus";
 
+import { DEFAULT_LANGUAGE, Language } from "@common/i18n/language";
+
 import { resolvePersona } from "../simulation/recruiter-personas";
 import { CreateAiInterviewDto } from "./dto/createAiInterview.dto";
 import { PutAiInterviewDto } from "./dto/putAiInterview.dto";
@@ -36,6 +38,7 @@ import { loadSimulationConfig } from "../simulation/simulation.config";
 import { ApplicationsService } from "../applications/applications.service";
 import { buildSimulationContextFromApplication } from "../simulation/simulation-application-context";
 import { InterviewReadService } from "./interview-read.service";
+import { PracticeReviewService } from "./practice-review.service";
 
 /**
  * How long a simulation may go without a slot nor a place in the queue before it
@@ -56,6 +59,7 @@ export class AiService {
     private readonly verbalAnalysis: SimulationVerbalAnalysisService,
     private readonly applicationsService: ApplicationsService,
     private readonly interviewRead: InterviewReadService,
+    private readonly practiceReview: PracticeReviewService,
   ) {
     this.logger = new Logger(AiService.name);
   }
@@ -302,7 +306,11 @@ export class AiService {
     return { ok: true };
   }
 
-  async cancelInterview(interviewId: string, userId: string): Promise<true> {
+  async cancelInterview(
+    interviewId: string,
+    userId: string,
+    language: Language = DEFAULT_LANGUAGE,
+  ): Promise<true> {
     const interview = await this.getInterviewById(interviewId, userId);
 
     if (
@@ -318,15 +326,26 @@ export class AiService {
     // DB first: a promotion that takes the slot after the release below then
     // sees the cancelled status and gives the slot back itself. Only while it
     // runs: it may have been completed since the read above.
-    await this.aiInterviewRepository.update(
+    const endedAt = new Date();
+    const { affected } = await this.aiInterviewRepository.update(
       { interview_id: interviewId, status: In(ACTIVE_SIMULATION_STATUSES) },
-      { status: AiInterviewStatus.CANCELLED, ended_at: new Date() },
+      { status: AiInterviewStatus.CANCELLED, ended_at: endedAt },
     );
 
     if (wasQueued) await this.capacity.removeFromQueue(interviewId);
     // A queued simulation can hold a slot too: its status only changes once the
     // promotion has prepared it.
     await this.releaseAndPromote(interviewId, userId);
+
+    // Cut short, but its answers count. Completed meanwhile, it is reviewed by
+    // the request that completed it.
+    if (affected) {
+      this.practiceReview.reviewInBackground(
+        { ...interview, ended_at: endedAt },
+        userId,
+        language,
+      );
+    }
 
     return true;
   }
@@ -348,17 +367,19 @@ export class AiService {
     interviewId: string,
     dto: PutAiInterviewDto,
     userId: string,
+    language: Language = DEFAULT_LANGUAGE,
   ) {
     const interview = await this.getInterviewById(interviewId, userId);
 
     // The columns this route has always written; `update` skips undefined ones.
-    const { type, language, status, score, feedback } = dto;
+    const { type, status, score, feedback } = dto;
     const completes =
       status === AiInterviewStatus.COMPLETED &&
       interview.status !== AiInterviewStatus.COMPLETED;
     // "completed" is the only status an ended simulation still takes: someone
     // whose computer went to sleep past the slot timeout does finish theirs.
     const needsActive = !!status && status !== AiInterviewStatus.COMPLETED;
+    const endedAt = completes ? new Date() : undefined;
 
     let affected: number | undefined;
     try {
@@ -371,11 +392,11 @@ export class AiService {
         },
         {
           type,
-          language,
+          language: dto.language,
           status,
           score,
           feedback,
-          ended_at: completes ? new Date() : undefined,
+          ended_at: endedAt,
         },
       ));
     } catch (error) {
@@ -397,6 +418,11 @@ export class AiService {
       dto.status === AiInterviewStatus.CANCELLED
     ) {
       await this.finalizeSimulation(interviewId, userId);
+      this.practiceReview.reviewInBackground(
+        { ...interview, ended_at: endedAt ?? interview.ended_at },
+        userId,
+        language,
+      );
     } else if (dto.status === AiInterviewStatus.IN_PROGRESS) {
       await this.capacity.touchHeartbeat(interviewId, userId);
     }

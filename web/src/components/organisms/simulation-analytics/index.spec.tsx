@@ -2,6 +2,7 @@ import { useInterview } from '@/services/ai/hooks';
 import {
   useApplicationSimulations,
   useApplications,
+  useRoadmap,
 } from '@/services/applications/hooks';
 import type { SimulationSummary } from '@/services/applications/types';
 import {
@@ -11,6 +12,7 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SimulationAnalytics } from '.';
@@ -18,6 +20,7 @@ import { SimulationAnalytics } from '.';
 vi.mock('@/services/applications/hooks', () => ({
   useApplications: vi.fn(),
   useApplicationSimulations: vi.fn(),
+  useRoadmap: vi.fn(),
 }));
 vi.mock('@/services/ai/hooks', () => ({ useInterview: vi.fn() }));
 
@@ -70,7 +73,7 @@ const unanalyzed: SimulationSummary = {
   interviewId: 'i0',
   createdAt: '2026-12-01T12:00:00.000Z',
   personaId: 'louis-moreau',
-  status: 'expired',
+  status: 'completed',
   durationSeconds: null,
   analysis: null,
 };
@@ -88,6 +91,11 @@ const mockSimulations = (state: {
     isError: state.isError ?? false,
     refetch,
   } as unknown as ReturnType<typeof useApplicationSimulations>);
+
+const mockRoadmap = (topics: object[]) =>
+  vi.mocked(useRoadmap).mockReturnValue({
+    data: { topics },
+  } as unknown as ReturnType<typeof useRoadmap>);
 
 const mockInterview = (state: Record<string, unknown>) =>
   vi
@@ -116,6 +124,117 @@ describe('SimulationAnalytics', () => {
     } as unknown as ReturnType<typeof useApplications>);
     mockSimulations({ data: [latest, first, unanalyzed] });
     mockInterview({ isLoading: true });
+    mockRoadmap([]);
+  });
+
+  it('says that the only one, cut short, is being studied', async () => {
+    mockSimulations({
+      data: [{ ...unanalyzed, status: 'cancelled', pathReviewPending: true }],
+    });
+    await renderPage();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^We’re studying your last simulation\./,
+    );
+    expect(
+      screen.getByRole('link', { name: 'See my path' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Start a simulation' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('still leads to the path once that one has been studied', async () => {
+    mockSimulations({
+      data: [{ ...unanalyzed, status: 'cancelled', pathReviewPending: true }],
+    });
+    const Again = () => {
+      const [, again] = useState(0);
+      return (
+        <>
+          <button type="button" onClick={() => again((n) => n + 1)}>
+            Read again
+          </button>
+          <SimulationAnalytics applicationId="app-1" />
+        </>
+      );
+    };
+    const router = createRouter({
+      routeTree: createRootRoute({ component: Again }),
+      history: createMemoryHistory(),
+    });
+    await act(async () => {
+      render(<RouterProvider router={router} />);
+    });
+    mockSimulations({ data: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Read again' }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^We’ve finished studying your last simulation\./,
+    );
+    expect(
+      screen.getByRole('link', { name: 'See my path' }),
+    ).toBeInTheDocument();
+  });
+
+  describe('what it changes on the path', () => {
+    const topic = (title: string, interview_id: string, verdict: string) => ({
+      title,
+      practice: { interview_id, verdict, feedback: `About ${title}.` },
+    });
+
+    it('lists the steps this simulation touched and leads to the path', async () => {
+      mockRoadmap([
+        topic('SQL', 'i2', 'solid'),
+        topic('Kafka', 'i2', 'to_improve'),
+        topic('Incident', 'i1', 'solid'),
+        { title: 'Company' },
+      ]);
+      await renderPage();
+      const card = screen.getByRole('region', { name: 'On your path' });
+      expect(
+        within(card)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual(['SQLSolidAbout SQL.', 'KafkaTo work onAbout Kafka.']);
+      expect(
+        within(card).getByRole('link', { name: 'See my path' }),
+      ).toHaveAttribute('href', '/applications/app-1/roadmap');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Your path is up to date.',
+      );
+    });
+
+    it('waits for the verdicts, in words', async () => {
+      mockSimulations({ data: [{ ...latest, pathReviewPending: true }] });
+      mockRoadmap([topic('SQL', 'i2', 'solid')]);
+      await renderPage();
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /matching your answers to the steps/,
+      );
+      expect(screen.queryByText('On your path')).not.toBeInTheDocument();
+    });
+
+    it('stays on screen when a later read fails', async () => {
+      mockSimulations({
+        data: [{ ...latest, pathReviewPending: true }],
+        isError: true,
+      });
+      await renderPage();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(/matching your/);
+    });
+
+    it('reads no roadmap, which could generate it, without a simulation', async () => {
+      mockSimulations({ data: [] });
+      await renderPage();
+      expect(useRoadmap).toHaveBeenLastCalledWith('app-1', { enabled: false });
+    });
+
+    it('stays out of the way when no step was touched', async () => {
+      mockRoadmap([topic('SQL', 'i1', 'solid')]);
+      await renderPage();
+      expect(screen.queryByText('On your path')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
   });
 
   it('shows the latest simulation with its best answers first', async () => {
@@ -430,9 +549,14 @@ describe('SimulationAnalytics', () => {
     expect(
       screen.getByText('No analysis for this simulation'),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('Interrupted')).toHaveLength(2);
     expect(screen.queryByText('Speaking score')).not.toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('says a simulation was cut short, in the list and the detail', async () => {
+    mockSimulations({ data: [{ ...latest, status: 'expired' }, first] });
+    await renderPage();
+    expect(screen.getAllByText('Interrupted')).toHaveLength(2);
   });
 
   it('offers to start a simulation when there is none', async () => {

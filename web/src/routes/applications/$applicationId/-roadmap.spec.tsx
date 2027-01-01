@@ -493,14 +493,33 @@ describe('ApplicationRoadmap (roadmap page)', () => {
     vi.mocked(useApplicationSimulations).mockReturnValue({
       data: [
         { analysis: { answers: [] }, durationSeconds: 30 },
-        { analysis: null, durationSeconds: 600 },
+        { status: 'completed', analysis: null, durationSeconds: 600 },
         // Opened, then closed: not a rehearsal.
-        { analysis: null, durationSeconds: 5 },
-        { analysis: null, durationSeconds: null },
+        { status: 'completed', analysis: null, durationSeconds: 5 },
+        { status: 'completed', analysis: null, durationSeconds: null },
+        // Listed only while it is matched to the path.
+        { status: 'cancelled', analysis: null, durationSeconds: 600 },
       ],
     } as unknown as ReturnType<typeof useApplicationSimulations>);
     renderWithProviders(<RouterProvider router={router} />);
     expect(await screen.findByText(/2 simulations done/)).toBeInTheDocument();
+  });
+
+  it('says that one cut short is being studied', async () => {
+    vi.mocked(useApplicationSimulations).mockReturnValue({
+      data: [
+        {
+          interviewId: 'i1',
+          status: 'cancelled',
+          analysis: null,
+          pathReviewPending: true,
+        },
+      ],
+    } as unknown as ReturnType<typeof useApplicationSimulations>);
+    renderWithProviders(<RouterProvider router={router} />);
+    expect(
+      await screen.findByText(/^We’re studying your last simulation/),
+    ).toBeInTheDocument();
   });
 
   it('completes a path written before the how-to', async () => {
