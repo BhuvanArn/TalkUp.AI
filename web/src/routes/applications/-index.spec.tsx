@@ -7,11 +7,14 @@ import {
 } from '@/services/applications/hooks';
 import type { Application } from '@/services/applications/types';
 import useTabBarActionStore from '@/stores/useTabBarActionStore';
-import { render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApplicationsPage } from './index';
+
+vi.mock('react-hot-toast', () => ({ default: { error: vi.fn() } }));
 
 // The page reads its search from the URL and writes it back through navigate;
 // stub that router surface so it renders outside a RouterProvider.
@@ -162,6 +165,94 @@ describe('ApplicationsPage', () => {
     expect(localStorage.getItem('talkup.applications.rejectedCollapsed')).toBe(
       null,
     );
+  });
+
+  describe('moving a card to the interview step', () => {
+    const status = { mutate: vi.fn(), isPending: false, variables: undefined };
+    const date = { mutate: vi.fn(), isPending: false, variables: undefined };
+    const move = async (to: string) => {
+      const user = userEvent.setup();
+      (useUpdateApplicationStatus as any).mockReturnValue(status);
+      (useUpdateApplicationInterviewAt as any).mockReturnValue(date);
+      render(<ApplicationsPage />);
+      const card = screen.getAllByTestId('application-card')[0];
+      await user.click(
+        within(card).getByRole('button', { name: 'Application actions' }),
+      );
+      await user.click(within(card).getByRole('menuitem', { name: to }));
+      return user;
+    };
+
+    it('asks for the date, saves it, and gives the focus back to the card', async () => {
+      const user = await move('Interview');
+      expect(status.mutate.mock.calls[0][0]).toEqual({
+        applicationId: '1',
+        status: 'interview',
+      });
+      const dialog = screen.getByRole('dialog', {
+        name: 'When is the interview?',
+      });
+      expect(dialog).toHaveTextContent('Qonto');
+      await user.keyboard('08012027{Enter}');
+      expect(date.mutate).toHaveBeenCalledExactlyOnceWith({
+        applicationId: '1',
+        interviewAt: new Date(2027, 7, 1, 12).toISOString(),
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(
+        screen.getByRole('button', { name: /^Qonto\s*Data engineer$/ }),
+      ).toHaveFocus();
+      // The hook reports a refusal by itself, whatever followed.
+      vi.mocked(useUpdateApplicationInterviewAt).mock.lastCall![0]!('1');
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        'The interview date of Qonto wasn’t saved. Please try again.',
+      );
+    });
+
+    it('lets the date wait', async () => {
+      const user = await move('Interview');
+      await user.click(
+        screen.getByRole('button', { name: 'I don’t know yet' }),
+      );
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(date.mutate).not.toHaveBeenCalled();
+    });
+
+    it('stops asking when the move is refused, and says so', async () => {
+      await move('Interview');
+      act(() => status.mutate.mock.calls[0][1].onError());
+      expect(screen.queryByRole('dialog')).toBeNull();
+      vi.mocked(useUpdateApplicationStatus).mock.lastCall![0]!('1');
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        'The status of Qonto wasn’t saved. Please try again.',
+      );
+    });
+
+    it('gives the focus to the title when a filter hides the moved card', async () => {
+      mockSearch = { status: 'sent' };
+      const moved = THREE.map((a) => ({ ...a, status: 'interview' as const }));
+      status.mutate.mockImplementationOnce(() =>
+        (useApplications as any).mockReturnValue({ data: moved }),
+      );
+      const user = await move('Interview');
+      expect(screen.queryByTestId('application-card')).toBeNull();
+      await user.keyboard('{Escape}');
+      expect(
+        screen.getByRole('heading', { name: 'Applications' }),
+      ).toHaveFocus();
+    });
+
+    it('does not ask for another step, nor when the date is known', async () => {
+      await move('Accepted');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      cleanup();
+      (useApplications as any).mockReturnValue({
+        data: [{ ...THREE[0], interviewAt: '2027-01-12T11:00:00.000Z' }],
+      });
+      await move('Interview');
+      expect(status.mutate).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });
 

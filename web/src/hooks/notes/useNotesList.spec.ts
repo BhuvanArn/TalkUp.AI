@@ -3,7 +3,7 @@ import type { Note } from '@/services/notes/types';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useNotesList } from './useNotesList';
+import { sortNotes, useNotesList } from './useNotesList';
 
 // Mock dependencies
 vi.mock('@/services/notes/http', () => ({
@@ -46,6 +46,16 @@ describe('useNotesList', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('sorts a copy: the list given can be a cached one', () => {
+    const given = [...mockNotes];
+    expect(sortNotes(given).map((n) => n.note_id)).toEqual([
+      'note-2',
+      'note-1',
+      'note-3',
+    ]);
+    expect(given).toEqual(mockNotes);
   });
 
   it('initializes with empty notes and loading state', () => {

@@ -8,11 +8,17 @@ import {
   createRootRoute,
   createRouter,
 } from '@tanstack/react-router';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CVAnalysisPage } from './cv-analysis';
+import { CVAnalysisPage, Route } from './cv-analysis';
 
 vi.mock('@/utils/auth.guards', () => ({
   createAuthGuard: vi.fn(() => () => Promise.resolve()),
@@ -61,10 +67,13 @@ const mockCvStatus = (hasCv: boolean) =>
     },
   } as unknown as ReturnType<typeof useMyCvStatus>);
 
-const renderPage = async () => {
+const renderPage = async (path = '/') => {
   const router = createRouter({
-    routeTree: createRootRoute({ component: CVAnalysisPage }),
-    history: createMemoryHistory(),
+    routeTree: createRootRoute({
+      component: CVAnalysisPage,
+      validateSearch: Route.options.validateSearch,
+    }),
+    history: createMemoryHistory({ initialEntries: [path] }),
   });
   await act(async () => {
     await router.load();
@@ -176,6 +185,34 @@ describe('CV analysis page (C3, three steps)', () => {
       interviewAt: null,
     });
     expect(await screen.findByText('Analysis Complete!')).toBeInTheDocument();
+  });
+
+  it('starts on the form of the offer a link names, else on the link', async () => {
+    await renderPage('/?offer=text');
+    expect(screen.getByRole('radio', { name: 'Text' })).toBeChecked();
+    expect(screen.getByLabelText('Job offer text')).toBeInTheDocument();
+    cleanup();
+    await renderPage('/?offer=fax');
+    expect(screen.getByRole('radio', { name: 'Link' })).toBeChecked();
+  });
+
+  it('ticks the consent from anywhere in its card, named by its first line', async () => {
+    await renderPage();
+    fillLink();
+    next();
+    next();
+    const box = screen.getByRole('checkbox', { name: /I consent to TalkUp/ });
+    const helper = document.getElementById(
+      box.getAttribute('aria-describedby')!,
+    )!;
+    expect(box).toHaveAccessibleDescription(helper.textContent!);
+    expect(box).not.toHaveAccessibleName(
+      expect.stringContaining(helper.textContent!),
+    );
+    fireEvent.click(helper);
+    expect(box).toBeChecked();
+    fireEvent.click(helper.closest('label')!);
+    expect(box).not.toBeChecked();
   });
 
   it('keeps Start disabled until consent is given', async () => {

@@ -51,6 +51,8 @@ export const ColorPicker = ({
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // For the picker alone: a page may leave on Escape.
+        event.stopPropagation();
         onClose();
       }
     };

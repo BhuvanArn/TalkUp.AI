@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import SimulationTranscriptionArea from './index';
 
@@ -93,6 +93,20 @@ describe('SimulationTranscriptionArea word reveal', () => {
       'true',
     );
     expect(screen.getByText(text)).toHaveClass('sr-only');
+  });
+
+  it('shows plain text with reduced motion', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(
+      <SimulationTranscriptionArea transcriptions={turns} reveal={reveal(1)} />,
+    );
+
+    expect(screen.queryByTestId('revealing-text')).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it('shows plain text when the reveal is for another turn', () => {

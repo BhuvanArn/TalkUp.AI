@@ -1,5 +1,6 @@
 import { Button } from '@/components/atoms/button';
-import { useEffect, useId, useRef } from 'react';
+import { useModalFocus } from '@/hooks/ui/useModalFocus';
+import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -32,47 +33,9 @@ export default function SimulationExitDialog({
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const stayRef = useRef<HTMLButtonElement>(null);
-  const onStayRef = useRef(onStay);
-  onStayRef.current = onStay;
-  const isLeavingRef = useRef(isLeaving);
-  isLeavingRef.current = isLeaving;
-
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    stayRef.current?.focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        if (!isLeavingRef.current) onStayRef.current();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const buttons = Array.from(
-        dialogRef.current?.querySelectorAll<HTMLButtonElement>(
-          'button:not([disabled])',
-        ) ?? [],
-      );
-      if (buttons.length === 0) return;
-      const first = buttons[0];
-      const last = buttons[buttons.length - 1];
-      const active = document.activeElement;
-      const outside = !dialogRef.current?.contains(active);
-      if (event.shiftKey && (active === first || outside)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || outside)) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      opener?.focus?.();
-    };
-  }, []);
+  useModalFocus(dialogRef, stayRef, () => {
+    if (!isLeaving) onStay();
+  });
 
   return createPortal(
     <div className="bg-scrim/60 fixed inset-0 z-[100] flex items-center justify-center p-4">

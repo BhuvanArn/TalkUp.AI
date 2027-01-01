@@ -1,0 +1,28 @@
+meta {
+  name: read calendar
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{host}}/calendar/{{calendarToken}}.ics
+  body: none
+  auth: none
+}
+
+vars:pre-request {
+  calendarToken: q3Zk0m1cJ8b2nYw7rT5vXhL9sPdE4aUgKfQoRi6MtNw
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Public: the token is the access control. An iCalendar file (RFC 5545) with
+  the events of the agenda (title, time, place, never the description) and the
+  interview days of the applications not rejected, from 90 days ago on.
+
+  404 for an unknown or removed link. Limit: 600 per minute per address.
+}

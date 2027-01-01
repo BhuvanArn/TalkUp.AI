@@ -4,6 +4,7 @@ import {
   splitMatches,
 } from '@/components/atoms/highlight/split-matches';
 import type { SimulationAnswer } from '@/services/applications/types';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface NumberedAnswer extends SimulationAnswer {
@@ -31,10 +32,34 @@ export const foundStrengths = (answer: SimulationAnswer): string[] => {
     .found;
 };
 
+/** The underline of the words in the answer, over Highlight's tint. */
+const MARKS = {
+  strength: 'shadow-[inset_0_-2px_0_var(--color-success)]',
+  flagged: 'shadow-[inset_0_-2px_0_var(--color-warning)]',
+};
+const TINTS = { strength: 'bg-success-weak', flagged: 'bg-warning-weak' };
+
+/** What the underlined words of the answer are, under it. */
+const Legend = ({
+  mark,
+  children,
+}: {
+  mark: keyof typeof MARKS;
+  children: ReactNode;
+}) => (
+  <p className="text-body-m text-text flex items-baseline gap-2">
+    <span
+      aria-hidden="true"
+      className={`h-3 w-4 shrink-0 rounded-xs ${TINTS[mark]} ${MARKS[mark]}`}
+    />
+    <span className="min-w-0">{children}</span>
+  </p>
+);
+
 /**
- * One answer in the candidate's own words, fillers and tics highlighted, and
- * strengths too in what worked. The underline marks them without relying on
- * colour alone: each kind is also listed below.
+ * One answer in the candidate's own words. Each view underlines only what it
+ * lists below: the strengths in what worked, the fillers and tics in what to
+ * work on. The list repeats the underline, so the colour is never alone.
  */
 export function AnswerCard({
   answer,
@@ -47,7 +72,8 @@ export function AnswerCard({
   const { t } = useTranslation('app');
   // The analyzer matches substrings ("bon" inside "bonjour"): only the words
   // that stand alone in the answer are highlighted and listed.
-  const flagged = [...answer.fillers, ...answer.tics];
+  const flagged =
+    variant === 'toWork' ? [...answer.fillers, ...answer.tics] : [];
   const { found } = splitMatches(answer.transcription, flagged, {
     wholeWords: true,
   });
@@ -78,19 +104,21 @@ export function AnswerCard({
           text={answer.transcription}
           terms={flagged}
           wholeWords
-          markClassName="text-text px-0.5 shadow-[inset_0_-2px_0_var(--color-warning)]"
+          markClassName={`text-text px-0.5 ${MARKS.flagged}`}
           okTerms={strengths}
-          okClassName="text-text px-0.5 shadow-[inset_0_-2px_0_var(--color-success)]"
+          okClassName={`text-text px-0.5 ${MARKS.strength}`}
         />
       </blockquote>
       {strengths.length > 0 && (
-        <p className="text-body-m text-text-weak mt-3">
-          {t('simulationAnalytics.strengths', {
-            words: strengths
-              .map((word) => t('simulationAnalytics.quoted', { word }))
-              .join(', '),
-          })}
-        </p>
+        <div className="mt-3">
+          <Legend mark="strength">
+            {t('simulationAnalytics.strengths', {
+              words: strengths
+                .map((word) => t('simulationAnalytics.quoted', { word }))
+                .join(', '),
+            })}
+          </Legend>
+        </div>
       )}
       {variant === 'worked' ? (
         <dl className="text-body-m text-text-weak mt-3 flex flex-wrap gap-x-4 gap-y-1">
@@ -110,9 +138,15 @@ export function AnswerCard({
       ) : (
         <div className="text-body-m text-text-weak mt-3 flex flex-col gap-1">
           {fillers && (
-            <p>{t('simulationAnalytics.fillers', { words: fillers })}</p>
+            <Legend mark="flagged">
+              {t('simulationAnalytics.fillers', { words: fillers })}
+            </Legend>
           )}
-          {tics && <p>{t('simulationAnalytics.tics', { words: tics })}</p>}
+          {tics && (
+            <Legend mark="flagged">
+              {t('simulationAnalytics.tics', { words: tics })}
+            </Legend>
+          )}
           {answer.advice.map((advice) => (
             // The analyzer writes its advice in French.
             <p key={advice} lang="fr">
