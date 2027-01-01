@@ -208,6 +208,15 @@ describe("SimulationCapacityService", () => {
         /local removed = redis\.call\('SREM'[\s\S]*if removed == 1 then[\s\S]*DECR/,
       );
     });
+
+    it("keeps the user key when it already points to another interview", async () => {
+      await service.releaseSlot("int-1", "user-1");
+
+      const lua = redis.eval.mock.calls[0][0] as string;
+      expect(lua).toMatch(
+        /if redis\.call\('GET', KEYS\[4\]\) == ARGV\[1\] then\s+redis\.call\('DEL', KEYS\[4\]\)\s+end/,
+      );
+    });
   });
 
   describe("touchHeartbeat", () => {

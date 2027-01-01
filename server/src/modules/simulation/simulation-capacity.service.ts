@@ -32,7 +32,9 @@ return 1
 
 // Idempotent: the counter only drops when the id actually leaves the active
 // set, so a second release (cron + late cancel/finalize) cannot free a slot
-// that another simulation holds.
+// that another simulation holds. Same for the user key: it goes only while it
+// points to this interview, since a user who cancels as their turn comes can
+// start again before the promotion they left rolls back.
 const RELEASE_SLOT_LUA = `
 local removed = redis.call('SREM', KEYS[3], ARGV[1])
 if removed == 1 then
@@ -42,7 +44,9 @@ if removed == 1 then
   end
 end
 redis.call('DEL', KEYS[2])
-redis.call('DEL', KEYS[4])
+if redis.call('GET', KEYS[4]) == ARGV[1] then
+  redis.call('DEL', KEYS[4])
+end
 redis.call('DEL', KEYS[5])
 return removed
 `;

@@ -1,4 +1,7 @@
-import { InternalServerErrorException } from "@nestjs/common";
+import {
+  ConflictException,
+  InternalServerErrorException,
+} from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { HttpService } from "@nestjs/axios";
@@ -77,7 +80,7 @@ describe("SimulationPromotionService", () => {
     };
     mockRepo = {
       findOne: jest.fn().mockResolvedValue(mockInterview),
-      update: jest.fn(),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -132,10 +135,18 @@ describe("SimulationPromotionService", () => {
         expect.any(Number),
       );
       expect(mockRepo.update).toHaveBeenCalledWith(
-        { interview_id: "queued-1" },
+        { interview_id: "queued-1", status: AiInterviewStatus.QUEUED },
         { status: AiInterviewStatus.ASKED },
       );
       expect(result).toEqual({ entrypoint: "wss://ai/ws?token=abc" });
+    });
+
+    it("rejects when the simulation was cancelled during the AI init", async () => {
+      mockRepo.update.mockResolvedValueOnce({ affected: 0 });
+
+      await expect(
+        service.prepareReadySession(mockInterview, {} as any),
+      ).rejects.toThrow(ConflictException);
     });
 
     it("throws InternalServerErrorException when AI init returns non-200", async () => {
@@ -246,6 +257,25 @@ describe("SimulationPromotionService", () => {
       );
     });
 
+    it("carries the user to the slot, the context and the WebSocket token", async () => {
+      await service.promoteNextFromQueue();
+
+      expect(mockCapacity.tryAcquireSlot).toHaveBeenCalledWith(
+        "queued-1",
+        "user-1",
+      );
+      expect(mockContext.storeContext).toHaveBeenCalledWith(
+        "queued-1",
+        "user-1",
+        "SYSTEM",
+        expect.anything(),
+      );
+      expect(mockWsToken.buildEntrypoint).toHaveBeenCalledWith(
+        "queued-1",
+        "user-1",
+      );
+    });
+
     it("rolls back, marks EXPIRED and continues when prepare fails", async () => {
       mockCapacity.dequeueNext
         .mockResolvedValueOnce("queued-1")
@@ -263,8 +293,30 @@ describe("SimulationPromotionService", () => {
       expect(result).toBeNull();
       expect(rollbackSpy).toHaveBeenCalledWith("queued-1", "user-1");
       expect(mockRepo.update).toHaveBeenCalledWith(
-        { interview_id: "queued-1" },
+        { interview_id: "queued-1", status: AiInterviewStatus.QUEUED },
         { status: AiInterviewStatus.EXPIRED },
+      );
+    });
+
+    it("frees the slot of a simulation cancelled meanwhile and promotes the next one", async () => {
+      mockCapacity.dequeueNext
+        .mockResolvedValueOnce("queued-1")
+        .mockResolvedValueOnce("queued-2");
+      mockRepo.findOne
+        .mockResolvedValueOnce(mockInterview)
+        .mockResolvedValueOnce({
+          ...mockInterview,
+          interview_id: "queued-2",
+          user_id: "user-2",
+        });
+      mockRepo.update.mockResolvedValueOnce({ affected: 0 });
+
+      expect(await service.promoteNextFromQueue()).toBe("queued-2");
+
+      expect(mockCapacity.releaseSlot).toHaveBeenCalledTimes(1);
+      expect(mockCapacity.releaseSlot).toHaveBeenCalledWith(
+        "queued-1",
+        "user-1",
       );
     });
   });
