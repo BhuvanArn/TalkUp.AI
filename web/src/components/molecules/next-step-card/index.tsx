@@ -45,11 +45,11 @@ export const NextStepCard = ({ step, onOpen }: NextStepCardProps) => {
       className="bg-surface-raised rounded-card flex flex-col gap-3 p-4 motion-safe:animate-[rise-in_320ms_ease-out_both]"
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 id={titleId} className="text-button-m text-text-weak font-semibold">
+        <h2 id={titleId} className="text-button-m text-text-weak font-semibold">
           {isInterview
             ? t('applications.nextStep.interviewTitle')
             : t('applications.nextStep.followUpTitle')}
-        </h3>
+        </h2>
         {isInterview && (
           <span className="bg-warning-weak text-text text-body-s rounded-button shrink-0 px-2 py-0.5 font-semibold">
             {when}

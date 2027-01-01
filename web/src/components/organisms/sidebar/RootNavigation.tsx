@@ -1,6 +1,7 @@
 import NavMenu from '@/components/molecules/nav-menu';
 import { navigationContexts } from '@/config/navigation-contexts';
 import { useNavigation } from '@/contexts/NavigationContext';
+import { useTranslation } from 'react-i18next';
 
 import { NavigationProps } from './types';
 
@@ -11,6 +12,7 @@ import { NavigationProps } from './types';
  * In collapsed mode, shows icon-only squared buttons
  */
 export const RootNavigation = ({ isCollapsed = false }: NavigationProps) => {
+  const { t } = useTranslation('app');
   const rootContext = navigationContexts['root'];
   const rootItems = rootContext ? rootContext.items : [];
   // Inside an application the current page is its sub-page (Roadmap,
@@ -22,6 +24,7 @@ export const RootNavigation = ({ isCollapsed = false }: NavigationProps) => {
     <div>
       <NavMenu
         items={rootItems}
+        label={t('mobileNav.label')}
         isCollapsed={isCollapsed}
         fillActiveIcon={contextType !== 'application'}
       />

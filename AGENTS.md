@@ -85,7 +85,7 @@ Server tests enforce **80% coverage** (branches/functions/lines/statements) — 
 - Use semantic CSS variables / Tailwind classes (`bg-accent`, `text-text`, `border-border`, etc.) — no hardcoded hex. Saira for headings/buttons, Inter for body. Verify dark mode (`.dark` class) for any new persistent UI.
 - **i18n**: the app is bilingual (FR/EN, i18next, issue #199). Every visible string, including `aria-label`, `placeholder` and `alt`, goes through a key in both `web/src/locales/en` and `fr`, following `web/I18N.md` (namespaces, key naming, `useLocale()` for dates and numbers). No hard-coded UI text.
 - **Symlinks**: `.claude/skills/*` are symlinks to `.agents/skills/*`. On Windows, clone with `core.symlinks=true` (and Developer Mode), or the links become plain text files.
-- Routing: TanStack Router file-based, generated tree at `src/routeTree.gen.ts` — do not hand-edit.
+- Routing: TanStack Router file-based, generated tree at `src/routeTree.gen.ts` — do not hand-edit. A new route needs a tab title in `src/routes/-page-title.tsx` (the types ask for it) and exactly one `h1`.
 - Data: TanStack Query for server state, Zustand for client state.
 - Forms: TanStack Form. Validation alongside form definition.
 - Sanitize any HTML from rich-text (TipTap) with `dompurify` before render.

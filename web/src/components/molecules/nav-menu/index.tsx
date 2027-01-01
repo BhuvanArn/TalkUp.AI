@@ -18,12 +18,14 @@ import { NavMenuProps } from './types';
  * ```tsx
  * <NavMenu
  *   items={navigationItems}
+ *   label="Main navigation"
  *   isCollapsed={false}
  * />
  * ```
  */
 export const NavMenu = ({
   items,
+  label,
   className = '',
   isCollapsed = false,
   fillActiveIcon = true,
@@ -34,7 +36,7 @@ export const NavMenu = ({
   const sortedItems = organizeNavigation(items);
 
   return (
-    <nav className={className}>
+    <nav aria-label={label} className={className}>
       <ul className="space-y-2">
         {sortedItems.map((item) => (
           <li key={item.to}>

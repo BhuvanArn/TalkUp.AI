@@ -238,6 +238,7 @@ export function NotePage() {
   if (isLoading || !editor || !note) {
     return (
       <div className="flex h-full items-center justify-center">
+        <h1 className="sr-only">{t('pageTitles.note')}</h1>
         <div className="text-center">
           <div
             className="loader"
@@ -333,6 +334,7 @@ export function NotePage() {
           </div>
           {isEditing ? (
             <div className="flex min-w-0 flex-1 items-center gap-2">
+              <h1 className="sr-only">{note.title}</h1>
               <input
                 ref={titleInputRef}
                 type="text"

@@ -25,9 +25,9 @@ function Diary() {
 
   return (
     <div className="p-4 space-y-6">
-      <h3 className="text-primary text-2xl font-bold font-display">
+      <h1 className="text-primary text-2xl font-bold font-display">
         {t('diary.title')}
-      </h3>
+      </h1>
       <p className="text-gray-600">{t('diary.description')}</p>
 
       <InputMolecule
