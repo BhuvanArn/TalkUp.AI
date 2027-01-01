@@ -235,7 +235,7 @@ describe("LoggerMiddleware", () => {
       );
     });
 
-    it.each(["calendar", "Calendar"])(
+    it.each(["calendar", "Calendar", "shared-notes"])(
       "keeps the token of a private %s link out of the log",
       (segment) => {
         let finish = () => {};

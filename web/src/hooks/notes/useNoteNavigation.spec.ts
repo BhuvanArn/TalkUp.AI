@@ -34,6 +34,7 @@ describe('useNoteNavigation', () => {
     expect(mockNavigate).toHaveBeenCalledWith({
       to: '/notes/$noteId',
       params: { noteId: 'note-123' },
+      search: {},
     });
   });
 
@@ -44,6 +45,7 @@ describe('useNoteNavigation', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({
       to: '/notes',
+      search: {},
     });
   });
 
@@ -58,13 +60,16 @@ describe('useNoteNavigation', () => {
     expect(mockNavigate).toHaveBeenNthCalledWith(1, {
       to: '/notes/$noteId',
       params: { noteId: 'note-1' },
+      search: {},
     });
     expect(mockNavigate).toHaveBeenNthCalledWith(2, {
       to: '/notes/$noteId',
       params: { noteId: 'note-2' },
+      search: {},
     });
     expect(mockNavigate).toHaveBeenNthCalledWith(3, {
       to: '/notes',
+      search: {},
     });
   });
 
@@ -82,7 +87,21 @@ describe('useNoteNavigation', () => {
       expect(mockNavigate).toHaveBeenNthCalledWith(index + 1, {
         to: '/notes/$noteId',
         params: { noteId },
+        search: {},
       });
     });
+  });
+
+  it('keeps the list the person came from, on the way in and back', () => {
+    const search = { applicationId: 'app-1', kind: 'simulation' } as const;
+    const { result } = renderHook(() => useNoteNavigation(search));
+
+    result.current.navigateToNote('note-1');
+    result.current.navigateToNotesList();
+
+    expect(mockNavigate.mock.calls.map(([to]) => to.search)).toEqual([
+      search,
+      search,
+    ]);
   });
 });
