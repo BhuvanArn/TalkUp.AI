@@ -230,6 +230,13 @@ Every interactive atom shows a visible keyboard focus: Button, IconAction, LinkB
 - Above the list, while it is not filtered, a next-step card (`molecules/next-step-card`): the next interview within 14 days, otherwise the oldest application sent 7 or more days ago with no interview, otherwise nothing.
 - Motion (`rise-in`, `track-pop`, `indicator-in`, `bar-action-in` in `tailwind.css`) only behind `motion-safe:`.
 
+### Applications board (`organisms/applications-kanban`)
+
+- An application card: its name (two lines at most) is a button that opens the application.
+- The whole card drags with a pointer, name included. The keyboard drags it from the handle at the bottom right (`drag-handle`, 24 px), one column per arrow. Neither exists on a phone, where the menu moves the card.
+- Moving a card to Interview without a date asks for the date, on every width (`organisms/interview-date-dialog`, `docs/design/pistes/candidatures-date-entretien`, piste B). Without one, the card carries "Add the interview date" instead of saying that nothing is planned.
+- An empty column is a plain line of text: its dashed drop zone shows only while a card is dragged.
+
 ### Interview room (`organisms/simulation-briefing`, `simulation-workspace`)
 
 - The simulation routes have no sidebar and no Tali: the briefing and the room take the whole window (`h-dvh`).
