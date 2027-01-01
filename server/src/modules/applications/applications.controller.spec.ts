@@ -5,7 +5,7 @@ import { applyMockAccessTokenGuard } from "@src/test/utils/mock-guards";
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
 import { MatchScoreStatus } from "@common/enums/MatchScoreStatus";
 import { UserStatus } from "@common/enums/UserStatus";
-import { RoadmapExtraction } from "@common/utils/groqExtraction";
+import { RoadmapExtraction } from "@common/utils/llmExtraction";
 import { application } from "@entities/application.entity";
 import { user } from "@entities/user.entity";
 
@@ -284,7 +284,7 @@ describe("ApplicationsController", () => {
   });
 
   it("attaches ThrottlerGuard AND throttle metadata to the GET roadmap route", () => {
-    // A cache-miss GET reaches the same Groq generation, so it must be throttled
+    // A cache-miss GET reaches the same LLM generation, so it must be throttled
     // too — otherwise GET-spam bypasses the regenerate limit. Same guard-must-be
     // -attached assertion as regenerate (a bare @Throttle would be a no-op).
     const handler = ApplicationsController.prototype.getRoadmap;

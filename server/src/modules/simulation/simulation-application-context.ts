@@ -2,7 +2,7 @@ import type { application } from "@entities/application.entity";
 import type {
   CvExtraction,
   JobOfferExtraction,
-} from "@common/utils/groqExtraction";
+} from "@common/utils/llmExtraction";
 
 /** Cap on the brief injected into the recruiter prompt. */
 export const MAX_SIMULATION_CONTEXT_CHARS = 8000;

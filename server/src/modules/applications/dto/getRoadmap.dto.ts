@@ -2,7 +2,7 @@ import { ApiProperty, ApiSchema } from "@nestjs/swagger";
 import {
   byRoadmapPriority,
   RoadmapExtraction,
-} from "@common/utils/groqExtraction";
+} from "@common/utils/llmExtraction";
 
 @ApiSchema({ name: "RoadmapTopic" })
 export class RoadmapTopicDto {

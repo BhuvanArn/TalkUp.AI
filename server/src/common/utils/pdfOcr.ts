@@ -4,7 +4,7 @@ import { tmpdir } from "os";
 import { dirname, join } from "path";
 import { OEM, Worker, createWorker } from "tesseract.js";
 
-import { MAX_LLM_INPUT_CHARS } from "./groqExtraction";
+import { MAX_LLM_INPUT_CHARS } from "./llmExtraction";
 import { openPdf } from "./pdfText";
 import type { PDFDocumentLoadingTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 
