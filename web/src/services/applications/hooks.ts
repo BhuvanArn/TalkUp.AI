@@ -1,3 +1,4 @@
+import { httpErrorKind } from '@/utils/error';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -99,7 +100,22 @@ export const useCreateApplication = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateApplicationInput) => createApplication(input),
-    onSuccess: () => {
+    onSuccess: (created) => {
+      // The path page opens right after: it needs the name and when the
+      // writing started before the list is read again (when it was read at all:
+      // a list of one would pass for the whole). An offer analyzed before comes
+      // back as the same application, and its old path may still be in the cache.
+      queryClient.setQueryData<Application[]>(
+        APPLICATIONS_QUERY_KEY,
+        (old) =>
+          old && [
+            created,
+            ...old.filter((app) => app.applicationId !== created.applicationId),
+          ],
+      );
+      queryClient.removeQueries({
+        queryKey: ['roadmap', created.applicationId],
+      });
       queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
     },
   });
@@ -236,15 +252,49 @@ export const useDeleteApplication = () => {
  * still missing, this call generates it, and afterwards returns the cache.
  * `retry: false` because a cache-miss GET triggers an LLM generation server
  * side — the default 3 retries would fan a transient failure into 3 extra
- * LLM calls. The error state offers a manual Retry (regenerate) instead.
+ * LLM calls. The error state offers a manual Retry, the same call, instead.
+ *
+ * When the server says the writing failed, the list in the cache forgets when
+ * it started: the next one would be counted from there until the list is read
+ * again. Done here and not in the page, which may have been left by then. The
+ * list is read again too: an answer on its way could bring that start back.
+ * Except while a change of the list is being sent, whose own refetch does it.
  */
-export const useRoadmap = (applicationId: string, { enabled = true } = {}) =>
-  useQuery({
+export const useRoadmap = (
+  applicationId: string,
+  { enabled = true } = {},
+) => {
+  const queryClient = useQueryClient();
+  return useQuery({
     queryKey: ['roadmap', applicationId],
-    queryFn: () => fetchRoadmap(applicationId),
+    queryFn: async () => {
+      try {
+        return await fetchRoadmap(applicationId);
+      } catch (error) {
+        if (httpErrorKind(error) === 'server') {
+          queryClient.setQueryData<Application[]>(
+            APPLICATIONS_QUERY_KEY,
+            (old) =>
+              old?.map((app) =>
+                app.applicationId === applicationId
+                  ? { ...app, roadmapStartedAt: null }
+                  : app,
+              ),
+          );
+          const listChanges = queryClient.isMutating({
+            predicate: ({ options }) => options.scope?.id === APPLICATIONS_SCOPE.id,
+          });
+          if (listChanges === 0) {
+            queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
+          }
+        }
+        throw error;
+      }
+    },
     enabled,
     retry: false,
   });
+};
 
 export const useRegenerateRoadmap = (applicationId: string) => {
   const queryClient = useQueryClient();

@@ -22,6 +22,7 @@ describe("ApplicationsController", () => {
     status: UserStatus.ACTIVE,
   } as user;
 
+  const startedAt = new Date("2026-07-09T10:00:00Z");
   const row = {
     application_id: "a1",
     user_id: "u1",
@@ -69,6 +70,9 @@ describe("ApplicationsController", () => {
       updateTopic: jest.fn().mockResolvedValue(roadmapFixture),
       matchScoreStatus: jest.fn((r: application) =>
         r.roadmap ? MatchScoreStatus.READY : MatchScoreStatus.PENDING,
+      ),
+      roadmapStartedAt: jest.fn((r: application) =>
+        r.roadmap ? null : startedAt,
       ),
     };
 
@@ -118,6 +122,7 @@ describe("ApplicationsController", () => {
     expect(dto.matchScore).toBeNull();
     expect(dto.matchScoreStatus).toBe(MatchScoreStatus.PENDING);
     expect(mockService.matchScoreStatus).toHaveBeenCalledWith(row);
+    expect(dto.roadmapStartedAt).toBe(startedAt);
   });
 
   it("passes pasted offer text to the service", async () => {
@@ -174,6 +179,7 @@ describe("ApplicationsController", () => {
     const list = await controller.list(mockUser, "en");
     expect(list[0].matchScore).toBe(roadmapFixture.match_score);
     expect(list[0].matchScoreStatus).toBe(MatchScoreStatus.READY);
+    expect(list[0].roadmapStartedAt).toBeNull();
   });
 
   it("updates the status", async () => {

@@ -80,7 +80,12 @@ export const ApplicationTitle = ({
           tali.className ? `${tali.className} -ml-2 self-start pl-2` : ''
         }`}
       >
-        <h1 className="text-h1 text-text-idle min-w-0 [overflow-wrap:anywhere] max-md:text-[length:var(--font-size-h3)]!">
+        {/* Focusable by script only: the roadmap sends the focus here. */}
+        <h1
+          id="application-title"
+          tabIndex={-1}
+          className="outline-none text-h1 text-text-idle min-w-0 [overflow-wrap:anywhere] max-md:text-[length:var(--font-size-h3)]!"
+        >
           {title}
         </h1>
         {application && (
