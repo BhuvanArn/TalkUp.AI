@@ -80,7 +80,7 @@ describe("AiService", () => {
         .fn()
         .mockResolvedValue({ entrypoint: "ws://test/ws?token=abc" }),
       getReadyPayload: jest.fn(),
-      promoteNextFromQueue: jest.fn(),
+      fillFreeSlotsInBackground: jest.fn(),
       clearReady: jest.fn(),
       rollbackPreparedSession: jest.fn(),
     };
@@ -178,6 +178,25 @@ describe("AiService", () => {
       expect(res.status).toBe("queued");
       expect(res.entrypoint).toBeNull();
       expect(res.queuePosition).toBe(1);
+    });
+
+    it("looks for a free slot once the interview is in the queue", async () => {
+      mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
+      mockCapacity.tryAcquireSlot.mockResolvedValueOnce({
+        acquired: false,
+        reason: "capacity",
+      });
+
+      const res = await service.createInterview(
+        { type: "x", language: "fr", applicationId: "app-1" } as any,
+        "user-1",
+      );
+
+      expect(res.status).toBe("queued");
+      const [queued] = mockCapacity.enqueue.mock.invocationCallOrder;
+      const [filled] =
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
+      expect(queued).toBeLessThan(filled);
     });
 
     it("persists a known persona and falls back to Sophie for an unknown id", async () => {
@@ -389,7 +408,11 @@ describe("AiService", () => {
         { interview_id: "new-id", status: AiInterviewStatus.QUEUED },
         { status: AiInterviewStatus.EXPIRED },
       );
-      expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
+      const [rolledBack] =
+        mockPromotion.rollbackPreparedSession.mock.invocationCallOrder;
+      const [promoted] =
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
+      expect(rolledBack).toBeLessThan(promoted);
     });
 
     it("throws ConflictException when interview already exists", async () => {
@@ -467,10 +490,10 @@ describe("AiService", () => {
       );
 
       expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("lost", "user-1");
+      const [released] = mockCapacity.releaseSlot.mock.invocationCallOrder;
       const [promoted] =
-        mockPromotion.promoteNextFromQueue.mock.invocationCallOrder;
-      const [acquired] = mockCapacity.tryAcquireSlot.mock.invocationCallOrder;
-      expect(promoted).toBeLessThan(acquired);
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
+      expect(released).toBeLessThan(promoted);
     });
 
     it("leaves alone a simulation whose turn comes during the check", async () => {
@@ -507,7 +530,7 @@ describe("AiService", () => {
       expect(mockAiInterviewRepo.update).not.toHaveBeenCalled();
     });
 
-    it("throws ServiceUnavailableException when queue is full", async () => {
+    it("refuses when the queue is full, and still looks for a free slot", async () => {
       mockAiInterviewRepo.findOne.mockResolvedValueOnce(null);
       mockCapacity.tryAcquireSlot.mockResolvedValueOnce({
         acquired: false,
@@ -524,6 +547,14 @@ describe("AiService", () => {
           "user-1",
         ),
       ).rejects.toThrow(ServiceUnavailableException);
+
+      expect(mockAiInterviewRepo.delete).toHaveBeenCalledWith({
+        interview_id: "new-id",
+      });
+      const [filled] =
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
+      const [deleted] = mockAiInterviewRepo.delete.mock.invocationCallOrder;
+      expect(filled).toBeLessThan(deleted);
     });
   });
 
@@ -699,7 +730,7 @@ describe("AiService", () => {
       await service.cancelInterview("i1", "user-1");
 
       expect(mockCapacity.removeFromQueue).toHaveBeenCalledWith("i1");
-      expect(mockPromotion.promoteNextFromQueue).not.toHaveBeenCalled();
+      expect(mockPromotion.fillFreeSlotsInBackground).not.toHaveBeenCalled();
       expectCancelled();
     });
 
@@ -720,7 +751,7 @@ describe("AiService", () => {
       const [saved] = mockAiInterviewRepo.update.mock.invocationCallOrder;
       const [released] = mockCapacity.releaseSlot.mock.invocationCallOrder;
       const [promoted] =
-        mockPromotion.promoteNextFromQueue.mock.invocationCallOrder;
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
       expect(saved).toBeLessThan(released);
       expect(released).toBeLessThan(promoted);
     });
@@ -736,7 +767,7 @@ describe("AiService", () => {
       await service.cancelInterview("i1", "user-1");
 
       expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("i1", "user-1");
-      expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
+      expect(mockPromotion.fillFreeSlotsInBackground).toHaveBeenCalled();
       expect(mockContext.deleteContext).toHaveBeenCalledWith("i1");
       expect(mockPromotion.clearReady).toHaveBeenCalledWith("i1");
     });
@@ -776,7 +807,10 @@ describe("AiService", () => {
         },
       );
       expect(mockCapacity.releaseSlot).toHaveBeenCalledWith("i1", "user-1");
-      expect(mockPromotion.promoteNextFromQueue).toHaveBeenCalled();
+      const [released] = mockCapacity.releaseSlot.mock.invocationCallOrder;
+      const [promoted] =
+        mockPromotion.fillFreeSlotsInBackground.mock.invocationCallOrder;
+      expect(released).toBeLessThan(promoted);
     });
 
     it.each([AiInterviewStatus.EXPIRED, AiInterviewStatus.CANCELLED])(
@@ -837,7 +871,7 @@ describe("AiService", () => {
         { status: AiInterviewStatus.IN_PROGRESS },
       );
       expect(mockCapacity.touchHeartbeat).toHaveBeenCalledWith("i1", "user-1");
-      expect(mockPromotion.promoteNextFromQueue).not.toHaveBeenCalled();
+      expect(mockPromotion.fillFreeSlotsInBackground).not.toHaveBeenCalled();
     });
 
     it.each([

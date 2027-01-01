@@ -30,6 +30,8 @@ export class SimulationCronService {
   ) {}
 
   /**
+   * Expires the stale slots, then gives the free ones to the queue.
+   *
    * Slots time out after `SIM_SLOT_TTL_SEC` (15 min by default), so a 5-minute
    * sweep is precise enough and keeps idle instances quiet.
    */
@@ -51,6 +53,10 @@ export class SimulationCronService {
         );
       }
     }
+
+    // Every time, not only after a release: a promotion that failed, or a higher
+    // SIM_MAX_CONCURRENT, leaves people waiting next to a free slot.
+    this.promotion.fillFreeSlotsInBackground();
   }
 
   private async expireIfStale(
@@ -91,6 +97,5 @@ export class SimulationCronService {
     );
 
     await this.context.deleteContext(interviewId);
-    await this.promotion.promoteNextFromQueue();
   }
 }

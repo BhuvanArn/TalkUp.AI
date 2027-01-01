@@ -1,6 +1,7 @@
 import {
   ConflictException,
   InternalServerErrorException,
+  Logger,
 } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
@@ -29,10 +30,9 @@ describe("SimulationPromotionService", () => {
   } as ai_interview;
 
   let mockCapacity: {
-    dequeueNext: jest.Mock;
-    tryAcquireSlot: jest.Mock;
-    enqueue: jest.Mock;
-    requeueFront: jest.Mock;
+    peekQueue: jest.Mock;
+    tryAcquireSlotFromQueue: jest.Mock;
+    removeFromQueue: jest.Mock;
     releaseSlot: jest.Mock;
   };
   let mockContext: {
@@ -52,10 +52,9 @@ describe("SimulationPromotionService", () => {
     process.env.AI_SERVER_URL = "http://ai.local:9000";
 
     mockCapacity = {
-      dequeueNext: jest.fn().mockResolvedValue("queued-1"),
-      tryAcquireSlot: jest.fn().mockResolvedValue({ acquired: true }),
-      enqueue: jest.fn(),
-      requeueFront: jest.fn(),
+      peekQueue: jest.fn().mockResolvedValue("queued-1"),
+      tryAcquireSlotFromQueue: jest.fn().mockResolvedValue({ acquired: true }),
+      removeFromQueue: jest.fn(),
       releaseSlot: jest.fn(),
     };
     mockContext = {
@@ -208,34 +207,51 @@ describe("SimulationPromotionService", () => {
 
   describe("promoteNextFromQueue", () => {
     it("returns null when the queue is empty", async () => {
-      mockCapacity.dequeueNext.mockResolvedValueOnce(null);
+      mockCapacity.peekQueue.mockResolvedValueOnce(null);
 
       expect(await service.promoteNextFromQueue()).toBeNull();
     });
 
-    it("skips a dequeued id that is no longer QUEUED then drains to null", async () => {
-      mockCapacity.dequeueNext
+    it("takes an id that is no longer QUEUED out of the queue, then goes on", async () => {
+      mockCapacity.peekQueue
         .mockResolvedValueOnce("stale-1")
         .mockResolvedValueOnce(null);
       mockRepo.findOne.mockResolvedValueOnce(null);
 
       expect(await service.promoteNextFromQueue()).toBeNull();
-      expect(mockCapacity.tryAcquireSlot).not.toHaveBeenCalled();
+      expect(mockCapacity.removeFromQueue).toHaveBeenCalledWith("stale-1");
+      expect(mockCapacity.tryAcquireSlotFromQueue).not.toHaveBeenCalled();
     });
 
-    it("requeues to FRONT (not enqueue) and returns null when no slot is free", async () => {
-      mockCapacity.dequeueNext.mockResolvedValueOnce("queued-1");
-      mockRepo.findOne.mockResolvedValueOnce(mockInterview);
-      mockCapacity.tryAcquireSlot.mockResolvedValueOnce({
+    it("leaves the queue as it is when no slot is free", async () => {
+      mockCapacity.tryAcquireSlotFromQueue.mockResolvedValueOnce({
         acquired: false,
         reason: "capacity",
       });
 
-      const result = await service.promoteNextFromQueue();
+      expect(await service.promoteNextFromQueue()).toBeNull();
+      expect(mockCapacity.peekQueue).toHaveBeenCalledTimes(1);
+      expect(mockCapacity.removeFromQueue).not.toHaveBeenCalled();
+    });
 
-      expect(result).toBeNull();
-      expect(mockCapacity.requeueFront).toHaveBeenCalledWith("queued-1");
-      expect(mockCapacity.enqueue).not.toHaveBeenCalled();
+    it("looks at the queue again when another promotion took its head", async () => {
+      mockCapacity.peekQueue
+        .mockResolvedValueOnce("queued-0")
+        .mockResolvedValueOnce("queued-1");
+      mockCapacity.tryAcquireSlotFromQueue.mockResolvedValueOnce({
+        acquired: false,
+        reason: "queue_moved",
+      });
+
+      expect(await service.promoteNextFromQueue()).toBe("queued-1");
+    });
+
+    it("keeps the interview in the queue when the database does not answer", async () => {
+      mockRepo.findOne.mockRejectedValueOnce(new Error("db down"));
+
+      await expect(service.promoteNextFromQueue()).rejects.toThrow("db down");
+      expect(mockCapacity.removeFromQueue).not.toHaveBeenCalled();
+      expect(mockCapacity.tryAcquireSlotFromQueue).not.toHaveBeenCalled();
     });
 
     it("promotes the interview and passes persisted jobContext", async () => {
@@ -260,7 +276,7 @@ describe("SimulationPromotionService", () => {
     it("carries the user to the slot, the context and the WebSocket token", async () => {
       await service.promoteNextFromQueue();
 
-      expect(mockCapacity.tryAcquireSlot).toHaveBeenCalledWith(
+      expect(mockCapacity.tryAcquireSlotFromQueue).toHaveBeenCalledWith(
         "queued-1",
         "user-1",
       );
@@ -277,7 +293,7 @@ describe("SimulationPromotionService", () => {
     });
 
     it("rolls back, marks EXPIRED and continues when prepare fails", async () => {
-      mockCapacity.dequeueNext
+      mockCapacity.peekQueue
         .mockResolvedValueOnce("queued-1")
         .mockResolvedValueOnce(null);
       mockRepo.findOne.mockResolvedValueOnce(mockInterview);
@@ -299,7 +315,7 @@ describe("SimulationPromotionService", () => {
     });
 
     it("frees the slot of a simulation cancelled meanwhile and promotes the next one", async () => {
-      mockCapacity.dequeueNext
+      mockCapacity.peekQueue
         .mockResolvedValueOnce("queued-1")
         .mockResolvedValueOnce("queued-2");
       mockRepo.findOne
@@ -318,6 +334,73 @@ describe("SimulationPromotionService", () => {
         "queued-1",
         "user-1",
       );
+    });
+  });
+
+  describe("fillFreeSlots", () => {
+    it("promotes until nobody can be", async () => {
+      const promoteNext = jest
+        .spyOn(service, "promoteNextFromQueue")
+        .mockResolvedValueOnce("queued-1")
+        .mockResolvedValueOnce("queued-2")
+        .mockResolvedValueOnce(null);
+
+      await service.fillFreeSlots();
+
+      expect(promoteNext).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe("fillFreeSlotsInBackground", () => {
+    it("logs a failure instead of leaving a rejected promise", async () => {
+      const logged = jest
+        .spyOn(Logger.prototype, "error")
+        .mockImplementation(() => undefined);
+      mockCapacity.peekQueue.mockRejectedValueOnce(new Error("redis down"));
+
+      service.fillFreeSlotsInBackground();
+      await new Promise(setImmediate);
+
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining("redis down"),
+        expect.any(String),
+      );
+    });
+
+    it("does not make the caller wait, but makes the shutdown wait", async () => {
+      let endPromotion!: (promoted: null) => void;
+      jest
+        .spyOn(service, "promoteNextFromQueue")
+        .mockReturnValueOnce(
+          new Promise((resolve) => (endPromotion = resolve)),
+        );
+      const stopped = jest.fn();
+
+      service.fillFreeSlotsInBackground();
+      const stopping = service.onApplicationShutdown().then(stopped);
+      await new Promise(setImmediate);
+      expect(stopped).not.toHaveBeenCalled();
+
+      endPromotion(null);
+      await stopping;
+      expect(stopped).toHaveBeenCalled();
+    });
+
+    it("ends the preparation in progress at the shutdown and leaves the others in the queue", async () => {
+      let failInit!: (error: Error) => void;
+      mockHttp.axiosRef.post.mockReturnValueOnce(
+        new Promise((_, reject) => (failInit = reject)),
+      );
+
+      service.fillFreeSlotsInBackground();
+      await new Promise(setImmediate);
+      const stopping = service.onApplicationShutdown();
+      service.fillFreeSlotsInBackground();
+      failInit(new Error("AI down"));
+      await stopping;
+
+      expect(mockCapacity.releaseSlot).toHaveBeenCalledTimes(1);
+      expect(mockCapacity.peekQueue).toHaveBeenCalledTimes(1);
     });
   });
 });

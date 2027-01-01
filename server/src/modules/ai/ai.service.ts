@@ -137,7 +137,7 @@ export class AiService {
             },
             { status: AiInterviewStatus.EXPIRED },
           );
-          await this.promotion.promoteNextFromQueue();
+          this.promotion.fillFreeSlotsInBackground();
 
           this.logger.error(
             `Failed to prepare simulation session for interview ${newInterview.interview_id}: ${(prepError as Error).message}`,
@@ -150,6 +150,10 @@ export class AiService {
       }
 
       const enqueued = await this.capacity.enqueue(newInterview.interview_id);
+      // A slot may have been freed since the attempt above, or sit free beside a
+      // full queue. Not awaited: it can go to somebody who waited longer, whose
+      // session takes seconds to prepare.
+      this.promotion.fillFreeSlotsInBackground();
       if (!enqueued.ok) {
         await this.aiInterviewRepository.delete({
           interview_id: newInterview.interview_id,
@@ -337,7 +341,7 @@ export class AiService {
     await this.context.deleteContext(interviewId);
     await this.promotion.clearReady(interviewId);
 
-    if (freedSlot) await this.promotion.promoteNextFromQueue();
+    if (freedSlot) this.promotion.fillFreeSlotsInBackground();
   }
 
   async editAiInterview(
@@ -407,7 +411,7 @@ export class AiService {
     await this.capacity.releaseSlot(interviewId, userId);
     await this.context.deleteContext(interviewId);
     await this.promotion.clearReady(interviewId);
-    await this.promotion.promoteNextFromQueue();
+    this.promotion.fillFreeSlotsInBackground();
   }
 
   async getUserInterviews(query: GetInterviewsQueryDto, userId: string) {
