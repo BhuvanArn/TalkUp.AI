@@ -220,15 +220,14 @@ describe('SimulationAnalytics', () => {
 
     // Below 70, but it has strengths: it is part of what worked.
     expect(within(panel).getAllByRole('article')).toHaveLength(1);
+    // The filler of this answer is explained in « To work on », not here.
     const marks = [...panel.querySelectorAll('mark')];
     expect(marks.map((mark) => mark.textContent)).toEqual([
-      'Euh',
       'bonjour',
       'activation',
     ]);
-    expect(marks[0]).toHaveClass('bg-warning-weak');
+    expect(marks[0]).toHaveClass('bg-success-weak');
     expect(marks[1]).toHaveClass('bg-success-weak');
-    expect(marks[2]).toHaveClass('bg-success-weak');
     expect(
       within(panel).getByText('Strengths: “Bonjour”, “activation”'),
     ).toBeInTheDocument();
@@ -237,9 +236,10 @@ describe('SimulationAnalytics', () => {
     );
 
     fireEvent.click(screen.getByRole('tab', { name: 'To work on' }));
-    expect(
-      screen.getByRole('tabpanel').querySelector('.bg-success-weak'),
-    ).toBeNull();
+    const toWork = screen.getByRole('tabpanel');
+    expect(toWork.querySelector('.bg-success-weak')).toBeNull();
+    expect(toWork.querySelector('mark')).toHaveTextContent('Euh');
+    expect(within(toWork).getByText('Filler words: “euh”')).toBeInTheDocument();
   });
 
   it('shows every answer with a strength, beyond the cap of good answers', async () => {
