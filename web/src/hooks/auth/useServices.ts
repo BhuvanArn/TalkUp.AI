@@ -5,6 +5,7 @@ import {
 import { APP_HOME } from '@/config/routes.config';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthService from '@/services/auth/http';
+import { useCalendarStore } from '@/stores/useCalendarStore';
 import { heroVariantData, trackEvent } from '@/utils/analytics';
 import { type AuthStatus, checkAuthStatus } from '@/utils/auth.guards';
 import { extractErrorMessage } from '@/utils/error';
@@ -301,6 +302,7 @@ export const usePostLogout = () => {
       // Drop every cached query so the next account to sign in on this tab never
       // sees the previous user's data (profile, role/org, applications, etc.).
       queryClient.clear();
+      useCalendarStore.getState().reset();
       clearSimulationStorage();
       toast.success(i18next.t('auth:toasts.logoutSucceeded'));
       router.navigate({ to: '/login' });
@@ -309,6 +311,7 @@ export const usePostLogout = () => {
       // Even if the server call fails we still log out locally — clear too.
       logout();
       queryClient.clear();
+      useCalendarStore.getState().reset();
       clearSimulationStorage();
       toast.error(i18next.t('auth:toasts.logoutFailed'));
       console.error('Error during logout:', error);

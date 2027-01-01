@@ -9,8 +9,8 @@ import { foldText } from "@common/utils/foldText";
 import {
   RoadmapPractice,
   RoadmapTopic,
-  extractWithGroq,
-} from "@common/utils/groqExtraction";
+  extractWithLlm,
+} from "@common/utils/llmExtraction";
 
 import { ai_interview } from "@entities/aiInterview.entity";
 import { ai_simulation_turn } from "@entities/aiSimulationTurn.entity";
@@ -169,7 +169,7 @@ export class PracticeReviewService {
       return;
     }
 
-    const raw = await extractWithGroq<{ steps?: unknown }>(
+    const raw = await extractWithLlm<{ steps?: unknown }>(
       buildReviewPrompt(steps, lines, language),
     );
     const verdicts = toVerdicts(raw?.steps, steps, said, {

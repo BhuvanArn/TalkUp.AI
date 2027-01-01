@@ -1,4 +1,5 @@
 import { isCronEnabled } from "@common/utils/cronEnabled";
+import { getLlmModel, getLlmProvider } from "@common/utils/llm";
 
 /** Conversations are purged this long after their last activity. */
 export const TALI_RETENTION_DAYS = 30;
@@ -39,15 +40,15 @@ export const TALI_LOCK_TTL_SEC = 120;
 
 /**
  * A reply is cut this long after its lock was taken: the preparation, the
- * reading of the context and Groq's delays all count.
+ * reading of the context and the model's delays all count.
  */
 export const TALI_STREAM_TIMEOUT_MS = 90_000;
 
 /** An SSE comment is sent this often so proxies keep the stream open. */
 export const TALI_PING_INTERVAL_MS = 15_000;
 
-/** Timeout of one request to Groq. */
-export const TALI_GROQ_TIMEOUT_MS = 60_000;
+/** Timeout of one request to the model. */
+export const TALI_LLM_TIMEOUT_MS = 60_000;
 
 /**
  * Output cap of each call to the model. gpt-oss spends its reasoning tokens
@@ -158,11 +159,13 @@ export const TALI_ATTACHMENT_TOOL_MAX_CHARS = 12_000;
 export const TALI_ATTACHMENT_ORPHAN_TTL_HOURS = 24;
 
 /**
- * The Groq model that describes images, from `GROQ_VISION_MODEL`. No default:
- * Groq's vision models are previews that come and go (§15). Null when unset:
- * images are then read by OCR only.
+ * The model that describes images. With Mistral, Tali's own model, which reads
+ * them. With Groq, the one named by `GROQ_VISION_MODEL`, without a default: its
+ * vision models are previews that come and go (§15). Null when unset: images
+ * are then read by OCR only.
  */
 export function getTaliVisionModel(): string | null {
+  if (getLlmProvider() === "mistral") return getLlmModel();
   return process.env.GROQ_VISION_MODEL?.trim() || null;
 }
 

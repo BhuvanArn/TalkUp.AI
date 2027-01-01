@@ -1,5 +1,5 @@
 import { ApplicationStatus } from "@common/enums/ApplicationStatus";
-import { isCvExtractionEmpty } from "@common/utils/groqExtraction";
+import { isCvExtractionEmpty } from "@common/utils/llmExtraction";
 import type { application } from "@entities/application.entity";
 import type { user_cv } from "@entities/userCV.entity";
 

@@ -23,9 +23,9 @@ import {
   RoadmapTalkingPoint,
   RoadmapTopic,
   byRoadmapPriority,
-  extractWithGroq,
+  extractWithLlm,
   isCvExtractionEmpty,
-} from "../../common/utils/groqExtraction";
+} from "../../common/utils/llmExtraction";
 import {
   scrapeLinkedin,
   scrapeAxios,
@@ -58,7 +58,7 @@ export const MAX_ROADMAPS_IN_FLIGHT_PER_USER = 2;
 
 /**
  * How long a failed roadmap waits before the list may try it again, once. A
- * transient Groq error (429, timeout) then heals on its own, while a broken
+ * transient LLM error (429, timeout) then heals on its own, while a broken
  * offer costs at most one extra call.
  */
 export const FAILED_ROADMAP_RETRY_MS = 10 * 60_000;
@@ -172,12 +172,12 @@ export class ApplicationsService {
 
   // In-flight generation lock, keyed by application id. Concurrent cache-miss
   // requests for the SAME row would each read `roadmap: null` and fire their own
-  // Groq call (N requests → N calls, last-write-wins). We coalesce them onto one
+  // LLM call (N requests → N calls, last-write-wins). We coalesce them onto one
   // shared promise so a row is generated exactly once at a time. Process-local
   // (single instance); a multi-instance deploy would need a DB row lock instead.
   private readonly inFlightRoadmaps = new Map<
     string,
-    Promise<RoadmapExtraction>
+    { roadmap: Promise<RoadmapExtraction>; startedAt: Date }
   >();
 
   // Applications whose last generation failed. The list retries each one once,
@@ -421,7 +421,7 @@ export class ApplicationsService {
   }
 
   private extractOffer(text: string): Promise<JobOfferExtraction> {
-    return extractWithGroq<JobOfferExtraction>(
+    return extractWithLlm<JobOfferExtraction>(
       this.buildOfferPrompt(text.substring(0, MAX_LLM_INPUT_CHARS)),
     );
   }
@@ -597,6 +597,14 @@ export class ApplicationsService {
       return MatchScoreStatus.FAILED;
     }
     return MatchScoreStatus.PENDING;
+  }
+
+  /**
+   * When the generation now running for the row began, null when none is. Not
+   * the creation: a retry, or the same offer sent with another CV, starts later.
+   */
+  roadmapStartedAt(row: application): Date | null {
+    return this.inFlightRoadmaps.get(row.application_id)?.startedAt ?? null;
   }
 
   private canGenerateRoadmap(row: application): boolean {
@@ -849,7 +857,7 @@ export class ApplicationsService {
   }
 
   /**
-   * Coalesces concurrent generations for one application onto a single Groq
+   * Coalesces concurrent generations for one application onto a single LLM
    * call: the first caller registers an in-flight promise, later callers await
    * it instead of firing their own. Cleared in `finally` so the next request
    * (e.g. a regenerate) can start fresh. The roadmap is written once, in the
@@ -862,7 +870,7 @@ export class ApplicationsService {
   ): Promise<RoadmapExtraction> {
     const id = row.application_id;
     const existing = this.inFlightRoadmaps.get(id);
-    if (existing) return existing;
+    if (existing) return existing.roadmap;
 
     const token = {};
     this.generationTokens.set(id, token);
@@ -889,7 +897,10 @@ export class ApplicationsService {
           this.generationTokens.delete(id);
         }
       });
-    this.inFlightRoadmaps.set(id, promise);
+    this.inFlightRoadmaps.set(id, {
+      roadmap: promise,
+      startedAt: new Date(Date.now()),
+    });
     return promise;
   }
 
@@ -917,7 +928,7 @@ export class ApplicationsService {
     isCurrent: () => boolean,
     language: Language,
   ): Promise<RoadmapExtraction> {
-    const raw = await extractWithGroq<RoadmapExtraction>(
+    const raw = await extractWithLlm<RoadmapExtraction>(
       this.buildRoadmapPrompt(
         row.offer_details,
         row.cv_details,

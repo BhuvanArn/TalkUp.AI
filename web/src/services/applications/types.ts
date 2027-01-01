@@ -79,6 +79,9 @@ export interface Application {
   /** Whether the score is on its way: the server generates it in the
    * background after creation, and the list polls while one is pending. */
   matchScoreStatus: MatchScoreStatus;
+  /** When the roadmap being generated was started, null when none is. Absent
+   * from a server that does not send it yet. */
+  roadmapStartedAt?: string | null;
 }
 
 /** What the compatibility analysis sends to create an application. */

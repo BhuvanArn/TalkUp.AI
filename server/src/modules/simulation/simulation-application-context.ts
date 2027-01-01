@@ -3,7 +3,7 @@ import type {
   CvExtraction,
   JobOfferExtraction,
   RoadmapTopic,
-} from "@common/utils/groqExtraction";
+} from "@common/utils/llmExtraction";
 
 /** Cap on the brief injected into the recruiter prompt. */
 export const MAX_SIMULATION_CONTEXT_CHARS = 8000;

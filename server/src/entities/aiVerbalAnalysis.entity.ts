@@ -18,10 +18,14 @@ export class ai_verbal_analysis {
   @PrimaryGeneratedColumn("uuid")
   analysis_id: string;
 
+  // A plain @Column next to its relation, see ai_interview.user_id (#242).
   @Index("UQ_ai_verbal_analysis_interview_id", { unique: true })
+  @Column({ type: "uuid", nullable: true })
+  interview_id: string;
+
   @ManyToOne(() => ai_interview, { onDelete: "CASCADE" })
   @JoinColumn({ name: "interview_id" })
-  interview_id: string;
+  interview?: ai_interview;
 
   @Column({ type: "int", nullable: true })
   overall_score: number | null;

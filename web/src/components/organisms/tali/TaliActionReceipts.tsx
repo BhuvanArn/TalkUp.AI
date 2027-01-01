@@ -140,7 +140,9 @@ export const TaliActionReceipts = ({
           ? last.labelParams.fromStart
           : last.labelParams.start;
       if (start) {
-        useCalendarStore.getState().setCurrentDate(new Date(String(start)));
+        useCalendarStore
+          .getState()
+          .revealEvent({ id: target.id, start: new Date(String(start)) });
       }
     }
     if (!beside && conversationId) {

@@ -8,7 +8,7 @@ import {
   AiInterviewStatus,
 } from "@common/enums/AiInterviewStatus";
 import { AiTranscriptStated } from "@common/enums/AiTranscriptStated";
-import * as groq from "@common/utils/groqExtraction";
+import * as llm from "@common/utils/llmExtraction";
 import { ai_interview } from "@entities/aiInterview.entity";
 
 import { ApplicationsService } from "../applications/applications.service";
@@ -19,7 +19,7 @@ import {
   PracticeReviewService,
 } from "./practice-review.service";
 
-const extract = jest.spyOn(groq, "extractWithGroq");
+const extract = jest.spyOn(llm, "extractWithLlm");
 
 const interview = (over: Partial<ai_interview> = {}) =>
   ({
