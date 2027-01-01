@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../../config/env';
+import { browserTimeZone } from '../../utils/time-zone';
 import { API_ROUTES } from '../api';
 import { refreshSession } from '../axiosInstance';
 import type { TaliErrorCode, TaliPostMessage, TaliStreamEvent } from './types';
@@ -102,19 +103,6 @@ const readErrorCode = async (
     return typeof body.code === 'string' && body.code.startsWith('tali.')
       ? (body.code as TaliErrorCode)
       : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-/**
- * The browser's IANA time zone, sent with each message and each regenerate:
- * Tali writes dates and times in it. Undefined when the browser cannot tell;
- * the server then uses Europe/Paris.
- */
-export const browserTimeZone = (): string | undefined => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
   } catch {
     return undefined;
   }

@@ -1,0 +1,25 @@
+meta {
+  name: delete note link
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{host}}/notes/:id/share
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: 019ac5a6-ada7-7a96-9a38-23819f37ab90
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Stops the sharing: the link stops working at once, and a new one gets
+  another token. 204 also when the note was not shared.
+}

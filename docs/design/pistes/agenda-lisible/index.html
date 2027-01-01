@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="fr" data-theme="light" data-lang="fr" data-layout="focus">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agenda : une page qui se lit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Saira:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* TOKENS:START — copied from web/src/styles/tailwind.css by new-pistes.mjs on 2026-12-23. Do not edit by hand:
+         rerun the script, or note a Figma-backlog value in the piste's "Écarts" line and override it inside that piste only. */
+      :root {
+  --color-primary: #29457a;
+  --color-primary-hover: #1f2d5b;
+  --color-primary-active: #162045;
+  --color-primary-weak: #e4e8f0;
+  --color-primary-weaker: #f0f4fa;
+  --color-black: #1c1f1f;
+  --color-black-hover: #333;
+  --color-black-active: #1c1f1f;
+  --color-black-weak: #e4e4e4;
+  --color-black-weaker: #ededed;
+  --color-white: #fff;
+  --color-white-hover: #ededed;
+  --color-white-active: #e4e4e4;
+  --color-white-weak: #e4e4e4;
+  --color-white-weaker: #ededed;
+  --color-disabled: #e4e8f0;
+  --color-text-disabled: #5f5f77;
+  --color-background: #fff;
+  --color-surface: #f8f9ff;
+  --color-surface-hover: #f0f4fa;
+  --color-surface-raised: #ecedf6;
+  --color-surface-raised-hover: #dcddee;
+  --color-surface-card: #fff;
+  --color-note-card: #ecedf6;
+  --color-note-card-hover: #dfe0e9;
+  --color-night: #111c31;
+  --color-night-raised: #1f2e4d;
+  --color-night-line: #2f3f63;
+  --color-night-text-weak: #b4bdd0;
+  --color-night-danger: #f4a093;
+  --color-night-on-danger: #111c31;
+  --color-scrim: #000000;
+  --color-on-media: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-accent: #2b70c9;
+  --color-accent-hover: #205497;
+  --color-accent-active: #163865;
+  --color-accent-weak: #eff1f6;
+  --color-accent-weaker: #f0f4fa;
+  --color-text-link: #2b70c9;
+  --color-status-sent: #2b70c9;
+  --color-text: #24242d;
+  --color-text-weak: #383850;
+  --color-text-weaker: #5f5f77;
+  --color-text-weakest: #6a6a7e;
+  --color-text-idle: #57585e;
+  --color-text-active: #1e2229;
+  --color-surface-sidebar: #f8f9ff;
+  --color-surface-sidebar-hover: #e2e4f0;
+  --color-surface-sidebar-active: #e2e4f0;
+  --color-border: #d9dbeb;
+  --color-border-strong: #c8c8d4;
+  --color-border-hover: #5f5f77;
+  --color-border-input: #8f8fa7;
+  --color-notification-banner: #f8f9ff;
+  --color-success-weak: #def7e3;
+  --color-success-weaker: #ebfbec;
+  --color-success: #0f7b16;
+  --color-success-hover: #0d6a13;
+  --color-success-active: #0b5610;
+  --color-neutral-weak: #d5dbe8;
+  --color-neutral-weaker: #e4e8f0;
+  --color-neutral: #383850;
+  --color-neutral-hover: #303044;
+  --color-neutral-active: #272738;
+  --color-warning-weak: #fbf5d3;
+  --color-warning-weaker: #fdf9e5;
+  --color-warning: #8a6a17;
+  --color-warning-hover: #75590f;
+  --color-warning-active: #5f480c;
+  --color-error-weak: #fbdedc;
+  --color-error-weaker: #feebe8;
+  --color-error: #c8322a;
+  --color-error-hover: #a32a15;
+  --color-error-active: #8b1f12;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #5f5f77;
+  --color-icon-hover: #24242d;
+  --font-display: 'Saira', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --radius-button: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-size-h1: 40px;
+  --font-size-h2: 32px;
+  --font-size-h3: 28px;
+  --font-size-h4: 24px;
+  --font-size-h5: 20px;
+  --font-size-h6: 18px;
+  --font-size-body-xl: 18px;
+  --font-size-body-l: 16px;
+  --font-size-body-m: 14px;
+  --font-size-body-s: 12px;
+  --color-idle: var(--color-text-idle);
+  --color-active: var(--color-text-active);
+  --color-hover: var(--color-text);
+  --color-weak: var(--color-text-weak);
+  --color-weaker: var(--color-text-weaker);
+  --color-weakest: var(--color-text-weakest);
+}
+
+[data-theme='dark'],
+.dark {
+  --color-primary: #8fb8f4;
+  --color-primary-hover: #a6c8f7;
+  --color-primary-active: #bcd6fa;
+  --color-primary-weak: #24345a;
+  --color-primary-weaker: #1b2a47;
+  --color-black: #e8e8e8;
+  --color-black-hover: #d0d6e2;
+  --color-black-active: #e8e8e8;
+  --color-black-weak: #2f3f63;
+  --color-black-weaker: #1f2e4d;
+  --color-white: #111c31;
+  --color-white-hover: #1f2e4d;
+  --color-white-active: #24345a;
+  --color-white-weak: #24345a;
+  --color-white-weaker: #18253f;
+  --color-disabled: #24345a;
+  --color-text-disabled: #a3aec4;
+  --color-background: #18253f;
+  --color-surface: #111c31;
+  --color-surface-hover: #1f2e4d;
+  --color-surface-raised: #1f2e4d;
+  --color-surface-raised-hover: #24345a;
+  --color-surface-card: #111c31;
+  --color-note-card: #1f2e4d;
+  --color-note-card-hover: #24345a;
+  --color-night: #0c1526;
+  --color-night-raised: #18253f;
+  --color-on-accent: #111c31;
+  --color-accent: #8fb8f4;
+  --color-accent-hover: #a6c8f7;
+  --color-accent-active: #bcd6fa;
+  --color-accent-weak: #24345a;
+  --color-accent-weaker: #1b2a47;
+  --color-text-link: #8fb8f4;
+  --color-status-sent: #8fb8f4;
+  --color-text: #e8e8e8;
+  --color-text-weak: #c8d0e0;
+  --color-text-weaker: #b4bdd0;
+  --color-text-weakest: #a3aec4;
+  --color-text-idle: #b4bdd0;
+  --color-text-active: #f0f0f0;
+  --color-surface-sidebar: #16223a;
+  --color-surface-sidebar-hover: #24345a;
+  --color-surface-sidebar-active: #24345a;
+  --color-border: #2f3f63;
+  --color-border-strong: #3e5079;
+  --color-border-hover: #b4bdd0;
+  --color-border-input: #5e76ad;
+  --color-notification-banner: #16223a;
+  --color-success-weak: #1d3b3a;
+  --color-success-weaker: #17302f;
+  --color-success: #8fdba4;
+  --color-success-hover: #a6e4b8;
+  --color-success-active: #bdeccb;
+  --color-neutral-weak: #2f3f63;
+  --color-neutral-weaker: #1f2e4d;
+  --color-neutral: #c8d0e0;
+  --color-neutral-hover: #d6dceb;
+  --color-neutral-active: #e2e7f1;
+  --color-warning-weak: #3b3a2e;
+  --color-warning-weaker: #2e2e27;
+  --color-warning: #f2d488;
+  --color-warning-hover: #f5dea2;
+  --color-warning-active: #f8e8bc;
+  --color-error-weak: #3f2c3a;
+  --color-error-weaker: #33242f;
+  --color-error: #f4a093;
+  --color-error-hover: #f7b6ac;
+  --color-error-active: #f9cbc4;
+  --color-danger: var(--color-error);
+  --color-danger-hover: var(--color-error-hover);
+  --color-danger-active: var(--color-error-active);
+  --color-icon: #b4bdd0;
+  --color-icon-hover: #e8e8e8;
+}
+
+[data-view='organization'] {
+  --color-accent: #0f6b4c;
+  --color-accent-hover: #0c5a40;
+  --color-accent-active: #094833;
+  --color-accent-weak: #e6f6f0;
+  --color-accent-weaker: #f0faf6;
+  --color-primary: #0f6b4c;
+  --color-primary-hover: #0c5a40;
+  --color-primary-active: #094833;
+  --color-primary-weak: #d0ebde;
+  --color-primary-weaker: #e8f5ee;
+  --color-text-link: #0f6b4c;
+}
+
+[data-theme='dark'][data-view='organization'],
+.dark[data-view='organization'] {
+  --color-accent: #2fc48f;
+  --color-accent-hover: #40d49f;
+  --color-accent-active: #50e4af;
+  --color-accent-weak: #123a2c;
+  --color-accent-weaker: #0d2a1f;
+  --color-primary: #2fc48f;
+  --color-primary-hover: #40d49f;
+  --color-primary-active: #50e4af;
+  --color-primary-weak: #124a34;
+  --color-primary-weaker: #0d2a1f;
+  --color-text-link: #2fc48f;
+}
+
+.text-h1 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h1);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h2 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h2);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.2;
+  }
+.text-h3 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h3);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.25;
+  }
+.text-h4 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h4);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.3;
+  }
+.text-h5 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h5);
+    font-weight: var(--tw-font-weight, 500);
+    line-height: 1.4;
+  }
+.text-h6 {
+    font-family: var(--font-display);
+    font-size: var(--font-size-h6);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.4;
+  }
+.text-body-xl-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-xl);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-l {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-l-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-body-s-strong {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 700);
+    line-height: 1.5;
+  }
+.text-body-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-m {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-label-s {
+    font-family: var(--font-body);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-m {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-m);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-l {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-l);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+.text-button-s {
+    font-family: var(--font-display);
+    font-size: var(--font-size-body-s);
+    font-weight: var(--tw-font-weight, 400);
+    line-height: 1.5;
+  }
+      /* TOKENS:END */
+
+      /* ---- Page chrome (not part of any piste) ---- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: light;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--color-text);
+        background: var(--color-surface);
+      }
+      a {
+        color: var(--color-text-link);
+      }
+      :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      html[data-lang="fr"] [data-lang="en"]:not(html),
+      html[data-lang="en"] [data-lang="fr"]:not(html) {
+        display: none !important;
+      }
+
+      .chrome {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 32px;
+        padding: 16px 32px;
+        background: var(--color-background);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .chrome h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .chrome .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--color-text-weak);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .controls button {
+        min-height: 32px;
+        padding: 0 12px;
+        font: 500 14px/1 var(--font-display);
+        color: var(--color-text);
+        background: var(--color-background);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-button, 8px);
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: var(--color-surface-raised);
+      }
+      .controls button[aria-pressed="true"] {
+        color: var(--color-on-accent);
+        background: var(--color-accent);
+        border-color: var(--color-accent);
+      }
+      .keys {
+        width: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      kbd {
+        font:
+          12px/1 ui-monospace,
+          monospace;
+        padding: 2px 6px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 4px;
+      }
+
+      main {
+        padding: 32px;
+      }
+      .brief {
+        max-width: 44rem;
+        margin: 0 0 32px;
+      }
+      .brief h2,
+      .decision h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .brief p {
+        margin: 0 0 8px;
+      }
+
+      .pistes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 32px;
+        align-items: start;
+      }
+      html[data-layout="focus"] .pistes {
+        grid-template-columns: 1fr;
+      }
+      html[data-layout="focus"] .piste:not([data-current]) {
+        display: none;
+      }
+      .piste {
+        display: grid;
+        gap: 16px;
+        scroll-margin-top: 120px;
+      }
+      /* One piste at a time: notes above, the mockup gets the full width. */
+      html[data-layout="focus"] .piste-meta dl {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: 32px;
+      }
+      .piste-meta h2 {
+        margin: 0 0 12px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .piste-meta dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        font-size: 14px;
+      }
+      .piste-meta dt {
+        font-weight: 600;
+        color: var(--color-text);
+      }
+      .piste-meta dd {
+        margin: 2px 0 0;
+        color: var(--color-text-weak);
+      }
+      .piste-meta ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      /* The canvas is where the mockup lives: it gets the app background so tokens read as in the app. */
+      .piste-canvas {
+        position: relative;
+        min-height: 320px;
+        overflow-x: auto;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .piste-canvas > p {
+        margin: 16px;
+        color: var(--color-text-weak);
+      }
+      /* Small changes: a screenshot of the real screen as context, the variant positioned over it. */
+      .context {
+        position: relative;
+      }
+      .context > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .context > .slot {
+        position: absolute;
+        outline: 2px dashed var(--color-accent);
+        outline-offset: 4px;
+      }
+
+      /* "Avant": captures of today's screen, side by side, never at full page width. */
+      .avant {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 16px;
+        margin: 0 0 32px;
+      }
+      .avant figure {
+        margin: 0;
+      }
+      .avant img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+      }
+      .avant figcaption {
+        margin-top: 4px;
+        font-size: 13px;
+        color: var(--color-text-weak);
+      }
+      /* A change that pushes content: the real capture above, the mockup below, same width. */
+      .stack > img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .decision {
+        max-width: 44rem;
+        margin-top: 48px;
+        padding: 24px;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+      }
+      .decision h3 {
+        margin: 16px 0 4px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .decision p,
+      .decision ul {
+        margin: 0;
+      }
+      .decision ul {
+        padding-left: 20px;
+      }
+
+      @media (max-width: 720px) {
+        .chrome,
+        main {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        html[data-layout="focus"] .piste {
+          grid-template-columns: 1fr;
+        }
+      }
+    
+      .shots { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+      .shots > figure { margin: 0; min-width: 0; } .shots figcaption { font: 600 14px/1.5 var(--font-body); color: var(--color-text); margin-bottom: 8px; }
+      .shots .wide { grid-column: 1 / -1; } .shots img { display: block; width: 100%; height: auto; border: 1px solid var(--color-border); border-radius: 12px; } .shots img.tel { max-width: 390px; }
+      .pg { background: var(--color-background); color: var(--color-text); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; display: grid; gap: 12px; font: 400 14px/1.5 var(--font-body); max-width: 520px; }
+      .pg p { margin: 0; } .pg .t { font: 600 20px/1.3 var(--font-display); } .pg .d { font-weight: 600; } .pg .weak { color: var(--color-text-weak); }
+      .ev { border-left: 3px solid var(--color-accent); padding: 4px 12px; } .ev.b { border-color: var(--color-border-strong); }
+      .mo { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 4px 0; } .mo span { min-height: 36px; padding-top: 6px; border-radius: 8px; } .mo .on { background: var(--color-accent); color: var(--color-on-accent); } .mo .dot { text-decoration: underline 2px var(--color-accent); text-underline-offset: 5px; }
+      .b2 { font: 400 14px/1.4 var(--font-display); min-height: 40px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--color-border-strong); background: transparent; color: var(--color-text); width: fit-content; }
+    </style>
+  </head>
+  <body>
+    <header class="chrome">
+      <div>
+        <h1>Agenda : une page qui se lit</h1>
+        <p class="meta">Pistes de design du 2026-12-23</p>
+      </div>
+      <div class="controls" role="group" aria-label="Affichage">
+        <button type="button" data-view-toggle aria-pressed="false">
+          Côte à côte
+        </button>
+        <button type="button" data-theme-toggle aria-pressed="false">
+          Sombre
+        </button>
+        <button type="button" data-lang-toggle aria-pressed="false">EN</button>
+        <button type="button" data-org-toggle aria-pressed="false">
+          Vue organisation
+        </button>
+      </div>
+      <p class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> piste précédente ou suivante,
+        <kbd>V</kbd> côte à côte, <kbd>T</kbd> thème, <kbd>L</kbd> langue,
+        <kbd>O</kbd> vue organisation
+      </p>
+    </header>
+
+    <main>
+      <section class="brief" aria-labelledby="brief-title">
+        <h2 id="brief-title">Cadrage</h2>
+        <p><strong>Mode :</strong> page Agenda, téléphone (390 px), tablette (820 px) et ordinateur (1440 px).</p>
+        <p><strong>Utilisateur :</strong> une personne en recherche d’emploi. Son entretien est le rendez-vous qui compte ; le reste le prépare.</p>
+        <p><strong>Tâche principale :</strong> voir d’un coup d’œil ce qui vient, et retrouver ce qu’on vient d’ajouter.</p>
+        <p><strong>Ce que disent les testeurs :</strong> l’événement créé est à retrouver à la main, et la page est surtout vide (P48).</p>
+        <p><strong>Le concept, remis en question :</strong> l’agenda ignorait la seule date que TalkUp connaît déjà, celle de l’entretien. Et sur téléphone, sept colonnes d’heures ne tiendront jamais.</p>
+        <p><strong>Registre Figma :</strong> rien sur le contenu de l’agenda ; M1 ne couvre que la barre du bas. La source est le code.</p>
+      </section>
+
+      <!-- Phase 0 captures (capture.mjs). Delete the block if the screen does not exist yet. -->
+      <section class="avant" aria-label="Avant">
+        <figure>
+          <img src="avant-light-1440.png" alt="Avant, sur ordinateur : une semaine vide, ouverte à minuit" />
+          <figcaption>Aujourd'hui, clair, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-dark-1440.png" alt="Écran actuel, sombre, 1440 px" />
+          <figcaption>Aujourd'hui, sombre, 1440 px</figcaption>
+        </figure>
+        <figure>
+          <img src="avant-light-390.png" alt="Avant, sur téléphone : le calendrier fait 50 px de large et le reste est coupé" />
+          <figcaption>Aujourd'hui, clair, 390 px</figcaption>
+        </figure>
+      </section>
+
+      <div class="pistes">
+        
+        <section class="piste" data-piste="A" aria-labelledby="piste-A-title">
+          <div class="piste-meta">
+            <h2 id="piste-A-title">Piste A : la même page, remise d’aplomb</h2>
+            <!-- One sentence per line: the page must be read in five minutes. -->
+            <dl>
+              <div><dt>Intention</dt><dd>Garder le calendrier que les gens connaissent, et le faire tenir partout.</dd></div>
+              <div><dt>Idée forte</dt><dd>Les entretiens des candidatures entrent dans l’agenda, en plein, et mènent à leur parcours.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://mobbin.com/screens/c9d59860-7fb1-4eea-950d-fa98f5b40803">Superhuman Mail</a> : aujourd’hui, flèches et période au même endroit ; petit mois à droite</li><li><a href="https://mobbin.com/screens/4f8af2f1-e584-46e1-ac7c-700be750581c">Mindtrip</a> : une ligne « toute la journée » au-dessus des heures</li><li><a href="https://mobbin.com/screens/2916731e-8039-4ee6-887b-f84496e8683e">Calendrier (iOS)</a> : une liste par jour, les jours vides sautés</li><li><a href="https://mobbin.com/screens/7acc039f-8ea2-42b6-a395-48b88079d708">Craft</a> : le passé replié, aujourd’hui en grand</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Loi de Jakob (un calendrier comme les autres) ; Von Restorff (l’entretien est le seul bloc plein) ; Doherty (l’événement créé apparaît, marqué, là où il est).</dd></div>
+              <div><dt>États et mesures</dt><dd>Heure de 54 px, une demi-heure fait 27 px ; boutons de 40 px sur téléphone ; deux colonnes à partir de 1024 px laissés par le menu et Tali ; axe et audit sur chaque état.</dd></div>
+              <div><dt>Compromis</dt><dd>Une semaine de recherche d’emploi reste peu remplie : la grille montre encore du vide.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="shots"><figure class=wide><figcaption><span data-lang="fr">Ordinateur : la semaine à la bonne heure, l’entretien en tête de son jour</span><span data-lang="en">Desktop: the week at the right hour, the interview at the top of its day</span></figcaption><img src="apres-light-1440.png" alt="Agenda sur ordinateur" /></figure><figure><figcaption><span data-lang="fr">Téléphone : la semaine en liste</span><span data-lang="en">Phone: the week as a list</span></figcaption><img class="tel" src="apres-light-390.png" alt="Agenda sur téléphone" /></figure><figure><figcaption><span data-lang="fr">Le titre déplie le mois</span><span data-lang="en">The title unfolds the month</span></figcaption><img class="tel" src="apres-light-390-mois.png" alt="Le mois déplié sur téléphone" /></figure><figure><figcaption><span data-lang="fr">Un événement qu’on vient de créer, trois semaines plus loin</span><span data-lang="en">An event just created, three weeks ahead</span></figcaption><img class="tel" src="apres-light-390-cree.png" alt="L’événement créé, entouré, dans sa semaine" /></figure><figure><figcaption><span data-lang="fr">Téléphone, sombre</span><span data-lang="en">Phone, dark</span></figcaption><img class="tel" src="apres-dark-390.png" alt="Agenda sur téléphone, en sombre" /></figure><figure><figcaption><span data-lang="fr">Téléphone, en anglais</span><span data-lang="en">Phone, in English</span></figcaption><img class="tel" src="apres-light-390-en.png" alt="Agenda sur téléphone, en anglais" /></figure><figure class=wide><figcaption><span data-lang="fr">Ordinateur, sombre</span><span data-lang="en">Desktop, dark</span></figcaption><img src="apres-dark-1440.png" alt="Agenda sur ordinateur, en sombre" /></figure><figure class=wide><figcaption><span data-lang="fr">Tablette : la colonne passe sous le calendrier</span><span data-lang="en">Tablet: the column goes under the calendar</span></figcaption><img src="apres-light-820.png" alt="Agenda sur tablette" /></figure></div></div>
+        </section>
+
+        <section class="piste" data-piste="B" aria-labelledby="piste-B-title">
+          <div class="piste-meta">
+            <h2 id="piste-B-title">Piste B : ce qui vient, et rien d’autre</h2>
+            <!-- One sentence per line: the page must be read in five minutes. -->
+            <dl>
+              <div><dt>Intention</dt><dd>Répondre à « quand est mon prochain rendez-vous ? » sans rien à lire d’autre.</dd></div>
+              <div><dt>Idée forte</dt><dd>Pas de grille : une page d’agenda papier.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://mobbin.com/screens/2916731e-8039-4ee6-887b-f84496e8683e">Calendrier (iOS)</a> : une liste par jour, les jours vides sautés</li><li><a href="https://mobbin.com/screens/7acc039f-8ea2-42b6-a395-48b88079d708">Craft</a> : le passé replié, aujourd’hui en grand</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Hick (rien à choisir) ; divulgation progressive (la grille derrière un bouton).</dd></div>
+              <div><dt>États et mesures</dt><dd>Même liste à toutes les largeurs ; lignes de 56 px.</dd></div>
+              <div><dt>Compromis</dt><dd>On ne voit plus ses trous, ni comment déplacer un rendez-vous à la souris ; ceux qui utilisent la semaine la perdent.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="shots"><figure><figcaption><span data-lang="fr">Une seule liste, sans semaines ni heures, partout</span><span data-lang="en">One list, without weeks or hours, everywhere</span></figcaption><div class="pg"><p class="t"><span data-lang="fr">À venir</span><span data-lang="en">Coming up</span></p><p class="d"><span data-lang="fr">Aujourd’hui</span><span data-lang="en">Today</span></p><div class="ev b"><p class="weak">18:00 – 19:00</p><p class="d"><span data-lang="fr">Préparer l’entretien Qonto</span><span data-lang="en">Prepare for Qonto</span></p></div><p class="d"><span data-lang="fr">Demain</span><span data-lang="en">Tomorrow</span></p><div class="ev b"><p class="weak">14:00 – 14:30</p><p class="d"><span data-lang="fr">Appel avec la recruteuse d’Alan</span><span data-lang="en">Call with Alan’s recruiter</span></p></div><p class="d"><span data-lang="fr">Samedi 26 décembre</span><span data-lang="en">Saturday, December 26</span></p><div class="ev"><p class="weak"><span data-lang="fr">Heure non précisée</span><span data-lang="en">No time set</span></p><p class="d"><span data-lang="fr">Entretien · Qonto</span><span data-lang="en">Interview · Qonto</span></p></div><p class="d"><span data-lang="fr">Mercredi 27 janvier</span><span data-lang="en">Wednesday, January 27</span></p><div class="ev b"><p class="weak">11:00 – 12:00</p><p class="d"><span data-lang="fr">Coaching</span><span data-lang="en">Coaching</span></p></div><button type="button" class="b2"><span data-lang="fr">Voir le calendrier</span><span data-lang="en">Show the calendar</span></button></div></figure></div></div>
+        </section>
+
+        <section class="piste" data-piste="C" aria-labelledby="piste-C-title">
+          <div class="piste-meta">
+            <h2 id="piste-C-title">Piste C : le mois d’abord</h2>
+            <!-- One sentence per line: the page must be read in five minutes. -->
+            <dl>
+              <div><dt>Intention</dt><dd>Donner la vue d’ensemble : où sont les entretiens ce mois-ci.</dd></div>
+              <div><dt>Idée forte</dt><dd>Le mois comme navigation, sur toutes les tailles.</dd></div>
+              <div><dt>Références</dt><dd><ul><li><a href="https://mobbin.com/screens/f8b1e92f-94a9-406c-b5d3-6594d042c24f">Partiful</a> : un jour choisi, sa liste dessous</li><li><a href="https://mobbin.com/screens/400c75ce-6b67-4c70-9f53-527a223c7e76">Rover</a> : une bande de jours et une seule carte : beaucoup de vide</li></ul></dd></div>
+              <div><dt>Lois UX</dt><dd>Vue d’ensemble puis détail (Shneiderman).</dd></div>
+              <div><dt>États et mesures</dt><dd>Cases de 36 à 48 px ; un point par jour occupé.</dd></div>
+              <div><dt>Compromis</dt><dd>Un point ne dit pas ce que c’est : il faut un clic par jour, et la page montre un jour souvent vide.</dd></div>
+              <div><dt>Écarts Figma ↔ code</dt><dd>Aucun.</dd></div>
+            </dl>
+          </div>
+          <div class="piste-canvas"><div class="shots"><figure><figcaption><span data-lang="fr">Le mois en grand, la journée choisie dessous</span><span data-lang="en">The month first, the chosen day under it</span></figcaption><div class="pg"><p class="t"><span data-lang="fr">Décembre 2026</span><span data-lang="en">December 2026</span></p><div class="mo"><span class="">30</span><span class="">1</span><span class="">2</span><span class="">3</span><span class="">4</span><span class="">5</span><span class="">6</span><span class="">7</span><span class="">8</span><span class="">9</span><span class="">10</span><span class="">11</span><span class="">12</span><span class="">13</span><span class="">14</span><span class="">15</span><span class="">16</span><span class="">17</span><span class="">18</span><span class="">19</span><span class="">20</span><span class="">21</span><span class="dot">22</span><span class="on">23</span><span class="dot">24</span><span class="dot">25</span><span class="dot">26</span><span class="">27</span><span class="">28</span><span class="">29</span><span class="">30</span><span class="">31</span><span class="">1</span><span class="">2</span><span class="">3</span></div><p class="d"><span data-lang="fr">Mercredi 23 décembre</span><span data-lang="en">Wednesday, December 23</span></p><div class="ev b"><p class="weak">18:00 – 19:00</p><p class="d"><span data-lang="fr">Préparer l’entretien Qonto</span><span data-lang="en">Prepare for Qonto</span></p></div></div></figure></div></div>
+        </section>
+      </div>
+
+      <section class="decision" id="decision" aria-labelledby="decision-title">
+        <h2 id="decision-title">Décision</h2>
+        <h3>Recommandation</h3>
+        <p>Piste A, avec ce que les deux autres ont de mieux : la liste de B sur téléphone, où elle remplace la grille, et le mois de C, que le titre y déplie. « Prochain événement » passe en tête de la colonne : c’est la question à laquelle B répondait.</p>
+        <h3>Questions bloquantes</h3>
+        <ul>
+          <li>Aucune. Lire l’agenda Google de la personne, les répétitions et les rappels restent hors du sujet.</li>
+        </ul>
+        <h3>Choix de l’équipe</h3>
+        <p>Piste A, le 23/12/2026. Choix fait par Claude : Bhuvan lui a confié les décisions de cette nuit. À revoir par l’équipe, tout reste modifiable.</p>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const html = document.documentElement;
+        const pistes = [...document.querySelectorAll(".piste")];
+        let current = 0;
+        const btn = (k) => document.querySelector(`[data-${k}-toggle]`);
+
+        const show = (i, scroll = true) => {
+          current = (i + pistes.length) % pistes.length;
+          pistes.forEach((p, j) =>
+            p.toggleAttribute("data-current", j === current),
+          );
+          if (scroll && html.dataset.layout === "grid")
+            pistes[current]?.scrollIntoView({ block: "start" });
+        };
+        const setLayout = (focus) => {
+          html.dataset.layout = focus ? "focus" : "grid";
+          btn("view").setAttribute("aria-pressed", String(!focus));
+        };
+        const setTheme = (dark) => {
+          html.dataset.theme = dark ? "dark" : "light";
+          html.classList.toggle("dark", dark);
+          btn("theme").setAttribute("aria-pressed", String(dark));
+        };
+        const setLang = (en) => {
+          html.dataset.lang = en ? "en" : "fr";
+          html.lang = en ? "en" : "fr";
+          btn("lang").setAttribute("aria-pressed", String(en));
+        };
+        const setOrg = (on) => {
+          if (on) html.dataset.view = "organization";
+          else delete html.dataset.view;
+          btn("org").setAttribute("aria-pressed", String(on));
+        };
+
+        btn("view").addEventListener("click", () =>
+          setLayout(html.dataset.layout !== "focus"),
+        );
+        btn("theme").addEventListener("click", () =>
+          setTheme(html.dataset.theme !== "dark"),
+        );
+        btn("lang").addEventListener("click", () =>
+          setLang(html.dataset.lang !== "en"),
+        );
+        btn("org").addEventListener("click", () =>
+          setOrg(html.dataset.view !== "organization"),
+        );
+
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            e.altKey ||
+            e.target.closest("input, textarea, select, [contenteditable]")
+          )
+            return;
+          const k = e.key.toLowerCase();
+          if (e.key === "ArrowRight") show(current + 1);
+          else if (e.key === "ArrowLeft") show(current - 1);
+          else if (k === "v") setLayout(html.dataset.layout !== "focus");
+          else if (k === "t") setTheme(html.dataset.theme !== "dark");
+          else if (k === "l") setLang(html.dataset.lang !== "en");
+          else if (k === "o") setOrg(html.dataset.view !== "organization");
+          else return;
+          e.preventDefault();
+        });
+
+        show(0, false);
+      })();
+    </script>
+  </body>
+</html>

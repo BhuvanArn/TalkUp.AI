@@ -23,7 +23,7 @@ export const useNoteActions = (
   const titleCancelled = useRef(false);
   // Enter or ✓ then the field's blur (or blur then ✓) would save twice. The
   // state makes the field read-only meanwhile, so nothing typed is dropped.
-  const titleSaving = useRef(false);
+  const titleSave = useRef<Promise<boolean> | null>(null);
   const [isSavingTitle, setIsSavingTitle] = useState(false);
 
   const handleTitleEdit = () => {
@@ -34,24 +34,41 @@ export const useNoteActions = (
     }
   };
 
+  /** The field holds a title that is not stored, or not yet. */
+  const isTitleChanged =
+    isEditing &&
+    !!note &&
+    editedTitle.trim() !== '' &&
+    editedTitle !== note.title;
+
   /** Saves the title (Enter, ✓, or leaving the field). Nothing is sent when it
    * is unchanged; an empty title keeps the previous one. On failure a toast
-   * says so and the field stays open. */
-  const handleTitleSave = async () => {
-    if (!note || titleSaving.current) return;
-    if (editedTitle.trim() === '' || editedTitle === note.title) {
+   * says so and the field stays open. Gives whether nothing is left to save. */
+  const handleTitleSave = async (): Promise<boolean> => {
+    if (titleSave.current) return titleSave.current;
+    if (!note) return true;
+    if (!isTitleChanged) {
       setEditedTitle(note.title);
       setIsEditing(false);
-      return;
+      return true;
     }
 
-    titleSaving.current = true;
     setIsSavingTitle(true);
+    titleSave.current = storeTitle(note);
+    return titleSave.current;
+  };
+
+  const storeTitle = async (note: Note): Promise<boolean> => {
     try {
-      await updateNote(noteId, { title: editedTitle });
+      const stored = await updateNote(noteId, { title: editedTitle });
       updateNoteInList(noteId, { title: editedTitle });
-      setNote({ ...note, title: editedTitle });
+      setNote({
+        ...note,
+        title: editedTitle,
+        updated_at: stored?.updated_at ?? note.updated_at,
+      });
       setIsEditing(false);
+      return true;
     } catch (err) {
       // The field stays open with what was typed, so the user can retry. The
       // id keeps one toast on screen when several attempts fail in a row.
@@ -59,8 +76,9 @@ export const useNoteActions = (
       toast.error(i18next.t('app:notes.editor.titleSaveError'), {
         id: TITLE_SAVE_ERROR_TOAST,
       });
+      return false;
     } finally {
-      titleSaving.current = false;
+      titleSave.current = null;
       setIsSavingTitle(false);
     }
   };
@@ -78,7 +96,7 @@ export const useNoteActions = (
    * may be replaced by the save, or the failure would ask to retry a closed
    * field. */
   const handleTitleCancel = () => {
-    if (note && !titleSaving.current) {
+    if (note && !titleSave.current) {
       titleCancelled.current = true;
       setEditedTitle(note.title);
       setIsEditing(false);
@@ -89,9 +107,13 @@ export const useNoteActions = (
     if (!note) return;
 
     try {
-      await updateNote(noteId, { color: color as string });
+      const stored = await updateNote(noteId, { color: color as string });
       updateNoteInList(noteId, { color: color as string });
-      setNote({ ...note, color: color as string });
+      setNote({
+        ...note,
+        color: color as string,
+        updated_at: stored?.updated_at ?? note.updated_at,
+      });
       setShowColorPicker(false);
     } catch (err) {
       console.error('Error updating color:', err);
@@ -112,6 +134,7 @@ export const useNoteActions = (
   return {
     isEditing,
     isSavingTitle,
+    isTitleChanged,
     editedTitle,
     setEditedTitle,
     showDeleteModal,
