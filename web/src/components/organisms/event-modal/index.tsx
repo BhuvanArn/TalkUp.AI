@@ -27,8 +27,8 @@ interface CalendarModalProps {
  *
  * Opened from Tali's receipt, it holds what Tali proposes; saving goes through
  * the agenda as usual, and there is no Delete: the event is not Tali's yet.
- * It renders into `document.body`, out of Tali's panel, whose transform would
- * otherwise hold the fixed overlay.
+ * It renders into `document.body`: Tali's panel (its transform) and the agenda
+ * page (a size container, in browsers before 2025) would hold the fixed overlay.
  *
  * @returns The CalendarModal component for creating and editing calendar events.
  */
@@ -271,7 +271,7 @@ const CalendarModal = ({ host = 'agenda' }: CalendarModalProps) => {
     </>
   );
 
-  return host === 'tali' ? createPortal(modal, document.body) : modal;
+  return createPortal(modal, document.body);
 };
 
 export default CalendarModal;

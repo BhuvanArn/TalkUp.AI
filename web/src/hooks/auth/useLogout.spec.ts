@@ -1,4 +1,5 @@
 import { useAuth } from '@/contexts/AuthContext';
+import { useCalendarStore } from '@/stores/useCalendarStore';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -100,6 +101,19 @@ describe('useLogout', () => {
 
     await waitFor(() => {
       expect(mockToastSuccess).toHaveBeenCalledWith('Logout successful');
+    });
+  });
+
+  it('leaves no event of the agenda to the next account', async () => {
+    useCalendarStore.setState({ events: [{ id: 'e1' } as never] });
+    const { result } = renderHook(() => useLogout(), {
+      wrapper: createWrapper().wrapper,
+    });
+
+    result.current.logout();
+
+    await waitFor(() => {
+      expect(useCalendarStore.getState().events).toEqual([]);
     });
   });
 
