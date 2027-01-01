@@ -9,7 +9,7 @@ import {
 } from "@nestjs/common";
 
 import { InjectRepository } from "@nestjs/typeorm";
-import { FindOptionsOrder, In, Repository } from "typeorm";
+import { FindOptionsOrder, In, LessThan, Repository } from "typeorm";
 
 import { ai_interview } from "@entities/aiInterview.entity";
 
@@ -36,6 +36,12 @@ import { loadSimulationConfig } from "../simulation/simulation.config";
 import { ApplicationsService } from "../applications/applications.service";
 import { buildSimulationContextFromApplication } from "../simulation/simulation-application-context";
 import { InterviewReadService } from "./interview-read.service";
+
+/**
+ * How long a simulation may go without a slot nor a place in the queue before it
+ * counts as lost: enough for a start running at the same time to finish.
+ */
+const LOST_SIMULATION_GRACE_MS = 60_000;
 
 @Injectable()
 export class AiService {
@@ -70,6 +76,8 @@ export class AiService {
           "A simulation is already active or queued for this user.",
         );
       }
+
+      await this.expireLostSimulations(userId);
 
       const alreadyExists = await this.aiInterviewRepository.findOne({
         where: {
@@ -184,6 +192,39 @@ export class AiService {
     }
   }
 
+  /**
+   * To call only when the user has no slot key in Redis. A simulation still
+   * marked as active is then either waiting in the queue or lost: nobody is in
+   * it. The periodic sweep reads the slots, so one that no longer holds any
+   * would block its user for good (#365).
+   */
+  private async expireLostSimulations(userId: string): Promise<void> {
+    const stale = {
+      user_id: userId,
+      status: In(ACTIVE_SIMULATION_STATUSES),
+      updated_at: LessThan(new Date(Date.now() - LOST_SIMULATION_GRACE_MS)),
+    };
+
+    const candidates = await this.aiInterviewRepository.find({ where: stale });
+
+    for (const { interview_id } of candidates) {
+      if ((await this.capacity.getQueuePosition(interview_id)) > 0) continue;
+      // Out of the queue: read the key again, its turn may just have come.
+      if (await this.capacity.getUserActiveInterviewId(userId)) continue;
+
+      // No end date: when the person left is unknown.
+      const { affected } = await this.aiInterviewRepository.update(
+        { ...stale, interview_id },
+        { status: AiInterviewStatus.EXPIRED },
+      );
+      if (!affected) continue;
+
+      this.logger.warn(`Expired lost simulation ${interview_id}`);
+      // The user key times out before the sweep gives an abandoned slot back.
+      await this.releaseAndPromote(interview_id, userId);
+    }
+  }
+
   async getInterviewSession(
     interviewId: string,
     userId: string,
@@ -271,22 +312,32 @@ export class AiService {
     const wasQueued = interview.status === AiInterviewStatus.QUEUED;
 
     // DB first: a promotion that takes the slot after the release below then
-    // sees the cancelled status and gives the slot back itself.
-    interview.status = AiInterviewStatus.CANCELLED;
-    interview.ended_at = new Date();
-    await this.aiInterviewRepository.save(interview);
+    // sees the cancelled status and gives the slot back itself. Only while it
+    // runs: it may have been completed since the read above.
+    await this.aiInterviewRepository.update(
+      { interview_id: interviewId, status: In(ACTIVE_SIMULATION_STATUSES) },
+      { status: AiInterviewStatus.CANCELLED, ended_at: new Date() },
+    );
 
     if (wasQueued) await this.capacity.removeFromQueue(interviewId);
     // A queued simulation can hold a slot too: its status only changes once the
     // promotion has prepared it.
+    await this.releaseAndPromote(interviewId, userId);
+
+    return true;
+  }
+
+  /** Gives back the slot, if the simulation holds one, to the next in the queue. */
+  private async releaseAndPromote(
+    interviewId: string,
+    userId: string,
+  ): Promise<void> {
     const freedSlot = await this.capacity.releaseSlot(interviewId, userId);
 
     await this.context.deleteContext(interviewId);
     await this.promotion.clearReady(interviewId);
 
     if (freedSlot) await this.promotion.promoteNextFromQueue();
-
-    return true;
   }
 
   async editAiInterview(
@@ -294,22 +345,35 @@ export class AiService {
     dto: PutAiInterviewDto,
     userId: string,
   ) {
-    let alreadyExists = await this.getInterviewById(interviewId, userId);
+    const interview = await this.getInterviewById(interviewId, userId);
 
-    if (
-      dto.status &&
-      alreadyExists.status !== AiInterviewStatus.COMPLETED &&
-      dto.status === AiInterviewStatus.COMPLETED
-    ) {
-      alreadyExists.ended_at = new Date();
-    }
+    // The columns this route has always written; `update` skips undefined ones.
+    const { type, language, status, score, feedback } = dto;
+    const completes =
+      status === AiInterviewStatus.COMPLETED &&
+      interview.status !== AiInterviewStatus.COMPLETED;
+    // "completed" is the only status an ended simulation still takes: someone
+    // whose computer went to sleep past the slot timeout does finish theirs.
+    const needsActive = !!status && status !== AiInterviewStatus.COMPLETED;
 
-    Object.assign(alreadyExists, {
-      ...dto,
-    });
-
+    let affected: number | undefined;
     try {
-      await this.aiInterviewRepository.save(alreadyExists);
+      // One conditional statement, not a read then a save: "in_progress" sent as
+      // the person leaves can land after "completed", and must not undo it.
+      ({ affected } = await this.aiInterviewRepository.update(
+        {
+          interview_id: interviewId,
+          ...(needsActive && { status: In(ACTIVE_SIMULATION_STATUSES) }),
+        },
+        {
+          type,
+          language,
+          status,
+          score,
+          feedback,
+          ended_at: completes ? new Date() : undefined,
+        },
+      ));
     } catch (error) {
       this.logger.error(
         `Failed to edit AI interview for user ${userId} and id ${interviewId}: ${(error as Error).message}`,
@@ -318,6 +382,10 @@ export class AiService {
       throw new InternalServerErrorException(
         "Internal server error while editing AI interview.",
       );
+    }
+
+    if (needsActive && !affected) {
+      throw new ConflictException("The simulation is already over.");
     }
 
     if (

@@ -4,7 +4,10 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 
 import { ai_interview } from "@entities/aiInterview.entity";
-import { AiInterviewStatus } from "@common/enums/AiInterviewStatus";
+import {
+  ACTIVE_SIMULATION_STATUSES,
+  AiInterviewStatus,
+} from "@common/enums/AiInterviewStatus";
 
 import {
   isSimulationCronEnabled,
@@ -65,10 +68,11 @@ export class SimulationCronService {
     // DB first: if the Redis release fails, the id stays in the active set and
     // the next sweep retries. Only interviews still running are expired, so a
     // simulation that ended normally since `listActiveInterviewIds` keeps its status.
+    // "Queued" too: a restart during a promotion leaves a slot on a queued row.
     await this.interviewRepo.update(
       {
         interview_id: interviewId,
-        status: In([AiInterviewStatus.ASKED, AiInterviewStatus.IN_PROGRESS]),
+        status: In(ACTIVE_SIMULATION_STATUSES),
       },
       { status: AiInterviewStatus.EXPIRED, ended_at: new Date() },
     );
