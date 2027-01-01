@@ -113,6 +113,25 @@ describe("extractWithGroq", () => {
     }
   });
 
+  it("leaves the model room to answer in full", async () => {
+    mockGroqCreate.mockResolvedValue({
+      choices: [{ message: { content: "{}" }, finish_reason: "stop" }],
+    });
+    await extractWithGroq("prompt");
+    expect(mockGroqCreate.mock.calls[0][0]).toMatchObject({
+      max_completion_tokens: 6000,
+    });
+  });
+
+  it("refuses a reply cut by the token limit, even one that parses", async () => {
+    mockGroqCreate.mockResolvedValue({
+      choices: [{ message: { content: '{"a": 1}' }, finish_reason: "length" }],
+    });
+    await expect(extractWithGroq("prompt")).rejects.toThrow(
+      "The AI answer was cut short.",
+    );
+  });
+
   it("throws InternalServerErrorException on empty response", async () => {
     mockGroqCreate.mockResolvedValue({ choices: [] });
     await expect(extractWithGroq("prompt")).rejects.toBeInstanceOf(

@@ -32,10 +32,19 @@ docs {
   Response (Roadmap):
   - match_score (0-100): how well the CV matches the offer.
   - summary (string): one sentence on your readiness, addressed to you.
-  - topics: gap-driven prep items { title, priority (HIGH|MED|LOW), rationale, gap }.
+  - strengths: what the CV already brings to the job { title, evidence }, 3 at
+    most.
+  - topics: the steps of the path, most pressing first, 5 at most (more when
+    the candidate already ticked 5 or more, or for roadmaps cached before this
+    limit) { title,
+    priority (HIGH|MED|LOW), rationale, gap, actions, question, ready }.
+    "actions" says how to work on the step, "question" is one the recruiter
+    could ask, "ready" is the candidate's mark (see updateTopic).
+  - On roadmaps cached before these fields existed, "strengths" and "actions"
+    are empty arrays and "question" an empty string: regenerate to get them.
   - talking_points: forward-looking interview points drawn from the offer's
     missions { mission, angle, understood, hidden }. The "angle" is grounded
-    in a CV skill. "understood" and "hidden" are the candidate's marks (see
+    in the CV, and says so when the CV shows nothing of the mission. "understood" and "hidden" are the candidate's marks (see
     updateTalkingPoint), false when never set. Empty array when the offer
     lists no missions or for roadmaps cached before this field existed.
 }
