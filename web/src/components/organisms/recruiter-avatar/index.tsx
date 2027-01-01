@@ -77,7 +77,6 @@ export function RecruiterAvatarPanel({
   if (!use3d) {
     return (
       <RecruiterAvatarFallback
-        isAiSpeaking={isAiSpeaking}
         recruiterName={recruiterName}
         recruiterRole={recruiterRole}
         portraitUrl={portraitUrl}
