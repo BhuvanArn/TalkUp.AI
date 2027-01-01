@@ -22,12 +22,14 @@ import {
   useAudioPlayback,
   useAudioStreaming,
   useInterviewSession,
+  useInterviewTurn,
   useRecruiterAvatarCapability,
   useSimulationWebSocket,
   useTimeLeft,
   useTurnResume,
   useVerbalAnalysis,
 } from '@/hooks/simulation';
+import type { CallConnection } from '@/hooks/simulation/useInterviewTurn';
 import type { RecruiterAvatarMode } from '@/hooks/simulation/useRecruiterAvatarCapability';
 import { useWordReveal } from '@/hooks/simulation/useWordReveal';
 import { cn } from '@/utils/cn';
@@ -36,6 +38,11 @@ import {
   clearCallContext,
   saveCallContext,
 } from '@/utils/simulation/callContext';
+import { captionOf } from '@/utils/simulation/caption';
+import {
+  readCaptionsOn,
+  saveCaptionsOn,
+} from '@/utils/simulation/captionsPreference';
 import {
   SIMULATION_ERROR_KEYS,
   type SimulationErrorKey,
@@ -51,7 +58,12 @@ import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { ReadyState } from 'react-use-websocket';
 
-const CONNECTION_TOAST_ID = 'sim-connection';
+/** Errors that ask the candidate to give their answer again. */
+const ANSWER_ERROR_KEYS: ReadonlySet<SimulationErrorKey> = new Set([
+  SIMULATION_ERROR_KEYS.timeout,
+  SIMULATION_ERROR_KEYS.serviceUnavailable,
+  SIMULATION_ERROR_KEYS.unknown,
+]);
 
 /**
  * A transcript turn. `liveId` is set on the recruiter's reply that arrives
@@ -93,11 +105,13 @@ export function SimulationWorkspace({
     reason?: string;
   } | null>(null);
   const [connectionAttempts, setConnectionAttempts] = useState(0);
-  const [isAwaitingAiResponse, setIsAwaitingAiResponse] = useState(false);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
+  const [areCaptionsOn, setAreCaptionsOn] = useState(readCaptionsOn);
   const [openTab, setOpenTab] = useState<PanelTab | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  /** The call is being closed: its socket is down, on purpose. */
+  const [isOver, setIsOver] = useState(false);
   const [avatarModeOverride, setAvatarModeOverride] =
     useState<RecruiterAvatarMode | null>(null);
   const [avatarRuntimeFallbackReason, setAvatarRuntimeFallbackReason] =
@@ -105,7 +119,6 @@ export function SimulationWorkspace({
   const [transcriptions, setTranscriptions] = useState<TranscriptTurn[]>([]);
   const panelId = useId();
   const panelOpenerRef = useRef<HTMLElement | null>(null);
-  const packetsSentRef = useRef(0);
   const connectRef = useRef<(url?: string) => void>(() => {});
   const disconnectRef = useRef<(code?: number, reason?: string) => void>(
     () => {},
@@ -115,34 +128,15 @@ export function SimulationWorkspace({
   const interviewIDRef = useRef<string | null>(null);
   const greetingSentRef = useRef(false);
   const startedRef = useRef(false);
-  /** Set when the room unmounts: a late socket close says nothing. */
-  const unmountedRef = useRef(false);
   /** Set once the call is over: nothing is saved or blocked after that. */
   const endedRef = useRef(false);
   const persona = getRecruiterPersona(personaId);
   const avatar = getRecruiterAvatar(personaId);
   const firstName = persona.name.split(' ')[0];
 
-  // One toast for a lost connection, however many retries fail. It stays
-  // until the socket reopens or the room is left (no blinking every retry).
-  const showConnectionError = (
-    key: SimulationErrorKey,
-    close?: { code: number; reason: string },
-  ) => {
-    setWsError({ key, ...close });
-    // react-use-websocket closes the socket when the room unmounts: that
-    // late close must not raise a toast on the next page.
-    if (endedRef.current || unmountedRef.current) return;
-    toast.error(i18next.t(key), {
-      id: CONNECTION_TOAST_ID,
-      duration: Infinity,
-    });
-  };
-
   const abort = () => {
     if (endedRef.current) return;
     endedRef.current = true;
-    toast.dismiss(CONNECTION_TOAST_ID);
     clearCallContext();
     onAbort();
   };
@@ -192,6 +186,7 @@ export function SimulationWorkspace({
     lastJsonMessage,
     readyState,
     connect,
+    reconnect,
     disconnect,
   } = useSimulationWebSocket({
     defaultUrl: '',
@@ -199,21 +194,23 @@ export function SimulationWorkspace({
     onOpen: () => {
       setWsError(null);
       setConnectionAttempts(0);
-      toast.dismiss(CONNECTION_TOAST_ID);
     },
+    // A lost connection raises no toast: the turn line says it.
     onClose: (event) => {
       greetingSentRef.current = false;
       const key = describeSocketClose(event.code);
-      if (key) {
-        showConnectionError(key, { code: event.code, reason: event.reason });
-      }
+      if (!key && endedRef.current) return;
+      setWsError({
+        // Closed by the server: the socket does not try again on its own.
+        key: key ?? SIMULATION_ERROR_KEYS.connectionClosed,
+        code: event.code,
+        reason: event.reason,
+      });
     },
     onError: () => {
       setConnectionAttempts((prev) => prev + 1);
-      showConnectionError(SIMULATION_ERROR_KEYS.connectionLost);
+      setWsError({ key: SIMULATION_ERROR_KEYS.connectionLost });
     },
-    onReconnectStop: () =>
-      showConnectionError(SIMULATION_ERROR_KEYS.connectionFailed),
   });
 
   connectRef.current = connect;
@@ -250,14 +247,6 @@ export function SimulationWorkspace({
     sendSessionStart();
   }, [isCallActive, interviewID, readyState, sendPing, sendSessionStart]);
 
-  // The time left runs from the moment the call is first live.
-  useEffect(() => {
-    if (!isCallActive) return;
-    setContext((prev) =>
-      prev.startedAt === null ? { ...prev, startedAt: Date.now() } : prev,
-    );
-  }, [isCallActive]);
-
   // A reload resumes the call only for the interview it was saved with.
   useEffect(() => {
     if (!interviewID) return;
@@ -291,6 +280,7 @@ export function SimulationWorkspace({
     isRecruiterThinking,
     speechTurn,
     simulationComplete,
+    isFarewell,
     phase: reportedPhase,
     speechReveal,
     getAudioTime,
@@ -319,23 +309,71 @@ export function SimulationWorkspace({
     });
   }, []);
 
-  const { isResuming, onUtteranceSent, onSpeechConfirmed, keepShortUtterance } =
-    useTurnResume({
-      message: lastJsonMessage,
-      interviewID,
-      connected: readyState === ReadyState.OPEN,
-      sendCancel: sendTurnCancel,
-    });
+  const {
+    isAwaitingReply,
+    isAnswering,
+    isResuming,
+    onUtteranceSent,
+    onSpeechConfirmed,
+    keepShortUtterance,
+  } = useTurnResume({
+    message: lastJsonMessage,
+    interviewID,
+    connected: readyState === ReadyState.OPEN,
+    sendCancel: sendTurnCancel,
+  });
 
   // A wait left over from a call that ended is not shown, nor one the
   // candidate cancelled by going on.
   const isRecruiterWaiting = isRecruiterThinking && isCallActive && !isResuming;
+
+  let connection: CallConnection = isCallActive ? 'opening' : 'idle';
+  if (wsError?.key === SIMULATION_ERROR_KEYS.connectionClosed) {
+    connection = 'closed';
+  } else if (wsError) {
+    connection = 'retrying';
+  } else if (isCallActive && readyState === ReadyState.OPEN) {
+    connection = 'open';
+  }
+
+  const { turn, hasArrived, isFloorOpen } = useInterviewTurn({
+    message: lastJsonMessage,
+    connection,
+    hasStarted: context.startedAt !== null,
+    isAiSpeaking,
+    isFarewell,
+    isAwaitingReply,
+    isAnswering,
+    isRecruiterThinking: isRecruiterWaiting,
+  });
+
+  // The time left runs from the greeting, like the interview's own clock on
+  // the server: the connection does not eat into the fifteen minutes. A
+  // greeting played again, before any answer, starts it again.
+  useEffect(() => {
+    if (!hasArrived) return;
+    setContext((prev) =>
+      prev.startedAt === null || (prev.answers === 0 && isAiSpeaking)
+        ? { ...prev, startedAt: Date.now() }
+        : prev,
+    );
+    // Read at the arrival: the first words come with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasArrived]);
 
   // Once the call is over, every turn shows in full.
   const reveal = useWordReveal(
     isCallActive ? speechReveal : null,
     getAudioTime,
   );
+  const lastReply = [...transcriptions].reverse().find((one) => one.isIA);
+  const caption = areCaptionsOn
+    ? captionOf(reveal, lastReply?.text ?? null)
+    : null;
+  const toggleCaptions = () => {
+    setAreCaptionsOn(!areCaptionsOn);
+    saveCaptionsOn(!areCaptionsOn);
+  };
 
   useEffect(() => {
     if (!reportedPhase) return;
@@ -425,18 +463,9 @@ export function SimulationWorkspace({
     }
   }, [transcript]);
 
-  // The room can unmount without ending the call (a redirect): no toast left.
-  useEffect(() => {
-    unmountedRef.current = false;
-    return () => {
-      unmountedRef.current = true;
-      toast.dismiss(CONNECTION_TOAST_ID);
-    };
-  }, []);
-
   const endCall = async () => {
     endedRef.current = true;
-    toast.dismiss(CONNECTION_TOAST_ID);
+    setIsOver(true);
     clearCallContext();
     await handleStreamToggle(false);
   };
@@ -455,7 +484,6 @@ export function SimulationWorkspace({
     const type = packet.type;
     if (type !== 'error' && type !== 'warning') return;
 
-    setIsAwaitingAiResponse(false);
     // The packet's own text comes from the server, untranslated: show the key.
     const key = describeSocketPacket(packet);
     if (key === SIMULATION_ERROR_KEYS.unknown) {
@@ -466,7 +494,12 @@ export function SimulationWorkspace({
         texts: collectTexts(packet),
       });
     }
+    // Before the recruiter came, these would ask for an answer again when none
+    // was given: the turn line says what to do.
+    if (context.startedAt === null && ANSWER_ERROR_KEYS.has(key)) return;
     toast.error(i18next.t(key));
+    // Read when the message comes: a later start does not replay the toast.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastJsonMessage]);
 
   const {
@@ -480,30 +513,11 @@ export function SimulationWorkspace({
     stream: mediaStream,
     interviewID,
     onAudioPacket: handleAudioPacket,
-    isActive: isCallActive && readyState === ReadyState.OPEN && !isAiSpeaking,
+    isActive: isFloorOpen && !simulationComplete,
     onSpeechConfirmed,
     onUtteranceSent,
     keepShortUtterance,
   });
-
-  useEffect(() => {
-    if (packetsSent > packetsSentRef.current) {
-      setIsAwaitingAiResponse(true);
-    }
-    packetsSentRef.current = packetsSent;
-  }, [packetsSent]);
-
-  useEffect(() => {
-    if (isAiSpeaking || isResuming) {
-      setIsAwaitingAiResponse(false);
-    }
-  }, [isAiSpeaking, isResuming]);
-
-  useEffect(() => {
-    if (!isCallActive) {
-      setIsAwaitingAiResponse(false);
-    }
-  }, [isCallActive]);
 
   const secondsLeft = useTimeLeft(context.startedAt);
 
@@ -605,8 +619,17 @@ export function SimulationWorkspace({
       <SimulationVideoArea
         startWithCamera={context.cameraOn}
         isAiSpeaking={isAiSpeaking}
-        isAwaitingAiResponse={isAwaitingAiResponse}
-        isRecruiterThinking={isRecruiterWaiting}
+        isAwaitingAiResponse={isAwaitingReply}
+        // After the farewell, the floor is nobody's.
+        turn={isCallActive && !isOver && !simulationComplete ? turn : null}
+        isFloorOpen={isFloorOpen}
+        onReconnect={() => {
+          setWsError(null);
+          reconnect();
+        }}
+        caption={caption}
+        areCaptionsOn={areCaptionsOn}
+        onToggleCaptions={toggleCaptions}
         speechTurn={speechTurn}
         recruiterName={persona.name}
         recruiterRole={t(persona.roleKey)}
@@ -639,7 +662,8 @@ export function SimulationWorkspace({
             <SimulationTranscriptionArea
               transcriptions={transcriptions}
               recruiterName={persona.name}
-              isRecruiterThinking={isRecruiterWaiting}
+              // The line says that no reply came: not the opposite here.
+              isRecruiterThinking={isRecruiterWaiting && turn !== 'stuck'}
               reveal={reveal}
             />
           ),

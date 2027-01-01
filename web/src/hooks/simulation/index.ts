@@ -37,6 +37,9 @@ export type {
 export { useDeviceCheck } from './useDeviceCheck';
 export type { MicState } from './useDeviceCheck';
 
+export { useInterviewTurn } from './useInterviewTurn';
+export type { InterviewTurn } from './useInterviewTurn';
+
 export { useTimeLeft } from './useTimeLeft';
 
 export { useTurnResume } from './useTurnResume';
